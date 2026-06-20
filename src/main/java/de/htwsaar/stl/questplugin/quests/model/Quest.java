@@ -1,8 +1,8 @@
-package de.htwsaar.stl.questplugin.quests.management;
+package de.htwsaar.stl.questplugin.quests.model;
 
+import de.htwsaar.stl.questplugin.quests.model.enums.QuestType;
 import lombok.Getter;
 import lombok.Setter;
-import de.htwsaar.stl.questplugin.quests.management.enums.QuestType;
 
 import java.util.List;
 import java.util.Map;

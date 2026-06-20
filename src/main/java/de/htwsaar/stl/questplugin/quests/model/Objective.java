@@ -1,8 +1,8 @@
-package de.htwsaar.stl.questplugin.quests.management;
+package de.htwsaar.stl.questplugin.quests.model;
 
+import de.htwsaar.stl.questplugin.quests.model.enums.QuestTargetType;
 import lombok.Getter;
 import lombok.Setter;
-import de.htwsaar.stl.questplugin.quests.management.enums.QuestTargetType;
 
 @Getter @Setter
 public class Objective {

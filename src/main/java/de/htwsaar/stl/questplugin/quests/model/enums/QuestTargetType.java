@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.quests.management.enums;
+package de.htwsaar.stl.questplugin.quests.model.enums;
 
 public enum QuestTargetType {
     /// Mobs

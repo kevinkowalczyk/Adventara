@@ -1,0 +1,15 @@
+name: Quest 2
+description: Das ist die zweite Quest.
+questType: FARMING
+objectives:
+  - title: obj2
+    target: WOOD
+    amount: 10
+  - title: obj3
+    target: STONE
+    amount: 20
+rewards:
+  - name: MONEY
+    amount: 15
+requiredQuests:
+  - Quest 1

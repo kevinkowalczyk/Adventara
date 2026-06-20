@@ -1,6 +1,6 @@
-package de.htwsaar.stl.questplugin.quests.management;
+package de.htwsaar.stl.questplugin.quests.model;
 
-import de.htwsaar.stl.questplugin.quests.management.enums.RewardType;
+import de.htwsaar.stl.questplugin.quests.model.enums.RewardType;
 import lombok.Getter;
 import lombok.Setter;
 

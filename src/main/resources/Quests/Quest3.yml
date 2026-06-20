@@ -1,0 +1,16 @@
+name: Quest 2
+description: Das ist die dritte Quest.
+questType: FARMING
+objectives:
+  - title: obj12
+    target: WOOD
+    amount: 10
+  - title: obj31
+    target: STONE
+    amount: 20
+rewards:
+  - name: MONEY
+    amount: 20
+requiredQuests:
+  - Quest 1
+  - Quest 2

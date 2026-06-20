@@ -11,8 +11,3 @@ objectives:
 rewards:
   - name: MONEY
     amount: 15
-requiredQuests:
-  - quest 0
-  - quest 2
-requiredAbilities:
-  Farmer: 3
