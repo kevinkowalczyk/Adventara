@@ -10,6 +10,12 @@ import java.util.List;
 @Repository
 public interface QuestLoader {
 
-    List<Quest> loadAll(Path directory) throws IOException;
+    /** Loads a quest without validating it.
+     *
+     * @param directory containing the files.
+     * @return List of Quests.
+     * @throws IOException when directory is not found.
+     */
+    List<Quest> loadAll(final Path directory) throws IOException;
 
 }

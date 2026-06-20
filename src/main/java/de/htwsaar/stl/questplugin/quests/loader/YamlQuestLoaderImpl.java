@@ -22,7 +22,7 @@ public class YamlQuestLoaderImpl implements QuestLoader {
     private final QuestParser parser;
 
     @Override
-    public List<Quest> loadAll(Path directory) throws IOException {
+    public List<Quest> loadAll(final Path directory) throws IOException {
         List<Quest> quests = new ArrayList<>();
 
         try (Stream<Path> files = Files.list(directory)){
