@@ -1,12 +1,13 @@
 package de.htwsaar.stl.questplugin.quests;
 
-import de.htwsaar.stl.questplugin.quests.loader.QuestLoader;
-import de.htwsaar.stl.questplugin.quests.model.QuestList;
+import de.htwsaar.stl.questplugin.quests.model.Quest;
+import de.htwsaar.stl.questplugin.quests.registry.QuestRegistry;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
 import java.net.URL;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.List;
 
 public class QuestTestDrive {
 
@@ -17,10 +18,10 @@ public class QuestTestDrive {
         AnnotationConfigApplicationContext ctx = new AnnotationConfigApplicationContext(
                 "de.htwsaar.stl.questplugin.quests");
 
-        QuestLoader loader = ctx.getBean(QuestLoader.class);
+        QuestRegistry reg2 = ctx.getBean(QuestRegistry.class);
 
-        QuestList quests = loader.loadAll(questDir);
+        List<Quest> quests = reg2.loadValidatedQuests(questDir);
 
-        System.out.println(quests.getQuests().values());
+        System.out.println(quests);
     }
 }
