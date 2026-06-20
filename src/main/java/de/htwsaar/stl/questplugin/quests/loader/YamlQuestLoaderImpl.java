@@ -3,9 +3,12 @@ package de.htwsaar.stl.questplugin.quests.loader;
 import de.htwsaar.stl.questplugin.quests.exception.QuestValidateException;
 import de.htwsaar.stl.questplugin.quests.model.QuestList;
 import de.htwsaar.stl.questplugin.quests.parser.QuestParser;
+import de.htwsaar.stl.questplugin.quests.parser.YamlQuestParserImpl;
 import de.htwsaar.stl.questplugin.quests.validator.QuestValidator;
 import de.htwsaar.stl.questplugin.quests.validator.QuestValidatorImpl;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Primary;
+import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -14,6 +17,8 @@ import java.nio.file.Path;
 import java.util.stream.Stream;
 
 @RequiredArgsConstructor
+@Primary
+@Component
 public class YamlQuestLoaderImpl implements QuestLoader {
 
     private final QuestParser parser;

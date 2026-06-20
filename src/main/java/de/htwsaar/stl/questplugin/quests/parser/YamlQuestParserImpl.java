@@ -2,10 +2,14 @@ package de.htwsaar.stl.questplugin.quests.parser;
 
 import de.htwsaar.stl.questplugin.quests.exception.QuestParseException;
 import de.htwsaar.stl.questplugin.quests.model.Quest;
+import org.springframework.context.annotation.Primary;
+import org.springframework.stereotype.Component;
 import org.yaml.snakeyaml.Yaml;
 
 import java.io.InputStream;
 
+@Component
+@Primary
 public class YamlQuestParserImpl implements QuestParser {
 
     @Override
