@@ -1,0 +1,6 @@
+name: QuestPugin
+version: '${version}'
+
+main: de.htwsaar.stl.questplugin.QuestPugin
+api-version: '26.2'
+load: POSTWORLD
