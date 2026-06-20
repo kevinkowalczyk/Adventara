@@ -3,6 +3,7 @@ package de.htwsaar.stl.questplugin.quests.registry;
 import de.htwsaar.stl.questplugin.quests.exception.QuestValidateException;
 import de.htwsaar.stl.questplugin.quests.loader.QuestLoader;
 import de.htwsaar.stl.questplugin.quests.model.Quest;
+import de.htwsaar.stl.questplugin.quests.validator.QuestError;
 import de.htwsaar.stl.questplugin.quests.validator.QuestValidator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -20,9 +21,12 @@ public class QuestRegistryImpl implements QuestRegistry {
 
     public List<Quest> loadValidatedQuests(Path dir) throws IOException {
         List<Quest> quests = loader.loadAll(dir);
-        boolean f = validator.validateAll(quests);
+        List<QuestError> errors = validator.validateAll(quests);
 
-        if (!f) {
+        if (!errors.isEmpty()) {
+            for(QuestError error : errors) {
+                System.err.println(error);
+            }
             throw new QuestValidateException("Validation failed");
         }
 

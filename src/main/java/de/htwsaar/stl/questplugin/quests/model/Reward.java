@@ -8,6 +8,6 @@ import lombok.Setter;
 @Getter @Setter
 public class Reward {
     private RewardType name;
-    private int amount;
+    private int amount = 1;
 
 }

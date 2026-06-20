@@ -8,8 +8,6 @@ import java.util.List;
 @Repository
 public interface QuestValidator {
 
-    boolean validateAll(List<Quest> quests);
-
-    boolean validateQuest(Quest quest);
+    List<QuestError> validateAll(List<Quest> quests);
 
 }

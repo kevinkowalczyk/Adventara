@@ -10,8 +10,8 @@ import java.util.Map;
 @Getter @Setter
 public class Quest {
 
-    private String name;
-    private String description;
+    private String name = "";
+    private String description = "";
     private QuestType questType;
 
     private List<Objective> objectives = List.of();
