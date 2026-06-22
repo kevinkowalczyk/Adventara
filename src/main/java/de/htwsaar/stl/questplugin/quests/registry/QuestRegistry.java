@@ -7,7 +7,6 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 
-@Repository
 public interface QuestRegistry {
 
     /** Loads quests and validates them. Errors when a quest couldn't be successfully validated.

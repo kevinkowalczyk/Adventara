@@ -6,8 +6,14 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
-@Repository
 public interface QuestValidationRule {
+
+    /** Logic for Validation Rules.
+     *
+     * @param quest Quest to be validated.
+     * @param allQuests List of all Quests.
+     * @return List of all Validation Errors inside given Quest.
+     */
 
     List<QuestValidationError> validate(final Quest quest, final List<Quest> allQuests);
 

@@ -7,7 +7,6 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 
-@Repository
 public interface QuestLoader {
 
     /** Loads a quest without validating it.

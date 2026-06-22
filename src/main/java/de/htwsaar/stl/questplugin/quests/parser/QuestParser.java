@@ -7,7 +7,6 @@ import org.springframework.stereotype.Repository;
 
 import java.io.InputStream;
 
-@Repository
 public interface QuestParser {
 
     /** Parses a Quest from an InputStream.
