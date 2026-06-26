@@ -1,0 +1,13 @@
+name:
+  description: Sammle Blöcke!
+  questType: FARMING
+  objectives:
+    - title: Farm Wood.
+      target: WOOD
+      amount: 10
+    - title: Farm Stone.
+      target: STONE
+      amount: 20
+rewards:
+  - name: MONEY
+    amount: 15
