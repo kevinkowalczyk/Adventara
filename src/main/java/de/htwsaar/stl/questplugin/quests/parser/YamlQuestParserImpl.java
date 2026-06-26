@@ -20,6 +20,8 @@ public class YamlQuestParserImpl implements QuestParser {
             throw new QuestParseException("Quest not found");
         }
 
+        // this throws an YAMLException if a quest cant be created from the inputStream,
+        // usually because of wrong syntax in the .yml
         return yaml.loadAs(inputStream, Quest.class);
     }
 }
