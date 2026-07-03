@@ -2,7 +2,10 @@ package de.htwsaar.stl.questplugin.quests.validator.rules;
 
 import de.htwsaar.stl.questplugin.quests.model.Quest;
 import de.htwsaar.stl.questplugin.quests.validator.QuestValidationError;
+import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.springframework.stereotype.Component;
+import org.springframework.util.CollectionUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -17,9 +20,13 @@ public class RequiredQuestsRule extends AbstractQuestValidationRule {
         List<QuestValidationError> errors = new ArrayList<>();
         Set<String> knownNames = allQuests.stream().map(Quest::getName).collect(Collectors.toSet());
 
-        for (String requiredQuest : quest.getRequiredQuests()) {
-            check(errors, requiredQuest == null || requiredQuest.isEmpty(), quest.getName(),"The quest has a null or empty required quest");
-            check(errors, !knownNames.contains(requiredQuest), quest.getName(),"Required quest \"" + requiredQuest + "\" does not exist");
+        List<String> requiredQuests = quest.getRequiredQuests();
+        if (!CollectionUtils.isEmpty(requiredQuests)) {
+            for (String requiredQuest : requiredQuests) {
+                check(errors, StringUtils.isEmpty(requiredQuest), quest.getName(), "The quest has a null or empty required quest");
+                check(errors, !knownNames.contains(requiredQuest), quest.getName(), "Required quest \"" + requiredQuest + "\" does not exist");
+                check(errors, Strings.CS.equals(requiredQuest,quest.getName()), quest.getName(), "The quest requires its own completion to unlock");
+            }
         }
         return errors;
     }

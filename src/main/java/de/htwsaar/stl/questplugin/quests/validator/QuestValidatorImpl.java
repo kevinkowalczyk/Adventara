@@ -1,5 +1,6 @@
 package de.htwsaar.stl.questplugin.quests.validator;
 
+import com.google.common.collect.ImmutableSet;
 import de.htwsaar.stl.questplugin.quests.model.Quest;
 import de.htwsaar.stl.questplugin.quests.validator.rules.QuestValidationRule;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +27,7 @@ public class QuestValidatorImpl implements QuestValidator {
                 errors.addAll(rule.validate(quest, immutableQuests));
             }
         }
+        errors = ImmutableSet.copyOf(errors).asList();
 
         return errors;
     }
