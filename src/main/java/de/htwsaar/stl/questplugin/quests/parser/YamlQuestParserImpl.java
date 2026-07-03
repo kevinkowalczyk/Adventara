@@ -13,7 +13,7 @@ import java.io.InputStream;
 public class YamlQuestParserImpl implements QuestParser {
 
     @Override
-    public Quest parse(InputStream inputStream) throws QuestParseException {
+    public Quest parse(final InputStream inputStream) throws QuestParseException {
         Yaml yaml = new Yaml();
 
         if (inputStream == null) {

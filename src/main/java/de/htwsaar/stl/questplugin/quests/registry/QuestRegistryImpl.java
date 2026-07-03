@@ -27,7 +27,7 @@ public class QuestRegistryImpl implements QuestRegistry {
             for (QuestValidationError error : errors) {
                 System.err.println(error);
             }
-            throw new QuestValidateException("Validation failed");
+            throw new QuestValidateException("Validation failed! See error messages for more details.");
         }
 
         return quests;

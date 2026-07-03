@@ -15,6 +15,6 @@ public interface QuestParser {
      * @return Quest that was read.
      * @throws QuestParseException when there's an Error parsing the Quest.
      */
-    Quest parse(InputStream inputStream) throws QuestParseException;
+    Quest parse(final InputStream inputStream) throws QuestParseException;
 
 }
