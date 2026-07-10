@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.database.questStatus;
+package de.htwsaar.stl.questplugin.database.quest.status;
 
 import de.htwsaar.stl.questplugin.quests.model.enums.QuestTargetType;
 import de.htwsaar.stl.questplugin.quests.service.QuestStatus;

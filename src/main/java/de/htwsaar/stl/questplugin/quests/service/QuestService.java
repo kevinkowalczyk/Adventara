@@ -1,6 +1,6 @@
 package de.htwsaar.stl.questplugin.quests.service;
 
-import de.htwsaar.stl.questplugin.database.questlist.QuestsDao;
+import de.htwsaar.stl.questplugin.database.quest.list.QuestsDao;
 import de.htwsaar.stl.questplugin.quests.model.Quest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

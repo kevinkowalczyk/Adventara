@@ -23,42 +23,33 @@ import java.nio.file.Paths;
 @Configuration
 public class AppConfig {
 
+    private final String path = new File("quest.sqlite").getAbsolutePath();
 
-
-    @Configuration
-    public class DatabaseConfig {
-
-        private final String path = new File("quest.sqlite").getAbsolutePath();
-
-
-        @Bean
-        public DataSource dataSource() {
-            SQLiteDataSource ds = new SQLiteDataSource();
-            ds.setUrl("jdbc:sqlite:" + path);
-            return ds;
-        }
-
-        @Bean
-        public Flyway flyway(DataSource dataSource) {
-            return Flyway.configure()
-                    .dataSource(dataSource)
-                    .load();
-        }
-
-        @Bean
-        public DSLContext dslContext(DataSource dataSource) {
-            return DSL.using(dataSource, SQLDialect.SQLITE);
-        }
-
-        @Bean
-        public Path questPath() throws URISyntaxException {
-            URL resourceURL = AppConfig.class.getClassLoader().getResource("quests");
-            assert resourceURL != null;
-            return Paths.get(resourceURL.toURI());
-        }
+    @Bean
+    public DataSource dataSource() {
+        SQLiteDataSource ds = new SQLiteDataSource();
+        ds.setUrl("jdbc:sqlite:" + path);
+        return ds;
     }
 
+    @Bean
+    public Flyway flyway(DataSource dataSource) {
+        return Flyway.configure()
+                .dataSource(dataSource)
+                .load();
+    }
 
+    @Bean
+    public DSLContext dslContext(DataSource dataSource) {
+        return DSL.using(dataSource, SQLDialect.SQLITE);
+    }
+
+    @Bean
+    public Path questPath() throws URISyntaxException {
+        URL resourceURL = AppConfig.class.getClassLoader().getResource("quests");
+        assert resourceURL != null;
+        return Paths.get(resourceURL.toURI());
+    }
 
     @Bean
     public EventBus eventBus() {

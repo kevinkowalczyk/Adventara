@@ -2,7 +2,7 @@ package de.htwsaar.stl.questplugin;
 
 import org.bukkit.plugin.java.JavaPlugin;
 
-public final class QuestPugin extends JavaPlugin {
+public final class QuestPlugin extends JavaPlugin {
 
     @Override
     public void onEnable() {
