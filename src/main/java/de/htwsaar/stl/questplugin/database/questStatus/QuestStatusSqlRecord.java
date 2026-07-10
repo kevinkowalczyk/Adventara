@@ -1,0 +1,9 @@
+package de.htwsaar.stl.questplugin.database.questStatus;
+
+import de.htwsaar.stl.questplugin.quests.model.enums.QuestTargetType;
+import de.htwsaar.stl.questplugin.quests.service.QuestStatus;
+
+import java.util.UUID;
+
+public record QuestStatusSqlRecord(UUID player, String questName, QuestStatus questStatus, QuestTargetType questTargetType) {
+}

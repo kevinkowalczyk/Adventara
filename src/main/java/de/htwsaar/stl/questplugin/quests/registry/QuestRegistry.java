@@ -11,10 +11,9 @@ public interface QuestRegistry {
 
     /** Loads quests and validates them. Errors when a quest couldn't be successfully validated.
      *
-     * @param dir Path to the directory containing the quests.
      * @return List of validated Quests.
      * @throws IOException when dir is not found.
      */
-    List<Quest> loadValidatedQuests(final Path dir) throws IOException;
+    List<Quest> loadValidatedQuests() throws IOException;
 
 }

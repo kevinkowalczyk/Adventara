@@ -18,8 +18,9 @@ public class QuestRegistryImpl implements QuestRegistry {
 
     private final QuestLoader loader;
     private final QuestValidator validator;
+    private final Path dir;
 
-    public List<Quest> loadValidatedQuests(final Path dir) throws IOException {
+    public List<Quest> loadValidatedQuests() throws IOException {
         List<Quest> quests = loader.loadAll(dir);
         List<QuestValidationError> errors = validator.validateAll(quests);
 
