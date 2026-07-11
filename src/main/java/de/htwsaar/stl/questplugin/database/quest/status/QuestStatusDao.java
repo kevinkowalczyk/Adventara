@@ -34,4 +34,19 @@ public interface QuestStatusDao {
      *
      */
     void clearAllQuestStatuses();
+
+    /** Set Status of specific quest of a player
+     *
+     * @param player to search for
+     * @param questName name of Quest to set Status
+     * @param questStatus status quest is set to
+     */
+    void setQuestStatus(UUID player, String questName, QuestStatus questStatus);
+
+    /** Get Status of all quests of a player
+     *
+     * @param player to search for
+     * @return List with all Quests with their status
+     */
+    List<QuestStatusSqlRecord> getQuestStatuses(UUID player);
 }

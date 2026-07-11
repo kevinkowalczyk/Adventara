@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.database;
+package de.htwsaar.stl.questplugin.quests.database;
 
 import de.htwsaar.stl.questplugin.database.quest.status.QuestStatusDao;
 import de.htwsaar.stl.questplugin.quests.model.Quest;
@@ -12,9 +12,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
-import java.util.*;
+import java.util.Collection;
+import java.util.List;
+import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @ExtendWith(SpringExtension.class)
 @ContextConfiguration(classes = {TestConfig.class})
@@ -24,29 +26,71 @@ public class QuestStatusDaoTest {
     QuestStatusDao questStatusDao;
 
     UUID player;
+    UUID player2;
     Quest quest;
+    Quest quest2;
 
     @BeforeEach
     void setup() {
         player = UUID.randomUUID();
+        player2 = UUID.randomUUID();
         quest = new Quest();
         quest.setName("Test");
         quest.setQuestType(QuestType.FIGHTING);
+        quest2 = new Quest();
+        quest2.setName("Test2");
+        quest2.setQuestType(QuestType.FARMING);
     }
 
     @AfterEach
     void teardown() {
         player = null;
+        player2 = null;
         quest = null;
+        quest2 = null;
 //        questStatusDao.clearAllQuestStatuses();
     }
 
     @Test
     void insertQuestStatus_shouldSaveQuestStatusInDatabase() {
-        questStatusDao.insertQuestStatuses(player, List.of(quest));
+        Collection<Quest> quests = List.of(quest, quest2);
+
+        questStatusDao.insertQuestStatuses(player, quests);
 
         QuestStatus questStatus = questStatusDao.getQuestStatus(player, "Test");
         assertEquals(QuestStatus.LOCKED, questStatus);
+
+        QuestStatus questStatus2 = questStatusDao.getQuestStatus(player, "Test2");
+        assertEquals(QuestStatus.LOCKED, questStatus2);
+    }
+
+    @Test
+    void setQuestStatusTest() {
+        Collection<Quest> quests = List.of(quest);
+
+        questStatusDao.insertQuestStatuses(player, quests);
+
+        questStatusDao.setQuestStatus(player, quest.getName(), QuestStatus.UNLOCKED);
+        assertEquals(QuestStatus.UNLOCKED, questStatusDao.getQuestStatus(player, "Test"));
+
+        questStatusDao.setQuestStatus(player, quest.getName(), QuestStatus.ACTIVE);
+        assertEquals(QuestStatus.ACTIVE, questStatusDao.getQuestStatus(player, "Test"));
+
+        questStatusDao.setQuestStatus(player, quest.getName(), QuestStatus.READY);
+        assertEquals(QuestStatus.READY, questStatusDao.getQuestStatus(player, "Test"));
+
+        questStatusDao.setQuestStatus(player, quest.getName(), QuestStatus.COMPLETED);
+        assertEquals(QuestStatus.COMPLETED, questStatusDao.getQuestStatus(player, "Test"));
+    }
+
+    @Test
+    void getQuestStatusesTest() {
+        Collection<Quest> quests = List.of(quest, quest2);
+        questStatusDao.insertQuestStatuses(player, quests);
+        questStatusDao.insertQuestStatuses(player2, quests);
+
+        List<QuestStatusSqlRecord> statuses = questStatusDao.getQuestStatuses(player);
+        assertEquals(2, statuses.size());
     }
 
     @Test

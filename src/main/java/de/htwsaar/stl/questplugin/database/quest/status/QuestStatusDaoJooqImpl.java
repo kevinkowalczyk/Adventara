@@ -25,6 +25,7 @@ public class QuestStatusDaoJooqImpl implements QuestStatusDao {
     private static final Field<String> STATUS = field("quest_status", String.class);
     private static final Field<String> TARGET_TYPE = field("quest_type", String.class);
 
+    @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
     private final DSLContext dsl;
 
     @Override
@@ -44,6 +45,23 @@ public class QuestStatusDaoJooqImpl implements QuestStatusDao {
     @Override
     public void insertQuestStatuses(UUID player, Collection<Quest> quests) {
         quests.forEach(q -> addQuest(player, q));
+    }
+
+    @Override
+    public void setQuestStatus(UUID player, String questName, QuestStatus questStatus) {
+        dsl.update(QUEST_STATUS)
+                .set(STATUS, questStatus.toString())
+                .where(USER_ID.eq(player))
+                .and(NAME.eq(questName))
+                .execute();
+    }
+
+    @Override
+    public List<QuestStatusSqlRecord> getQuestStatuses(UUID player) {
+        return dsl.select()
+                .from(QUEST_STATUS)
+                .where(USER_ID.eq(player))
+                .fetchInto(QuestStatusSqlRecord.class);
     }
 
     @Override
