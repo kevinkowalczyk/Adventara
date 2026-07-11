@@ -21,12 +21,11 @@ public class QuestStatusService {
     private final EventBus eventBus;
 
     @PostConstruct
-    public void postConstruct() {
-        System.out.println("QuestStatusService postConstruct");
+    private void postConstruct() {
         eventBus.register(this);
     }
 
-    public void syncPlayerQuests(UUID player, Map<String, Quest> quests) {
+    private void syncPlayerQuests(UUID player, Map<String, Quest> quests) {
          List<Quest> missingQuests = questStatusDao.getMissingQuestNames(player, quests.keySet())
                  .stream()
                  .map(quests::get)
