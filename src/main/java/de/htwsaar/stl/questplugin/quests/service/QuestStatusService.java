@@ -48,6 +48,38 @@ public class QuestStatusService {
 
     @Subscribe
     @SuppressWarnings("unused")
+    private void acceptQuest(AcceptQuestEvent acceptQuestEvent) {
+        String quest =  acceptQuestEvent.getQuest();
+        UUID player = acceptQuestEvent.getPlayer();
+        QuestStatus status = getQuestStatus(player, quest);
+
+        if (status == QuestStatus.UNLOCKED) {
+            questStatusDao.setQuestStatus(player, quest, QuestStatus.ACTIVE);
+        }
+    }
+
+    protected void readyQuest(UUID player, String quest) {
+        QuestStatus status = getQuestStatus(player, quest);
+
+        if (status == QuestStatus.ACTIVE) {
+            questStatusDao.setQuestStatus(player, quest, QuestStatus.READY);
+        }
+    }
+
+    @Subscribe
+    @SuppressWarnings("unused")
+    private void completeQuest(AcceptQuestEvent acceptQuestEvent) {
+        String quest =  acceptQuestEvent.getQuest();
+        UUID player = acceptQuestEvent.getPlayer();
+        QuestStatus status = getQuestStatus(player, quest);
+
+        if (status == QuestStatus.READY) {
+            questStatusDao.setQuestStatus(player, quest, QuestStatus.COMPLETED);
+        }
+    }
+
+    @Subscribe
+    @SuppressWarnings("unused")
     public void playerJoined(PlayerJoinedEvent playerJoinedEvent) {
         syncPlayerQuests(playerJoinedEvent.getUuid(), questService.getAllQuests());
     }

@@ -2,6 +2,7 @@ package de.htwsaar.stl.questplugin.services;
 
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.questplugin.TestConfig;
+import de.htwsaar.stl.questplugin.events.AcceptQuestEvent;
 import de.htwsaar.stl.questplugin.events.ChangeQuestStatusEvent;
 import de.htwsaar.stl.questplugin.events.PlayerJoinedEvent;
 import de.htwsaar.stl.questplugin.quests.service.QuestStatus;
@@ -60,6 +61,44 @@ public class QuestStatusServiceTest {
         eventBus.post(changeQuestStatusEvent);
 
         assertSame(QuestStatus.COMPLETED, service.getQuestStatus(player, "TestQuest-2"));
+    }
+
+    @Test
+    public void acceptQuestTest_shouldAcceptQuest() {
+        assertEquals(QuestStatus.UNLOCKED, service.getQuestStatus(player, "TestQuest-1"));
+
+        eventBus.post(new AcceptQuestEvent(player, "TestQuest-1"));
+
+        assertEquals(QuestStatus.ACTIVE, service.getQuestStatus(player, "TestQuest-1"));
+    }
+
+    @Test
+    public void acceptQuestTest_shouldNotAcceptQuest() {
+        assertEquals(QuestStatus.LOCKED, service.getQuestStatus(player, "TestQuest-2"));
+
+        eventBus.post(new AcceptQuestEvent(player, "TestQuest-2"));
+
+        assertEquals(QuestStatus.LOCKED, service.getQuestStatus(player, "TestQuest-2"));
+    }
+
+    @Test
+    public void completeQuestTest_shouldCompleteQuest() {
+        eventBus.post(new ChangeQuestStatusEvent(player, "TestQuest-1", QuestStatus.READY));
+
+        assertEquals(QuestStatus.READY, service.getQuestStatus(player, "TestQuest-1"));
+
+        eventBus.post(new AcceptQuestEvent(player, "TestQuest-1"));
+
+        assertEquals(QuestStatus.COMPLETED, service.getQuestStatus(player, "TestQuest-1"));
+    }
+
+    @Test
+    public void completeQuestTest_shouldNotCompleteQuest() {
+        assertEquals(QuestStatus.LOCKED, service.getQuestStatus(player, "TestQuest-2"));
+
+        eventBus.post(new AcceptQuestEvent(player, "TestQuest-2"));
+
+        assertEquals(QuestStatus.LOCKED, service.getQuestStatus(player, "TestQuest-2"));
     }
 
     @Test
