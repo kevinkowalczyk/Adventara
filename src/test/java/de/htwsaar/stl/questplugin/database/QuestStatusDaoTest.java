@@ -1,6 +1,7 @@
-package de.htwsaar.stl.questplugin.quests.database;
+package de.htwsaar.stl.questplugin.database;
 
 import de.htwsaar.stl.questplugin.database.quest.status.QuestStatusDao;
+import de.htwsaar.stl.questplugin.database.quest.status.QuestStatusSqlRecord;
 import de.htwsaar.stl.questplugin.quests.model.Quest;
 import de.htwsaar.stl.questplugin.quests.model.enums.QuestType;
 import de.htwsaar.stl.questplugin.quests.service.QuestStatus;
@@ -14,9 +15,10 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 
 @ExtendWith(SpringExtension.class)
 @ContextConfiguration(classes = {TestConfig.class})
@@ -48,7 +50,7 @@ public class QuestStatusDaoTest {
         player2 = null;
         quest = null;
         quest2 = null;
-//        questStatusDao.clearAllQuestStatuses();
+        questStatusDao.clearAllQuestStatuses();
     }
 
     @Test

@@ -22,7 +22,7 @@ public interface QuestsDao {
      */
     Optional<Quest> getQuest(String questName);
 
-    /** Get Requirments of a Quest
+    /** Get Requirements of a Quest
      *
      * @param questName name of the quest
      * @return Collection of Requirements
