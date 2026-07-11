@@ -36,7 +36,6 @@ public class QuestTestDrive {
 
         System.out.println(serviceHolder.getQuestStatusService().getQuestStatus(UUID.fromString("74f2ee40-dc94-4f89-a108-00b24426673a"), "Quest 2"));
 
-//        System.out.println(dao.getQuests());
 
         UUID player =  UUID.randomUUID();
 

@@ -1,5 +1,6 @@
-package de.htwsaar.stl.questplugin.database;
+package de.htwsaar.stl.questplugin.services;
 
+import de.htwsaar.stl.questplugin.TestConfig;
 import de.htwsaar.stl.questplugin.quests.service.QuestService;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;

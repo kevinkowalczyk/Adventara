@@ -29,6 +29,7 @@ public class AppConfig {
     }
 
     @Bean
+    @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
     public Flyway flyway(DataSource dataSource) {
         return Flyway.configure()
                 .dataSource(dataSource)
@@ -36,6 +37,7 @@ public class AppConfig {
     }
 
     @Bean
+    @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
     public DSLContext dslContext(DataSource dataSource) {
         return DSL.using(dataSource, SQLDialect.SQLITE);
     }

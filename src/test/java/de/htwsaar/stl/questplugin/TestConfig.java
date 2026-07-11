@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.database;
+package de.htwsaar.stl.questplugin;
 
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.questplugin.config.AppConfig;

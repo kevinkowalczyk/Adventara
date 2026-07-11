@@ -1,5 +1,6 @@
 package de.htwsaar.stl.questplugin.database;
 
+import de.htwsaar.stl.questplugin.TestConfig;
 import de.htwsaar.stl.questplugin.database.quest.list.QuestsDao;
 import de.htwsaar.stl.questplugin.quests.model.Objective;
 import de.htwsaar.stl.questplugin.quests.model.Quest;
