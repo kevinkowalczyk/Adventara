@@ -16,7 +16,6 @@ public class QuestTestDrive {
         AnnotationConfigApplicationContext ctx = new AnnotationConfigApplicationContext(
                 "de.htwsaar.stl.questplugin");
 
-
         Flyway flyway = ctx.getBean(Flyway.class);
         flyway.migrate();
 

@@ -1,14 +1,10 @@
 package de.htwsaar.stl.questplugin.config;
 
 import com.google.common.eventbus.EventBus;
-import de.htwsaar.stl.questplugin.quests.service.QuestService;
-import de.htwsaar.stl.questplugin.quests.service.QuestStatusService;
-import de.htwsaar.stl.questplugin.quests.service.ServiceHolder;
 import org.flywaydb.core.Flyway;
 import org.jooq.DSLContext;
 import org.jooq.SQLDialect;
 import org.jooq.impl.DSL;
-import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.sqlite.SQLiteDataSource;
