@@ -29,6 +29,7 @@ public class QuestStatusService {
          List<Quest> missingQuests = questStatusDao.getMissingQuestNames(player, quests.keySet())
                  .stream()
                  .map(quests::get)
+                 .filter(Objects::nonNull)
                  .toList();
 
         questStatusDao.insertQuestStatuses(player, missingQuests);
@@ -39,14 +40,15 @@ public class QuestStatusService {
     @SuppressWarnings("unused")
     public void changeQuestStatus(ChangeQuestStatusEvent changeQuestStatusEvent) {
         questStatusDao.setQuestStatus(changeQuestStatusEvent.getPlayer(), changeQuestStatusEvent.getQuestName(), changeQuestStatusEvent.getQuestStatus());
-        if (changeQuestStatusEvent.getQuestStatus().equals(QuestStatus.COMPLETED)) {
+        // if the quest is now completed, unlock other quests that may have this quest as a requirement.
+        if (changeQuestStatusEvent.getQuestStatus() == QuestStatus.COMPLETED) {
             unlockQuests(changeQuestStatusEvent.getPlayer());
         }
     }
 
     @Subscribe
     @SuppressWarnings("unused")
-    private void playerJoined(PlayerJoinedEvent playerJoinedEvent) {
+    public void playerJoined(PlayerJoinedEvent playerJoinedEvent) {
         syncPlayerQuests(playerJoinedEvent.getUuid(), questService.getAllQuests());
     }
 

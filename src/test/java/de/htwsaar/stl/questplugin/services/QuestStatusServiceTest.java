@@ -2,9 +2,8 @@ package de.htwsaar.stl.questplugin.services;
 
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.questplugin.TestConfig;
+import de.htwsaar.stl.questplugin.events.ChangeQuestStatusEvent;
 import de.htwsaar.stl.questplugin.events.PlayerJoinedEvent;
-import de.htwsaar.stl.questplugin.quests.model.Quest;
-import de.htwsaar.stl.questplugin.quests.model.enums.QuestType;
 import de.htwsaar.stl.questplugin.quests.service.QuestStatus;
 import de.htwsaar.stl.questplugin.quests.service.QuestStatusService;
 import org.junit.jupiter.api.AfterEach;
@@ -32,6 +31,7 @@ public class QuestStatusServiceTest {
     @BeforeEach
     void setup() {
         player = UUID.randomUUID();
+        eventBus.post(new PlayerJoinedEvent(player));
     }
 
     @AfterEach
@@ -41,13 +41,29 @@ public class QuestStatusServiceTest {
     }
 
     @Test
-    public void testQuestStatusService() {
+    public void changeQuestStatus_shouldChangeQuestStatusAndUnlockQuest() {
 
+        ChangeQuestStatusEvent changeQuestStatusEvent = new ChangeQuestStatusEvent(player, "TestQuest-1", QuestStatus.COMPLETED);
+
+        service.changeQuestStatus(changeQuestStatusEvent);
+
+        // Quest 1 should be completed
+        assertSame(QuestStatus.COMPLETED, service.getQuestStatus(player, "TestQuest-1"));
+        // Quest 2 has Quest 1 as requirement, as soon as Quest 1 is completed Quest 2 is unlocked
+        assertSame(QuestStatus.UNLOCKED, service.getQuestStatus(player, "TestQuest-2"));
+    }
+
+    @Test
+    public void changeQuestStatus_shouldChangeQuestStatusPerEventBus() {
+        ChangeQuestStatusEvent changeQuestStatusEvent = new ChangeQuestStatusEvent(player, "TestQuest-2", QuestStatus.COMPLETED);
+
+        eventBus.post(changeQuestStatusEvent);
+
+        assertSame(QuestStatus.COMPLETED, service.getQuestStatus(player, "TestQuest-2"));
     }
 
     @Test
     public void playerJoinedTest_shouldAddAllQuestsForPlayer() {
-        eventBus.post(new PlayerJoinedEvent(player));
 
         assertEquals(QuestStatus.UNLOCKED, service.getQuestStatus(player, "TestQuest-1"));
         assertEquals(QuestStatus.LOCKED, service.getQuestStatus(player, "TestQuest-2"));
@@ -55,7 +71,6 @@ public class QuestStatusServiceTest {
 
     @Test
     public void emptyTest_shouldDeleteAllEntries() {
-        eventBus.post(new PlayerJoinedEvent(player));
 
         assertEquals(QuestStatus.UNLOCKED, service.getQuestStatus(player, "TestQuest-1"));
 
