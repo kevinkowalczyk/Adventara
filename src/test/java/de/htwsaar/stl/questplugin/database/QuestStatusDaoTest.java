@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.quests.database;
+package de.htwsaar.stl.questplugin.database;
 
 import de.htwsaar.stl.questplugin.database.quest.status.QuestStatusDao;
 import de.htwsaar.stl.questplugin.quests.model.Quest;
@@ -12,11 +12,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
-import java.util.Collection;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 
 @ExtendWith(SpringExtension.class)
 @ContextConfiguration(classes = {TestConfig.class})
@@ -40,15 +38,28 @@ public class QuestStatusDaoTest {
     void teardown() {
         player = null;
         quest = null;
+//        questStatusDao.clearAllQuestStatuses();
     }
 
     @Test
-    void insertQuestStatusTest() {
+    void insertQuestStatus_shouldSaveQuestStatusInDatabase() {
         Collection<Quest> quests = List.of(quest);
 
         questStatusDao.insertQuestStatuses(player, quests);
 
         QuestStatus questStatus = questStatusDao.getQuestStatus(player, "Test");
         assertEquals(QuestStatus.LOCKED, questStatus);
+    }
+
+    @Test
+    void getMissingQuestStatus_shouldReturnAllMissingQuestStatuses() {
+        Set<String> currentQuests = Set.of("Test", "Test2", "Test3");
+
+        Set<String> missingQuests = questStatusDao.getMissingQuestNames(player, currentQuests);
+
+        assertTrue(missingQuests.contains("Test"));
+        assertFalse(missingQuests.contains("Test2"));
+        assertFalse(missingQuests.contains("Test3"));
+
     }
 }

@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.quests.database;
+package de.htwsaar.stl.questplugin.database;
 
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.questplugin.config.AppConfig;
@@ -54,7 +54,7 @@ public class TestConfig {
 
     @Bean
     public Path questPath() throws URISyntaxException {
-        URL resourceURL = AppConfig.class.getClassLoader().getResource("quests");
+        URL resourceURL = TestConfig.class.getClassLoader().getResource("quests");
         assert resourceURL != null;
         return Paths.get(resourceURL.toURI());
     }

@@ -8,7 +8,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.yaml.snakeyaml.error.YAMLException;
 
-import java.io.IOException;
 import java.io.InputStream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -29,7 +28,7 @@ public class QuestParserTest {
 
     @Test
     void readingCorrectInputStream_ShouldReturnCorrectQuestObject() {
-        InputStream is = this.getClass().getClassLoader().getResourceAsStream("TestQuest-1.yml");
+        InputStream is = this.getClass().getClassLoader().getResourceAsStream("quests/TestQuest-1.yml");
         Quest firstQuest = questParser.parse(is);
 
         assertEquals("TestQuest-1", firstQuest.getName());
@@ -39,7 +38,7 @@ public class QuestParserTest {
 
     @Test
     void readingNonExistentQuest_ShouldThrowQuestParseException() {
-        InputStream is = this.getClass().getClassLoader().getResourceAsStream("NonExistentQuest-999.yml");
+        InputStream is = this.getClass().getClassLoader().getResourceAsStream("quests/NonExistentQuest-999.yml");
 
         assertThrows(QuestParseException.class, () -> questParser.parse(is));
     }
