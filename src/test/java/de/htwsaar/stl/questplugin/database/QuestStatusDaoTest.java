@@ -68,7 +68,7 @@ public class QuestStatusDaoTest {
     }
 
     @Test
-    void setQuestStatusTest() {
+    void setQuestStatusTest_shouldSetQuestStatusInDatabase() {
         Collection<Quest> quests = List.of(quest);
 
         questStatusDao.insertQuestStatuses(player, quests);
@@ -87,13 +87,26 @@ public class QuestStatusDaoTest {
     }
 
     @Test
-    void getQuestStatusesTest() {
+    void getQuestStatusesTest_shouldReturnAllQuestsOfPlayerWithStatus() {
         Collection<Quest> quests = List.of(quest, quest2);
         questStatusDao.insertQuestStatuses(player, quests);
         questStatusDao.insertQuestStatuses(player2, quests);
 
         Set<QuestStatusSqlRecord> statuses = questStatusDao.getQuestStatuses(player);
         assertEquals(2, statuses.size());
+    }
+
+    @Test
+    void getQuestWithStatusesTest_shouldReturnAllQuestsWithCorrectStatus() {
+        Collection<Quest> quests = List.of(quest, quest2);
+        questStatusDao.insertQuestStatuses(player, quests);
+
+        questStatusDao.setQuestStatus(player, quest.getName(), QuestStatus.UNLOCKED);
+
+        Set<String> locked = questStatusDao.getQuestWithStatus(player, QuestStatus.LOCKED);
+
+        assertTrue(locked.contains(quest2.getName()));
+        assertFalse(locked.contains(quest.getName()));
     }
 
     @Test
