@@ -46,7 +46,15 @@ public interface QuestStatusDao {
     /** Get Status of all quests of a player
      *
      * @param player to search for
-     * @return List with all Quests with their status
+     * @return Set with all Quests with their status
      */
-    List<QuestStatusSqlRecord> getQuestStatuses(UUID player);
+    Set<QuestStatusSqlRecord> getQuestStatuses(UUID player);
+
+    /** Get all quests of a player with a specified status
+     *
+     * @param player to search for
+     * @param questStatus quest status to select
+     * @return Set with all Quests of the player with the specified status
+     */
+    Set<String> getQuestWithStatus(UUID player, QuestStatus questStatus);
 }

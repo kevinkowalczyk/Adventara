@@ -91,7 +91,7 @@ public class QuestStatusDaoTest {
         questStatusDao.insertQuestStatuses(player, quests);
         questStatusDao.insertQuestStatuses(player2, quests);
 
-        List<QuestStatusSqlRecord> statuses = questStatusDao.getQuestStatuses(player);
+        Set<QuestStatusSqlRecord> statuses = questStatusDao.getQuestStatuses(player);
         assertEquals(2, statuses.size());
     }
 

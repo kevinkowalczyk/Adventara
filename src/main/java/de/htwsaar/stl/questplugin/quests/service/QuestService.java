@@ -5,6 +5,7 @@ import de.htwsaar.stl.questplugin.quests.model.Quest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.Collection;
 import java.util.Map;
 
 @Service
@@ -15,5 +16,9 @@ public class QuestService {
 
     public Map<String, Quest> getAllQuests() {
         return questsDao.getQuests();
+    }
+
+    public Collection<String> getRequirements(String questName) {
+        return questsDao.getRequirements(questName);
     }
 }

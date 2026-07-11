@@ -57,11 +57,20 @@ public class QuestStatusDaoJooqImpl implements QuestStatusDao {
     }
 
     @Override
-    public List<QuestStatusSqlRecord> getQuestStatuses(UUID player) {
+    public Set<QuestStatusSqlRecord> getQuestStatuses(UUID player) {
+        return new HashSet<>(dsl.select()
+                .from(QUEST_STATUS)
+                .where(USER_ID.eq(player))
+                .fetchInto(QuestStatusSqlRecord.class));
+    }
+
+    @Override
+    public Set<String> getQuestWithStatus(UUID player, QuestStatus questStatus) {
         return dsl.select()
                 .from(QUEST_STATUS)
                 .where(USER_ID.eq(player))
-                .fetchInto(QuestStatusSqlRecord.class);
+                .and(STATUS.eq(questStatus.toString()))
+                .fetchSet(NAME);
     }
 
     @Override

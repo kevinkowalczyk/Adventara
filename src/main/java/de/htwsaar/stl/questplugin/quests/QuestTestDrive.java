@@ -1,7 +1,10 @@
 package de.htwsaar.stl.questplugin.quests;
 
-import de.htwsaar.stl.questplugin.database.quest.list.QuestsDao;
-import de.htwsaar.stl.questplugin.database.quest.status.QuestStatusDao;
+import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.questplugin.events.ChangeQuestStatusEvent;
+import de.htwsaar.stl.questplugin.events.PlayerJoinedEvent;
+import de.htwsaar.stl.questplugin.quests.service.QuestStatus;
+import de.htwsaar.stl.questplugin.quests.service.ServiceHolder;
 import org.flywaydb.core.Flyway;
 import org.jooq.DSLContext;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
@@ -27,11 +30,25 @@ public class QuestTestDrive {
                         .fetch()
         );
 
-        QuestsDao dao = ctx.getBean(QuestsDao.class);
-        QuestStatusDao statusDao = ctx.getBean(QuestStatusDao.class);
+        EventBus eventBus = ctx.getBean(EventBus.class);
 
-        System.out.println(statusDao.getQuestStatus(UUID.fromString("74f2ee40-dc94-4f89-a108-00b24426673a"), "Quest 2"));
+        ServiceHolder serviceHolder = ctx.getBean(ServiceHolder.class);
+
+        System.out.println(serviceHolder.getQuestStatusService().getQuestStatus(UUID.fromString("74f2ee40-dc94-4f89-a108-00b24426673a"), "Quest 2"));
 
 //        System.out.println(dao.getQuests());
+
+        UUID player =  UUID.randomUUID();
+
+        eventBus.post(new PlayerJoinedEvent(player));
+
+        System.out.println(serviceHolder.getQuestStatusService().getQuestStatus(player, "Quest 1"));
+        System.out.println(serviceHolder.getQuestStatusService().getQuestStatus(player, "Quest 2"));
+
+        eventBus.post(new ChangeQuestStatusEvent(player, "Quest 1", QuestStatus.COMPLETED));
+
+        System.out.println(serviceHolder.getQuestStatusService().getQuestStatus(player, "Quest 1"));
+        System.out.println(serviceHolder.getQuestStatusService().getQuestStatus(player, "Quest 2"));
+        System.out.println(serviceHolder.getQuestStatusService().getQuestStatus(player, "Quest 3"));
     }
 }

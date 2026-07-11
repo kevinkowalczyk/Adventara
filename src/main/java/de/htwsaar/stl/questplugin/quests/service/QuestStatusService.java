@@ -5,13 +5,11 @@ import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.questplugin.database.quest.status.QuestStatusDao;
 import de.htwsaar.stl.questplugin.events.*;
 import de.htwsaar.stl.questplugin.quests.model.Quest;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
-import org.eclipse.sisu.PostConstruct;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -19,10 +17,12 @@ public class QuestStatusService {
 
     private final QuestStatusDao questStatusDao;
     private final QuestService questService;
+    @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
     private final EventBus eventBus;
 
     @PostConstruct
     public void postConstruct() {
+        System.out.println("QuestStatusService postConstruct");
         eventBus.register(this);
     }
 
@@ -33,9 +33,20 @@ public class QuestStatusService {
                  .toList();
 
         questStatusDao.insertQuestStatuses(player, missingQuests);
+        unlockQuests(player);
     }
 
     @Subscribe
+    @SuppressWarnings("unused")
+    public void changeQuestStatus(ChangeQuestStatusEvent changeQuestStatusEvent) {
+        questStatusDao.setQuestStatus(changeQuestStatusEvent.getPlayer(), changeQuestStatusEvent.getQuestName(), changeQuestStatusEvent.getQuestStatus());
+        if (changeQuestStatusEvent.getQuestStatus().equals(QuestStatus.COMPLETED)) {
+            unlockQuests(changeQuestStatusEvent.getPlayer());
+        }
+    }
+
+    @Subscribe
+    @SuppressWarnings("unused")
     private void playerJoined(PlayerJoinedEvent playerJoinedEvent) {
         syncPlayerQuests(playerJoinedEvent.getUuid(), questService.getAllQuests());
     }
@@ -46,5 +57,23 @@ public class QuestStatusService {
 
     public QuestStatus getQuestStatus(UUID player, String quest) {
         return questStatusDao.getQuestStatus(player, quest);
+    }
+
+    private void unlockQuests(UUID player) {
+        final Set<String> completed = getQuestsWithStatus(player, QuestStatus.COMPLETED);
+        final Set<String> locked = getQuestsWithStatus(player, QuestStatus.LOCKED);
+
+        locked.stream()
+                .filter(quest -> checkUnlockable(quest, completed))
+                .forEach(quest -> questStatusDao.setQuestStatus(player, quest, QuestStatus.UNLOCKED));
+    }
+
+    private boolean checkUnlockable(String questName, Set<String> completed) {
+        Collection<String> requirements = questService.getRequirements(questName);
+        return completed.containsAll(requirements);
+    }
+
+    public Set<String> getQuestsWithStatus(UUID player, QuestStatus questStatus) {
+        return questStatusDao.getQuestWithStatus(player, questStatus);
     }
 }
