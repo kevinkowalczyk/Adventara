@@ -43,9 +43,7 @@ public class QuestStatusDaoTest {
 
     @Test
     void insertQuestStatus_shouldSaveQuestStatusInDatabase() {
-        Collection<Quest> quests = List.of(quest);
-
-        questStatusDao.insertQuestStatuses(player, quests);
+        questStatusDao.insertQuestStatuses(player, List.of(quest));
 
         QuestStatus questStatus = questStatusDao.getQuestStatus(player, "Test");
         assertEquals(QuestStatus.LOCKED, questStatus);
@@ -55,11 +53,13 @@ public class QuestStatusDaoTest {
     void getMissingQuestStatus_shouldReturnAllMissingQuestStatuses() {
         Set<String> currentQuests = Set.of("Test", "Test2", "Test3");
 
+        questStatusDao.insertQuestStatuses(player, List.of(quest));
+
         Set<String> missingQuests = questStatusDao.getMissingQuestNames(player, currentQuests);
 
-        assertTrue(missingQuests.contains("Test"));
-        assertFalse(missingQuests.contains("Test2"));
-        assertFalse(missingQuests.contains("Test3"));
+        assertFalse(missingQuests.contains("Test"));
+        assertTrue(missingQuests.contains("Test2"));
+        assertTrue(missingQuests.contains("Test3"));
 
     }
 }
