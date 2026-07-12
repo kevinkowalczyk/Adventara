@@ -6,19 +6,21 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import de.htwsaar.stl.questplugin.events.ChangeQuestStatusEvent;
-import de.htwsaar.stl.questplugin.minecraft.menu.QuestMenu;
-import de.htwsaar.stl.questplugin.quests.service.QuestStatus;
+import de.htwsaar.stl.questplugin.service.status.QuestStatus;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.springframework.stereotype.Component;
 
 @RequiredArgsConstructor
-public class QuestStatusCommand {
+@Component
+public class QuestStatusCommand implements CommandHolder {
 
     private final EventBus eventBus;
 
+    @Override
     public LiteralCommandNode<CommandSourceStack> createCommand() {
         return Commands.literal("questsStatus")
                 .then(Commands.argument("quest", StringArgumentType.string())

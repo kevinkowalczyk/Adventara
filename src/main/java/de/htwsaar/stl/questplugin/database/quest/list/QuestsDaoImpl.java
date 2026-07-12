@@ -4,19 +4,18 @@ import de.htwsaar.stl.questplugin.quests.model.Objective;
 import de.htwsaar.stl.questplugin.quests.model.Quest;
 import de.htwsaar.stl.questplugin.quests.registry.QuestRegistry;
 import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Repository;
 
 import java.io.IOException;
 import java.util.*;
 import java.util.stream.Collectors;
 
-@Component
-public class QuestsDaoImpl implements QuestsDao {
+@Repository
+class QuestsDaoImpl implements QuestsDao {
 
     private final Map<String, Quest> quests;
-    private final QuestRegistry registry;
 
     public QuestsDaoImpl(QuestRegistry registry) {
-        this.registry = registry;
         try {
             quests = registry
                     .loadValidatedQuests()

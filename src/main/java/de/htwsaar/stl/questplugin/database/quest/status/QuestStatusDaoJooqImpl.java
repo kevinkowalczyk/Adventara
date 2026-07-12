@@ -1,13 +1,13 @@
 package de.htwsaar.stl.questplugin.database.quest.status;
 
 import de.htwsaar.stl.questplugin.quests.model.Quest;
-import de.htwsaar.stl.questplugin.quests.service.QuestStatus;
+import de.htwsaar.stl.questplugin.service.status.QuestStatus;
 import lombok.RequiredArgsConstructor;
 import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.Record;
 import org.jooq.Table;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Repository;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -16,7 +16,7 @@ import static org.jooq.impl.DSL.field;
 import static org.jooq.impl.DSL.table;
 
 @RequiredArgsConstructor
-@Component
+@Repository
 public class QuestStatusDaoJooqImpl implements QuestStatusDao {
 
     private static final Table<Record> QUEST_STATUS = table("questStatus");

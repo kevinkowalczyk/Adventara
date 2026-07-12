@@ -5,8 +5,8 @@ import de.htwsaar.stl.questplugin.TestConfig;
 import de.htwsaar.stl.questplugin.events.AcceptQuestEvent;
 import de.htwsaar.stl.questplugin.events.ChangeQuestStatusEvent;
 import de.htwsaar.stl.questplugin.events.PlayerJoinedEvent;
-import de.htwsaar.stl.questplugin.quests.service.QuestStatus;
-import de.htwsaar.stl.questplugin.quests.service.QuestStatusService;
+import de.htwsaar.stl.questplugin.service.status.QuestStatus;
+import de.htwsaar.stl.questplugin.service.status.QuestStatusService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,26 +41,18 @@ public class QuestStatusServiceTest {
         service.empty();
     }
 
-    @Test
-    public void changeQuestStatus_shouldChangeQuestStatusAndUnlockQuest() {
 
+
+    @Test
+    public void changeQuestStatus_shouldChangeQuestStatusPerEventBus() {
         ChangeQuestStatusEvent changeQuestStatusEvent = new ChangeQuestStatusEvent(player, "TestQuest-1", QuestStatus.COMPLETED);
 
-        service.changeQuestStatus(changeQuestStatusEvent);
+        eventBus.post(changeQuestStatusEvent);
 
         // Quest 1 should be completed
         assertSame(QuestStatus.COMPLETED, service.getQuestStatus(player, "TestQuest-1"));
         // Quest 2 has Quest 1 as requirement, as soon as Quest 1 is completed Quest 2 is unlocked
         assertSame(QuestStatus.UNLOCKED, service.getQuestStatus(player, "TestQuest-2"));
-    }
-
-    @Test
-    public void changeQuestStatus_shouldChangeQuestStatusPerEventBus() {
-        ChangeQuestStatusEvent changeQuestStatusEvent = new ChangeQuestStatusEvent(player, "TestQuest-2", QuestStatus.COMPLETED);
-
-        eventBus.post(changeQuestStatusEvent);
-
-        assertSame(QuestStatus.COMPLETED, service.getQuestStatus(player, "TestQuest-2"));
     }
 
     @Test

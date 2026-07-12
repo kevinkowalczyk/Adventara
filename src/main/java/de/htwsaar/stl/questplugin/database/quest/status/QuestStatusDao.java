@@ -1,7 +1,7 @@
 package de.htwsaar.stl.questplugin.database.quest.status;
 
 import de.htwsaar.stl.questplugin.quests.model.Quest;
-import de.htwsaar.stl.questplugin.quests.service.QuestStatus;
+import de.htwsaar.stl.questplugin.service.status.QuestStatus;
 
 import java.util.*;
 

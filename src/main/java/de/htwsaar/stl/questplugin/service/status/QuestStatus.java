@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.quests.service;
+package de.htwsaar.stl.questplugin.service.status;
 
 public enum QuestStatus {
     LOCKED,

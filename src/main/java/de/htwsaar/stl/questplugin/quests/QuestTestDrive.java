@@ -4,8 +4,8 @@ import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.questplugin.config.AppConfig;
 import de.htwsaar.stl.questplugin.events.ChangeQuestStatusEvent;
 import de.htwsaar.stl.questplugin.events.PlayerJoinedEvent;
-import de.htwsaar.stl.questplugin.quests.service.QuestStatus;
-import de.htwsaar.stl.questplugin.quests.service.ServiceHolder;
+import de.htwsaar.stl.questplugin.service.status.QuestStatus;
+import de.htwsaar.stl.questplugin.service.ServiceHolder;
 import org.flywaydb.core.Flyway;
 import org.jooq.DSLContext;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
@@ -17,12 +17,8 @@ public class QuestTestDrive {
     static void main(String[] args) throws Exception {
         System.setProperty("org.jooq.no-logo", "true");
 
-        AnnotationConfigApplicationContext ctx = new AnnotationConfigApplicationContext();
-//                "de.htwsaar.stl.questplugin");
-
-        ctx.register(AppConfig.class);
-        ctx.scan("de.htwsaar.stl.questplugin");
-        ctx.refresh();
+        AnnotationConfigApplicationContext ctx = new AnnotationConfigApplicationContext(
+                "de.htwsaar.stl.questplugin");
 
         Flyway flyway = ctx.getBean(Flyway.class);
         flyway.migrate();
@@ -41,7 +37,6 @@ public class QuestTestDrive {
 
         System.out.println(serviceHolder.getQuestStatusService().getQuestStatus(UUID.fromString("74f2ee40-dc94-4f89-a108-00b24426673a"), "Quest 2"));
 
-
         UUID player =  UUID.randomUUID();
 
         eventBus.post(new PlayerJoinedEvent(player));
@@ -55,6 +50,6 @@ public class QuestTestDrive {
         System.out.println(serviceHolder.getQuestStatusService().getQuestStatus(player, "Quest 2"));
         System.out.println(serviceHolder.getQuestStatusService().getQuestStatus(player, "Quest 3"));
 
-        serviceHolder.getQuestStatusService().empty();
+         serviceHolder.getQuestStatusService().empty();
     }
 }

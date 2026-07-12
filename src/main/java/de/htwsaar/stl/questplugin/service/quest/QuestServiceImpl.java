@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.quests.service;
+package de.htwsaar.stl.questplugin.service.quest;
 
 import de.htwsaar.stl.questplugin.database.quest.list.QuestsDao;
 import de.htwsaar.stl.questplugin.quests.model.Quest;
@@ -10,7 +10,7 @@ import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
-public class QuestService {
+public class QuestServiceImpl implements QuestService {
 
     private final QuestsDao questsDao;
 
