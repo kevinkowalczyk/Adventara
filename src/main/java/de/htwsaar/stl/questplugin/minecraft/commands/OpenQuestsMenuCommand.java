@@ -12,7 +12,6 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.springframework.stereotype.Component;
 
-@Component
 @RequiredArgsConstructor
 public class OpenQuestsMenuCommand {
 
@@ -32,7 +31,6 @@ public class OpenQuestsMenuCommand {
             return 0;
         }
 
-        player.sendRichMessage("QuestMenuCommand");
         new QuestMenu(player, eventBus);
         return Command.SINGLE_SUCCESS;
     }

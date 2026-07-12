@@ -67,37 +67,16 @@ public class TestConfig {
         URL dirUrl = AppConfig.class.getClassLoader().getResource("quests");
 
         if (dirUrl == null) {
-            return names; // kein quests-Ordner vorhanden
+            return names;
         }
 
-        if ("jar".equals(dirUrl.getProtocol())) {
-            // Produktion: Ressource liegt im Plugin-Jar
-            URL jarUrl = AppConfig.class.getProtectionDomain().getCodeSource().getLocation();
-            File jarFile = new File(jarUrl.toURI());
-
-            try (JarFile jar = new JarFile(jarFile)) {
-                Enumeration<JarEntry> entries = jar.entries();
-                while (entries.hasMoreElements()) {
-                    JarEntry entry = entries.nextElement();
-                    String name = entry.getName();
-                    if (!entry.isDirectory()
-                            && name.startsWith("quests/")
-                            && (name.endsWith(".yml") || name.endsWith(".yaml"))) {
-                        names.add(name);
-                    }
-                }
-            }
-        } else {
-            // IDE / Tests: Ressource liegt als echtes Verzeichnis vor
-            Path dir = Paths.get(dirUrl.toURI());
-            try (Stream<Path> stream = Files.list(dir)) {
-                stream.filter(p -> !Files.isDirectory(p))
-                        .map(p -> "quests/" + p.getFileName().toString())
-                        .filter(n -> n.endsWith(".yml") || n.endsWith(".yaml"))
-                        .forEach(names::add);
-            }
+        Path dir = Paths.get(dirUrl.toURI());
+        try (Stream<Path> stream = Files.list(dir)) {
+            stream.filter(p -> !Files.isDirectory(p))
+                    .map(p -> "quests/" + p.getFileName().toString())
+                    .filter(n -> n.endsWith(".yml") || n.endsWith(".yaml"))
+                    .forEach(names::add);
         }
-
         return names;
     }
 

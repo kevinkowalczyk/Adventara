@@ -3,6 +3,7 @@ package de.htwsaar.stl.questplugin;
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.questplugin.config.AppConfig;
 import de.htwsaar.stl.questplugin.minecraft.commands.OpenQuestsMenuCommand;
+import de.htwsaar.stl.questplugin.minecraft.eventlistener.PlayerJoin;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.flywaydb.core.Flyway;
@@ -26,12 +27,19 @@ public final class QuestPlugin extends JavaPlugin {
         Flyway flyway = ctx.getBean(Flyway.class);
 
         registerCommands(eventBus);
+        registerListener(eventBus);
 
         flyway.migrate();
     }
 
     private void registerCommands(EventBus eventBus) {
-        this.getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, commands -> commands.registrar().register(new OpenQuestsMenuCommand(eventBus).createCommand()));
+        this.getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, commands -> {
+            commands.registrar().register(new OpenQuestsMenuCommand(eventBus).createCommand());
+        });
+    }
+
+    private void registerListener(EventBus eventBus) {
+        getServer().getPluginManager().registerEvents(new PlayerJoin(eventBus), this);
     }
 
 

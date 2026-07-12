@@ -1,6 +1,7 @@
 package de.htwsaar.stl.questplugin.quests;
 
 import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.questplugin.config.AppConfig;
 import de.htwsaar.stl.questplugin.events.ChangeQuestStatusEvent;
 import de.htwsaar.stl.questplugin.events.PlayerJoinedEvent;
 import de.htwsaar.stl.questplugin.quests.service.QuestStatus;
@@ -16,8 +17,12 @@ public class QuestTestDrive {
     static void main(String[] args) throws Exception {
         System.setProperty("org.jooq.no-logo", "true");
 
-        AnnotationConfigApplicationContext ctx = new AnnotationConfigApplicationContext(
-                "de.htwsaar.stl.questplugin");
+        AnnotationConfigApplicationContext ctx = new AnnotationConfigApplicationContext();
+//                "de.htwsaar.stl.questplugin");
+
+        ctx.register(AppConfig.class);
+        ctx.scan("de.htwsaar.stl.questplugin");
+        ctx.refresh();
 
         Flyway flyway = ctx.getBean(Flyway.class);
         flyway.migrate();
@@ -49,5 +54,7 @@ public class QuestTestDrive {
         System.out.println(serviceHolder.getQuestStatusService().getQuestStatus(player, "Quest 1"));
         System.out.println(serviceHolder.getQuestStatusService().getQuestStatus(player, "Quest 2"));
         System.out.println(serviceHolder.getQuestStatusService().getQuestStatus(player, "Quest 3"));
+
+        serviceHolder.getQuestStatusService().empty();
     }
 }

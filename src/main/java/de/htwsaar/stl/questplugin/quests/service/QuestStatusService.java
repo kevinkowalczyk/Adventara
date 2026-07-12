@@ -3,13 +3,16 @@ package de.htwsaar.stl.questplugin.quests.service;
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.questplugin.database.quest.status.QuestStatusDao;
+import de.htwsaar.stl.questplugin.database.quest.status.QuestStatusSqlRecord;
 import de.htwsaar.stl.questplugin.events.*;
 import de.htwsaar.stl.questplugin.quests.model.Quest;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
+import org.bukkit.entity.Player;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -34,6 +37,19 @@ public class QuestStatusService {
 
         questStatusDao.insertQuestStatuses(player, missingQuests);
         unlockQuests(player);
+    }
+
+    @Subscribe
+    public void requestAllQuests(RequestAllQuestsEvent requestAllQuestsEvent) {
+        Map<String, Quest> quests = questService.getAllQuests();
+        UUID player = requestAllQuestsEvent.getPlayer();
+
+        final Map<String, QuestStatus> questStatuses = new HashMap<>();
+        quests.keySet().forEach(questName -> {
+            questStatuses.put(questName, getQuestStatus(player, questName));
+        });
+
+        eventBus.post(new SendAllQuestsEvent(player, quests, questStatuses));
     }
 
     @Subscribe
