@@ -21,7 +21,6 @@ public class YamlQuestLoaderImpl implements QuestLoader {
 
     private final QuestParser parser;
 
-    @Override
     public List<Quest> loadAll(final Path directory) throws IOException {
         List<Quest> quests = new ArrayList<>();
 
@@ -32,6 +31,23 @@ public class YamlQuestLoaderImpl implements QuestLoader {
                 } try (InputStream is = Files.newInputStream(file)) {
                     quests.add(parser.parse(is));
                 }
+            }
+        }
+
+        return quests;
+    }
+
+    @Override
+    public List<Quest> loadAll(List<String> resourceNames) throws IOException {
+        List<Quest> quests = new ArrayList<>();
+
+        for (String resourceName : resourceNames) {
+            if (!resourceName.endsWith(".yml") && !resourceName.endsWith(".yaml")) {
+                continue;
+            }
+
+            try (InputStream is = getClass().getClassLoader().getResourceAsStream(resourceName)) {
+                quests.add(parser.parse(is));
             }
         }
 

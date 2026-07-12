@@ -15,6 +15,6 @@ public interface QuestLoader {
      * @return List of Quests.
      * @throws IOException when directory is not found.
      */
-    List<Quest> loadAll(final Path directory) throws IOException;
+    List<Quest> loadAll(List<String> resourceNames) throws IOException;
 
 }
