@@ -3,27 +3,27 @@ package de.htwsaar.stl.questplugin.database.quest.list;
 import de.htwsaar.stl.questplugin.quests.model.Objective;
 import de.htwsaar.stl.questplugin.quests.model.Quest;
 import de.htwsaar.stl.questplugin.quests.registry.QuestRegistry;
-import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Repository;
 
-import java.io.IOException;
-import java.util.*;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Map;
+import java.util.Optional;
+import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
 @Repository
 class QuestsDaoImpl implements QuestsDao {
 
     private final Map<String, Quest> quests;
+    private final Logger logger;
 
-    public QuestsDaoImpl(QuestRegistry registry) {
-        try {
-            quests = registry
-                    .loadValidatedQuests()
-                    .stream()
-                    .collect(Collectors.toUnmodifiableMap(Quest::getName, q -> q));
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
+    public QuestsDaoImpl(QuestRegistry registry, Logger logger) {
+        this.logger = logger;
+        quests = registry
+                .loadValidatedQuests()
+                .stream()
+                .collect(Collectors.toUnmodifiableMap(Quest::getName, q -> q));
     }
 
     @Override

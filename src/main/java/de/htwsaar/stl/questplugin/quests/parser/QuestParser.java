@@ -3,7 +3,6 @@ package de.htwsaar.stl.questplugin.quests.parser;
 
 import de.htwsaar.stl.questplugin.quests.exception.QuestParseException;
 import de.htwsaar.stl.questplugin.quests.model.Quest;
-import org.springframework.stereotype.Repository;
 
 import java.io.InputStream;
 

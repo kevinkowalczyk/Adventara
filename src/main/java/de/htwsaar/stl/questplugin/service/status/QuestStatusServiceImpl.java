@@ -8,10 +8,13 @@ import de.htwsaar.stl.questplugin.quests.model.Quest;
 import de.htwsaar.stl.questplugin.service.quest.QuestServiceImpl;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
+import java.util.logging.Logger;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 class QuestStatusServiceImpl implements QuestStatusService {
@@ -20,6 +23,7 @@ class QuestStatusServiceImpl implements QuestStatusService {
     private final QuestServiceImpl questService;
     @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
     private final EventBus eventBus;
+    private final Logger logger;
 
     @PostConstruct
     private void postConstruct() {

@@ -60,7 +60,7 @@ public class QuestGuiMenu implements InventoryHolder {
             case UNLOCKED -> NamedTextColor.DARK_GREEN;
         };
 
-        questMeta.displayName(Component.text(quest.getName(),  nameTextColor));
+        questMeta.displayName(Component.text(quest.getName(), nameTextColor));
 
         questMeta.lore(getDescriptionComponents(quest, questStatus, nameTextColor));
 
@@ -72,15 +72,19 @@ public class QuestGuiMenu implements InventoryHolder {
     private List<? extends Component> getDescriptionComponents(Quest quest, QuestStatus questStatus, NamedTextColor color) {
         List<Component> components = new ArrayList<>();
 
-        components.add(Component.text(questStatus.toString(), color));
-        components.add(Component.text(quest.getDescription(), color));
+        components.add(Component.text("Type: " + quest.getQuestType().toString(),  color));
+        components.add(Component.text("Status: " + questStatus.toString(), color));
+        components.add(Component.text("Description: " + quest.getDescription(), color));
         for (Objective o : quest.getObjectives()) {
             components.add(Component.text(
                     "- Title: " + o.getTitle() +
                             "  Amount: " + o.getAmount() +
                             "  Target: " + o.getTarget()
-                    , color)
+                    , color).appendNewline()
             );
+        }
+        for (String requirement : quest.getRequiredQuests()) {
+            components.add(Component.text(requirement, color));
         }
         return components;
     }

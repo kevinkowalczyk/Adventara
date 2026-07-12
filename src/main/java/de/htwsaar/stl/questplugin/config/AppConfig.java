@@ -12,7 +12,6 @@ import org.sqlite.SQLiteDataSource;
 import javax.sql.DataSource;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.file.Files;
@@ -23,6 +22,7 @@ import java.util.Enumeration;
 import java.util.List;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
+import java.util.logging.Logger;
 import java.util.stream.Stream;
 
 @Configuration
@@ -33,6 +33,11 @@ public class AppConfig {
         SQLiteDataSource ds = new SQLiteDataSource();
         ds.setUrl("jdbc:sqlite:quest.sqlite");
         return ds;
+    }
+
+    @Bean
+    public Logger logger() {
+        return Logger.getLogger("QuestPlugin");
     }
 
     @Bean

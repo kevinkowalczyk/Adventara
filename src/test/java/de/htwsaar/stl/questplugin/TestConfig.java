@@ -25,6 +25,7 @@ import java.util.Enumeration;
 import java.util.List;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
+import java.util.logging.Logger;
 import java.util.stream.Stream;
 
 @Configuration
@@ -44,6 +45,11 @@ public class TestConfig {
         dataSource.setUrl("jdbc:sqlite::memory:");
         dataSource.setSuppressClose(true);
         return dataSource;
+    }
+
+    @Bean
+    public Logger logger() {
+        return Logger.getLogger("QuestPlugin");
     }
 
     @Bean

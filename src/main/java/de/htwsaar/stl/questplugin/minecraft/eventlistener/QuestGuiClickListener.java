@@ -1,7 +1,6 @@
 package de.htwsaar.stl.questplugin.minecraft.eventlistener;
 
 import com.google.common.eventbus.EventBus;
-import de.htwsaar.stl.questplugin.events.AcceptQuestEvent;
 import de.htwsaar.stl.questplugin.minecraft.menu.QuestGuiMenu;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.entity.Player;
