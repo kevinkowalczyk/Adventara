@@ -3,6 +3,7 @@ package de.htwsaar.stl.questplugin;
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.questplugin.config.AppConfig;
 import de.htwsaar.stl.questplugin.minecraft.commands.OpenQuestsMenuCommand;
+import de.htwsaar.stl.questplugin.minecraft.commands.QuestStatusCommand;
 import de.htwsaar.stl.questplugin.minecraft.eventlistener.PlayerJoin;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -35,6 +36,7 @@ public final class QuestPlugin extends JavaPlugin {
     private void registerCommands(EventBus eventBus) {
         this.getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, commands -> {
             commands.registrar().register(new OpenQuestsMenuCommand(eventBus).createCommand());
+            commands.registrar().register(new QuestStatusCommand(eventBus).createCommand());
         });
     }
 
