@@ -1,6 +1,6 @@
 package de.htwsaar.stl.questplugin.events;
 
-import de.htwsaar.stl.questplugin.quests.service.QuestStatus;
+import de.htwsaar.stl.questplugin.service.status.QuestStatus;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
