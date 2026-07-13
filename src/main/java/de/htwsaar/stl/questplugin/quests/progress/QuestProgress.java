@@ -1,20 +1,24 @@
 package de.htwsaar.stl.questplugin.quests.progress;
 
+import lombok.Getter;
+
 public class QuestProgress {
 
     private final int targetAmount;
+
+    @Getter
     private int currentProgress = 0;
 
     public QuestProgress(int targetAmount) {
         this.targetAmount = targetAmount;
     }
 
-    public int getCurrentProgress() {
-        return currentProgress;
-    }
-
     public boolean isCompleted() {
         return currentProgress >= targetAmount;
+    }
+
+    public void increment() {
+        currentProgress++;
     }
 
     public int getTargetAmount() {
