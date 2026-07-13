@@ -18,6 +18,16 @@ class QuestProgressTest {
         progress.increment();
         assertEquals(1, progress.getCurrentProgress());
     }
+
+    @Test
+    void incrementDoesNotIncreaseTargetAmount() {
+        // progress increment stops when target amount is reached
+        QuestProgress progress = new QuestProgress(2);
+        progress.increment();
+        progress.increment();
+        progress.increment();
+        assertEquals(2, progress.getCurrentProgress());
+    }
 }
 
 

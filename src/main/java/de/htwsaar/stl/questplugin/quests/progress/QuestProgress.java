@@ -18,7 +18,9 @@ public class QuestProgress {
     }
 
     public void increment() {
-        currentProgress++;
+        if(!isCompleted()) {
+            currentProgress++;
+        }
     }
 
     public int getTargetAmount() {
