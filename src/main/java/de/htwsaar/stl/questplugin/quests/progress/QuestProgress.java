@@ -22,7 +22,6 @@ public class QuestProgress {
             currentProgress++;
         }
     }
-
     public int getTargetAmount() {
         return targetAmount;
     }
