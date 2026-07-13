@@ -2,6 +2,7 @@ package de.htwsaar.stl.questplugin.quests.progress;
 
 
 import de.htwsaar.stl.questplugin.quests.model.Objective;
+import de.htwsaar.stl.questplugin.quests.model.enums.QuestTargetType;
 import lombok.Getter;
 
 import java.util.List;
@@ -17,5 +18,12 @@ public class QuestProgressTracker {
 
     }
 
+    public void registerKill(QuestTargetType target) {
+        for (ObjectiveProgress objectiveProgress : objectiveProgressList) {
+            if (objectiveProgress.getObjective().getTarget() == target) {
+                objectiveProgress.increment();
+            }
 
+        }
+    }
 }

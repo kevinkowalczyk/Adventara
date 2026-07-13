@@ -41,4 +41,19 @@ class QuestProgressTrackerTest {
         assertEquals(2,tracker.getObjectiveProgressList().size());
     }
 
+    @Test
+    void registerKillWillOnlyIncreaseCounterForTheMatchingObjective() {
+        Objective goblins = new Objective();
+        goblins.setTitle("Objective_2: Kill 10 goblins");
+        goblins.setTarget(QuestTargetType.GOBLIN);
+        goblins.setAmount(10);
+
+        QuestProgressTracker tracker = new QuestProgressTracker(List.of(objective, goblins));
+
+        tracker.registerKill(goblins.getTarget());
+        assertEquals(0,tracker.getObjectiveProgressList().get(0).getCurrentProgress());
+        assertEquals(1,tracker.getObjectiveProgressList().get(1).getCurrentProgress());
+        assertEquals(QuestTargetType.GOBLIN, tracker.getObjectiveProgressList().get(1).getObjective().getTarget());
+    }
+
 }
