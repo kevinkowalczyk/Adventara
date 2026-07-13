@@ -11,6 +11,7 @@ public class ObjectiveProgress {
     private final Objective objective;
 
 
+
     public ObjectiveProgress(Objective objective) {
         int targetAmount = objective.getAmount();
         questProgress = new QuestProgress(targetAmount);
