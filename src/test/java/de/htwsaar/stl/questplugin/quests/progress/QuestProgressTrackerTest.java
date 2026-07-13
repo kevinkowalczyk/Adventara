@@ -29,5 +29,16 @@ class QuestProgressTrackerTest {
         assertEquals(1,tracker.getObjectiveProgressList().size());
     }
 
+    @Test
+    void trackerCreatesTwoCounterForTwoObjectives() {
+        Objective objective2 = new Objective();
+        objective2.setTitle("Objective_1: Kill 10 GOBLIN");
+        objective2.setTarget(QuestTargetType.GOBLIN);
+        objective2.setAmount(10);
+
+        QuestProgressTracker tracker = new QuestProgressTracker(List.of(objective, objective2));
+
+        assertEquals(2,tracker.getObjectiveProgressList().size());
+    }
 
 }
