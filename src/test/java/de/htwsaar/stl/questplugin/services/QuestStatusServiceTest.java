@@ -81,7 +81,7 @@ public class QuestStatusServiceTest {
 
         eventBus.post(new UpdateQuestStatusEvent(player, "TestQuest-1"));
 
-        assertEquals(QuestStatus.COMPLETED, service.getQuestStatus(player, "TestQuest-1"));
+         assertEquals(QuestStatus.COMPLETED, service.getQuestStatus(player, "TestQuest-1"));
     }
 
     @Test

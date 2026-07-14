@@ -19,8 +19,6 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class OpenQuestsMenuCommand implements CommandHolder {
 
-    private final QuestService questService;
-    private final QuestStatusService questStatusService;
     @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
     private final EventBus eventBus;
 
@@ -38,11 +36,12 @@ public class OpenQuestsMenuCommand implements CommandHolder {
             return 0;
         }
 
-        new QuestGuiMenu(
+        QuestGuiMenu menu = new QuestGuiMenu(
                 player.getUniqueId(),
                 eventBus
                 );
 
+        menu.open();
         return Command.SINGLE_SUCCESS;
     }
 }

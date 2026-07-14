@@ -1,0 +1,48 @@
+package de.htwsaar.stl.questplugin.minecraft.eventlistener;
+
+import com.google.common.eventbus.EventBus;
+import com.google.common.eventbus.Subscribe;
+import de.htwsaar.stl.questplugin.events.QuestStatusUpdatedEvent;
+import de.htwsaar.stl.questplugin.service.status.QuestStatus;
+import jakarta.annotation.PostConstruct;
+import lombok.RequiredArgsConstructor;
+import org.bukkit.Bukkit;
+import org.bukkit.Sound;
+import org.bukkit.entity.Player;
+import org.springframework.stereotype.Component;
+
+@Component
+@RequiredArgsConstructor
+public class QuestSoundListener {
+
+    private final EventBus eventBus;
+
+    @PostConstruct
+    public void init() {
+        eventBus.register(this);
+    }
+
+    @Subscribe
+    public void onQuestStatusUpdated(QuestStatusUpdatedEvent event) {
+        if (event.getNewStatus() != QuestStatus.ACTIVE
+                && event.getNewStatus() != QuestStatus.COMPLETED) {
+            return;
+        }
+
+        Player player = Bukkit.getPlayer(event.getPlayer());
+
+        if (player == null) {
+            return;
+        }
+
+        Sound sound = switch (event.getNewStatus()) {
+            case ACTIVE ->  Sound.BLOCK_NOTE_BLOCK_PLING;
+            case COMPLETED -> Sound.ENTITY_WITHER_SPAWN;
+            default -> null;
+        };
+
+        if (sound != null) {
+            player.playSound(player.getLocation(), sound, 0.3f, 1.0f);
+        }
+    }
+}

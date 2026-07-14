@@ -23,16 +23,24 @@ public class QuestGuiMenu implements InventoryHolder {
     private final UUID player;
     private final EventBus eventBus;
     private final Map<Integer, String> slotToQuest = new HashMap<>();
+    private Inventory inventory;
 
     public QuestGuiMenu(UUID player, EventBus eventBus) {
         this.player = player;
         this.eventBus = eventBus;
+    }
+
+    public void open() {
         eventBus.register(this);
         eventBus.post(new RequestAllQuestsEvent(player));
     }
 
-    public Inventory build(Map<String, Quest> quests, Map<String, QuestStatus> questStatuses) {
-        Inventory inventory = Bukkit.createInventory(this, 6 * 9, Component.text("Quests Menu"));
+    public void close() {
+        eventBus.unregister(this);
+    }
+
+    private void build(Map<String, Quest> quests, Map<String, QuestStatus> questStatuses) {
+        inventory = Bukkit.createInventory(this, 6 * 9, Component.text("Quests Menu"));
 
         int slot = 0;
         for (Quest quest : quests.values()) {
@@ -41,8 +49,6 @@ public class QuestGuiMenu implements InventoryHolder {
             slotToQuest.put(slot, quest.getName());
             slot++;
         }
-
-        return inventory;
     }
 
     @Subscribe
@@ -51,10 +57,8 @@ public class QuestGuiMenu implements InventoryHolder {
         if (event.getPlayer() == player) {
             var quests = event.getQuests();
             var questStatuses = event.getQuestStatuses();
-            Bukkit.getPlayer(event.getPlayer())
-                    .openInventory(this.build(quests,
-                            questStatuses)
-            );
+            build(quests, questStatuses);
+            Bukkit.getPlayer(event.getPlayer()).openInventory(inventory);
         }
     }
 
@@ -95,17 +99,26 @@ public class QuestGuiMenu implements InventoryHolder {
                     "- Title: " + o.getTitle() +
                             "  Amount: " + o.getAmount() +
                             "  Target: " + o.getTarget()
-                    , color).appendNewline()
+                    , color)
             );
         }
+
+        int requirements = quest.getRequiredQuests().size();
+
+        if (requirements == 1) {
+            components.add(Component.text("Requirement: " , color));
+        } else if (requirements >= 2) {
+            components.add(Component.text("Requirements: ", color));
+        }
+
         for (String requirement : quest.getRequiredQuests()) {
-            components.add(Component.text(requirement, color));
+            components.add(Component.text("- " + requirement, color));
         }
         return components;
     }
 
     @Override
     public Inventory getInventory() {
-        return null; // not needed
+        return inventory;
     }
 }

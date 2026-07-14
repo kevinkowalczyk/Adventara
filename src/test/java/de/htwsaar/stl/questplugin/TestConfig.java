@@ -31,10 +31,17 @@ import java.util.stream.Stream;
 @Configuration
 @ComponentScan(
         basePackages = "de.htwsaar.stl.questplugin",
-        excludeFilters = @ComponentScan.Filter(
-                type = FilterType.ASSIGNABLE_TYPE,
-                classes = AppConfig.class
-        )
+        excludeFilters = {
+                @ComponentScan.Filter(
+                        type = FilterType.ASSIGNABLE_TYPE,
+                        classes = AppConfig.class
+                ),
+                @ComponentScan.Filter(
+                        type = FilterType.REGEX,
+                        pattern = "de\\.htwsaar\\.stl\\.questplugin\\.minecraft\\..*"
+                )
+        }
+
 )
 public class TestConfig {
 
