@@ -37,7 +37,7 @@ public class QuestSoundListener {
 
         Sound sound = switch (event.getNewStatus()) {
             case ACTIVE ->  Sound.BLOCK_NOTE_BLOCK_PLING;
-            case COMPLETED -> Sound.ENTITY_WITHER_SPAWN;
+            case COMPLETED -> Sound.ENTITY_PLAYER_LEVELUP;
             default -> null;
         };
 

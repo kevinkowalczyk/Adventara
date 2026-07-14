@@ -5,22 +5,20 @@ import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.questplugin.database.quest.status.QuestStatusDao;
 import de.htwsaar.stl.questplugin.events.*;
 import de.htwsaar.stl.questplugin.quests.model.Quest;
-import de.htwsaar.stl.questplugin.service.quest.QuestServiceImpl;
+import de.htwsaar.stl.questplugin.service.quest.QuestService;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
 import java.util.logging.Logger;
 
-@Slf4j
 @Service
 @RequiredArgsConstructor
 class QuestStatusServiceImpl implements QuestStatusService {
 
     private final QuestStatusDao questStatusDao;
-    private final QuestServiceImpl questService;
+    private final QuestService questService;
     @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
     private final EventBus eventBus;
     private final Logger logger;
@@ -74,14 +72,15 @@ class QuestStatusServiceImpl implements QuestStatusService {
 
     @Subscribe
     @SuppressWarnings("unused")
-    private void requestAllQuests(RequestAllQuestsEvent requestAllQuestsEvent) {
+    private void onRequestAllQuests(RequestAllQuestsEvent requestAllQuestsEvent) {
         UUID player = requestAllQuestsEvent.getPlayer();
         sendAllQuests(player);
     }
 
     @Subscribe
     @SuppressWarnings("unused")
-    private void updateQuestStatus(ChangeQuestStatusEvent changeQuestStatusEvent) {
+    // used for quest status command
+    private void onChangeQuestStatus(ChangeQuestStatusEvent changeQuestStatusEvent) {
         updateStatus(changeQuestStatusEvent.getPlayer(), changeQuestStatusEvent.getQuestName(), changeQuestStatusEvent.getQuestStatus());
         // if the quest is now completed, unlock other quests that may have this quest as a requirement.
         if (changeQuestStatusEvent.getQuestStatus() == QuestStatus.COMPLETED) {
@@ -91,34 +90,33 @@ class QuestStatusServiceImpl implements QuestStatusService {
 
     @Subscribe
     @SuppressWarnings("unused")
-    private void updateStatus(UpdateQuestStatusEvent acceptQuestEvent) {
+    private void onUpdateQuestStatus(UpdateQuestStatusEvent acceptQuestEvent) {
         String quest =  acceptQuestEvent.getQuest();
         UUID player = acceptQuestEvent.getPlayer();
         QuestStatus status = getQuestStatus(player, quest);
 
         switch (status) {
-            case UNLOCKED: // update status from UNLOCKED to ACTIVE
-                updateStatus(player, quest, QuestStatus.ACTIVE);
-                break;
-            case READY: // update status from READY to COMPLETED
-                updateStatus(player, quest, QuestStatus.COMPLETED);
+            case UNLOCKED -> updateStatus(player, quest, QuestStatus.ACTIVE); // update status from UNLOCKED to ACTIVE
+            case READY -> {
+                updateStatus(player, quest, QuestStatus.COMPLETED); // update status from READY to COMPLETED
                 unlockQuests(player); // since its now COMPLETED unlock other Quests that depend on it.
-                break;
+            }
+            default -> { /* do nothing */ }
         }
         sendAllQuests(player);
     }
 
-    private void readyQuest(UUID player, String quest) {
-        QuestStatus status = getQuestStatus(player, quest);
-
-        if (status == QuestStatus.ACTIVE) {
-            updateStatus(player, quest, QuestStatus.READY);
-        }
-    }
+//    private void readyQuest(UUID player, String quest) {
+//        QuestStatus status = getQuestStatus(player, quest);
+//
+//        if (status == QuestStatus.ACTIVE) {
+//            updateStatus(player, quest, QuestStatus.READY);
+//        }
+//    }
 
     @Subscribe
     @SuppressWarnings("unused")
-    private void playerJoined(PlayerJoinedEvent playerJoinedEvent) {
+    private void onPlayerJoined(PlayerJoinedEvent playerJoinedEvent) {
         syncPlayerQuests(playerJoinedEvent.getPlayer(), questService.getAllQuests());
         unlockQuests(playerJoinedEvent.getPlayer());
     }
