@@ -23,7 +23,10 @@ public class QuestProgressTracker {
             if (objectiveProgress.getObjective().getTarget() == target) {
                 objectiveProgress.increment();
             }
-
         }
     }
+    public boolean isQuestCompleted() {
+        return objectiveProgressList.stream().allMatch(ObjectiveProgress::isCompleted);
+    }
+
 }

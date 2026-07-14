@@ -56,4 +56,23 @@ class QuestProgressTrackerTest {
         assertEquals(QuestTargetType.GOBLIN, tracker.getObjectiveProgressList().get(1).getObjective().getTarget());
     }
 
+    @Test
+    void isQuestCompletedReturnsTrueWhenAllObjectivesCompleted() {
+        Objective goblins = new Objective();
+        goblins.setTitle("Objective_2: Kill 10 goblins");
+        goblins.setTarget(QuestTargetType.GOBLIN);
+        goblins.setAmount(10);
+
+        QuestProgressTracker tracker = new QuestProgressTracker(List.of(objective, goblins));
+
+        for(int i = 0; i < 10; i++) {
+            tracker.registerKill(goblins.getTarget());
+            tracker.registerKill(objective.getTarget());
+        }
+
+        assertTrue(tracker.isQuestCompleted());
+        assertEquals(10,tracker.getObjectiveProgressList().get(0).getCurrentProgress());
+        assertEquals(10,tracker.getObjectiveProgressList().get(1).getCurrentProgress());
+    }
+
 }
