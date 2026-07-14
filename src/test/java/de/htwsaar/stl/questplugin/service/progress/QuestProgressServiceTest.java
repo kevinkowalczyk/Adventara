@@ -43,7 +43,7 @@ class QuestProgressServiceTest {
     }
 
     @Test
-    void handleKillIncreasesProgressInAllActiveQuests() {
+    void handleProgressIncreasesProgressInAllActiveQuests() {
         Quest quest2 = new Quest();
         quest2.setName("TestQuest 2");
         quest2.setDescription("Kill spiders");
