@@ -3,7 +3,7 @@ package de.htwsaar.stl.questplugin.service.progress;
 import de.htwsaar.stl.questplugin.quests.model.Objective;
 import de.htwsaar.stl.questplugin.quests.model.Quest;
 import de.htwsaar.stl.questplugin.quests.model.enums.QuestTargetType;
-import de.htwsaar.stl.questplugin.quests.progress.QuestProgressTracker;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -18,11 +18,10 @@ class QuestProgressServiceTest {
     QuestProgressService questProgressService;
     UUID player;
 
-
     @BeforeEach
     void setUp() {
         quest = new Quest();
-        quest.setName("TestQuest");
+        quest.setName("TestQuest 1");
         quest.setDescription("Kill spiders");
 
         Objective objective = new Objective();
@@ -41,6 +40,30 @@ class QuestProgressServiceTest {
     void acceptingQuestCreatesTrackerForPlayer() {
         questProgressService.acceptQuest(player, quest);
         assertNotNull(questProgressService.getTracker(player, quest.getName()));
+    }
+
+    @Test
+    void handleKillIncreasesProgressInAllActiveQuests() {
+        Quest quest2 = new Quest();
+        quest2.setName("TestQuest 2");
+        quest2.setDescription("Kill spiders");
+
+        Objective objective = new Objective();
+        objective.setTitle("Objective_1: Kill 15 spiders");
+        objective.setTarget(QuestTargetType.SPIDER);
+        objective.setAmount(15);
+        quest2.setObjectives(List.of(objective));
+
+        questProgressService.acceptQuest(player, quest);
+        questProgressService.acceptQuest(player, quest2);
+
+        questProgressService.handleProgress(player, QuestTargetType.SPIDER);
+
+        assertEquals(1, questProgressService.getTracker(player, quest.getName()).
+                getObjectiveProgressList().getFirst().getCurrentProgress());
+
+        assertEquals(1, questProgressService.getTracker(player, quest2.getName()).
+                getObjectiveProgressList().getFirst().getCurrentProgress());
     }
 
 }

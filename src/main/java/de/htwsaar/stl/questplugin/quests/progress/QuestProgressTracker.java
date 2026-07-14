@@ -10,7 +10,7 @@ import java.util.List;
 public class QuestProgressTracker {
 
     @Getter
-    private List<ObjectiveProgress> objectiveProgressList;
+    private final List<ObjectiveProgress> objectiveProgressList;
 
     public QuestProgressTracker(List<Objective> objectives) {
         //nimm alle Objectives, mach aus jedem ein ObjectiveProgress, und sammle sie in einer Liste
@@ -18,13 +18,14 @@ public class QuestProgressTracker {
 
     }
 
-    public void registerKill(QuestTargetType target) {
+    public void registerProgress(QuestTargetType target) {
         for (ObjectiveProgress objectiveProgress : objectiveProgressList) {
             if (objectiveProgress.getObjective().getTarget() == target) {
                 objectiveProgress.increment();
             }
         }
     }
+
     public boolean isQuestCompleted() {
         return objectiveProgressList.stream().allMatch(ObjectiveProgress::isCompleted);
     }

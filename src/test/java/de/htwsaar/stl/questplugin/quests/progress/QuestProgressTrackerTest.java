@@ -50,7 +50,7 @@ class QuestProgressTrackerTest {
 
         QuestProgressTracker tracker = new QuestProgressTracker(List.of(objective, goblins));
 
-        tracker.registerKill(goblins.getTarget());
+        tracker.registerProgress(goblins.getTarget());
         assertEquals(0,tracker.getObjectiveProgressList().get(0).getCurrentProgress());
         assertEquals(1,tracker.getObjectiveProgressList().get(1).getCurrentProgress());
         assertEquals(QuestTargetType.GOBLIN, tracker.getObjectiveProgressList().get(1).getObjective().getTarget());
@@ -66,8 +66,8 @@ class QuestProgressTrackerTest {
         QuestProgressTracker tracker = new QuestProgressTracker(List.of(objective, goblins));
 
         for(int i = 0; i < 10; i++) {
-            tracker.registerKill(goblins.getTarget());
-            tracker.registerKill(objective.getTarget());
+            tracker.registerProgress(goblins.getTarget());
+            tracker.registerProgress(objective.getTarget());
         }
 
         assertTrue(tracker.isQuestCompleted());
@@ -87,7 +87,7 @@ class QuestProgressTrackerTest {
         assertFalse(tracker.isQuestCompleted());
 
         for(int i = 0; i < 10; i++) {
-            tracker.registerKill(objective.getTarget());
+            tracker.registerProgress(objective.getTarget());
         }
 
         assertFalse(tracker.isQuestCompleted());

@@ -1,6 +1,7 @@
 package de.htwsaar.stl.questplugin.service.progress;
 
 import de.htwsaar.stl.questplugin.quests.model.Quest;
+import de.htwsaar.stl.questplugin.quests.model.enums.QuestTargetType;
 import de.htwsaar.stl.questplugin.quests.progress.QuestProgressTracker;
 import lombok.Getter;
 
@@ -21,5 +22,13 @@ public class QuestProgressService {
 
     public QuestProgressTracker getTracker(UUID player, String questName) {
         return questProgressMap.get(player + ":" + questName);
+    }
+
+    public void handleProgress(UUID player, QuestTargetType target) {
+        for (String key : questProgressMap.keySet()) {
+            if (key.startsWith(player + ":")) {
+                questProgressMap.get(key).registerProgress(target);
+            }
+        }
     }
 }
