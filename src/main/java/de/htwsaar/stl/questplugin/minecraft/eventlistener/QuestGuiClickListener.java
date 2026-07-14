@@ -1,6 +1,7 @@
 package de.htwsaar.stl.questplugin.minecraft.eventlistener;
 
 import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.questplugin.events.UpdateQuestStatusEvent;
 import de.htwsaar.stl.questplugin.minecraft.menu.QuestGuiMenu;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.entity.Player;
@@ -27,12 +28,12 @@ public class QuestGuiClickListener implements Listener {
 
         event.setCancelled(true);
 
-//        String questName = holder.getQuestNameForSlot(event.getSlot());
-//
-//        if (questName == null) {
-//            return;
-//        }
-//
-//        eventBus.post(new AcceptQuestEvent(player.getUniqueId(), questName));
+        String questName = holder.getQuestNameForSlot(event.getSlot());
+
+        if (questName == null) {
+            return;
+        }
+
+        eventBus.post(new UpdateQuestStatusEvent(player.getUniqueId(), questName));
     }
 }

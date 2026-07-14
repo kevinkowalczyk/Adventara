@@ -38,14 +38,11 @@ public class OpenQuestsMenuCommand implements CommandHolder {
             return 0;
         }
 
-        QuestGuiMenu holder = new QuestGuiMenu(
+        new QuestGuiMenu(
                 player.getUniqueId(),
-                questService.getAllQuests(),
-                questStatusService
+                eventBus
                 );
 
-        Inventory inv = holder.build();
-        player.openInventory(inv);
         return Command.SINGLE_SUCCESS;
     }
 }

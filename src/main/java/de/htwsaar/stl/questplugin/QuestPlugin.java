@@ -41,8 +41,8 @@ public final class QuestPlugin extends JavaPlugin {
             // Load all Commands
             ctx.getBeansOfType(CommandHolder.class).values()
                     .forEach(cmd -> this.getLifecycleManager()
-                            .registerEventHandler(LifecycleEvents.COMMANDS, registrar -> {
-                                registrar.registrar().register(cmd.createCommand());
+                            .registerEventHandler(LifecycleEvents.COMMANDS, event -> {
+                                event.registrar().register(cmd.createCommand());
                             })
                     );
         } finally {

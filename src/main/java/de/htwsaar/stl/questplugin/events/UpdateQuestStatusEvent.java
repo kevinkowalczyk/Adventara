@@ -7,7 +7,7 @@ import java.util.UUID;
 
 @Getter
 @RequiredArgsConstructor
-public class AcceptQuestEvent {
+public class UpdateQuestStatusEvent {
     private final UUID player;
     private final String quest;
 }

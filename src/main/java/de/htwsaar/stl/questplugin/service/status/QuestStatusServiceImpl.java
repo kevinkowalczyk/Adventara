@@ -57,9 +57,14 @@ class QuestStatusServiceImpl implements QuestStatusService {
     }
 
     @Subscribe
+    @SuppressWarnings("unused")
     private void requestAllQuests(RequestAllQuestsEvent requestAllQuestsEvent) {
-        Map<String, Quest> quests = questService.getAllQuests();
         UUID player = requestAllQuestsEvent.getPlayer();
+        sendAllQuests(player);
+    }
+
+    private void sendAllQuests(UUID player) {
+        Map<String, Quest> quests = questService.getAllQuests();
 
         final Map<String, QuestStatus> questStatuses = new HashMap<>();
         quests.keySet().forEach(questName -> {
@@ -67,6 +72,7 @@ class QuestStatusServiceImpl implements QuestStatusService {
         });
 
         eventBus.post(new SendAllQuestsEvent(player, quests, questStatuses));
+
     }
 
     @Subscribe
@@ -81,14 +87,18 @@ class QuestStatusServiceImpl implements QuestStatusService {
 
     @Subscribe
     @SuppressWarnings("unused")
-    private void acceptQuest(AcceptQuestEvent acceptQuestEvent) {
+    private void updateQuest(UpdateQuestStatusEvent acceptQuestEvent) {
         String quest =  acceptQuestEvent.getQuest();
         UUID player = acceptQuestEvent.getPlayer();
         QuestStatus status = getQuestStatus(player, quest);
 
         if (status == QuestStatus.UNLOCKED) {
             questStatusDao.setQuestStatus(player, quest, QuestStatus.ACTIVE);
+        } else if (status == QuestStatus.READY) {
+            questStatusDao.setQuestStatus(player, quest, QuestStatus.COMPLETED);
+            unlockQuests(player);
         }
+        sendAllQuests(player);
     }
 
     private void readyQuest(UUID player, String quest) {
@@ -96,18 +106,6 @@ class QuestStatusServiceImpl implements QuestStatusService {
 
         if (status == QuestStatus.ACTIVE) {
             questStatusDao.setQuestStatus(player, quest, QuestStatus.READY);
-        }
-    }
-
-    @Subscribe
-    @SuppressWarnings("unused")
-    private void completeQuest(AcceptQuestEvent acceptQuestEvent) {
-        String quest =  acceptQuestEvent.getQuest();
-        UUID player = acceptQuestEvent.getPlayer();
-        QuestStatus status = getQuestStatus(player, quest);
-
-        if (status == QuestStatus.READY) {
-            questStatusDao.setQuestStatus(player, quest, QuestStatus.COMPLETED);
         }
     }
 
