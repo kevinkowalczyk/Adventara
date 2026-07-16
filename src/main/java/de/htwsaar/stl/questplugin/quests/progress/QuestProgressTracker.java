@@ -7,6 +7,9 @@ import lombok.Getter;
 
 import java.util.List;
 
+//QuestProgressTracker verwaltet alle Fortschrittszähler einer Quest,
+// erhöht den passenden Zähler und erkennt,
+// wann die gesamte Quest abgeschlossen ist.
 public class QuestProgressTracker {
 
     @Getter

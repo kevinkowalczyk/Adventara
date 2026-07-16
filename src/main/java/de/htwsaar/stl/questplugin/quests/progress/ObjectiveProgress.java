@@ -3,7 +3,8 @@ package de.htwsaar.stl.questplugin.quests.progress;
 import de.htwsaar.stl.questplugin.quests.model.Objective;
 import lombok.Getter;
 
-
+//ObjectiveProgress verbindet ein Objective, zum Beispiel Spinnen töten,
+// mit seinem passenden Fortschrittszähler.
 public class ObjectiveProgress {
 
     QuestProgress questProgress;
