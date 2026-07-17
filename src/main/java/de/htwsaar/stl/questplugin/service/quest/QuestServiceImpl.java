@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.Collection;
 import java.util.Map;
+import java.util.Optional;
 import java.util.logging.Logger;
 
 @Service
@@ -24,6 +25,11 @@ public class QuestServiceImpl implements QuestService {
 
     public Map<String, Quest> getAllQuests() {
         return questsDao.getQuests();
+    }
+
+    @Override
+    public Quest getQuest(String name) {
+        return questsDao.getQuest(name).orElse(null);
     }
 
     public Collection<String> getRequirements(String questName) {

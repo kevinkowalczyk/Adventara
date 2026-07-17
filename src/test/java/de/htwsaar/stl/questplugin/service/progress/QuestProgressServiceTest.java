@@ -1,22 +1,34 @@
 package de.htwsaar.stl.questplugin.service.progress;
 
+import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.questplugin.TestConfig;
+import de.htwsaar.stl.questplugin.events.HandleProgressEvent;
 import de.htwsaar.stl.questplugin.quests.model.Objective;
 import de.htwsaar.stl.questplugin.quests.model.Quest;
 import de.htwsaar.stl.questplugin.quests.model.enums.QuestTargetType;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@ExtendWith(SpringExtension.class)
+@ContextConfiguration(classes = {TestConfig.class})
 class QuestProgressServiceTest {
 
     Quest quest;
+    @Autowired
     QuestProgressService questProgressService;
     UUID player;
+    @Autowired
+    EventBus eventBus;
 
     @BeforeEach
     void setUp() {
@@ -30,10 +42,7 @@ class QuestProgressServiceTest {
         objective.setAmount(10);
 
         quest.setObjectives(List.of(objective));
-        player = UUID.randomUUID();;
-        questProgressService = new QuestProgressService();
-
-
+        player = UUID.randomUUID();
     }
 
     @Test
@@ -57,7 +66,7 @@ class QuestProgressServiceTest {
         questProgressService.acceptQuest(player, quest);
         questProgressService.acceptQuest(player, quest2);
 
-        questProgressService.handleProgress(player, QuestTargetType.SPIDER);
+        eventBus.post(new HandleProgressEvent(player, QuestTargetType.SPIDER));
 
         assertEquals(1, questProgressService.getTracker(player, quest.getName()).
                 getObjectiveProgressList().getFirst().getCurrentProgress());

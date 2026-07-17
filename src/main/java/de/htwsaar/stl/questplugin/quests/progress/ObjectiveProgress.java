@@ -7,7 +7,7 @@ import lombok.Getter;
 // mit seinem passenden Fortschrittszähler.
 public class ObjectiveProgress {
 
-    QuestProgress questProgress;
+    private final QuestProgress questProgress;
     @Getter
     private final Objective objective;
 

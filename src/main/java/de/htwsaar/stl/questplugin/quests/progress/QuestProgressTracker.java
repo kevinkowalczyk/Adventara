@@ -6,6 +6,8 @@ import de.htwsaar.stl.questplugin.quests.model.enums.QuestTargetType;
 import lombok.Getter;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 //QuestProgressTracker verwaltet alle Fortschrittszähler einer Quest,
 // erhöht den passenden Zähler und erkennt,
@@ -17,8 +19,16 @@ public class QuestProgressTracker {
 
     public QuestProgressTracker(List<Objective> objectives) {
         //nimm alle Objectives, mach aus jedem ein ObjectiveProgress, und sammle sie in einer Liste
-        objectiveProgressList = objectives.stream().map(ObjectiveProgress::new).toList();
+        objectiveProgressList = objectives.stream()
+                .map(ObjectiveProgress::new)
+                .toList();
 
+    }
+
+    public Map<String, Integer> currentProgress() {
+        return objectiveProgressList.stream().
+                collect(Collectors.toMap(objective -> objective.getObjective().getTitle(),
+                        ObjectiveProgress::getCurrentProgress));
     }
 
     public void registerProgress(QuestTargetType target) {
@@ -30,7 +40,8 @@ public class QuestProgressTracker {
     }
 
     public boolean isQuestCompleted() {
-        return objectiveProgressList.stream().allMatch(ObjectiveProgress::isCompleted);
+        return objectiveProgressList.stream()
+                .allMatch(ObjectiveProgress::isCompleted);
     }
 
 }
