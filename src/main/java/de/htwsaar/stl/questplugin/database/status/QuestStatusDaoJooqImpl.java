@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.database.quest.status;
+package de.htwsaar.stl.questplugin.database.status;
 
 import de.htwsaar.stl.questplugin.quests.model.Quest;
 import de.htwsaar.stl.questplugin.service.status.QuestStatus;

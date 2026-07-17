@@ -1,4 +1,4 @@
-name: QuestPugin
+name: QuestPlugin
 version: '${version}'
 
 main: de.htwsaar.stl.questplugin.QuestPlugin

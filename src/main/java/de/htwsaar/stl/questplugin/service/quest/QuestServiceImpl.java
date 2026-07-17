@@ -1,6 +1,6 @@
 package de.htwsaar.stl.questplugin.service.quest;
 
-import de.htwsaar.stl.questplugin.database.quest.list.QuestsDao;
+import de.htwsaar.stl.questplugin.database.list.QuestsDao;
 import de.htwsaar.stl.questplugin.quests.model.Quest;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;

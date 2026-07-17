@@ -2,7 +2,7 @@ package de.htwsaar.stl.questplugin.service.status;
 
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
-import de.htwsaar.stl.questplugin.database.quest.status.QuestStatusDao;
+import de.htwsaar.stl.questplugin.database.status.QuestStatusDao;
 import de.htwsaar.stl.questplugin.events.*;
 import de.htwsaar.stl.questplugin.quests.model.Quest;
 import de.htwsaar.stl.questplugin.service.quest.QuestService;

@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.database.quest.list;
+package de.htwsaar.stl.questplugin.database.list;
 
 import de.htwsaar.stl.questplugin.quests.model.Objective;
 import de.htwsaar.stl.questplugin.quests.model.Quest;

@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.database.quest.progress;
+package de.htwsaar.stl.questplugin.database.progress;
 
 import de.htwsaar.stl.questplugin.quests.progress.QuestProgressTracker;
 import org.springframework.stereotype.Repository;
