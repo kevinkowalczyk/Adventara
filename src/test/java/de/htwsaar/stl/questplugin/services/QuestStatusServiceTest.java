@@ -41,8 +41,6 @@ public class QuestStatusServiceTest {
         service.empty();
     }
 
-
-
     @Test
     public void changeQuestStatus_shouldChangeQuestStatusPerEventBus() {
         ChangeQuestStatusEvent changeQuestStatusEvent = new ChangeQuestStatusEvent(player, "TestQuest-1", QuestStatus.COMPLETED);
