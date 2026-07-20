@@ -39,7 +39,7 @@ public class QuestStatusDaoJooqImpl implements QuestStatusDao {
                 .where(USER_ID.eq(player))
                 .fetchSet(NAME);
 
-            return questNames.stream()
+        return questNames.stream()
                 .filter(q -> !playerQuestNames.contains(q)) // get all quests that are NOT in database
                 .collect(Collectors.toSet()
                 );

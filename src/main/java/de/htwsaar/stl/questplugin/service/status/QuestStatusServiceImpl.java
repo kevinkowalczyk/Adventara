@@ -22,15 +22,16 @@ class QuestStatusServiceImpl implements QuestStatusService {
 
     private final QuestStatusDao questStatusDao;
     private final QuestService questService;
-    @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
+    private final QuestStatusCache questStatusCache;
     private final EventBus eventBus;
     private final Logger logger;
-    private final QuestStatusCache questStatusCache;
+
 
     @PostConstruct
-    private void postConstruct() {
+    private void init() {
         eventBus.register(this);
     }
+
 
     @Override
     public void empty() {
@@ -38,110 +39,166 @@ class QuestStatusServiceImpl implements QuestStatusService {
         questStatusCache.empty();
     }
 
-    @Override
-    public QuestStatus getQuestStatus(UUID player, String quest) {
-        return questStatusCache.get(player, quest).orElse(null);
-    }
 
     @Override
-    public Set<String> getQuestsWithStatus(UUID player, QuestStatus questStatus) {
-        return questStatusCache.getAll(player).entrySet().stream()
-                .filter(e -> e.getValue() == questStatus)
+    public QuestStatus getQuestStatus(UUID player, String questName) {
+        return questStatusCache
+                .get(player, questName)
+                .orElse(null);
+    }
+
+
+    @Override
+    public Set<String> getQuestsWithStatus(UUID player, QuestStatus status) {
+        return questStatusCache.getAll(player)
+                .entrySet()
+                .stream()
+                .filter(entry -> entry.getValue() == status)
                 .map(Map.Entry::getKey)
                 .collect(Collectors.toSet());
     }
 
-    private void updateStatus(UUID player, String questName, QuestStatus questStatus) {
-        questStatusCache.put(player, questName, questStatus);
-        questStatusDao.setQuestStatus(player, questName, questStatus);
-        eventBus.post(new QuestStatusUpdatedEvent(player, questName, questStatus));
+    @Override
+    public void updateStatus(UUID player, String questName, QuestStatus status) {
+
+        logger.info(() ->
+                "Quest status update: "
+                        + questName
+                        + " -> "
+                        + status
+        );
+
+        questStatusCache.put(player, questName, status);
+
+        questStatusDao.setQuestStatus(player, questName, status);
+
+        eventBus.post(new QuestStatusUpdatedEvent(player, questName, status));
     }
 
-    // sends all Quests and QuestStatuses
-    private void sendAllQuests(UUID player) {
+    private void loadPlayer(UUID player) {
+
+        Set<QuestStatusSqlRecord> records = questStatusDao.getQuestStatuses(player);
+
+        Map<String, QuestStatus> statuses = records.stream()
+                        .collect(Collectors.toMap(
+                                QuestStatusSqlRecord::questName,
+                                QuestStatusSqlRecord::questStatus
+                        ));
+
+        questStatusCache.putAll(player, statuses);
+    }
+
+    private void syncPlayerQuests(UUID player) {
+
         Map<String, Quest> quests = questService.getAllQuests();
 
-        final Map<String, QuestStatus> questStatuses = new HashMap<>();
-        quests.keySet().forEach(questName ->
-            questStatuses.put(questName, getQuestStatus(player, questName)));
+        Set<String> cachedQuests = questStatusCache
+                        .getAll(player)
+                        .keySet();
 
-        eventBus.post(new SendAllQuestsEvent(player, quests, questStatuses));
-    }
 
-    @Subscribe
-    @SuppressWarnings("unused")
-    private void onRequestAllQuests(RequestAllQuestsEvent requestAllQuestsEvent) {
-        UUID player = requestAllQuestsEvent.getPlayer();
-        sendAllQuests(player);
-    }
+        List<Quest> missingQuests = quests.values()
+                        .stream()
+                        .filter(q ->
+                                !cachedQuests.contains(q.getName()))
+                        .toList();
 
-    @Subscribe
-    @SuppressWarnings("unused")
-    // used for quest status command
-    private void onChangeQuestStatus(ChangeQuestStatusEvent changeQuestStatusEvent) {
-        updateStatus(changeQuestStatusEvent.getPlayer(), changeQuestStatusEvent.getQuestName(), changeQuestStatusEvent.getQuestStatus());
-        // if the quest is now completed, unlock other quests that may have this quest as a requirement.
-        if (changeQuestStatusEvent.getQuestStatus() == QuestStatus.COMPLETED) {
-            unlockQuests(changeQuestStatusEvent.getPlayer());
+        if (missingQuests.isEmpty()) {
+            return;
         }
+
+        // create missing database entries
+        questStatusDao.insertQuestStatuses(player, missingQuests);
+
+        // update cache
+        missingQuests.forEach(q ->
+                questStatusCache.put(player, q.getName(), QuestStatus.LOCKED)
+        );
     }
 
-    @Subscribe
-    @SuppressWarnings("unused")
-    private void onUpdateQuestStatus(UpdateQuestStatusEvent acceptQuestEvent) {
-        String quest =  acceptQuestEvent.getQuest();
-        UUID player = acceptQuestEvent.getPlayer();
-        QuestStatus status = getQuestStatus(player, quest);
 
-        switch (status) {
-            case UNLOCKED -> updateStatus(player, quest, QuestStatus.ACTIVE); // update status from UNLOCKED to ACTIVE
-            case READY -> {
-                updateStatus(player, quest, QuestStatus.COMPLETED); // update status from READY to COMPLETED
-                unlockQuests(player); // since its now COMPLETED unlock other Quests that depend on it.
-            }
-            default -> { /* do nothing */ }
-        }
-        sendAllQuests(player);
+    private void unlockQuests(UUID player) {
+        Set<String> completed = getQuestsWithStatus(player, QuestStatus.COMPLETED);
+
+        getQuestsWithStatus(player, QuestStatus.LOCKED)
+                .stream()
+                .filter(q -> hasCompletedRequirements(q, completed))
+                .forEach(q ->
+                        updateStatus(player, q, QuestStatus.UNLOCKED)
+                );
     }
 
+    private boolean hasCompletedRequirements(String quest, Set<String> completed) {
+        return completed.containsAll(
+                questService.getRequirements(quest)
+        );
+    }
+
+    private void sendAllQuests(UUID player) {
+
+        Map<String, Quest> quests = questService.getAllQuests();
+
+        Map<String, QuestStatus> statuses = questStatusCache.getAll(player);
+
+        eventBus.post(new SendAllQuestsEvent(player, quests, statuses));
+    }
 
     @Subscribe
     @SuppressWarnings("unused")
     private void onPlayerJoined(PlayerJoinedEvent event) {
+
         UUID player = event.getPlayer();
 
-        if (questStatusCache.getAll(player).isEmpty()) {
-            Map<String, QuestStatus> loaded = questStatusDao.getQuestStatuses(player).stream()
-                    .collect(Collectors.toMap(
-                            QuestStatusSqlRecord::questName,
-                            QuestStatusSqlRecord::questStatus
-                    ));
-            questStatusCache.putAll(player, loaded);
+        loadPlayer(player);
+
+        syncPlayerQuests(player);
+
+        unlockQuests(player);
+
+        sendAllQuests(player);
+    }
+
+
+    @Subscribe
+    @SuppressWarnings("unused")
+    private void onUpdateQuestStatus(UpdateQuestStatusEvent event) {
+
+        UUID player = event.getPlayer();
+        String quest = event.getQuest();
+
+        QuestStatus current = getQuestStatus(player, quest);
+
+        if (current == null) {
+            return;
         }
 
-        syncPlayerQuests(player, questService.getAllQuests());
-        unlockQuests(player);
+        switch (current) {
+            case UNLOCKED -> updateStatus(player, quest, QuestStatus.ACTIVE);
+            case READY -> {
+                updateStatus(player, quest, QuestStatus.COMPLETED);
+                unlockQuests(player);
+            }
+            default -> { /* do nothing */}
+        }
+        sendAllQuests(player);
     }
 
-    private void syncPlayerQuests(UUID player, Map<String, Quest> quests) {
-        Set<String> existingQuestNames = questStatusCache.getAll(player).keySet();
+    @Subscribe
+    @SuppressWarnings("unused")
+    private void onChangeQuestStatus(ChangeQuestStatusEvent event) {
+        updateStatus(event.getPlayer(),
+                event.getQuestName(),
+                event.getQuestStatus()
+        );
 
-        quests.keySet().stream()
-                .filter(questName -> !existingQuestNames.contains(questName))
-                .forEach(questName -> updateStatus(player, questName, QuestStatus.LOCKED));
+        if (event.getQuestStatus() == QuestStatus.COMPLETED) {
+            unlockQuests(event.getPlayer());
+        }
     }
 
-    private void unlockQuests(UUID player) {
-        final Set<String> completed = getQuestsWithStatus(player, QuestStatus.COMPLETED);
-        final Set<String> locked = getQuestsWithStatus(player, QuestStatus.LOCKED);
-
-        locked.stream()
-                .filter(quest -> hasCompletedRequirements(quest, completed))
-                .forEach(quest -> updateStatus(player, quest, QuestStatus.UNLOCKED));
-    }
-
-    private boolean hasCompletedRequirements(String questName, Set<String> completed) {
-        Collection<String> requirements = questService.getRequirements(questName);
-        return completed.containsAll(requirements);
+    @Subscribe
+    @SuppressWarnings("unused")
+    private void onRequestAllQuests(RequestAllQuestsEvent event) {
+        sendAllQuests(event.getPlayer());
     }
 }

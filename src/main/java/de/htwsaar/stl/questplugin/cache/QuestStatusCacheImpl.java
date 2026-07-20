@@ -30,7 +30,7 @@ public class QuestStatusCacheImpl implements QuestStatusCache {
         if (!questStatusCache.containsKey(player)) {
             return Optional.empty();
         }
-        return Optional.of(questStatusCache.get(player).get(questName));
+        return Optional.ofNullable(questStatusCache.get(player).get(questName));
     }
 
     @Override
