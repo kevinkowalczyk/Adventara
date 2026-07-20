@@ -39,7 +39,7 @@ public interface QuestStatusDao {
 
     /** Set Status of specific quest of a player
      *
-     * @param player to search for
+     * @param player to set
      * @param questName name of Quest to set Status
      * @param questStatus status quest is set to
      */

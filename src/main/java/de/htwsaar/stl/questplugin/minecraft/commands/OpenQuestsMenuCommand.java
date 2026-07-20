@@ -5,6 +5,7 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import de.htwsaar.stl.questplugin.minecraft.menu.QuestGuiMenu;
+import de.htwsaar.stl.questplugin.service.progress.QuestProgressService;
 import de.htwsaar.stl.questplugin.service.quest.QuestService;
 import de.htwsaar.stl.questplugin.service.status.QuestStatusService;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -21,6 +22,7 @@ public class OpenQuestsMenuCommand implements CommandHolder {
 
     @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
     private final EventBus eventBus;
+    private final QuestProgressService progressService;
 
     @Override
     public LiteralCommandNode<CommandSourceStack> createCommand() {
@@ -38,7 +40,8 @@ public class OpenQuestsMenuCommand implements CommandHolder {
 
         QuestGuiMenu menu = new QuestGuiMenu(
                 player.getUniqueId(),
-                eventBus
+                eventBus,
+                progressService
                 );
 
         menu.open();

@@ -6,6 +6,7 @@ import de.htwsaar.stl.questplugin.events.RequestAllQuestsEvent;
 import de.htwsaar.stl.questplugin.events.SendAllQuestsEvent;
 import de.htwsaar.stl.questplugin.quests.model.Objective;
 import de.htwsaar.stl.questplugin.quests.model.Quest;
+import de.htwsaar.stl.questplugin.service.progress.QuestProgressService;
 import de.htwsaar.stl.questplugin.service.status.QuestStatus;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -23,11 +24,13 @@ public class QuestGuiMenu implements InventoryHolder {
     private final UUID player;
     private final EventBus eventBus;
     private final Map<Integer, String> slotToQuest = new HashMap<>();
+    private final QuestProgressService progressService;
     private Inventory inventory;
 
-    public QuestGuiMenu(UUID player, EventBus eventBus) {
+    public QuestGuiMenu(UUID player, EventBus eventBus, QuestProgressService progressService) {
         this.player = player;
         this.eventBus = eventBus;
+        this.progressService = progressService;
     }
 
     public void open() {
@@ -94,13 +97,16 @@ public class QuestGuiMenu implements InventoryHolder {
         components.add(Component.text("Type: " + quest.getQuestType().toString(),  color));
         components.add(Component.text("Status: " + questStatus.toString(), color));
         components.add(Component.text("Description: " + quest.getDescription(), color));
+        Map<String, Integer> progress = progressService.getProgress(player, quest.getName());
+
         for (Objective o : quest.getObjectives()) {
+            int current = progress.getOrDefault(o.getTitle(), 0);
             components.add(Component.text(
-                    "- Title: " + o.getTitle() +
-                            "  Amount: " + o.getAmount() +
-                            "  Target: " + o.getTarget()
-                    , color)
-            );
+                    "- Title: " + o.getTitle(), color));
+            components.add(Component.text(
+                    "  Target: " + o.getTarget(), color));
+            components.add(Component.text(
+                    "  Progress: " + current + "/" + o.getAmount(), color));
         }
 
         int requirements = quest.getRequiredQuests().size();

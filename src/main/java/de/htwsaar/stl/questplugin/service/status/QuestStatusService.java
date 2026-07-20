@@ -9,7 +9,7 @@ public interface QuestStatusService {
 
     Set<String> getQuestsWithStatus(UUID player, QuestStatus questStatus);
 
-    void updateStatus(UUID player, String quest, QuestStatus questStatus);
+    void updateStatus(UUID player, String questName, QuestStatus questStatus);
 
     void empty();
 
