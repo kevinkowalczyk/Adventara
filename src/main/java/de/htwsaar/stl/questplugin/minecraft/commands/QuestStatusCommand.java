@@ -5,8 +5,8 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
-import de.htwsaar.stl.questplugin.events.ChangeQuestStatusEvent;
-import de.htwsaar.stl.questplugin.service.status.QuestStatus;
+import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
+import de.htwsaar.stl.questplugin.status.service.QuestStatusService;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +19,7 @@ import org.springframework.stereotype.Component;
 public class QuestStatusCommand implements CommandHolder {
 
     private final EventBus eventBus;
+    private final QuestStatusService service;
 
     @Override
     public LiteralCommandNode<CommandSourceStack> createCommand() {
@@ -40,7 +41,7 @@ public class QuestStatusCommand implements CommandHolder {
         String status = StringArgumentType.getString(ctx, "status");
         try {
             QuestStatus questStatus = QuestStatus.valueOf(status);
-            eventBus.post(new ChangeQuestStatusEvent(player.getUniqueId(), quest, questStatus));
+            service.updateStatus(player.getUniqueId(), quest, questStatus);
         } catch (IllegalArgumentException e) {
             player.sendRichMessage("Illegal quest status");
         }

@@ -2,8 +2,8 @@ package de.htwsaar.stl.questplugin.minecraft.eventlistener;
 
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
-import de.htwsaar.stl.questplugin.events.QuestStatusUpdatedEvent;
-import de.htwsaar.stl.questplugin.service.status.QuestStatus;
+import de.htwsaar.stl.questplugin.events.status.QuestStatusUpdatedEvent;
+import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;

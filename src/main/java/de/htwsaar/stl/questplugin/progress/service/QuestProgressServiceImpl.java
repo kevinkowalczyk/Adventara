@@ -1,0 +1,81 @@
+package de.htwsaar.stl.questplugin.progress.service;
+
+import com.google.common.eventbus.EventBus;
+import com.google.common.eventbus.Subscribe;
+import de.htwsaar.stl.questplugin.events.progress.HandleProgressEvent;
+import de.htwsaar.stl.questplugin.events.status.QuestReadyEvent;
+import de.htwsaar.stl.questplugin.progress.database.QuestProgressDao;
+import de.htwsaar.stl.questplugin.progress.model.QuestProgressTracker;
+import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
+import de.htwsaar.stl.questplugin.quest.service.QuestService;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.util.Map;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class QuestProgressServiceImpl implements QuestProgressService {
+
+    private final QuestProgressDao questProgressDao;
+    private final QuestService questService;
+    private final EventBus eventBus;
+
+    @PostConstruct
+    public void init() {
+        eventBus.register(this);
+    }
+
+    @PreDestroy
+    private void destroy() {
+        eventBus.unregister(this);
+    }
+
+    @Override
+    public void createProgress(final UUID player, final String questName) {
+        Quest quest = questService.getQuest(questName);
+
+        QuestProgressTracker tracker = new QuestProgressTracker(quest.getObjectives());
+
+        questProgressDao.saveQuestProgress(player, quest.getName(), tracker);
+    }
+
+    @Override
+    public QuestProgressTracker getTracker(final UUID player, final String questName) {
+        return questProgressDao.getQuestProgress(player, questName).orElse(null);
+    }
+
+    @Override
+    public Map<String, Integer> getProgress(final UUID player, final String questName) {
+        return questProgressDao.getQuestProgress(player, questName)
+                .map(QuestProgressTracker::currentProgress)
+                .orElse(Map.of());
+    }
+
+    @Override
+    public void handleProgress(final UUID player, final QuestTargetType target) {
+
+        questProgressDao.getActiveQuestProgress(player)
+                .forEach(((name, tracker) -> {
+                    tracker.registerProgress(target);
+
+                    if (tracker.isQuestCompleted()) {
+
+                        eventBus.post(new QuestReadyEvent(
+                                player,
+                                name
+                                )
+                        );
+                    }
+                }));
+    }
+
+    @Subscribe
+    private void onHandleProgressEvent(final HandleProgressEvent event) {
+        handleProgress(event.getPlayer(), event.getTargetType());
+    }
+}

@@ -1,7 +1,8 @@
 package de.htwsaar.stl.questplugin.minecraft.eventlistener;
 
 import com.google.common.eventbus.EventBus;
-import de.htwsaar.stl.questplugin.events.UpdateQuestStatusEvent;
+import de.htwsaar.stl.questplugin.events.RefreshQuestMenuEvent;
+import de.htwsaar.stl.questplugin.events.status.QuestInteractionEvent;
 import de.htwsaar.stl.questplugin.minecraft.menu.QuestGuiMenu;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.entity.Player;
@@ -34,6 +35,7 @@ public class QuestGuiClickListener implements Listener {
             return;
         }
 
-        eventBus.post(new UpdateQuestStatusEvent(player.getUniqueId(), questName));
+        eventBus.post(new QuestInteractionEvent(player.getUniqueId(), questName));
+        eventBus.post(new RefreshQuestMenuEvent(player.getUniqueId()));
     }
 }

@@ -1,7 +1,8 @@
 package de.htwsaar.stl.questplugin.quests.progress;
 
-import de.htwsaar.stl.questplugin.quests.model.Objective;
-import de.htwsaar.stl.questplugin.quests.model.enums.QuestTargetType;
+import de.htwsaar.stl.questplugin.progress.model.QuestProgressTracker;
+import de.htwsaar.stl.questplugin.quest.model.Objective;
+import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

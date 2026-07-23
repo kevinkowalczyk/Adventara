@@ -1,5 +1,6 @@
 package de.htwsaar.stl.questplugin.quests.progress;
 
+import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 

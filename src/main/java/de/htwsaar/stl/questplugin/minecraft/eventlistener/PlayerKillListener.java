@@ -1,8 +1,8 @@
 package de.htwsaar.stl.questplugin.minecraft.eventlistener;
 
 import com.google.common.eventbus.EventBus;
-import de.htwsaar.stl.questplugin.events.HandleProgressEvent;
-import de.htwsaar.stl.questplugin.quests.model.enums.QuestTargetType;
+import de.htwsaar.stl.questplugin.events.progress.HandleProgressEvent;
+import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;

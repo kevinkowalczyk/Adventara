@@ -2,12 +2,13 @@ package de.htwsaar.stl.questplugin.minecraft.menu;
 
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
-import de.htwsaar.stl.questplugin.events.RequestAllQuestsEvent;
-import de.htwsaar.stl.questplugin.events.SendAllQuestsEvent;
-import de.htwsaar.stl.questplugin.quests.model.Objective;
-import de.htwsaar.stl.questplugin.quests.model.Quest;
-import de.htwsaar.stl.questplugin.service.progress.QuestProgressService;
-import de.htwsaar.stl.questplugin.service.status.QuestStatus;
+import de.htwsaar.stl.questplugin.events.QuestRequest;
+import de.htwsaar.stl.questplugin.events.RefreshQuestMenuEvent;
+import de.htwsaar.stl.questplugin.events.SendQuestResponse;
+import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
+import de.htwsaar.stl.questplugin.quest.model.Objective;
+import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -35,7 +36,7 @@ public class QuestGuiMenu implements InventoryHolder {
 
     public void open() {
         eventBus.register(this);
-        eventBus.post(new RequestAllQuestsEvent(player));
+        eventBus.post(new QuestRequest(player));
     }
 
     public void close() {
@@ -45,6 +46,7 @@ public class QuestGuiMenu implements InventoryHolder {
     private void build(Map<String, Quest> quests, Map<String, QuestStatus> questStatuses) {
         inventory = Bukkit.createInventory(this, 6 * 9, Component.text("Quests Menu"));
 
+        slotToQuest.clear();
         int slot = 0;
         for (Quest quest : quests.values()) {
             QuestStatus status = questStatuses.get(quest.getName());
@@ -55,8 +57,18 @@ public class QuestGuiMenu implements InventoryHolder {
     }
 
     @Subscribe
+    private void onRefresh(RefreshQuestMenuEvent event) {
+
+        if (!event.getPlayer().equals(player)) {
+            return;
+        }
+
+        eventBus.post(new QuestRequest(player));
+    }
+
+    @Subscribe
     @SuppressWarnings("unused")
-    private void receiveAllQuests(SendAllQuestsEvent event) {
+    private void receiveAllQuests(SendQuestResponse event) {
         if (event.getPlayer() == player) {
             var quests = event.getQuests();
             var questStatuses = event.getQuestStatuses();
