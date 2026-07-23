@@ -1,8 +1,8 @@
 package de.htwsaar.stl.questplugin.progress.model;
 
 
-import de.htwsaar.stl.questplugin.quest.model.Objective;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
+import de.htwsaar.stl.questplugin.quest.model.Objective;
 import lombok.Getter;
 
 import java.util.List;

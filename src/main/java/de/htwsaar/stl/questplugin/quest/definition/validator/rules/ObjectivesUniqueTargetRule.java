@@ -1,9 +1,9 @@
 package de.htwsaar.stl.questplugin.quest.definition.validator.rules;
 
 import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidationError;
+import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
 import de.htwsaar.stl.questplugin.quest.model.Objective;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
-import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
 

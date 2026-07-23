@@ -5,9 +5,10 @@ import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.questplugin.events.progress.HandleProgressEvent;
 import de.htwsaar.stl.questplugin.events.status.QuestReadyEvent;
 import de.htwsaar.stl.questplugin.progress.database.QuestProgressDao;
+import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 import de.htwsaar.stl.questplugin.progress.model.QuestProgressTracker;
-import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
+import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
@@ -72,6 +73,11 @@ public class QuestProgressServiceImpl implements QuestProgressService {
                         );
                     }
                 }));
+    }
+
+    @Override
+    public Map<String, QuestProgressTracker> getQuestProgress(final UUID player) {
+        return questProgressDao.getActiveQuestProgress(player);
     }
 
     @Subscribe

@@ -1,11 +1,6 @@
 package de.htwsaar.stl.questplugin.minecraft.menu;
 
-import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
-import de.htwsaar.stl.questplugin.events.QuestRequest;
-import de.htwsaar.stl.questplugin.events.RefreshQuestMenuEvent;
-import de.htwsaar.stl.questplugin.events.SendQuestResponse;
-import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
+import de.htwsaar.stl.questplugin.progress.model.QuestProgressTracker;
 import de.htwsaar.stl.questplugin.quest.model.Objective;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
@@ -22,66 +17,45 @@ import java.util.*;
 
 public class QuestGuiMenu implements InventoryHolder {
 
-    private final UUID player;
-    private final EventBus eventBus;
+    private final Inventory inventory;
     private final Map<Integer, String> slotToQuest = new HashMap<>();
-    private final QuestProgressService progressService;
-    private Inventory inventory;
 
-    public QuestGuiMenu(UUID player, EventBus eventBus, QuestProgressService progressService) {
-        this.player = player;
-        this.eventBus = eventBus;
-        this.progressService = progressService;
+    public QuestGuiMenu() {
+        this.inventory = Bukkit.createInventory(this, 54,
+                Component.text("Quest Menu"));
     }
 
-    public void open() {
-        eventBus.register(this);
-        eventBus.post(new QuestRequest(player));
-    }
+    public void render(Map<String, Quest> quests,
+                       Map<String, QuestStatus> statuses,
+                       Map<String, QuestProgressTracker> progressTrackers,
+                       UUID player) {
 
-    public void close() {
-        eventBus.unregister(this);
-    }
-
-    private void build(Map<String, Quest> quests, Map<String, QuestStatus> questStatuses) {
-        inventory = Bukkit.createInventory(this, 6 * 9, Component.text("Quests Menu"));
-
+        inventory.clear();
         slotToQuest.clear();
+
         int slot = 0;
+
         for (Quest quest : quests.values()) {
-            QuestStatus status = questStatuses.get(quest.getName());
-            inventory.setItem(slot, buildItem(quest, status));
+
+            QuestStatus status = statuses.get(quest.getName());
+
+            // String = objective name, Integer = progress
+            Map<String, Integer> progress = Optional.ofNullable(progressTrackers.get(quest.getName()))
+                    .map(QuestProgressTracker::currentProgress)
+                    .orElse(Collections.emptyMap());
+
+            inventory.setItem(slot,
+                    buildItem(quest, status, progress, player));
+
             slotToQuest.put(slot, quest.getName());
             slot++;
         }
     }
 
-    @Subscribe
-    private void onRefresh(RefreshQuestMenuEvent event) {
-
-        if (!event.getPlayer().equals(player)) {
-            return;
-        }
-
-        eventBus.post(new QuestRequest(player));
-    }
-
-    @Subscribe
-    @SuppressWarnings("unused")
-    private void receiveAllQuests(SendQuestResponse event) {
-        if (event.getPlayer() == player) {
-            var quests = event.getQuests();
-            var questStatuses = event.getQuestStatuses();
-            build(quests, questStatuses);
-            Bukkit.getPlayer(event.getPlayer()).openInventory(inventory);
-        }
-    }
-
-    public String getQuestNameForSlot(int slot) {
-        return slotToQuest.get(slot);
-    }
-
-    private ItemStack buildItem(Quest quest, QuestStatus questStatus) {
+    public ItemStack buildItem(Quest quest,
+                               QuestStatus questStatus,
+                               Map<String, Integer> progress,
+                               UUID player) {
         ItemStack questStack = new ItemStack(Material.ZOMBIE_HEAD);
 
         ItemMeta questMeta = questStack.getItemMeta();
@@ -96,20 +70,24 @@ public class QuestGuiMenu implements InventoryHolder {
 
         questMeta.displayName(Component.text(quest.getName(), nameTextColor));
 
-        questMeta.lore(getDescriptionComponents(quest, questStatus, nameTextColor));
+        questMeta.lore(setDescription(quest, questStatus, progress, player, nameTextColor));
 
         questStack.setItemMeta(questMeta);
 
         return questStack;
     }
 
-    private List<? extends Component> getDescriptionComponents(Quest quest, QuestStatus questStatus, NamedTextColor color) {
+    private List<Component> setDescription(Quest quest,
+                                           QuestStatus questStatus,
+                                           Map<String, Integer> progress,
+                                           UUID player,
+                                           NamedTextColor color) {
+
         List<Component> components = new ArrayList<>();
 
         components.add(Component.text("Type: " + quest.getQuestType().toString(),  color));
         components.add(Component.text("Status: " + questStatus.toString(), color));
         components.add(Component.text("Description: " + quest.getDescription(), color));
-        Map<String, Integer> progress = progressService.getProgress(player, quest.getName());
 
         for (Objective o : quest.getObjectives()) {
             int current = progress.getOrDefault(o.getTitle(), 0);
@@ -133,6 +111,10 @@ public class QuestGuiMenu implements InventoryHolder {
             components.add(Component.text("- " + requirement, color));
         }
         return components;
+    }
+
+    public String getQuestForSlot(int slot) {
+        return slotToQuest.get(slot);
     }
 
     @Override
