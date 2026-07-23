@@ -1,25 +1,28 @@
 package de.htwsaar.stl.questplugin.quests.parser;
 
+import de.htwsaar.stl.questplugin.TestConfig;
 import de.htwsaar.stl.questplugin.quests.exception.QuestParseException;
 import de.htwsaar.stl.questplugin.quests.model.Quest;
 import de.htwsaar.stl.questplugin.quests.model.enums.QuestType;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.yaml.snakeyaml.error.YAMLException;
 
 import java.io.InputStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@ExtendWith(SpringExtension.class)
+@ContextConfiguration(classes = {TestConfig.class})
 public class QuestParserTest {
 
+    @Autowired
     QuestParser questParser;
-
-    @BeforeEach
-    void setup() {
-        questParser = new YamlQuestParserImpl();
-    }
 
     @AfterEach
     void tearDown() {
@@ -44,9 +47,9 @@ public class QuestParserTest {
     }
 
     @Test
-    void readingIncorrectSyntax_ShouldThrowYamlException() {
+    void readingIncorrectSyntax_ShouldThrowQuestParseException() {
         InputStream is = this.getClass().getClassLoader().getResourceAsStream("TestIncorrectQuest-2.yml");
 
-        assertThrows(YAMLException.class, () -> questParser.parse(is));
+        assertThrows(QuestParseException.class, () -> questParser.parse(is));
     }
 }

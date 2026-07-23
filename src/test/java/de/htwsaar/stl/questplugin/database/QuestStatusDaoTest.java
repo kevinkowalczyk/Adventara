@@ -1,11 +1,11 @@
 package de.htwsaar.stl.questplugin.database;
 
 import de.htwsaar.stl.questplugin.TestConfig;
-import de.htwsaar.stl.questplugin.database.quest.status.QuestStatusDao;
-import de.htwsaar.stl.questplugin.database.quest.status.QuestStatusSqlRecord;
+import de.htwsaar.stl.questplugin.database.status.QuestStatusDao;
+import de.htwsaar.stl.questplugin.database.status.QuestStatusSqlRecord;
 import de.htwsaar.stl.questplugin.quests.model.Quest;
 import de.htwsaar.stl.questplugin.quests.model.enums.QuestType;
-import de.htwsaar.stl.questplugin.quests.service.QuestStatus;
+import de.htwsaar.stl.questplugin.service.status.QuestStatus;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

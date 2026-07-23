@@ -9,8 +9,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
-import java.nio.file.Path;
 import java.util.List;
+import java.util.logging.Logger;
 
 @RequiredArgsConstructor
 @Component
@@ -18,19 +18,24 @@ public class QuestRegistryImpl implements QuestRegistry {
 
     private final QuestLoader loader;
     private final QuestValidator validator;
-    private final Path dir;
+    private final List<String> resourceNames;
+    private final Logger logger;
 
-    public List<Quest> loadValidatedQuests() throws IOException {
-        List<Quest> quests = loader.loadAll(dir);
-        List<QuestValidationError> errors = validator.validateAll(quests);
+    @Override
+    public List<Quest> loadValidatedQuests() {
 
-        if (!errors.isEmpty()) {
-            for (QuestValidationError error : errors) {
-                System.err.println(error);
+        try {
+            List<Quest> quests = loader.loadAll(resourceNames);
+            List<QuestValidationError> errors = validator.validateAll(quests);
+            if (!errors.isEmpty()) {
+                logger.severe("Quest validation errors: (" + errors.size() + " errors found).");
+                errors.forEach(e -> logger.severe(" - " + e.toString()));
+                throw new QuestValidateException("Validation failed! See error messages for more details.");
             }
-            throw new QuestValidateException("Validation failed! See error messages for more details.");
+            return quests;
+        } catch (IOException e) {
+            logger.severe("Failed to load quests.");
+            throw new QuestValidateException("Validation failed. Likely something to do with loading the Quest.", e);
         }
-
-        return quests;
     }
 }

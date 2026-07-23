@@ -1,9 +1,11 @@
-package de.htwsaar.stl.questplugin.database.quest.status;
+package de.htwsaar.stl.questplugin.database.status;
 
 import de.htwsaar.stl.questplugin.quests.model.Quest;
-import de.htwsaar.stl.questplugin.quests.service.QuestStatus;
+import de.htwsaar.stl.questplugin.service.status.QuestStatus;
 
-import java.util.*;
+import java.util.Collection;
+import java.util.Set;
+import java.util.UUID;
 
 public interface QuestStatusDao {
 

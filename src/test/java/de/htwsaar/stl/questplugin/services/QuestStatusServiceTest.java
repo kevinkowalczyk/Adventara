@@ -2,11 +2,11 @@ package de.htwsaar.stl.questplugin.services;
 
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.questplugin.TestConfig;
-import de.htwsaar.stl.questplugin.events.AcceptQuestEvent;
+import de.htwsaar.stl.questplugin.events.UpdateQuestStatusEvent;
 import de.htwsaar.stl.questplugin.events.ChangeQuestStatusEvent;
 import de.htwsaar.stl.questplugin.events.PlayerJoinedEvent;
-import de.htwsaar.stl.questplugin.quests.service.QuestStatus;
-import de.htwsaar.stl.questplugin.quests.service.QuestStatusService;
+import de.htwsaar.stl.questplugin.service.status.QuestStatus;
+import de.htwsaar.stl.questplugin.service.status.QuestStatusService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,12 +41,13 @@ public class QuestStatusServiceTest {
         service.empty();
     }
 
-    @Test
-    public void changeQuestStatus_shouldChangeQuestStatusAndUnlockQuest() {
 
+
+    @Test
+    public void changeQuestStatus_shouldChangeQuestStatusPerEventBus() {
         ChangeQuestStatusEvent changeQuestStatusEvent = new ChangeQuestStatusEvent(player, "TestQuest-1", QuestStatus.COMPLETED);
 
-        service.changeQuestStatus(changeQuestStatusEvent);
+        eventBus.post(changeQuestStatusEvent);
 
         // Quest 1 should be completed
         assertSame(QuestStatus.COMPLETED, service.getQuestStatus(player, "TestQuest-1"));
@@ -55,19 +56,10 @@ public class QuestStatusServiceTest {
     }
 
     @Test
-    public void changeQuestStatus_shouldChangeQuestStatusPerEventBus() {
-        ChangeQuestStatusEvent changeQuestStatusEvent = new ChangeQuestStatusEvent(player, "TestQuest-2", QuestStatus.COMPLETED);
-
-        eventBus.post(changeQuestStatusEvent);
-
-        assertSame(QuestStatus.COMPLETED, service.getQuestStatus(player, "TestQuest-2"));
-    }
-
-    @Test
     public void acceptQuestTest_shouldAcceptQuest() {
         assertEquals(QuestStatus.UNLOCKED, service.getQuestStatus(player, "TestQuest-1"));
 
-        eventBus.post(new AcceptQuestEvent(player, "TestQuest-1"));
+        eventBus.post(new UpdateQuestStatusEvent(player, "TestQuest-1"));
 
         assertEquals(QuestStatus.ACTIVE, service.getQuestStatus(player, "TestQuest-1"));
     }
@@ -76,7 +68,7 @@ public class QuestStatusServiceTest {
     public void acceptQuestTest_shouldNotAcceptQuest() {
         assertEquals(QuestStatus.LOCKED, service.getQuestStatus(player, "TestQuest-2"));
 
-        eventBus.post(new AcceptQuestEvent(player, "TestQuest-2"));
+        eventBus.post(new UpdateQuestStatusEvent(player, "TestQuest-2"));
 
         assertEquals(QuestStatus.LOCKED, service.getQuestStatus(player, "TestQuest-2"));
     }
@@ -87,16 +79,16 @@ public class QuestStatusServiceTest {
 
         assertEquals(QuestStatus.READY, service.getQuestStatus(player, "TestQuest-1"));
 
-        eventBus.post(new AcceptQuestEvent(player, "TestQuest-1"));
+        eventBus.post(new UpdateQuestStatusEvent(player, "TestQuest-1"));
 
-        assertEquals(QuestStatus.COMPLETED, service.getQuestStatus(player, "TestQuest-1"));
+         assertEquals(QuestStatus.COMPLETED, service.getQuestStatus(player, "TestQuest-1"));
     }
 
     @Test
     public void completeQuestTest_shouldNotCompleteQuest() {
         assertEquals(QuestStatus.LOCKED, service.getQuestStatus(player, "TestQuest-2"));
 
-        eventBus.post(new AcceptQuestEvent(player, "TestQuest-2"));
+        eventBus.post(new UpdateQuestStatusEvent(player, "TestQuest-2"));
 
         assertEquals(QuestStatus.LOCKED, service.getQuestStatus(player, "TestQuest-2"));
     }

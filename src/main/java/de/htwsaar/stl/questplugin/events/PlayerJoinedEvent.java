@@ -9,5 +9,5 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class PlayerJoinedEvent {
 
-    private final UUID uuid;
+    private final UUID player;
 }

@@ -1,10 +1,16 @@
 package de.htwsaar.stl.questplugin.quests.loader;
 
+import de.htwsaar.stl.questplugin.TestConfig;
 import de.htwsaar.stl.questplugin.quests.model.Quest;
+import de.htwsaar.stl.questplugin.quests.parser.QuestParser;
 import de.htwsaar.stl.questplugin.quests.parser.YamlQuestParserImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -13,9 +19,15 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+
+@ExtendWith(SpringExtension.class)
+@ContextConfiguration(classes = {TestConfig.class})
 class YamlQuestLoaderImplTest {
 
-    private YamlQuestLoaderImpl loader;
+    @Autowired
+    YamlQuestLoaderImpl loader;
+    @Autowired
+    QuestParser parser;
 
     @TempDir
     Path tempDir;
@@ -25,8 +37,6 @@ class YamlQuestLoaderImplTest {
 
     @BeforeEach
     void setUp() throws IOException {
-        YamlQuestParserImpl parser = new YamlQuestParserImpl();
-        loader = new YamlQuestLoaderImpl(parser);
 
         Files.writeString(tempDir.resolve("quest1.yml"), "name: Test Quest 1\nquestType: FARMING\n");
         Files.writeString(tempDir.resolve("quest2.yml"), "name: Test Quest 2\nquestType: FARMING\n");

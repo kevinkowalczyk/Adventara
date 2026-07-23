@@ -3,8 +3,8 @@ package de.htwsaar.stl.questplugin.quests;
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.questplugin.events.ChangeQuestStatusEvent;
 import de.htwsaar.stl.questplugin.events.PlayerJoinedEvent;
-import de.htwsaar.stl.questplugin.quests.service.QuestStatus;
-import de.htwsaar.stl.questplugin.quests.service.ServiceHolder;
+import de.htwsaar.stl.questplugin.service.ServiceHolder;
+import de.htwsaar.stl.questplugin.service.status.QuestStatus;
 import org.flywaydb.core.Flyway;
 import org.jooq.DSLContext;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
@@ -16,8 +16,13 @@ public class QuestTestDrive {
     static void main(String[] args) throws Exception {
         System.setProperty("org.jooq.no-logo", "true");
 
+        // don't scan for minecraft listeners
         AnnotationConfigApplicationContext ctx = new AnnotationConfigApplicationContext(
-                "de.htwsaar.stl.questplugin");
+                "de.htwsaar.stl.questplugin.config",
+                "de.htwsaar.stl.questplugin.quests",
+                "de.htwsaar.stl.questplugin.service",
+                "de.htwsaar.stl.events",
+                "de.htwsaar.stl.questplugin.database");
 
         Flyway flyway = ctx.getBean(Flyway.class);
         flyway.migrate();
@@ -34,20 +39,19 @@ public class QuestTestDrive {
 
         ServiceHolder serviceHolder = ctx.getBean(ServiceHolder.class);
 
-        System.out.println(serviceHolder.getQuestStatusService().getQuestStatus(UUID.fromString("74f2ee40-dc94-4f89-a108-00b24426673a"), "Quest 2"));
-
-
-        UUID player =  UUID.randomUUID();
+        UUID player = UUID.randomUUID();
 
         eventBus.post(new PlayerJoinedEvent(player));
 
-        System.out.println(serviceHolder.getQuestStatusService().getQuestStatus(player, "Quest 1"));
-        System.out.println(serviceHolder.getQuestStatusService().getQuestStatus(player, "Quest 2"));
+        System.out.println(serviceHolder.getQuestStatusService().getQuestStatus(player, "Goblin Slayer 1"));
+        System.out.println(serviceHolder.getQuestStatusService().getQuestStatus(player, "Goblin Slayer 2"));
 
         eventBus.post(new ChangeQuestStatusEvent(player, "Quest 1", QuestStatus.COMPLETED));
 
-        System.out.println(serviceHolder.getQuestStatusService().getQuestStatus(player, "Quest 1"));
-        System.out.println(serviceHolder.getQuestStatusService().getQuestStatus(player, "Quest 2"));
-        System.out.println(serviceHolder.getQuestStatusService().getQuestStatus(player, "Quest 3"));
+        System.out.println(serviceHolder.getQuestStatusService().getQuestStatus(player, "Goblin Slayer 1"));
+        System.out.println(serviceHolder.getQuestStatusService().getQuestStatus(player, "Goblin Slayer 2"));
+        System.out.println(serviceHolder.getQuestStatusService().getQuestStatus(player, "Goblin Slayer 3"));
+
+         serviceHolder.getQuestStatusService().empty();
     }
 }
