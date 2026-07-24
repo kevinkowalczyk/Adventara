@@ -3,7 +3,6 @@ package de.htwsaar.stl.questplugin.minecraft.menu;
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.questplugin.events.QuestRequest;
-import de.htwsaar.stl.questplugin.events.SendQuestResponse;
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import de.htwsaar.stl.questplugin.status.cache.QuestStatusCache;
@@ -28,14 +27,14 @@ public class QuestGuiService {
     }
 
     @Subscribe
-    public void onQuestRequest(QuestRequest questRequest) {
+    public void sendQuestResponse(QuestRequest questRequest) {
         UUID player = questRequest.getPlayer();
 
-        eventBus.post(new SendQuestResponse(
-                        player,
-                        questService.getAllQuests(),
-                        statusCache.getAll(player),
-                        progressService.getQuestProgress(player)
+        eventBus.post(new QuestResponse(
+                player,
+                questService.getAllQuests(),
+                statusCache.getAll(player),
+                progressService.getQuestProgress(player)
                 )
         );
     }

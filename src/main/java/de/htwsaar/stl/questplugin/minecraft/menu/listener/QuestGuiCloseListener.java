@@ -1,11 +1,18 @@
-package de.htwsaar.stl.questplugin.minecraft.eventlistener;
+package de.htwsaar.stl.questplugin.minecraft.menu.listener;
 
+import de.htwsaar.stl.questplugin.minecraft.menu.QuestGuiController;
 import de.htwsaar.stl.questplugin.minecraft.menu.QuestGuiMenu;
+import lombok.RequiredArgsConstructor;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.springframework.stereotype.Component;
 
+@Component
+@RequiredArgsConstructor
 public class QuestGuiCloseListener implements Listener {
+
+    private final QuestGuiController controller;
 
     @EventHandler
     public void onClose(InventoryCloseEvent event) {
@@ -13,6 +20,6 @@ public class QuestGuiCloseListener implements Listener {
             return;
         }
 
-        menu.close();
+        controller.closeMenu(event.getPlayer().getUniqueId());
     }
 }

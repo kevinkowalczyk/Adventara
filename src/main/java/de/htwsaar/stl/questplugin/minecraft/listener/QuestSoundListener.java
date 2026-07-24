@@ -1,4 +1,8 @@
+<<<<<<<< HEAD:QuestPlugin/src/main/java/de/htwsaar/stl/questplugin/minecraft/listener/logic/QuestSoundListener.java
 package de.htwsaar.stl.questplugin.minecraft.eventlistener.logic;
+========
+package de.htwsaar.stl.questplugin.minecraft.listener;
+>>>>>>>> refs/remotes/origin/refactor/quest-gui:QuestPlugin/src/main/java/de/htwsaar/stl/questplugin/minecraft/listener/QuestSoundListener.java
 
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;

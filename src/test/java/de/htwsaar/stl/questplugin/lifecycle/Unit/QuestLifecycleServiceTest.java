@@ -19,19 +19,19 @@ import static org.mockito.Mockito.*;
 class QuestLifecycleServiceTest {
 
     @InjectMocks
-    private QuestLifecycleService service;
+    QuestLifecycleService service;
 
     @Mock
-    private QuestStatusService statusService;
+    QuestStatusService statusService;
 
     @Mock
-    private QuestProgressService progressService;
+    QuestProgressService progressService;
 
     @Mock
-    private QuestService questService;
+    QuestService questService;
 
     @Mock
-    private EventBus eventBus;
+    EventBus eventBus;
 
     @BeforeEach
     void setUp() {
@@ -90,13 +90,12 @@ class QuestLifecycleServiceTest {
         String questName = "TestQuest";
         when(statusService.getQuestStatus(player, questName)).thenReturn(QuestStatus.READY);
 
-        // Stubs für den intern aufgerufenen unlockQuests(...)-Ablauf
         when(statusService.getQuestsWithStatus(player, QuestStatus.LOCKED))
                 .thenReturn(Set.of("LockedQuest1"));
         when(statusService.getQuestsWithStatus(player, QuestStatus.COMPLETED))
                 .thenReturn(Set.of());
         when(questService.getRequirements("LockedQuest1"))
-                .thenReturn(List.of()); // keine Requirements -> sofort unlockbar
+                .thenReturn(List.of());
 
         service.completeQuest(player, questName);
 

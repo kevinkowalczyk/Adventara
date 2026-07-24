@@ -4,8 +4,7 @@ import com.google.common.eventbus.EventBus;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
-import de.htwsaar.stl.questplugin.minecraft.menu.QuestGuiMenu;
-import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
+import de.htwsaar.stl.questplugin.minecraft.menu.QuestGuiController;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import lombok.RequiredArgsConstructor;
@@ -17,9 +16,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class OpenQuestsMenuCommand implements CommandHolder {
 
-    @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
-    private final EventBus eventBus;
-    private final QuestProgressService questProgressService;
+    private final QuestGuiController controller;
 
     @Override
     public LiteralCommandNode<CommandSourceStack> createCommand() {
@@ -31,17 +28,11 @@ public class OpenQuestsMenuCommand implements CommandHolder {
     public int openQuestsMenu(CommandContext<CommandSourceStack> ctx) {
         CommandSender sender = ctx.getSource().getSender();
 
-        System.out.println("DEBUG HERE");
-
         if (!(sender instanceof Player player)) {
             return 0;
         }
 
-        QuestGuiMenu menu = new QuestGuiMenu(
-                player.getUniqueId(),
-                eventBus,
-                questProgressService
-                );
+        controller.openMenu(player.getUniqueId());
 
         menu.open();
         return Command.SINGLE_SUCCESS;

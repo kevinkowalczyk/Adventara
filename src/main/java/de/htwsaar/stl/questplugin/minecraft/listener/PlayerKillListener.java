@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.minecraft.eventlistener;
+package de.htwsaar.stl.questplugin.minecraft.listener;
 
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.questplugin.events.progress.HandleProgressEvent;
