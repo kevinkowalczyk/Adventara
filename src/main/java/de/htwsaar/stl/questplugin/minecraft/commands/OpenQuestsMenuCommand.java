@@ -4,23 +4,19 @@ import com.google.common.eventbus.EventBus;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
-import de.htwsaar.stl.questplugin.minecraft.menu.QuestGuiMenu;
-import de.htwsaar.stl.questplugin.service.quest.QuestService;
-import de.htwsaar.stl.questplugin.service.status.QuestStatusService;
+import de.htwsaar.stl.questplugin.minecraft.menu.QuestGuiController;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.Inventory;
 import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
 public class OpenQuestsMenuCommand implements CommandHolder {
 
-    @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
-    private final EventBus eventBus;
+    private final QuestGuiController controller;
 
     @Override
     public LiteralCommandNode<CommandSourceStack> createCommand() {
@@ -36,12 +32,8 @@ public class OpenQuestsMenuCommand implements CommandHolder {
             return 0;
         }
 
-        QuestGuiMenu menu = new QuestGuiMenu(
-                player.getUniqueId(),
-                eventBus
-                );
+        controller.openMenu(player.getUniqueId());
 
-        menu.open();
         return Command.SINGLE_SUCCESS;
     }
 }

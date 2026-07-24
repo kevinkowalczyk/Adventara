@@ -1,9 +1,9 @@
 package de.htwsaar.stl.questplugin.quests.loader;
 
 import de.htwsaar.stl.questplugin.TestConfig;
-import de.htwsaar.stl.questplugin.quests.model.Quest;
-import de.htwsaar.stl.questplugin.quests.parser.QuestParser;
-import de.htwsaar.stl.questplugin.quests.parser.YamlQuestParserImpl;
+import de.htwsaar.stl.questplugin.quest.definition.loader.YamlQuestLoaderImpl;
+import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.definition.parser.QuestParser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

@@ -1,10 +1,11 @@
 package de.htwsaar.stl.questplugin.quests.validator.rules;
 
-import de.htwsaar.stl.questplugin.quests.model.Objective;
-import de.htwsaar.stl.questplugin.quests.model.Quest;
-import de.htwsaar.stl.questplugin.quests.model.enums.QuestTargetType;
-import de.htwsaar.stl.questplugin.quests.model.enums.QuestType;
-import de.htwsaar.stl.questplugin.quests.validator.QuestValidationError;
+import de.htwsaar.stl.questplugin.quest.definition.validator.rules.ObjectivesRule;
+import de.htwsaar.stl.questplugin.quest.model.Objective;
+import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
+import de.htwsaar.stl.questplugin.quest.enums.QuestType;
+import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidationError;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
