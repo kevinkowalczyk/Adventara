@@ -3,7 +3,6 @@ package de.htwsaar.stl.questplugin.quests.parser;
 
 import de.htwsaar.stl.questplugin.quests.exception.QuestParseException;
 import de.htwsaar.stl.questplugin.quests.model.Quest;
-import org.springframework.stereotype.Repository;
 
 import java.io.InputStream;
 
@@ -15,6 +14,6 @@ public interface QuestParser {
      * @return Quest that was read.
      * @throws QuestParseException when there's an Error parsing the Quest.
      */
-    Quest parse(InputStream inputStream) throws QuestParseException;
+    Quest parse(final InputStream inputStream) throws QuestParseException;
 
 }

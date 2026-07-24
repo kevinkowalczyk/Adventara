@@ -1,0 +1,12 @@
+name: Goblin Slayer 2
+description: Töte Goblins!
+questType: FIGHTING
+objectives:
+  - title: Goblin Destroyer
+    target: GOBLIN
+    amount: 20
+rewards:
+  - name: MONEY
+    amount: 48
+requiredQuests:
+  - Goblin Slayer 1

@@ -2,7 +2,6 @@ package de.htwsaar.stl.questplugin.quests.validator.rules;
 
 import de.htwsaar.stl.questplugin.quests.model.Quest;
 import de.htwsaar.stl.questplugin.quests.validator.QuestValidationError;
-import org.springframework.stereotype.Repository;
 
 import java.util.List;
 

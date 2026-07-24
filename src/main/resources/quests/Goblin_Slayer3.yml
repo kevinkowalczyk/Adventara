@@ -1,0 +1,12 @@
+name: Goblin Slayer 3
+description: Töte Goblins!
+questType: FIGHTING
+objectives:
+  - title: Goblin Annihilator
+    target: GOBLIN
+    amount: 100
+rewards:
+  - name: MONEY
+    amount: 1000
+requiredQuests:
+  - Goblin Slayer 2

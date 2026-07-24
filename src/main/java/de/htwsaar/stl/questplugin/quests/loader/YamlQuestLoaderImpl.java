@@ -1,5 +1,6 @@
 package de.htwsaar.stl.questplugin.quests.loader;
 
+import de.htwsaar.stl.questplugin.quests.exception.QuestParseException;
 import de.htwsaar.stl.questplugin.quests.model.Quest;
 import de.htwsaar.stl.questplugin.quests.parser.QuestParser;
 import lombok.RequiredArgsConstructor;
@@ -12,6 +13,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Logger;
 import java.util.stream.Stream;
 
 @RequiredArgsConstructor
@@ -20,18 +22,37 @@ import java.util.stream.Stream;
 public class YamlQuestLoaderImpl implements QuestLoader {
 
     private final QuestParser parser;
+    private final Logger logger;
 
-    @Override
     public List<Quest> loadAll(final Path directory) throws IOException {
         List<Quest> quests = new ArrayList<>();
 
-        try (Stream<Path> files = Files.list(directory)){
+        try (Stream<Path> files = Files.list(directory)) {
             for (Path file : files.toList()) {
                 if (!file.toString().endsWith(".yml")) {
                     continue;
                 } try (InputStream is = Files.newInputStream(file)) {
                     quests.add(parser.parse(is));
                 }
+            }
+        }
+
+        return quests;
+    }
+
+    @Override
+    public List<Quest> loadAll(List<String> resourceNames) throws IOException {
+        List<Quest> quests = new ArrayList<>();
+
+        for (String resourceName : resourceNames) {
+            if (!resourceName.endsWith(".yml") && !resourceName.endsWith(".yaml")) {
+                continue;
+            }
+
+            try (InputStream is = getClass().getClassLoader().getResourceAsStream(resourceName)) {
+                quests.add(parser.parse(is));
+            } catch (QuestParseException e) {
+                logger.severe("Failed to parse quest from " + resourceName + ": " + e.getMessage());
             }
         }
 

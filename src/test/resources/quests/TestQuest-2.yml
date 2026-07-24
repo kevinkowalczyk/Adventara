@@ -1,16 +1,15 @@
-name: Quest 3
-description: Das ist die dritte Quest.
+name: TestQuest-2
+description: Das ist die zweite Test-Quest.
 questType: FARMING
 objectives:
-  - title: obj12
+  - title: Farm wood.
     target: WOOD
     amount: 10
-  - title: obj31
+  - title: Farm stone.
     target: STONE
     amount: 20
 rewards:
   - name: MONEY
-    amount: 20
+    amount: 15
 requiredQuests:
-  - Quest 1
-  - Quest 2
+  - TestQuest-1
