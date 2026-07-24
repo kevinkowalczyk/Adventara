@@ -1,6 +1,6 @@
 package de.htwsaar.stl.questplugin.minecraft.eventlistener.logic;
 
-import de.htwsaar.stl.questplugin.cache.QuestProgressCache;
+import de.htwsaar.stl.questplugin.progress.cache.QuestProgressCache;
 import de.htwsaar.stl.questplugin.progress.database.QuestProgressDao;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;

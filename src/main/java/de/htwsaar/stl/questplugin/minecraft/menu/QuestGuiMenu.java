@@ -111,6 +111,10 @@ public class QuestGuiMenu implements InventoryHolder {
         components.add(Component.text("Description: " + quest.getDescription(), color));
         Map<String, Integer> progress = progressService.getProgress(player, quest.getName());
 
+        if (progress.isEmpty()) {
+            progress = Collections.emptyMap();
+        }
+
         for (Objective o : quest.getObjectives()) {
             int current = progress.getOrDefault(o.getTitle(), 0);
             components.add(Component.text(

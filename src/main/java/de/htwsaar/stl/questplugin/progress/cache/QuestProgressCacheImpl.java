@@ -1,8 +1,9 @@
-package de.htwsaar.stl.questplugin.cache;
+package de.htwsaar.stl.questplugin.progress.cache;
 
 import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 import org.springframework.stereotype.Component;
 
+import java.util.Collections;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -26,11 +27,20 @@ public class QuestProgressCacheImpl implements QuestProgressCache {
 
     @Override
     public Optional<QuestProgress> get(UUID player, String questName) {
-        return Optional.of(cache.get(player).get(questName));
+
+        if (!cache.containsKey(player)) {
+            return Optional.empty();
+        }
+
+        return Optional.ofNullable(cache.get(player).get(questName));
     }
 
     @Override
     public Map<String, QuestProgress> getAll(UUID player) {
+
+        if (!cache.containsKey(player)) {
+            return Collections.emptyMap();
+        }
         return cache.get(player);
     }
 

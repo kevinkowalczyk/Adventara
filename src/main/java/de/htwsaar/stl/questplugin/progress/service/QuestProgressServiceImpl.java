@@ -2,6 +2,7 @@ package de.htwsaar.stl.questplugin.progress.service;
 
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
+import de.htwsaar.stl.questplugin.progress.cache.QuestProgressCache;
 import de.htwsaar.stl.questplugin.events.progress.HandleProgressEvent;
 import de.htwsaar.stl.questplugin.events.status.QuestReadyEvent;
 import de.htwsaar.stl.questplugin.progress.database.QuestProgressDao;
@@ -23,6 +24,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class QuestProgressServiceImpl implements QuestProgressService {
 
+    private final QuestProgressCache cache;
     private final QuestProgressDao questProgressDao;
     private final QuestService questService;
     private final EventBus eventBus;
@@ -47,30 +49,38 @@ public class QuestProgressServiceImpl implements QuestProgressService {
             progress.put(objective.getTitle(), 0);
         }
 
-        questProgressDao.saveQuestProgress(player, quest.getName(), new QuestProgress(progress));
+        cache.put(player, questName, new QuestProgress(progress));
     }
 
     @Override
     public QuestProgress getTracker(final UUID player, final String questName) {
-        return questProgressDao.getQuestProgress(player, questName).orElse(null);
+        return cache.get(player, questName).orElse(null);
     }
 
     @Override
     public Map<String, Integer> getProgress(final UUID player, final String questName) {
-        return questProgressDao.getQuestProgress(player, questName)
+        return cache.get(player, questName)
                 .map(QuestProgress::asMap)
                 .orElse(Map.of());
     }
 
     @Override
+    public Map<String, QuestProgress> getQuestProgress(UUID player) {
+        return cache.getAll(player);
+    }
+
+    @Override
     public void handleProgress(final UUID player, final QuestTargetType target) {
 
-        questProgressDao.getActiveQuestProgress(player)
+        cache.getAll(player)
                 .forEach(((name, tracker) -> {
                     Quest quest = questService.getQuest(name);
                     tracker.registerProgress(target, quest.getObjectives());
+                    cache.put(player, quest.getName(), tracker);
 
                     if (tracker.isCompleted(quest.getObjectives())) {
+                        // TODO: remove player with this quest from cache and database
+                        questProgressDao.saveQuestProgress(player, quest.getName(), tracker);
 
                         eventBus.post(new QuestReadyEvent(
                                 player,

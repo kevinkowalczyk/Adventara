@@ -31,6 +31,8 @@ public class OpenQuestsMenuCommand implements CommandHolder {
     public int openQuestsMenu(CommandContext<CommandSourceStack> ctx) {
         CommandSender sender = ctx.getSource().getSender();
 
+        System.out.println("DEBUG HERE");
+
         if (!(sender instanceof Player player)) {
             return 0;
         }

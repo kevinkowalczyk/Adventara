@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.cache;
+package de.htwsaar.stl.questplugin.progress.cache;
 
 import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 
