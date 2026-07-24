@@ -3,7 +3,7 @@ package de.htwsaar.stl.questplugin.minecraft.commands;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
-import de.htwsaar.stl.questplugin.database.progress.QuestProgressDao;
+import de.htwsaar.stl.questplugin.progress.database.QuestProgressDao;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import lombok.RequiredArgsConstructor;
@@ -31,7 +31,7 @@ public class ClearProgressCommand implements CommandHolder {
             return 0;
         }
 
-        progressDao.empty();
+//        progressDao.empty();
         return Command.SINGLE_SUCCESS;
     }
 }

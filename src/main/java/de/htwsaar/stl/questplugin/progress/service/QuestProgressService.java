@@ -1,6 +1,6 @@
 package de.htwsaar.stl.questplugin.progress.service;
 
-import de.htwsaar.stl.questplugin.progress.model.QuestProgressTracker;
+import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
 
 import java.util.Map;
@@ -10,7 +10,7 @@ public interface QuestProgressService {
 
     void createProgress(UUID player, String questName);
 
-    QuestProgressTracker getTracker(UUID player, String questName);
+    QuestProgress getTracker(UUID player, String questName);
 
     Map<String, Integer> getProgress(UUID player, String questName);
 

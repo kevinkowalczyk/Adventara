@@ -1,6 +1,6 @@
 package de.htwsaar.stl.questplugin.cache;
 
-import de.htwsaar.stl.questplugin.quests.progress.QuestProgress;
+import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;

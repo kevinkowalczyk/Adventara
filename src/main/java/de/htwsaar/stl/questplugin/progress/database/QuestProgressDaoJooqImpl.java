@@ -1,6 +1,6 @@
-package de.htwsaar.stl.questplugin.database.progress;
+package de.htwsaar.stl.questplugin.progress.database;
 
-import de.htwsaar.stl.questplugin.quests.progress.QuestProgress;
+import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 import lombok.RequiredArgsConstructor;
 import org.jooq.DSLContext;
 import org.jooq.Field;
@@ -28,7 +28,7 @@ public class QuestProgressDaoJooqImpl implements QuestProgressDao {
     private final DSLContext dsl;
 
     @Override
-    public Map<String, QuestProgress> getAllQuestProgress(final UUID player) {
+    public Map<String, QuestProgress> getActiveQuestProgress(final UUID player) {
         List<String> questNames = dsl.selectDistinct(QUEST_NAME)
                 .from(QUEST_PROGRESS)
                 .where(USER_ID.eq(player))
@@ -70,9 +70,9 @@ public class QuestProgressDaoJooqImpl implements QuestProgressDao {
                         .execute());
     }
 
-    @Override
-    public void empty() {
-        dsl.deleteFrom(QUEST_PROGRESS)
-                .execute();
-    }
+//    @Override
+//    public void empty() {
+//        dsl.deleteFrom(QUEST_PROGRESS)
+//                .execute();
+//    }
 }

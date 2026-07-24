@@ -5,7 +5,8 @@ import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.questplugin.events.progress.HandleProgressEvent;
 import de.htwsaar.stl.questplugin.events.status.QuestReadyEvent;
 import de.htwsaar.stl.questplugin.progress.database.QuestProgressDao;
-import de.htwsaar.stl.questplugin.progress.model.QuestProgressTracker;
+import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
+import de.htwsaar.stl.questplugin.quest.model.Objective;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
@@ -14,6 +15,7 @@ import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -39,20 +41,24 @@ public class QuestProgressServiceImpl implements QuestProgressService {
     public void createProgress(final UUID player, final String questName) {
         Quest quest = questService.getQuest(questName);
 
-        QuestProgressTracker tracker = new QuestProgressTracker(quest.getObjectives());
+        Map<String, Integer> progress = new HashMap<>();
 
-        questProgressDao.saveQuestProgress(player, quest.getName(), tracker);
+        for (Objective objective : quest.getObjectives()) {
+            progress.put(objective.getTitle(), 0);
+        }
+
+        questProgressDao.saveQuestProgress(player, quest.getName(), new QuestProgress(progress));
     }
 
     @Override
-    public QuestProgressTracker getTracker(final UUID player, final String questName) {
+    public QuestProgress getTracker(final UUID player, final String questName) {
         return questProgressDao.getQuestProgress(player, questName).orElse(null);
     }
 
     @Override
     public Map<String, Integer> getProgress(final UUID player, final String questName) {
         return questProgressDao.getQuestProgress(player, questName)
-                .map(QuestProgressTracker::currentProgress)
+                .map(QuestProgress::asMap)
                 .orElse(Map.of());
     }
 
@@ -61,9 +67,10 @@ public class QuestProgressServiceImpl implements QuestProgressService {
 
         questProgressDao.getActiveQuestProgress(player)
                 .forEach(((name, tracker) -> {
-                    tracker.registerProgress(target);
+                    Quest quest = questService.getQuest(name);
+                    tracker.registerProgress(target, quest.getObjectives());
 
-                    if (tracker.isQuestCompleted()) {
+                    if (tracker.isCompleted(quest.getObjectives())) {
 
                         eventBus.post(new QuestReadyEvent(
                                 player,

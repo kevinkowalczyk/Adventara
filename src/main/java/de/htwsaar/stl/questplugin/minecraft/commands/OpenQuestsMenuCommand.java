@@ -5,15 +5,12 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import de.htwsaar.stl.questplugin.minecraft.menu.QuestGuiMenu;
-import de.htwsaar.stl.questplugin.service.progress.QuestProgressService;
-import de.htwsaar.stl.questplugin.service.quest.QuestService;
-import de.htwsaar.stl.questplugin.service.status.QuestStatusService;
+import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.Inventory;
 import org.springframework.stereotype.Component;
 
 @Component

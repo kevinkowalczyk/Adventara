@@ -1,6 +1,6 @@
 package de.htwsaar.stl.questplugin.cache;
 
-import de.htwsaar.stl.questplugin.quests.progress.QuestProgress;
+import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 
 import java.util.Map;
 import java.util.Optional;

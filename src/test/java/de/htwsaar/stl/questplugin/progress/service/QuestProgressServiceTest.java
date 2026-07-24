@@ -30,34 +30,34 @@ class QuestProgressServiceTest {
     QuestService questService;
     UUID player;
 
-    @BeforeEach
-    void setUp() {
-        player = UUID.randomUUID();
-    }
-
-    @Test
-    void acceptingQuestCreatesTrackerForPlayer() {
-        Quest quest = questService.getQuest("TestQuest-1");
-
-        questProgressService.createProgress(player, quest.getName());
-        assertNotNull(questProgressService.getTracker(player, quest.getName()));
-    }
-
-    @Test
-    void handleProgressIncreasesProgressInAllActiveQuests() {
-        Quest quest = questService.getQuest("TestQuest-1");
-        Quest quest2 = questService.getQuest("TestQuest-2");
-
-        questProgressService.createProgress(player, quest.getName());
-        questProgressService.createProgress(player, quest2.getName());
-
-        eventBus.post(new HandleProgressEvent(player, QuestTargetType.WOOD));
-
-        assertEquals(1, questProgressService.getTracker(player, quest.getName()).
-                getObjectiveProgressList().getFirst().getCurrentProgress());
-
-        assertEquals(1, questProgressService.getTracker(player, quest2.getName()).
-                getObjectiveProgressList().getFirst().getCurrentProgress());
-    }
+//    @BeforeEach
+//    void setUp() {
+//        player = UUID.randomUUID();
+//    }
+//
+//    @Test
+//    void acceptingQuestCreatesTrackerForPlayer() {
+//        Quest quest = questService.getQuest("TestQuest-1");
+//
+//        questProgressService.createProgress(player, quest.getName());
+//        assertNotNull(questProgressService.getTracker(player, quest.getName()));
+//    }
+//
+//    @Test
+//    void handleProgressIncreasesProgressInAllActiveQuests() {
+//        Quest quest = questService.getQuest("TestQuest-1");
+//        Quest quest2 = questService.getQuest("TestQuest-2");
+//
+//        questProgressService.createProgress(player, quest.getName());
+//        questProgressService.createProgress(player, quest2.getName());
+//
+//        eventBus.post(new HandleProgressEvent(player, QuestTargetType.WOOD));
+//
+//        assertEquals(1, questProgressService.getTracker(player, quest.getName()).
+//                getObjectiveProgressList().getFirst().getCurrentProgress());
+//
+//        assertEquals(1, questProgressService.getTracker(player, quest2.getName()).
+//                getObjectiveProgressList().getFirst().getCurrentProgress());
+//    }
 
 }

@@ -3,9 +3,9 @@ package de.htwsaar.stl.questplugin.minecraft.eventlistener.logic;
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.questplugin.cache.QuestProgressCache;
-import de.htwsaar.stl.questplugin.database.progress.QuestProgressDao;
 import de.htwsaar.stl.questplugin.events.PlayerJoinedEvent;
-import de.htwsaar.stl.questplugin.quests.progress.QuestProgress;
+import de.htwsaar.stl.questplugin.progress.database.QuestProgressDao;
+import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
@@ -34,7 +34,7 @@ public class QuestProgressCacheLoader {
         UUID player = event.getPlayer();
 
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            Map<String, QuestProgress> loaded = questProgressDao.getAllQuestProgress(player);
+            Map<String, QuestProgress> loaded = questProgressDao.getActiveQuestProgress(player);
             Bukkit.getScheduler().runTask(plugin, () -> cache.putAll(player, loaded));
         });
     }
