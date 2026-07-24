@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.minecraft.eventlistener.logic;
+package de.htwsaar.stl.questplugin.minecraft.listener.logic;
 
 import de.htwsaar.stl.questplugin.progress.cache.QuestProgressCache;
 import de.htwsaar.stl.questplugin.progress.database.QuestProgressDao;

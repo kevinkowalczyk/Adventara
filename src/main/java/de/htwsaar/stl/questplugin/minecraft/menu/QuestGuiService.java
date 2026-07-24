@@ -3,6 +3,7 @@ package de.htwsaar.stl.questplugin.minecraft.menu;
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.questplugin.events.QuestRequest;
+import de.htwsaar.stl.questplugin.events.QuestResponse;
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import de.htwsaar.stl.questplugin.status.cache.QuestStatusCache;

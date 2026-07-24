@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.minecraft.eventlistener.logic;
+package de.htwsaar.stl.questplugin.minecraft.listener.logic;
 
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;

@@ -18,5 +18,4 @@ public interface QuestProgressService {
 
     void handleProgress(final UUID player, final QuestTargetType target);
 
-    Map<String, QuestProgressTracker> getQuestProgress(UUID player);
 }

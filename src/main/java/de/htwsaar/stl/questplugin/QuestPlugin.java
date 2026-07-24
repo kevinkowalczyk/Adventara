@@ -2,7 +2,7 @@ package de.htwsaar.stl.questplugin;
 
 import de.htwsaar.stl.questplugin.config.AppConfig;
 import de.htwsaar.stl.questplugin.minecraft.commands.CommandHolder;
-import de.htwsaar.stl.questplugin.minecraft.eventlistener.logic.QuestProgressAutosaveTask;
+import de.htwsaar.stl.questplugin.minecraft.listener.logic.QuestProgressAutosaveTask;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import org.bukkit.Bukkit;
 import org.bukkit.event.Listener;

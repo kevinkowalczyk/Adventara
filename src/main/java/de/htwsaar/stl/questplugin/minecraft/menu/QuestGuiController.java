@@ -40,8 +40,6 @@ public class QuestGuiController {
 
     public void handleClick(UUID player, QuestGuiMenu menu, int slot) {
 
-        System.out.println("Current Map: " + manager.get(player));
-
         String questName = menu.getQuestForSlot(slot);
 
         if (questName == null) {
@@ -70,8 +68,7 @@ public class QuestGuiController {
             menu.render(
                     response.getQuests(),
                     response.getQuestStatuses(),
-                    response.getQuestProgress(),
-                    response.getPlayer()
+                    response.getQuestProgress()
             );
         });
     }

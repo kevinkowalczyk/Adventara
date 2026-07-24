@@ -34,7 +34,6 @@ public class OpenQuestsMenuCommand implements CommandHolder {
 
         controller.openMenu(player.getUniqueId());
 
-        menu.open();
         return Command.SINGLE_SUCCESS;
     }
 }

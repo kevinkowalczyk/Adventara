@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.minecraft.eventlistener.logic;
+package de.htwsaar.stl.questplugin.minecraft.listener.logic;
 
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
@@ -35,7 +35,7 @@ public class QuestProgressCacheLoader {
 
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             Map<String, QuestProgress> loaded = questProgressDao.getActiveQuestProgress(player);
-            Bukkit.getScheduler().runTask(plugin, () -> cache.putAll(player, loaded));
+            cache.putAll(player, loaded);
         });
     }
 }

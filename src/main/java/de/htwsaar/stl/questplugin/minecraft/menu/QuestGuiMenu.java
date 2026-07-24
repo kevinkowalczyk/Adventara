@@ -1,6 +1,6 @@
 package de.htwsaar.stl.questplugin.minecraft.menu;
 
-import de.htwsaar.stl.questplugin.progress.model.QuestProgressTracker;
+import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 import de.htwsaar.stl.questplugin.quest.model.Objective;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
@@ -27,8 +27,8 @@ public class QuestGuiMenu implements InventoryHolder {
 
     public void render(Map<String, Quest> quests,
                        Map<String, QuestStatus> statuses,
-                       Map<String, QuestProgressTracker> progressTrackers,
-                       UUID player) {
+                       Map<String, QuestProgress> progressTrackers
+                       ) {
 
         inventory.clear();
         slotToQuest.clear();
@@ -41,11 +41,11 @@ public class QuestGuiMenu implements InventoryHolder {
 
             // String = objective name, Integer = progress
             Map<String, Integer> progress = Optional.ofNullable(progressTrackers.get(quest.getName()))
-                    .map(QuestProgressTracker::currentProgress)
+                    .map(QuestProgress::asMap)
                     .orElse(Collections.emptyMap());
 
             inventory.setItem(slot,
-                    buildItem(quest, status, progress, player));
+                    buildItem(quest, status, progress));
 
             slotToQuest.put(slot, quest.getName());
             slot++;
