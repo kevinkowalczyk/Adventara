@@ -22,7 +22,15 @@ public class QuestProgressTracker {
         objectiveProgressList = objectives.stream()
                 .map(ObjectiveProgress::new)
                 .toList();
+    }
 
+    public QuestProgressTracker(List<Objective> objectives, Map<String, Integer> savedProgress) {
+        objectiveProgressList = objectives.stream()
+                .map(objective -> new ObjectiveProgress(
+                        objective,
+                        savedProgress.getOrDefault(objective.getTitle(), 0)
+                ))
+                .toList();
     }
 
     public Map<String, Integer> currentProgress() {

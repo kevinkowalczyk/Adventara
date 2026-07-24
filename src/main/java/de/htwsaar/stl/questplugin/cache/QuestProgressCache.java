@@ -1,0 +1,23 @@
+package de.htwsaar.stl.questplugin.cache;
+
+import de.htwsaar.stl.questplugin.quests.progress.QuestProgress;
+
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+public interface QuestProgressCache {
+
+    void put(UUID player, String questName, QuestProgress progress);
+
+    void putAll(UUID player, Map<String, QuestProgress> progressByQuest);
+
+    Optional<QuestProgress> get(UUID player, String questName);
+
+    Map<String, QuestProgress> getAll(UUID player);
+
+    Map<String, QuestProgress> remove(UUID player);
+
+    Map<UUID, Map<String, QuestProgress>> getAllCached();
+
+}

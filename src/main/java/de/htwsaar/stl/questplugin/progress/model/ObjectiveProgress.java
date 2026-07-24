@@ -7,27 +7,29 @@ import lombok.Getter;
 // mit seinem passenden Fortschrittszähler.
 public class ObjectiveProgress {
 
-    private final QuestProgress questProgress;
+    private final QuestProgressImpl questProgressImpl;
     @Getter
     private final Objective objective;
 
 
     public ObjectiveProgress(Objective objective) {
-        int targetAmount = objective.getAmount();
-        questProgress = new QuestProgress(targetAmount);
-        this.objective = objective;
+        this(objective, 0);
+    }
 
+    public ObjectiveProgress(Objective objective, int currentProgress) {
+        this.objective = objective;
+        questProgressImpl = new QuestProgressImpl(objective.getAmount(), currentProgress);
     }
 
     public boolean isCompleted() {
-        return questProgress.isCompleted();
+        return questProgressImpl.isCompleted();
     }
 
     public int getCurrentProgress() {
-        return questProgress.getCurrentProgress();
+        return questProgressImpl.getCurrentProgress();
     }
 
     public void increment() {
-        questProgress.increment();
+        questProgressImpl.increment();
     }
 }

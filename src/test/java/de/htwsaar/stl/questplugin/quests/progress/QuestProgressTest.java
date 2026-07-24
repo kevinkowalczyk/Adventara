@@ -8,14 +8,14 @@ class QuestProgressTest {
 
     @Test
     void questProgressAlwaysStartsWithZeroProgressAndIsNotComplete() {
-        QuestProgress progress = new QuestProgress(10); // TargetAmount:kill 10 mops
+        QuestProgressImpl progress = new QuestProgressImpl(10); // TargetAmount:kill 10 mops
         assertEquals(0, progress.getCurrentProgress()); //starts at 0
         assertFalse(progress.isCompleted());
     }
 
     @Test
     void incrementRaisesProgressCurrentByOne() {
-        QuestProgress progress = new QuestProgress(10);
+        QuestProgressImpl progress = new QuestProgressImpl(10);
         progress.increment();
         assertEquals(1, progress.getCurrentProgress());
     }
@@ -23,7 +23,7 @@ class QuestProgressTest {
     @Test
     void incrementDoesNotIncreaseTargetAmount() {
         // progress increment stops when target amount is reached
-        QuestProgress progress = new QuestProgress(2);
+        QuestProgressImpl progress = new QuestProgressImpl(2);
         progress.increment();
         progress.increment();
         progress.increment();

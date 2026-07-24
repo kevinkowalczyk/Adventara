@@ -19,7 +19,7 @@ public class PlayerKillListener implements Listener {
     private final EventBus eventBus;
 
     @EventHandler
-    public void onClick(EntityDeathEvent event) {
+    public void onEntityDeath(EntityDeathEvent event) {
         Player player = event.getEntity().getKiller();
         Entity entity = event.getEntity();
 
