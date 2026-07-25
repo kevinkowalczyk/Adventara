@@ -13,18 +13,10 @@ import org.springframework.context.annotation.FilterType;
 import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 
 import javax.sql.DataSource;
-import java.io.File;
 import java.io.IOException;
-import java.net.URISyntaxException;
-import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.Enumeration;
 import java.util.List;
-import java.util.jar.JarEntry;
-import java.util.jar.JarFile;
 import java.util.logging.Logger;
 import java.util.stream.Stream;
 
@@ -75,22 +67,24 @@ public class TestConfig {
     }
 
     @Bean
-    public List<String> questResourceNames() throws IOException, URISyntaxException {
-        List<String> names = new ArrayList<>();
-        URL dirUrl = AppConfig.class.getClassLoader().getResource("quests");
+    public Path dataFolderPath() {
+        return Path.of("src/test/resources");
+    }
 
-        if (dirUrl == null) {
-            return names;
+    @Bean
+    public List<String> questResourceNames(Path dataFolderPath) throws IOException {
+        Path questsDir = dataFolderPath.resolve("quests");
+
+        if (!Files.exists(questsDir)) {
+            return List.of();
         }
 
-        Path dir = Paths.get(dirUrl.toURI());
-        try (Stream<Path> stream = Files.list(dir)) {
-            stream.filter(p -> !Files.isDirectory(p))
-                    .map(p -> "quests/" + p.getFileName().toString())
+        try (Stream<Path> stream = Files.list(questsDir)) {
+            return stream.filter(p -> !Files.isDirectory(p))
+                    .map(p -> p.getFileName().toString())
                     .filter(n -> n.endsWith(".yml") || n.endsWith(".yaml"))
-                    .forEach(names::add);
+                    .toList();
         }
-        return names;
     }
 
     @Bean
