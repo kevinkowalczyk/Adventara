@@ -19,7 +19,7 @@ public class QuestServiceImpl implements QuestService {
 
     @PostConstruct
     private void postConstruct() {
-        logger.info("QuestStatusService registered, loaded " + questsDao.getQuests().size() + " quests");
+        logger.info("QuestService registered, loaded " + questsDao.getQuests().size() + " quests");
     }
 
     public Map<String, Quest> getAllQuests() {

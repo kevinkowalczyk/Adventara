@@ -22,6 +22,7 @@ import java.util.stream.Stream;
 public class YamlQuestLoaderImpl implements QuestLoader {
 
     private final QuestParser parser;
+    private final Path questDirectory;
     private final Logger logger;
 
     public List<Quest> loadAll(final Path directory) throws IOException {
@@ -49,13 +50,13 @@ public class YamlQuestLoaderImpl implements QuestLoader {
                 continue;
             }
 
-            try (InputStream is = getClass().getClassLoader().getResourceAsStream(resourceName)) {
+            Path file = questDirectory.resolve("quests").resolve(resourceName);
+            try (InputStream is = Files.newInputStream(file)) {
                 quests.add(parser.parse(is));
             } catch (QuestParseException e) {
                 logger.severe("Failed to parse quest from " + resourceName + ": " + e.getMessage());
             }
         }
-
         return quests;
     }
 }
