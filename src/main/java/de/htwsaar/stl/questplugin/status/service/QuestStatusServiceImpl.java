@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
-class QuestStatusServiceImpl implements QuestStatusService {
+public class QuestStatusServiceImpl implements QuestStatusService {
 
     private final QuestService questService;
     private final QuestStatusDao questStatusDao;

@@ -8,14 +8,17 @@ import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.*;
 
 import static org.mockito.Mockito.*;
 
+@ExtendWith(MockitoExtension.class)
 class QuestLifecycleServiceUnitTest {
 
     @InjectMocks
@@ -32,11 +35,6 @@ class QuestLifecycleServiceUnitTest {
 
     @Mock
     EventBus eventBus;
-
-    @BeforeEach
-    void setUp() {
-        MockitoAnnotations.openMocks(this);
-    }
 
     @Test
     void activateQuest_ShouldUpdateStatusToActiveAndCreateProgress_WhenUnlocked() {
