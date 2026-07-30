@@ -19,6 +19,7 @@ QuestProgressService
 │
 ├── QuestProgressDao
 ├── QuestService
+├── QuestProgressCache
 └── EventBus
 ```
 
