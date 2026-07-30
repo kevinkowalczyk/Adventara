@@ -2,16 +2,14 @@ package de.htwsaar.stl.questplugin.lifecycle.unit;
 
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.questplugin.lifecycle.QuestLifecycleService;
-import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
-import de.htwsaar.stl.questplugin.status.service.QuestStatusService;
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
-import org.junit.jupiter.api.BeforeEach;
+import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
+import de.htwsaar.stl.questplugin.status.service.QuestStatusService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.MockitoAnnotations;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.*;

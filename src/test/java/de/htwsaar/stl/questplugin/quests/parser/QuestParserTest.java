@@ -3,8 +3,8 @@ package de.htwsaar.stl.questplugin.quests.parser;
 import de.htwsaar.stl.questplugin.TestConfig;
 import de.htwsaar.stl.questplugin.quest.definition.exception.QuestParseException;
 import de.htwsaar.stl.questplugin.quest.definition.parser.QuestParser;
-import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.enums.QuestType;
+import de.htwsaar.stl.questplugin.quest.model.Quest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -14,7 +14,8 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.io.InputStream;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @ExtendWith(SpringExtension.class)
 @ContextConfiguration(classes = {TestConfig.class})

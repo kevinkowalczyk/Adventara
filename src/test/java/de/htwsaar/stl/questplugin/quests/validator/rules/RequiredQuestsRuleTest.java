@@ -1,15 +1,16 @@
 package de.htwsaar.stl.questplugin.quests.validator.rules;
 
+import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidationError;
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.RequiredQuestsRule;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
-import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidationError;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 // checks if each required quest has a valid name and really exists
 class RequiredQuestsRuleTest {
