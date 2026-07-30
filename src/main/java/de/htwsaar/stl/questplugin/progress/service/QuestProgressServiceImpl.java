@@ -76,7 +76,6 @@ public class QuestProgressServiceImpl implements QuestProgressService {
                 .forEach(((name, tracker) -> {
                     Quest quest = questService.getQuest(name);
                     tracker.registerProgress(target, quest.getObjectives());
-                    cache.put(player, quest.getName(), tracker);
 
                     if (tracker.isCompleted(quest.getObjectives())) {
                         // TODO: remove player with this quest from cache and database
