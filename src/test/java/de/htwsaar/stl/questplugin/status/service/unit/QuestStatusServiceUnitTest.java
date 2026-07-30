@@ -47,6 +47,7 @@ public class QuestStatusServiceUnitTest {
     @Test
     public void getQuestStatus() {
         UUID player = UUID.randomUUID();
+
         when(questStatusCache.get(player, "Quest-1"))
                 .thenReturn(Optional.of(QuestStatus.ACTIVE));
 
@@ -58,6 +59,7 @@ public class QuestStatusServiceUnitTest {
     @Test
     public void getEmptyQuestStatus() {
         UUID player = UUID.randomUUID();
+
         when(questStatusCache.get(player, "Quest-1"))
                 .thenReturn(Optional.empty());
 
