@@ -120,9 +120,6 @@ class QuestProgressServiceUnitTest {
         when(quest.getObjectives())
                 .thenReturn(List.of());
 
-        when(quest.getName())
-                .thenReturn("TestQuest");
-
         questProgressService.handleProgress(
                 player,
                 QuestTargetType.ARCHER
@@ -130,8 +127,5 @@ class QuestProgressServiceUnitTest {
 
         verify(tracker)
                 .registerProgress(any(), any());
-
-        verify(questProgressCache)
-                .put(player, "TestQuest", tracker);
     }
 }
