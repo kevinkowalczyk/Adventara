@@ -22,9 +22,12 @@ import java.util.stream.Stream;
 public class AppConfig {
 
     @Bean
-    public DataSource dataSource() {
+    public DataSource dataSource(Path dataFolderPath) throws IOException {
+        Files.createDirectories(dataFolderPath);
+        Path dbPath = dataFolderPath.resolve("quests.sqlite");
+
         SQLiteDataSource ds = new SQLiteDataSource();
-        ds.setUrl("jdbc:sqlite:quest.sqlite");
+        ds.setUrl("jdbc:sqlite:" + dbPath.toAbsolutePath());
         return ds;
     }
 
