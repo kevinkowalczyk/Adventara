@@ -41,7 +41,7 @@ public class QuestProgressCacheImpl implements QuestProgressCache {
         if (!cache.containsKey(player)) {
             return Collections.emptyMap();
         }
-        return cache.get(player);
+        return Map.copyOf(cache.get(player));
     }
 
     @Override

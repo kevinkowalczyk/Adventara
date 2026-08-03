@@ -1,0 +1,108 @@
+package de.htwsaar.stl.questplugin.progress.cache;
+
+import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.Map;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class QuestProgressCacheTest {
+
+    private QuestProgressCache cache;
+
+    @BeforeEach
+    void setup() {
+        cache = new QuestProgressCacheImpl();
+    }
+
+    @Test
+    void put_ShouldInsertPlayerIntoCache() {
+        UUID player = UUID.randomUUID();
+        QuestProgress progress = new QuestProgress(Map.of());
+
+        cache.put(player, "TestQuest", progress);
+
+        assertThat(cache.get(player, "TestQuest"))
+                .contains(progress);
+    }
+
+    @Test
+    void putAll_ShouldInsertAllQuestProgress() {
+        UUID player = UUID.randomUUID();
+
+        QuestProgress progress1 = new QuestProgress(Map.of());
+        QuestProgress progress2 = new QuestProgress(Map.of());
+
+        Map<String, QuestProgress> progress = Map.of(
+                "Quest-1", progress1,
+                "Quest-2", progress2
+        );
+
+        cache.putAll(player, progress);
+
+        assertThat(cache.getAll(player))
+                .containsExactlyInAnyOrderEntriesOf(progress);
+    }
+
+    @Test
+    void get_ShouldReturnEmpty_WhenQuestDoesNotExist() {
+        UUID player = UUID.randomUUID();
+
+        assertThat(cache.get(player, "UnknownQuest"))
+                .isEmpty();
+    }
+
+    @Test
+    void getAll_ShouldReturnEmptyMap_WhenPlayerDoesNotExist() {
+        UUID player = UUID.randomUUID();
+
+        assertThat(cache.getAll(player))
+                .isEmpty();
+    }
+
+    @Test
+    void remove_ShouldRemovePlayerFromCache() {
+        UUID player = UUID.randomUUID();
+
+        cache.put(player, "TestQuest", new QuestProgress(Map.of()));
+
+        assertThat(cache.getAll(player))
+                .isNotEmpty();
+
+        Map<String, QuestProgress> removed = cache.remove(player);
+
+        assertThat(removed).hasSize(1);
+        assertThat(cache.getAll(player))
+                .isEmpty();
+    }
+
+    @Test
+    void getAllCached_ShouldReturnAllCachedPlayers() {
+        UUID player1 = UUID.randomUUID();
+        UUID player2 = UUID.randomUUID();
+
+        cache.put(player1, "Quest-1", new QuestProgress(Map.of()));
+        cache.put(player2, "Quest-2", new QuestProgress(Map.of()));
+
+        assertThat(cache.getAllCached())
+                .hasSize(2)
+                .containsKeys(player1, player2);
+    }
+
+    @Test
+    void getAll_ShouldReturnUnmodifiableMap() {
+        UUID player = UUID.randomUUID();
+
+        cache.put(player, "TestQuest", new QuestProgress(Map.of()));
+
+        Map<String, QuestProgress> result = cache.getAll(player);
+
+        assertThatThrownBy(() ->
+                result.put("AnotherQuest", new QuestProgress(Map.of()))
+        ).isInstanceOf(UnsupportedOperationException.class);
+    }
+}

@@ -2,8 +2,8 @@ package de.htwsaar.stl.questplugin.quests.loader;
 
 import de.htwsaar.stl.questplugin.TestConfig;
 import de.htwsaar.stl.questplugin.quest.definition.loader.YamlQuestLoaderImpl;
-import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.definition.parser.QuestParser;
+import de.htwsaar.stl.questplugin.quest.model.Quest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -17,7 +17,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 
 @ExtendWith(SpringExtension.class)

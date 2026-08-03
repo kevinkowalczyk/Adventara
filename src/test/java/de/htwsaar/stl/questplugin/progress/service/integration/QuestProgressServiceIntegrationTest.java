@@ -1,0 +1,132 @@
+package de.htwsaar.stl.questplugin.progress.service.integration;
+
+import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.questplugin.TestConfig;
+import de.htwsaar.stl.questplugin.events.PlayerJoinedEvent;
+import de.htwsaar.stl.questplugin.events.progress.HandleProgressEvent;
+import de.htwsaar.stl.questplugin.events.status.QuestInteractionEvent;
+import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
+import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
+import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
+import de.htwsaar.stl.questplugin.status.service.QuestStatusService;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
+
+import java.util.Map;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@ExtendWith(SpringExtension.class)
+@ContextConfiguration(classes = {TestConfig.class})
+public class QuestProgressServiceIntegrationTest {
+
+    @Autowired
+    QuestProgressService questProgressService;
+
+    @Autowired
+    QuestStatusService questStatusService;
+
+    @Autowired
+    EventBus eventBus;
+
+    private UUID createActiveQuestPlayer() {
+        UUID player = UUID.randomUUID();
+
+        eventBus.post(new PlayerJoinedEvent(player));
+        eventBus.post(new QuestInteractionEvent(player, "TestQuest-1"));
+
+        return player;
+    }
+
+    private void progress(UUID player, QuestTargetType type, int amount) {
+        for (int i = 0; i < amount; i++) {
+            eventBus.post(new HandleProgressEvent(player, type));
+        }
+    }
+
+    @Test
+    public void createProgress_ShouldCreateProgress_WithZeroProgress() {
+        UUID player = UUID.randomUUID();
+
+        questProgressService.createProgress(player, "TestQuest-1");
+
+        assertThat(questProgressService.getProgress(player, "TestQuest-1"))
+                .containsExactlyInAnyOrderEntriesOf(
+                        Map.of(
+                                "Farm Wood.", 0,
+                                "Farm Stone.", 0
+                        )
+                );
+    }
+
+    @Test
+    public void createProgress_ShouldCreateProgress_FromQuestInteractionEvent() {
+        UUID player = createActiveQuestPlayer();
+
+        assertThat(questProgressService.getProgress(player, "TestQuest-1"))
+                .containsExactlyInAnyOrderEntriesOf(
+                        Map.of(
+                                "Farm Wood.", 0,
+                                "Farm Stone.", 0
+                        )
+                );
+    }
+    @Test
+    public void handleProgress_ShouldIncreaseProgress_ForSpecifiedTarget() {
+        UUID player = createActiveQuestPlayer();
+
+        eventBus.post(new HandleProgressEvent(player, QuestTargetType.WOOD));
+
+        assertThat(questProgressService.getProgress(player, "TestQuest-1"))
+                .containsExactlyInAnyOrderEntriesOf(
+                        Map.of(
+                                "Farm Wood.", 1,
+                                "Farm Stone.", 0
+                        )
+                );
+    }
+
+    @Test
+    public void quest_ShouldBecomeReady_WhenAllObjectivesAreCompleted() {
+        UUID player = createActiveQuestPlayer();
+
+        progress(player, QuestTargetType.WOOD, 10);
+        progress(player, QuestTargetType.STONE, 20);
+
+        assertThat(questProgressService.getProgress(player, "TestQuest-1"))
+                .containsExactlyInAnyOrderEntriesOf(
+                        Map.of(
+                                "Farm Wood.", 10,
+                                "Farm Stone.", 20
+                        )
+                );
+
+        QuestStatus questStatus = questStatusService.getQuestStatus(player, "TestQuest-1");
+        assertThat(questStatus).isEqualTo(QuestStatus.READY);
+    }
+
+    @Test
+    public void quest_ShouldNotBecomeReady_WhenNotAllObjectivesAreCompleted() {
+        UUID player = createActiveQuestPlayer();
+
+        // Only 'Wood' is done, 'Stone' is still in Progress.
+        progress(player, QuestTargetType.WOOD, 10);
+
+        QuestStatus questStatus = questStatusService.getQuestStatus(player, "TestQuest-1");
+        assertThat(questStatus).isEqualTo(QuestStatus.ACTIVE);
+    }
+
+    @Test
+    void progress_ShouldNotBeTracked_WhenQuestIsNotActive() {
+        UUID player = UUID.randomUUID();
+
+        eventBus.post(new HandleProgressEvent(player, QuestTargetType.WOOD));
+
+        assertThat(questProgressService.getProgress(player, "TestQuest-1"))
+                .isEmpty();
+    }
+}

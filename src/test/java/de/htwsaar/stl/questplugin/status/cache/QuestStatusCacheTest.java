@@ -1,13 +1,14 @@
 package de.htwsaar.stl.questplugin.status.cache;
 
-import static org.junit.jupiter.api.Assertions.*;
+import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
 
 public class QuestStatusCacheTest {
 

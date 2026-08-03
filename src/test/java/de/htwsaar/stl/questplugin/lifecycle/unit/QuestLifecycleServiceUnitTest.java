@@ -1,25 +1,26 @@
-package de.htwsaar.stl.questplugin.lifecycle.Unit;
+package de.htwsaar.stl.questplugin.lifecycle.unit;
 
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.questplugin.lifecycle.QuestLifecycleService;
-import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
-import de.htwsaar.stl.questplugin.status.service.QuestStatusService;
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
-import org.junit.jupiter.api.BeforeEach;
+import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
+import de.htwsaar.stl.questplugin.status.service.QuestStatusService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.MockitoAnnotations;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.*;
 
 import static org.mockito.Mockito.*;
 
-class QuestLifecycleServiceTest {
+@ExtendWith(MockitoExtension.class)
+class QuestLifecycleServiceUnitTest {
 
     @InjectMocks
-    QuestLifecycleService service;
+    QuestLifecycleService questLifecycleService;
 
     @Mock
     QuestStatusService statusService;
@@ -33,18 +34,13 @@ class QuestLifecycleServiceTest {
     @Mock
     EventBus eventBus;
 
-    @BeforeEach
-    void setUp() {
-        MockitoAnnotations.openMocks(this);
-    }
-
     @Test
     void activateQuest_ShouldUpdateStatusToActiveAndCreateProgress_WhenUnlocked() {
         UUID player = UUID.randomUUID();
         String questName = "TestQuest";
         when(statusService.getQuestStatus(player, questName)).thenReturn(QuestStatus.UNLOCKED);
 
-        service.activateQuest(player, questName);
+        questLifecycleService.activateQuest(player, questName);
 
         verify(statusService).updateStatus(player, questName, QuestStatus.ACTIVE);
         verify(progressService).createProgress(player, questName);
@@ -56,7 +52,7 @@ class QuestLifecycleServiceTest {
         String questName = "TestQuest";
         when(statusService.getQuestStatus(player, questName)).thenReturn(QuestStatus.ACTIVE);
 
-        service.activateQuest(player, questName);
+        questLifecycleService.activateQuest(player, questName);
 
         verify(statusService, never()).updateStatus(any(), any(), any());
         verify(progressService, never()).createProgress(any(), any());
@@ -68,7 +64,7 @@ class QuestLifecycleServiceTest {
         String questName = "TestQuest";
         when(statusService.getQuestStatus(player, questName)).thenReturn(QuestStatus.ACTIVE);
 
-        service.readyQuest(player, questName);
+        questLifecycleService.readyQuest(player, questName);
 
         verify(statusService).updateStatus(player, questName, QuestStatus.READY);
     }
@@ -79,7 +75,7 @@ class QuestLifecycleServiceTest {
         String questName = "TestQuest";
         when(statusService.getQuestStatus(player, questName)).thenReturn(QuestStatus.READY);
 
-        service.readyQuest(player, questName);
+        questLifecycleService.readyQuest(player, questName);
 
         verify(statusService, never()).updateStatus(any(), any(), any());
     }
@@ -97,7 +93,7 @@ class QuestLifecycleServiceTest {
         when(questService.getRequirements("LockedQuest1"))
                 .thenReturn(List.of());
 
-        service.completeQuest(player, questName);
+        questLifecycleService.completeQuest(player, questName);
 
         verify(statusService).updateStatus(player, questName, QuestStatus.COMPLETED);
         verify(statusService).updateStatus(player, "LockedQuest1", QuestStatus.UNLOCKED);
@@ -109,7 +105,7 @@ class QuestLifecycleServiceTest {
         String questName = "TestQuest";
         when(statusService.getQuestStatus(player, questName)).thenReturn(QuestStatus.COMPLETED);
 
-        service.completeQuest(player, questName);
+        questLifecycleService.completeQuest(player, questName);
 
         verify(statusService, never()).updateStatus(any(), any(), any());
         verify(statusService, never()).getQuestsWithStatus(any(), any());
@@ -131,7 +127,7 @@ class QuestLifecycleServiceTest {
 
         when(questService.getRequirements(lockedQuest2)).thenReturn(Arrays.asList("Requirement1", "Requirement2"));
 
-        service.unlockQuests(player);
+        questLifecycleService.unlockQuests(player);
 
         verify(statusService).updateStatus(player, lockedQuest1, QuestStatus.UNLOCKED);
         verify(statusService, never()).updateStatus(player, lockedQuest2, QuestStatus.UNLOCKED);

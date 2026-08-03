@@ -1,17 +1,18 @@
 package de.htwsaar.stl.questplugin.quests.validator.rules;
 
+import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidationError;
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.RewardsRule;
-import de.htwsaar.stl.questplugin.quest.model.Quest;
-import de.htwsaar.stl.questplugin.quest.model.Reward;
 import de.htwsaar.stl.questplugin.quest.enums.QuestType;
 import de.htwsaar.stl.questplugin.quest.enums.RewardType;
-import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidationError;
+import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.model.Reward;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RewardsRuleTest {
 
