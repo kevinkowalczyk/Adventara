@@ -3,6 +3,7 @@ package de.htwsaar.stl.questplugin.minecraft.menu;
 import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 import de.htwsaar.stl.questplugin.quest.model.Objective;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.model.Reward;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -76,6 +77,7 @@ public class QuestGuiMenu implements InventoryHolder {
         return questStack;
     }
 
+    // TODO: Refactor
     private List<Component> setDescription(Quest quest,
                                            QuestStatus questStatus,
                                            Map<String, Integer> progress,
@@ -95,6 +97,20 @@ public class QuestGuiMenu implements InventoryHolder {
                     "  Target: " + o.getTarget(), color));
             components.add(Component.text(
                     "  Progress: " + current + "/" + o.getAmount(), color));
+        }
+
+        int rewards = quest.getRewards().size();
+
+        if (rewards == 1) {
+            components.add(Component.text("Reward: " , color));
+        } else if (rewards >= 2) {
+            components.add(Component.text("Rewards: ", color));
+        }
+
+        for (Reward reward : quest.getRewards()) {
+            components.add(Component.text(
+                    // - 1 Excalibur
+                   "- " + reward.getAmount() + " " + reward.getName(), color));
         }
 
         int requirements = quest.getRequiredQuests().size();
