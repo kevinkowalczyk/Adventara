@@ -33,7 +33,7 @@ public class ArchitectureTest {
                             );
 
     @ArchTest
-    static final ArchRule serviceMustBeAnnotatedWithService =
+    static final ArchRule serviceNameMustEndWithImpl =
             classes()
                     .that()
                     .resideInAPackage("..service..")
