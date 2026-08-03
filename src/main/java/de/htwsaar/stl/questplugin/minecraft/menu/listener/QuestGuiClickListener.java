@@ -27,6 +27,6 @@ public class QuestGuiClickListener implements Listener {
 
         event.setCancelled(true);
 
-        controller.handleClick(player.getUniqueId(), menu, event.getSlot());
+        controller.handleClick(player.getUniqueId(), menu, event.getRawSlot());
     }
 }
