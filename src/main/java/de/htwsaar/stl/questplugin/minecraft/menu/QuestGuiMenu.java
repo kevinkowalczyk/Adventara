@@ -94,7 +94,7 @@ public class QuestGuiMenu implements InventoryHolder {
             components.add(Component.text(
                     "- Title: " + o.getTitle(), color));
             components.add(Component.text(
-                    "  Target: " + o.getTarget(), color));
+                    "  Target: " + upperCaseFirstLetter(o.getTarget().toString()), color));
             components.add(Component.text(
                     "  Progress: " + current + "/" + o.getAmount(), color));
         }
@@ -109,8 +109,7 @@ public class QuestGuiMenu implements InventoryHolder {
 
         for (Reward reward : quest.getRewards()) {
             components.add(Component.text(
-                    // - 1 Excalibur
-                   "- " + reward.getAmount() + " " + reward.getName(), color));
+                   "- " + reward.getAmount() + " " + upperCaseFirstLetter(reward.getName().toString()), color));
         }
 
         int requirements = quest.getRequiredQuests().size();
@@ -125,6 +124,10 @@ public class QuestGuiMenu implements InventoryHolder {
             components.add(Component.text("- " + requirement, color));
         }
         return components;
+    }
+
+    private String upperCaseFirstLetter(String str) {
+        return str.substring(0, 1).toUpperCase() + str.substring(1).toLowerCase();
     }
 
     public String getQuestForSlot(int slot) {
