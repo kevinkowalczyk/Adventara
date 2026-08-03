@@ -3,6 +3,7 @@ package de.htwsaar.stl.questplugin.minecraft.menu;
 import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 import de.htwsaar.stl.questplugin.quest.model.Objective;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.model.Reward;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -76,6 +77,7 @@ public class QuestGuiMenu implements InventoryHolder {
         return questStack;
     }
 
+    // TODO: Refactor
     private List<Component> setDescription(Quest quest,
                                            QuestStatus questStatus,
                                            Map<String, Integer> progress,
@@ -92,9 +94,22 @@ public class QuestGuiMenu implements InventoryHolder {
             components.add(Component.text(
                     "- Title: " + o.getTitle(), color));
             components.add(Component.text(
-                    "  Target: " + o.getTarget(), color));
+                    "  Target: " + upperCaseFirstLetter(o.getTarget().toString()), color));
             components.add(Component.text(
                     "  Progress: " + current + "/" + o.getAmount(), color));
+        }
+
+        int rewards = quest.getRewards().size();
+
+        if (rewards == 1) {
+            components.add(Component.text("Reward: " , color));
+        } else if (rewards >= 2) {
+            components.add(Component.text("Rewards: ", color));
+        }
+
+        for (Reward reward : quest.getRewards()) {
+            components.add(Component.text(
+                   "- " + reward.getAmount() + " " + upperCaseFirstLetter(reward.getName().toString()), color));
         }
 
         int requirements = quest.getRequiredQuests().size();
@@ -109,6 +124,10 @@ public class QuestGuiMenu implements InventoryHolder {
             components.add(Component.text("- " + requirement, color));
         }
         return components;
+    }
+
+    private String upperCaseFirstLetter(String str) {
+        return str.substring(0, 1).toUpperCase() + str.substring(1).toLowerCase();
     }
 
     public String getQuestForSlot(int slot) {

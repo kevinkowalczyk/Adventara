@@ -2,6 +2,7 @@ package de.htwsaar.stl.questplugin.lifecycle;
 
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
+import de.htwsaar.stl.questplugin.events.status.QuestCompletedEvent;
 import de.htwsaar.stl.questplugin.events.status.QuestInteractionEvent;
 import de.htwsaar.stl.questplugin.events.status.QuestReadyEvent;
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
@@ -105,6 +106,10 @@ public class QuestLifecycleService {
         }
 
         statusService.updateStatus(player, questName, QuestStatus.COMPLETED);
+
+        eventBus.post(new QuestCompletedEvent(
+                player, questService.getQuest(questName)
+        ));
 
         unlockQuests(player);
     }
