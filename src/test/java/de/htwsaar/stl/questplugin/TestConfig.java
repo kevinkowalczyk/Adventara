@@ -2,6 +2,8 @@ package de.htwsaar.stl.questplugin;
 
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.questplugin.config.AppConfig;
+import de.htwsaar.stl.questplugin.config.Executors;
+import de.htwsaar.stl.questplugin.config.ScheduledExecutor;
 import org.flywaydb.core.Flyway;
 import org.jooq.DSLContext;
 import org.jooq.SQLDialect;
@@ -11,12 +13,15 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.FilterType;
 import org.springframework.jdbc.datasource.SingleConnectionDataSource;
+import org.springframework.scheduling.TaskScheduler;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 
 import javax.sql.DataSource;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
 import java.util.logging.Logger;
 import java.util.stream.Stream;
 
@@ -26,7 +31,7 @@ import java.util.stream.Stream;
         excludeFilters = {
                 @ComponentScan.Filter(
                         type = FilterType.ASSIGNABLE_TYPE,
-                        classes = AppConfig.class
+                        classes = {AppConfig.class, Executors.class, ScheduledExecutor.class}
                 ),
                 @ComponentScan.Filter(
                         type = FilterType.REGEX,
@@ -59,6 +64,24 @@ public class TestConfig {
                 .load();
         flyway.migrate();
         return flyway;
+    }
+
+    @Bean
+    public ExecutorService progressExecutor() {
+        return java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "QuestPlugin-Progress-DB");
+            t.setDaemon(true);
+            return t;
+        });
+    }
+
+    @Bean
+    public TaskScheduler taskScheduler() {
+        ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
+        scheduler.setPoolSize(1);
+        scheduler.setThreadNamePrefix("quest-scheduler-");
+        scheduler.initialize();
+        return scheduler;
     }
 
     @Bean

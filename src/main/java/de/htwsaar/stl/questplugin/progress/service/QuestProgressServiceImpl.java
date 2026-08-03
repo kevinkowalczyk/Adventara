@@ -90,6 +90,31 @@ public class QuestProgressServiceImpl implements QuestProgressService {
                 }));
     }
 
+    @Override
+    public void saveAll() {
+        cache.getAllCached().forEach((player, progressByQuest) ->
+                progressByQuest.forEach((questName, progress) ->
+                        questProgressDao.saveQuestProgress(player, questName, progress)));
+    }
+
+    @Override
+    public void removePlayerAndSave(UUID player) {
+        Map<String, QuestProgress> progress = cache.remove(player);
+
+        if (progress == null) {
+            return;
+        }
+
+        progress.forEach((questName, questProgress) ->
+                questProgressDao.saveQuestProgress(player, questName, questProgress));
+    }
+
+    @Override
+    public void loadPlayer(UUID player) {
+        Map<String, QuestProgress> loaded = questProgressDao.getActiveQuestProgress(player);
+        cache.putAll(player, loaded);
+    }
+
     @Subscribe
     private void onHandleProgressEvent(final HandleProgressEvent event) {
         handleProgress(event.getPlayer(), event.getTargetType());

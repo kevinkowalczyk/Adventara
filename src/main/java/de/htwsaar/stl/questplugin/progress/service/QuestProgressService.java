@@ -18,4 +18,10 @@ public interface QuestProgressService {
 
     void handleProgress(final UUID player, final QuestTargetType target);
 
+    void saveAll();
+
+    void removePlayerAndSave(UUID player);
+
+    void loadPlayer(UUID player);
+
 }

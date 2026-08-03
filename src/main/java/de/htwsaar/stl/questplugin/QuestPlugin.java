@@ -2,7 +2,7 @@ package de.htwsaar.stl.questplugin;
 
 import de.htwsaar.stl.questplugin.config.AppConfig;
 import de.htwsaar.stl.questplugin.minecraft.commands.CommandHolder;
-import de.htwsaar.stl.questplugin.minecraft.listener.logic.QuestProgressAutosaveTask;
+import de.htwsaar.stl.questplugin.progress.cache.autosave.QuestProgressAutosaveTask;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import org.bukkit.Bukkit;
 import org.bukkit.event.Listener;
@@ -51,10 +51,6 @@ public final class QuestPlugin extends JavaPlugin {
                                 event.registrar().register(cmd.createCommand());
                             })
                     );
-
-            // 3 - Start task to save Player progress to Database every 5 minutes
-            ctx.getBean(QuestProgressAutosaveTask.class).start();
-
 
         } finally {
             // change class loader back to original loader
