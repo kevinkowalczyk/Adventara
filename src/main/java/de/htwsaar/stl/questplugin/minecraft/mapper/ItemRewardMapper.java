@@ -34,7 +34,7 @@ public class ItemRewardMapper implements RewardMapper<ItemStack> {
 
         ItemStack item = template.clone();
         item.setAmount(reward.getAmount());
-        return template;
+        return item;
     }
 
     private ItemStack buildExcalibur() {
