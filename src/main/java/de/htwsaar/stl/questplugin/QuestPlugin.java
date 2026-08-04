@@ -1,11 +1,7 @@
 package de.htwsaar.stl.questplugin;
 
-import de.htwsaar.stl.questplugin.config.AppConfig;
+import de.htwsaar.stl.questplugin.minecraft.VaultHook;
 import de.htwsaar.stl.questplugin.minecraft.commands.CommandHolder;
-import de.htwsaar.stl.questplugin.progress.cache.autosave.QuestProgressAutosaveTask;
-import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
-import de.htwsaar.stl.questplugin.status.cache.autosave.QuestStatusAutoSaveTask;
-import de.htwsaar.stl.questplugin.status.service.QuestStatusService;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import org.bukkit.Bukkit;
 import org.bukkit.event.Listener;
@@ -42,22 +38,40 @@ public final class QuestPlugin extends JavaPlugin {
             Flyway flyway = ctx.getBean(Flyway.class);
             flyway.migrate();
 
+            getLogger().info("Database migration completed");
+
             // 1 - Load all Listeners
-            ctx.getBeansOfType(Listener.class).values()
-                    .forEach(listener -> Bukkit.getPluginManager().registerEvents(listener, this));
+            registerListener();
 
             // 2 - Load all Commands
-            ctx.getBeansOfType(CommandHolder.class).values()
-                    .forEach(cmd -> this.getLifecycleManager()
-                            .registerEventHandler(LifecycleEvents.COMMANDS, event -> {
-                                event.registrar().register(cmd.createCommand());
-                            })
-                    );
+            registerCommands();
 
         } finally {
             // change class loader back to original loader
             Thread.currentThread().setContextClassLoader(originalContextLoader);
         }
+    }
+
+    @Override
+    public void onDisable() {
+        // Plugin shutdown logic
+        if (ctx != null) {
+            ctx.close();
+        }
+    }
+
+    private void registerListener() {
+        ctx.getBeansOfType(Listener.class).values()
+                .forEach(listener -> Bukkit.getPluginManager().registerEvents(listener, this));
+    }
+
+    private void registerCommands() {
+        ctx.getBeansOfType(CommandHolder.class).values()
+                .forEach(cmd -> this.getLifecycleManager()
+                        .registerEventHandler(LifecycleEvents.COMMANDS, event -> {
+                            event.registrar().register(cmd.createCommand());
+                        })
+                );
     }
 
     private @NonNull ClassLoader getCombinedLoader() {
@@ -80,11 +94,4 @@ public final class QuestPlugin extends JavaPlugin {
         return combinedLoader;
     }
 
-    @Override
-    public void onDisable() {
-        // Plugin shutdown logic
-        if (ctx != null) {
-            ctx.close();
-        }
-    }
 }
