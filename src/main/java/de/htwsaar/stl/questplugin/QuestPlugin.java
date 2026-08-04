@@ -3,6 +3,9 @@ package de.htwsaar.stl.questplugin;
 import de.htwsaar.stl.questplugin.config.AppConfig;
 import de.htwsaar.stl.questplugin.minecraft.commands.CommandHolder;
 import de.htwsaar.stl.questplugin.progress.cache.autosave.QuestProgressAutosaveTask;
+import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
+import de.htwsaar.stl.questplugin.status.cache.autosave.QuestStatusAutoSaveTask;
+import de.htwsaar.stl.questplugin.status.service.QuestStatusService;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import org.bukkit.Bukkit;
 import org.bukkit.event.Listener;
@@ -33,7 +36,6 @@ public final class QuestPlugin extends JavaPlugin {
             ctx.getBeanFactory().registerSingleton("javaPlugin", this);
 
             ctx.setClassLoader(combinedLoader);
-            ctx.register(AppConfig.class);
             ctx.scan("de.htwsaar.stl.questplugin");
             ctx.refresh();
 
@@ -82,7 +84,6 @@ public final class QuestPlugin extends JavaPlugin {
     public void onDisable() {
         // Plugin shutdown logic
         if (ctx != null) {
-            ctx.getBean(QuestProgressAutosaveTask.class).saveAll();
             ctx.close();
         }
     }

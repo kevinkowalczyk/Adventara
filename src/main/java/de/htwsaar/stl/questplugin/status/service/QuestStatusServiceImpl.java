@@ -39,6 +39,30 @@ public class QuestStatusServiceImpl implements QuestStatusService {
     }
 
     @Override
+    public void saveAll() {
+        Map<UUID, Map<String, QuestStatus>> statusMap = questStatusCache.getAllCached();
+        logger.info("Saving all quest status to database..." + statusMap);
+        logger.info("Players in cache: " + statusMap.size());
+
+        if (statusMap.isEmpty()) {
+            return;
+        }
+
+        statusMap.forEach(questStatusDao::savePlayer);
+    }
+
+    @Override
+    public void removePlayerAndSave(UUID player) {
+        Map<String, QuestStatus> statusMap = questStatusCache.remove(player);
+
+        if (statusMap.isEmpty()) {
+            return;
+        }
+
+        questStatusDao.savePlayer(player, statusMap);
+    }
+
+    @Override
     public QuestStatus getQuestStatus(UUID player, String questName) {
         return questStatusCache
                 .get(player, questName)
@@ -66,8 +90,6 @@ public class QuestStatusServiceImpl implements QuestStatusService {
         );
 
         questStatusCache.put(player, questName, status);
-
-        questStatusDao.setQuestStatus(player, questName, status);
 
         // Send Notification
         eventBus.post(new QuestStatusUpdatedEvent(

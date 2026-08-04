@@ -10,10 +10,7 @@ import org.jooq.Record;
 import org.jooq.Table;
 import org.springframework.stereotype.Repository;
 
-import java.util.Collection;
-import java.util.HashSet;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import static org.jooq.impl.DSL.field;
@@ -31,6 +28,20 @@ public class QuestStatusDaoJooqImpl implements QuestStatusDao {
 
     @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
     private final DSLContext dsl;
+
+    @Override
+    public void savePlayer(UUID player, Map<String, QuestStatus> statuses) {
+        dsl.batch(
+                statuses.entrySet().stream()
+                        .map(e ->
+                                dsl.update(QUEST_STATUS)
+                                        .set(STATUS, e.getValue().toString())
+                                        .where(USER_ID.eq(player))
+                                        .and(NAME.eq(e.getKey()))
+                        )
+                        .toList()
+        ).execute();
+    }
 
     @Override
     public Set<String> getMissingQuestNames(UUID player, Set<String> questNames) {

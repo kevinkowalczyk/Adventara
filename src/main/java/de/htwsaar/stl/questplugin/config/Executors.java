@@ -11,7 +11,7 @@ import static java.util.concurrent.Executors.newSingleThreadExecutor;
 @Configuration
 public class Executors {
 
-    @Bean
+    @Bean(destroyMethod = "shutdown")
     @Qualifier("statusExecutor")
     public Executor statusExecutor() {
         return newSingleThreadExecutor(r -> {
@@ -21,7 +21,7 @@ public class Executors {
         });
     }
 
-    @Bean
+    @Bean(destroyMethod = "shutdown")
     @Qualifier("progressExecutor")
     public Executor progressExecutor() {
         return newSingleThreadExecutor(r -> {

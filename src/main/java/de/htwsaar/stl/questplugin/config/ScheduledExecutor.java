@@ -13,7 +13,7 @@ public class ScheduledExecutor {
     @Bean
     public TaskScheduler taskScheduler() {
         ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
-        scheduler.setPoolSize(1);
+        scheduler.setPoolSize(2);
         scheduler.setThreadNamePrefix("quest-scheduler-");
         scheduler.initialize();
         return scheduler;
