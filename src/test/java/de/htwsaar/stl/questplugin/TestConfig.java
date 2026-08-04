@@ -8,6 +8,7 @@ import org.flywaydb.core.Flyway;
 import org.jooq.DSLContext;
 import org.jooq.SQLDialect;
 import org.jooq.impl.DSL;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
@@ -21,7 +22,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executor;
 import java.util.logging.Logger;
 import java.util.stream.Stream;
 
@@ -38,7 +39,6 @@ import java.util.stream.Stream;
                         pattern = "de\\.htwsaar\\.stl\\.questplugin\\.minecraft\\..*"
                 )
         }
-
 )
 public class TestConfig {
 
@@ -67,12 +67,15 @@ public class TestConfig {
     }
 
     @Bean
-    public ExecutorService progressExecutor() {
-        return java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
-            Thread t = new Thread(r, "QuestPlugin-Progress-DB");
-            t.setDaemon(true);
-            return t;
-        });
+    @Qualifier("progressExecutor")
+    public Executor progressExecutor() {
+        return Runnable::run;
+    }
+
+    @Bean
+    @Qualifier("statusExecutor")
+    public Executor statusExecutor() {
+        return Runnable::run;
     }
 
     @Bean

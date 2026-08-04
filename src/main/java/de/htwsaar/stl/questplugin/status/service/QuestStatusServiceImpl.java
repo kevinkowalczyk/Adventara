@@ -12,10 +12,7 @@ import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.Collection;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
@@ -61,7 +58,7 @@ public class QuestStatusServiceImpl implements QuestStatusService {
     @Override
     public void updateStatus(UUID player, String questName, QuestStatus status) {
 
-        logger.info(() ->
+        logger.fine(() ->
                 "Quest status update: "
                         + questName
                         + " -> "
@@ -100,5 +97,16 @@ public class QuestStatusServiceImpl implements QuestStatusService {
         quests.forEach(q ->
                 questStatusCache.put(player, q.getName(), QuestStatus.LOCKED)
         );
+    }
+
+    @Override
+    public Collection<Quest> findMissingQuests(UUID player) {
+        Set<String> existing = questStatusCache.getAll(player).keySet();
+
+        return questService.getAllQuests()
+                .values()
+                .stream()
+                .filter(q -> !existing.contains(q.getName()))
+                .toList();
     }
 }

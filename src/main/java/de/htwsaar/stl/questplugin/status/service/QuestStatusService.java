@@ -46,6 +46,13 @@ public interface QuestStatusService {
      */
     void addMissingQuests(UUID player, Collection<Quest> quests);
 
+    /** Find missing Quests for player
+     *
+     * @param player
+     * @return collection of all missing Quests
+     */
+    Collection<Quest> findMissingQuests(UUID player);
+
     /** Clear cache AND database
      *
      */
