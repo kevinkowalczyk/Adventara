@@ -8,7 +8,7 @@ import java.util.Queue;
 
 public class NotificationQueue {
 
-    private final Queue<NotificationMessage> queue;
+    private final Queue<Notification> queue;
     @Getter @Setter
     private boolean processing;
 
@@ -16,11 +16,11 @@ public class NotificationQueue {
         queue = new LinkedList<>();
     }
 
-    public void add(NotificationMessage notificationMessage) {
-        queue.add(notificationMessage);
+    public void add(Notification notification) {
+        queue.add(notification);
     }
 
-    public NotificationMessage poll() {
+    public Notification poll() {
         return queue.poll();
     }
 

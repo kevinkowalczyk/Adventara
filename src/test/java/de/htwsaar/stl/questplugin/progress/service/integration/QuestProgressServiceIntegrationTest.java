@@ -5,6 +5,8 @@ import de.htwsaar.stl.questplugin.TestConfig;
 import de.htwsaar.stl.questplugin.events.PlayerJoinedEvent;
 import de.htwsaar.stl.questplugin.events.progress.HandleProgressEvent;
 import de.htwsaar.stl.questplugin.events.status.QuestInteractionEvent;
+import de.htwsaar.stl.questplugin.progress.milestone.QuestProgressMileStone;
+import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
@@ -107,6 +109,25 @@ public class QuestProgressServiceIntegrationTest {
 
         QuestStatus questStatus = questStatusService.getQuestStatus(player, "TestQuest-1");
         assertThat(questStatus).isEqualTo(QuestStatus.READY);
+    }
+
+    @Test
+    public void quest_ShouldSendHalfProgress_WhenObjectiveReachesHalf() {
+        UUID player = createActiveQuestPlayer();
+
+        progress(player, QuestTargetType.WOOD, 5);
+
+        QuestProgress questProgress =
+                questProgressService.getTracker(player, "TestQuest-1");
+
+        assertThat(
+                questProgress.hasReachedMilestone(
+                        "Farm Wood.",
+                        QuestProgressMileStone.HALF
+                )
+        ).isTrue();
+
+
     }
 
     @Test

@@ -2,10 +2,12 @@ package de.htwsaar.stl.questplugin.progress.service;
 
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
+import de.htwsaar.stl.questplugin.events.progress.ObjectiveProgressMilestoneEvent;
 import de.htwsaar.stl.questplugin.progress.cache.QuestProgressCache;
 import de.htwsaar.stl.questplugin.events.progress.HandleProgressEvent;
 import de.htwsaar.stl.questplugin.events.status.QuestReadyEvent;
 import de.htwsaar.stl.questplugin.progress.database.QuestProgressDao;
+import de.htwsaar.stl.questplugin.progress.milestone.ProgressMileStoneChecker;
 import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 import de.htwsaar.stl.questplugin.quest.model.Objective;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
@@ -28,6 +30,7 @@ public class QuestProgressServiceImpl implements QuestProgressService {
     private final QuestProgressDao questProgressDao;
     private final QuestService questService;
     private final EventBus eventBus;
+    private final ProgressMileStoneChecker milestoneChecker;
 
     @PostConstruct
     public void init() {
@@ -73,21 +76,54 @@ public class QuestProgressServiceImpl implements QuestProgressService {
     public void handleProgress(final UUID player, final QuestTargetType target) {
 
         cache.getAll(player)
-                .forEach(((name, tracker) -> {
+                .forEach(((name, progress) -> {
                     Quest quest = questService.getQuest(name);
-                    boolean wasCompleted = tracker.isCompleted(quest.getObjectives());
 
-                    tracker.registerProgress(target, quest.getObjectives());
+                    boolean wasCompleted = progress.isCompleted(quest.getObjectives());
 
-                    boolean isCompleted = tracker.isCompleted(quest.getObjectives());
+                    progress.registerProgress(target, quest.getObjectives());
+
+                    boolean isCompleted = progress.isCompleted(quest.getObjectives());
+
+                    for (Objective objective : quest.getObjectives()) {
+
+                        boolean wasDone = progress.isDone(objective);
+
+                        int currentProgress = progress.getProgress(objective.getTitle());
+                        int requiredProgress = objective.getAmount();
+
+                        milestoneChecker.check(currentProgress, requiredProgress)
+                                .ifPresent(value -> {
+
+                                    boolean isNewMileStone =
+                                            !progress.hasReachedMilestone(
+                                                    objective.getTitle(),
+                                                    value
+                                            );
+
+                                    if (isNewMileStone) {
+                                        progress.addMilestone(objective.getTitle(), value);
+
+                                        eventBus.post(new ObjectiveProgressMilestoneEvent(
+                                                player,
+                                                quest.getName(),
+                                                objective.getTitle(),
+                                                currentProgress,
+                                                requiredProgress,
+                                                value
+                                        ));
+                                    }
+                                    System.out.println("====== DEBUG ======"  + value);
+                                });
+                    }
 
                     if (!wasCompleted && isCompleted) {
                         // TODO: remove player with this quest from cache and database
-                        questProgressDao.saveQuestProgress(player, quest.getName(), tracker);
+                        questProgressDao.saveQuestProgress(player, quest.getName(), progress);
 
                         eventBus.post(new QuestReadyEvent(
-                                player,
-                                name
+                                        player,
+                                        name
                                 )
                         );
                     }

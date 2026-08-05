@@ -1,11 +1,6 @@
 package de.htwsaar.stl.questplugin;
 
-import de.htwsaar.stl.questplugin.config.AppConfig;
 import de.htwsaar.stl.questplugin.minecraft.commands.CommandHolder;
-import de.htwsaar.stl.questplugin.progress.cache.autosave.QuestProgressAutosaveTask;
-import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
-import de.htwsaar.stl.questplugin.status.cache.autosave.QuestStatusAutoSaveTask;
-import de.htwsaar.stl.questplugin.status.service.QuestStatusService;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import org.bukkit.Bukkit;
 import org.bukkit.event.Listener;
@@ -30,6 +25,10 @@ public final class QuestPlugin extends JavaPlugin {
         try {
             // set class loader to CombinedLoader for Spring initialization
             Thread.currentThread().setContextClassLoader(combinedLoader);
+
+            // dont show jooq logo or tips
+            System.setProperty("-Dorg.jooq.no-logo", "true");
+            System.setProperty("-Dorg.jooq.no-tips", "true");
 
             ctx = new AnnotationConfigApplicationContext();
 

@@ -12,7 +12,6 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 public class NotificationManager {
 
-    private static final long DELAY = 40L;
     private static final int MAX_QUEUE_SIZE = 6;
 
     private final Map<UUID, NotificationQueue> notifications = new ConcurrentHashMap<>();
@@ -26,7 +25,7 @@ public class NotificationManager {
         notifications.remove(player);
     }
 
-    public void enqueue(UUID player, NotificationMessage notificationMessage) {
+    public void enqueue(UUID player, Notification notification) {
         NotificationQueue queue = notifications.computeIfAbsent(player,
                 id -> new NotificationQueue());
 
@@ -35,7 +34,7 @@ public class NotificationManager {
             return;
         }
 
-        queue.add(notificationMessage);
+        queue.add(notification);
 
         if (!queue.isProcessing()) {
             queue.setProcessing(true);
@@ -50,9 +49,9 @@ public class NotificationManager {
             return;
         }
 
-        NotificationMessage notificationMessage = queue.poll();
+        Notification notification = queue.poll();
 
-        if (notificationMessage == null) {
+        if (notification == null) {
             queue.setProcessing(false);
             notifications.remove(player);
             return;
@@ -61,13 +60,13 @@ public class NotificationManager {
         Player bukkitPlayer = Bukkit.getPlayer(player);
 
         if (bukkitPlayer != null) {
-            notificationMessage.send(bukkitPlayer);
+            notification.send(bukkitPlayer);
         }
 
         Bukkit.getScheduler().runTaskLater(
                 plugin,
                 () -> showNext(player),
-            DELAY
+            notification.displayDuration()
         );
     }
 }
