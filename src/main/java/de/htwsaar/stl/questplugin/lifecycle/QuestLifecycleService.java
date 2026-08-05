@@ -2,9 +2,7 @@ package de.htwsaar.stl.questplugin.lifecycle;
 
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
-import de.htwsaar.stl.questplugin.events.status.QuestCompletedEvent;
-import de.htwsaar.stl.questplugin.events.status.QuestInteractionEvent;
-import de.htwsaar.stl.questplugin.events.status.QuestReadyEvent;
+import de.htwsaar.stl.questplugin.events.status.*;
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
@@ -76,6 +74,8 @@ public class QuestLifecycleService {
         progressService.createProgress(player,
                 questName
         );
+
+        eventBus.post(new QuestActivatedEvent(player, questName));
     }
 
     /**
@@ -124,12 +124,14 @@ public class QuestLifecycleService {
                         completed.containsAll(
                                 questService.getRequirements(q)
                         ))
-                .forEach(q ->
-                        statusService.updateStatus(
-                                player,
-                                q,
-                                QuestStatus.UNLOCKED
-                        )
+                .forEach(q -> {
+                            statusService.updateStatus(
+                                    player,
+                                    q,
+                                    QuestStatus.UNLOCKED
+                            );
+                            eventBus.post(new QuestUnlockedEvent(player, q));
+                        }
                 );
     }
 }
