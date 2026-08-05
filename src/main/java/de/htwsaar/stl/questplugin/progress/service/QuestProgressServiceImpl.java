@@ -8,6 +8,7 @@ import de.htwsaar.stl.questplugin.events.progress.HandleProgressEvent;
 import de.htwsaar.stl.questplugin.events.status.QuestReadyEvent;
 import de.htwsaar.stl.questplugin.progress.database.QuestProgressDao;
 import de.htwsaar.stl.questplugin.progress.milestone.ProgressMileStoneChecker;
+import de.htwsaar.stl.questplugin.progress.milestone.QuestProgressMileStone;
 import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 import de.htwsaar.stl.questplugin.quest.model.Objective;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
@@ -47,12 +48,14 @@ public class QuestProgressServiceImpl implements QuestProgressService {
         Quest quest = questService.getQuest(questName);
 
         Map<String, Integer> progress = new HashMap<>();
+        Map<String, QuestProgressMileStone> milestones = new HashMap<>();
 
         for (Objective objective : quest.getObjectives()) {
             progress.put(objective.getTitle(), 0);
+            milestones.put(objective.getTitle(), QuestProgressMileStone.NONE);
         }
 
-        cache.put(player, questName, new QuestProgress(progress));
+        cache.put(player, questName, new QuestProgress(progress, milestones));
     }
 
     @Override
@@ -86,34 +89,29 @@ public class QuestProgressServiceImpl implements QuestProgressService {
                     boolean isCompleted = progress.isCompleted(quest.getObjectives());
 
                     for (Objective objective : quest.getObjectives()) {
-
-                        boolean wasDone = progress.isDone(objective);
-
                         int currentProgress = progress.getProgress(objective.getTitle());
                         int requiredProgress = objective.getAmount();
 
                         milestoneChecker.check(currentProgress, requiredProgress)
-                                .ifPresent(value -> {
+                                .ifPresent(milestone -> {
 
-                                    boolean isNewMileStone =
-                                            !progress.hasReachedMilestone(
-                                                    objective.getTitle(),
-                                                    value
-                                            );
-
-                                    if (isNewMileStone) {
-                                        progress.addMilestone(objective.getTitle(), value);
-
-                                        eventBus.post(new ObjectiveProgressMilestoneEvent(
-                                                player,
-                                                quest.getName(),
+                                    if (!progress.hasReachedMilestone(objective.getTitle(), milestone)) {
+                                        progress.updateMilestone(
                                                 objective.getTitle(),
-                                                currentProgress,
-                                                requiredProgress,
-                                                value
-                                        ));
+                                                milestone
+                                        );
+
+                                        eventBus.post(
+                                                new ObjectiveProgressMilestoneEvent(
+                                                        player,
+                                                        quest.getName(),
+                                                        objective.getTitle(),
+                                                        currentProgress,
+                                                        requiredProgress,
+                                                        milestone
+                                                )
+                                        );
                                     }
-                                    System.out.println("====== DEBUG ======"  + value);
                                 });
                     }
 

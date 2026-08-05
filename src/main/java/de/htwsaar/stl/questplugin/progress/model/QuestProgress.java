@@ -13,8 +13,8 @@ public class QuestProgress {
     // Objective Title mapped to its current Progress.
     private final Map<String, Integer> progress;
 
-    // Objective Title -> Set<Milestone>
-    private final Map<String, Set<QuestProgressMileStone>> milestones = new HashMap<>();
+    // Objective Title -> Milestone
+    private final Map<String, QuestProgressMileStone> milestones;
 
     // Gets current Progress for objective title.
     public int getProgress(String objectiveTitle) {
@@ -29,26 +29,33 @@ public class QuestProgress {
         }
     }
 
+    public Map<String, Integer> asMap() {
+        return Map.copyOf(progress);
+    }
+
     public boolean isCompleted(List<Objective> objectives) {
         return objectives.stream()
                 .allMatch(o -> getProgress(o.getTitle()) >= o.getAmount());
     }
+
     public boolean isDone(Objective objective) {
         return getProgress(objective.getTitle()) >= objective.getAmount();
     }
 
-    public Map<String, Integer> asMap() {
-        return Map.copyOf(progress);
-    }
-    public void addMilestone(String objectiveTitle,  QuestProgressMileStone milestone) {
-        milestones.computeIfAbsent(objectiveTitle, k ->
-                        new HashSet<>())
-                .add(milestone);
+    public void updateMilestone(String objectiveTitle,  QuestProgressMileStone milestone) {
+        QuestProgressMileStone current = milestones.
+                getOrDefault(objectiveTitle, QuestProgressMileStone.NONE);
+
+        if (milestone.getPercentage() > current.getPercentage()) {
+            milestones.put(objectiveTitle, milestone);
+        }
     }
 
-    // Example: Kill 10 Zombies -> Set<QuestProgressMileStone> -> [QUARTER, HALF]
+    public QuestProgressMileStone getMilestone(String objectiveTitle) {
+        return milestones.getOrDefault(objectiveTitle,  QuestProgressMileStone.NONE);
+    }
+
     public boolean hasReachedMilestone(String objectiveTitle, QuestProgressMileStone milestone) {
-        return milestones.getOrDefault(objectiveTitle, Set.of())
-                .contains(milestone);
+        return getMilestone(objectiveTitle).getPercentage() >= milestone.getPercentage();
     }
 }

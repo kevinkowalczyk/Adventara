@@ -83,7 +83,7 @@ class QuestProgressServiceUnitTest {
     void getTracker_ShouldReturnCachedProgress() {
         UUID player = UUID.randomUUID();
 
-        QuestProgress progress = new QuestProgress(Map.of("Kill", 5));
+        QuestProgress progress = new QuestProgress(Map.of("Kill", 5), Map.of());
 
         when(questProgressCache.get(player, "TestQuest"))
                 .thenReturn(Optional.of(progress));
@@ -96,7 +96,7 @@ class QuestProgressServiceUnitTest {
     @Test
     public void getProgress_ShouldReturnProgressMap() {
         UUID player = UUID.randomUUID();
-        QuestProgress progress = new QuestProgress(Map.of("Zombie", 5));
+        QuestProgress progress = new QuestProgress(Map.of("Zombie", 5), Map.of());
 
         when(questProgressCache.get(player, "TestQuest"))
                 .thenReturn(Optional.of(progress));
@@ -120,7 +120,8 @@ class QuestProgressServiceUnitTest {
         quest.setObjectives(List.of(objective));
 
         QuestProgress tracker = new QuestProgress(
-                new HashMap<>(Map.of("Kill Zombies", 4))
+                new HashMap<>(Map.of("Kill Zombies", 4)),
+                new HashMap<>(Map.of())
         );
 
         when(milestoneChecker.check(5, 10))

@@ -56,6 +56,7 @@ public class ChatNotification implements Notification {
 
     private String milestoneMessage() {
         return switch (milestone) {
+            case NONE -> "Didnt start yet! You'll make it.";
             case QUARTER -> "Nice start! Keep going!";
             case HALF -> "Halfway there! You're doing great!";
             case THREE_QUARTERS -> "Almost done! Keep pushing";
