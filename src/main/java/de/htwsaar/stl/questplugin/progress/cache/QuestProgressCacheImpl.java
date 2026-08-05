@@ -53,4 +53,9 @@ public class QuestProgressCacheImpl implements QuestProgressCache {
     public Map<UUID, Map<String, QuestProgress>> getAllCached() {
         return Map.copyOf(cache);
     }
+
+    @Override
+    public void removeProgress(UUID player, String questName) {
+        cache.getOrDefault(player, Map.of()).remove(questName);
+    }
 }

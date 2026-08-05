@@ -98,6 +98,14 @@ public class QuestProgressDaoJooqImpl implements QuestProgressDao {
         });
     }
 
+    @Override
+    public void removeProgress(UUID player, String questName) {
+        dsl.deleteFrom(QUEST_PROGRESS)
+                .where(USER_ID.eq(player))
+                .and(QUEST_NAME.eq(questName))
+                .execute();
+    }
+
 //    @Override
 //    public void empty() {
 //        dsl.deleteFrom(QUEST_PROGRESS)

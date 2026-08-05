@@ -20,4 +20,6 @@ public interface QuestProgressCache {
 
     Map<UUID, Map<String, QuestProgress>> getAllCached();
 
+    void removeProgress(UUID player, String questName);
+
 }

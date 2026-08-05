@@ -91,6 +91,7 @@ public class QuestLifecycleService {
         }
 
         statusService.updateStatus(player, questName, QuestStatus.READY);
+        progressService.deleteProgress(player, questName);
     }
 
     /**

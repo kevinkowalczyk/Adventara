@@ -93,19 +93,14 @@ public class QuestProgressServiceIntegrationTest {
     }
 
     @Test
-    public void quest_ShouldBecomeReady_WhenAllObjectivesAreCompleted() {
+    public void quest_ShouldBecomeReady_AndDeletedFromProgress_WhenAllObjectivesAreCompleted() {
         UUID player = createActiveQuestPlayer();
 
         progress(player, QuestTargetType.WOOD, 10);
         progress(player, QuestTargetType.STONE, 20);
 
         assertThat(questProgressService.getProgress(player, "TestQuest-1"))
-                .containsExactlyInAnyOrderEntriesOf(
-                        Map.of(
-                                "Farm Wood.", 10,
-                                "Farm Stone.", 20
-                        )
-                );
+                .isEmpty();
 
         QuestStatus questStatus = questStatusService.getQuestStatus(player, "TestQuest-1");
         assertThat(questStatus).isEqualTo(QuestStatus.READY);
@@ -126,8 +121,6 @@ public class QuestProgressServiceIntegrationTest {
                         QuestProgressMileStone.HALF
                 )
         ).isTrue();
-
-
     }
 
     @Test

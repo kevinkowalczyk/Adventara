@@ -44,6 +44,12 @@ public class QuestProgressServiceImpl implements QuestProgressService {
     }
 
     @Override
+    public void deleteProgress(UUID player, String questName) {
+        cache.removeProgress(player, questName);
+        questProgressDao.removeProgress(player, questName);
+    }
+
+    @Override
     public void createProgress(final UUID player, final String questName) {
         Quest quest = questService.getQuest(questName);
 
@@ -117,7 +123,6 @@ public class QuestProgressServiceImpl implements QuestProgressService {
 
                     if (!wasCompleted && isCompleted) {
                         // TODO: remove player with this quest from cache and database
-                        questProgressDao.saveQuestProgress(player, quest.getName(), progress);
 
                         eventBus.post(new QuestReadyEvent(
                                         player,
