@@ -11,10 +11,15 @@ import java.util.concurrent.ConcurrentHashMap;
 public class QuestGuiManager {
 
     private final Map<UUID, QuestGuiMenu> questGuiMenu = new ConcurrentHashMap<>();
+    private final QuestItemFactory questItemFactory;
+
+    public QuestGuiManager(QuestItemFactory questItemFactory) {
+        this.questItemFactory = questItemFactory;
+    }
 
     public QuestGuiMenu getOrCreate(UUID player) {
         return questGuiMenu.computeIfAbsent(player,
-                k -> new QuestGuiMenu());
+                k -> new QuestGuiMenu(questItemFactory));
     }
 
     public Optional<QuestGuiMenu> get(UUID player) {

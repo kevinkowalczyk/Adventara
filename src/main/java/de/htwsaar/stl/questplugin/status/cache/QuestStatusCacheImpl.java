@@ -35,12 +35,12 @@ public class QuestStatusCacheImpl implements QuestStatusCache {
 
     @Override
     public Map<String, QuestStatus> getAll(UUID player) {
-        return questStatusCache.getOrDefault(player, Map.of());
+        return Map.copyOf(questStatusCache.getOrDefault(player, Map.of()));
     }
 
     @Override
     public Map<String, QuestStatus> remove(UUID player) {
-        return questStatusCache.remove(player);
+        return Map.copyOf(questStatusCache.remove(player));
     }
 
     @Override

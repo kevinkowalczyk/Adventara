@@ -10,7 +10,7 @@ public class NotificationQueue {
 
     private final Queue<Notification> queue;
     @Getter @Setter
-    private boolean processing;
+    private boolean displaying;
 
     public NotificationQueue() {
         queue = new LinkedList<>();
