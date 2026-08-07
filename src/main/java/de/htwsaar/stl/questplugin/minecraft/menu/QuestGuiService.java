@@ -1,6 +1,7 @@
 package de.htwsaar.stl.questplugin.minecraft.menu;
 
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
+import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import de.htwsaar.stl.questplugin.status.cache.QuestStatusCache;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
@@ -37,5 +38,9 @@ public class QuestGuiService {
                 progressService.getQuestProgress(player),
                 completedQuests
         );
+    }
+
+    public Quest getQuest(String questName) {
+        return questService.getQuest(questName);
     }
 }

@@ -21,12 +21,24 @@ public class QuestProgress {
         return progress.getOrDefault(objectiveTitle, 0);
     }
 
-    public void registerProgress(QuestTargetType target, List<Objective> objectives) {
+    public boolean registerProgress(QuestTargetType target, List<Objective> objectives) {
+        boolean changed = false;
+
         for (Objective objective : objectives) {
-            if (objective.getTarget() == target && objective.getAmount() > getProgress(objective.getTitle())) {
-                progress.merge(objective.getTitle(), 1, Integer::sum);
+
+            if (objective.getTarget() != target) {
+                continue;
             }
+
+            if (getProgress(objective.getTitle()) >= objective.getAmount()) {
+                continue;
+            }
+
+            progress.merge(objective.getTitle(), 1, Integer::sum);
+            changed = true;
         }
+
+        return changed;
     }
 
     public Map<String, Integer> asMap() {

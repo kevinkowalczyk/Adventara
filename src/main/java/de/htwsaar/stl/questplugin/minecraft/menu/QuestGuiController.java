@@ -2,6 +2,9 @@ package de.htwsaar.stl.questplugin.minecraft.menu;
 
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.questplugin.events.status.QuestInteractionEvent;
+import de.htwsaar.stl.questplugin.minecraft.tracker.QuestTrackerService;
+import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -16,6 +19,7 @@ public class QuestGuiController {
     private final EventBus eventBus;
     private final QuestGuiManager manager;
     private final QuestGuiService service;
+    private final QuestTrackerService trackerService;
 
     public void openMenu(UUID player) {
         QuestGuiMenu menu = manager.getOrCreate(player);
@@ -40,16 +44,26 @@ public class QuestGuiController {
         if (menu.isFilterButton(slot)) {
             menu.backwardFilter();
             renderGuiMenu(player);
+            return;
         }
-    }
 
-    // TODO: handleMouseClick -> reset Filter
+        String questName = menu.getQuestForSlot(slot);
+
+        if (questName == null) {
+            return;
+        }
+
+        Quest quest = service.getQuest(questName);
+
+        trackerService.toggle(player, quest);
+    }
 
     public void handleLeftClick(UUID player, QuestGuiMenu menu, int slot) {
 
         if (menu.isFilterButton(slot)) {
             menu.forwardFilter();
             renderGuiMenu(player);
+            return;
         }
 
         String questName = menu.getQuestForSlot(slot);
