@@ -1,0 +1,20 @@
+notifications:
+  quest-unlocked:
+    title: "<white>✓ Quest Unlocked"
+    subtitle: "<yellow><quest>"
+    sound: null
+
+  quest-activate:
+    title: "<blue>✓ Quest Activated"
+    subtitle: "<quest>"
+    sound: null
+
+  quest-ready:
+    title: "<aqua>✓ Quest Ready"
+    subtitle: "<quest>"
+    sound: "BLOCK.NOTE_BLOCK.PLING"
+
+  quest-completed:
+    title: "<gold>✓ Quest completed"
+    subtitle: "<yellow><quest>"
+    sound: "ENTITY.PLAYER.LEVELUP"

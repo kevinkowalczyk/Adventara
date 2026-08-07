@@ -123,7 +123,7 @@ public class QuestItemFactory {
 
             int current = progress.getOrDefault(o.getTitle(), 0);
 
-            if (status == QuestStatus.COMPLETED) {
+            if (status == QuestStatus.COMPLETED || status == QuestStatus.READY) {
                 current = o.getAmount();
             }
 
@@ -139,7 +139,8 @@ public class QuestItemFactory {
                 progressColor = NamedTextColor.RED;
             }
 
-            boolean objectiveCompleted = status == QuestStatus.COMPLETED || status == QuestStatus.READY|| current >= o.getAmount();
+            // Objective is done when: COMPLETED or READY or currentProgress >= requiredProgress
+            boolean objectiveCompleted = status == QuestStatus.COMPLETED || status == QuestStatus.READY || current >= o.getAmount();
 
             lore.add(net.kyori.adventure.text.Component.text(
                             objectiveCompleted ? "✔ " : "➜ ",

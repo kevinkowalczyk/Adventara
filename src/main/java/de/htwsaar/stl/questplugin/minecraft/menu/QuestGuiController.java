@@ -43,6 +43,8 @@ public class QuestGuiController {
         }
     }
 
+    // TODO: handleMouseClick -> reset Filter
+
     public void handleLeftClick(UUID player, QuestGuiMenu menu, int slot) {
 
         if (menu.isFilterButton(slot)) {
