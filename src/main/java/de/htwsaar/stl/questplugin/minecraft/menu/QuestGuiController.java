@@ -1,14 +1,10 @@
 package de.htwsaar.stl.questplugin.minecraft.menu;
 
 import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
-import de.htwsaar.stl.questplugin.events.QuestRequest;
-import de.htwsaar.stl.questplugin.events.QuestResponse;
-import de.htwsaar.stl.questplugin.events.RefreshQuestMenuEvent;
 import de.htwsaar.stl.questplugin.events.status.QuestInteractionEvent;
-import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
 import org.springframework.stereotype.Component;
 
 import java.util.UUID;
@@ -19,26 +15,42 @@ public class QuestGuiController {
 
     private final EventBus eventBus;
     private final QuestGuiManager manager;
-
-    @PostConstruct
-    public void init() {
-        eventBus.register(this);
-    }
+    private final QuestGuiService service;
 
     public void openMenu(UUID player) {
         QuestGuiMenu menu = manager.getOrCreate(player);
 
-        Bukkit.getPlayer(player)
-                .openInventory(menu.getInventory());
+        Player targetPlayer = Bukkit.getPlayer(player);
 
-        eventBus.post(new QuestRequest(player));
+        if (targetPlayer == null) {
+            return;
+        }
+
+        targetPlayer.openInventory(menu.getInventory());
+
+        renderGuiMenu(player);
     }
 
     public void closeMenu(UUID player) {
         manager.close(player);
     }
 
-    public void handleClick(UUID player, QuestGuiMenu menu, int slot) {
+    public void handleRightClick(UUID player, QuestGuiMenu menu, int slot) {
+
+        if (menu.isFilterButton(slot)) {
+            menu.backwardFilter();
+            renderGuiMenu(player);
+        }
+    }
+
+    // TODO: handleMouseClick -> reset Filter
+
+    public void handleLeftClick(UUID player, QuestGuiMenu menu, int slot) {
+
+        if (menu.isFilterButton(slot)) {
+            menu.forwardFilter();
+            renderGuiMenu(player);
+        }
 
         String questName = menu.getQuestForSlot(slot);
 
@@ -47,29 +59,13 @@ public class QuestGuiController {
         }
 
         eventBus.post(new QuestInteractionEvent(player, questName));
-        eventBus.post(new RefreshQuestMenuEvent(player));
+        renderGuiMenu(player);
     }
 
-    @Subscribe
-    private void onRefresh(RefreshQuestMenuEvent event) {
+    private void renderGuiMenu(UUID player) {
 
-        if (!manager.isOpen(event.getPlayer())) {
-            return;
-        }
-
-        eventBus.post(new QuestRequest(event.getPlayer()));
-    }
-
-    @Subscribe
-    private void receiveQuestResponse(QuestResponse response) {
-
-        manager.get(response.getPlayer()).ifPresent(menu -> {
-
-            menu.render(
-                    response.getQuests(),
-                    response.getQuestStatuses(),
-                    response.getQuestProgress()
-            );
+        manager.get(player).ifPresent(menu -> {
+            service.renderMenu(menu, player);
         });
     }
 }

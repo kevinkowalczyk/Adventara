@@ -27,6 +27,10 @@ public final class QuestPlugin extends JavaPlugin {
             // set class loader to CombinedLoader for Spring initialization
             Thread.currentThread().setContextClassLoader(combinedLoader);
 
+            // dont show jooq logo or tips
+            System.setProperty("-Dorg.jooq.no-logo", "true");
+            System.setProperty("-Dorg.jooq.no-tips", "true");
+
             ctx = new AnnotationConfigApplicationContext();
 
             ctx.getBeanFactory().registerSingleton("javaPlugin", this);

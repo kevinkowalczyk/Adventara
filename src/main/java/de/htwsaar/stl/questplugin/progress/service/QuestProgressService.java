@@ -8,6 +8,8 @@ import java.util.UUID;
 
 public interface QuestProgressService {
 
+    void deleteProgress(UUID player, String questName);
+
     /**
      * Creates a progress tracker for the given quest.
      *

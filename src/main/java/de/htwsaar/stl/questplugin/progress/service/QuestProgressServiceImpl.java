@@ -2,10 +2,13 @@ package de.htwsaar.stl.questplugin.progress.service;
 
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
+import de.htwsaar.stl.questplugin.events.progress.ObjectiveProgressMilestoneEvent;
 import de.htwsaar.stl.questplugin.progress.cache.QuestProgressCache;
 import de.htwsaar.stl.questplugin.events.progress.HandleProgressEvent;
 import de.htwsaar.stl.questplugin.events.status.QuestReadyEvent;
 import de.htwsaar.stl.questplugin.progress.database.QuestProgressDao;
+import de.htwsaar.stl.questplugin.progress.milestone.ProgressMileStoneChecker;
+import de.htwsaar.stl.questplugin.progress.milestone.QuestProgressMileStone;
 import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 import de.htwsaar.stl.questplugin.quest.model.Objective;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
@@ -28,6 +31,7 @@ public class QuestProgressServiceImpl implements QuestProgressService {
     private final QuestProgressDao questProgressDao;
     private final QuestService questService;
     private final EventBus eventBus;
+    private final ProgressMileStoneChecker milestoneChecker;
 
     @PostConstruct
     public void init() {
@@ -40,16 +44,24 @@ public class QuestProgressServiceImpl implements QuestProgressService {
     }
 
     @Override
+    public void deleteProgress(UUID player, String questName) {
+        cache.removeProgress(player, questName);
+        questProgressDao.removeProgress(player, questName);
+    }
+
+    @Override
     public void createProgress(final UUID player, final String questName) {
         Quest quest = questService.getQuest(questName);
 
         Map<String, Integer> progress = new HashMap<>();
+        Map<String, QuestProgressMileStone> milestones = new HashMap<>();
 
         for (Objective objective : quest.getObjectives()) {
             progress.put(objective.getTitle(), 0);
+            milestones.put(objective.getTitle(), QuestProgressMileStone.NONE);
         }
 
-        cache.put(player, questName, new QuestProgress(progress));
+        cache.put(player, questName, new QuestProgress(progress, milestones));
     }
 
     @Override
@@ -73,17 +85,48 @@ public class QuestProgressServiceImpl implements QuestProgressService {
     public void handleProgress(final UUID player, final QuestTargetType target) {
 
         cache.getAll(player)
-                .forEach(((name, tracker) -> {
+                .forEach(((name, progress) -> {
                     Quest quest = questService.getQuest(name);
-                    tracker.registerProgress(target, quest.getObjectives());
 
-                    if (tracker.isCompleted(quest.getObjectives())) {
+                    boolean wasCompleted = progress.isCompleted(quest.getObjectives());
+
+                    progress.registerProgress(target, quest.getObjectives());
+
+                    boolean isCompleted = progress.isCompleted(quest.getObjectives());
+
+                    for (Objective objective : quest.getObjectives()) {
+                        int currentProgress = progress.getProgress(objective.getTitle());
+                        int requiredProgress = objective.getAmount();
+
+                        milestoneChecker.check(currentProgress, requiredProgress)
+                                .ifPresent(milestone -> {
+
+                                    if (!progress.hasReachedMilestone(objective.getTitle(), milestone)) {
+                                        progress.updateMilestone(
+                                                objective.getTitle(),
+                                                milestone
+                                        );
+
+                                        eventBus.post(
+                                                new ObjectiveProgressMilestoneEvent(
+                                                        player,
+                                                        quest.getName(),
+                                                        objective.getTitle(),
+                                                        currentProgress,
+                                                        requiredProgress,
+                                                        milestone
+                                                )
+                                        );
+                                    }
+                                });
+                    }
+
+                    if (!wasCompleted && isCompleted) {
                         // TODO: remove player with this quest from cache and database
-                        questProgressDao.saveQuestProgress(player, quest.getName(), tracker);
 
                         eventBus.post(new QuestReadyEvent(
-                                player,
-                                name
+                                        player,
+                                        name
                                 )
                         );
                     }
