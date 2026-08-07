@@ -18,6 +18,7 @@ public class QuestNotificationListener {
 
     private final NotificationManager notificationManager;
     private final EventBus eventBus;
+    private final QuestNotifications questNotifications;
 
     @PostConstruct
     public void init() {
@@ -34,7 +35,7 @@ public class QuestNotificationListener {
     @Subscribe
     public void onProgressHalfDone(ObjectiveProgressMilestoneEvent event) {
         notificationManager.enqueue(event.getPlayer(),
-                QuestNotifications.questHalfDone(
+                questNotifications.milestoneReached(
                         event.getQuestName(),
                         event.getObjectiveTitle(),
                         event.getCurrentProgress(),
@@ -46,7 +47,7 @@ public class QuestNotificationListener {
     @Subscribe
     public void oneQuestReadyEvent(QuestReadyEvent event) {
         notificationManager.enqueue(event.getPlayer(),
-                QuestNotifications.questReady(
+                questNotifications.questReady(
                         event.getQuestName()
                 )
         );
@@ -55,7 +56,7 @@ public class QuestNotificationListener {
     @Subscribe
     public void onQuestCompletedEvent(QuestCompletedEvent event) {
         notificationManager.enqueue(event.getPlayer(),
-                QuestNotifications.questCompleted(
+                questNotifications.questCompleted(
                         event.getQuest().getName())
         );
     }
@@ -63,7 +64,7 @@ public class QuestNotificationListener {
     @Subscribe
     public void onQuestUnlockedEvent(QuestUnlockedEvent event) {
         notificationManager.enqueue(event.getPlayer(),
-                QuestNotifications.questUnlocked(
+                questNotifications.questUnlocked(
                         event.getQuestName())
         );
     }
@@ -71,7 +72,7 @@ public class QuestNotificationListener {
     @Subscribe
     public void onActivateQuestEvent(QuestActivatedEvent event) {
         notificationManager.enqueue(event.getPlayer(),
-                QuestNotifications.questActivate(
+                questNotifications.questActivate(
                         event.getQuestName())
         );
     }

@@ -10,23 +10,25 @@ import org.bukkit.entity.Player;
 @RequiredArgsConstructor
 public class TitleNotification implements Notification {
 
-    private final String message;
-    private final String questName;
+    private final Component message;
+    private final Component subtitle;
     private final Sound sound;
+    private final float volume;
+    private final float pitch;
 
     @Override
     public void send(Player player) {
         player.showTitle(
                 Title.title(
-                        Component.text(message),
-                        Component.text(questName)
+                        message,
+                        subtitle
                 )
         );
         if (sound != null) {
             player.playSound(player.getLocation(),
                     sound,
-                    0.3f,
-                    1.0f
+                    volume,
+                    pitch
             );
         }
     }

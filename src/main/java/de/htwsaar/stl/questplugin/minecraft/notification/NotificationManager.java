@@ -36,8 +36,8 @@ public class NotificationManager {
 
         queue.add(notification);
 
-        if (!queue.isProcessing()) {
-            queue.setProcessing(true);
+        if (!queue.isDisplaying()) {
+            queue.setDisplaying(true);
             showNext(player);
         }
     }
@@ -52,7 +52,7 @@ public class NotificationManager {
         Notification notification = queue.poll();
 
         if (notification == null) {
-            queue.setProcessing(false);
+            queue.setDisplaying(false);
             notifications.remove(player);
             return;
         }
