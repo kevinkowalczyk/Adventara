@@ -22,7 +22,7 @@ class QuestProgressCacheTest {
     @Test
     void put_ShouldInsertPlayerIntoCache() {
         UUID player = UUID.randomUUID();
-        QuestProgress progress = new QuestProgress(Map.of());
+        QuestProgress progress = new QuestProgress(Map.of(), Map.of());
 
         cache.put(player, "TestQuest", progress);
 
@@ -34,8 +34,8 @@ class QuestProgressCacheTest {
     void putAll_ShouldInsertAllQuestProgress() {
         UUID player = UUID.randomUUID();
 
-        QuestProgress progress1 = new QuestProgress(Map.of());
-        QuestProgress progress2 = new QuestProgress(Map.of());
+        QuestProgress progress1 = new QuestProgress(Map.of(), Map.of());
+        QuestProgress progress2 = new QuestProgress(Map.of(), Map.of());
 
         Map<String, QuestProgress> progress = Map.of(
                 "Quest-1", progress1,
@@ -68,7 +68,7 @@ class QuestProgressCacheTest {
     void remove_ShouldRemovePlayerFromCache() {
         UUID player = UUID.randomUUID();
 
-        cache.put(player, "TestQuest", new QuestProgress(Map.of()));
+        cache.put(player, "TestQuest", new QuestProgress(Map.of(), Map.of()));
 
         assertThat(cache.getAll(player))
                 .isNotEmpty();
@@ -85,8 +85,8 @@ class QuestProgressCacheTest {
         UUID player1 = UUID.randomUUID();
         UUID player2 = UUID.randomUUID();
 
-        cache.put(player1, "Quest-1", new QuestProgress(Map.of()));
-        cache.put(player2, "Quest-2", new QuestProgress(Map.of()));
+        cache.put(player1, "Quest-1", new QuestProgress(Map.of(), Map.of()));
+        cache.put(player2, "Quest-2", new QuestProgress(Map.of(), Map.of()));
 
         assertThat(cache.getAllCached())
                 .hasSize(2)
@@ -97,12 +97,12 @@ class QuestProgressCacheTest {
     void getAll_ShouldReturnUnmodifiableMap() {
         UUID player = UUID.randomUUID();
 
-        cache.put(player, "TestQuest", new QuestProgress(Map.of()));
+        cache.put(player, "TestQuest", new QuestProgress(Map.of(), Map.of()));
 
         Map<String, QuestProgress> result = cache.getAll(player);
 
         assertThatThrownBy(() ->
-                result.put("AnotherQuest", new QuestProgress(Map.of()))
+                result.put("AnotherQuest", new QuestProgress(Map.of(), Map.of()))
         ).isInstanceOf(UnsupportedOperationException.class);
     }
 }

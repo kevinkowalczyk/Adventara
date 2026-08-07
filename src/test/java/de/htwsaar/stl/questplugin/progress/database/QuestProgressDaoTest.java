@@ -1,6 +1,7 @@
 package de.htwsaar.stl.questplugin.progress.database;
 
 import de.htwsaar.stl.questplugin.TestConfig;
+import de.htwsaar.stl.questplugin.progress.milestone.QuestProgressMileStone;
 import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,7 +26,10 @@ public class QuestProgressDaoTest {
         UUID player = UUID.randomUUID();
         QuestProgress questProgress = new QuestProgress(Map.of(
                 "Kill Archer", 5
-        ));
+        ), Map.of(
+                "Kill Archer", QuestProgressMileStone.NONE
+        )
+        );
 
         questProgressDao.saveQuestProgress(player, "Quest-2", questProgress);
         assertThat(questProgressDao.getQuestProgress(player, "Quest-2")).isPresent();
@@ -34,7 +38,7 @@ public class QuestProgressDaoTest {
     @Test
     public void savingQuestProgress_ThatIsEmpty_ShouldNotSave() {
         UUID player = UUID.randomUUID();
-        QuestProgress questProgress = new QuestProgress(Map.of());
+        QuestProgress questProgress = new QuestProgress(Map.of(), Map.of());
 
         questProgressDao.saveQuestProgress(player, "Quest-1", questProgress);
         assertThat(questProgressDao.getQuestProgress(player, "Quest-1")).isNotPresent();
