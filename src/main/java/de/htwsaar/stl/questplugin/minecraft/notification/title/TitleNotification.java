@@ -13,6 +13,8 @@ public class TitleNotification implements Notification {
     private final Component message;
     private final Component subtitle;
     private final Sound sound;
+    private final float volume;
+    private final float pitch;
 
     @Override
     public void send(Player player) {
@@ -25,8 +27,8 @@ public class TitleNotification implements Notification {
         if (sound != null) {
             player.playSound(player.getLocation(),
                     sound,
-                    0.3f,
-                    1.0f
+                    volume,
+                    pitch
             );
         }
     }

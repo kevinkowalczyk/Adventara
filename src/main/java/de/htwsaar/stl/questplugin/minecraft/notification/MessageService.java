@@ -79,4 +79,8 @@ public class MessageService {
 
         return sound;
     }
+
+    public float getFloat(final String path, float defaultValue) {
+        return (float) config.getDouble(path, defaultValue);
+    }
 }

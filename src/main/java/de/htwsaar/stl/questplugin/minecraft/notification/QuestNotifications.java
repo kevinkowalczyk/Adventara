@@ -44,7 +44,9 @@ public class QuestNotifications {
         return new TitleNotification(
                 messageService.getMessage(path + "title", quest),
                 messageService.getMessage(path + "subtitle", quest),
-                messageService.getSound(path + "sound")
+                messageService.getSound(path + "sound.type"),
+                messageService.getFloat(path + "sound.volume", 0.5f),
+                messageService.getFloat(path + "sound.pitch", 1.0f)
         );
     }
 }
