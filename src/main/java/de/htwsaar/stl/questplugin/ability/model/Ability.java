@@ -5,7 +5,7 @@ import lombok.Getter;
 @Getter
 public class Ability {
 
-    private static final int EXPERIENCE_POINTS_FOR_LEVEL_UP = 100;
+//    private static final int EXPERIENCE_POINTS_FOR_LEVEL_UP = 100;
 
     private int abilityLevel;
     private int currentExperience;
@@ -20,25 +20,32 @@ public class Ability {
     public LevelUpResult addExperience(int amount) {
 
         if (amount <= 0) {
-            return LevelUpResult.none(abilityLevel);
+            return LevelUpResult.none(
+                    abilityLevel, currentExperience, getExperienceRequiredForNextLevel()
+            );
         }
 
         this.currentExperience += amount;
         int levelBefore = this.abilityLevel;
         checkForLevelUp();
-        return new LevelUpResult(abilityLevel - levelBefore, abilityLevel);
+        return new LevelUpResult(
+                abilityLevel - levelBefore, abilityLevel, currentExperience, getExperienceRequiredForNextLevel()
+        );
     }
 
     //prüft ob ein oder mehrere Levelaufstiege möglich sind und erhöht die levels
     private void checkForLevelUp() {
 
-        while (this.currentExperience >= xpRequiredForNextLevel()) {
-            this.currentExperience -= xpRequiredForNextLevel();
+        while (this.currentExperience >= getExperienceRequiredForNextLevel()) {
+            this.currentExperience -= getExperienceRequiredForNextLevel();
             this.abilityLevel++;
         }
     }
 
-    private int xpRequiredForNextLevel() {
-        return EXPERIENCE_POINTS_FOR_LEVEL_UP;
+    public int getExperienceRequiredForNextLevel() {
+        int base = 100;
+//        float exponent = 1.05f;
+//        return (int) (base * Math.pow(abilityLevel, exponent));
+        return base + (50 * abilityLevel);
     }
 }
