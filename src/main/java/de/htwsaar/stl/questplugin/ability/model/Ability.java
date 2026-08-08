@@ -17,22 +17,28 @@ public class Ability {
         this.currentExperience = 0;
     }
 
-    public void addExperience(int amount) {
+    public LevelUpResult addExperience(int amount) {
 
-        if(amount <= 0) {
-            return;
+        if (amount <= 0) {
+            return LevelUpResult.none(abilityLevel);
         }
 
-        this.currentExperience = this.currentExperience + amount;
+        this.currentExperience += amount;
+        int levelBefore = this.abilityLevel;
         checkForLevelUp();
+        return new LevelUpResult(abilityLevel - levelBefore, abilityLevel);
     }
 
     //prüft ob ein oder mehrere Levelaufstiege möglich sind und erhöht die levels
     private void checkForLevelUp() {
 
-        while(this.currentExperience >= EXPERIENCE_POINTS_FOR_LEVEL_UP) {
-            this.currentExperience -= EXPERIENCE_POINTS_FOR_LEVEL_UP;
+        while (this.currentExperience >= xpRequiredForNextLevel()) {
+            this.currentExperience -= xpRequiredForNextLevel();
             this.abilityLevel++;
         }
+    }
+
+    private int xpRequiredForNextLevel() {
+        return EXPERIENCE_POINTS_FOR_LEVEL_UP;
     }
 }

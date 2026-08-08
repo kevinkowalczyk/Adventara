@@ -1,12 +1,15 @@
 package de.htwsaar.stl.questplugin.ability.service;
 
+import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.questplugin.ability.cache.AbilityCache;
 import de.htwsaar.stl.questplugin.ability.model.AbilityType;
 import de.htwsaar.stl.questplugin.ability.model.Ability;
+import de.htwsaar.stl.questplugin.ability.model.LevelUpResult;
+import de.htwsaar.stl.questplugin.ability.model.XpSource;
+import de.htwsaar.stl.questplugin.events.abilities.ExperienceGainEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -14,26 +17,23 @@ import java.util.UUID;
 public class AbilityServiceImpl implements AbilityService {
 
     private final AbilityCache abilityCache;
+    private final EventBus eventBus;
 
     @Override
-    public void addExperience(UUID player, int amount, AbilityType abilityType) {
+    public void addExperience(UUID player, int amount, AbilityType abilityType, XpSource source) {
 
         // vorhandenes Ability Objekt holen und Erfahrung hinzufügen
-        Optional<Ability> ability =  abilityCache.getAbility(player, abilityType);
+        Ability ability = abilityCache.getAbility(player, abilityType)
+                .orElseGet(() -> {
+                    Ability newAbility = new Ability(abilityType);
+                    abilityCache.saveAbility(player, newAbility);
+                    return newAbility;
+                });
 
-        if(ability.isPresent()) {
+        LevelUpResult result = ability.addExperience(amount);
 
-            ability.get().addExperience(amount);
-
-        } else {
-            // wenn die Fähigkeit nicht existiert für den Spieler
-            // neues Ability-Objekt erstellen und Erfahrung hinzufügen
-            // und im Cache speichern
-
-            Ability newAbility = new Ability(abilityType);
-            newAbility.addExperience(amount);
-            abilityCache.saveAbility(player, newAbility);
-        }
-
+        eventBus.post(
+                new ExperienceGainEvent(player, amount, abilityType, source, result)
+        );
     }
 }
