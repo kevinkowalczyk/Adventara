@@ -1,9 +1,9 @@
 package de.htwsaar.stl.questplugin.ability.model;
 
-public record LevelUpResult(int levelsGained, int newLevel) {
+public record LevelUpResult(int levelsGained, int newLevel, int currentExperience, int experienceToNextLevel) {
 
-    public static LevelUpResult none(int currentLevel) {
-        return new LevelUpResult(0, currentLevel);
+    public static LevelUpResult none(int currentLevel, int currentExperience,  int experienceToNextLevel) {
+        return new LevelUpResult(0, currentLevel, currentExperience, experienceToNextLevel);
     }
 
     public boolean leveledUp() {

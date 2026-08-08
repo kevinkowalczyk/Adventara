@@ -15,5 +15,5 @@ public class ExperienceGainEvent {
     private final int amount;
     private final AbilityType abilityType;
     private final XpSource source;
-    private final LevelUpResult levelUpResult;
+    private final LevelUpResult result;
 }

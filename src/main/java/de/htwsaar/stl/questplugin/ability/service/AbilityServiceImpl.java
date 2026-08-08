@@ -10,6 +10,7 @@ import de.htwsaar.stl.questplugin.events.abilities.ExperienceGainEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -33,7 +34,7 @@ public class AbilityServiceImpl implements AbilityService {
         LevelUpResult result = ability.addExperience(amount);
 
         eventBus.post(
-                new ExperienceGainEvent(player, amount, abilityType, source, result)
+                new ExperienceGainEvent(player, amount ,abilityType, source, result)
         );
     }
 }
