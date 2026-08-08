@@ -5,6 +5,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.springframework.stereotype.Component;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -14,7 +15,7 @@ public class NotificationManager {
 
     private static final int MAX_QUEUE_SIZE = 6;
 
-    private final Map<UUID, NotificationQueue> notifications = new ConcurrentHashMap<>();
+    private final Map<UUID, NotificationQueue> notifications = new HashMap<>();
     private final JavaPlugin plugin;
 
     public NotificationManager(JavaPlugin plugin) {

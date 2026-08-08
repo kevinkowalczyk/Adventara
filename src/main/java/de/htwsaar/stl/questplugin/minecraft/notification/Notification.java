@@ -8,4 +8,6 @@ public interface Notification {
 
     long displayDuration();
 
+    NotificationPriority priority();
+
 }

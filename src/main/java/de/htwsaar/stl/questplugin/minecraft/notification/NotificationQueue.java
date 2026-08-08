@@ -3,17 +3,17 @@ package de.htwsaar.stl.questplugin.minecraft.notification;
 import lombok.Getter;
 import lombok.Setter;
 
-import java.util.LinkedList;
-import java.util.Queue;
+import java.util.Comparator;
+import java.util.PriorityQueue;
 
 public class NotificationQueue {
 
-    private final Queue<Notification> queue;
+    private final PriorityQueue<Notification> queue;
     @Getter @Setter
     private boolean displaying;
 
     public NotificationQueue() {
-        queue = new LinkedList<>();
+        queue = new PriorityQueue<>(Comparator.comparing(Notification::priority));
     }
 
     public void add(Notification notification) {
