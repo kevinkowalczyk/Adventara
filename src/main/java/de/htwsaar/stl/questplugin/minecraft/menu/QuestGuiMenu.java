@@ -22,7 +22,7 @@ public class QuestGuiMenu implements InventoryHolder {
 
     private final Inventory inventory;
     private final QuestItemFactory itemFactory;
-    private final Map<Integer, String> slotToQuest = new TreeMap<>(Comparator.reverseOrder());
+    private final Map<Integer, String> slotToQuest = new HashMap<>();
     private final static int FILTER_SLOT = 49;
 
     private final static int MAX_QUESTS_PER_PAGE = 45;
