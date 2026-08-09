@@ -7,6 +7,7 @@ import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.model.Reward;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.text.WordUtils;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemFlag;
@@ -167,9 +168,15 @@ public class QuestItemFactory {
 
         description.add(net.kyori.adventure.text.Component.text("Description:", NamedTextColor.GOLD));
 
-        String wrapped = WordUtils.wrap(quest.getDescription(), MAX_DESCRIPTION_WIDTH);
+        String wrapped = WordUtils.wrap(
+                quest.getDescription(),
+                MAX_DESCRIPTION_WIDTH
+        );
 
-        description.add(net.kyori.adventure.text.Component.text(wrapped, NamedTextColor.GRAY));
+        for (String line : wrapped.split("\r\n")) {
+            description.add(
+                    net.kyori.adventure.text.Component.text(line, NamedTextColor.GRAY));
+        }
 
         return description;
     }

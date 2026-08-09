@@ -64,6 +64,7 @@ public class QuestGuiMenu implements InventoryHolder {
                     return new QuestView(quest, status, progress, completedQuests);
                 })
                 .filter(view -> predicate.test(view.status()))
+                .sorted(Comparator.comparing(view -> view.quest().getName()))
                 .toList();
 
         this.maxPage = Math.max(
