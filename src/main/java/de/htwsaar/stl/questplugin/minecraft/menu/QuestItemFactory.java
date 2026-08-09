@@ -1,8 +1,7 @@
 package de.htwsaar.stl.questplugin.minecraft.menu;
 
-import de.htwsaar.stl.questplugin.minecraft.menu.filter.QuestFilter;
+import de.htwsaar.stl.questplugin.minecraft.menu.filter.QuestStatusFilter;
 import de.htwsaar.stl.questplugin.minecraft.menu.view.QuestView;
-import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 import de.htwsaar.stl.questplugin.quest.model.Objective;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.model.Reward;
@@ -22,7 +21,35 @@ import java.util.Set;
 @Component
 public class QuestItemFactory {
 
-    public ItemStack createFilterItem(QuestFilter filter) {
+    public ItemStack createPreviousPageItem() {
+        Material material = Material.RED_WOOL;
+
+        ItemStack item = new ItemStack(material);
+        ItemMeta meta = item.getItemMeta();
+
+        meta.displayName(
+                net.kyori.adventure.text.Component.text("Previous Page", NamedTextColor.RED)
+        );
+
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    public ItemStack createNextPageItem() {
+        Material material = Material.GREEN_WOOL;
+
+        ItemStack item = new ItemStack(material);
+        ItemMeta meta = item.getItemMeta();
+
+        meta.displayName(
+                net.kyori.adventure.text.Component.text("Next Page", NamedTextColor.GREEN)
+        );
+
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    public ItemStack createFilterItem(QuestStatusFilter filter) {
 
         Material material = Material.DIAMOND_SWORD;
 
@@ -36,7 +63,7 @@ public class QuestItemFactory {
 
         List<net.kyori.adventure.text.Component> lore = new ArrayList<>();
 
-        for (QuestFilter currentFilter : QuestFilter.values()) {
+        for (QuestStatusFilter currentFilter : QuestStatusFilter.values()) {
 
             boolean selected = filter == currentFilter;
 

@@ -66,6 +66,12 @@ public class QuestGuiController {
             return;
         }
 
+        if (menu.isPageButton(slot)) {
+            menu.changePage(slot);
+            renderGuiMenu(player);
+            return;
+        }
+
         String questName = menu.getQuestForSlot(slot);
 
         if (questName == null) {
