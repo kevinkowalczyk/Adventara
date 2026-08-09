@@ -1,6 +1,5 @@
 package de.htwsaar.stl.questplugin;
 
-import de.htwsaar.stl.questplugin.minecraft.VaultHook;
 import de.htwsaar.stl.questplugin.minecraft.commands.CommandHolder;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import org.bukkit.Bukkit;

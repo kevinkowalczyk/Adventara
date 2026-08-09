@@ -167,11 +167,15 @@ public class QuestProgressServiceImpl implements QuestProgressService {
 
     @Subscribe
     private void onEntityKillEvent(final EntityKillEvent event) {
-        handleProgress(event.getPlayer(), event.getTargetType());
+        event.getTargetType().ifPresent(questTargetType ->
+            handleProgress(event.getPlayer(), questTargetType)
+        );
     }
 
     @Subscribe
     private void onBlockBrokeEvent(final BlockBrokenEvent event) {
-        handleProgress(event.getPlayer(), event.getTargetType());
+        event.getTargetType().ifPresent(targetType ->
+            handleProgress(event.getPlayer(), targetType)
+        );
     }
 }

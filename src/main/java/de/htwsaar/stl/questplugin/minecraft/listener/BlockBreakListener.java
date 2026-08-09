@@ -37,8 +37,14 @@ public class BlockBreakListener implements Listener {
 
         Player player = event.getPlayer();
 
-        mapper.resolve(block.getType()).ifPresent(mapping -> {
-            eventBus.post(new BlockBrokenEvent(player.getUniqueId(), mapping.target(), mapping.abilityType(), mapping.xp()));
-        });
+        mapper.resolve(block.getType()).ifPresent(mapping ->
+                eventBus.post(new BlockBrokenEvent(
+                                player.getUniqueId(),
+                                mapping.questTargetType(),
+                                mapping.abilityGain()
+                        )
+                )
+        );
+
     }
 }

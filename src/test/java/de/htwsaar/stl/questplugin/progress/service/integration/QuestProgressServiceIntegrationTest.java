@@ -20,6 +20,7 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -48,7 +49,7 @@ public class QuestProgressServiceIntegrationTest {
 
     private void progress(UUID player, QuestTargetType type, int amount) {
         for (int i = 0; i < amount; i++) {
-            eventBus.post(new EntityKillEvent(player, type, AbilityType.COMBAT, 1));
+            eventBus.post(new EntityKillEvent(player, Optional.of(type), Optional.empty()));
         }
     }
 
@@ -83,7 +84,7 @@ public class QuestProgressServiceIntegrationTest {
     public void handleProgress_ShouldIncreaseProgress_ForSpecifiedTarget() {
         UUID player = createActiveQuestPlayer();
 
-        eventBus.post(new BlockBrokenEvent(player, QuestTargetType.WOOD, AbilityType.WOODCUTTING, 1));
+        eventBus.post(new BlockBrokenEvent(player, Optional.of(QuestTargetType.WOOD), Optional.empty()));
 
         assertThat(questProgressService.getProgress(player, "TestQuest-1"))
                 .containsExactlyInAnyOrderEntriesOf(
@@ -140,7 +141,7 @@ public class QuestProgressServiceIntegrationTest {
     void progress_ShouldNotBeTracked_WhenQuestIsNotActive() {
         UUID player = UUID.randomUUID();
 
-        eventBus.post(new BlockBrokenEvent(player, QuestTargetType.WOOD, AbilityType.WOODCUTTING, 1));
+        eventBus.post(new BlockBrokenEvent(player, Optional.of(QuestTargetType.WOOD), Optional.empty()));
 
         assertThat(questProgressService.getProgress(player, "TestQuest-1"))
                 .isEmpty();

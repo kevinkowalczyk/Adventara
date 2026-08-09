@@ -15,7 +15,7 @@ public class BlockTrackerService {
 
     public void addBlock(int chunkX, int chunkZ, int x, int y, int z) {
         long chunkKey = getChunkKey(chunkX, chunkZ);
-        int blockIndex = encode(x, y, z);
+        int blockIndex = encode(x & 0xF, y, z & 0xF);
 
         blocksByChunk
                 .computeIfAbsent(chunkKey, k -> new IntOpenHashSet())
@@ -26,7 +26,7 @@ public class BlockTrackerService {
         long chunkKey = getChunkKey(chunkX, chunkZ);
 
         IntSet blocks = blocksByChunk.get(chunkKey);
-        int blockIndex = encode(x, y, z);
+        int blockIndex = encode(x & 0xF, y, z & 0xF);
 
         return blocks != null && blocks.remove(blockIndex);
     }

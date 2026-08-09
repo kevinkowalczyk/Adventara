@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.minecraft.mapper;
+package de.htwsaar.stl.questplugin.minecraft.mapper.reward;
 
 import de.htwsaar.stl.questplugin.ability.model.AbilityType;
 import de.htwsaar.stl.questplugin.quest.enums.RewardType;
