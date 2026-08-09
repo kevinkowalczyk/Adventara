@@ -3,6 +3,7 @@ package de.htwsaar.stl.questplugin.progress.service;
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.questplugin.events.progress.ObjectiveProgressMilestoneEvent;
+import de.htwsaar.stl.questplugin.events.progress.ProgressUpdatedEvent;
 import de.htwsaar.stl.questplugin.progress.cache.QuestProgressCache;
 import de.htwsaar.stl.questplugin.events.progress.HandleProgressEvent;
 import de.htwsaar.stl.questplugin.events.status.QuestReadyEvent;
@@ -85,12 +86,12 @@ public class QuestProgressServiceImpl implements QuestProgressService {
     public void handleProgress(final UUID player, final QuestTargetType target) {
 
         cache.getAll(player)
-                .forEach(((name, progress) -> {
-                    Quest quest = questService.getQuest(name);
+                .forEach(((questName, progress) -> {
+                    Quest quest = questService.getQuest(questName);
 
                     boolean wasCompleted = progress.isCompleted(quest.getObjectives());
 
-                    progress.registerProgress(target, quest.getObjectives());
+                    boolean changed = progress.registerProgress(target, quest.getObjectives());
 
                     boolean isCompleted = progress.isCompleted(quest.getObjectives());
 
@@ -121,12 +122,17 @@ public class QuestProgressServiceImpl implements QuestProgressService {
                                 });
                     }
 
-                    if (!wasCompleted && isCompleted) {
-                        // TODO: remove player with this quest from cache and database
+                    if (changed) {
+                        eventBus.post(new ProgressUpdatedEvent(
+                                player,
+                                questName
+                        ));
+                    }
 
+                    if (!wasCompleted && isCompleted) {
                         eventBus.post(new QuestReadyEvent(
                                         player,
-                                        name
+                                        questName
                                 )
                         );
                     }

@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.minecraft.notification;
+package de.htwsaar.stl.questplugin.minecraft.notification.messages;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;

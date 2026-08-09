@@ -1,6 +1,7 @@
 package de.htwsaar.stl.questplugin.minecraft.notification.chat;
 
 import de.htwsaar.stl.questplugin.minecraft.notification.Notification;
+import de.htwsaar.stl.questplugin.minecraft.notification.NotificationPriority;
 import de.htwsaar.stl.questplugin.progress.milestone.QuestProgressMileStone;
 import lombok.RequiredArgsConstructor;
 import net.kyori.adventure.text.Component;
@@ -16,6 +17,7 @@ public class ChatNotification implements Notification {
     private final int requiredProgress;
 
     private final QuestProgressMileStone milestone;
+    private final NotificationPriority notificationPriority;
 
     @Override
     public void send(Player player) {
@@ -66,6 +68,11 @@ public class ChatNotification implements Notification {
 
     @Override
     public long displayDuration() {
-        return 10L;
+        return 0L;
+    }
+
+    @Override
+    public NotificationPriority priority() {
+        return notificationPriority;
     }
 }

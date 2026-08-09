@@ -1,6 +1,7 @@
 package de.htwsaar.stl.questplugin.minecraft.notification.title;
 
 import de.htwsaar.stl.questplugin.minecraft.notification.Notification;
+import de.htwsaar.stl.questplugin.minecraft.notification.NotificationPriority;
 import lombok.RequiredArgsConstructor;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.title.Title;
@@ -15,6 +16,7 @@ public class TitleNotification implements Notification {
     private final Sound sound;
     private final float volume;
     private final float pitch;
+    private final NotificationPriority notificationPriority;
 
     @Override
     public void send(Player player) {
@@ -36,5 +38,10 @@ public class TitleNotification implements Notification {
     @Override
     public long displayDuration() {
         return 40L;
+    }
+
+    @Override
+    public NotificationPriority priority() {
+        return notificationPriority;
     }
 }
