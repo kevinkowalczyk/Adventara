@@ -31,7 +31,7 @@ public class BlockTrackerService {
         return blocks != null && blocks.remove(blockIndex);
     }
 
-    public int encode(int x, int y, int z) {
+    private static int encode(int x, int y, int z) {
         return (y << 8) | (z << 4) | x;
     }
 
