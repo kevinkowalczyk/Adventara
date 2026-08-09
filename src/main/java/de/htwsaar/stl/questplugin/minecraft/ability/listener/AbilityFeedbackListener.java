@@ -26,15 +26,15 @@ public class AbilityFeedbackListener {
     }
 
     @Subscribe
+    public void onPlayerLeft(PlayerLeftEvent event) {
+        barTracker.removePlayer(event.getPlayer());
+    }
+
+    @Subscribe
     public void onExperienceGain(ExperienceGainEvent event) {
         Bukkit.getScheduler().runTask(plugin, () ->
                 handle(event)
         );
-    }
-
-    @Subscribe
-    public void onPlayerLeft(PlayerLeftEvent event) {
-        barTracker.removePlayer(event.getPlayer());
     }
 
     private void handle(ExperienceGainEvent event) {
