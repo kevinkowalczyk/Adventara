@@ -1,28 +1,43 @@
-package de.htwsaar.stl.questplugin.minecraft.notification;
+package de.htwsaar.stl.questplugin.minecraft.notification.listener;
 
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.questplugin.events.PlayerLeftEvent;
+import de.htwsaar.stl.questplugin.events.abilities.LevelUpEvent;
 import de.htwsaar.stl.questplugin.events.progress.ObjectiveProgressMilestoneEvent;
 import de.htwsaar.stl.questplugin.events.status.QuestActivatedEvent;
 import de.htwsaar.stl.questplugin.events.status.QuestCompletedEvent;
 import de.htwsaar.stl.questplugin.events.status.QuestReadyEvent;
 import de.htwsaar.stl.questplugin.events.status.QuestUnlockedEvent;
+import de.htwsaar.stl.questplugin.minecraft.notification.NotificationManager;
+import de.htwsaar.stl.questplugin.minecraft.notification.factory.NotificationFactory;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-public class QuestNotificationListener {
+public class NotificationListener {
 
     private final NotificationManager notificationManager;
     private final EventBus eventBus;
-    private final QuestNotifications questNotifications;
+    private final NotificationFactory notificationFactory;
 
     @PostConstruct
     public void init() {
         eventBus.register(this);
+    }
+
+    @Subscribe
+    public void onLevelUp(LevelUpEvent event) {
+        notificationManager.enqueue(
+                event.getPlayer(),
+                notificationFactory.levelUp(
+                        event.getAbilityType(),
+                        event.getOldLevel(),
+                        event.getNewLevel()
+                )
+        );
     }
 
     @Subscribe
@@ -33,9 +48,9 @@ public class QuestNotificationListener {
     }
 
     @Subscribe
-    public void onProgressHalfDone(ObjectiveProgressMilestoneEvent event) {
+    public void onMilestoneReached(ObjectiveProgressMilestoneEvent event) {
         notificationManager.enqueue(event.getPlayer(),
-                questNotifications.milestoneReached(
+                notificationFactory.milestoneReached(
                         event.getQuestName(),
                         event.getObjectiveTitle(),
                         event.getCurrentProgress(),
@@ -47,7 +62,7 @@ public class QuestNotificationListener {
     @Subscribe
     public void oneQuestReadyEvent(QuestReadyEvent event) {
         notificationManager.enqueue(event.getPlayer(),
-                questNotifications.questReady(
+                notificationFactory.questReady(
                         event.getQuestName()
                 )
         );
@@ -56,15 +71,14 @@ public class QuestNotificationListener {
     @Subscribe
     public void onQuestCompletedEvent(QuestCompletedEvent event) {
         notificationManager.enqueue(event.getPlayer(),
-                questNotifications.questCompleted(
+                notificationFactory.questCompleted(
                         event.getQuest().getName())
         );
     }
-
     @Subscribe
     public void onQuestUnlockedEvent(QuestUnlockedEvent event) {
         notificationManager.enqueue(event.getPlayer(),
-                questNotifications.questUnlocked(
+                notificationFactory.questUnlocked(
                         event.getQuestName())
         );
     }
@@ -72,7 +86,7 @@ public class QuestNotificationListener {
     @Subscribe
     public void onActivateQuestEvent(QuestActivatedEvent event) {
         notificationManager.enqueue(event.getPlayer(),
-                questNotifications.questActivate(
+                notificationFactory.questActivate(
                         event.getQuestName())
         );
     }

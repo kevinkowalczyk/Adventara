@@ -1,17 +1,22 @@
-package de.htwsaar.stl.questplugin.minecraft.notification;
+package de.htwsaar.stl.questplugin.minecraft.notification.factory;
 
+import de.htwsaar.stl.questplugin.ability.model.AbilityType;
+import de.htwsaar.stl.questplugin.minecraft.notification.Notification;
+import de.htwsaar.stl.questplugin.minecraft.notification.NotificationPriority;
 import de.htwsaar.stl.questplugin.minecraft.notification.chat.ChatNotification;
 import de.htwsaar.stl.questplugin.minecraft.notification.messages.MessageService;
 import de.htwsaar.stl.questplugin.minecraft.notification.title.TitleNotification;
 import de.htwsaar.stl.questplugin.progress.milestone.QuestProgressMileStone;
 import lombok.RequiredArgsConstructor;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import org.bukkit.Sound;
 import org.springframework.stereotype.Component;
 
 @RequiredArgsConstructor
 @Component
-public class QuestNotifications {
+public class NotificationFactory {
 
     private final MessageService messageService;
 
@@ -35,6 +40,17 @@ public class QuestNotifications {
                                          int requiredProgress, QuestProgressMileStone milestone) {
         return new ChatNotification(
                 questName, objectiveTitle, currentProgress, requiredProgress, milestone, NotificationPriority.LOW
+        );
+    }
+
+    public Notification levelUp(AbilityType ability, int levelBefore, int levelAfter) {
+        return new TitleNotification(
+                net.kyori.adventure.text.Component.text(ability + " Level up!", NamedTextColor.GREEN),
+                net.kyori.adventure.text.Component.text(levelBefore + " ➜ " + levelAfter, NamedTextColor.GOLD),
+                Sound.ENTITY_PLAYER_LEVELUP,
+                0.3f,
+                1.0f,
+                NotificationPriority.HIGH
         );
     }
 

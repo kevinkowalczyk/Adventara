@@ -16,8 +16,6 @@ import de.htwsaar.stl.questplugin.quest.model.Objective;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -34,16 +32,6 @@ public class QuestProgressServiceImpl implements QuestProgressService {
     private final QuestService questService;
     private final EventBus eventBus;
     private final ProgressMileStoneChecker milestoneChecker;
-
-    @PostConstruct
-    public void init() {
-        eventBus.register(this);
-    }
-
-    @PreDestroy
-    private void destroy() {
-        eventBus.unregister(this);
-    }
 
     @Override
     public void deleteProgress(UUID player, String questName) {
@@ -163,19 +151,5 @@ public class QuestProgressServiceImpl implements QuestProgressService {
     public void loadPlayer(UUID player) {
         Map<String, QuestProgress> loaded = questProgressDao.getActiveQuestProgress(player);
         cache.putAll(player, loaded);
-    }
-
-    @Subscribe
-    private void onEntityKillEvent(final EntityKillEvent event) {
-        event.getTargetType().ifPresent(questTargetType ->
-            handleProgress(event.getPlayer(), questTargetType)
-        );
-    }
-
-    @Subscribe
-    private void onBlockBrokeEvent(final BlockBrokenEvent event) {
-        event.getTargetType().ifPresent(targetType ->
-            handleProgress(event.getPlayer(), targetType)
-        );
     }
 }
