@@ -1,6 +1,6 @@
-package de.htwsaar.stl.questplugin.minecraft.ability;
+package de.htwsaar.stl.questplugin.minecraft.listener;
 
-import de.htwsaar.stl.questplugin.minecraft.ability.tracker.BlockTrackerService;
+import de.htwsaar.stl.questplugin.minecraft.tracker.BlockTrackerService;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Chunk;
 import org.bukkit.block.Block;

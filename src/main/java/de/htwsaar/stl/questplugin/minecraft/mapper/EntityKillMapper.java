@@ -1,6 +1,7 @@
 package de.htwsaar.stl.questplugin.minecraft.mapper;
 
-import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.questplugin.ability.model.AbilityType;
+import de.htwsaar.stl.questplugin.minecraft.mapper.records.MappingResultRecord;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
@@ -15,17 +16,16 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class EntityKillMapper {
 
-    private final EventBus eventBus;
-    private final Map<EntityType, QuestTargetType> template = new EnumMap<>(EntityType.class);
+    private final Map<EntityType, MappingResultRecord> template = new EnumMap<>(EntityType.class);
 
     @PostConstruct
     public void init() {
-        template.put(EntityType.ZOMBIE, QuestTargetType.GOBLIN);
-        template.put(EntityType.SKELETON, QuestTargetType.ARCHER);
-        template.put(EntityType.SPIDER, QuestTargetType.SPIDER);
+        template.put(EntityType.ZOMBIE, new MappingResultRecord(QuestTargetType.GOBLIN, AbilityType.COMBAT, 1));
+        template.put(EntityType.SKELETON, new MappingResultRecord(QuestTargetType.ARCHER, AbilityType.COMBAT, 1));
+        template.put(EntityType.SPIDER, new MappingResultRecord(QuestTargetType.SPIDER, AbilityType.COMBAT, 1));
     }
 
-    public Optional<QuestTargetType> map(EntityType entityType) {
-        return Optional.ofNullable(template.get(entityType));
+    public Optional<MappingResultRecord> resolve(EntityType entityType) {
+        return  Optional.ofNullable(template.get(entityType));
     }
 }

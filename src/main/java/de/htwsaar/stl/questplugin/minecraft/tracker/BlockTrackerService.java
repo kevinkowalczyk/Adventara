@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.minecraft.ability.tracker;
+package de.htwsaar.stl.questplugin.minecraft.tracker;
 
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;

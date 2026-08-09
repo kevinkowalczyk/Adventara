@@ -2,7 +2,7 @@ package de.htwsaar.stl.questplugin.minecraft.ability;
 
 import de.htwsaar.stl.questplugin.ability.model.XpSource;
 import de.htwsaar.stl.questplugin.ability.service.AbilityService;
-import de.htwsaar.stl.questplugin.minecraft.ability.tracker.BlockTrackerService;
+import de.htwsaar.stl.questplugin.minecraft.tracker.BlockTrackerService;
 import de.htwsaar.stl.questplugin.minecraft.mapper.BlockAbilityMapper;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Chunk;
