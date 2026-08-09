@@ -2,10 +2,11 @@ package de.htwsaar.stl.questplugin.progress.service;
 
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
+import de.htwsaar.stl.questplugin.events.progress.BlockBrokenEvent;
+import de.htwsaar.stl.questplugin.events.progress.EntityKillEvent;
 import de.htwsaar.stl.questplugin.events.progress.ObjectiveProgressMilestoneEvent;
 import de.htwsaar.stl.questplugin.events.progress.ProgressUpdatedEvent;
 import de.htwsaar.stl.questplugin.progress.cache.QuestProgressCache;
-import de.htwsaar.stl.questplugin.events.progress.HandleProgressEvent;
 import de.htwsaar.stl.questplugin.events.status.QuestReadyEvent;
 import de.htwsaar.stl.questplugin.progress.database.QuestProgressDao;
 import de.htwsaar.stl.questplugin.progress.milestone.ProgressMileStoneChecker;
@@ -165,7 +166,12 @@ public class QuestProgressServiceImpl implements QuestProgressService {
     }
 
     @Subscribe
-    private void onHandleProgressEvent(final HandleProgressEvent event) {
+    private void onEntityKillEvent(final EntityKillEvent event) {
+        handleProgress(event.getPlayer(), event.getTargetType());
+    }
+
+    @Subscribe
+    private void onBlockBrokeEvent(final BlockBrokenEvent event) {
         handleProgress(event.getPlayer(), event.getTargetType());
     }
 }
