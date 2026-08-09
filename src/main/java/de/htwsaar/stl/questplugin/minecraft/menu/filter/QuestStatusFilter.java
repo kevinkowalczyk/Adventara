@@ -5,7 +5,7 @@ import lombok.Getter;
 
 import java.util.function.Predicate;
 
-public enum QuestFilter {
+public enum QuestStatusFilter {
     ALL("All Quests"),
     LOCKED("Locked Quests"),
     UNLOCKED("Unlocked Quests"),
@@ -27,17 +27,17 @@ public enum QuestFilter {
         };
     }
 
-    QuestFilter(String displayName) {
+    QuestStatusFilter(String displayName) {
         this.displayName = displayName;
     }
 
-    public QuestFilter next() {
-        QuestFilter[] values = values();
+    public QuestStatusFilter next() {
+        QuestStatusFilter[] values = values();
         return values[(ordinal() + 1) % values.length];
     }
 
-    public QuestFilter previous() {
-        QuestFilter[] values = values();
+    public QuestStatusFilter previous() {
+        QuestStatusFilter[] values = values();
         return values[(ordinal() - 1 + values.length) % values.length];
     }
 }

@@ -7,7 +7,7 @@ notifications:
 
   quest-activate:
     title: "<blue>✓ Quest Activated"
-    subtitle: "Quest wurde aktiviert"
+    subtitle: "<quest>"
 
     sound: null
 
