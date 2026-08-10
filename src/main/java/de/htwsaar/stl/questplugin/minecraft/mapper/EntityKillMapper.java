@@ -16,9 +16,9 @@ public class EntityKillMapper {
     private final Map<EntityType, EntityKillMapping> template = new EnumMap<>(EntityType.class);
 
     public EntityKillMapper() {
-        template.put(EntityType.ZOMBIE,     mapping(AbilityType.COMBAT, QuestTargetType.GOBLIN, 1));
-        template.put(EntityType.SKELETON,   mapping(AbilityType.COMBAT, QuestTargetType.ARCHER, 1));
-        template.put(EntityType.SPIDER,     mapping(AbilityType.COMBAT, QuestTargetType.SPIDER, 1));
+        template.put(EntityType.ZOMBIE,     mapping(AbilityType.COMBAT, QuestTargetType.GOBLIN, 2));
+        template.put(EntityType.SKELETON,   mapping(AbilityType.COMBAT, QuestTargetType.ARCHER, 5));
+        template.put(EntityType.SPIDER,     mapping(AbilityType.COMBAT, QuestTargetType.SPIDER, 3));
 
         template.put(EntityType.COW,        mapping(null, QuestTargetType.COW, 0)); // No XP and Ability, but may be needed for Quests
     }

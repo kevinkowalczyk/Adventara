@@ -23,6 +23,13 @@ public class AbilitySkillRegistry {
                                 25, new SkillValue(0.3),
                                 50, new SkillValue(0.5),
                                 100, new SkillValue(0.7)
+                        )),
+
+                        SkillType.XP_MULTIPLIER,
+                        new TreeMap<>(Map.of(
+                                0, new SkillValue(1.0),
+                                5, new SkillValue(1.1),
+                                10, new SkillValue(1.2)
                         ))
                 )
         );
@@ -52,7 +59,7 @@ public class AbilitySkillRegistry {
                         SkillType.MAX_HEALTH,
                         new TreeMap<>(Map.of(
                                 0, new SkillValue(1.0),
-                                2, new SkillValue(1.1), // change back to 5
+                                5, new SkillValue(1.1), // change back to 5
                                 10, new SkillValue(1.2)
                         )),
 
@@ -60,7 +67,8 @@ public class AbilitySkillRegistry {
                         new TreeMap<>(Map.of(
                                 0, new SkillValue(1.0),
                                 5, new SkillValue(1.1),
-                                10, new SkillValue(1.2)
+                                10, new SkillValue(1.2),
+                                15, new SkillValue(1.3)
                         ))
                 )
         );

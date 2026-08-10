@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.Optional;
 
 @Component
 public class XpRewardMapper implements RewardMapper<AbilityType> {
@@ -22,13 +23,13 @@ public class XpRewardMapper implements RewardMapper<AbilityType> {
     }
 
     @Override
-    public AbilityType map(Reward reward) {
+    public Optional<AbilityType> map(Reward reward) {
         AbilityType ability = rewards.get(reward.getName());
 
         if (ability == null) {
-            throw new IllegalArgumentException("No item mapping defined for " +  reward.getName());
+            return Optional.empty();
         }
 
-        return ability;
+        return Optional.of(ability);
     }
 }

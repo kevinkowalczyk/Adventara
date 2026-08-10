@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.Optional;
 
 @Component
 public class ItemRewardMapper implements RewardMapper<ItemStack> {
@@ -25,16 +26,16 @@ public class ItemRewardMapper implements RewardMapper<ItemStack> {
     }
 
     @Override
-    public ItemStack map(Reward reward) {
+    public Optional<ItemStack> map(Reward reward) {
         ItemStack template = this.template.get(reward.getName());
 
         if (template == null) {
-            throw new IllegalStateException("No item mapping defined for " + reward.getName());
+            return Optional.empty();
         }
 
         ItemStack item = template.clone();
         item.setAmount(reward.getAmount());
-        return item;
+        return Optional.of(item);
     }
 
     private ItemStack buildExcalibur() {

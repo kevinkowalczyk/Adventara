@@ -5,7 +5,6 @@ import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.questplugin.ability.model.AbilityType;
 import de.htwsaar.stl.questplugin.ability.skills.AbilitySkillRegistry;
 import de.htwsaar.stl.questplugin.ability.skills.model.SkillType;
-import de.htwsaar.stl.questplugin.ability.skills.model.SkillValue;
 import de.htwsaar.stl.questplugin.events.abilities.LevelUpEvent;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +19,7 @@ import org.springframework.stereotype.Component;
 public class SkillApplier {
 
     private final static double HEALTH_BASE_VALUE = 20.0d;
+    private final static double ATTACK_DAMAGE_BASE_VALUE = 1.0d;
 
     private final EventBus eventBus;
     private final AbilitySkillRegistry skillRegistry;
@@ -49,5 +49,10 @@ public class SkillApplier {
                 maxHealth.setBaseValue(HEALTH_BASE_VALUE * value.value())
         );
 
+        AttributeInstance attackDamage = player.getAttribute(Attribute.ATTACK_DAMAGE);
+
+        skillRegistry.highestApplicableSkill(AbilityType.COMBAT, SkillType.ATTACK_DAMAGE, level).ifPresent(value ->
+                attackDamage.setBaseValue(ATTACK_DAMAGE_BASE_VALUE * value.value())
+        );
     }
 }

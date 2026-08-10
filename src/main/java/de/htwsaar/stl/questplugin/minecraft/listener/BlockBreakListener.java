@@ -8,8 +8,6 @@ import de.htwsaar.stl.questplugin.minecraft.mapper.records.BlockBreakMapping;
 import de.htwsaar.stl.questplugin.minecraft.tracker.BlockTrackerService;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Chunk;
-import org.bukkit.attribute.Attribute;
-import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -45,10 +43,6 @@ public class BlockBreakListener implements Listener {
         }
 
         Player player = event.getPlayer();
-
-        player.sendMessage("Damage: " + player.getAttribute(Attribute.ATTACK_DAMAGE)
-                .getBaseValue()
-        );
 
         mapper.resolve(block.getType()).ifPresent(mapping ->
             handleBlockBreak(player, block, mapping)
