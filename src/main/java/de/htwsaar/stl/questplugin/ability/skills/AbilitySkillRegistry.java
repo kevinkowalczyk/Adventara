@@ -17,6 +17,7 @@ public class AbilitySkillRegistry {
                 AbilityType.MINING,
                 Map.of(SkillType.DOUBLE_DROP_CHANCE,
                         new TreeMap<>(Map.of(
+                                0, new SkillValue(0.00),
                                 3, new SkillValue(0.05),
                                 10, new SkillValue(0.15),
                                 25, new SkillValue(0.3),
@@ -31,12 +32,33 @@ public class AbilitySkillRegistry {
                 Map.of(
                         SkillType.DOUBLE_DROP_CHANCE,
                         new TreeMap<>(Map.of(
+                                0, new SkillValue(0.00),
                                 5, new SkillValue(0.05),
                                 10, new SkillValue(0.15)
                         )),
 
                         SkillType.XP_MULTIPLIER,
                         new TreeMap<>(Map.of(
+                                0, new SkillValue(1.0),
+                                5, new SkillValue(1.1),
+                                10, new SkillValue(1.2)
+                        ))
+                )
+        );
+
+        skillsByType.put(
+                AbilityType.COMBAT,
+                Map.of(
+                        SkillType.MAX_HEALTH,
+                        new TreeMap<>(Map.of(
+                                0, new SkillValue(1.0),
+                                2, new SkillValue(1.1), // change back to 5
+                                10, new SkillValue(1.2)
+                        )),
+
+                        SkillType.ATTACK_DAMAGE,
+                        new TreeMap<>(Map.of(
+                                0, new SkillValue(1.0),
                                 5, new SkillValue(1.1),
                                 10, new SkillValue(1.2)
                         ))
