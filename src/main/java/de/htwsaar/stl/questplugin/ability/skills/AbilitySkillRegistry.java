@@ -1,0 +1,54 @@
+package de.htwsaar.stl.questplugin.ability.skills;
+
+import de.htwsaar.stl.questplugin.ability.model.AbilityType;
+import de.htwsaar.stl.questplugin.ability.skills.model.SkillValue;
+import de.htwsaar.stl.questplugin.ability.skills.model.SkillType;
+import org.springframework.stereotype.Component;
+
+import java.util.*;
+
+@Component
+public class AbilitySkillRegistry {
+
+    private final Map<AbilityType, Map<SkillType, NavigableMap<Integer, SkillValue>>> skillsByType = new EnumMap<>(AbilityType.class);
+
+    public AbilitySkillRegistry() {
+        skillsByType.put(
+                AbilityType.MINING,
+                Map.of(SkillType.DOUBLE_DROP_CHANCE,
+                        new TreeMap<>(Map.of(
+                                3, new SkillValue(0.05),
+                                10, new SkillValue(0.15),
+                                25, new SkillValue(0.3),
+                                50, new SkillValue(0.5),
+                                100, new SkillValue(0.7)
+                        ))
+                )
+        );
+
+        skillsByType.put(
+                AbilityType.WOODCUTTING,
+                Map.of(
+                        SkillType.DOUBLE_DROP_CHANCE,
+                        new TreeMap<>(Map.of(
+                                5, new SkillValue(0.05),
+                                10, new SkillValue(0.15)
+                        )),
+
+                        SkillType.XP_MULTIPLIER,
+                        new TreeMap<>(Map.of(
+                                5, new SkillValue(1.1),
+                                10, new SkillValue(1.2)
+                        ))
+                )
+        );
+    }
+
+    public Optional<SkillValue> highestApplicableSkill(AbilityType abilityType, SkillType skillType, int playerLevel) {
+        return Optional.of(skillsByType.getOrDefault(abilityType, Map.of())
+                .get(skillType)
+                .floorEntry(playerLevel)
+                .getValue()
+        );
+    }
+}

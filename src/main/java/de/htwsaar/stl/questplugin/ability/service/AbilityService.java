@@ -9,4 +9,6 @@ public interface AbilityService {
 
     void addExperience(UUID player, int amount, AbilityType abilityType, XpSource source);
 
+    int getLevel(UUID player, AbilityType abilityType);
+
 }

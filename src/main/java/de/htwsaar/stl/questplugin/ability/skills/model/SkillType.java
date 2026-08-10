@@ -1,0 +1,6 @@
+package de.htwsaar.stl.questplugin.ability.skills.model;
+
+public enum SkillType {
+    DOUBLE_DROP_CHANCE,
+    XP_MULTIPLIER
+}

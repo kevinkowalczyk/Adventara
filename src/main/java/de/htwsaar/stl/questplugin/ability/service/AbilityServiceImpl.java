@@ -46,4 +46,11 @@ public class AbilityServiceImpl implements AbilityService {
             );
         }
     }
+
+    @Override
+    public int getLevel(UUID player, AbilityType abilityType) {
+        return abilityCache.getAbility(player, abilityType)
+                .orElseGet(() -> new Ability(abilityType))
+                .getAbilityLevel();
+    }
 }

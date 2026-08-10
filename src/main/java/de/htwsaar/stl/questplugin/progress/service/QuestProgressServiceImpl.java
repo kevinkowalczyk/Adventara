@@ -1,9 +1,6 @@
 package de.htwsaar.stl.questplugin.progress.service;
 
 import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
-import de.htwsaar.stl.questplugin.events.progress.BlockBrokenEvent;
-import de.htwsaar.stl.questplugin.events.progress.EntityKillEvent;
 import de.htwsaar.stl.questplugin.events.progress.ObjectiveProgressMilestoneEvent;
 import de.htwsaar.stl.questplugin.events.progress.ProgressUpdatedEvent;
 import de.htwsaar.stl.questplugin.progress.cache.QuestProgressCache;
