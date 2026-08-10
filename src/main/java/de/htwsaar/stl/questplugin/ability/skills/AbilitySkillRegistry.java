@@ -28,7 +28,7 @@ public class AbilitySkillRegistry {
                         SkillType.XP_MULTIPLIER,
                         new TreeMap<>(Map.of(
                                 0, new SkillValue(1.0),
-                                5, new SkillValue(1.1),
+                                2, new SkillValue(1.1),
                                 10, new SkillValue(1.2)
                         ))
                 )
@@ -39,14 +39,12 @@ public class AbilitySkillRegistry {
                 Map.of(
                         SkillType.DOUBLE_DROP_CHANCE,
                         new TreeMap<>(Map.of(
-                                0, new SkillValue(0.00),
                                 5, new SkillValue(0.05),
                                 10, new SkillValue(0.15)
                         )),
 
                         SkillType.XP_MULTIPLIER,
                         new TreeMap<>(Map.of(
-                                0, new SkillValue(1.0),
                                 5, new SkillValue(1.1),
                                 10, new SkillValue(1.2)
                         ))
@@ -58,14 +56,12 @@ public class AbilitySkillRegistry {
                 Map.of(
                         SkillType.MAX_HEALTH,
                         new TreeMap<>(Map.of(
-                                0, new SkillValue(1.0),
-                                5, new SkillValue(1.1), // change back to 5
+                                5, new SkillValue(1.1),
                                 10, new SkillValue(1.2)
                         )),
 
                         SkillType.ATTACK_DAMAGE,
                         new TreeMap<>(Map.of(
-                                0, new SkillValue(1.0),
                                 5, new SkillValue(1.1),
                                 10, new SkillValue(1.2),
                                 15, new SkillValue(1.3)
@@ -74,11 +70,19 @@ public class AbilitySkillRegistry {
         );
     }
 
+    public Set<SkillType> skillTypesFor(AbilityType abilityType) {
+        return skillsByType.getOrDefault(abilityType, Map.of()).keySet();
+    }
+
     public Optional<SkillValue> highestApplicableSkill(AbilityType abilityType, SkillType skillType, int playerLevel) {
-        return Optional.of(skillsByType.getOrDefault(abilityType, Map.of())
-                .get(skillType)
-                .floorEntry(playerLevel)
-                .getValue()
-        );
+        NavigableMap<Integer, SkillValue> levelMap = skillsByType.get(abilityType).get(skillType);
+
+        if (levelMap == null) {
+            return Optional.empty();
+        }
+
+        return Optional.ofNullable(
+                levelMap.floorEntry(playerLevel))
+                .map(Map.Entry::getValue);
     }
 }
