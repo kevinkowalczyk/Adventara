@@ -3,14 +3,13 @@ package de.htwsaar.stl.questplugin.progress.database;
 import de.htwsaar.stl.questplugin.progress.milestone.QuestProgressMileStone;
 import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 import lombok.RequiredArgsConstructor;
-import org.jooq.DSLContext;
-import org.jooq.Field;
+import org.jooq.*;
 import org.jooq.Record;
-import org.jooq.Table;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Repository;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 import static org.jooq.impl.DSL.field;
 import static org.jooq.impl.DSL.table;
@@ -31,71 +30,93 @@ public class QuestProgressDaoJooqImpl implements QuestProgressDao {
 
     @Override
     public Map<String, QuestProgress> getActiveQuestProgress(final UUID player) {
-        List<String> questNames = dsl.selectDistinct(QUEST_NAME)
+        Result<Record4<String, String, Integer, String>> rows = dsl
+                .select(QUEST_NAME, OBJECTIVE_TITLE, CURRENT_PROGRESS, MILESTONE)
                 .from(QUEST_PROGRESS)
                 .where(USER_ID.eq(player))
-                .fetch(QUEST_NAME);
+                .fetch();
+
+        // Group by quest name
+        Map<String, Map<String, Integer>> progressByQuest = new HashMap<>();
+        Map<String, Map<String, QuestProgressMileStone>> milestonesByQuest = new HashMap<>();
+
+        for (Record4<String, String, Integer, String> row : rows) {
+            String questName = row.get(QUEST_NAME);
+            String objectiveTitle = row.get(OBJECTIVE_TITLE);
+
+            progressByQuest
+                    .computeIfAbsent(questName, k -> new HashMap<>())
+                    .put(objectiveTitle, row.get(CURRENT_PROGRESS));
+
+            milestonesByQuest
+                    .computeIfAbsent(questName, k -> new HashMap<>())
+                    .put(objectiveTitle, QuestProgressMileStone.valueOf(row.get(MILESTONE)));
+        }
 
         Map<String, QuestProgress> questProgressMap = new HashMap<>();
-
-        for (String questName : questNames) {
-            getQuestProgress(player, questName)
-                    .ifPresent(progress -> questProgressMap.put(questName, progress));
+        for (String questName : progressByQuest.keySet()) {
+            questProgressMap.put(
+                    questName,
+                    new QuestProgress(
+                            progressByQuest.get(questName),
+                            milestonesByQuest.get(questName)
+                    )
+            );
         }
         return questProgressMap;
     }
 
     @Override
     public Optional<QuestProgress> getQuestProgress(final UUID player, final String questName) {
-        final Map<String, Integer> savedProgress =
-                dsl.select(OBJECTIVE_TITLE, CURRENT_PROGRESS)
-                        .from(QUEST_PROGRESS)
-                        .where(USER_ID.eq(player))
-                        .and(QUEST_NAME.eq(questName))
-                        .fetchMap(OBJECTIVE_TITLE, CURRENT_PROGRESS);
+        // One Query to get Title, Progress and Milestone.
+        Result<Record3<String, Integer, String>> rows = dsl
+                .select(OBJECTIVE_TITLE, CURRENT_PROGRESS, MILESTONE)
+                .from(QUEST_PROGRESS)
+                .where(USER_ID.eq(player))
+                .and(QUEST_NAME.eq(questName))
+                .fetch();
 
-        final Map<String, QuestProgressMileStone> savedMilestones =
-                dsl.select(OBJECTIVE_TITLE, MILESTONE)
-                        .from(QUEST_PROGRESS)
-                        .where(USER_ID.eq(player))
-                        .and(QUEST_NAME.eq(questName))
-                        .fetchMap(
-                                OBJECTIVE_TITLE,
-                                record -> QuestProgressMileStone.valueOf(
-                                        record.get(MILESTONE)
-                                )
-                        );
-
-        if (savedProgress.isEmpty() || savedMilestones.isEmpty()) {
+        if (rows.isEmpty()) {
             return Optional.empty();
         }
 
-        return Optional.of(
-                new QuestProgress(
-                        savedProgress,
-                        savedMilestones
-                )
-        );
+        Map<String, Integer> savedProgress = new HashMap<>();
+        Map<String, QuestProgressMileStone> savedMilestones = new HashMap<>();
+
+        // Iterate and add to Map
+        for (Record3<String, Integer, String> row : rows) {
+            String objectiveTitle = row.get(OBJECTIVE_TITLE);
+            savedProgress.put(objectiveTitle, row.get(CURRENT_PROGRESS));
+            savedMilestones.put(objectiveTitle, QuestProgressMileStone.valueOf(row.get(MILESTONE)));
+        }
+
+        return Optional.of(new QuestProgress(savedProgress, savedMilestones));
     }
 
     @Override
     public void saveQuestProgress(final UUID player, final String questName, final QuestProgress progress) {
-        progress.asMap().forEach((objectiveTitle, amount) -> {
 
-            QuestProgressMileStone milestone =
-                    progress.getMilestone(objectiveTitle);
+        List<Query> queries = progress.asMap().entrySet().stream()
+                .map(entry -> {
+                    String objectiveTitle = entry.getKey();
+                    Integer amount = entry.getValue();
+                    QuestProgressMileStone milestone = progress.getMilestone(objectiveTitle);
 
-            dsl.insertInto(QUEST_PROGRESS)
-                    .set(USER_ID, player)
-                    .set(QUEST_NAME, questName)
-                    .set(OBJECTIVE_TITLE, objectiveTitle)
-                    .set(CURRENT_PROGRESS, amount)
-                    .set(MILESTONE, milestone.name())
-                    .onDuplicateKeyUpdate()
-                    .set(CURRENT_PROGRESS, amount)
-                    .set(MILESTONE, milestone.name())
-                    .execute();
-        });
+                    return dsl.insertInto(QUEST_PROGRESS)
+                            .set(USER_ID, player)
+                            .set(QUEST_NAME, questName)
+                            .set(OBJECTIVE_TITLE, objectiveTitle)
+                            .set(CURRENT_PROGRESS, amount)
+                            .set(MILESTONE, milestone.name())
+                            .onDuplicateKeyUpdate()
+                            .set(CURRENT_PROGRESS, amount)
+                            .set(MILESTONE, milestone.name());
+                })
+                .collect(Collectors.toList());
+
+        if (!queries.isEmpty()) {
+            dsl.batch(queries).execute();
+        }
     }
 
     @Override
@@ -105,10 +126,4 @@ public class QuestProgressDaoJooqImpl implements QuestProgressDao {
                 .and(QUEST_NAME.eq(questName))
                 .execute();
     }
-
-//    @Override
-//    public void empty() {
-//        dsl.deleteFrom(QUEST_PROGRESS)
-//                .execute();
-//    }
 }
