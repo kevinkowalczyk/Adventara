@@ -11,7 +11,7 @@ import static java.util.concurrent.Executors.newSingleThreadExecutor;
 @Configuration
 public class Executors {
 
-    @Bean(destroyMethod = "shutdown")
+    @Bean
     @Qualifier("statusExecutor")
     public Executor statusExecutor() {
         return newSingleThreadExecutor(r -> {
@@ -21,11 +21,21 @@ public class Executors {
         });
     }
 
-    @Bean(destroyMethod = "shutdown")
+    @Bean
     @Qualifier("progressExecutor")
     public Executor progressExecutor() {
         return newSingleThreadExecutor(r -> {
-            Thread t = new Thread(r, "QuestPlugin--Status-DB");
+            Thread t = new Thread(r, "QuestPlugin--Progress-DB");
+            t.setDaemon(true);
+            return t;
+        });
+    }
+
+    @Bean
+    @Qualifier("abilityExecutor")
+    public Executor abilityExecutor() {
+        return newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "QuestPlugin--Ability-DB");
             t.setDaemon(true);
             return t;
         });

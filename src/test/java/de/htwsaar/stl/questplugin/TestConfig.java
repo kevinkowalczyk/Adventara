@@ -79,6 +79,12 @@ public class TestConfig {
     }
 
     @Bean
+    @Qualifier("abilityExecutor")
+    public Executor abilityExecutor() {
+        return Runnable::run;
+    }
+
+    @Bean
     public TaskScheduler taskScheduler() {
         ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
         scheduler.setPoolSize(1);
