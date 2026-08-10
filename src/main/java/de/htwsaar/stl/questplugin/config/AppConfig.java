@@ -2,6 +2,7 @@ package de.htwsaar.stl.questplugin.config;
 
 import com.google.common.eventbus.EventBus;
 import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.flywaydb.core.Flyway;
 import org.jooq.DSLContext;
@@ -39,10 +40,11 @@ public class AppConfig {
         HikariConfig hikariConfig = new HikariConfig();
         hikariConfig.setDataSource(ds);
 
-        hikariConfig.setMaximumPoolSize(2);
+        hikariConfig.setMaximumPoolSize(3);
+        hikariConfig.setMinimumIdle(1);
         hikariConfig.setPoolName("quest-sqlite-pool");
 
-        return ds;
+        return new HikariDataSource(hikariConfig);
     }
 
     @Bean
