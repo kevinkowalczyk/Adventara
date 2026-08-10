@@ -3,11 +3,8 @@ package de.htwsaar.stl.questplugin.ability.database;
 import de.htwsaar.stl.questplugin.ability.model.Ability;
 import de.htwsaar.stl.questplugin.ability.model.AbilityType;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.jooq.DSLContext;
-import org.jooq.Field;
+import org.jooq.*;
 import org.jooq.Record;
-import org.jooq.Table;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Repository;
 
@@ -16,7 +13,6 @@ import java.util.*;
 import static org.jooq.impl.DSL.field;
 import static org.jooq.impl.DSL.table;
 
-@Slf4j
 @Repository
 @Primary
 @RequiredArgsConstructor
@@ -32,19 +28,15 @@ public class AbilitiesDaoJooqImpl implements AbilitiesDao {
 
     @Override
     public Map<AbilityType, Ability> getAbilities(UUID player) {
-        List<String> abilityTypes = dsl.selectDistinct(ABILITY_TYPE)
+        List<Ability> playerAbilities = dsl.select(CURRENT_LEVEL, CURRENT_EXPERIENCE, ABILITY_TYPE)
                 .from(ABILITIES)
                 .where(USER_ID.eq(player))
-                .fetch(ABILITY_TYPE);
+                .fetchInto(Ability.class);
 
         Map<AbilityType, Ability> abilities = new HashMap<>();
-
-        abilityTypes.forEach(abilityType -> {
-            AbilityType type = AbilityType.valueOf(abilityType);
-            getAbility(player, type).ifPresent(
-                    ability -> abilities.put(type, ability)
-            );
-        });
+        for (Ability ability : playerAbilities) {
+            abilities.put(ability.getAbilityType(), ability);
+        }
 
         return abilities;
     }
@@ -62,16 +54,23 @@ public class AbilitiesDaoJooqImpl implements AbilitiesDao {
 
     @Override
     public void saveAbilities(UUID player, Set<Ability> abilities) {
-        abilities.forEach(ability -> {
-            dsl.insertInto(ABILITIES)
+        if (abilities.isEmpty()) {
+            return;
+        }
+
+        List<Query> queries = new ArrayList<>();
+        for (Ability ability : abilities) {
+            Query query = dsl.insertInto(ABILITIES)
                     .set(USER_ID, player)
                     .set(ABILITY_TYPE, ability.getAbilityType().toString())
                     .set(CURRENT_LEVEL, ability.getAbilityLevel())
                     .set(CURRENT_EXPERIENCE, ability.getCurrentExperience())
                     .onDuplicateKeyUpdate()
                     .set(CURRENT_LEVEL, ability.getAbilityLevel())
-                    .set(CURRENT_EXPERIENCE, ability.getCurrentExperience())
-                    .execute();
-        });
+                    .set(CURRENT_EXPERIENCE, ability.getCurrentExperience());
+            queries.add(query);
+        }
+
+        dsl.batch(queries).execute();
     }
 }
