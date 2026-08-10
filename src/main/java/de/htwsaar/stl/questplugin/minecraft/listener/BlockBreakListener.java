@@ -1,10 +1,10 @@
 package de.htwsaar.stl.questplugin.minecraft.listener;
 
 import com.google.common.eventbus.EventBus;
-import de.htwsaar.stl.questplugin.ability.skills.AbilitySkillService;
+import de.htwsaar.stl.questplugin.ability.service.AbilityService;
 import de.htwsaar.stl.questplugin.events.progress.BlockBrokenEvent;
+import de.htwsaar.stl.questplugin.minecraft.ability.blockbreak.BlockBreakHandlerRegistry;
 import de.htwsaar.stl.questplugin.minecraft.mapper.BlockMapper;
-import de.htwsaar.stl.questplugin.minecraft.mapper.records.BlockBreakMapping;
 import de.htwsaar.stl.questplugin.minecraft.tracker.BlockTrackerService;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Chunk;
@@ -14,18 +14,14 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
-import org.bukkit.inventory.ItemStack;
 import org.springframework.stereotype.Component;
-
-import java.util.Collection;
-import java.util.Optional;
 
 @Component
 @RequiredArgsConstructor
 public class BlockBreakListener implements Listener {
 
-    private final AbilitySkillService perkService;
     private final BlockTrackerService trackerService;
+    private final BlockBreakHandlerRegistry handlerRegistry;
     private final BlockMapper mapper;
     private final EventBus eventBus;
 
@@ -44,55 +40,17 @@ public class BlockBreakListener implements Listener {
 
         Player player = event.getPlayer();
 
-        mapper.resolve(block.getType()).ifPresent(mapping ->
-            handleBlockBreak(player, block, mapping)
-        );
-    }
+        mapper.resolve(block.getType()).ifPresent(mapping -> {
+                    handlerRegistry.handle(
+                            player, block, mapping
+                    );
 
-    private void handleBlockBreak(Player player, Block block, BlockBreakMapping mapping) {
-        Optional<BlockBreakMapping.AbilityGain> abilityGain =
-                calculateAbilityGain(player, mapping);
-
-        abilityGain.ifPresent(gain -> handleDoubleDrop(player, block, gain));
-
-        eventBus.post(new BlockBrokenEvent(
-                player.getUniqueId(),
-                mapping.questTargetType(),
-                abilityGain
-        ));
-    }
-
-    private Optional<BlockBreakMapping.AbilityGain> calculateAbilityGain(Player player, BlockBreakMapping mapping) {
-        return mapping.abilityGain()
-                .map(gain -> {
-                    double multiplier = perkService.getXpMultiplier(
+                    eventBus.post(new BlockBrokenEvent(
                             player.getUniqueId(),
-                            gain.abilityType()
+                            mapping.questTargetType(),
+                            mapping.abilityGain())
                     );
-
-                    int adjustedXp = (int) Math.round(gain.xp() * multiplier);
-
-                    return new BlockBreakMapping.AbilityGain(
-                            gain.abilityType(),
-                            adjustedXp
-                    );
-                });
-    }
-
-    private void handleDoubleDrop(Player player, Block block, BlockBreakMapping.AbilityGain gain) {
-        if (!perkService.rollDoubleDrop(player.getUniqueId(), gain.abilityType())) {
-            return;
-        }
-
-        ItemStack tool = player.getInventory().getItemInMainHand();
-
-        Collection<ItemStack> drops = block.getDrops(tool);
-
-        for (ItemStack drop : drops) {
-            block.getWorld().dropItemNaturally(
-                    block.getLocation(),
-                    drop
-            );
-        }
+                }
+        );
     }
 }

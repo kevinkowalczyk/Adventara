@@ -7,6 +7,7 @@ import de.htwsaar.stl.questplugin.ability.model.AbilityType;
 import de.htwsaar.stl.questplugin.ability.model.Ability;
 import de.htwsaar.stl.questplugin.ability.model.LevelUpResult;
 import de.htwsaar.stl.questplugin.ability.model.XpSource;
+import de.htwsaar.stl.questplugin.ability.skills.AbilitySkillService;
 import de.htwsaar.stl.questplugin.events.abilities.ExperienceGainEvent;
 import de.htwsaar.stl.questplugin.events.abilities.LevelUpEvent;
 import lombok.RequiredArgsConstructor;
@@ -20,12 +21,27 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class AbilityServiceImpl implements AbilityService {
 
+    private final AbilitySkillService skillService;
     private final AbilityCache abilityCache;
     private final AbilitiesDao abilitiesDao;
     private final EventBus eventBus;
 
+    // TODO: use doubles for Experience instead of integer.
     @Override
     public void addExperience(UUID player, int amount, AbilityType abilityType, XpSource source) {
+
+        double multiplier = skillService.getXpMultiplier(
+                player,
+                abilityType
+        );
+
+        if (multiplier < 1.0) {
+            multiplier = 1.0;
+        }
+
+        int finalAmount = (int) Math.round(
+                amount * multiplier
+        );
 
         // vorhandenes Ability Objekt holen und Erfahrung hinzufügen
         Ability ability = abilityCache.getAbility(player, abilityType)
@@ -35,10 +51,10 @@ public class AbilityServiceImpl implements AbilityService {
                     return newAbility;
                 });
 
-        LevelUpResult result = ability.addExperience(amount);
+        LevelUpResult result = ability.addExperience(finalAmount);
 
         eventBus.post(
-                new ExperienceGainEvent(player, amount ,abilityType, source, result)
+                new ExperienceGainEvent(player, finalAmount ,abilityType, source, result)
         );
 
         if (result.leveledUp()) {
