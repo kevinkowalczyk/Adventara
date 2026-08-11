@@ -31,8 +31,8 @@ public class AbilityServiceImpl implements AbilityService {
     public void addExperience(UUID player, int amount, AbilityType abilityType, XpSource source) {
 
         double multiplier = skillService.getXpMultiplier(
-                player,
-                abilityType
+                abilityType,
+                getLevel(player, abilityType)
         );
 
         if (multiplier < 1.0) {

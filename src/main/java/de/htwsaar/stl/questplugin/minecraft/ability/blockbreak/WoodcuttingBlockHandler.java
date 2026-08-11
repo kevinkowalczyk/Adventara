@@ -1,6 +1,7 @@
 package de.htwsaar.stl.questplugin.minecraft.ability.blockbreak;
 
 import de.htwsaar.stl.questplugin.ability.model.AbilityType;
+import de.htwsaar.stl.questplugin.ability.service.AbilityService;
 import de.htwsaar.stl.questplugin.ability.skills.AbilitySkillService;
 import de.htwsaar.stl.questplugin.minecraft.mapper.records.BlockBreakMapping;
 import lombok.RequiredArgsConstructor;
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Component;
 public class WoodcuttingBlockHandler implements BlockBreakHandler {
 
     private final AbilitySkillService skillService;
+    private final AbilityService abilityService;
 
     @Override
     public boolean supports(BlockBreakMapping mapping) {
@@ -24,7 +26,9 @@ public class WoodcuttingBlockHandler implements BlockBreakHandler {
 
     @Override
     public void handle(Player player, Block block, BlockBreakMapping mapping) {
-        if (skillService.rollDoubleDrop(player.getUniqueId(), AbilityType.MINING)) {
+        int playerLevel = abilityService.getLevel(player.getUniqueId(), AbilityType.MINING);
+
+        if (skillService.rollDoubleDrop(AbilityType.MINING, playerLevel)) {
             increaseDrops(player, block);
         }
     }

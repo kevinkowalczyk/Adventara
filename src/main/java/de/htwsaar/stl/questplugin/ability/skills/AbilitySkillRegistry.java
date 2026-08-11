@@ -17,8 +17,7 @@ public class AbilitySkillRegistry {
                 AbilityType.MINING,
                 Map.of(SkillType.DOUBLE_DROP_CHANCE,
                         new TreeMap<>(Map.of(
-                                0, new SkillValue(0.00),
-                                3, new SkillValue(0.05),
+                                5, new SkillValue(0.05),
                                 10, new SkillValue(0.15),
                                 25, new SkillValue(0.3),
                                 50, new SkillValue(0.5),
@@ -27,8 +26,7 @@ public class AbilitySkillRegistry {
 
                         SkillType.XP_MULTIPLIER,
                         new TreeMap<>(Map.of(
-                                0, new SkillValue(1.0),
-                                2, new SkillValue(1.1),
+                                5, new SkillValue(1.1),
                                 10, new SkillValue(1.2)
                         ))
                 )
