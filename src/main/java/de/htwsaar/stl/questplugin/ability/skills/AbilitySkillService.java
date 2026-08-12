@@ -27,4 +27,10 @@ public class AbilitySkillService {
                 .map(SkillValue::value)
                 .orElse(1.0);
     }
+
+    public boolean fellWholeTree(AbilityType abilityType, int level) {
+        return abilitySkillRegistry.highestApplicableSkill(abilityType, SkillType.TREE_FELLER, level)
+                .map(p -> random.nextDouble() < p.value())
+                .orElse(false);
+    }
 }

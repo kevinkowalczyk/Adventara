@@ -1,8 +1,9 @@
-package de.htwsaar.stl.questplugin.minecraft.ability.blockbreak;
+package de.htwsaar.stl.questplugin.minecraft.ability.blockbreak.Mining;
 
 import de.htwsaar.stl.questplugin.ability.model.AbilityType;
 import de.htwsaar.stl.questplugin.ability.service.AbilityService;
 import de.htwsaar.stl.questplugin.ability.skills.AbilitySkillService;
+import de.htwsaar.stl.questplugin.minecraft.ability.blockbreak.BlockBreakHandler;
 import de.htwsaar.stl.questplugin.minecraft.mapper.records.BlockBreakMapping;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.block.Block;

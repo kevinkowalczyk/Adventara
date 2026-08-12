@@ -45,6 +45,13 @@ public class AbilitySkillRegistry {
                         new TreeMap<>(Map.of(
                                 5, new SkillValue(1.1),
                                 10, new SkillValue(1.2)
+                        )),
+                        SkillType.TREE_FELLER,
+                        new TreeMap<>(Map.of(
+                                25, new SkillValue(0.25),
+                                50, new SkillValue(0.50),
+                                75, new SkillValue(0.7),
+                                100, new SkillValue(1.0)
                         ))
                 )
         );

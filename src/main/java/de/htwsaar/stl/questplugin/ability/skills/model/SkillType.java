@@ -4,5 +4,6 @@ public enum SkillType {
     DOUBLE_DROP_CHANCE,
     XP_MULTIPLIER,
     MAX_HEALTH,
-    ATTACK_DAMAGE
+    ATTACK_DAMAGE,
+    TREE_FELLER
 }
