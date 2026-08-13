@@ -1,6 +1,6 @@
 package de.htwsaar.stl.questplugin.minecraft.listener;
 
-import de.htwsaar.stl.questplugin.minecraft.tracker.BlockTrackerService;
+import de.htwsaar.stl.questplugin.minecraft.tracker.BlockTrackerServiceImpl;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Chunk;
 import org.bukkit.block.Block;
@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class BlockPlaceListener implements Listener {
 
-    private final BlockTrackerService trackerService;
+    private final BlockTrackerServiceImpl trackerService;
 
     @EventHandler(priority = EventPriority.NORMAL)
     public void onBlockPlaced(BlockPlaceEvent event) {

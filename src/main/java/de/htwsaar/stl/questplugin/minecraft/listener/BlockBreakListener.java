@@ -1,9 +1,9 @@
 package de.htwsaar.stl.questplugin.minecraft.listener;
 
-import com.google.common.eventbus.EventBus;
-import de.htwsaar.stl.questplugin.events.progress.BlockBrokenEvent;
+import de.htwsaar.stl.questplugin.minecraft.ability.blockbreak.BlockBreakEventPublisher;
+import de.htwsaar.stl.questplugin.minecraft.ability.blockbreak.BlockBreakHandlerRegistry;
 import de.htwsaar.stl.questplugin.minecraft.mapper.BlockMapper;
-import de.htwsaar.stl.questplugin.minecraft.tracker.BlockTrackerService;
+import de.htwsaar.stl.questplugin.minecraft.tracker.BlockTrackerServiceImpl;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Chunk;
 import org.bukkit.block.Block;
@@ -18,33 +18,30 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class BlockBreakListener implements Listener {
 
-    private final BlockTrackerService trackerService;
+    private final BlockBreakEventPublisher blockBreakEventPublisher;
+    private final BlockTrackerServiceImpl trackerService;
+    private final BlockBreakHandlerRegistry handlerRegistry;
     private final BlockMapper mapper;
-    private final EventBus eventBus;
 
-    @EventHandler(priority = EventPriority.MONITOR)
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBlockBreak(BlockBreakEvent event) {
-        if (event.isCancelled()) {
-            return;
-        }
 
         Chunk chunk = event.getBlock().getChunk();
         Block block = event.getBlock();
 
-        if (trackerService.removeBlock(chunk.getX(), chunk.getZ(), block.getX(),  block.getY(), block.getZ())) {
+        if (trackerService.removeBlock(chunk.getX(), chunk.getZ(), block.getX(), block.getY(), block.getZ())) {
             return;
         }
 
         Player player = event.getPlayer();
 
-        mapper.resolve(block.getType()).ifPresent(mapping ->
-                eventBus.post(new BlockBrokenEvent(
-                                player.getUniqueId(),
-                                mapping.questTargetType(),
-                                mapping.abilityGain()
-                        )
-                )
-        );
+        mapper.resolve(block.getType()).ifPresent(mapping -> {
+                    handlerRegistry.handle(
+                            player, block, mapping
+                    );
 
+                    blockBreakEventPublisher.publish(player, block);
+                }
+        );
     }
 }

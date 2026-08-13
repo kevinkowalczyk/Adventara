@@ -1,6 +1,8 @@
 package de.htwsaar.stl.questplugin.config;
 
 import com.google.common.eventbus.EventBus;
+import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.flywaydb.core.Flyway;
 import org.jooq.DSLContext;
@@ -30,10 +32,19 @@ public class AppConfig {
         SQLiteConfig config = new SQLiteConfig();
         config.setJournalMode(SQLiteConfig.JournalMode.WAL);
         config.setPragma(SQLiteConfig.Pragma.SYNCHRONOUS, "NORMAL");
+        config.setBusyTimeout(5000);
 
         SQLiteDataSource ds = new SQLiteDataSource(config);
         ds.setUrl("jdbc:sqlite:" + dbPath.toAbsolutePath());
-        return ds;
+
+        HikariConfig hikariConfig = new HikariConfig();
+        hikariConfig.setDataSource(ds);
+
+        hikariConfig.setMaximumPoolSize(3);
+        hikariConfig.setMinimumIdle(1);
+        hikariConfig.setPoolName("quest-sqlite-pool");
+
+        return new HikariDataSource(hikariConfig);
     }
 
     @Bean

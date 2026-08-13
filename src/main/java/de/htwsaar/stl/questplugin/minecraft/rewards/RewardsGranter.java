@@ -1,5 +1,9 @@
 package de.htwsaar.stl.questplugin.minecraft.rewards;
 
+import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.questplugin.ability.model.AbilityType;
+import de.htwsaar.stl.questplugin.ability.model.XpSource;
+import de.htwsaar.stl.questplugin.ability.service.AbilityService;
 import de.htwsaar.stl.questplugin.minecraft.VaultHook;
 import de.htwsaar.stl.questplugin.quest.enums.RewardType;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
@@ -12,14 +16,17 @@ import org.bukkit.inventory.ItemStack;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 @RequiredArgsConstructor
 @Component
 public class RewardsGranter {
 
-    private final RewardMapper<ItemStack> rewardMapper;
+    private final RewardMapper<ItemStack> itemRewardMapper;
+    private final RewardMapper<AbilityType> abilityRewardMapper;
     private final VaultHook vaultHook;
+    private final AbilityService abilityService;
 
     public void grantRewards(UUID playerId, Quest quest) {
         Player player = Bukkit.getPlayer(playerId);
@@ -36,13 +43,18 @@ public class RewardsGranter {
                 continue;
             }
 
-            ItemStack item = rewardMapper.map(reward);
-            Map<Integer, ItemStack> leftOvers = player.getInventory().addItem(item);
+            itemRewardMapper.map(reward).ifPresent(item -> {
+                Map<Integer, ItemStack> leftOvers = player.getInventory().addItem(item);
 
-            leftOvers.values()
-                    .forEach(left ->
-                            player.getWorld().dropItem(player.getLocation(), left)
-                    );
+                leftOvers.values()
+                        .forEach(left ->
+                                player.getWorld().dropItem(player.getLocation(), left)
+                        );
+            });
+
+            abilityRewardMapper.map(reward).ifPresent(ability -> {
+                abilityService.addExperience(playerId, reward.getAmount(), ability, XpSource.QUEST_REWARD);
+            });
         }
     }
 }
