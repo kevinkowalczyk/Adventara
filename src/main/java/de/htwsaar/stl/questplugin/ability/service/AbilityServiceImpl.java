@@ -11,22 +11,20 @@ import de.htwsaar.stl.questplugin.ability.skills.AbilitySkillService;
 import de.htwsaar.stl.questplugin.events.abilities.ExperienceGainEvent;
 import de.htwsaar.stl.questplugin.events.abilities.LevelUpEvent;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
-import java.util.HashSet;
-import java.util.Map;
+import java.util.*;
 
-import de.htwsaar.stl.questplugin.events.abilities.ExperienceGainEvent;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-
-import java.util.Optional;
-import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 
 @Service
 @RequiredArgsConstructor
 public class AbilityServiceImpl implements AbilityService {
 
+    @Qualifier("abilityExecutor")
+    private final Executor dbExecutor;
     private final AbilitySkillService skillService;
     private final AbilityCache abilityCache;
     private final AbilitiesDao abilitiesDao;
@@ -77,6 +75,28 @@ public class AbilityServiceImpl implements AbilityService {
         return abilityCache.getAbility(player, abilityType)
                 .orElseGet(() -> new Ability(abilityType))
                 .getAbilityLevel();
+    }
+
+    @Override
+    public void changeLevel(UUID player, AbilityType abilityType, int level) {
+        Ability cached = abilityCache.getAbility(player, abilityType)
+                .orElse(null);
+
+        if (cached != null) {
+            cached.setLevel(level);
+            return;
+        }
+
+        dbExecutor.execute(() -> {
+            abilitiesDao.getAbility(player, abilityType)
+                    .orElseGet(() -> {
+                        Ability loadedAbility = new Ability(
+                                level, 0, abilityType);
+
+                        abilitiesDao.saveAbilities(player, Set.of(loadedAbility));
+                        return loadedAbility;
+                    });
+        });
     }
 
     @Override

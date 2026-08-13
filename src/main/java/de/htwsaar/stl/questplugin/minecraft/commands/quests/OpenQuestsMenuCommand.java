@@ -1,9 +1,10 @@
-package de.htwsaar.stl.questplugin.minecraft.commands;
+package de.htwsaar.stl.questplugin.minecraft.commands.quests;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
-import de.htwsaar.stl.questplugin.progress.database.QuestProgressDao;
+import de.htwsaar.stl.questplugin.minecraft.commands.CommandHolder;
+import de.htwsaar.stl.questplugin.minecraft.menu.QuestGuiController;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import lombok.RequiredArgsConstructor;
@@ -13,25 +14,26 @@ import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-public class ClearProgressCommand implements CommandHolder {
+public class OpenQuestsMenuCommand implements CommandHolder {
 
-    private final QuestProgressDao progressDao;
+    private final QuestGuiController controller;
 
     @Override
     public LiteralCommandNode<CommandSourceStack> createCommand() {
-        return Commands.literal("clear-progress")
-                .executes(this::deleteProgress)
+        return Commands.literal("quests")
+                .executes(this::openQuestsMenu)
                 .build();
     }
 
-    public int deleteProgress(CommandContext<CommandSourceStack> ctx) {
+    public int openQuestsMenu(CommandContext<CommandSourceStack> ctx) {
         CommandSender sender = ctx.getSource().getSender();
 
-        if (!(sender instanceof Player)) {
+        if (!(sender instanceof Player player)) {
             return 0;
         }
 
-//        progressDao.empty();
+        controller.openMenu(player.getUniqueId());
+
         return Command.SINGLE_SUCCESS;
     }
 }

@@ -1,10 +1,11 @@
-package de.htwsaar.stl.questplugin.minecraft.commands;
+package de.htwsaar.stl.questplugin.minecraft.commands.quests;
 
 import com.google.common.eventbus.EventBus;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
+import de.htwsaar.stl.questplugin.minecraft.commands.CommandHolder;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import de.htwsaar.stl.questplugin.status.service.QuestStatusService;
 import io.papermc.paper.command.brigadier.CommandSourceStack;

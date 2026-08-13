@@ -36,8 +36,8 @@ public class RewardsGranter {
         for (Reward reward : quest.getRewards()) {
             int amount =  reward.getAmount();
 
-            if (reward.getName() == RewardType.MONEY) {
-                vaultHook.deposit(player, amount);
+            if (reward.getName() == RewardType.MONEY && vaultHook.hasEconomy()) {
+                vaultHook.getEconomy().depositPlayer(player, amount);
                 continue;
             }
 

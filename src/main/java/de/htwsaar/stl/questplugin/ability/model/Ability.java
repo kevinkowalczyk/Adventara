@@ -54,4 +54,8 @@ public class Ability {
 //        return (int) (base * Math.pow(abilityLevel, exponent));
         return base + (50 * abilityLevel);
     }
+
+    public void setLevel(int level) {
+        this.abilityLevel =  level;
+    }
 }

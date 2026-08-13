@@ -11,6 +11,8 @@ public interface AbilityService {
 
     int getLevel(UUID player, AbilityType abilityType);
 
+    void changeLevel(UUID player, AbilityType abilityType, int level);
+
     /**
      * Saves all abilities.
      *
