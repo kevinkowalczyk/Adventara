@@ -71,6 +71,17 @@ public class AbilityServiceImpl implements AbilityService {
     }
 
     @Override
+    public List<Ability> getAbilities(UUID player) {
+        List<Ability> abilities = new ArrayList<>();
+
+        for (AbilityType type : AbilityType.values()) {
+            abilityCache.getAbility(player, type).ifPresent(abilities::add);
+        }
+
+        return abilities;
+    }
+
+    @Override
     public int getLevel(UUID player, AbilityType abilityType) {
         return abilityCache.getAbility(player, abilityType)
                 .orElseGet(() -> new Ability(abilityType))
@@ -88,14 +99,12 @@ public class AbilityServiceImpl implements AbilityService {
         }
 
         dbExecutor.execute(() -> {
-            abilitiesDao.getAbility(player, abilityType)
-                    .orElseGet(() -> {
-                        Ability loadedAbility = new Ability(
-                                level, 0, abilityType);
-
-                        abilitiesDao.saveAbilities(player, Set.of(loadedAbility));
-                        return loadedAbility;
-                    });
+            Ability loadedAbility = abilitiesDao.getAbility(player, abilityType)
+                    .orElseGet(() -> new Ability(
+                            1, 0, abilityType)
+                    );
+            loadedAbility.setLevel(level);
+            abilitiesDao.saveAbilities(player, Set.of(loadedAbility));
         });
     }
 
