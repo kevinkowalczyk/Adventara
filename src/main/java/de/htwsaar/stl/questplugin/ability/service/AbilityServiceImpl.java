@@ -49,13 +49,6 @@ public class AbilityServiceImpl implements AbilityService {
                 amount * multiplier
         );
 
-    private final AbilityCache abilityCache;
-    private final EventBus eventBus;
-
-    @Override
-    public void addExperience(UUID player, int amount, AbilityType abilityType, XpSource source) {
-
-        // vorhandenes Ability Objekt holen und Erfahrung hinzufügen
         Ability ability = abilityCache.getAbility(player, abilityType)
                 .orElseGet(() -> {
                     Ability newAbility = new Ability(abilityType);
@@ -106,11 +99,6 @@ public class AbilityServiceImpl implements AbilityService {
             return;
         }
 
-        abilitiesDao.saveAbilities(player, new  HashSet<>(abilities.values()));
-        LevelUpResult result = ability.addExperience(amount);
-
-        eventBus.post(
-                new ExperienceGainEvent(player, amount ,abilityType, source, result)
-        );
+        abilitiesDao.saveAbilities(player, new HashSet<>(abilities.values()));
     }
 }

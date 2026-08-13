@@ -3,7 +3,7 @@ package de.htwsaar.stl.questplugin.minecraft.listener;
 import de.htwsaar.stl.questplugin.minecraft.ability.blockbreak.BlockBreakEventPublisher;
 import de.htwsaar.stl.questplugin.minecraft.ability.blockbreak.BlockBreakHandlerRegistry;
 import de.htwsaar.stl.questplugin.minecraft.mapper.BlockMapper;
-import de.htwsaar.stl.questplugin.minecraft.tracker.BlockTrackerServiceImpl;
+import de.htwsaar.stl.questplugin.minecraft.tracker.BlockTrackerService;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Chunk;
 import org.bukkit.block.Block;
@@ -19,7 +19,7 @@ import org.springframework.stereotype.Component;
 public class BlockBreakListener implements Listener {
 
     private final BlockBreakEventPublisher blockBreakEventPublisher;
-    private final BlockTrackerServiceImpl trackerService;
+    private final BlockTrackerService trackerService;
     private final BlockBreakHandlerRegistry handlerRegistry;
     private final BlockMapper mapper;
 

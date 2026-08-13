@@ -173,7 +173,7 @@ public class QuestItemFactory {
                 MAX_DESCRIPTION_WIDTH
         );
 
-        for (String line : wrapped.split("\r\n")) {
+        for (String line : wrapped.split("\\R")) {
             description.add(
                     net.kyori.adventure.text.Component.text(line, NamedTextColor.GRAY));
         }

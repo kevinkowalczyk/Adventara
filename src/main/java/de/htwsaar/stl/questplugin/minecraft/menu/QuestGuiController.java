@@ -4,7 +4,6 @@ import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.questplugin.events.status.QuestInteractionEvent;
 import de.htwsaar.stl.questplugin.minecraft.tracker.QuestTrackerService;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
-import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;

@@ -1,6 +1,5 @@
 package de.htwsaar.stl.questplugin.minecraft.rewards;
 
-import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.questplugin.ability.model.AbilityType;
 import de.htwsaar.stl.questplugin.ability.model.XpSource;
 import de.htwsaar.stl.questplugin.ability.service.AbilityService;
@@ -16,7 +15,6 @@ import org.bukkit.inventory.ItemStack;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 
 @RequiredArgsConstructor

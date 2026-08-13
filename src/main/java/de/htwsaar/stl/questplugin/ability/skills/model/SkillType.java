@@ -5,5 +5,6 @@ public enum SkillType {
     XP_MULTIPLIER,
     MAX_HEALTH,
     ATTACK_DAMAGE,
-    TREE_FELLER
+    TREE_FELLER,
+    AUTO_PLANT_SAPLING,
 }
