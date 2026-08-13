@@ -1,9 +1,8 @@
 package de.htwsaar.stl.questplugin.minecraft.mapper;
 
-import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.questplugin.ability.model.AbilityType;
+import de.htwsaar.stl.questplugin.minecraft.mapper.records.EntityKillMapping;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
-import jakarta.annotation.PostConstruct;
-import lombok.RequiredArgsConstructor;
 import org.bukkit.entity.EntityType;
 import org.springframework.stereotype.Component;
 
@@ -12,20 +11,32 @@ import java.util.Map;
 import java.util.Optional;
 
 @Component
-@RequiredArgsConstructor
 public class EntityKillMapper {
 
-    private final EventBus eventBus;
-    private final Map<EntityType, QuestTargetType> template = new EnumMap<>(EntityType.class);
+    private final Map<EntityType, EntityKillMapping> template = new EnumMap<>(EntityType.class);
 
-    @PostConstruct
-    public void init() {
-        template.put(EntityType.ZOMBIE, QuestTargetType.GOBLIN);
-        template.put(EntityType.SKELETON, QuestTargetType.ARCHER);
-        template.put(EntityType.SPIDER, QuestTargetType.SPIDER);
+    public EntityKillMapper() {
+        template.put(EntityType.ZOMBIE,     mapping(AbilityType.COMBAT, QuestTargetType.GOBLIN, 2));
+        template.put(EntityType.SKELETON,   mapping(AbilityType.COMBAT, QuestTargetType.ARCHER, 5));
+        template.put(EntityType.SPIDER,     mapping(AbilityType.COMBAT, QuestTargetType.SPIDER, 3));
+
+        template.put(EntityType.COW,        mapping(null, QuestTargetType.COW, 0)); // No XP and Ability, but may be needed for Quests
     }
 
-    public Optional<QuestTargetType> map(EntityType entityType) {
-        return Optional.ofNullable(template.get(entityType));
+    private EntityKillMapping mapping(AbilityType ability, QuestTargetType questTargetType, int xp) {
+        Optional<EntityKillMapping.AbilityGain> gain = ability == null
+                ? Optional.empty()
+                : Optional.of(new EntityKillMapping.AbilityGain(ability, xp));
+
+        return new EntityKillMapping(gain, Optional.ofNullable(questTargetType));
+    }
+
+    public Optional<EntityKillMapping> resolve(EntityType entityType) {
+
+        if (template.containsKey(entityType)) {
+            return Optional.ofNullable(template.get(entityType));
+        }
+
+        return Optional.empty();
     }
 }

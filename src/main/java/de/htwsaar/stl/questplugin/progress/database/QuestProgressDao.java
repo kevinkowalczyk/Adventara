@@ -32,4 +32,11 @@ public interface QuestProgressDao {
      * @param progress QuestProgress to save
      */
     void saveQuestProgress(UUID player, String questName, QuestProgress progress);
+
+    /** Deletes Progress in Database
+     *
+     * @param player
+     * @param questName quest progress that should be deleted
+     */
+    void removeProgress(UUID player, String questName);
 }

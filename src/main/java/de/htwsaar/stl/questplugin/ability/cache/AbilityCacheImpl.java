@@ -10,7 +10,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Component
-// Cache: Fähigkeit speichern, Fähigkeit suchen
 public class AbilityCacheImpl implements AbilityCache {
 
     private final Map<UUID, Map<AbilityType, Ability>> cache = new ConcurrentHashMap<>();
@@ -22,7 +21,22 @@ public class AbilityCacheImpl implements AbilityCache {
     }
 
     @Override
+    public void putAll(UUID player, Map<AbilityType, Ability> abilities) {
+        cache.putIfAbsent(player, new ConcurrentHashMap<>(abilities));
+    }
+
+    @Override
     public Optional<Ability> getAbility(UUID player, AbilityType abilityType) {
         return Optional.ofNullable(cache.getOrDefault(player, Map.of()).get(abilityType));
+    }
+
+    @Override
+    public Map<UUID, Map<AbilityType, Ability>> getAllCached() {
+        return Map.copyOf(cache);
+    }
+
+    @Override
+    public Map<AbilityType, Ability> remove(UUID player) {
+        return cache.remove(player);
     }
 }

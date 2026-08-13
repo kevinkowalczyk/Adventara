@@ -12,10 +12,7 @@ import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.Collection;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
@@ -42,6 +39,30 @@ public class QuestStatusServiceImpl implements QuestStatusService {
     }
 
     @Override
+    public void saveAll() {
+        Map<UUID, Map<String, QuestStatus>> statusMap = questStatusCache.getAllCached();
+        logger.info("Saving all quest status to database..." + statusMap);
+        logger.info("Players in cache: " + statusMap.size());
+
+        if (statusMap.isEmpty()) {
+            return;
+        }
+
+        statusMap.forEach(questStatusDao::savePlayer);
+    }
+
+    @Override
+    public void removePlayerAndSave(UUID player) {
+        Map<String, QuestStatus> statusMap = questStatusCache.remove(player);
+
+        if (statusMap.isEmpty()) {
+            return;
+        }
+
+        questStatusDao.savePlayer(player, statusMap);
+    }
+
+    @Override
     public QuestStatus getQuestStatus(UUID player, String questName) {
         return questStatusCache
                 .get(player, questName)
@@ -61,7 +82,7 @@ public class QuestStatusServiceImpl implements QuestStatusService {
     @Override
     public void updateStatus(UUID player, String questName, QuestStatus status) {
 
-        logger.info(() ->
+        logger.fine(() ->
                 "Quest status update: "
                         + questName
                         + " -> "
@@ -69,8 +90,6 @@ public class QuestStatusServiceImpl implements QuestStatusService {
         );
 
         questStatusCache.put(player, questName, status);
-
-        questStatusDao.setQuestStatus(player, questName, status);
 
         // Send Notification
         eventBus.post(new QuestStatusUpdatedEvent(
@@ -100,5 +119,16 @@ public class QuestStatusServiceImpl implements QuestStatusService {
         quests.forEach(q ->
                 questStatusCache.put(player, q.getName(), QuestStatus.LOCKED)
         );
+    }
+
+    @Override
+    public Collection<Quest> findMissingQuests(UUID player) {
+        Set<String> existing = questStatusCache.getAll(player).keySet();
+
+        return questService.getAllQuests()
+                .values()
+                .stream()
+                .filter(q -> !existing.contains(q.getName()))
+                .toList();
     }
 }

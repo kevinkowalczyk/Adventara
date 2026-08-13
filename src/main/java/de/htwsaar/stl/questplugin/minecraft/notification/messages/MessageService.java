@@ -1,0 +1,86 @@
+package de.htwsaar.stl.questplugin.minecraft.notification.messages;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Registry;
+import org.bukkit.Sound;
+import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.logging.Logger;
+
+@org.springframework.stereotype.Component
+public class MessageService {
+
+    private final Logger logger;
+    private final YamlConfiguration config = new YamlConfiguration();
+
+    public MessageService(JavaPlugin plugin, Logger logger) {
+        this.logger = logger;
+
+        plugin.getDataFolder().mkdirs();
+
+        File file = new File(plugin.getDataFolder(), "messages.yml");
+
+        if (!file.exists()) {
+            plugin.saveResource("messages.yml", false);
+        }
+
+        try {
+            config.load(file);
+        } catch (IOException | InvalidConfigurationException e) {
+            throw new IllegalStateException("Could not load messages.yml", e);
+        }
+    }
+
+    public Component getMessage(final String path, final TagResolver... resolvers) {
+        String message = config.getString(path);
+
+        if (message == null) {
+            logger.warning("Missing message: " + path);
+            return Component.text(path);
+        }
+
+        try {
+            return MiniMessage.miniMessage().deserialize(message, resolvers);
+        } catch (Exception e) {
+            logger.warning("Invalid MiniMessage at '" + path + "'");
+            return Component.text(message);
+        }
+    }
+
+    public Sound getSound(final String path) {
+        final String soundName = config.getString(path);
+
+        if (soundName == null || soundName.isBlank()) {
+            return null;
+        }
+
+        final String normalized = soundName.toLowerCase();
+
+        NamespacedKey key = NamespacedKey.fromString(normalized);
+
+        // ENTITY.PLAYER.LEVELUP
+        if (key == null) {
+            logger.warning("Invalid namespaced key: " + normalized);
+            return null;
+        }
+
+        Sound sound = Registry.SOUNDS.get(key);
+
+        if (sound == null) {
+            logger.warning("Unknown sound: " + soundName);
+        }
+
+        return sound;
+    }
+
+    public float getFloat(final String path, float defaultValue) {
+        return (float) config.getDouble(path, defaultValue);
+    }
+}

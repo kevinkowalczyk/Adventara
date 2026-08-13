@@ -5,10 +5,18 @@ import de.htwsaar.stl.questplugin.status.database.model.QuestStatusSqlRecord;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 
 import java.util.Collection;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
 public interface QuestStatusDao {
+
+    /** Saves Player progress
+     *
+     * @param player to update
+     * @param statuses to update
+     */
+    void savePlayer(UUID player, Map<String, QuestStatus> statuses);
 
     /** Gets all missing Quests for a player.
      *
@@ -18,7 +26,7 @@ public interface QuestStatusDao {
      */
     Set<String> getMissingQuestNames(UUID player, Set<String> questNames);
 
-    /** Insert all given QuestStatuses to the given player uuid
+    /** Insert all given Quests (LOCKED) to the given player uuid
      *
      * @param player uuid of player
      * @param quests all quests to be added

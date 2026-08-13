@@ -17,6 +17,12 @@ public class Ability {
         this.currentExperience = 0;
     }
 
+    public Ability(int abilityLevel, int currentExperience, AbilityType abilityType) {
+        this.abilityLevel = abilityLevel;
+        this.currentExperience = currentExperience;
+        this.abilityType = abilityType;
+    }
+
     public LevelUpResult addExperience(int amount) {
 
         if (amount <= 0) {

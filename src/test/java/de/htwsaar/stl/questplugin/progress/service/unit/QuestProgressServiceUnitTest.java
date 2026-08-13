@@ -1,8 +1,11 @@
 package de.htwsaar.stl.questplugin.progress.service.unit;
 
 import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.questplugin.events.progress.ObjectiveProgressMilestoneEvent;
 import de.htwsaar.stl.questplugin.progress.cache.QuestProgressCache;
 import de.htwsaar.stl.questplugin.progress.database.QuestProgressDao;
+import de.htwsaar.stl.questplugin.progress.milestone.ProgressMileStoneChecker;
+import de.htwsaar.stl.questplugin.progress.milestone.QuestProgressMileStone;
 import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressServiceImpl;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
@@ -16,10 +19,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -42,6 +42,9 @@ class QuestProgressServiceUnitTest {
 
     @Mock
     QuestService questService;
+
+    @Mock
+    ProgressMileStoneChecker milestoneChecker;
 
     @Test
     void createProgress_ShouldCreateEmptyProgressForAllObjectives() {
@@ -80,7 +83,7 @@ class QuestProgressServiceUnitTest {
     void getTracker_ShouldReturnCachedProgress() {
         UUID player = UUID.randomUUID();
 
-        QuestProgress progress = new QuestProgress(Map.of("Kill", 5));
+        QuestProgress progress = new QuestProgress(Map.of("Kill", 5), Map.of());
 
         when(questProgressCache.get(player, "TestQuest"))
                 .thenReturn(Optional.of(progress));
@@ -93,7 +96,7 @@ class QuestProgressServiceUnitTest {
     @Test
     public void getProgress_ShouldReturnProgressMap() {
         UUID player = UUID.randomUUID();
-        QuestProgress progress = new QuestProgress(Map.of("Zombie", 5));
+        QuestProgress progress = new QuestProgress(Map.of("Zombie", 5), Map.of());
 
         when(questProgressCache.get(player, "TestQuest"))
                 .thenReturn(Optional.of(progress));
@@ -101,6 +104,65 @@ class QuestProgressServiceUnitTest {
         Map<String, Integer> result = questProgressService.getProgress(player, "TestQuest");
 
         assertThat(result.get("Zombie")).isEqualTo(5);
+    }
+
+    @Test
+    void quest_ShouldSendHalfProgress_WhenObjectiveReachesHalf() {
+        UUID player = UUID.randomUUID();
+
+        Objective objective = new Objective();
+        objective.setTitle("Kill Zombies");
+        objective.setAmount(10);
+        objective.setTarget(QuestTargetType.GOBLIN);
+
+        Quest quest = new Quest();
+        quest.setName("TestQuest");
+        quest.setObjectives(List.of(objective));
+
+        QuestProgress tracker = new QuestProgress(
+                new HashMap<>(Map.of("Kill Zombies", 4)),
+                new HashMap<>(Map.of())
+        );
+
+        when(milestoneChecker.check(5, 10))
+                .thenReturn(Optional.of(QuestProgressMileStone.HALF));
+
+        when(questProgressCache.getAll(player))
+                .thenReturn(Map.of(
+                        "TestQuest",
+                        tracker
+                ));
+
+        when(questService.getQuest("TestQuest"))
+                .thenReturn(quest);
+
+        questProgressService.handleProgress(
+                player,
+                QuestTargetType.GOBLIN
+        );
+
+        ArgumentCaptor<ObjectiveProgressMilestoneEvent> captor =
+                ArgumentCaptor.forClass(ObjectiveProgressMilestoneEvent.class);
+
+        verify(eventBus)
+                .post(captor.capture());
+
+        ObjectiveProgressMilestoneEvent event = captor.getValue();
+
+        assertThat(event.getPlayer())
+                .isEqualTo(player);
+
+        assertThat(event.getQuestName())
+                .isEqualTo("TestQuest");
+
+        assertThat(event.getObjectiveTitle())
+                .isEqualTo("Kill Zombies");
+
+        assertThat(event.getCurrentProgress())
+                .isEqualTo(5);
+
+        assertThat(event.getRequiredProgress())
+                .isEqualTo(10);
     }
 
     @Test

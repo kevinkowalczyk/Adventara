@@ -9,4 +9,15 @@ public interface AbilityService {
 
     void addExperience(UUID player, int amount, AbilityType abilityType, XpSource source);
 
+    int getLevel(UUID player, AbilityType abilityType);
+
+    /**
+     * Saves all abilities.
+     *
+     */
+    void saveAll();
+
+    void loadPlayer(UUID player);
+
+    void removePlayerAndSave(UUID player);
 }

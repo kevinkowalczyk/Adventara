@@ -34,34 +34,36 @@ QuestLifecycleService
 └── EventBus
 ```
 
-## QuestStatusInitializer
+## PlayerInitializer
 
-### Player Join
+### Responsibility
+
+The `PlayerInitializer` coordinates the initialization of all player-related caches
+after a PlayerJoinedEvent.
 
 ```text
 PlayerJoinedEvent
         │
         ▼
-QuestStatusInitializer
+PlayerInitializer
         │
-        ├── statusService.loadPlayer(player)
+        ├── QuestProgressCacheLoader.loadPlayer(player)
         │        │
-        │        └── DB contains no entries
+        │        └── Load progress data from database into cache
         │
-        ├── questService.getAllQuests()
-        │
-        ├── determine missing Quests
+        ├── QuestStatusInitializer.loadPlayer(player)
         │        │
-        │        └── all Quests are missing
+        │        └── Load status data from database into cache
         │
-        ├── statusService.addMissingQuests(...)
-        │        │
-        │        ├── INSERT in Database
-        │        └── LOCKED in Cache
-        │
-        └── lifecycleService.unlockQuests(player)
+        └── Wait until all initialization tasks complete
                  │
-                 └── Quests without requirements get UNLOCKED
+                 ▼
+          QuestLifecycleService.unlockQuests(player)
+                 │
+                 └── Unlock quests without requirements
+                 │
+                 ▼
+          PlayerLoadedEvent
 ```
 
 ## Events
@@ -74,6 +76,7 @@ QuestStatusInitializer
 ### Publishes (indirectly)
 
 - `QuestStatusUpdatedEvent`
+- `PlayerLoadedEvent` (through `PlayerInitializer`)
 
 ## Example Flow
 
@@ -114,3 +117,9 @@ QuestLifecycleService
         ├── Update status → COMPLETED
         └── Unlock dependent quests
 ```
+
+### Design Notes
+- Cache initialization and quest progression are separated.
+- `PlayerInitializer` guarantees that required player data is available before gameplay starts.
+- `QuestStatusInitializer` guarantees that every quest has a status entry.
+- `QuestLifecycleService` is the only component allowed to perform quest state transitions.
