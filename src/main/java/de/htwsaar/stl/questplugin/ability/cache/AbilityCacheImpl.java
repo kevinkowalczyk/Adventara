@@ -22,7 +22,7 @@ public class AbilityCacheImpl implements AbilityCache {
 
     @Override
     public void putAll(UUID player, Map<AbilityType, Ability> abilities) {
-        cache.putIfAbsent(player, new ConcurrentHashMap<>(abilities));
+        cache.put(player, new ConcurrentHashMap<>(abilities));
     }
 
     @Override
