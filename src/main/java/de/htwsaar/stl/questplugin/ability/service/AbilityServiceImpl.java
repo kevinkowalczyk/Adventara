@@ -15,6 +15,12 @@ import org.springframework.stereotype.Service;
 
 import java.util.HashSet;
 import java.util.Map;
+
+import de.htwsaar.stl.questplugin.events.abilities.ExperienceGainEvent;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -42,6 +48,12 @@ public class AbilityServiceImpl implements AbilityService {
         int finalAmount = (int) Math.round(
                 amount * multiplier
         );
+
+    private final AbilityCache abilityCache;
+    private final EventBus eventBus;
+
+    @Override
+    public void addExperience(UUID player, int amount, AbilityType abilityType, XpSource source) {
 
         // vorhandenes Ability Objekt holen und Erfahrung hinzufügen
         Ability ability = abilityCache.getAbility(player, abilityType)
@@ -95,5 +107,10 @@ public class AbilityServiceImpl implements AbilityService {
         }
 
         abilitiesDao.saveAbilities(player, new  HashSet<>(abilities.values()));
+        LevelUpResult result = ability.addExperience(amount);
+
+        eventBus.post(
+                new ExperienceGainEvent(player, amount ,abilityType, source, result)
+        );
     }
 }

@@ -40,4 +40,7 @@ public class AbilityCacheImpl implements AbilityCache {
     public Map<AbilityType, Ability> remove(UUID player) {
         return cache.remove(player);
     }
+    public Optional<Ability> getAbility(UUID player, AbilityType abilityType) {
+        return Optional.ofNullable(cache.getOrDefault(player, Map.of()).get(abilityType));
+    }
 }
