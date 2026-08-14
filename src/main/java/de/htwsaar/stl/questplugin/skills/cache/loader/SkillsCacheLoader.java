@@ -1,5 +1,6 @@
 package de.htwsaar.stl.questplugin.skills.cache.loader;
 
+import de.htwsaar.stl.questplugin.skills.cache.persistence.SkillPersistenceService;
 import de.htwsaar.stl.questplugin.skills.service.SkillProgressionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -13,12 +14,12 @@ import java.util.concurrent.Executor;
 @RequiredArgsConstructor
 public class SkillsCacheLoader {
 
-    private final SkillProgressionService skillProgressionService;
+    private final SkillPersistenceService skillPersistenceService;
     @Qualifier("skillExecutor")
     private final Executor dbExecutor;
 
     public CompletableFuture<Void> loadPlayer(UUID player) {
         return CompletableFuture.runAsync(() ->
-                skillProgressionService.loadPlayer(player), dbExecutor);
+                skillPersistenceService.loadPlayer(player), dbExecutor);
     }
 }

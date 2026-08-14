@@ -103,27 +103,4 @@ public class SkillProgressionServiceImpl implements SkillProgressionService {
             skillsDao.saveSkills(player, Set.of(loadedSkill));
         });
     }
-
-    @Override
-    public void saveAll() {
-        skillCache.getAllCached().forEach((player, abilityByType) ->
-                skillsDao.saveSkills(player, new HashSet<>(abilityByType.values())));
-    }
-
-    @Override
-    public void loadPlayer(UUID player) {
-        Map<SkillType, Skill> loaded = skillsDao.getSkills(player);
-        skillCache.putAll(player, loaded);
-    }
-
-    @Override
-    public void removePlayerAndSave(UUID player) {
-        Map<SkillType, Skill> abilities = skillCache.remove(player);
-
-        if (abilities == null) {
-            return;
-        }
-
-        skillsDao.saveSkills(player, new HashSet<>(abilities.values()));
-    }
 }

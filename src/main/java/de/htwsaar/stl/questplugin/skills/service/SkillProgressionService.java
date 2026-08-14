@@ -16,14 +16,4 @@ public interface SkillProgressionService {
     void changeLevel(UUID player, SkillType skillType, int level);
 
     List<Skill> getSkills(UUID player);
-
-    /**
-     * Saves all abilities.
-     *
-     */
-    void saveAll();
-
-    void loadPlayer(UUID player);
-
-    void removePlayerAndSave(UUID player);
 }

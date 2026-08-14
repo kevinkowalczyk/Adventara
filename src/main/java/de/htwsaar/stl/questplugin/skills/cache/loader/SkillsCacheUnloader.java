@@ -2,7 +2,7 @@ package de.htwsaar.stl.questplugin.skills.cache.loader;
 
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
-import de.htwsaar.stl.questplugin.skills.service.SkillProgressionService;
+import de.htwsaar.stl.questplugin.skills.cache.persistence.SkillPersistenceService;
 import de.htwsaar.stl.questplugin.events.PlayerLeftEvent;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
@@ -16,7 +16,7 @@ import java.util.concurrent.Executor;
 @RequiredArgsConstructor
 public class SkillsCacheUnloader {
 
-    private final SkillProgressionService skillProgressionService;
+    private final SkillPersistenceService skillPersistenceService;
     private final EventBus eventBus;
     @Qualifier("skillExecutor")
     private final Executor dbExecutor;
@@ -30,6 +30,9 @@ public class SkillsCacheUnloader {
     private void onPlayerLeave(PlayerLeftEvent event) {
         UUID player = event.getPlayer();
 
-        dbExecutor.execute(() -> skillProgressionService.removePlayerAndSave(player));
+        dbExecutor.execute(() -> {
+            skillPersistenceService.savePlayer(player);
+            skillPersistenceService.unloadPlayer(player);
+        });
     }
 }

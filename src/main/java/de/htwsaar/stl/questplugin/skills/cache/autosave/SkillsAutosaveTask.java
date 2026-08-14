@@ -1,6 +1,6 @@
 package de.htwsaar.stl.questplugin.skills.cache.autosave;
 
-import de.htwsaar.stl.questplugin.skills.service.SkillProgressionService;
+import de.htwsaar.stl.questplugin.skills.cache.persistence.SkillPersistenceService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -9,10 +9,10 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class SkillsAutosaveTask {
 
-    private final SkillProgressionService skillProgressionService;
+    private final SkillPersistenceService skillPersistenceService;
 
     @Scheduled(fixedRate = 5 * 60 * 1000)
     public void saveAll() {
-        skillProgressionService.saveAll();
+        skillPersistenceService.saveAll();
     }
 }
