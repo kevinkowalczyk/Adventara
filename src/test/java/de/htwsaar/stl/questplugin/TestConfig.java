@@ -4,6 +4,9 @@ import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.questplugin.config.AppConfig;
 import de.htwsaar.stl.questplugin.config.Executors;
 import de.htwsaar.stl.questplugin.config.ScheduledExecutor;
+import de.htwsaar.stl.questplugin.skills.abilities.loader.AbilityConfigLoader;
+import de.htwsaar.stl.questplugin.skills.abilities.loader.AbilityDefinition;
+import org.bukkit.plugin.java.JavaPlugin;
 import org.flywaydb.core.Flyway;
 import org.jooq.DSLContext;
 import org.jooq.SQLDialect;
@@ -18,7 +21,7 @@ import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 
 import javax.sql.DataSource;
-import java.io.IOException;
+import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -43,8 +46,23 @@ import java.util.stream.Stream;
 public class TestConfig {
 
     @Bean
-    MainThreadExecutor mainThreadExecutor() {
+    public MainThreadExecutor mainThreadExecutor() {
         return new TestMainThreadExecutor();
+    }
+
+    @Bean
+    public AbilityConfigLoader abilityConfigLoader() {
+        return new AbilityConfigLoader();
+    }
+
+    @Bean
+    public List<AbilityDefinition> abilityDefinitions(AbilityConfigLoader loader) throws IOException {
+        try (InputStream input = getClass().getResourceAsStream("/abilities.yml")) {
+            if (input == null) {
+                throw new FileNotFoundException("abilities.yml not found!");
+            }
+            return loader.load(input);
+        }
     }
 
     @Bean

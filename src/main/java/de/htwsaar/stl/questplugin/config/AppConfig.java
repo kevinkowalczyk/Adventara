@@ -3,6 +3,8 @@ package de.htwsaar.stl.questplugin.config;
 import com.google.common.eventbus.EventBus;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
+import de.htwsaar.stl.questplugin.skills.abilities.loader.AbilityConfigLoader;
+import de.htwsaar.stl.questplugin.skills.abilities.loader.AbilityDefinition;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.flywaydb.core.Flyway;
 import org.jooq.DSLContext;
@@ -14,7 +16,10 @@ import org.sqlite.SQLiteConfig;
 import org.sqlite.SQLiteDataSource;
 
 import javax.sql.DataSource;
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -57,6 +62,19 @@ public class AppConfig {
         return Flyway.configure()
                 .dataSource(dataSource)
                 .load();
+    }
+
+    @Bean
+    public List<AbilityDefinition> abilityDefinitions(JavaPlugin plugin, AbilityConfigLoader loader) throws IOException {
+        File configFile = new File(plugin.getDataFolder(), "abilities.yml");
+
+        if (!configFile.exists()) {
+            plugin.saveResource("abilities.yml", false);
+        }
+
+        try (InputStream input = new FileInputStream(configFile)) {
+            return loader.load(input);
+        }
     }
 
     @Bean
