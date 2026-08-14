@@ -8,7 +8,7 @@ import org.bukkit.entity.Player;
 import org.springframework.stereotype.Component;
 
 @Component
-public class AttackDamageEffect implements SkillEffect {
+public class AttackDamageEffect implements AbilityEffect {
 
     private static final double BASE_DAMAGE = 1.0;
 

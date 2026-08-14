@@ -1,7 +1,7 @@
 package de.htwsaar.stl.questplugin.minecraft.skills.skills;
 
 import de.htwsaar.stl.questplugin.skills.abilities.model.AbilityType;
-import de.htwsaar.stl.questplugin.minecraft.skills.skills.effects.SkillEffect;
+import de.htwsaar.stl.questplugin.minecraft.skills.skills.effects.AbilityEffect;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -11,20 +11,20 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Component
-public class SkillEffectRegistry {
+public class AbilityEffectRegistry {
 
-    private final Map<AbilityType, SkillEffect> effects;
+    private final Map<AbilityType, AbilityEffect> effects;
 
     // Spring injects all Classes implementing SkillEffect
-    public SkillEffectRegistry(List<SkillEffect> skillEffects) {
-        this.effects = skillEffects.stream()
+    public AbilityEffectRegistry(List<AbilityEffect> abilityEffects) {
+        this.effects = abilityEffects.stream()
                 .collect(Collectors.toMap(
-                        SkillEffect::type,
+                        AbilityEffect::type,
                         Function.identity()
                 ));
     }
 
-    public Optional<SkillEffect> getEffect(AbilityType abilityType) {
+    public Optional<AbilityEffect> getEffect(AbilityType abilityType) {
         return Optional.ofNullable(effects.get(abilityType));
     }
 }
