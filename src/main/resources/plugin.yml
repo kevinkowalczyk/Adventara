@@ -9,10 +9,10 @@ depend:
   - Vault
 
 permissions:
-  myplugin.ability.set:
-    description: Allows changing Ability-Levels of specific Players.
+  myplugin.skill.set:
+    description: Allows changing Skill-Levels of specific Players.
     default: false
 
-  myplugin.ability.get:
-    description: Allows reading Ability-Levels of specific Players.
+  myplugin.skill.get:
+    description: Allows reading Skill-Levels of specific Players.
     default: false

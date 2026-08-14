@@ -1,0 +1,42 @@
+package de.htwsaar.stl.questplugin.skills.cache;
+
+import de.htwsaar.stl.questplugin.skills.model.Skill;
+import de.htwsaar.stl.questplugin.skills.model.SkillType;
+import org.springframework.stereotype.Component;
+
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+@Component
+public class SkillCacheImpl implements SkillCache {
+
+    private final Map<UUID, Map<SkillType, Skill>> cache = new ConcurrentHashMap<>();
+
+    @Override
+    public void saveSkill(UUID player, Skill playerSkill) {
+        cache.computeIfAbsent(player, p -> new ConcurrentHashMap<>())
+                .put(playerSkill.getSkillType(), playerSkill);
+    }
+
+    @Override
+    public void putAll(UUID player, Map<SkillType, Skill> skills) {
+        cache.put(player, new ConcurrentHashMap<>(skills));
+    }
+
+    @Override
+    public Optional<Skill> getSkill(UUID player, SkillType skillType) {
+        return Optional.ofNullable(cache.getOrDefault(player, Map.of()).get(skillType));
+    }
+
+    @Override
+    public Map<UUID, Map<SkillType, Skill>> getAllCached() {
+        return Map.copyOf(cache);
+    }
+
+    @Override
+    public Map<SkillType, Skill> remove(UUID player) {
+        return cache.remove(player);
+    }
+}

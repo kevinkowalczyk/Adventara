@@ -2,7 +2,7 @@ package de.htwsaar.stl.questplugin.lifecycle;
 
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
-import de.htwsaar.stl.questplugin.ability.cache.loader.AbilitiesCacheLoader;
+import de.htwsaar.stl.questplugin.skills.cache.loader.SkillsCacheLoader;
 import de.htwsaar.stl.questplugin.events.PlayerJoinedEvent;
 import de.htwsaar.stl.questplugin.events.PlayerLoadedEvent;
 import de.htwsaar.stl.questplugin.progress.cache.loader.QuestProgressCacheLoader;
@@ -29,7 +29,7 @@ public class PlayerInitializer {
 
     private final QuestProgressCacheLoader questProgressCacheLoader;
     private final QuestStatusCacheLoader questStatusCacheLoader;
-    private final AbilitiesCacheLoader abilitiesCacheLoader;
+    private final SkillsCacheLoader skillsCacheLoader;
     private final QuestLifecycleService questLifecycleService;
     @Qualifier("statusExecutor")
     private final Executor dbExecutor;
@@ -47,7 +47,7 @@ public class PlayerInitializer {
 
         questProgressCacheLoader.loadPlayer(player);
 
-        abilitiesCacheLoader.loadPlayer(player);
+        skillsCacheLoader.loadPlayer(player);
 
         questStatusCacheLoader.loadPlayer(player)
                 .thenRunAsync(() -> {

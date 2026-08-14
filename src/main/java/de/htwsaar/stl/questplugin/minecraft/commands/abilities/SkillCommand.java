@@ -1,0 +1,191 @@
+package de.htwsaar.stl.questplugin.minecraft.commands.abilities;
+
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import com.mojang.brigadier.tree.LiteralCommandNode;
+import de.htwsaar.stl.questplugin.skills.model.Skill;
+import de.htwsaar.stl.questplugin.skills.model.SkillType;
+import de.htwsaar.stl.questplugin.skills.service.SkillProgressionService;
+import de.htwsaar.stl.questplugin.minecraft.VaultHook;
+import de.htwsaar.stl.questplugin.minecraft.commands.CommandHolder;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
+import io.papermc.paper.command.brigadier.Commands;
+import lombok.RequiredArgsConstructor;
+import org.bukkit.Bukkit;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+import org.springframework.stereotype.Component;
+
+import java.util.concurrent.CompletableFuture;
+
+/**
+ * Only works on Online Players for now.
+ */
+@Component
+@RequiredArgsConstructor
+public class SkillCommand implements CommandHolder {
+
+    private final SkillProgressionService skillProgressionService;
+    private final VaultHook vaultHook;
+
+    @Override
+    // supports: /skill <player> and /skill <player> <skillType> <level>
+    public LiteralCommandNode<CommandSourceStack> createCommand() {
+        return Commands.literal("skill")
+                .then(
+                        Commands.argument(
+                                        "player",
+                                        StringArgumentType.word()
+                                )
+                                .suggests(this::getSuggestionsForPlayers)
+                                .requires(cmd ->
+                                        vaultHook.hasPermission()
+                                                && vaultHook.getPermission().has(
+                                                cmd.getSender(),
+                                                "myplugin.skill.get"
+                                        )
+                                )
+                                .executes(this::getStats)
+                                .then(
+                                        Commands.argument(
+                                                        "skillType",
+                                                        StringArgumentType.word()
+                                                )
+                                                .suggests(this::getSuggestionsForAbility)
+                                                .requires(cmd ->
+                                                        vaultHook.hasPermission()
+                                                                && vaultHook.getPermission().has(
+                                                                cmd.getSender(),
+                                                                "myplugin.skill.set"
+                                                        )
+                                                )
+                                                .then(
+                                                        Commands.argument(
+                                                                        "level",
+                                                                        IntegerArgumentType.integer(1)
+                                                                )
+                                                                .executes(this::changeLevel)
+                                                )
+                                )
+                )
+                .build();
+    }
+
+    private CompletableFuture<Suggestions> getSuggestionsForPlayers(
+            CommandContext<CommandSourceStack> ctx,
+            SuggestionsBuilder builder) {
+
+        Bukkit.getOnlinePlayers().forEach(x ->
+                builder.suggest(x.getName())
+        );
+
+        return builder.buildFuture();
+    }
+
+    private CompletableFuture<Suggestions> getSuggestionsForAbility(
+            CommandContext<CommandSourceStack> ctx,
+            SuggestionsBuilder builder) {
+
+        for (SkillType type : SkillType.values()) {
+            builder.suggest(type.toString());
+        }
+
+        return builder.buildFuture();
+    }
+
+
+    private int changeLevel(CommandContext<CommandSourceStack> ctx) {
+        String playerName = StringArgumentType.getString(ctx, "player");
+        String skillType = StringArgumentType.getString(ctx, "skillType");
+        int level = IntegerArgumentType.getInteger(ctx, "level");
+
+        SkillType type;
+
+        try {
+            type = SkillType.valueOf(skillType);
+        } catch (IllegalArgumentException e) {
+            ctx.getSource()
+                    .getSender().sendRichMessage(
+                            "<red>Unknown skill: " + skillType
+                    );
+            return 0;
+        }
+
+        Player player = Bukkit.getPlayerExact(playerName);
+
+        if (player == null) {
+            ctx.getSource().getSender()
+                    .sendRichMessage("<red>Player not found: " + playerName);
+            return 0;
+        }
+
+        if (player.hasPlayedBefore()) {
+            skillProgressionService.changeLevel(player.getUniqueId(),
+                    type,
+                    level
+            );
+
+            ctx.getSource()
+                    .getSender().sendRichMessage(
+                            "<green>Level from " + playerName +
+                                    " for " + type +
+                                    " was set to " + level
+                    );
+            return Command.SINGLE_SUCCESS;
+        }
+
+        return 0;
+    }
+
+
+    public int getStats(CommandContext<CommandSourceStack> ctx) {
+        String playerName = StringArgumentType.getString(ctx, "player");
+
+        Player player = Bukkit.getPlayerExact(playerName);
+
+        if (player == null) {
+            ctx.getSource().getSender().sendRichMessage(
+                    "<red>Player <white>" + playerName + "</white> not found."
+            );
+            return 0;
+        }
+
+        CommandSender sender = ctx.getSource().getSender();
+
+        sender.sendRichMessage(
+                "<gold><bold>Skills</bold></gold> "
+                        + "<dark_gray>—</dark_gray> "
+                        + "<white>" + player.getName() + "</white>"
+        );
+
+        sender.sendRichMessage("");
+
+        skillProgressionService.getSkills(player.getUniqueId())
+                .forEach(skill -> printSkill(sender, skill));
+
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private void printSkill(CommandSender sender, Skill skill) {
+        long currentXp = skill.getCurrentExperience();
+        long requiredXp = skill.getExperienceRequiredForNextLevel();
+
+        int percentage = requiredXp > 0
+                ? (int) ((currentXp * 100.0) / requiredXp)
+                : 100;
+
+        sender.sendRichMessage(
+                "<gray>•</gray> <gold><bold>" + skill.getSkillType() + "</bold></gold>"
+                        + " <dark_gray>│</dark_gray> "
+                        + "<gray>Level:</gray> <white>" + skill.getAbilityLevel() + "</white>"
+                        + " <dark_gray>│</dark_gray> "
+                        + "<gray>XP:</gray> <white>"
+                        + currentXp + " / " + requiredXp
+                        + "</white> <dark_gray>(" + percentage + "%)</dark_gray>"
+        );
+    }
+}

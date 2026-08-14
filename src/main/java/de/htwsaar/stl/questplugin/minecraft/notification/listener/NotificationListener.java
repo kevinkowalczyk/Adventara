@@ -33,7 +33,7 @@ public class NotificationListener {
         notificationManager.enqueue(
                 event.getPlayer(),
                 notificationFactory.levelUp(
-                        event.getAbilityType(),
+                        event.getSkillType(),
                         event.getOldLevel(),
                         event.getNewLevel()
                 )

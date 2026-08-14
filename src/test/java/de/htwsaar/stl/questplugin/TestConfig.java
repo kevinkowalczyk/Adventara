@@ -79,8 +79,8 @@ public class TestConfig {
     }
 
     @Bean
-    @Qualifier("abilityExecutor")
-    public Executor abilityExecutor() {
+    @Qualifier("skillExecutor")
+    public Executor skillExecutor() {
         return Runnable::run;
     }
 
