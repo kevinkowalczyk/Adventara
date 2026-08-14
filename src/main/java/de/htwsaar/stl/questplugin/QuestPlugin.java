@@ -17,6 +17,12 @@ public final class QuestPlugin extends JavaPlugin {
     private AnnotationConfigApplicationContext ctx;
 
     @Override
+    public void onLoad() {
+        System.setProperty("org.jooq.no-logo", "true");
+        System.setProperty("org.jooq.no-tips", "true");
+    }
+
+    @Override
     public void onEnable() {
         // Plugin startup logic
         ClassLoader originalContextLoader = Thread.currentThread().getContextClassLoader();

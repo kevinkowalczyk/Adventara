@@ -1,0 +1,204 @@
+package de.htwsaar.stl.questplugin.skills.persistence;
+
+import de.htwsaar.stl.questplugin.TestConfig;
+import de.htwsaar.stl.questplugin.skills.cache.SkillCache;
+import de.htwsaar.stl.questplugin.skills.cache.persistence.SkillPersistenceService;
+import de.htwsaar.stl.questplugin.skills.database.SkillsDao;
+import de.htwsaar.stl.questplugin.skills.model.Skill;
+import de.htwsaar.stl.questplugin.skills.model.SkillType;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
+
+import java.util.Set;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@ExtendWith(SpringExtension.class)
+@ContextConfiguration(classes = {TestConfig.class})
+public class SkillPersistenceServiceTest {
+
+    @Autowired
+    SkillPersistenceService skillPersistenceService;
+
+    @Autowired
+    SkillsDao skillsDao;
+
+    @Autowired
+    SkillCache skillCache;
+
+    @Test
+    void loadPlayer_ShouldLoadAbilitiesIntoCache() {
+        UUID player = UUID.randomUUID();
+
+        skillsDao.saveSkills(
+                player,
+                Set.of(
+                        new Skill(
+                                10,
+                                500,
+                                SkillType.MINING
+                        ),
+                        new Skill(
+                                5,
+                                200,
+                                SkillType.COMBAT
+                        )
+                )
+        );
+
+        skillPersistenceService.loadPlayer(player);
+
+        assertThat(skillCache.getSkill(player, SkillType.MINING))
+                .isPresent()
+                .get()
+                .satisfies(ability -> {
+                    assertThat(ability.getAbilityLevel()).isEqualTo(10);
+                    assertThat(ability.getCurrentExperience()).isEqualTo(500);
+                });
+
+        assertThat(skillCache.getSkill(player, SkillType.COMBAT))
+                .isPresent()
+                .get()
+                .satisfies(ability -> {
+                    assertThat(ability.getAbilityLevel()).isEqualTo(5);
+                    assertThat(ability.getCurrentExperience()).isEqualTo(200);
+                });
+    }
+
+    @Test
+    void loadPlayer_ShouldReplaceExistingCachedAbilities() {
+        UUID player = UUID.randomUUID();
+
+        skillCache.saveSkill(
+                player,
+                new Skill(
+                        20,
+                        1000,
+                        SkillType.MINING
+                )
+        );
+
+        skillsDao.saveSkills(
+                player,
+                Set.of(
+                        new Skill(
+                                5,
+                                250,
+                                SkillType.MINING
+                        )
+                )
+        );
+
+        skillPersistenceService.loadPlayer(player);
+
+        assertThat(skillCache.getSkill(player, SkillType.MINING))
+                .isPresent()
+                .get()
+                .satisfies(ability -> {
+                    assertThat(ability.getAbilityLevel()).isEqualTo(5);
+                    assertThat(ability.getCurrentExperience()).isEqualTo(250);
+                });
+    }
+
+    @Test
+    void removePlayerAndSave_ShouldSaveCachedAbilities() {
+        UUID player = UUID.randomUUID();
+
+        skillCache.saveSkill(
+                player,
+                new Skill(
+                        10,
+                        500,
+                        SkillType.MINING
+                )
+        );
+
+        skillPersistenceService.savePlayer(player);
+        skillPersistenceService.unloadPlayer(player);
+
+        assertThat(skillCache.getSkill(player, SkillType.MINING))
+                .isEmpty();
+
+        Skill skill = skillsDao
+                .getSkill(player, SkillType.MINING)
+                .orElseThrow();
+
+        assertThat(skill.getAbilityLevel())
+                .isEqualTo(10);
+
+        assertThat(skill.getCurrentExperience())
+                .isEqualTo(500);
+    }
+
+    @Test
+    void removePlayerAndSave_ShouldDoNothing_WhenPlayerIsNotCached() {
+        UUID player = UUID.randomUUID();
+
+        skillPersistenceService.savePlayer(player);
+        skillPersistenceService.unloadPlayer(player);
+
+        assertThat(skillCache.getAllCached())
+                .doesNotContainKey(player);
+
+        assertThat(skillsDao.getSkills(player))
+                .isEmpty();
+    }
+
+    @Test
+    void saveAll_ShouldSaveAllCachedPlayers() {
+        UUID playerOne = UUID.randomUUID();
+        UUID playerTwo = UUID.randomUUID();
+
+        skillCache.saveSkill(
+                playerOne,
+                new Skill(
+                        10,
+                        500,
+                        SkillType.MINING
+                )
+        );
+
+        skillCache.saveSkill(
+                playerTwo,
+                new Skill(
+                        20,
+                        1000,
+                        SkillType.COMBAT
+                )
+        );
+
+        skillPersistenceService.saveAll();
+
+        assertThat(
+                skillsDao.getSkill(
+                        playerOne,
+                        SkillType.MINING
+                )
+        ).isPresent();
+
+        assertThat(
+                skillsDao.getSkill(
+                        playerTwo,
+                        SkillType.COMBAT
+                )
+        ).isPresent();
+
+        assertThat(
+                skillsDao.getSkill(
+                        playerOne,
+                        SkillType.MINING
+                ).orElseThrow().getAbilityLevel()
+        ).isEqualTo(10);
+
+        assertThat(
+                skillsDao.getSkill(
+                        playerTwo,
+                        SkillType.COMBAT
+                ).orElseThrow().getAbilityLevel()
+        ).isEqualTo(20);
+    }
+}

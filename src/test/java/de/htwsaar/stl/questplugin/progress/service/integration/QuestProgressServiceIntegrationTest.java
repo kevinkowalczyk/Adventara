@@ -2,7 +2,6 @@ package de.htwsaar.stl.questplugin.progress.service.integration;
 
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.questplugin.TestConfig;
-import de.htwsaar.stl.questplugin.ability.model.AbilityType;
 import de.htwsaar.stl.questplugin.events.PlayerJoinedEvent;
 import de.htwsaar.stl.questplugin.events.progress.BlockBrokenEvent;
 import de.htwsaar.stl.questplugin.events.progress.EntityKillEvent;
