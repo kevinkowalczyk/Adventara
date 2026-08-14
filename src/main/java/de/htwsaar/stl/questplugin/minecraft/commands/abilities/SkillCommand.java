@@ -7,9 +7,9 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.brigadier.tree.LiteralCommandNode;
+import de.htwsaar.stl.questplugin.MainThreadExecutor;
 import de.htwsaar.stl.questplugin.skills.model.Skill;
 import de.htwsaar.stl.questplugin.skills.model.SkillType;
-import de.htwsaar.stl.questplugin.skills.service.SkillProgressionService;
 import de.htwsaar.stl.questplugin.minecraft.VaultHook;
 import de.htwsaar.stl.questplugin.minecraft.commands.CommandHolder;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -18,8 +18,12 @@ import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.util.StringUtil;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -29,7 +33,8 @@ import java.util.concurrent.CompletableFuture;
 @RequiredArgsConstructor
 public class SkillCommand implements CommandHolder {
 
-    private final SkillProgressionService skillProgressionService;
+    private final MainThreadExecutor mainThreadExecutor;
+    private final AdminSkillService adminSkillService;
     private final VaultHook vaultHook;
 
     @Override
@@ -79,9 +84,15 @@ public class SkillCommand implements CommandHolder {
             CommandContext<CommandSourceStack> ctx,
             SuggestionsBuilder builder) {
 
-        Bukkit.getOnlinePlayers().forEach(x ->
-                builder.suggest(x.getName())
+        List<String> matches = new ArrayList<>();
+
+        StringUtil.copyPartialMatches(
+                builder.getRemaining(),
+                Bukkit.getOnlinePlayers().stream().map(Player::getName).toList(),
+                matches
         );
+
+        matches.forEach(builder::suggest);
 
         return builder.buildFuture();
     }
@@ -90,9 +101,17 @@ public class SkillCommand implements CommandHolder {
             CommandContext<CommandSourceStack> ctx,
             SuggestionsBuilder builder) {
 
-        for (SkillType type : SkillType.values()) {
-            builder.suggest(type.toString());
-        }
+        List<String> matches = new ArrayList<>();
+
+        StringUtil.copyPartialMatches(
+                builder.getRemaining(),
+                Arrays.stream(SkillType.values())
+                        .map(Enum::name)
+                        .toList(),
+                matches
+        );
+
+        matches.forEach(builder::suggest);
 
         return builder.buildFuture();
     }
@@ -123,22 +142,26 @@ public class SkillCommand implements CommandHolder {
             return 0;
         }
 
-        if (player.hasPlayedBefore()) {
-            skillProgressionService.changeLevel(player.getUniqueId(),
-                    type,
-                    level
-            );
-
-            ctx.getSource()
-                    .getSender().sendRichMessage(
-                            "<green>Level from " + playerName +
-                                    " for " + type +
-                                    " was set to " + level
-                    );
-            return Command.SINGLE_SUCCESS;
+        if (!player.hasPlayedBefore()) {
+            return 0;
         }
 
-        return 0;
+        adminSkillService.setLevel(
+                player.getUniqueId(),
+                type,
+                level
+        ).thenRun(() ->
+                mainThreadExecutor.execute(() ->
+                        ctx.getSource().getSender().sendRichMessage(
+                                "<green>Level of <white>" + playerName +
+                                        "</white> for <gold>" + type +
+                                        "</gold> was set to <white>" + level +
+                                        "</white>."
+                        )
+                )
+        );
+
+        return Command.SINGLE_SUCCESS;
     }
 
 
@@ -164,8 +187,12 @@ public class SkillCommand implements CommandHolder {
 
         sender.sendRichMessage("");
 
-        skillProgressionService.getSkills(player.getUniqueId())
-                .forEach(skill -> printSkill(sender, skill));
+        adminSkillService.getSkills(player.getUniqueId())
+                .thenAccept(skills ->
+                        mainThreadExecutor.execute(() ->
+                                skills.forEach(skill -> printSkill(sender, skill))
+                        )
+                );
 
         return Command.SINGLE_SUCCESS;
     }

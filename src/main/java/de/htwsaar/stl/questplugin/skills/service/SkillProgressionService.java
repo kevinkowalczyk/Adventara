@@ -13,7 +13,5 @@ public interface SkillProgressionService {
 
     int getLevel(UUID player, SkillType skillType);
 
-    void changeLevel(UUID player, SkillType skillType, int level);
-
     List<Skill> getSkills(UUID player);
 }

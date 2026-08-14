@@ -8,6 +8,9 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+/**
+ * This class is running synchronized.
+ */
 public interface SkillsDao {
 
     /** Loads Abilities for given Player
