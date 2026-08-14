@@ -1,6 +1,6 @@
 package de.htwsaar.stl.questplugin.status.cache.autosave;
 
-import de.htwsaar.stl.questplugin.status.service.QuestStatusService;
+import de.htwsaar.stl.questplugin.status.cache.persistence.QuestStatusPersistenceService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -9,10 +9,10 @@ import org.springframework.stereotype.Component;
 @Component
 public class QuestStatusAutoSaveTask {
 
-    private final QuestStatusService questStatusService;
+    private final QuestStatusPersistenceService persistenceService;
 
     @Scheduled(fixedRate = 5 * 60 * 1000)
     public void saveAll() {
-        questStatusService.saveAll();
+        persistenceService.saveAll();
     }
 }

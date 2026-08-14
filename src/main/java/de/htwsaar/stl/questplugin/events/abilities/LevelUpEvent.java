@@ -1,6 +1,6 @@
 package de.htwsaar.stl.questplugin.events.abilities;
 
-import de.htwsaar.stl.questplugin.ability.model.AbilityType;
+import de.htwsaar.stl.questplugin.skills.model.SkillType;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
@@ -10,7 +10,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class LevelUpEvent {
     private final UUID player;
-    private final AbilityType abilityType;
+    private final SkillType skillType;
     private final int oldLevel;
     private final int newLevel;
 }

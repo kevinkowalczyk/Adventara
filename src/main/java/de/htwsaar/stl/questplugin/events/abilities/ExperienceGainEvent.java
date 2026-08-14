@@ -1,8 +1,8 @@
 package de.htwsaar.stl.questplugin.events.abilities;
 
-import de.htwsaar.stl.questplugin.ability.model.AbilityType;
-import de.htwsaar.stl.questplugin.ability.model.LevelUpResult;
-import de.htwsaar.stl.questplugin.ability.model.XpSource;
+import de.htwsaar.stl.questplugin.skills.model.SkillType;
+import de.htwsaar.stl.questplugin.skills.model.LevelUpResult;
+import de.htwsaar.stl.questplugin.skills.model.XpSource;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
@@ -13,7 +13,7 @@ import java.util.UUID;
 public class ExperienceGainEvent {
     private final UUID player;
     private final int amount;
-    private final AbilityType abilityType;
+    private final SkillType skillType;
     private final XpSource source;
     private final LevelUpResult result;
 }

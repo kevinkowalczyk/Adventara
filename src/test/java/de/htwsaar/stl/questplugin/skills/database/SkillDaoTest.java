@@ -1,0 +1,335 @@
+package de.htwsaar.stl.questplugin.skills.database;
+
+import de.htwsaar.stl.questplugin.TestConfig;
+import de.htwsaar.stl.questplugin.skills.model.Skill;
+import de.htwsaar.stl.questplugin.skills.model.SkillType;
+import org.jooq.DSLContext;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
+
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@ExtendWith(SpringExtension.class)
+@ContextConfiguration(classes = {TestConfig.class})
+public class SkillDaoTest {
+
+    @Autowired
+    private SkillsDao skillsDao;
+
+    @Autowired
+    private DSLContext dsl;
+
+    @BeforeEach
+    void setUp() {
+        dsl.execute("DELETE FROM skills");
+    }
+
+    @Test
+    public void savingAbilities_ThatAreNotEmpty_ShouldSave() {
+        UUID player = UUID.randomUUID();
+
+        Skill combat = new Skill(
+                5,
+                120,
+                SkillType.COMBAT
+        );
+
+        Skill mining = new Skill(
+                3,
+                80,
+                SkillType.MINING
+        );
+
+        skillsDao.saveSkills(
+                player,
+                Set.of(combat, mining)
+        );
+
+        Map<SkillType, Skill> result =
+                skillsDao.getSkills(player);
+
+        assertThat(result)
+                .hasSize(2)
+                .containsKeys(
+                        SkillType.COMBAT,
+                        SkillType.MINING
+                );
+
+        assertThat(result.get(SkillType.COMBAT))
+                .usingRecursiveComparison()
+                .isEqualTo(combat);
+
+        assertThat(result.get(SkillType.MINING))
+                .usingRecursiveComparison()
+                .isEqualTo(mining);
+    }
+
+    @Test
+    public void savingAbilities_ThatAreEmpty_ShouldNotSave() {
+        UUID player = UUID.randomUUID();
+
+        skillsDao.saveSkills(
+                player,
+                Set.of()
+        );
+
+        assertThat(skillsDao.getSkills(player))
+                .isEmpty();
+    }
+
+    @Test
+    public void gettingAbilities_WhenPlayerHasNoAbilities_ShouldReturnEmptyMap() {
+        UUID player = UUID.randomUUID();
+
+        assertThat(skillsDao.getSkills(player))
+                .isEmpty();
+    }
+
+    @Test
+    public void gettingAbility_WhenAbilityExists_ShouldReturnAbility() {
+        UUID player = UUID.randomUUID();
+
+        Skill expected = new Skill(
+                5,
+                120,
+                SkillType.COMBAT
+        );
+
+        skillsDao.saveSkills(
+                player,
+                Set.of(expected)
+        );
+
+        Optional<Skill> result =
+                skillsDao.getSkill(
+                        player,
+                        SkillType.COMBAT
+                );
+
+        assertThat(result)
+                .isPresent()
+                .get()
+                .usingRecursiveComparison()
+                .isEqualTo(expected);
+    }
+
+    @Test
+    public void gettingAbility_WhenAbilityDoesNotExist_ShouldReturnEmpty() {
+        UUID player = UUID.randomUUID();
+
+        assertThat(
+                skillsDao.getSkill(
+                        player,
+                        SkillType.COMBAT
+                )
+        ).isEmpty();
+    }
+
+    @Test
+    public void gettingAbility_WhenAbilityExistsForAnotherPlayer_ShouldReturnEmpty() {
+        UUID player = UUID.randomUUID();
+        UUID otherPlayer = UUID.randomUUID();
+
+        Skill skill = new Skill(
+                5,
+                120,
+                SkillType.COMBAT
+        );
+
+        skillsDao.saveSkills(
+                otherPlayer,
+                Set.of(skill)
+        );
+
+        assertThat(
+                skillsDao.getSkill(
+                        player,
+                        SkillType.COMBAT
+                )
+        ).isEmpty();
+    }
+
+    @Test
+    public void gettingAbilities_ShouldOnlyReturnAbilitiesOfRequestedPlayer() {
+        UUID player = UUID.randomUUID();
+        UUID otherPlayer = UUID.randomUUID();
+
+        Skill playerSkill = new Skill(
+                5,
+                120,
+                SkillType.COMBAT
+        );
+
+        Skill otherPlayerSkill = new Skill(
+                10,
+                500,
+                SkillType.MINING
+                );
+
+        skillsDao.saveSkills(
+                player,
+                Set.of(playerSkill)
+        );
+
+        skillsDao.saveSkills(
+                otherPlayer,
+                Set.of(otherPlayerSkill)
+        );
+
+        Map<SkillType, Skill> result =
+                skillsDao.getSkills(player);
+
+        assertThat(result)
+                .hasSize(1)
+                .containsKey(SkillType.COMBAT)
+                .doesNotContainKey(SkillType.MINING);
+
+        assertThat(result.get(SkillType.COMBAT))
+                .usingRecursiveComparison()
+                .isEqualTo(playerSkill);
+    }
+
+    @Test
+    public void savingAbility_WhenItAlreadyExists_ShouldUpdateIt() {
+        UUID player = UUID.randomUUID();
+
+        Skill initial = new Skill(
+                5,
+                120,
+                SkillType.COMBAT
+                );
+
+        Skill updated = new Skill(
+                8,
+                750,
+                SkillType.COMBAT
+                );
+
+        skillsDao.saveSkills(
+                player,
+                Set.of(initial)
+        );
+
+        skillsDao.saveSkills(
+                player,
+                Set.of(updated)
+        );
+
+        assertThat(
+                skillsDao.getSkill(
+                        player,
+                        SkillType.COMBAT
+                )
+        )
+                .isPresent()
+                .get()
+                .usingRecursiveComparison()
+                .isEqualTo(updated);
+    }
+
+    @Test
+    public void savingAbilities_ShouldUpdateOnlyMatchingAbilities() {
+        UUID player = UUID.randomUUID();
+
+        Skill combat = new Skill(
+                5,
+                120,
+                SkillType.COMBAT
+        );
+
+        Skill mining = new Skill(
+                3,
+                80,
+                SkillType.MINING
+        );
+
+        skillsDao.saveSkills(
+                player,
+                Set.of(combat, mining)
+        );
+
+        Skill updatedCombat = new Skill(
+                8,
+                750,
+                SkillType.COMBAT
+        );
+
+        skillsDao.saveSkills(
+                player,
+                Set.of(updatedCombat)
+        );
+
+        Map<SkillType, Skill> result =
+                skillsDao.getSkills(player);
+
+        assertThat(result)
+                .hasSize(2);
+
+        assertThat(result.get(SkillType.COMBAT))
+                .usingRecursiveComparison()
+                .isEqualTo(updatedCombat);
+
+        assertThat(result.get(SkillType.MINING))
+                .usingRecursiveComparison()
+                .isEqualTo(mining);
+    }
+
+    @Test
+    public void savingAbilities_ForDifferentPlayers_ShouldNotOverwriteEachOther() {
+        UUID player = UUID.randomUUID();
+        UUID otherPlayer = UUID.randomUUID();
+
+        Skill playerSkill = new Skill(
+                5,
+                120,
+                SkillType.COMBAT
+                );
+
+        Skill otherPlayerSkill = new Skill(
+                10,
+                500,
+                SkillType.COMBAT
+        );
+
+        skillsDao.saveSkills(
+                player,
+                Set.of(playerSkill)
+        );
+
+        skillsDao.saveSkills(
+                otherPlayer,
+                Set.of(otherPlayerSkill)
+        );
+
+        assertThat(
+                skillsDao.getSkill(
+                        player,
+                        SkillType.COMBAT
+                )
+        )
+                .isPresent()
+                .get()
+                .usingRecursiveComparison()
+                .isEqualTo(playerSkill);
+
+        assertThat(
+                skillsDao.getSkill(
+                        otherPlayer,
+                        SkillType.COMBAT
+                )
+        )
+                .isPresent()
+                .get()
+                .usingRecursiveComparison()
+                .isEqualTo(otherPlayerSkill);
+    }
+}
