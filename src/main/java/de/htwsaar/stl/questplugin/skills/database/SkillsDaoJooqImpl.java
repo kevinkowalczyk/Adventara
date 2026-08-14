@@ -14,7 +14,6 @@ import static org.jooq.impl.DSL.field;
 import static org.jooq.impl.DSL.table;
 
 @Repository
-@Primary
 @RequiredArgsConstructor
 public class SkillsDaoJooqImpl implements SkillsDao {
 

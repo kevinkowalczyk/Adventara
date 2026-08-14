@@ -7,7 +7,7 @@ import org.bukkit.entity.Player;
 /**
  * Permanent Changes like Max Health, Attack Damage, ...
  */
-public interface SkillEffect {
+public interface AbilityEffect {
 
     AbilityType type();
 

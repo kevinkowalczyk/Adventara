@@ -51,24 +51,4 @@ public interface QuestProgressService {
      * @param target quest target type to handle
      */
     void handleProgress(UUID player, QuestTargetType target);
-
-    /**
-     * Saves all quest progress.
-     *
-     */
-    void saveAll();
-
-    /**
-     * Saves and removes all progress of a player.
-     *
-     * @param player uuid of player
-     */
-    void removePlayerAndSave(UUID player);
-
-    /**
-     * Loads all quest progress of a player.
-     *
-     * @param player uuid of player
-     */
-    void loadPlayer(UUID player);
 }

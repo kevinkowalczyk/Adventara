@@ -34,38 +34,6 @@ QuestLifecycleService
 └── EventBus
 ```
 
-## PlayerInitializer
-
-### Responsibility
-
-The `PlayerInitializer` coordinates the initialization of all player-related caches
-after a PlayerJoinedEvent.
-
-```text
-PlayerJoinedEvent
-        │
-        ▼
-PlayerInitializer
-        │
-        ├── QuestProgressCacheLoader.loadPlayer(player)
-        │        │
-        │        └── Load progress data from database into cache
-        │
-        ├── QuestStatusInitializer.loadPlayer(player)
-        │        │
-        │        └── Load status data from database into cache
-        │
-        └── Wait until all initialization tasks complete
-                 │
-                 ▼
-          QuestLifecycleService.unlockQuests(player)
-                 │
-                 └── Unlock quests without requirements
-                 │
-                 ▼
-          PlayerLoadedEvent
-```
-
 ## Events
 
 ### Receives

@@ -2,12 +2,10 @@ package de.htwsaar.stl.questplugin.status.service.unit;
 
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.questplugin.events.status.QuestStatusUpdatedEvent;
-import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import de.htwsaar.stl.questplugin.status.cache.QuestStatusCache;
 import de.htwsaar.stl.questplugin.status.database.QuestStatusDao;
-import de.htwsaar.stl.questplugin.status.database.model.QuestStatusSqlRecord;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import de.htwsaar.stl.questplugin.status.service.QuestStatusServiceImpl;
 import org.junit.jupiter.api.Test;
@@ -137,27 +135,5 @@ public class QuestStatusServiceUnitTest {
 
         verify(questStatusCache)
                 .put(player, "Quest-2", QuestStatus.LOCKED);
-    }
-
-
-    @Test
-    void loadPlayer_ShouldLoadStatusesIntoCache() {
-        UUID player = UUID.randomUUID();
-
-        when(questStatusDao.getQuestStatuses(player))
-                .thenReturn(Set.of(
-                        new QuestStatusSqlRecord(player,"Quest-1", QuestStatus.ACTIVE, QuestTargetType.GOBLIN),
-                        new QuestStatusSqlRecord(player, "Quest-2", QuestStatus.COMPLETED, QuestTargetType.GOBLIN)
-                ));
-
-        questStatusService.loadPlayer(player);
-
-        verify(questStatusCache).putAll(
-                eq(player),
-                eq(Map.of(
-                        "Quest-1", QuestStatus.ACTIVE,
-                        "Quest-2", QuestStatus.COMPLETED
-                ))
-        );
     }
 }

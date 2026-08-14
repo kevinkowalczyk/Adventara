@@ -18,7 +18,6 @@ public class SkillPersistenceServiceImpl implements SkillPersistenceService {
     private final SkillCache skillCache;
     private final SkillsDao skillsDao;
 
-
     @Override
     public void loadPlayer(UUID player) {
         Map<SkillType, Skill> skills = skillsDao.getSkills(player);

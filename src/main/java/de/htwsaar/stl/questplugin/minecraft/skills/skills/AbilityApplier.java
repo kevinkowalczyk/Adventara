@@ -13,10 +13,10 @@ import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-public class SkillApplier {
+public class AbilityApplier {
 
     private final AbilityRegistry skillRegistry;
-    private final SkillEffectRegistry effectRegistry;
+    private final AbilityEffectRegistry effectRegistry;
     private final EventBus eventBus;
 
     @PostConstruct
