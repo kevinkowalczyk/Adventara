@@ -32,16 +32,16 @@ public class AbilityApplier {
             return;
         }
 
-        SkillType ability = event.getSkillType();
+        SkillType skill = event.getSkillType();
         int level = event.getNewLevel();
 
-        skillRegistry.skillTypesFor(ability)
-                .forEach(skillType ->
-                    skillRegistry.highestApplicableAbility(ability, skillType, level)
-                            .ifPresent(skill -> {
-                                effectRegistry.getEffect(skillType)
+        skillRegistry.abilityTypesFor(skill)
+                .forEach(abilityType ->
+                    skillRegistry.highestApplicableAbility(skill, abilityType, level)
+                            .ifPresent(abilityValue -> {
+                                effectRegistry.getEffect(abilityType)
                                         .ifPresent(effect -> {
-                                            effect.apply(player, skill);
+                                            effect.apply(player, abilityValue);
                                         });
                             })
                 );

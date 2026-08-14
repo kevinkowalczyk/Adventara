@@ -75,7 +75,7 @@ public class AbilityRegistry {
         );
     }
 
-    public Set<AbilityType> skillTypesFor(SkillType skillType) {
+    public Set<AbilityType> abilityTypesFor(SkillType skillType) {
         return skillsByType.getOrDefault(skillType, Map.of()).keySet();
     }
 
