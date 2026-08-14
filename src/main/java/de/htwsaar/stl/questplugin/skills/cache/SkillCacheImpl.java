@@ -4,6 +4,7 @@ import de.htwsaar.stl.questplugin.skills.model.Skill;
 import de.htwsaar.stl.questplugin.skills.model.SkillType;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -13,6 +14,15 @@ import java.util.concurrent.ConcurrentHashMap;
 public class SkillCacheImpl implements SkillCache {
 
     private final Map<UUID, Map<SkillType, Skill>> cache = new ConcurrentHashMap<>();
+
+    @Override
+    public Optional<List<Skill>> getSkills(UUID player) {
+        return Optional.of(cache.get(player)
+                .values()
+                .stream()
+                .toList()
+        );
+    }
 
     @Override
     public void saveSkill(UUID player, Skill playerSkill) {

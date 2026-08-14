@@ -8,7 +8,7 @@ import org.bukkit.entity.Player;
 import org.springframework.stereotype.Component;
 
 @Component
-public class MaxHealthEffect implements SkillEffect {
+public class MaxHealthEffect implements AbilityEffect {
 
     private static final double BASE_HEALTH = 20.0;
 

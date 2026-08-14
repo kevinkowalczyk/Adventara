@@ -19,11 +19,8 @@ import java.util.concurrent.Executor;
 @RequiredArgsConstructor
 public class SkillProgressionServiceImpl implements SkillProgressionService {
 
-    @Qualifier("skillExecutor")
-    private final Executor dbExecutor;
     private final AbilityService abilityService;
     private final SkillCache skillCache;
-    private final SkillsDao skillsDao;
     private final EventBus eventBus;
 
     // TODO: use doubles for Experience instead of integer.
@@ -82,25 +79,5 @@ public class SkillProgressionServiceImpl implements SkillProgressionService {
         return skillCache.getSkill(player, skillType)
                 .orElseGet(() -> new Skill(skillType))
                 .getAbilityLevel();
-    }
-
-    @Override
-    public void changeLevel(UUID player, SkillType skillType, int level) {
-        Skill cached = skillCache.getSkill(player, skillType)
-                .orElse(null);
-
-        if (cached != null) {
-            cached.setLevel(level);
-            return;
-        }
-
-        dbExecutor.execute(() -> {
-            Skill loadedSkill = skillsDao.getSkill(player, skillType)
-                    .orElseGet(() -> new Skill(
-                            1, 0, skillType)
-                    );
-            loadedSkill.setLevel(level);
-            skillsDao.saveSkills(player, Set.of(loadedSkill));
-        });
     }
 }
