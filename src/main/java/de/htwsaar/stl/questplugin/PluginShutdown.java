@@ -1,8 +1,8 @@
 package de.htwsaar.stl.questplugin;
 
-import de.htwsaar.stl.questplugin.skills.service.SkillProgressionService;
-import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
-import de.htwsaar.stl.questplugin.status.service.QuestStatusService;
+import de.htwsaar.stl.questplugin.progress.cache.persistence.QuestProgressPersistenceService;
+import de.htwsaar.stl.questplugin.skills.cache.persistence.SkillPersistenceService;
+import de.htwsaar.stl.questplugin.status.cache.persistence.QuestStatusPersistenceService;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -13,16 +13,16 @@ import java.util.logging.Logger;
 @RequiredArgsConstructor
 public class PluginShutdown {
 
-    private final QuestProgressService progressService;
-    private final QuestStatusService statusService;
-    private final SkillProgressionService skillProgressionService;
+    private final QuestProgressPersistenceService progressPersistenceService;
+    private final QuestStatusPersistenceService statusPersistenceService;
+    private final SkillPersistenceService skillPersistenceService;
     private final Logger logger;
 
     @PreDestroy
     public void preDestroy() {
         logger.info("==== Plugin Shutdown called ====");
-        statusService.saveAll();
-        progressService.saveAll();
-        skillProgressionService.saveAll();
+        statusPersistenceService.saveAll();
+        progressPersistenceService.saveAll();
+        skillPersistenceService.saveAll();
     }
 }

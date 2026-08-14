@@ -9,17 +9,6 @@ import java.util.UUID;
 
 public interface QuestStatusService {
 
-    /** Save all Statuses from Player onto database
-     *
-     */
-    void saveAll();
-
-    /** Removes player from Cache and saves onto database
-     *
-     * @param player
-     */
-    void removePlayerAndSave(UUID player);
-
     /** Get Quest status
      *
      * @param player player to look for
@@ -44,12 +33,6 @@ public interface QuestStatusService {
      */
     void updateStatus(UUID player, String questName, QuestStatus questStatus);
 
-    /** Load players from database into cache
-     *
-     * @param player player to load
-     */
-    void loadPlayer(UUID player);
-
     /** Add missing Quests to database
      *
      * @param player
@@ -68,5 +51,4 @@ public interface QuestStatusService {
      *
      */
     void empty();
-
 }
