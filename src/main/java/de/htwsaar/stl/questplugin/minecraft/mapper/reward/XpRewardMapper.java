@@ -1,6 +1,6 @@
 package de.htwsaar.stl.questplugin.minecraft.mapper.reward;
 
-import de.htwsaar.stl.questplugin.ability.model.AbilityType;
+import de.htwsaar.stl.questplugin.skills.model.SkillType;
 import de.htwsaar.stl.questplugin.quest.enums.RewardType;
 import de.htwsaar.stl.questplugin.quest.model.Reward;
 import de.htwsaar.stl.questplugin.rewards.RewardMapper;
@@ -11,20 +11,20 @@ import java.util.Map;
 import java.util.Optional;
 
 @Component
-public class XpRewardMapper implements RewardMapper<AbilityType> {
+public class XpRewardMapper implements RewardMapper<SkillType> {
 
-    private final Map<RewardType, AbilityType> rewards = new EnumMap<>(RewardType.class);
+    private final Map<RewardType, SkillType> rewards = new EnumMap<>(RewardType.class);
 
     public XpRewardMapper() {
-        rewards.put(RewardType.SKILL_XP_MINING, AbilityType.MINING);
-        rewards.put(RewardType.SKILL_XP_COMBAT, AbilityType.COMBAT);
-        rewards.put(RewardType.SKILL_XP_FARMING, AbilityType.FARMING);
-        rewards.put(RewardType.SKILL_XP_WOODCUTTING, AbilityType.WOODCUTTING);
+        rewards.put(RewardType.SKILL_XP_MINING, SkillType.MINING);
+        rewards.put(RewardType.SKILL_XP_COMBAT, SkillType.COMBAT);
+        rewards.put(RewardType.SKILL_XP_FARMING, SkillType.FARMING);
+        rewards.put(RewardType.SKILL_XP_WOODCUTTING, SkillType.WOODCUTTING);
     }
 
     @Override
-    public Optional<AbilityType> map(Reward reward) {
-        AbilityType ability = rewards.get(reward.getName());
+    public Optional<SkillType> map(Reward reward) {
+        SkillType ability = rewards.get(reward.getName());
 
         if (ability == null) {
             return Optional.empty();

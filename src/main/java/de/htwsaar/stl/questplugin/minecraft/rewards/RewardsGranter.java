@@ -1,8 +1,8 @@
 package de.htwsaar.stl.questplugin.minecraft.rewards;
 
-import de.htwsaar.stl.questplugin.ability.model.AbilityType;
-import de.htwsaar.stl.questplugin.ability.model.XpSource;
-import de.htwsaar.stl.questplugin.ability.service.AbilityService;
+import de.htwsaar.stl.questplugin.skills.model.SkillType;
+import de.htwsaar.stl.questplugin.skills.model.XpSource;
+import de.htwsaar.stl.questplugin.skills.service.SkillProgressionService;
 import de.htwsaar.stl.questplugin.minecraft.VaultHook;
 import de.htwsaar.stl.questplugin.quest.enums.RewardType;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
@@ -22,9 +22,9 @@ import java.util.UUID;
 public class RewardsGranter {
 
     private final RewardMapper<ItemStack> itemRewardMapper;
-    private final RewardMapper<AbilityType> abilityRewardMapper;
+    private final RewardMapper<SkillType> abilityRewardMapper;
     private final VaultHook vaultHook;
-    private final AbilityService abilityService;
+    private final SkillProgressionService skillProgressionService;
 
     public void grantRewards(UUID playerId, Quest quest) {
         Player player = Bukkit.getPlayer(playerId);
@@ -51,7 +51,7 @@ public class RewardsGranter {
             });
 
             abilityRewardMapper.map(reward).ifPresent(ability -> {
-                abilityService.addExperience(playerId, reward.getAmount(), ability, XpSource.QUEST_REWARD);
+                skillProgressionService.addExperience(playerId, reward.getAmount(), ability, XpSource.QUEST_REWARD);
             });
         }
     }

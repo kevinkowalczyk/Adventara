@@ -43,6 +43,11 @@ import java.util.stream.Stream;
 public class TestConfig {
 
     @Bean
+    MainThreadExecutor mainThreadExecutor() {
+        return new TestMainThreadExecutor();
+    }
+
+    @Bean
     public DataSource dataSource() {
         SingleConnectionDataSource dataSource = new SingleConnectionDataSource();
         dataSource.setDriverClassName("org.sqlite.JDBC");
@@ -79,8 +84,8 @@ public class TestConfig {
     }
 
     @Bean
-    @Qualifier("abilityExecutor")
-    public Executor abilityExecutor() {
+    @Qualifier("skillExecutor")
+    public Executor skillExecutor() {
         return Runnable::run;
     }
 

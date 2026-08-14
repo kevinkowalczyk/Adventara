@@ -32,10 +32,10 @@ public class Executors {
     }
 
     @Bean
-    @Qualifier("abilityExecutor")
-    public Executor abilityExecutor() {
+    @Qualifier("skillExecutor")
+    public Executor skillExecutor() {
         return newSingleThreadExecutor(r -> {
-            Thread t = new Thread(r, "QuestPlugin--Ability-DB");
+            Thread t = new Thread(r, "QuestPlugin--Skill-DB");
             t.setDaemon(true);
             return t;
         });

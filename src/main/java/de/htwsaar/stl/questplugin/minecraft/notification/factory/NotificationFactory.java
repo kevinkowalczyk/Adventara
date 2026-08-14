@@ -1,6 +1,6 @@
 package de.htwsaar.stl.questplugin.minecraft.notification.factory;
 
-import de.htwsaar.stl.questplugin.ability.model.AbilityType;
+import de.htwsaar.stl.questplugin.skills.model.SkillType;
 import de.htwsaar.stl.questplugin.minecraft.notification.Notification;
 import de.htwsaar.stl.questplugin.minecraft.notification.NotificationPriority;
 import de.htwsaar.stl.questplugin.minecraft.notification.chat.ChatNotification;
@@ -43,7 +43,7 @@ public class NotificationFactory {
         );
     }
 
-    public Notification levelUp(AbilityType ability, int levelBefore, int levelAfter) {
+    public Notification levelUp(SkillType ability, int levelBefore, int levelAfter) {
         return new TitleNotification(
                 net.kyori.adventure.text.Component.text(ability + " Level up!", NamedTextColor.GREEN),
                 net.kyori.adventure.text.Component.text(levelBefore + " ➜ " + levelAfter, NamedTextColor.GOLD),
