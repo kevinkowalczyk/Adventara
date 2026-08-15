@@ -1,9 +1,23 @@
+# Determines how much XP is required for the next level-up.
+#
+# type: LINEAR or EXPONENTIAL
+#
+# LINEAR:
+#   XP required per level = base + increment * (level - 1)
+#   "increment" is a fixed XP amount added per level.
+#   Example below: level 1->2 = 100 XP, level 2->3 = 150 XP, level 3->4 = 200 XP.
+#
+# EXPONENTIAL:
+#   XP required per level = base * (increment ^ (level - 1))
+#   "increment" is a multiplier (> 1.0 for increasing requirements).
+#   Example: base 100, increment 1.05 -> level 1->2 = 100 XP, level 2->3 = 105 XP,
+#   level 50->51 = approx. 1147 XP.
 experienceCurve:
   type: LINEAR
   base: 100
   increment: 50
 
-# for exponential Curve use the following:
+# Alternative EXPONENTIAL configuration (commented out):
 #experienceCurve:
 #  type: EXPONENTIAL
 #  base: 100
