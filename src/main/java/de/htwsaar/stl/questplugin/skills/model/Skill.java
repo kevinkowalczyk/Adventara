@@ -1,5 +1,6 @@
 package de.htwsaar.stl.questplugin.skills.model;
 
+import de.htwsaar.stl.questplugin.skills.model.loader.ExperienceCurve;
 import lombok.Getter;
 
 @Getter
@@ -23,35 +24,25 @@ public class Skill {
         this.skillType = skillType;
     }
 
-    public LevelUpResult addExperience(int amount) {
+    public LevelUpResult addExperience(int amount, ExperienceCurve curve) {
 
         if (amount <= 0) {
             return LevelUpResult.none(
-                    abilityLevel, currentExperience, getExperienceRequiredForNextLevel()
+                    abilityLevel, currentExperience, curve.xpRequiredForLevel(abilityLevel)
             );
         }
 
-        this.currentExperience += amount;
-        int levelBefore = this.abilityLevel;
-        checkForLevelUp();
-        return new LevelUpResult(
-                abilityLevel - levelBefore, abilityLevel, currentExperience, getExperienceRequiredForNextLevel()
-        );
-    }
+        currentExperience += amount;
+        int levelBefore = abilityLevel;
 
-    private void checkForLevelUp() {
-
-        while (this.currentExperience >= getExperienceRequiredForNextLevel()) {
-            this.currentExperience -= getExperienceRequiredForNextLevel();
-            this.abilityLevel++;
+        while (currentExperience >= curve.xpRequiredForLevel(abilityLevel)) {
+            currentExperience -= curve.xpRequiredForLevel(abilityLevel);
+            abilityLevel++;
         }
-    }
 
-    public int getExperienceRequiredForNextLevel() {
-        int base = 100;
-//        float exponent = 1.05f;
-//        return (int) (base * Math.pow(abilityLevel, exponent));
-        return base + (50 * abilityLevel);
+        return new LevelUpResult(
+                abilityLevel - levelBefore, abilityLevel, currentExperience, curve.xpRequiredForLevel(abilityLevel)
+        );
     }
 
     public void setLevel(int level) {

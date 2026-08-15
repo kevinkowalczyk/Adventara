@@ -7,6 +7,7 @@ import de.htwsaar.stl.questplugin.skills.model.*;
 import de.htwsaar.stl.questplugin.skills.abilities.AbilityService;
 import de.htwsaar.stl.questplugin.events.abilities.ExperienceGainEvent;
 import de.htwsaar.stl.questplugin.events.abilities.LevelUpEvent;
+import de.htwsaar.stl.questplugin.skills.model.loader.ExperienceCurve;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
@@ -19,6 +20,7 @@ import java.util.concurrent.Executor;
 @RequiredArgsConstructor
 public class SkillProgressionServiceImpl implements SkillProgressionService {
 
+    private final ExperienceCurve experienceCurve;
     private final AbilityService abilityService;
     private final SkillCache skillCache;
     private final EventBus eventBus;
@@ -40,6 +42,7 @@ public class SkillProgressionServiceImpl implements SkillProgressionService {
                 amount * multiplier
         );
 
+
         Skill skill = skillCache.getSkill(player, skillType)
                 .orElseGet(() -> {
                     // if skill doesn't exist yet, create it and save it to cache
@@ -48,7 +51,7 @@ public class SkillProgressionServiceImpl implements SkillProgressionService {
                     return newSkill;
                 });
 
-        LevelUpResult result = skill.addExperience(finalAmount);
+        LevelUpResult result = skill.addExperience(finalAmount, experienceCurve);
 
         eventBus.post(
                 new ExperienceGainEvent(player, finalAmount , skillType, source, result)

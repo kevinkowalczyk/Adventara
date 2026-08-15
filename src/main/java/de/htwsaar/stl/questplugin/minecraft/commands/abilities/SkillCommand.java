@@ -12,6 +12,7 @@ import de.htwsaar.stl.questplugin.skills.model.Skill;
 import de.htwsaar.stl.questplugin.skills.model.SkillType;
 import de.htwsaar.stl.questplugin.minecraft.VaultHook;
 import de.htwsaar.stl.questplugin.minecraft.commands.CommandHolder;
+import de.htwsaar.stl.questplugin.skills.model.loader.ExperienceCurve;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +34,7 @@ import java.util.concurrent.CompletableFuture;
 @RequiredArgsConstructor
 public class SkillCommand implements CommandHolder {
 
+    private final ExperienceCurve experienceCurve;
     private final MainThreadExecutor mainThreadExecutor;
     private final AdminSkillService adminSkillService;
     private final VaultHook vaultHook;
@@ -199,7 +201,9 @@ public class SkillCommand implements CommandHolder {
 
     private void printSkill(CommandSender sender, Skill skill) {
         long currentXp = skill.getCurrentExperience();
-        long requiredXp = skill.getExperienceRequiredForNextLevel();
+        long requiredXp = experienceCurve.xpRequiredForLevel(
+                skill.getAbilityLevel()
+        );
 
         int percentage = requiredXp > 0
                 ? (int) ((currentXp * 100.0) / requiredXp)

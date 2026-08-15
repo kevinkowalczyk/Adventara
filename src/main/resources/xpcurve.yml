@@ -1,0 +1,10 @@
+experienceCurve:
+  type: LINEAR
+  base: 100
+  increment: 50
+
+# for exponential Curve use the following:
+#experienceCurve:
+#  type: EXPONENTIAL
+#  base: 100
+#  increment: 1.05

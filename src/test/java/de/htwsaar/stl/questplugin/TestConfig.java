@@ -6,6 +6,9 @@ import de.htwsaar.stl.questplugin.config.ExecutorsConfig;
 import de.htwsaar.stl.questplugin.config.ScheduledExecutorConfig;
 import de.htwsaar.stl.questplugin.skills.abilities.loader.AbilityConfigLoader;
 import de.htwsaar.stl.questplugin.skills.abilities.loader.AbilityDefinition;
+import de.htwsaar.stl.questplugin.skills.model.loader.ExperienceCurve;
+import de.htwsaar.stl.questplugin.skills.model.loader.ExperienceCurveConfigLoader;
+import org.bukkit.plugin.java.JavaPlugin;
 import org.flywaydb.core.Flyway;
 import org.jooq.DSLContext;
 import org.jooq.SQLDialect;
@@ -59,6 +62,16 @@ public class TestConfig {
         try (InputStream input = getClass().getResourceAsStream("/abilities.yml")) {
             if (input == null) {
                 throw new FileNotFoundException("abilities.yml not found!");
+            }
+            return loader.load(input);
+        }
+    }
+
+    @Bean
+    public ExperienceCurve experienceCurve(ExperienceCurveConfigLoader loader) throws IOException {
+        try (InputStream input = getClass().getResourceAsStream("/xpcurve.yml")) {
+            if (input == null) {
+                throw new FileNotFoundException("xpcurve.yml not found!");
             }
             return loader.load(input);
         }
