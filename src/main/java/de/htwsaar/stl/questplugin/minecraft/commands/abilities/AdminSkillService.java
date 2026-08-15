@@ -1,5 +1,7 @@
 package de.htwsaar.stl.questplugin.minecraft.commands.abilities;
 
+import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.questplugin.events.abilities.LevelUpEvent;
 import de.htwsaar.stl.questplugin.skills.cache.SkillCache;
 import de.htwsaar.stl.questplugin.skills.database.AsyncSkillsDao;
 import de.htwsaar.stl.questplugin.skills.model.Skill;
@@ -17,6 +19,7 @@ import java.util.concurrent.CompletableFuture;
 @RequiredArgsConstructor
 public class AdminSkillService {
 
+    private final EventBus eventBus;
     private final AsyncSkillsDao asyncSkillsDao;
     private final SkillCache skillCache;
 
@@ -25,11 +28,25 @@ public class AdminSkillService {
 
         if (cached.isPresent()) {
             Skill skill = cached.get();
+
+            int currentLevel = skill.getAbilityLevel();
+
             skill.setLevel(level);
+
+            if (currentLevel < level) {
+                eventBus.post(new LevelUpEvent(
+                        player,
+                        skillType,
+                        currentLevel,
+                        level
+                ));
+            }
 
             return CompletableFuture.completedFuture(null);
         }
 
+        // only gets to this if player is not in cache. This is only the case if the player is not currently on,
+        // which is not supported right now
         return asyncSkillsDao.getSkill(player, skillType)
                 .thenApply(optional ->
                         optional.orElseGet(() -> new Skill(skillType))
