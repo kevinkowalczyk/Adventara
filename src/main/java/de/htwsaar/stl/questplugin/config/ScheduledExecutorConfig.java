@@ -8,7 +8,7 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 
 @Configuration
 @EnableScheduling
-public class ScheduledExecutor {
+public class ScheduledExecutorConfig {
 
     @Bean
     public TaskScheduler taskScheduler() {

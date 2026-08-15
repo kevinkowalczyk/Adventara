@@ -2,11 +2,10 @@ package de.htwsaar.stl.questplugin;
 
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.questplugin.config.AppConfig;
-import de.htwsaar.stl.questplugin.config.Executors;
-import de.htwsaar.stl.questplugin.config.ScheduledExecutor;
+import de.htwsaar.stl.questplugin.config.ExecutorsConfig;
+import de.htwsaar.stl.questplugin.config.ScheduledExecutorConfig;
 import de.htwsaar.stl.questplugin.skills.abilities.loader.AbilityConfigLoader;
 import de.htwsaar.stl.questplugin.skills.abilities.loader.AbilityDefinition;
-import org.bukkit.plugin.java.JavaPlugin;
 import org.flywaydb.core.Flyway;
 import org.jooq.DSLContext;
 import org.jooq.SQLDialect;
@@ -35,7 +34,7 @@ import java.util.stream.Stream;
         excludeFilters = {
                 @ComponentScan.Filter(
                         type = FilterType.ASSIGNABLE_TYPE,
-                        classes = {AppConfig.class, Executors.class, ScheduledExecutor.class}
+                        classes = {AppConfig.class, ExecutorsConfig.class, ScheduledExecutorConfig.class}
                 ),
                 @ComponentScan.Filter(
                         type = FilterType.REGEX,

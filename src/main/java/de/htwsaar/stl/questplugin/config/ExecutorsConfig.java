@@ -9,7 +9,7 @@ import java.util.concurrent.Executor;
 import static java.util.concurrent.Executors.newSingleThreadExecutor;
 
 @Configuration
-public class Executors {
+public class ExecutorsConfig {
 
     @Bean
     @Qualifier("statusExecutor")

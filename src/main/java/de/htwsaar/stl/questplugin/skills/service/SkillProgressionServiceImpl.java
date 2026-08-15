@@ -42,6 +42,7 @@ public class SkillProgressionServiceImpl implements SkillProgressionService {
 
         Skill skill = skillCache.getSkill(player, skillType)
                 .orElseGet(() -> {
+                    // if skill doesn't exist yet, create it and save it to cache
                     Skill newSkill = new Skill(skillType);
                     skillCache.saveSkill(player, newSkill);
                     return newSkill;
