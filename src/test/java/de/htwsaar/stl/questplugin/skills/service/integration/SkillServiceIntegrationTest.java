@@ -14,7 +14,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
-import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -102,7 +101,7 @@ public class SkillServiceIntegrationTest {
 
         skillProgressionService.addExperience(
                 player,
-                100,
+                50,
                 SkillType.MINING,
                 XpSource.BLOCK_BREAK
         );
@@ -115,7 +114,7 @@ public class SkillServiceIntegrationTest {
                     assertThat(ability.getSkillType())
                             .isEqualTo(SkillType.MINING);
                     assertThat(ability.getCurrentExperience())
-                            .isEqualTo(100);
+                            .isEqualTo(50);
                 });
     }
 
@@ -130,17 +129,17 @@ public class SkillServiceIntegrationTest {
 
         skillProgressionService.addExperience(
                 player,
-                100,
+                50,
                 SkillType.MINING,
                 XpSource.BLOCK_BREAK
         );
 
-        Skill skill = skillCache
+        Skill skill1 = skillCache
                 .getSkill(player, SkillType.MINING)
                 .orElseThrow();
 
-        assertThat(skill.getCurrentExperience())
-                .isEqualTo(100);
+        assertThat(skill1.getCurrentExperience())
+                .isEqualTo(50);
     }
 
     @Test
@@ -154,7 +153,7 @@ public class SkillServiceIntegrationTest {
 
         skillProgressionService.addExperience(
                 player,
-                100,
+                50,
                 SkillType.MINING,
                 XpSource.BLOCK_BREAK
         );
@@ -164,6 +163,6 @@ public class SkillServiceIntegrationTest {
                 .orElseThrow();
 
         assertThat(skill.getCurrentExperience())
-                .isGreaterThanOrEqualTo(100);
+                .isGreaterThanOrEqualTo(50);
     }
 }
