@@ -194,7 +194,7 @@ class AbilityConfigLoaderTest {
     }
 
     @Test
-    void load_shouldShow_CorrectLines_WithDifferentLevels() {
+    void load_shouldShow_CorrectLines_whenDifferentLevels() {
         String yamlContent = """
                 skills:
                   MINING:
