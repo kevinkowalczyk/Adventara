@@ -17,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class AbilityConfigLoaderTest {
 
-    private final AbilityConfigLoader loader = new AbilityConfigLoader();
+    AbilityConfigLoader loader = new AbilityConfigLoader();
 
     @Test
     void load_shouldParseValidConfig() {
@@ -191,6 +191,27 @@ class AbilityConfigLoaderTest {
     void load_shouldThrow_whenInputStreamIsNull() {
         assertThatThrownBy(() -> loader.load(null))
                 .isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void load_shouldShow_CorrectLines_WithDifferentLevels() {
+        String yamlContent = """
+                skills:
+                  MINING:
+                    DOUBLE_DROP_CHANCE:
+                      1: 0.0
+                      10: 0.15
+                      25: 0.30
+                      50: 0.55
+                  WOODCUTTING:
+                    TREE_FELLER:
+                      1: 0.0
+                      25: "not-a-number"
+                """;
+
+        assertThatThrownBy(() -> loader.load(toStream(yamlContent)))
+                .isInstanceOf(AbilityConfigException.class)
+                .hasMessageContaining("at line: 11");
     }
 
     @Test

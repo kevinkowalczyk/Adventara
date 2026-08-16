@@ -17,6 +17,7 @@ import java.util.*;
 public class AbilityConfigLoader {
 
     private final Yaml yaml = new Yaml();
+    private int line = 1;
 
     public List<AbilityDefinition> load(InputStream is) {
         Objects.requireNonNull(is, "InputStream can't be null");
@@ -26,27 +27,27 @@ public class AbilityConfigLoader {
             throw new AbilityConfigException("Config-File is empty or couldn't be parsed");
         }
 
-        int line = 1;
+        this.line = 1;
 
         Map<String, Object> raw = asMap(rawRoot, "root");
-        Map<String, Object> skills = asMap(getRequired(raw, "skills", "root", line), "skills");
+        Map<String, Object> skills = asMap(getRequired(raw, "skills", "root"), "skills");
 
         List<AbilityDefinition> definitions = new ArrayList<>();
 
         for (var skillEntry : skills.entrySet()) {
             line++;
-            SkillType skillType = parseEnum(SkillType.class, skillEntry.getKey(), "skills", line);
+            SkillType skillType = parseEnum(SkillType.class, skillEntry.getKey(), "skills");
             Map<String, Object> abilities = asMap(skillEntry.getValue(), "skills." + skillEntry.getKey());
 
             for (var abilityEntry : abilities.entrySet()) {
                 line++;
 
                 AbilityType abilityType = parseEnum(AbilityType.class, abilityEntry.getKey(),
-                        "skills." + skillEntry.getKey(), line);
+                        "skills." + skillEntry.getKey());
 
                 String path = "skills." + skillEntry.getKey() + "." + abilityEntry.getKey();
                 Map<?, ?> rawLevels = asMap(abilityEntry.getValue(), path);
-                NavigableMap<Integer, AbilityValue> levels = parseLevels(rawLevels, path, line);
+                NavigableMap<Integer, AbilityValue> levels = parseLevels(rawLevels, path);
 
                 validateBaseline(skillType, abilityType, levels);
                 definitions.add(new AbilityDefinition(skillType, abilityType, levels));
@@ -56,7 +57,7 @@ public class AbilityConfigLoader {
         return definitions;
     }
 
-    private NavigableMap<Integer, AbilityValue> parseLevels(Map<?, ?> rawLevels, String path, int line) {
+    private NavigableMap<Integer, AbilityValue> parseLevels(Map<?, ?> rawLevels, String path) {
         if (rawLevels.isEmpty()) {
             throw new AbilityConfigException("No Level-Values defined under: " + path + " at line: " + line);
         }
@@ -65,20 +66,20 @@ public class AbilityConfigLoader {
 
         for (var entry : rawLevels.entrySet()) {
             line++;
-            int level = asInt(entry.getKey(), path, line);
+            int level = asInt(entry.getKey(), path);
             if (level < 1) {
                 throw new AbilityConfigException(
                         "Level needs to be >= 1, was " + level + " under: " + path + " at line: " + line);
             }
 
-            double value = asDouble(entry.getValue(), path + "." + level, line);
+            double value = asDouble(entry.getValue(), path + "." + level);
             levels.put(level, new AbilityValue(value));
         }
 
         return levels;
     }
 
-    private <T extends Enum<T>> T parseEnum(Class<T> enumType, String rawValue, String path, int line) {
+    private <T extends Enum<T>> T parseEnum(Class<T> enumType, String rawValue, String path) {
         try {
             return Enum.valueOf(enumType, rawValue);
         } catch (IllegalArgumentException e) {
@@ -89,7 +90,7 @@ public class AbilityConfigLoader {
         }
     }
 
-    private Object getRequired(Map<String, Object> map, String key, String path, int line) {
+    private Object getRequired(Map<String, Object> map, String key, String path) {
         Object value = map.get(key);
         if (value == null) {
             throw new AbilityConfigException("Missing Key '" + key + "' under: " + path + " at line: " + line);
@@ -107,7 +108,7 @@ public class AbilityConfigLoader {
         );
     }
 
-    private int asInt(Object object, String path, int line) {
+    private int asInt(Object object, String path) {
         if (object instanceof Number number) {
             return number.intValue();
         }
@@ -116,7 +117,7 @@ public class AbilityConfigLoader {
         );
     }
 
-    private double asDouble(Object object, String path, int line) {
+    private double asDouble(Object object, String path) {
         if (object instanceof Number number) {
             return number.doubleValue();
         }
