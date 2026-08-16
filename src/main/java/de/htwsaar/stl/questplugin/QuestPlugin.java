@@ -32,10 +32,6 @@ public final class QuestPlugin extends JavaPlugin {
             // set class loader to CombinedLoader for Spring initialization
             Thread.currentThread().setContextClassLoader(combinedLoader);
 
-            // dont show jooq logo or tips
-            System.setProperty("-Dorg.jooq.no-logo", "true");
-            System.setProperty("-Dorg.jooq.no-tips", "true");
-
             ctx = new AnnotationConfigApplicationContext();
 
             ctx.getBeanFactory().registerSingleton("javaPlugin", this);
@@ -55,6 +51,12 @@ public final class QuestPlugin extends JavaPlugin {
             // 2 - Load all Commands
             registerCommands();
 
+        } catch (Exception e) {
+
+            getLogger().severe("Plugin couldn't be initialized: " + rootCauseMessage(e));
+
+            getServer().getPluginManager().disablePlugin(this);
+
         } finally {
             // change class loader back to original loader
             Thread.currentThread().setContextClassLoader(originalContextLoader);
@@ -67,6 +69,14 @@ public final class QuestPlugin extends JavaPlugin {
         if (ctx != null) {
             ctx.close();
         }
+    }
+
+    private String rootCauseMessage(Throwable t) {
+        Throwable cause = t;
+        while (cause.getCause() != null) {
+            cause = cause.getCause();
+        }
+        return cause.getMessage();
     }
 
     private void registerListener() {
