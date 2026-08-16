@@ -22,23 +22,27 @@ public class AbilityConfigLoader {
             throw new AbilityConfigException("Config-File is empty or couldn't be parsed");
         }
 
+        int line = 1;
+
         Map<String, Object> raw = asMap(rawRoot, "root");
-        Map<String, Object> skills = asMap(getRequired(raw, "skills", "root"), "skills");
+        Map<String, Object> skills = asMap(getRequired(raw, "skills", "root", line), "skills");
 
         List<AbilityDefinition> definitions = new ArrayList<>();
 
         for (var skillEntry : skills.entrySet()) {
-            SkillType skillType = parseEnum(SkillType.class, skillEntry.getKey(), "skills");
+            line++;
+            SkillType skillType = parseEnum(SkillType.class, skillEntry.getKey(), "skills", line);
             Map<String, Object> abilities = asMap(skillEntry.getValue(), "skills." + skillEntry.getKey());
 
             for (var abilityEntry : abilities.entrySet()) {
+                line++;
 
                 AbilityType abilityType = parseEnum(AbilityType.class, abilityEntry.getKey(),
-                        "skills." + skillEntry.getKey());
+                        "skills." + skillEntry.getKey(), line);
 
                 String path = "skills." + skillEntry.getKey() + "." + abilityEntry.getKey();
                 Map<?, ?> rawLevels = asMap(abilityEntry.getValue(), path);
-                NavigableMap<Integer, AbilityValue> levels = parseLevels(rawLevels, path);
+                NavigableMap<Integer, AbilityValue> levels = parseLevels(rawLevels, path, line);
 
                 validateBaseline(skillType, abilityType, levels);
                 definitions.add(new AbilityDefinition(skillType, abilityType, levels));
@@ -48,7 +52,7 @@ public class AbilityConfigLoader {
         return definitions;
     }
 
-    private NavigableMap<Integer, AbilityValue> parseLevels(Map<?, ?> rawLevels, String path) {
+    private NavigableMap<Integer, AbilityValue> parseLevels(Map<?, ?> rawLevels, String path, int line) {
         if (rawLevels.isEmpty()) {
             throw new AbilityConfigException("No Level-Values defined under: " + path);
         }
@@ -56,34 +60,35 @@ public class AbilityConfigLoader {
         NavigableMap<Integer, AbilityValue> levels = new TreeMap<>();
 
         for (var entry : rawLevels.entrySet()) {
-            int level = asInt(entry.getKey(), path);
+            line++;
+            int level = asInt(entry.getKey(), path, line);
             if (level < 1) {
                 throw new AbilityConfigException(
-                        "Level needs to be >= 1, was " + level + " under: " + path);
+                        "Level needs to be >= 1, was " + level + " under: " + path + " at line: " + line);
             }
 
-            double value = asDouble(entry.getValue(), path + "." + level);
+            double value = asDouble(entry.getValue(), path + "." + level, line);
             levels.put(level, new AbilityValue(value));
         }
 
         return levels;
     }
 
-    private <T extends Enum<T>> T parseEnum(Class<T> enumType, String rawValue, String path) {
+    private <T extends Enum<T>> T parseEnum(Class<T> enumType, String rawValue, String path, int line) {
         try {
             return Enum.valueOf(enumType, rawValue);
         } catch (IllegalArgumentException e) {
             throw new AbilityConfigException(
                     "Unknown Value '" + rawValue + "' for " + enumType.getSimpleName()
-                            + " under: " + path
+                            + " under: " + path + " at line: " + line
                             + " (valid Values: " + Arrays.toString(enumType.getEnumConstants()) + ")");
         }
     }
 
-    private Object getRequired(Map<String, Object> map, String key, String path) {
+    private Object getRequired(Map<String, Object> map, String key, String path, int line) {
         Object value = map.get(key);
         if (value == null) {
-            throw new AbilityConfigException("Missing Key '" + key + "' under: " + path);
+            throw new AbilityConfigException("Missing Key '" + key + "' under: " + path + " at line: " + line);
         }
         return value;
     }
@@ -98,21 +103,21 @@ public class AbilityConfigLoader {
         );
     }
 
-    private int asInt(Object object, String path) {
+    private int asInt(Object object, String path, int line) {
         if (object instanceof Number number) {
             return number.intValue();
         }
         throw new AbilityConfigException(
-                "Expected Number (level) under " + path + ", but was " + describeType(object)
+                "Expected Number (level) under " + path + " at line: " + line + ", but was " + describeType(object)
         );
     }
 
-    private double asDouble(Object object, String path) {
+    private double asDouble(Object object, String path, int line) {
         if (object instanceof Number number) {
             return number.doubleValue();
         }
         throw new AbilityConfigException(
-                "Expected Number (Value) under " + path + ", but was " + describeType(object)
+                "Expected Number (Value) under " + path + " at line: " + line + ", but was " + describeType(object)
         );
     }
 

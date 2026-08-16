@@ -93,7 +93,8 @@ class AbilityConfigLoaderTest {
         assertThatThrownBy(() -> loader.load(toStream(yamlContent)))
                 .isInstanceOf(AbilityConfigException.class)
                 .hasMessageContaining("MININGG")
-                .hasMessageContaining("MINING");
+                .hasMessageContaining("MINING")
+                .hasMessageContaining("at line: 2");
     }
 
     @Test
@@ -107,7 +108,8 @@ class AbilityConfigLoaderTest {
 
         assertThatThrownBy(() -> loader.load(toStream(yamlContent)))
                 .isInstanceOf(AbilityConfigException.class)
-                .hasMessageContaining("DOUBEL_DROP_CHANCE");
+                .hasMessageContaining("DOUBEL_DROP_CHANCE")
+                .hasMessageContaining("at line: 3");
     }
 
     @Test
@@ -137,7 +139,8 @@ class AbilityConfigLoaderTest {
 
         assertThatThrownBy(() -> loader.load(toStream(yamlContent)))
                 .isInstanceOf(AbilityConfigException.class)
-                .hasMessageContaining("Level needs to be >= 1");
+                .hasMessageContaining("Level needs to be >= 1")
+                .hasMessageContaining("at line: 5");
     }
 
     @Test
@@ -164,7 +167,8 @@ class AbilityConfigLoaderTest {
 
         assertThatThrownBy(() -> loader.load(toStream(yamlContent)))
                 .isInstanceOf(AbilityConfigException.class)
-                .hasMessageContaining("Expected Number");
+                .hasMessageContaining("Expected Number (Value)")
+                .hasMessageContaining("at line: 4");
     }
 
     @Test
