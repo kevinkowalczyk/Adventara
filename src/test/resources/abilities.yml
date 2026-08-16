@@ -1,4 +1,4 @@
-skills:
+skills: # Comments as a new line break the Line counting. For accurate Line Counting, add Comments in the same line.
   MINING:
     DOUBLE_DROP_CHANCE:
       1: 0.0

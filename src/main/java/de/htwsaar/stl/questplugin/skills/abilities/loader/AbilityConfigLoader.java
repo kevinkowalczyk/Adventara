@@ -9,6 +9,10 @@ import org.yaml.snakeyaml.Yaml;
 import java.io.InputStream;
 import java.util.*;
 
+/**
+ * Parses the Config for Ability Levels. Line Counting is broken when Comments are taking up a separate Line.
+ * TODO: use SnakeYAML Nodes instead. Those Nodes contain Methods for getting the specific Line.
+ */
 @Component
 public class AbilityConfigLoader {
 
@@ -54,7 +58,7 @@ public class AbilityConfigLoader {
 
     private NavigableMap<Integer, AbilityValue> parseLevels(Map<?, ?> rawLevels, String path, int line) {
         if (rawLevels.isEmpty()) {
-            throw new AbilityConfigException("No Level-Values defined under: " + path);
+            throw new AbilityConfigException("No Level-Values defined under: " + path + " at line: " + line);
         }
 
         NavigableMap<Integer, AbilityValue> levels = new TreeMap<>();

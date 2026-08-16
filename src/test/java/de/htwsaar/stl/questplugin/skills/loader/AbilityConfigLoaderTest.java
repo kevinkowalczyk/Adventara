@@ -153,7 +153,8 @@ class AbilityConfigLoaderTest {
 
         assertThatThrownBy(() -> loader.load(toStream(yamlContent)))
                 .isInstanceOf(AbilityConfigException.class)
-                .hasMessageContaining("No Level-Values");
+                .hasMessageContaining("No Level-Values")
+                .hasMessageContaining("at line: 3");
     }
 
     @Test
