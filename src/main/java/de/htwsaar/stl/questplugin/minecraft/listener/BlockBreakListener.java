@@ -1,6 +1,6 @@
 package de.htwsaar.stl.questplugin.minecraft.listener;
 
-import de.htwsaar.stl.questplugin.minecraft.skills.blockbreak.BlockBreakHandlerRegistry;
+import de.htwsaar.stl.questplugin.minecraft.skills.registries.block.BlockBreakHandlerRegistry;
 import de.htwsaar.stl.questplugin.minecraft.mapper.BlockMapper;
 import de.htwsaar.stl.questplugin.minecraft.tracker.BlockTrackerService;
 import lombok.RequiredArgsConstructor;

@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.minecraft.skills.blockbreak;
+package de.htwsaar.stl.questplugin.minecraft.skills.registries.block;
 
 import de.htwsaar.stl.questplugin.minecraft.mapper.records.BlockBreakMapping;
 import org.bukkit.block.Block;

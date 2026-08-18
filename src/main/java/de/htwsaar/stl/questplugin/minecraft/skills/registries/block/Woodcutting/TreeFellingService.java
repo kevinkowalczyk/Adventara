@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.minecraft.skills.blockbreak.Woodcutting;
+package de.htwsaar.stl.questplugin.minecraft.skills.registries.block.Woodcutting;
 
 import de.htwsaar.stl.questplugin.minecraft.listener.BlockBreakEventPublisher;
 import de.htwsaar.stl.questplugin.minecraft.tracker.BlockTrackerService;

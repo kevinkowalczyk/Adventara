@@ -7,4 +7,5 @@ public enum AbilityType {
     ATTACK_DAMAGE,
     TREE_FELLER,
     AUTO_PLANT_SAPLING,
+    SUPER_BREAKER
 }

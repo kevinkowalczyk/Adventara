@@ -1,5 +1,6 @@
 package de.htwsaar.stl.questplugin.minecraft.commands.abilities;
 
+import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
@@ -12,7 +13,6 @@ import de.htwsaar.stl.questplugin.skills.model.SkillType;
 import de.htwsaar.stl.questplugin.skills.service.SkillProgressionService;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
-import lombok.RequiredArgsConstructor;
 import org.bukkit.entity.Player;
 import org.springframework.stereotype.Component;
 
@@ -93,10 +93,10 @@ public class TriggerAbilityCommand implements CommandHolder {
             return 0;
         }
 
-        ability.activate(player.getUniqueId());
+        ability.activate(uuid);
         cooldownService.trigger(uuid, skillType, ability.getCooldown());
         player.sendRichMessage("<green>Ability activated!");
-        return 1;
+        return Command.SINGLE_SUCCESS;
     }
 
     private String formatDuration(Duration duration) {

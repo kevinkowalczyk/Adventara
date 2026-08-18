@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.minecraft.skills.listener;
+package de.htwsaar.stl.questplugin.minecraft.skills.progressbar;
 
 
 import com.google.common.eventbus.EventBus;

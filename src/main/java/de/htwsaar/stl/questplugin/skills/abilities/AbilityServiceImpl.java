@@ -41,5 +41,4 @@ public class AbilityServiceImpl implements AbilityService {
     public Optional<AbilityValue> getAbilityValue(SkillType skillType, AbilityType abilityType, int level) {
         return abilityRegistry.highestApplicableAbility(skillType, abilityType, level);
     }
-
 }
