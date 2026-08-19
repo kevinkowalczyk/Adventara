@@ -11,6 +11,9 @@ skills:
       1: 1.0
       5: 1.1
       10: 1.2
+    SUPER_BREAKER:
+      1: 0.0
+      25: 1.0
   WOODCUTTING:
     DOUBLE_DROP_CHANCE:
       1: 0.0
@@ -18,7 +21,7 @@ skills:
       10: 0.15
     TREE_FELLER:
       1: 0.0
-      25: 0.25
+      25: 1.0
       50: 0.5
       75: 0.7
       100: 1.0
