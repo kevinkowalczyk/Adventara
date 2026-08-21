@@ -1,9 +1,11 @@
-package de.htwsaar.stl.questplugin.minecraft.skills.blockbreak.Woodcutting;
+package de.htwsaar.stl.questplugin.minecraft.skills.registries.block.Woodcutting;
 
+import de.htwsaar.stl.questplugin.skills.abilities.active.ActiveEffectService;
+import de.htwsaar.stl.questplugin.skills.abilities.model.AbilityType;
 import de.htwsaar.stl.questplugin.skills.model.SkillType;
 import de.htwsaar.stl.questplugin.skills.service.SkillProgressionService;
 import de.htwsaar.stl.questplugin.skills.abilities.AbilityService;
-import de.htwsaar.stl.questplugin.minecraft.skills.blockbreak.BlockBreakHandler;
+import de.htwsaar.stl.questplugin.minecraft.skills.registries.block.BlockBreakHandler;
 import de.htwsaar.stl.questplugin.minecraft.mapper.records.BlockBreakMapping;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Tag;
@@ -19,6 +21,7 @@ public class WoodcuttingBlockHandler implements BlockBreakHandler {
     private final TreeFellingService treeFellingService;
     private final AbilityService abilityService;
     private final SkillProgressionService skillProgressionService;
+    private final ActiveEffectService activeEffectService;
 
     @Override
     public boolean supports(BlockBreakMapping mapping) {
@@ -35,7 +38,8 @@ public class WoodcuttingBlockHandler implements BlockBreakHandler {
             increaseDrops(player, block);
         }
 
-        if (abilityService.fellWholeTree(SkillType.WOODCUTTING, playerLevel)) {
+        if (activeEffectService.isActive(player.getUniqueId(), AbilityType.TREE_FELLER)
+                && abilityService.fellWholeTree(SkillType.WOODCUTTING, playerLevel)) {
             chopWholeTree(player, block);
         }
     }

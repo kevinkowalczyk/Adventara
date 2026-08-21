@@ -28,7 +28,9 @@ public class AbilityRegistry {
     }
 
     public Optional<AbilityValue> highestApplicableAbility(SkillType skillType, AbilityType abilityType, int playerLevel) {
-        NavigableMap<Integer, AbilityValue> levelMap = abilitiesBySkill.get(skillType).get(abilityType);
+        NavigableMap<Integer, AbilityValue> levelMap = abilitiesBySkill
+                .getOrDefault(skillType, Map.of())
+                .get(abilityType);
 
         if (levelMap == null) {
             return Optional.empty();

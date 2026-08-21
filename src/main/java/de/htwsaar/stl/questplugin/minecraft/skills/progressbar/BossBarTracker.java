@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.minecraft.skills.listener;
+package de.htwsaar.stl.questplugin.minecraft.skills.progressbar;
 
 import de.htwsaar.stl.questplugin.skills.model.SkillType;
 import de.htwsaar.stl.questplugin.skills.model.LevelUpResult;

@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.minecraft.skills.skills.effects;
+package de.htwsaar.stl.questplugin.minecraft.skills.passive.effects;
 
 import de.htwsaar.stl.questplugin.skills.abilities.model.AbilityType;
 import de.htwsaar.stl.questplugin.skills.abilities.model.AbilityValue;

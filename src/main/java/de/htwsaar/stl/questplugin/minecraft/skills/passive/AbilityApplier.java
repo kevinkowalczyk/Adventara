@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.minecraft.skills.skills;
+package de.htwsaar.stl.questplugin.minecraft.skills.passive;
 
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
