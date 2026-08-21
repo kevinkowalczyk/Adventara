@@ -47,6 +47,12 @@ public class SkillCacheImpl implements SkillCache {
 
     @Override
     public Map<SkillType, Skill> remove(UUID player) {
-        return cache.remove(player);
+        Map<SkillType, Skill> removed = cache.remove(player);
+
+        if (removed == null) {
+            return Map.of();
+        }
+
+        return removed;
     }
 }

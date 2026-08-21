@@ -9,31 +9,37 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * This class is running synchronized.
+ * Data access object for loading and persisting player skills.
+ *
+ * <p>All operations are executed synchronously and may block the calling
+ * thread while accessing the underlying data store.</p>
  */
 public interface SkillsDao {
 
-    /** Loads Abilities for given Player
+    /**
+     * Loads all skills of the given player from the data store.
      *
-     * @param player Player to look for
-     * @return all Abilities
+     * @param player the UUID of the player whose skills should be loaded
+     * @return a map containing all skills of the player, indexed by
+     *         {@link SkillType}
      */
     Map<SkillType, Skill> getSkills(UUID player);
 
-
-    /** Get Skill for given AbilityType and Player.
+    /**
+     * Loads a specific skill of the given player from the data store.
      *
-     * @param player Player to look for
-     * @param skillType to look for
-     * @return Ability
+     * @param player the UUID of the player whose skill should be loaded
+     * @param skillType the type of skill to load
+     * @return an {@link Optional} containing the skill if it exists,
+     *         or an empty {@link Optional} if no such skill exists
      */
     Optional<Skill> getSkill(UUID player, SkillType skillType);
 
-
-    /** Saves Skills to Database.
+    /**
+     * Saves the given skills for the specified player to the data store.
      *
-     * @param player Player to save
-     * @param abilities Set of Skills to save
+     * @param player the UUID of the player whose skills should be saved
+     * @param skills the skills to persist
      */
-    void saveSkills(UUID player, Set<Skill> abilities);
+    void saveSkills(UUID player, Set<Skill> skills);
 }

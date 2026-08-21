@@ -1,7 +1,6 @@
 package de.htwsaar.stl.questplugin.skills.abilities.active.cooldown;
 
 import de.htwsaar.stl.questplugin.skills.abilities.model.AbilityType;
-import de.htwsaar.stl.questplugin.skills.model.SkillType;
 
 import java.time.Duration;
 import java.util.UUID;
