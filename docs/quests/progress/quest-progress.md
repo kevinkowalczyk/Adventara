@@ -27,11 +27,14 @@ QuestProgressService
 
 ### Receives
 
-- `HandleProgressEvent`
+- `BlockBrokenEvent`
+- `EntityKillEvent`
 
 ### Publishes
 
 - `QuestReadyEvent`
+- `ObjectiveProgressMilestoneReached`
+- `ProgressUpdatedEvent`
 
 ## Example
 

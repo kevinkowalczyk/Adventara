@@ -46,13 +46,8 @@ QuestStatusService
 
 ## Events
 
-### Receives
-
-- `QuestRequest`
-
 ### Publishes
 
-- `SendQuestResponse`
 - `QuestStatusUpdatedEvent`
 
 ## Example
@@ -79,6 +74,5 @@ QuestRequest
 QuestStatusService
         │
         ├── Load quests
-        ├── Read cached statuses
-        └── Publish SendQuestResponse
+        └── Read cached statuses
 ```

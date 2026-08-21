@@ -25,11 +25,6 @@ public class QuestStatusServiceImpl implements QuestStatusService {
     private final EventBus eventBus;
     private final Logger logger;
 
-    @PostConstruct
-    private void init() {
-        eventBus.register(this);
-    }
-
     @Override
     public void empty() {
         questStatusDao.clearAllQuestStatuses();
