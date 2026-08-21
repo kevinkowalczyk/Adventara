@@ -19,9 +19,19 @@ public class ExperienceCurveConfigLoader {
         String type = (String) curveConfig.get("type");
         int base = (int) curveConfig.get("base");
 
+        if (base <= 0) {
+            throw new IllegalArgumentException("Base cannot be below 0: " + base);
+        }
+
+        double value = ((Number) curveConfig.get("increment")).doubleValue();
+
+        if (value < 0.0) {
+            throw new IllegalArgumentException("Value cannot be below 0.0: " + value);
+        }
+
         return switch (type) {
-            case "LINEAR" -> new LinearExperienceCurve(base, (int) curveConfig.get("increment"));
-            case "EXPONENTIAL" -> new ExponentialExperienceCurve(base, (double) curveConfig.get("increment"));
+            case "LINEAR" -> new LinearExperienceCurve(base, (int) value);
+            case "EXPONENTIAL" -> new ExponentialExperienceCurve(base, value);
             default -> throw new UnsupportedExperienceCurveException("Type: " + type + " does not exist!");
         };
     }
