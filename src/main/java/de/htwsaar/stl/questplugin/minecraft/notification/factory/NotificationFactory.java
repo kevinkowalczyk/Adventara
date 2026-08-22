@@ -1,6 +1,6 @@
 package de.htwsaar.stl.questplugin.minecraft.notification.factory;
 
-import de.htwsaar.stl.questplugin.skills.model.SkillType;
+import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 import de.htwsaar.stl.questplugin.minecraft.notification.Notification;
 import de.htwsaar.stl.questplugin.minecraft.notification.NotificationPriority;
 import de.htwsaar.stl.questplugin.minecraft.notification.chat.ChatNotification;

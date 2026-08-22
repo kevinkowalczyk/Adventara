@@ -1,6 +1,6 @@
 package de.htwsaar.stl.questplugin.minecraft.skills.passive;
 
-import de.htwsaar.stl.questplugin.skills.abilities.model.AbilityType;
+import de.htwsaar.stl.questplugin.skills.domain.ability.model.AbilityType;
 import de.htwsaar.stl.questplugin.minecraft.skills.passive.effects.AbilityEffect;
 import org.springframework.stereotype.Component;
 

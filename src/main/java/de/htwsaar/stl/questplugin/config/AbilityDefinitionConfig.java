@@ -1,7 +1,7 @@
 package de.htwsaar.stl.questplugin.config;
 
-import de.htwsaar.stl.questplugin.skills.abilities.loader.AbilityConfigLoader;
-import de.htwsaar.stl.questplugin.skills.abilities.loader.AbilityDefinition;
+import de.htwsaar.stl.questplugin.skills.domain.ability.definition.AbilityConfigLoader;
+import de.htwsaar.stl.questplugin.skills.domain.ability.definition.AbilityDefinition;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

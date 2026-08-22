@@ -1,14 +1,14 @@
 package de.htwsaar.stl.questplugin.skills.active.activation;
 
 import de.htwsaar.stl.questplugin.TestConfig;
-import de.htwsaar.stl.questplugin.skills.abilities.active.ActiveEffectService;
-import de.htwsaar.stl.questplugin.skills.abilities.active.activation.AbilityActivationService;
-import de.htwsaar.stl.questplugin.skills.abilities.active.activation.ActivationResult;
-import de.htwsaar.stl.questplugin.skills.abilities.active.cooldown.CooldownService;
-import de.htwsaar.stl.questplugin.skills.abilities.model.AbilityType;
-import de.htwsaar.stl.questplugin.skills.cache.SkillCache;
-import de.htwsaar.stl.questplugin.skills.model.Skill;
-import de.htwsaar.stl.questplugin.skills.model.SkillType;
+import de.htwsaar.stl.questplugin.skills.domain.ability.ActiveEffectService;
+import de.htwsaar.stl.questplugin.skills.domain.ability.activation.AbilityActivationService;
+import de.htwsaar.stl.questplugin.skills.domain.ability.activation.ActivationResult;
+import de.htwsaar.stl.questplugin.skills.domain.ability.cooldown.CooldownService;
+import de.htwsaar.stl.questplugin.skills.domain.ability.model.AbilityType;
+import de.htwsaar.stl.questplugin.skills.infrastructure.cache.SkillCache;
+import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
+import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;

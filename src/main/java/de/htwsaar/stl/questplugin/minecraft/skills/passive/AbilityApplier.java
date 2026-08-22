@@ -2,8 +2,8 @@ package de.htwsaar.stl.questplugin.minecraft.skills.passive;
 
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
-import de.htwsaar.stl.questplugin.skills.model.SkillType;
-import de.htwsaar.stl.questplugin.skills.abilities.AbilityRegistry;
+import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
+import de.htwsaar.stl.questplugin.skills.domain.ability.AbilityRegistry;
 import de.htwsaar.stl.questplugin.events.abilities.LevelUpEvent;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;

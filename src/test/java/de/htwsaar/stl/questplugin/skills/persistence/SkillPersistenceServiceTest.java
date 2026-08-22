@@ -1,11 +1,11 @@
 package de.htwsaar.stl.questplugin.skills.persistence;
 
 import de.htwsaar.stl.questplugin.TestConfig;
-import de.htwsaar.stl.questplugin.skills.cache.SkillCache;
-import de.htwsaar.stl.questplugin.skills.cache.persistence.SkillPersistenceService;
-import de.htwsaar.stl.questplugin.skills.database.SkillsDao;
-import de.htwsaar.stl.questplugin.skills.model.Skill;
-import de.htwsaar.stl.questplugin.skills.model.SkillType;
+import de.htwsaar.stl.questplugin.skills.infrastructure.cache.SkillCache;
+import de.htwsaar.stl.questplugin.skills.infrastructure.cache.persistence.SkillPersistenceService;
+import de.htwsaar.stl.questplugin.skills.infrastructure.database.SkillsDao;
+import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
+import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
