@@ -2,6 +2,7 @@ package de.htwsaar.stl.questplugin.quest.service;
 
 import de.htwsaar.stl.questplugin.quest.database.QuestsDao;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.model.Requirement;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -31,7 +32,7 @@ public class QuestServiceImpl implements QuestService {
         return questsDao.getQuest(name).orElse(null);
     }
 
-    public Collection<String> getRequirements(String questName) {
+    public Collection<Requirement> getRequirements(String questName) {
         return questsDao.getRequirements(questName);
     }
 }

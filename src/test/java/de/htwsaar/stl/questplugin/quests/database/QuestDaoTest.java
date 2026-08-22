@@ -5,6 +5,7 @@ import de.htwsaar.stl.questplugin.quest.database.QuestsDao;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
 import de.htwsaar.stl.questplugin.quest.model.Objective;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.model.Requirement;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,10 +27,10 @@ public class QuestDaoTest {
 
     @Test
     void getQuests_shouldReturnAllQuestsInQuestsFolder() {
-       Map<String, Quest> quests = questsDao.getQuests();
+        Map<String, Quest> quests = questsDao.getQuests();
 
-       assertTrue(quests.containsKey("TestQuest-1"));
-       assertTrue(quests.containsKey("TestQuest-2"));
+        assertTrue(quests.containsKey("TestQuest-1"));
+        assertTrue(quests.containsKey("TestQuest-2"));
     }
 
     @Test
@@ -49,14 +50,20 @@ public class QuestDaoTest {
 
     @Test
     void getRequirements_shouldReturnQuestRequirements() {
-        Collection<String> requirements = questsDao.getRequirements("TestQuest-1");
+        Collection<Requirement> requirements = questsDao.getRequirements("TestQuest-1");
 
         // TestQuest-1 doesn't have any requirements.
         assertTrue(requirements.isEmpty());
 
+        Collection<Requirement> requirements1 = questsDao.getRequirements("TestQuest-2");
 
-        Collection<String> requirements1 = questsDao.getRequirements("TestQuest-2");
-        assertTrue(requirements1.contains("TestQuest-1"));
+        assertEquals(1, requirements1.size());
+
+        Requirement requirement = requirements1.stream()
+                .findFirst()
+                .get();
+
+        assertEquals("TestQuest-1", requirement.getQuest());
     }
 
     @Test
@@ -65,6 +72,9 @@ public class QuestDaoTest {
 
         assertFalse(objectives.isEmpty());
         assertEquals(2, objectives.size());
-        assertEquals(QuestTargetType.WOOD, objectives.stream().findFirst().get().getTarget());
+        assertEquals(
+                QuestTargetType.WOOD,
+                objectives.stream().findFirst().get().getTarget()
+        );
     }
 }

@@ -3,12 +3,8 @@ package de.htwsaar.stl.questplugin.minecraft.menu;
 import de.htwsaar.stl.questplugin.minecraft.menu.filter.QuestStatusFilter;
 import de.htwsaar.stl.questplugin.minecraft.menu.view.QuestView;
 import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
-import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
-import de.htwsaar.stl.questplugin.quest.enums.QuestType;
-import de.htwsaar.stl.questplugin.quest.enums.RewardType;
-import de.htwsaar.stl.questplugin.quest.model.Objective;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
-import de.htwsaar.stl.questplugin.quest.model.Reward;
+import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -44,7 +40,8 @@ public class QuestGuiMenu implements InventoryHolder {
     public void render(Map<String, Quest> quests,
                        Map<String, QuestStatus> statuses,
                        Map<String, QuestProgress> progressTrackers,
-                       Set<String> completedQuests
+                       Set<String> completedQuests,
+                       Map<SkillType, Integer> skills
                        ) {
 
         inventory.clear();
@@ -61,7 +58,7 @@ public class QuestGuiMenu implements InventoryHolder {
                             ? tracker.asMap()
                             : Collections.emptyMap();
 
-                    return new QuestView(quest, status, progress, completedQuests);
+                    return new QuestView(quest, status, progress, completedQuests, skills);
                 })
                 .filter(view -> predicate.test(view.status()))
                 .sorted(Comparator.comparing(view -> view.quest().getName()))

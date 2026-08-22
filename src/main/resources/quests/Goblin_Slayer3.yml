@@ -8,5 +8,11 @@ objectives:
 rewards:
   - name: MONEY
     amount: 1000
-requiredQuests:
-  - Goblin Slayer 2
+
+requirements:
+  - type: QUEST
+    quest: Goblin Slayer 2
+
+  - type: SKILL
+    skill: COMBAT
+    level: 5

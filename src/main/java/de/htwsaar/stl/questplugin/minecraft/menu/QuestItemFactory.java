@@ -4,10 +4,10 @@ import de.htwsaar.stl.questplugin.minecraft.menu.filter.QuestStatusFilter;
 import de.htwsaar.stl.questplugin.minecraft.menu.view.QuestView;
 import de.htwsaar.stl.questplugin.quest.model.Objective;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.model.Requirement;
 import de.htwsaar.stl.questplugin.quest.model.Reward;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.text.WordUtils;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemFlag;
@@ -130,11 +130,11 @@ public class QuestItemFactory {
 
         lore.add(net.kyori.adventure.text.Component.empty());
 
-        lore.addAll(getObjectivesText(quest, status,  progress));
+        lore.addAll(getObjectivesText(quest, status, progress));
 
         lore.add(net.kyori.adventure.text.Component.empty());
 
-        lore.addAll(getRewardsText(quest, questView.completedQuests()));
+        lore.addAll(getRewardsText(questView));
 
         return lore;
     }
@@ -229,14 +229,15 @@ public class QuestItemFactory {
         return objectives;
     }
 
-    private List<net.kyori.adventure.text.Component> getRewardsText(Quest quest, Set<String> completedQuests) {
+    private List<net.kyori.adventure.text.Component> getRewardsText(QuestView view) {
         List<net.kyori.adventure.text.Component> rewards = new ArrayList<>();
+        Quest quest = view.quest();
 
         rewards.add(net.kyori.adventure.text.Component.text(
                 quest.getRewards().size() == 1 ? "Reward:" : "Rewards:",
                 NamedTextColor.GOLD));
 
-        for (Reward reward : quest.getRewards()) {
+        for (Reward reward : view.quest().getRewards()) {
             rewards.add(net.kyori.adventure.text.Component.text("★ ", NamedTextColor.GREEN)
                     .append(net.kyori.adventure.text.Component.text(
                             reward.getAmount() + " " +
@@ -244,26 +245,35 @@ public class QuestItemFactory {
                             NamedTextColor.GREEN)));
         }
 
-        if (!quest.getRequiredQuests().isEmpty()) {
+        if (!quest.getRequirements().isEmpty()) {
 
             rewards.add(net.kyori.adventure.text.Component.empty());
 
             rewards.add(net.kyori.adventure.text.Component.text(
-                    quest.getRequiredQuests().size() == 1
+                    quest.getRequirements().size() == 1
                             ? "Requirement:"
                             : "Requirements:",
                     NamedTextColor.GOLD));
 
-            for (String requirement : quest.getRequiredQuests()) {
+            for (Requirement requirement : quest.getRequirements()) {
 
-                boolean completed = completedQuests.contains(requirement);
+                boolean hasQuest = requirement.getQuest() != null;
+                boolean hasSkill = requirement.getSkill() != null;
+
+                boolean questCompleted = !hasQuest
+                        || view.completedQuests().contains(requirement.getQuest());
+
+                boolean skillCompleted = !hasSkill
+                        || view.skillLevels().getOrDefault(requirement.getSkill(), 0) >= requirement.getLevel();
+
+                boolean completed = questCompleted && skillCompleted;
 
                 rewards.add(
                         net.kyori.adventure.text.Component.text(
                                 completed ? "✔ " : "✘ ",
                                 completed ? NamedTextColor.GREEN : NamedTextColor.RED
                         ).append(
-                                net.kyori.adventure.text.Component.text(requirement, NamedTextColor.WHITE)
+                                net.kyori.adventure.text.Component.text(requirement.getDisplayName(), NamedTextColor.WHITE)
                         )
                 );
             }

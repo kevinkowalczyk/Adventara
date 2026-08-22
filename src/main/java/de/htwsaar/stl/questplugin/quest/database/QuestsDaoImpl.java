@@ -3,6 +3,7 @@ package de.htwsaar.stl.questplugin.quest.database;
 import de.htwsaar.stl.questplugin.quest.definition.registry.QuestRegistry;
 import de.htwsaar.stl.questplugin.quest.model.Objective;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.model.Requirement;
 import org.springframework.stereotype.Repository;
 
 import java.util.Collection;
@@ -37,9 +38,9 @@ class QuestsDaoImpl implements QuestsDao {
     }
 
     @Override
-    public Collection<String> getRequirements(String questName) {
+    public Collection<Requirement> getRequirements(String questName) {
         return getQuest(questName)
-                .map(Quest::getRequiredQuests)
+                .map(Quest::getRequirements)
                 .orElse(Collections.emptyList());
     }
 
