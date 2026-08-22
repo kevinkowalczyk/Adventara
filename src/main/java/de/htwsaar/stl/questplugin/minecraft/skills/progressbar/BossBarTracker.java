@@ -1,7 +1,7 @@
 package de.htwsaar.stl.questplugin.minecraft.skills.progressbar;
 
-import de.htwsaar.stl.questplugin.skills.model.SkillType;
-import de.htwsaar.stl.questplugin.skills.model.LevelUpResult;
+import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
+import de.htwsaar.stl.questplugin.skills.domain.model.LevelUpResult;
 import de.htwsaar.stl.questplugin.events.abilities.ExperienceGainEvent;
 import lombok.RequiredArgsConstructor;
 import net.kyori.adventure.bossbar.BossBar;

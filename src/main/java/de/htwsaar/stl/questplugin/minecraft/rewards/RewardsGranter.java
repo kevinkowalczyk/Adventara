@@ -1,8 +1,8 @@
 package de.htwsaar.stl.questplugin.minecraft.rewards;
 
-import de.htwsaar.stl.questplugin.skills.model.SkillType;
-import de.htwsaar.stl.questplugin.skills.model.XpSource;
-import de.htwsaar.stl.questplugin.skills.service.SkillProgressionService;
+import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
+import de.htwsaar.stl.questplugin.skills.domain.model.XpSource;
+import de.htwsaar.stl.questplugin.skills.domain.progression.SkillProgressionService;
 import de.htwsaar.stl.questplugin.minecraft.VaultHook;
 import de.htwsaar.stl.questplugin.quest.enums.RewardType;
 import de.htwsaar.stl.questplugin.quest.model.Quest;

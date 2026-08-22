@@ -1,10 +1,10 @@
 package de.htwsaar.stl.questplugin.skills.registry;
 
-import de.htwsaar.stl.questplugin.skills.abilities.AbilityRegistry;
-import de.htwsaar.stl.questplugin.skills.abilities.loader.AbilityDefinition;
-import de.htwsaar.stl.questplugin.skills.abilities.model.AbilityType;
-import de.htwsaar.stl.questplugin.skills.abilities.model.AbilityValue;
-import de.htwsaar.stl.questplugin.skills.model.SkillType;
+import de.htwsaar.stl.questplugin.skills.domain.ability.AbilityRegistry;
+import de.htwsaar.stl.questplugin.skills.domain.ability.definition.AbilityDefinition;
+import de.htwsaar.stl.questplugin.skills.domain.ability.model.AbilityType;
+import de.htwsaar.stl.questplugin.skills.domain.ability.model.AbilityValue;
+import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

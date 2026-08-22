@@ -1,7 +1,7 @@
 package de.htwsaar.stl.questplugin.config;
 
-import de.htwsaar.stl.questplugin.skills.model.loader.ExperienceCurve;
-import de.htwsaar.stl.questplugin.skills.model.loader.ExperienceCurveConfigLoader;
+import de.htwsaar.stl.questplugin.skills.domain.progression.experience.ExperienceCurve;
+import de.htwsaar.stl.questplugin.skills.domain.progression.experience.ExperienceCurveConfigLoader;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

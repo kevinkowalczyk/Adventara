@@ -1,6 +1,6 @@
 package de.htwsaar.stl.questplugin.events.abilities;
 
-import de.htwsaar.stl.questplugin.skills.model.SkillType;
+import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 

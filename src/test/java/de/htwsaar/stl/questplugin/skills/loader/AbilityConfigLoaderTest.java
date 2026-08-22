@@ -1,10 +1,10 @@
 package de.htwsaar.stl.questplugin.skills.loader;
 
-import de.htwsaar.stl.questplugin.skills.abilities.loader.AbilityConfigException;
-import de.htwsaar.stl.questplugin.skills.abilities.loader.AbilityConfigLoader;
-import de.htwsaar.stl.questplugin.skills.abilities.loader.AbilityDefinition;
-import de.htwsaar.stl.questplugin.skills.abilities.model.AbilityType;
-import de.htwsaar.stl.questplugin.skills.model.SkillType;
+import de.htwsaar.stl.questplugin.skills.domain.ability.definition.AbilityConfigException;
+import de.htwsaar.stl.questplugin.skills.domain.ability.definition.AbilityConfigLoader;
+import de.htwsaar.stl.questplugin.skills.domain.ability.definition.AbilityDefinition;
+import de.htwsaar.stl.questplugin.skills.domain.ability.model.AbilityType;
+import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;

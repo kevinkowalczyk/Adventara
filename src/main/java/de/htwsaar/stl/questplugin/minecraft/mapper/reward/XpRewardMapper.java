@@ -1,6 +1,6 @@
 package de.htwsaar.stl.questplugin.minecraft.mapper.reward;
 
-import de.htwsaar.stl.questplugin.skills.model.SkillType;
+import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 import de.htwsaar.stl.questplugin.quest.enums.RewardType;
 import de.htwsaar.stl.questplugin.quest.model.Reward;
 import de.htwsaar.stl.questplugin.rewards.RewardMapper;

@@ -1,8 +1,8 @@
 package de.htwsaar.stl.questplugin.skills.active.cooldown;
 
 import de.htwsaar.stl.questplugin.TestConfig;
-import de.htwsaar.stl.questplugin.skills.abilities.active.ActiveEffectService;
-import de.htwsaar.stl.questplugin.skills.abilities.model.AbilityType;
+import de.htwsaar.stl.questplugin.skills.domain.ability.ActiveEffectService;
+import de.htwsaar.stl.questplugin.skills.domain.ability.model.AbilityType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;

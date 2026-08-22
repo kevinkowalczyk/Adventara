@@ -1,6 +1,6 @@
 package de.htwsaar.stl.questplugin.skills.loader;
 
-import de.htwsaar.stl.questplugin.skills.model.loader.*;
+import de.htwsaar.stl.questplugin.skills.domain.progression.experience.*;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;

@@ -2,12 +2,12 @@ package de.htwsaar.stl.questplugin.skills.service.integration;
 
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.questplugin.TestConfig;
-import de.htwsaar.stl.questplugin.skills.cache.SkillCache;
-import de.htwsaar.stl.questplugin.skills.database.SkillsDao;
-import de.htwsaar.stl.questplugin.skills.model.Skill;
-import de.htwsaar.stl.questplugin.skills.model.SkillType;
-import de.htwsaar.stl.questplugin.skills.model.XpSource;
-import de.htwsaar.stl.questplugin.skills.service.SkillProgressionService;
+import de.htwsaar.stl.questplugin.skills.infrastructure.cache.SkillCache;
+import de.htwsaar.stl.questplugin.skills.infrastructure.database.SkillsDao;
+import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
+import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
+import de.htwsaar.stl.questplugin.skills.domain.model.XpSource;
+import de.htwsaar.stl.questplugin.skills.domain.progression.SkillProgressionService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;

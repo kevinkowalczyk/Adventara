@@ -1,6 +1,6 @@
 package de.htwsaar.stl.questplugin.minecraft.mapper.records;
 
-import de.htwsaar.stl.questplugin.skills.model.SkillType;
+import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
 
 import java.util.Optional;

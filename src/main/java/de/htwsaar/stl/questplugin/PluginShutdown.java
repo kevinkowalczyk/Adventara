@@ -1,7 +1,7 @@
 package de.htwsaar.stl.questplugin;
 
 import de.htwsaar.stl.questplugin.progress.cache.persistence.QuestProgressPersistenceService;
-import de.htwsaar.stl.questplugin.skills.cache.persistence.SkillPersistenceService;
+import de.htwsaar.stl.questplugin.skills.infrastructure.cache.persistence.SkillPersistenceService;
 import de.htwsaar.stl.questplugin.status.cache.persistence.QuestStatusPersistenceService;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;

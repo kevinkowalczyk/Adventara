@@ -2,10 +2,10 @@ package de.htwsaar.stl.questplugin.minecraft.commands.abilities;
 
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.questplugin.events.abilities.LevelUpEvent;
-import de.htwsaar.stl.questplugin.skills.cache.SkillCache;
-import de.htwsaar.stl.questplugin.skills.database.AsyncSkillsDao;
-import de.htwsaar.stl.questplugin.skills.model.Skill;
-import de.htwsaar.stl.questplugin.skills.model.SkillType;
+import de.htwsaar.stl.questplugin.skills.infrastructure.cache.SkillCache;
+import de.htwsaar.stl.questplugin.skills.infrastructure.database.AsyncSkillsDao;
+import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
+import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
