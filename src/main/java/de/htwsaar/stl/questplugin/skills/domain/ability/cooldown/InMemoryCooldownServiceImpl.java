@@ -44,4 +44,6 @@ public class InMemoryCooldownServiceImpl implements CooldownService {
         activeCooldowns.computeIfAbsent(player, k -> new ConcurrentHashMap<>())
                 .put(abilityType, new CooldownEntry(Instant.now(), duration));
     }
+
+    // TODO: periodic cleanup of Cooldowns, so it doesnt grow infinitely
 }
