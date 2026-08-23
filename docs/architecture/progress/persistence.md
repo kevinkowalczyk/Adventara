@@ -87,7 +87,7 @@ QuestProgressCacheLoader
 
 This load is asynchronous on the `progressExecutor`.
 
-Because loading occurs after join, there is a window in which runtime cache state may not yet reflect persisted state. See [concurrency.md § Join Race](concurrency.md#join-race).
+Because loading occurs after join, there is a window in which runtime cache state may not yet reflect persisted state. See [concurrency.md § Join Race](concurrency.md#2-join-race).
 
 ## 5. Save on Leave
 
@@ -167,9 +167,11 @@ This means recent progress updates may exist only in memory until one of those p
 
 ### Missing Progress State Behavior
 
-The source analysis notes uncertainty about behavior when progress state is absent or missing during reads.
+The behavior when progress state is absent during reads is not fully established by the source.
 
-This documentation does not invent a fallback rule. The confirmed behavior remains:
+This documentation does not assume or define a fallback behavior. The confirmed behavior is:
 
-* cache read for GUI/sidebar paths,
-* lifecycle-driven creation/deletion of progress state.
+* GUI/sidebar paths read progress state from the cache,
+* progress state is created and deleted through lifecycle operations.
+
+Any fallback behavior for missing progress state remains an implementation detail to be verified.
