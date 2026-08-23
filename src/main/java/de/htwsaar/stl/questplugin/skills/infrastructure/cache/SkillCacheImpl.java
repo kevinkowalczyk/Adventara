@@ -17,11 +17,8 @@ public class SkillCacheImpl implements SkillCache {
 
     @Override
     public Optional<List<Skill>> getSkills(UUID player) {
-        return Optional.of(cache.get(player)
-                .values()
-                .stream()
-                .toList()
-        );
+        return Optional.ofNullable(cache.get(player))
+                .map(skills -> skills.values().stream().toList());
     }
 
     @Override
