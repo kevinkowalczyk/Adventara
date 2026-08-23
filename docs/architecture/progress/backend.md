@@ -45,7 +45,7 @@ The listener does not interpret quest state, rewards, skills, or presentation ru
 
 ## 3. `QuestProgressService`
 
-The service is the single production seam for Progress operations.
+The service is the single production entry point for Progress operations.
 
 It exposes:
 
@@ -155,17 +155,17 @@ Player
 
 It uses a concurrent map structure with per-player inner maps.
 
-The cache is:
+During normal Bukkit execution, the cache is:
 
-* mutated by gameplay event threads,
-* read by scheduler tasks,
-* read by sidebar rendering,
-* read by GUI pull paths.
+* mutated by gameplay event handlers on the Bukkit main thread,
+* read by sidebar rendering on the Bukkit main thread,
+* read by GUI interactions on the Bukkit main thread.
 
-Because these accesses occur across different execution contexts, the cache is not formally synchronized at 
-every access point in the confirmed architecture. This is a known concurrency limitation rather than an architectural 
-violation: Progress treats the cache as its primary runtime state and relies on persistence boundaries to recover 
-durable state. See [concurrency.md](concurrency.md) for details.
+Persistence may operate asynchronously or through scheduled tasks and therefore forms the primary execution-context boundary around the cache.
+
+The confirmed architecture does not require synchronization between normal gameplay, sidebar, and GUI access because these operations execute on the Bukkit main thread. Asynchronous persistence operations must not directly mutate live cache state from an asynchronous context.
+
+See [concurrency.md](concurrency.md) for the remaining concurrency and lifecycle considerations.
 
 ---
 

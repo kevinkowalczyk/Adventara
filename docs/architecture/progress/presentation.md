@@ -9,7 +9,7 @@ The presentation layer is where Progress state becomes visible to the player.
 Ownership in this layer is split:
 
 * some components are Progress-owned because they render objective progress,
-* other components merely interact with Progress while owning status, GUI chrome, skills, or rewards.
+* other components merely interact with Progress while owning status, UI elements, skills, or rewards.
 
 This document covers the sidebar, quest GUI, and notification integration, and explicitly marks the ownership boundary in each case.
 

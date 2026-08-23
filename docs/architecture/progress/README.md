@@ -27,7 +27,7 @@ The Progress System does **not** own:
 * sidebar pinning decisions,
 * rewards,
 * skills,
-* GUI chrome unrelated to objective progress.
+* UI elements unrelated to objective progress.
 
 Those are external subsystems or shared components that interact with Progress at defined boundaries.
 
@@ -58,12 +58,12 @@ The Progress System is split into two main layers:
 ┌─────────────────────────────────────────────┐
 │           Minecraft Integration Layer       │
 │                                             │
-│  Shared gameplay listeners                 │
-│  Sidebar tracker                           │
-│  Quest GUI objective lore                  │
-│  Milestone notifications                   │
+│  Shared gameplay listeners                  │
+│  Sidebar tracker                            │
+│  Quest GUI objective lore                   │
+│  Milestone notifications                     │
 │                                             │
-│  BlockBrokenEvent / EntityKillEvent        │
+│  BlockBrokenEvent / EntityKillEvent         │
 │                    │                        │
 │                    ▼                        │
 └────────────────────┬────────────────────────┘
@@ -73,27 +73,29 @@ The Progress System is split into two main layers:
 ┌─────────────────────────────────────────────┐
 │              Progress Backend               │
 │                                             │
-│  QuestProgressListener                     │
-│  QuestProgressService                      │
-│  QuestProgressCache                        │
-│  PersistenceService                        │
-│  DAO / jOOQ                                │
+│  QuestProgressListener                      │
+│  QuestProgressService                       │
+│  QuestProgressCache                         │
+│  PersistenceService                         │
+│  DAO / jOOQ                                 │
 │                                             │
-│  Primary runtime state:                    │
-│  per-player, per-quest objective counters  │
+│  Primary runtime state:                     │
+│  per-player, per-quest objective counters   │
 └────────────────────┬────────────────────────┘
                      │
                      ▼
 ┌─────────────────────────────────────────────┐
 │              Persistence Layer              │
 │                                             │
-│              Database                      │
+│              Database                       │
 └─────────────────────────────────────────────┘
 ```
 
 The backend package `de.htwsaar.stl.questplugin.progress` contains the domain, cache, and persistence components.
 
-Minecraft-facing code is a presentation/integration layer around that backend. Some Minecraft components are shared with other subsystems; they do not belong to Progress merely because they display or react to progress data.
+Minecraft-facing code is a presentation/integration layer around that backend. 
+Some Minecraft components are shared with other subsystems; 
+they do not belong to Progress merely because they display or react to progress data.
 
 See [backend.md](backend.md) and [persistence.md](persistence.md) for the full component breakdown of these layers.
 
@@ -103,22 +105,22 @@ See [backend.md](backend.md) and [persistence.md](persistence.md) for the full c
 
 The following boundaries define what crosses into and out of the Progress System.
 
-| Boundary | What crosses it | Direction |
-|---|---|---|
-| Gameplay → Progress | `BlockBrokenEvent`, `EntityKillEvent` | Inbound, synchronous on posting thread |
-| Progress → Persistence | Load / upsert / delete via DAO | Outbound, async or scheduler-driven |
-| Progress → Presentation | `ProgressUpdatedEvent`, `ObjectiveProgressMilestoneEvent`; cache reads; GUI pull requests | Outbound |
-| Lifecycle ↔ Progress | `createProgress` on activation, `deleteProgress` when quest becomes ready; `QuestReadyEvent` posted by Progress on completion transition | Bidirectional seam |
-| Status ↔ Sidebar | Pinning/unpinning is status-driven; only per-objective lines inside a pinned quest are Progress-owned | Shared boundary |
+| Boundary | What crosses it                                                                                                                          | Direction |
+|---|------------------------------------------------------------------------------------------------------------------------------------------|---|
+| Gameplay → Progress | `BlockBrokenEvent`, `EntityKillEvent`                                                                                                    | Progress receives gameplay events synchronously on the posting thread |
+| Progress → Persistence | Load / upsert / delete via DAO                                                                                                           | Asynchronous / scheduler-driven |
+| Progress → Presentation | `ProgressUpdatedEvent`, `ObjectiveProgressMilestoneEvent`; progress data requested by the UI                                             | Progress provides updates and data to presentation |
+| Lifecycle ↔ Progress | `createProgress` on activation, `deleteProgress` when quest becomes ready; `QuestReadyEvent` posted by Progress on completion transition | Bidirectional |
+| Status ↔ Sidebar | Pinning/unpinning is status-driven; only per-objective lines inside a pinned quest are Progress-owned                                    | Shared boundary |
 
 The key architectural rule is:
 
 > Progress owns objective progress state and its presentation data, but it does not own which quests are visible, active, ready, rewarded, or skill-gated.
 
-Details on these seams:
+Details on these boundaries:
 
 * Lifecycle ↔ Progress and event contracts → [events.md](events.md)
-* External subsystem interactions (lifecycle, status, skills, rewards) → [events.md § External Subsystem Boundaries](events.md#external-subsystem-boundaries)
+* External subsystem interactions (lifecycle, status, skills, rewards) → [events.md § External Subsystem Boundaries](events.md#3-external-subsystem-boundaries)
 * Sidebar/GUI/notification ownership splits → [presentation.md](presentation.md)
 
 ---
@@ -195,4 +197,5 @@ The defining architectural property of the Progress System is separation from ot
 * it does not own status visibility,
 * it does not own rewards or skills.
 
-This keeps Progress independently testable and extensible while preserving clear integration seams with the rest of the Quest System.
+This keeps Progress independently testable and extensible while preserving clear integration boundaries with the rest of
+the Quest System.

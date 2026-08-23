@@ -17,7 +17,7 @@ The confirmed concurrency model is:
 
 * gameplay updates mutate the cache synchronously (see [backend.md § handleProgress](backend.md#33-handleprogress)),
 * persistence operations are asynchronous or scheduler-driven (see [persistence.md](persistence.md)),
-* presentation reads may occur on different threads than mutations (see [presentation.md](presentation.md)).
+* presentation reads are performed synchronously on the Bukkit main thread (see [presentation.md](presentation.md)).
 
 Because of this, the architecture relies on:
 
@@ -67,8 +67,8 @@ This means:
 
 ## 5. Known Concurrency Risks
 
-* **Lack of formal synchronization at every cache access point.** The cache is mutated by gameplay event threads and read by scheduler tasks, sidebar rendering, and GUI pull paths, without confirmed synchronization across all of these access points (see [backend.md § Runtime State](backend.md#4-runtime-state-questprogresscache)).
-* **Join-time race**, as described above.
+* **Asynchronous persistence boundary.** Progress state is mutated and read synchronously on the Bukkit main thread, while persistence operations may execute asynchronously or through scheduled tasks. Persistence must therefore not expose partially updated state or mutate the live cache from an asynchronous context (see [backend.md § Runtime State](backend.md#4-runtime-state-questprogresscache) and [persistence.md](persistence.md)).
+* **Join-time race**, as described above. A player may trigger progress-relevant gameplay before their persisted progress state has finished loading. Such events must not be interpreted as an empty progress state.
 * **Possible loss of recent in-memory updates** if autosave or leave persistence does not occur before state is discarded (e.g. process crash between mutation and the next persistence boundary).
 
 These are architectural constraints identified by the source analysis rather than implementation defects to be assumed without verification.

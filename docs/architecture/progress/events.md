@@ -99,7 +99,7 @@ Skills and Progress share the same gameplay listeners (`BlockBreakListener`, `Pl
 
 ### 3.4 Rewards Boundary
 
-Rewards are granted on quest completion (triggered downstream of `QuestReadyEvent` via the lifecycle/status boundary) but Rewards does not own or read objective progress state directly.
+Rewards are granted in response to QuestCompletedEvent. Progress only signals that a quest is ready by publishing QuestReadyEvent; the lifecycle system handles the subsequent player interaction and emits QuestCompletedEvent. Rewards does not own or read objective progress state directly.
 
 ---
 
