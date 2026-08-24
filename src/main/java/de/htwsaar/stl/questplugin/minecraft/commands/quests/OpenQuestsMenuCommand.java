@@ -4,7 +4,7 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import de.htwsaar.stl.questplugin.minecraft.commands.CommandHolder;
-import de.htwsaar.stl.questplugin.minecraft.menu.QuestGuiController;
+import de.htwsaar.stl.questplugin.minecraft.questmenu.QuestGuiController;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import lombok.RequiredArgsConstructor;

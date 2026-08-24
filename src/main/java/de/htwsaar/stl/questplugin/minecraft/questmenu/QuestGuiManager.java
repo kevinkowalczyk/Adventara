@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.minecraft.menu;
+package de.htwsaar.stl.questplugin.minecraft.questmenu;
 
 import org.springframework.stereotype.Component;
 
