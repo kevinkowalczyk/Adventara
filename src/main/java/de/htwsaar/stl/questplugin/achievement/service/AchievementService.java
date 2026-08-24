@@ -12,5 +12,5 @@ public interface AchievementService {
     PlayerAchievement unlockAchievement(UUID player, AchievementType achievementType);
     Optional<PlayerAchievement> getAchievement(UUID player, AchievementType achievementType);
     Collection<PlayerAchievement> getAllAchievements(UUID player);
-    boolean checkRequirementsForAchievement(UUID player, AchievementType achievementType);
+
 }

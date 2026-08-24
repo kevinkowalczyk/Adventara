@@ -1,13 +1,12 @@
 package de.htwsaar.stl.questplugin.achievement.model;
 
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
+import lombok.Setter;
 
 @Getter
-@RequiredArgsConstructor
+@Setter
 public class AchievementRequirement {
 
-    private final AchievementRequirementType type;
-    private final int amount;
-
+    private AchievementRequirementType type;
+    private int amount;
 }
