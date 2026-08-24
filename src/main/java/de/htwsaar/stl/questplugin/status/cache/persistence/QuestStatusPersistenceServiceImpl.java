@@ -7,10 +7,13 @@ import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jooq.exception.DataAccessException;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -21,24 +24,29 @@ public class QuestStatusPersistenceServiceImpl implements QuestStatusPersistence
     private final QuestStatusCache statusCache;
     private final QuestStatusDao statusDao;
 
-    @Override
-    public void loadPlayer(UUID player) {
-        try {
-            Map<String, QuestStatus> statuses = statusDao.getQuestStatuses(player)
-                    .stream()
-                    .collect(Collectors.toMap(
-                            QuestStatusSqlRecord::questName,
-                            QuestStatusSqlRecord::questStatus
-                    ));
+    @Qualifier("statusExecutor")
+    private final Executor dbExecutor;
 
-            statusCache.putAll(player, statuses);
-        } catch (DataAccessException e) {
-            log.error(
-                    "Failed to load quest statuses for player {}",
-                    player,
-                    e);
-            throw e;
-        }
+    @Override
+    public CompletableFuture<Void> loadPlayer(UUID player) {
+        return CompletableFuture.runAsync(() -> {
+            try {
+                Map<String, QuestStatus> statuses = statusDao.getQuestStatuses(player)
+                        .stream()
+                        .collect(Collectors.toMap(
+                                QuestStatusSqlRecord::questName,
+                                QuestStatusSqlRecord::questStatus
+                        ));
+
+                statusCache.putAll(player, statuses);
+            } catch (DataAccessException e) {
+                log.error(
+                        "Failed to load quest statuses for player {}",
+                        player,
+                        e);
+                throw e;
+            }
+        }, dbExecutor);
     }
 
     @Override
@@ -66,12 +74,13 @@ public class QuestStatusPersistenceServiceImpl implements QuestStatusPersistence
         statusMap.forEach((player, statuses) -> {
             try {
                 statusDao.savePlayer(player, statuses);
-            } catch (DataAccessException e) {
+            } catch (Exception ex) {
                 log.error(
                         "Failed to save quest status for player {}",
                         player,
-                        e
+                        ex
                 );
+                throw ex;
             }
         });
     }

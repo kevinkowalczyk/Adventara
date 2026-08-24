@@ -1,5 +1,7 @@
 package de.htwsaar.stl.questplugin.progress.cache;
 
+import de.htwsaar.stl.questplugin.playerdata.cache.PlayerDataCache;
+import de.htwsaar.stl.questplugin.playerdata.cache.PlayerDataCacheImpl;
 import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,7 +18,8 @@ class QuestProgressCacheTest {
 
     @BeforeEach
     void setup() {
-        cache = new QuestProgressCacheImpl();
+        PlayerDataCache playerDataCache = new PlayerDataCacheImpl();
+        cache = new QuestProgressCacheImpl(playerDataCache);
     }
 
     @Test

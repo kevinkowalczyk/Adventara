@@ -1,10 +1,11 @@
 package de.htwsaar.stl.questplugin.progress.cache.persistence;
 
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 public interface QuestProgressPersistenceService {
 
-    void loadPlayer(UUID player);
+    CompletableFuture<Void> loadPlayer(UUID player);
 
     void savePlayer(UUID player);
 
