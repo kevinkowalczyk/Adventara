@@ -23,6 +23,13 @@ public class AbilityRegistry {
         }
     }
 
+    public NavigableMap<Integer, AbilityValue> levelsFor(SkillType skillType, AbilityType abilityType) {
+        return abilitiesBySkill
+                .getOrDefault(skillType, Map.of())
+                .getOrDefault(abilityType, new TreeMap<>());
+    }
+
+
     public Set<AbilityType> abilityTypesFor(SkillType skillType) {
         return abilitiesBySkill.getOrDefault(skillType, Map.of()).keySet();
     }

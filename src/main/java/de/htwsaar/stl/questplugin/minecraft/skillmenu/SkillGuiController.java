@@ -1,6 +1,7 @@
 package de.htwsaar.stl.questplugin.minecraft.skillmenu;
 
 import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.questplugin.skills.domain.ability.model.AbilityType;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
@@ -36,7 +37,9 @@ public class SkillGuiController {
     }
 
     public void handleLeftClick(UUID player, SkillGuiMenu menu, int slot) {
+
         if (menu.isSkillsPage()) {
+
             SkillType skillType = menu.getSkillTypeForSlot(slot);
 
             if (skillType == null) {
@@ -46,11 +49,50 @@ public class SkillGuiController {
             renderAbilityMenu(player, skillType);
             return;
         }
+
         if (menu.isAbilitiesPage()) {
+
+            AbilityType abilityType = menu.getAbilityTypeForSlot(slot);
+
             if (menu.isPageBack(slot)) {
                 renderSkillMenu(player);
+                return;
+            }
+
+            if (abilityType == null) {
+                return;
+            }
+
+            SkillType skillType = menu.getCurrentSkillType();
+
+            renderAbilityLevels(player, skillType, abilityType);
+            return;
+        }
+
+        if (menu.isLevelsPage()) {
+
+            if (menu.isNextPage(slot)) {
+                menu.increaseLevelsPage();
+                renderAbilityLevels(player, menu.getCurrentSkillType(), menu.getCurrentAbilityType());
+            }
+
+            if (menu.isPageBack(slot)) {
+
+                if (menu.getCurrentLevelsPage() == 0) {
+                    renderAbilityMenu(player, menu.getCurrentSkillType());
+                    return;
+                }
+
+                menu.decreaseLevelsPage();
+                renderAbilityLevels(player, menu.getCurrentSkillType(), menu.getCurrentAbilityType());
             }
         }
+    }
+
+    private void renderAbilityLevels(UUID player, SkillType skillType, AbilityType abilityType) {
+        manager.get(player).ifPresent(menu ->
+                service.renderAbilityLevels(menu, player, skillType, abilityType)
+        );
     }
 
     private void renderSkillMenu(UUID player) {
