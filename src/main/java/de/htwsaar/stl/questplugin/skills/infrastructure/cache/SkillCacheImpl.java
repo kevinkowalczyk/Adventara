@@ -1,7 +1,9 @@
 package de.htwsaar.stl.questplugin.skills.infrastructure.cache;
 
+import de.htwsaar.stl.questplugin.playerdata.cache.PlayerDataCache;
 import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -11,9 +13,12 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Component
+@RequiredArgsConstructor
 public class SkillCacheImpl implements SkillCache {
 
     private final Map<UUID, Map<SkillType, Skill>> cache = new ConcurrentHashMap<>();
+
+    private final PlayerDataCache playerDataCache;
 
     @Override
     public Optional<List<Skill>> getSkills(UUID player) {
@@ -25,6 +30,8 @@ public class SkillCacheImpl implements SkillCache {
     public void saveSkill(UUID player, Skill playerSkill) {
         cache.computeIfAbsent(player, p -> new ConcurrentHashMap<>())
                 .put(playerSkill.getSkillType(), playerSkill);
+
+        playerDataCache.markDirty(player);
     }
 
     @Override

@@ -1,0 +1,61 @@
+package de.htwsaar.stl.questplugin.playerdata;
+
+import com.google.common.eventbus.EventBus;
+import com.google.common.eventbus.Subscribe;
+import de.htwsaar.stl.questplugin.MainThreadExecutor;
+import de.htwsaar.stl.questplugin.events.PlayerJoinedEvent;
+import de.htwsaar.stl.questplugin.lifecycle.QuestLifecycleService;
+import de.htwsaar.stl.questplugin.playerdata.persistence.PlayerDataPersistenceService;
+import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.status.service.QuestStatusService;
+import jakarta.annotation.PostConstruct;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+import java.util.Collection;
+import java.util.UUID;
+
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class PlayerDataLoader {
+
+    private final QuestStatusService statusService;
+    private final MainThreadExecutor mainThreadExecutor;
+    private final QuestLifecycleService lifecycleService;
+
+    private final PlayerDataPersistenceService playerDataPersistenceService;
+    private final EventBus eventBus;
+
+    @PostConstruct
+    public void init() {
+        eventBus.register(this);
+    }
+
+    @Subscribe
+    private void onPlayerJoin(PlayerJoinedEvent event) {
+        UUID player = event.getPlayer();
+
+        playerDataPersistenceService.load(player)
+                .thenRun(() -> {
+
+                    Collection<Quest> missing = statusService.findMissingQuests(event.getPlayer());
+
+                    if (!missing.isEmpty()) {
+                        statusService.addMissingQuests(event.getPlayer(), missing);
+                    }
+
+                    mainThreadExecutor.execute(() ->
+                            lifecycleService.unlockQuests(event.getPlayer())
+                    );
+                }).exceptionally(ex -> {
+
+                    log.error("Could not load player data{}",
+                            player,
+                            ex
+                    );
+                    return null;
+                });
+    }
+}

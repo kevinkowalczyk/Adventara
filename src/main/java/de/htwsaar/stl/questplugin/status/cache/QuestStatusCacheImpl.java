@@ -1,6 +1,8 @@
 package de.htwsaar.stl.questplugin.status.cache;
 
+import de.htwsaar.stl.questplugin.playerdata.cache.PlayerDataCache;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
@@ -9,14 +11,19 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Component
+@RequiredArgsConstructor
 public class QuestStatusCacheImpl implements QuestStatusCache {
 
     private final Map<UUID, Map<String, QuestStatus>> questStatusCache = new ConcurrentHashMap<>();
+
+    private final PlayerDataCache playerDataCache;
 
     @Override
     public void put(final UUID player, final String questName, final QuestStatus questStatus) {
         questStatusCache.computeIfAbsent(player, p -> new ConcurrentHashMap<>())
                 .put(questName, questStatus);
+
+        playerDataCache.markDirty(player);
     }
 
     @Override
@@ -26,12 +33,12 @@ public class QuestStatusCacheImpl implements QuestStatusCache {
 
     @Override
     public Optional<QuestStatus> get(UUID player, String questName) {
-
         Map<String, QuestStatus> statuses = questStatusCache.get(player);
 
         if (statuses == null) {
             return Optional.empty();
         }
+
         return Optional.ofNullable(statuses.get(questName));
     }
 

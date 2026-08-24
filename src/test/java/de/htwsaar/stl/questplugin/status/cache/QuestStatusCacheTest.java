@@ -1,5 +1,7 @@
 package de.htwsaar.stl.questplugin.status.cache;
 
+import de.htwsaar.stl.questplugin.playerdata.cache.PlayerDataCache;
+import de.htwsaar.stl.questplugin.playerdata.cache.PlayerDataCacheImpl;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,7 +18,8 @@ public class QuestStatusCacheTest {
 
     @BeforeEach
     public void setUp() {
-        cache = new QuestStatusCacheImpl();
+        PlayerDataCache playerDataCache = new PlayerDataCacheImpl();
+        cache = new QuestStatusCacheImpl(playerDataCache);
     }
 
     @Test
