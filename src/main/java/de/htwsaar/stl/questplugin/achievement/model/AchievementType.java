@@ -1,22 +1,10 @@
 package de.htwsaar.stl.questplugin.achievement.model;
 
-import lombok.RequiredArgsConstructor;
-import lombok.Getter;
-
-@Getter
-@RequiredArgsConstructor
 public enum AchievementType {
 
-    QUEST_HUNTER("Quest Hunter", "You completed 10 Quests",
-            AchievementRank.BRONZE),
-    MONSTER_KILLER("Monster Killer", "You completed 5 fighting quests",
-            AchievementRank.SILVER),
-    WOODCUTTING_MASTER("Woodcutting Master", "You completed 5 wood-related quests",
-            AchievementRank.GOLD),
-    MINING_MASTER("Mining Master", "You completed 5 stone-related quests",
-            AchievementRank.GOLD);
+    QUEST_HUNTER,
+    MONSTER_HUNTER,
+    WOODCUTTING_MASTER,
+    MINING_MASTER
 
-    private final String title;
-    private final String description;
-    private final AchievementRank rank;
 }
