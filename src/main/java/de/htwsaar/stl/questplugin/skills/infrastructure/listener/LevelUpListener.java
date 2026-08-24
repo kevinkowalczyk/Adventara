@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.skills.listener;
+package de.htwsaar.stl.questplugin.skills.infrastructure.listener;
 
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;

@@ -40,14 +40,14 @@ public class PlayerDataLoader {
         playerDataPersistenceService.load(player)
                 .thenRun(() -> {
 
-                    Collection<Quest> missing = statusService.findMissingQuests(event.getPlayer());
+                    Collection<Quest> missing = statusService.findMissingQuests(player);
 
                     if (!missing.isEmpty()) {
-                        statusService.addMissingQuests(event.getPlayer(), missing);
+                        statusService.addMissingQuests(player, missing);
                     }
 
                     mainThreadExecutor.execute(() ->
-                            lifecycleService.unlockQuests(event.getPlayer())
+                            lifecycleService.unlockQuests(player)
                     );
                 }).exceptionally(ex -> {
 
