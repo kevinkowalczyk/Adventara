@@ -28,6 +28,8 @@ public class SkillGuiMenu implements InventoryHolder {
     private final Map<Integer, AbilityType> slotToAbility = new HashMap<>();
     private final ExperienceCurve experienceCurve;
 
+    private final static int PREVIOUS_PAGE = 45;
+
     private int currentPage = SKILLS_PAGE;
 
     public SkillGuiMenu(SkillItemFactory skillItemFactory, AbilityItemFactory abilityItemFactory, ExperienceCurve experienceCurve) {
@@ -95,6 +97,8 @@ public class SkillGuiMenu implements InventoryHolder {
             slot++;
         }
 
+        inventory.setItem(PREVIOUS_PAGE, abilityItemFactory.createPreviousPageItem());
+
         currentPage = ABILITIES_PAGE;
     }
 
@@ -104,6 +108,10 @@ public class SkillGuiMenu implements InventoryHolder {
 
     public AbilityType getAbilityTypeForSlot(int slot) {
         return slotToAbility.get(slot);
+    }
+
+    public boolean isPageBack(int slot) {
+        return slot == PREVIOUS_PAGE;
     }
 
     public boolean isSkillsPage() {

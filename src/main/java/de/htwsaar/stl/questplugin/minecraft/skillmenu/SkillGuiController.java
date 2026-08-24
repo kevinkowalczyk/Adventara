@@ -44,6 +44,12 @@ public class SkillGuiController {
             }
 
             renderAbilityMenu(player, skillType);
+            return;
+        }
+        if (menu.isAbilitiesPage()) {
+            if (menu.isPageBack(slot)) {
+                renderSkillMenu(player);
+            }
         }
     }
 

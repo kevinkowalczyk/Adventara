@@ -22,4 +22,18 @@ public class AbilityItemFactory {
 
         return stack;
     }
+
+    public ItemStack createPreviousPageItem() {
+        Material material = Material.RED_WOOL;
+
+        ItemStack item = new ItemStack(material);
+        ItemMeta meta = item.getItemMeta();
+
+        meta.displayName(
+                net.kyori.adventure.text.Component.text("Previous Page", NamedTextColor.RED)
+        );
+
+        item.setItemMeta(meta);
+        return item;
+    }
 }
