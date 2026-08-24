@@ -2,6 +2,7 @@ package de.htwsaar.stl.questplugin.quest.definition.registry;
 
 import de.htwsaar.stl.questplugin.quest.definition.exception.QuestValidateException;
 import de.htwsaar.stl.questplugin.quest.definition.loader.QuestLoader;
+import de.htwsaar.stl.questplugin.quest.definition.validator.CyclicDependencyValidator;
 import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidationError;
 import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidator;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
@@ -20,6 +21,7 @@ public class QuestRegistryImpl implements QuestRegistry {
     private final QuestValidator validator;
     private final List<String> resourceNames;
     private final Logger logger;
+    private final CyclicDependencyValidator cyclicDependencyValidator;
 
     @Override
     public List<Quest> loadValidatedQuests() {
@@ -31,6 +33,11 @@ public class QuestRegistryImpl implements QuestRegistry {
                 logger.severe("Quest validation errors: (" + errors.size() + " errors found).");
                 errors.forEach(e -> logger.severe(" - " + e.toString()));
                 throw new QuestValidateException("Validation failed! See error messages for more details.");
+            }
+            boolean cycleFree = cyclicDependencyValidator.validateNoCyclicDependencies(quests);
+            if (!cycleFree) {
+                logger.severe("Quest validation errors: Cyclic dependencies found.");
+                throw new QuestValidateException("Validation failed! Quests contain cyclic dependencies.");
             }
             return quests;
         } catch (IOException e) {
