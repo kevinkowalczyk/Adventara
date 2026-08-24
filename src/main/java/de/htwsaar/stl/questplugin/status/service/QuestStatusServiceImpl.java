@@ -51,12 +51,19 @@ public class QuestStatusServiceImpl implements QuestStatusService {
     @Override
     public void updateStatus(UUID player, String questName, QuestStatus status) {
 
+        if (player == null || questName == null || status == null) {
+            logger.warning("Player or quest name or status is null");
+            return;
+        }
+
+
         logger.fine(() ->
                 "Quest status update: "
                         + questName
                         + " -> "
                         + status
         );
+
 
         questStatusCache.put(player, questName, status);
 

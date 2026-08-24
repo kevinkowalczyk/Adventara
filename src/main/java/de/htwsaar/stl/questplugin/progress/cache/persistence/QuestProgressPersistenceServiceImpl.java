@@ -2,6 +2,7 @@ package de.htwsaar.stl.questplugin.progress.cache.persistence;
 
 import de.htwsaar.stl.questplugin.progress.cache.QuestProgressCache;
 import de.htwsaar.stl.questplugin.progress.database.QuestProgressDao;
+import de.htwsaar.stl.questplugin.progress.model.ProgressSnapshot;
 import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -26,7 +27,7 @@ public class QuestProgressPersistenceServiceImpl implements QuestProgressPersist
     public void savePlayer(UUID player) {
         Map<String, QuestProgress> progresses = progressCache.getAll(player);
         progresses.forEach((name, progress) ->
-                progressDao.saveQuestProgress(player, name, progress)
+                progressDao.saveQuestProgress(player, name, progress.snapshot())
         );
     }
 
@@ -34,7 +35,7 @@ public class QuestProgressPersistenceServiceImpl implements QuestProgressPersist
     public void saveAll() {
         progressCache.getAllCached().forEach((player, progressByQuest) ->
                 progressByQuest.forEach((questName, progress) ->
-                        progressDao.saveQuestProgress(player, questName, progress))
+                    progressDao.saveQuestProgress(player, questName, progress.snapshot()))
         );
     }
 

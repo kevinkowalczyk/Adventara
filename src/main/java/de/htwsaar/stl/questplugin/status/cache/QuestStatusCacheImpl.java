@@ -27,10 +27,12 @@ public class QuestStatusCacheImpl implements QuestStatusCache {
     @Override
     public Optional<QuestStatus> get(UUID player, String questName) {
 
-        if (!questStatusCache.containsKey(player)) {
+        Map<String, QuestStatus> statuses = questStatusCache.get(player);
+
+        if (statuses == null) {
             return Optional.empty();
         }
-        return Optional.ofNullable(questStatusCache.get(player).get(questName));
+        return Optional.ofNullable(statuses.get(questName));
     }
 
     @Override
@@ -45,7 +47,13 @@ public class QuestStatusCacheImpl implements QuestStatusCache {
 
     @Override
     public Map<UUID, Map<String, QuestStatus>> getAllCached() {
-        return Map.copyOf(questStatusCache);
+        Map<UUID, Map<String, QuestStatus>> result = new ConcurrentHashMap<>();
+
+        questStatusCache.forEach((player, statuses) ->
+                result.put(player, Map.copyOf(statuses))
+        );
+
+        return result;
     }
 
     @Override
