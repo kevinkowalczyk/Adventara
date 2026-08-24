@@ -19,6 +19,8 @@ public interface SkillPersistenceService {
      * in-memory cache.
      *
      * @param player the UUID of the player whose skills should be loaded
+      @return a {@link CompletableFuture} that completes when the Skills
+     *        have been loaded
      */
     CompletableFuture<Void> loadPlayer(UUID player);
 
