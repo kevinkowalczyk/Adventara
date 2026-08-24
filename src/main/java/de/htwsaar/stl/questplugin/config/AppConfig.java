@@ -15,11 +15,6 @@ import java.util.stream.Stream;
 public class AppConfig {
 
     @Bean
-    public Logger logger() {
-        return Logger.getLogger("QuestPlugin");
-    }
-
-    @Bean
     public List<String> questResourceNames(Path dataFolderPath) throws IOException {
         Path questsDir  = dataFolderPath.resolve("quests");
 

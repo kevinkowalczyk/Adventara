@@ -5,12 +5,15 @@ import de.htwsaar.stl.questplugin.status.database.QuestStatusDao;
 import de.htwsaar.stl.questplugin.status.database.model.QuestStatusSqlRecord;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.jooq.exception.DataAccessException;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class QuestStatusPersistenceServiceImpl implements QuestStatusPersistenceService {
@@ -20,20 +23,36 @@ public class QuestStatusPersistenceServiceImpl implements QuestStatusPersistence
 
     @Override
     public void loadPlayer(UUID player) {
-        Map<String, QuestStatus> statuses = statusDao.getQuestStatuses(player)
-                .stream()
-                .collect(Collectors.toMap(
-                        QuestStatusSqlRecord::questName,
-                        QuestStatusSqlRecord::questStatus
-                ));
+        try {
+            Map<String, QuestStatus> statuses = statusDao.getQuestStatuses(player)
+                    .stream()
+                    .collect(Collectors.toMap(
+                            QuestStatusSqlRecord::questName,
+                            QuestStatusSqlRecord::questStatus
+                    ));
 
-        statusCache.putAll(player, statuses);
+            statusCache.putAll(player, statuses);
+        } catch (DataAccessException e) {
+            log.error(
+                    "Failed to load quest statuses for player {}",
+                    player,
+                    e);
+            throw e;
+        }
     }
 
     @Override
     public void savePlayer(UUID player) {
-        Map<String, QuestStatus> statusMap = statusCache.getAll(player);
-        statusDao.savePlayer(player, statusMap);
+        try {
+            Map<String, QuestStatus> statusMap = statusCache.getAll(player);
+            statusDao.savePlayer(player, statusMap);
+        } catch (DataAccessException e) {
+            log.error(
+                    "Failed to save quest status for player {}",
+                    player,
+                    e
+            );
+        }
     }
 
     @Override
@@ -44,7 +63,17 @@ public class QuestStatusPersistenceServiceImpl implements QuestStatusPersistence
             return;
         }
 
-        statusMap.forEach(statusDao::savePlayer);
+        statusMap.forEach((player, statuses) -> {
+            try {
+                statusDao.savePlayer(player, statuses);
+            } catch (DataAccessException e) {
+                log.error(
+                        "Failed to save quest status for player {}",
+                        player,
+                        e
+                );
+            }
+        });
     }
 
     @Override

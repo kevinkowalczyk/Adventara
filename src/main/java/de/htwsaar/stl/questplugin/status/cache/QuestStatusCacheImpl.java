@@ -42,7 +42,13 @@ public class QuestStatusCacheImpl implements QuestStatusCache {
 
     @Override
     public Map<String, QuestStatus> remove(UUID player) {
-        return Map.copyOf(questStatusCache.remove(player));
+        Map<String, QuestStatus> removed = questStatusCache.remove(player);
+
+        if (removed == null) {
+            return Map.of();
+        }
+
+        return Map.copyOf(removed);
     }
 
     @Override

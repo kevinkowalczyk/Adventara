@@ -5,10 +5,12 @@ import de.htwsaar.stl.questplugin.skills.infrastructure.cache.persistence.SkillP
 import de.htwsaar.stl.questplugin.status.cache.persistence.QuestStatusPersistenceService;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.logging.Logger;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class PluginShutdown {
@@ -16,13 +18,32 @@ public class PluginShutdown {
     private final QuestProgressPersistenceService progressPersistenceService;
     private final QuestStatusPersistenceService statusPersistenceService;
     private final SkillPersistenceService skillPersistenceService;
-    private final Logger logger;
 
     @PreDestroy
     public void preDestroy() {
-        logger.info("==== Plugin Shutdown called ====");
-        statusPersistenceService.saveAll();
-        progressPersistenceService.saveAll();
-        skillPersistenceService.saveAll();
+        log.info("Plugin Shutdown called..");
+        log.info("Saving Players data..");
+
+        try {
+            statusPersistenceService.saveAll();
+        } catch (Exception ex) {
+            log.error("Failed to save quest statuses during plugin shutdown",
+                    ex
+            );
+        }
+
+        try {
+            progressPersistenceService.saveAll();
+        } catch (Exception e) {
+            log.error("Failed to save quest progress during plugin shutdown.", e);
+        }
+
+        try {
+            skillPersistenceService.saveAll();
+        } catch (Exception e) {
+            log.error("Failed to save skills during plugin shutdown.", e);
+        }
+
+        log.info("Player data saving finished.");
     }
 }
