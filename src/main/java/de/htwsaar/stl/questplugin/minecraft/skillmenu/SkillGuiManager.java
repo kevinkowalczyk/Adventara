@@ -15,11 +15,12 @@ public class SkillGuiManager {
 
     private final Map<UUID, SkillGuiMenu> abilityGuiMenu = new ConcurrentHashMap<>();
     private final SkillItemFactory skillItemFactory;
+    private final AbilityItemFactory abilityItemFactory;
     private final ExperienceCurve experienceCurve;
 
     public SkillGuiMenu getOrCreate(UUID player) {
         return abilityGuiMenu.computeIfAbsent(player,
-                k -> new SkillGuiMenu(skillItemFactory,  experienceCurve));
+                k -> new SkillGuiMenu(skillItemFactory, abilityItemFactory,  experienceCurve));
     }
 
     public Optional<SkillGuiMenu> get(UUID player) {

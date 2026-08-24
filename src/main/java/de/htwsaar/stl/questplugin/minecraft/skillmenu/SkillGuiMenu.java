@@ -1,6 +1,8 @@
 package de.htwsaar.stl.questplugin.minecraft.skillmenu;
 
+import de.htwsaar.stl.questplugin.minecraft.skillmenu.view.AbilityView;
 import de.htwsaar.stl.questplugin.minecraft.skillmenu.view.SkillView;
+import de.htwsaar.stl.questplugin.skills.domain.ability.model.AbilityType;
 import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 import de.htwsaar.stl.questplugin.skills.domain.progression.experience.ExperienceCurve;
@@ -10,20 +12,26 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 
 public class SkillGuiMenu implements InventoryHolder {
 
+    static final int SKILLS_PAGE = 0;
+    static final int ABILITIES_PAGE = 1;
+
     private final Inventory inventory;
     private final SkillItemFactory skillItemFactory;
+    private final AbilityItemFactory abilityItemFactory;
+
     private final Map<Integer, SkillType> slotToSkill = new HashMap<>();
+    private final Map<Integer, AbilityType> slotToAbility = new HashMap<>();
     private final ExperienceCurve experienceCurve;
 
-    public SkillGuiMenu(SkillItemFactory skillItemFactory, ExperienceCurve experienceCurve) {
+    private int currentPage = SKILLS_PAGE;
+
+    public SkillGuiMenu(SkillItemFactory skillItemFactory, AbilityItemFactory abilityItemFactory, ExperienceCurve experienceCurve) {
+        this.abilityItemFactory = abilityItemFactory;
         this.experienceCurve = experienceCurve;
         this.inventory = Bukkit.createInventory(this, 54,
                 Component.text("Ability Menu"));
@@ -33,6 +41,7 @@ public class SkillGuiMenu implements InventoryHolder {
     public void renderSkills(Map<SkillType, Skill> skills) {
         inventory.clear();
         slotToSkill.clear();
+        slotToAbility.clear();
 
         List<SkillView> skillViews = skills
                 .values()
@@ -59,6 +68,50 @@ public class SkillGuiMenu implements InventoryHolder {
             slotToSkill.put(slot, view.skillType());
             slot++;
         }
+
+        currentPage = SKILLS_PAGE;
+    }
+
+    public void renderAbilities(Set<AbilityType> abilities) {
+        inventory.clear();
+        slotToSkill.clear();
+        slotToAbility.clear();
+
+        List<AbilityView> abilityViews = abilities
+                .stream()
+                .map(ability -> {
+
+                    return new AbilityView(ability);
+                })
+                .sorted(Comparator.comparing(AbilityView::abilityType))
+                .toList();
+
+        int slot = 0;
+        for (AbilityView view : abilityViews) {
+            inventory.setItem(slot,
+                    abilityItemFactory.createAbilityItem(view));
+
+            slotToAbility.put(slot, view.abilityType());
+            slot++;
+        }
+
+        currentPage = ABILITIES_PAGE;
+    }
+
+    public SkillType getSkillTypeForSlot(int slot) {
+        return slotToSkill.get(slot);
+    }
+
+    public AbilityType getAbilityTypeForSlot(int slot) {
+        return slotToAbility.get(slot);
+    }
+
+    public boolean isSkillsPage() {
+        return currentPage == SKILLS_PAGE;
+    }
+
+    public boolean isAbilitiesPage() {
+        return currentPage == ABILITIES_PAGE;
     }
 
     @Override

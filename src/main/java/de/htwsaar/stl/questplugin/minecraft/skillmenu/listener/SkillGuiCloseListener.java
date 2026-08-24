@@ -1,5 +1,7 @@
-package de.htwsaar.stl.questplugin.minecraft.skillmenu;
+package de.htwsaar.stl.questplugin.minecraft.skillmenu.listener;
 
+import de.htwsaar.stl.questplugin.minecraft.skillmenu.SkillGuiController;
+import de.htwsaar.stl.questplugin.minecraft.skillmenu.SkillGuiMenu;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;

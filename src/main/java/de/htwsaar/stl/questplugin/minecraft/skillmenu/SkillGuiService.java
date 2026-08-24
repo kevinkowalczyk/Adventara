@@ -1,5 +1,7 @@
 package de.htwsaar.stl.questplugin.minecraft.skillmenu;
 
+import de.htwsaar.stl.questplugin.skills.domain.ability.AbilityRegistry;
+import de.htwsaar.stl.questplugin.skills.domain.ability.model.AbilityType;
 import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 import de.htwsaar.stl.questplugin.skills.infrastructure.cache.SkillCache;
@@ -13,6 +15,7 @@ import java.util.*;
 public class SkillGuiService {
 
     private final SkillCache skillCache;
+    private final AbilityRegistry abilityRegistry;
 
     public void renderSkillMenu(SkillGuiMenu menu, UUID player) {
 
@@ -27,5 +30,11 @@ public class SkillGuiService {
         });
 
         menu.renderSkills(skillsMap);
+    }
+
+    public void renderAbilityMenu(SkillGuiMenu menu, UUID player, SkillType skillType) {
+        Set<AbilityType> abilityTypes = abilityRegistry.abilityTypesFor(skillType);
+
+        menu.renderAbilities(abilityTypes);
     }
 }

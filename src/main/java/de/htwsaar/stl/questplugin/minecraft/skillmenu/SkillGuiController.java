@@ -1,6 +1,7 @@
 package de.htwsaar.stl.questplugin.minecraft.skillmenu;
 
 import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -34,10 +35,27 @@ public class SkillGuiController {
         manager.close(player);
     }
 
-    private void renderSkillMenu(UUID player) {
+    public void handleLeftClick(UUID player, SkillGuiMenu menu, int slot) {
+        if (menu.isSkillsPage()) {
+            SkillType skillType = menu.getSkillTypeForSlot(slot);
 
+            if (skillType == null) {
+                return;
+            }
+
+            renderAbilityMenu(player, skillType);
+        }
+    }
+
+    private void renderSkillMenu(UUID player) {
         manager.get(player).ifPresent(menu -> {
             service.renderSkillMenu(menu, player);
+        });
+    }
+
+    private void renderAbilityMenu(UUID player, SkillType skillType) {
+        manager.get(player).ifPresent(menu -> {
+            service.renderAbilityMenu(menu, player, skillType);
         });
     }
 }
