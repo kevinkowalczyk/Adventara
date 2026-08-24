@@ -1,26 +1,34 @@
 package de.htwsaar.stl.questplugin.minecraft.skillmenu;
 
-import com.google.common.eventbus.EventBus;
-import de.htwsaar.stl.questplugin.skills.domain.ability.model.AbilityType;
-import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
-import lombok.RequiredArgsConstructor;
+import de.htwsaar.stl.questplugin.minecraft.skillmenu.handler.GuiPageClickHandler;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Component
-@RequiredArgsConstructor
 public class SkillGuiController {
 
-    private final EventBus eventBus;
     private final SkillGuiManager manager;
     private final SkillGuiService service;
+    private final Map<GuiPage, GuiPageClickHandler> handlers;
+
+    public SkillGuiController(SkillGuiManager manager,
+                              SkillGuiService service,
+                              List<GuiPageClickHandler> handlers) {
+        this.manager = manager;
+        this.service = service;
+        this.handlers = handlers.stream()
+                .collect(Collectors.toMap(GuiPageClickHandler::page, Function.identity()));
+    }
 
     public void openMenu(UUID player) {
         SkillGuiMenu menu = manager.getOrCreate(player);
-
         Player targetPlayer = Bukkit.getPlayer(player);
 
         if (targetPlayer == null) {
@@ -28,8 +36,7 @@ public class SkillGuiController {
         }
 
         targetPlayer.openInventory(menu.getInventory());
-
-        renderSkillMenu(player);
+        manager.get(player).ifPresent(m -> service.renderSkillMenu(m, player));
     }
 
     public void closeMenu(UUID player) {
@@ -37,73 +44,10 @@ public class SkillGuiController {
     }
 
     public void handleLeftClick(UUID player, SkillGuiMenu menu, int slot) {
+        GuiPageClickHandler handler = handlers.get(menu.getCurrentPage());
 
-        if (menu.isSkillsPage()) {
-
-            SkillType skillType = menu.getSkillTypeForSlot(slot);
-
-            if (skillType == null) {
-                return;
-            }
-
-            renderAbilityMenu(player, skillType);
-            return;
+        if (handler != null) {
+            handler.handleClick(player, menu, slot);
         }
-
-        if (menu.isAbilitiesPage()) {
-
-            AbilityType abilityType = menu.getAbilityTypeForSlot(slot);
-
-            if (menu.isPageBack(slot)) {
-                renderSkillMenu(player);
-                return;
-            }
-
-            if (abilityType == null) {
-                return;
-            }
-
-            SkillType skillType = menu.getCurrentSkillType();
-
-            renderAbilityLevels(player, skillType, abilityType);
-            return;
-        }
-
-        if (menu.isLevelsPage()) {
-
-            if (menu.isNextPage(slot)) {
-                menu.increaseLevelsPage();
-                renderAbilityLevels(player, menu.getCurrentSkillType(), menu.getCurrentAbilityType());
-            }
-
-            if (menu.isPageBack(slot)) {
-
-                if (menu.getCurrentLevelsPage() == 0) {
-                    renderAbilityMenu(player, menu.getCurrentSkillType());
-                    return;
-                }
-
-                menu.decreaseLevelsPage();
-                renderAbilityLevels(player, menu.getCurrentSkillType(), menu.getCurrentAbilityType());
-            }
-        }
-    }
-
-    private void renderAbilityLevels(UUID player, SkillType skillType, AbilityType abilityType) {
-        manager.get(player).ifPresent(menu ->
-                service.renderAbilityLevels(menu, player, skillType, abilityType)
-        );
-    }
-
-    private void renderSkillMenu(UUID player) {
-        manager.get(player).ifPresent(menu -> {
-            service.renderSkillMenu(menu, player);
-        });
-    }
-
-    private void renderAbilityMenu(UUID player, SkillType skillType) {
-        manager.get(player).ifPresent(menu -> {
-            service.renderAbilityMenu(menu, player, skillType);
-        });
     }
 }

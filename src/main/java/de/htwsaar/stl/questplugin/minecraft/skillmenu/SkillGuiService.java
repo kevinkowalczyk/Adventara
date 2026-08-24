@@ -41,10 +41,8 @@ public class SkillGuiService {
 
     public void renderAbilityLevels(SkillGuiMenu menu, UUID player, SkillType skillType, AbilityType abilityType) {
         skillCache.getSkill(player, skillType).ifPresent(skill -> {
-
             NavigableMap<Integer, AbilityValue> levels = abilityRegistry.levelsFor(skillType, abilityType);
-
-            menu.renderAbilityLevels(levels, skill.getAbilityLevel(), abilityType);
+            menu.renderAbilityLevels(abilityType, levels, skill.getAbilityLevel());
         });
     }
 }
