@@ -10,21 +10,21 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Optional;
-import java.util.logging.Logger;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Repository
-class QuestsDaoImpl implements QuestsDao {
+public class QuestsDaoImpl implements QuestsDao {
 
     private final Map<String, Quest> quests;
-    private final Logger logger;
 
-    public QuestsDaoImpl(QuestRegistry registry, Logger logger) {
-        this.logger = logger;
+    public QuestsDaoImpl(QuestRegistry registry) {
         quests = registry
                 .loadValidatedQuests()
                 .stream()
-                .collect(Collectors.toUnmodifiableMap(Quest::getName, q -> q));
+                .collect(Collectors.toUnmodifiableMap(
+                        Quest::getName, Function.identity())
+                );
     }
 
     @Override

@@ -5,22 +5,22 @@ import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.model.Requirement;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
 import java.util.Map;
-import java.util.logging.Logger;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class QuestServiceImpl implements QuestService {
 
     private final QuestsDao questsDao;
-    private final Logger logger;
 
     @PostConstruct
     private void postConstruct() {
-        logger.info("QuestService registered, loaded " + questsDao.getQuests().size() + " quests");
+        log.info("QuestService registered, loaded {} quests", questsDao.getQuests().size());
     }
 
     public Map<String, Quest> getAllQuests() {

@@ -9,16 +9,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.logging.Logger;
 import java.util.stream.Stream;
 
 @Configuration
 public class AppConfig {
-
-    @Bean
-    public Logger logger() {
-        return Logger.getLogger("QuestPlugin");
-    }
 
     @Bean
     @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
