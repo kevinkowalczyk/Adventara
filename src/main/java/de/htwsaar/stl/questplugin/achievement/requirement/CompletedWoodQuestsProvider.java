@@ -15,18 +15,18 @@ import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
-public class CompletedWoodQuestsChecker implements AchievementRequirementChecker{
+public class CompletedWoodQuestsProvider implements AchievementRequirementProvider {
 
     private final QuestStatusService questStatusService;
     private final QuestServiceImpl questService;
 
     @Override
-    public boolean isRequirementMet(UUID player , AchievementRequirement requirement) {
-
-        int count = 0;
+    public int getProgress(UUID player, AchievementRequirement requirement) {
         Set<String> completedQuests = questStatusService.getQuestsWithStatus(player, QuestStatus.COMPLETED);
 
-        for(String questName : completedQuests) {
+        int count = 0;
+
+        for (String questName : completedQuests) {
 
             Quest quest = questService.getQuest(questName);
 
@@ -38,14 +38,10 @@ public class CompletedWoodQuestsChecker implements AchievementRequirementChecker
 
                 if(hasWoodObjective) {
                     count++;
-
-                    if (count >= requirement.getAmount()) {
-                        return true;
-                    }
                 }
             }
         }
-        return false;
+        return count;
     }
 
     @Override
@@ -53,4 +49,3 @@ public class CompletedWoodQuestsChecker implements AchievementRequirementChecker
         return AchievementRequirementType.WOOD_QUEST_COMPLETED;
     }
 }
-

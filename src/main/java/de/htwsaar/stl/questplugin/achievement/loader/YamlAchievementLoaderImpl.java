@@ -8,6 +8,8 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
@@ -17,47 +19,49 @@ import java.util.Optional;
 public class YamlAchievementLoaderImpl implements AchievementLoader {
 
     private final AchievementParser parser;
+    private final Path dataFolderPath;
 
     @Override
-    //gibt alle Achievement Objekte zurück
     public Collection<Achievement> loadAllAchievements() {
 
-        // öffnet achievements.yml und erzeugt ein inputstream und reicht es an parser weiter
+        Path file = dataFolderPath.resolve("achievements.yml");
+
         try (InputStream inputStream =
-                     getClass().getClassLoader().getResourceAsStream("achievements.yml")) {
+                     Files.newInputStream(file)) {
 
-            if (inputStream == null) {
-                throw new RuntimeException("Achievements file not found");
-            }
+            Map<AchievementType, Achievement> achievements =
+                    parser.parse(inputStream);
 
-            Map<AchievementType, Achievement> achievements = parser.parse(inputStream);
             return achievements.values();
 
         } catch (IOException e) {
-            throw new RuntimeException("Could not load achievements.yml", e);
+            throw new RuntimeException(
+                    "Could not load achievements.yml",
+                    e
+            );
         }
-
     }
 
     @Override
-    // gibt ein bestimmtes Achievement obj zurück
     public Optional<Achievement> loadAchievement(AchievementType achievementType) {
 
+        Path file = dataFolderPath.resolve("achievements.yml");
+
         try (InputStream inputStream =
-                     getClass().getClassLoader().getResourceAsStream("achievements.yml")) {
+                     Files.newInputStream(file)) {
 
-            if (inputStream == null) {
-                throw new RuntimeException("Achievements file not found");
-            }
+            Map<AchievementType, Achievement> achievements =
+                    parser.parse(inputStream);
 
-            Map<AchievementType, Achievement> achievements = parser.parse(inputStream);
-            return Optional.ofNullable(achievements.get(achievementType));
+            return Optional.ofNullable(
+                    achievements.get(achievementType)
+            );
 
         } catch (IOException e) {
-            throw new RuntimeException("Could not load achievements.yml", e);
+            throw new RuntimeException(
+                    "Could not load achievements.yml",
+                    e
+            );
         }
     }
 }
-
-
-

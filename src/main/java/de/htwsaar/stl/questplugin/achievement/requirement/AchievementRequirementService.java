@@ -1,27 +1,45 @@
 package de.htwsaar.stl.questplugin.achievement.requirement;
 
 import de.htwsaar.stl.questplugin.achievement.model.AchievementRequirement;
+import de.htwsaar.stl.questplugin.achievement.model.AchievementRequirementType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Component
-@RequiredArgsConstructor
-//entscheidet welcher Checker zuständig ist und überprüft dann requirement
 public class AchievementRequirementService {
 
-    private final List<AchievementRequirementChecker> checkers;
+    private final Map<AchievementRequirementType, AchievementRequirementProvider> providers;
 
-    public boolean checkRequirement( UUID player, AchievementRequirement requirement) {
+    public AchievementRequirementService(List<AchievementRequirementProvider> providers) {
+        this.providers = providers.stream()
+                .collect(Collectors.toMap(
+                        AchievementRequirementProvider::getSupportedType,
+                        Function.identity()
+                ));
+    }
 
-        for(AchievementRequirementChecker checker : checkers) {
+    public int getProgress(UUID player, AchievementRequirement requirement) {
+        AchievementRequirementProvider provider = providers.get(
+                requirement.getType()
+        );
 
-            if(checker.getSupportedType() == requirement.getType()) {
-                return checker.isRequirementMet(player, requirement);
-            }
+        if (provider == null) {
+            throw new IllegalArgumentException(
+                    "No such AchievementRequirementProvider for type " + requirement.getType()
+            );
         }
-        return false;
+
+        return provider.getProgress(player, requirement);
+    }
+
+    public boolean isRequirementMet(UUID player, AchievementRequirement requirement) {
+        return getProgress(player, requirement)
+                >= requirement.getAmount();
     }
 }

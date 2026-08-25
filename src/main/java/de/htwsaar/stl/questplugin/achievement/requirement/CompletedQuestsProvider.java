@@ -7,22 +7,19 @@ import de.htwsaar.stl.questplugin.status.service.QuestStatusService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.Set;
 import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
-public class CompletedQuestsChecker implements AchievementRequirementChecker {
+public class CompletedQuestsProvider implements AchievementRequirementProvider {
 
     private final QuestStatusService questStatusService;
 
     @Override
-    public boolean isRequirementMet(UUID player, AchievementRequirement requirement) {
-        Set<String> completedQuests = questStatusService.
-                getQuestsWithStatus(player, QuestStatus.COMPLETED);
-
-        return completedQuests.size() >= requirement.getAmount();
-
+    public int getProgress(UUID player, AchievementRequirement requirement) {
+        return questStatusService
+                .getQuestsWithStatus(player, QuestStatus.COMPLETED)
+                .size();
     }
 
     @Override

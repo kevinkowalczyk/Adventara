@@ -4,7 +4,7 @@ import de.htwsaar.stl.questplugin.achievement.model.AchievementRequirement;
 import de.htwsaar.stl.questplugin.achievement.model.AchievementRequirementType;
 import de.htwsaar.stl.questplugin.quest.enums.QuestType;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
-import de.htwsaar.stl.questplugin.quest.service.QuestServiceImpl;
+import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import de.htwsaar.stl.questplugin.status.service.QuestStatusService;
 import lombok.RequiredArgsConstructor;
@@ -15,17 +15,16 @@ import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
-public class CompletedFightingQuestsChecker implements AchievementRequirementChecker {
+public class CompletedFightingQuestsProvider implements AchievementRequirementProvider {
 
     private final QuestStatusService questStatusService;
-    private final QuestServiceImpl questService;
+    private final QuestService questService;
 
     @Override
-    public boolean isRequirementMet(UUID player, AchievementRequirement requirement) {
+    public int getProgress(UUID player, AchievementRequirement requirement) {
+        Set<String> completedQuests = questStatusService.getQuestsWithStatus(player, QuestStatus.COMPLETED);
 
         int count = 0;
-
-        Set<String> completedQuests = questStatusService.getQuestsWithStatus(player, QuestStatus.COMPLETED);
 
         for(String questName : completedQuests) {
 
@@ -33,13 +32,9 @@ public class CompletedFightingQuestsChecker implements AchievementRequirementChe
 
             if (quest != null && quest.getQuestType() == QuestType.FIGHTING) {
                 count++;
-
-                if (count >= requirement.getAmount()) {
-                    return true;
-                }
             }
         }
-        return false;
+        return count;
     }
 
     @Override

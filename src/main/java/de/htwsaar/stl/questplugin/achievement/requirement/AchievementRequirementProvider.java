@@ -5,10 +5,9 @@ import de.htwsaar.stl.questplugin.achievement.model.AchievementRequirementType;
 
 import java.util.UUID;
 
-public interface AchievementRequirementChecker {
+public interface AchievementRequirementProvider {
 
-    //prüfe für diesen Spieler ob die Achievement Bedingung erfüllt ist
-    boolean isRequirementMet(UUID player , AchievementRequirement requirement );
+    int getProgress(UUID player, AchievementRequirement requirement);
 
     // sagt welchen Achievement requirement type es überprüfen kann
     AchievementRequirementType getSupportedType();
