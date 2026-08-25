@@ -1,9 +1,9 @@
 package de.htwsaar.stl.questplugin.minecraft.achievements;
 
-import de.htwsaar.stl.questplugin.achievement.loader.AchievementLoader;
 import de.htwsaar.stl.questplugin.achievement.model.Achievement;
 import de.htwsaar.stl.questplugin.achievement.model.AchievementRank;
 import de.htwsaar.stl.questplugin.achievement.model.AchievementType;
+import de.htwsaar.stl.questplugin.achievement.registry.AchievementRegistry;
 import de.htwsaar.stl.questplugin.achievement.service.AchievementService;
 import lombok.RequiredArgsConstructor;
 import net.kyori.adventure.text.Component;
@@ -34,7 +34,7 @@ public class AchievementGui implements InventoryHolder {
             );
 
     private final AchievementService achievementService;
-    private final AchievementLoader achievementLoader;
+    private final AchievementRegistry achievementRegistry;
 
     private Inventory inventory;
 
@@ -54,8 +54,8 @@ public class AchievementGui implements InventoryHolder {
             AchievementType achievementType =
                     achievementTypes[i];
 
-            Achievement achievement = achievementLoader
-                    .loadAchievement(achievementType)
+            Achievement achievement = achievementRegistry
+                    .getAchievement(achievementType)
                     .orElse(null);
 
             if (achievement == null) {

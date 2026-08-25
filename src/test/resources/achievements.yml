@@ -1,0 +1,16 @@
+achievements:
+  WOODCUTTING_MASTER:
+    title: "Woodcutting Master"
+    description: "You completed 5 wood related quests"
+    rank: BEGINNER
+    requirement:
+      type: WOOD_QUEST_COMPLETED
+      amount: 5
+
+  MONSTER_HUNTER:
+    title: "Monster Hunter"
+    description: "You completed 5 fighting quests"
+    rank: SILVER
+    requirement:
+      type: FIGHTING_QUEST_COMPLETED
+      amount: 5

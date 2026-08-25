@@ -55,8 +55,20 @@ public class AppConfig {
 
     @Bean
     @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
-    public Path dataFolderPath(JavaPlugin plugin) {
-        return plugin.getDataFolder().toPath();
+    public Path dataFolderPath(JavaPlugin plugin) throws IOException {
+
+        Path dataFolderPath = plugin.getDataFolder().toPath();
+
+        Files.createDirectories(dataFolderPath);
+
+        Path achievementsFile =
+                dataFolderPath.resolve("achievements.yml");
+
+        if (!Files.exists(achievementsFile)) {
+            plugin.saveResource("achievements.yml", false);
+        }
+
+        return dataFolderPath;
     }
 
     @Bean

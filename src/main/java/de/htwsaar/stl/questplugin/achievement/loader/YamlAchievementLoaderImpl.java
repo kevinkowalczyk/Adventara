@@ -22,17 +22,14 @@ public class YamlAchievementLoaderImpl implements AchievementLoader {
     private final Path dataFolderPath;
 
     @Override
-    public Collection<Achievement> loadAllAchievements() {
+    public Map<AchievementType, Achievement> loadAllAchievements() {
 
         Path file = dataFolderPath.resolve("achievements.yml");
 
         try (InputStream inputStream =
                      Files.newInputStream(file)) {
 
-            Map<AchievementType, Achievement> achievements =
-                    parser.parse(inputStream);
-
-            return achievements.values();
+            return parser.parse(inputStream);
 
         } catch (IOException e) {
             throw new RuntimeException(
