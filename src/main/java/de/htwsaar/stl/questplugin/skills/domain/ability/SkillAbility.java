@@ -32,9 +32,10 @@ public interface SkillAbility {
     /**
      * Returns the cooldown applied after the ability is activated.
      *
+     * @param skillLevel the player's current skill level
      * @return the cooldown duration
-     */
-    Duration getCooldown();
+     * */
+    Duration getCooldown(int skillLevel);
 
     /**
      * Returns the duration for which the ability's effect remains active.

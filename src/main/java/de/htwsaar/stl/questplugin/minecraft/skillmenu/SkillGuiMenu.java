@@ -125,11 +125,17 @@ public class SkillGuiMenu implements InventoryHolder {
 
         for (int level = 1; level <= maxLevel; level++) {
             Map.Entry<Integer, AbilityValue> entry = levels.floorEntry(level);
+
             if (entry == null) {
                 continue;
             }
             boolean completed = level <= playerSkillLevel;
-            levelViews.add(new AbilityLevelView(level, entry.getValue(), completed));
+
+            levelViews.add(new AbilityLevelView(
+                    level, entry.getValue(),
+                    completed,
+                    abilityType.getValueFormat())
+            );
         }
 
         this.maxLevelsPage = Math.max(

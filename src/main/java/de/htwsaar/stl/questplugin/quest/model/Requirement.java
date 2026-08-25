@@ -1,5 +1,6 @@
 package de.htwsaar.stl.questplugin.quest.model;
 
+import de.htwsaar.stl.questplugin.GuiTextFormat;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 import lombok.Getter;
 import lombok.Setter;
@@ -19,7 +20,7 @@ public class Requirement {
         }
 
         if (skill != null) {
-            return skill.name() + " Level " + level;
+            return GuiTextFormat.formatEnumName(skill.name()) + " Level " + level;
         }
 
         return "Unknown";

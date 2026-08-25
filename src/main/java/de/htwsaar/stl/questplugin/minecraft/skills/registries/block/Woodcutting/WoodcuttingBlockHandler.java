@@ -38,8 +38,7 @@ public class WoodcuttingBlockHandler implements BlockBreakHandler {
             increaseDrops(player, block);
         }
 
-        if (activeEffectService.isActive(player.getUniqueId(), AbilityType.TREE_FELLER)
-                && abilityService.fellWholeTree(SkillType.WOODCUTTING, playerLevel)) {
+        if (activeEffectService.isActive(player.getUniqueId(), AbilityType.TREE_FELLER)) {
             chopWholeTree(player, block);
         }
     }

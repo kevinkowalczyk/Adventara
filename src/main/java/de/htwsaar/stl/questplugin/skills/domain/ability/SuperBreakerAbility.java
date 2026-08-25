@@ -13,7 +13,6 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class SuperBreakerAbility implements SkillAbility {
 
-    private static final Duration COOLDOWN = Duration.ofSeconds(60);
     private static final Duration ACTIVE_DURATION = Duration.ofSeconds(15);
 
     private final AbilityService abilityService;
@@ -30,8 +29,17 @@ public class SuperBreakerAbility implements SkillAbility {
     }
 
     @Override
-    public Duration getCooldown() {
-        return COOLDOWN;
+    public Duration getCooldown(int skillLevel) {
+        return abilityService.getAbilityValue(
+                        SkillType.MINING,
+                        AbilityType.SUPER_BREAKER,
+                        skillLevel)
+                .map(AbilityValue::value)
+                .filter(v -> v > 0.0)
+                .map(seconds -> Duration.ofSeconds(seconds.longValue()))
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "SUPER_BREAKER has no valid Cooldown at level: " + skillLevel
+                ));
     }
 
     @Override

@@ -39,19 +39,6 @@ public interface AbilityService {
     double getXpMultiplier(SkillType skillType, int level);
 
     /**
-     * Rolls whether the tree-felling ability should trigger for the specified
-     * skill and level.
-     *
-     * <p>The configured ability value is treated as a probability between
-     * {@code 0.0} and {@code 1.0}.</p>
-     *
-     * @param skillType the skill for which the chance is evaluated
-     * @param level the player's current skill level
-     * @return {@code true} if the tree-felling effect triggers, otherwise {@code false}
-     */
-    boolean fellWholeTree(SkillType skillType, int level);
-
-    /**
      * Returns the ability value applicable to the specified skill, ability,
      * and level.
      *

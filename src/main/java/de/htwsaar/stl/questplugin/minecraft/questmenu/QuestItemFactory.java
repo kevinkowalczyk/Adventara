@@ -240,7 +240,7 @@ public class QuestItemFactory {
             rewards.add(net.kyori.adventure.text.Component.text("★ ", NamedTextColor.GREEN)
                     .append(net.kyori.adventure.text.Component.text(
                             reward.getAmount() + " " +
-                                    upperCaseFirstLetter(reward.getName().toString()),
+                                    reward.getDisplayName(),
                             NamedTextColor.GREEN)));
         }
 
