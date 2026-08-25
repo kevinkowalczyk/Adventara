@@ -10,12 +10,29 @@ import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.jspecify.annotations.NonNull;
 
 import java.util.ArrayList;
 import java.util.List;
 
 @org.springframework.stereotype.Component
 public class AbilityItemFactory {
+
+    public ItemStack createPageItem(int currentPage, int totalPages) {
+        ItemStack item = new ItemStack(Material.PAPER);
+
+        ItemMeta meta = item.getItemMeta();
+
+        meta.displayName(
+                Component.text(
+                        "Page " + currentPage + "/" + totalPages,
+                        NamedTextColor.GOLD
+                ).decoration(TextDecoration.ITALIC, false)
+        );
+
+        item.setItemMeta(meta);
+        return item;
+    }
 
     public ItemStack createAbilityItem(AbilityView abilityView) {
         AbilityType abilityType = abilityView.abilityType();
@@ -37,25 +54,57 @@ public class AbilityItemFactory {
         return stack;
     }
 
-    public ItemStack createAbilityLevelItem(AbilityLevelView view) {
-        ItemStack item = new ItemStack(view.completed()
-                ? Material.LIME_STAINED_GLASS_PANE
-                : Material.RED_STAINED_GLASS_PANE);
+    public ItemStack createAbilityLevelItem(AbilityLevelView view, int playerSkillLevel) {
+        ItemStack item = getItem(view, playerSkillLevel);
 
         ItemMeta meta = item.getItemMeta();
+
         meta.displayName(
-                Component.text("Level " + view.level(), NamedTextColor.GOLD)
-                        .decoration(TextDecoration.ITALIC, false)
+                getLevelDisplayName(view.completed(), view.level())
         );
 
         List<Component> lore = new ArrayList<>();
+
+        if (view.upgraded()) {
+            lore.add(levelUpgrade());
+        }
+
         lore.add(statusLine(view.completed()));
+
         lore.add(Component.empty());
-        lore.add(valueLine(view));
+
+        if (view.upgraded()) {
+            lore.add(valueLine(view));
+        }
 
         meta.lore(lore);
         item.setItemMeta(meta);
+
         return item;
+    }
+
+    public Component getLevelDisplayName(boolean completed, int level) {
+        return completed
+                ?  Component.text("Level: " + level, NamedTextColor.GREEN)
+                : Component.text("Level: " + level, NamedTextColor.RED);
+    }
+
+    private static @NonNull ItemStack getItem(AbilityLevelView view, int playerSkillLevel) {
+        Material material;
+
+        if (view.level() == playerSkillLevel) {
+            material = Material.BLUE_STAINED_GLASS_PANE;
+        } else if (view.upgraded()) {
+            material = view.completed()
+                    ? Material.LIME_STAINED_GLASS_PANE
+                    : Material.RED_STAINED_GLASS_PANE;
+        } else {
+            material = view.completed()
+                    ? Material.BLACK_STAINED_GLASS_PANE
+                    : Material.GRAY_STAINED_GLASS_PANE;
+        }
+
+        return new ItemStack(material);
     }
 
     public ItemStack createPreviousPageItem() {
@@ -67,7 +116,9 @@ public class AbilityItemFactory {
     }
 
     private Component valueLine(AbilityLevelView view) {
+
         String formatted = view.valueFormat().format(view.value().value());
+
         return Component.text(view.valueFormat().label() + ": ", NamedTextColor.GRAY)
                 .append(Component.text(formatted, NamedTextColor.BLUE))
                 .decoration(TextDecoration.ITALIC, false);
@@ -77,6 +128,11 @@ public class AbilityItemFactory {
         return completed
                 ? Component.text("✔ Unlocked", NamedTextColor.GREEN).decoration(TextDecoration.ITALIC, false)
                 : Component.text("✘ Locked", NamedTextColor.RED).decoration(TextDecoration.ITALIC, false);
+    }
+
+    private Component levelUpgrade() {
+        return Component.text("★ Ability Upgrade", NamedTextColor.GOLD)
+                .decoration(TextDecoration.ITALIC, false);
     }
 
     private ItemStack navigationItem(Material material, String text, NamedTextColor color) {

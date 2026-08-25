@@ -19,6 +19,8 @@ import java.util.*;
 
 public class SkillGuiMenu implements InventoryHolder {
 
+    private final static int PAGE_INFO_SLOT = 49;
+
     private static final int PREVIOUS_PAGE = 45;
     private static final int NEXT_PAGE = 53;
 
@@ -129,11 +131,16 @@ public class SkillGuiMenu implements InventoryHolder {
             if (entry == null) {
                 continue;
             }
+
             boolean completed = level <= playerSkillLevel;
 
+            boolean upgraded = levels.containsKey(level);
+
             levelViews.add(new AbilityLevelView(
-                    level, entry.getValue(),
+                    level,
+                    entry.getValue(),
                     completed,
+                    upgraded,
                     abilityType.getValueFormat())
             );
         }
@@ -150,16 +157,26 @@ public class SkillGuiMenu implements InventoryHolder {
         for (int i = start; i < end; i++) {
             int localLevel = (i - start) + 1;
             int slot = SnakeLayout.slotForLevel(localLevel);
-            inventory.setItem(slot, abilityItemFactory.createAbilityLevelItem(levelViews.get(i)));
+            inventory.setItem(slot,
+                    abilityItemFactory.createAbilityLevelItem(levelViews.get(i), playerSkillLevel)
+            );
         }
 
+        renderLevelsToolbar();
+
+        this.currentPage = GuiPage.ABILITY_LEVELS;
+    }
+
+    private void renderLevelsToolbar() {
         inventory.setItem(PREVIOUS_PAGE, abilityItemFactory.createPreviousPageItem());
 
         if (currentLevelsPage < maxLevelsPage) {
             inventory.setItem(NEXT_PAGE, abilityItemFactory.createNextPageItem());
         }
 
-        this.currentPage = GuiPage.ABILITY_LEVELS;
+        inventory.setItem(PAGE_INFO_SLOT, abilityItemFactory.createPageItem(
+                currentLevelsPage + 1, maxLevelsPage + 1)
+        );
     }
 
     public SkillType getSkillTypeForSlot(int slot) {

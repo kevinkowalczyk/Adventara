@@ -26,9 +26,10 @@ public class SkillItemFactory {
         meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
 
         meta.displayName(
-                Component.text(GuiTextFormat.formatEnumName(skillType.name()), NamedTextColor.BLUE)
+                Component.text(GuiTextFormat.formatEnumName(skillType.name()), NamedTextColor.GOLD)
                         .decoration(TextDecoration.ITALIC, false)
         );
+
         meta.lore(buildLore(skillView));
         stack.setItemMeta(meta);
         return stack;
@@ -37,16 +38,21 @@ public class SkillItemFactory {
     private List<Component> buildLore(SkillView skillView) {
         List<Component> lore = new ArrayList<>();
 
+        lore.add(Component.empty());
+
         lore.add(Component.text("Level: ", NamedTextColor.GRAY)
                 .append(Component.text(skillView.level(), NamedTextColor.GOLD))
                 .decoration(TextDecoration.ITALIC, false));
 
         lore.add(Component.empty());
 
-        lore.add(Component.text("Experience: ", NamedTextColor.GRAY)
-                .append(Component.text(skillView.experience(), NamedTextColor.AQUA))
-                .append(Component.text("/", NamedTextColor.GRAY))
-                .append(Component.text(skillView.experienceForNextLevel(), NamedTextColor.AQUA))
+        lore.add(Component.text("Experience", NamedTextColor.GRAY)
+                .decoration(TextDecoration.ITALIC, false));
+
+        lore.add(experienceProgress(skillView));
+
+        lore.add(Component.text(skillView.experience() + " / "
+                        + skillView.experienceForNextLevel(), NamedTextColor.AQUA)
                 .decoration(TextDecoration.ITALIC, false));
 
         List<Component> experienceSource = getExperienceSource(skillView.skillType());
@@ -86,10 +92,29 @@ public class SkillItemFactory {
 
     private Material materialFor(SkillType skillType) {
         return switch (skillType) {
-            case COMBAT -> Material.IRON_SWORD;
-            case MINING -> Material.IRON_PICKAXE;
+            case COMBAT -> Material.DIAMOND_SWORD;
+            case MINING -> Material.DIAMOND_PICKAXE;
             case FARMING -> Material.WHEAT;
-            case WOODCUTTING -> Material.IRON_AXE;
+            case WOODCUTTING -> Material.DIAMOND_AXE;
         };
+    }
+
+    private Component experienceProgress(SkillView view) {
+        double progress = (double) view.experience()
+                / view.experienceForNextLevel();
+
+        int totalBars = 8;
+        int filled = (int) (progress * totalBars);
+        filled = Math.clamp(filled, 0, totalBars);
+
+        return Component.text(
+                        "█".repeat(filled), NamedTextColor.GREEN
+                )
+                .append(
+                        Component.text(
+                                "░".repeat(totalBars - filled),
+                                NamedTextColor.DARK_GRAY
+                        )
+                );
     }
 }
