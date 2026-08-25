@@ -2,6 +2,7 @@ package de.htwsaar.stl.questplugin.achievement.parser;
 
 import de.htwsaar.stl.questplugin.achievement.model.*;
 import org.junit.jupiter.api.Test;
+import org.yaml.snakeyaml.error.YAMLException;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
@@ -9,36 +10,35 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 public class AchievementParserTest {
 
     AchievementParser parser = new YamlAchievementParserImpl();
 
     @Test
-    public void loadingAchievement_ShouldReturnCorrectValues_WhenValid() {
+    void parse_ShouldParseAchievementType() {
         String achievements =
                 """
-                        achievements:
-                          WOODCUTTING_MASTER:
-                            title: "Woodcutting Master"
-                            description: "You completed 5 wood related quests"
-                            rank: BEGINNER
-                            requirement:
-                              type: WOOD_QUEST_COMPLETED
-                              amount: 5
+                achievements:
+                  WOODCUTTING_MASTER:
+                    title: "Woodcutting Master"
+                    description: "You completed 5 wood related quests"
+                    rank: BEGINNER
+                    requirement:
+                      type: WOOD_QUEST_COMPLETED
+                      amount: 5
                 """;
 
-        Map<AchievementType, Achievement> achievementMap = parser.parse(stringToStream(achievements));
+        Map<AchievementType, Achievement> result =
+                parser.parse(stringToStream(achievements));
 
-        assertThat(achievementMap.size()).isEqualTo(1);
-
-        assertThat(achievementMap.get(AchievementType.WOODCUTTING_MASTER)
-                .getTitle())
-                .isEqualTo("Woodcutting Master");
+        assertThat(result)
+                .containsKey(AchievementType.WOODCUTTING_MASTER);
     }
 
     @Test
-    public void loadingAchievements_ShouldLoadCorrect_WhenValid() {
+    public void parse_ShouldLoadMultipleAchievements_WhenValid() {
         String achievements =
                 """
                         achievements:
@@ -75,6 +75,35 @@ public class AchievementParserTest {
         assertThat(achievementMap.get(AchievementType.WOODCUTTING_MASTER))
                 .usingRecursiveComparison()
                 .isEqualTo(achievement);
+
+        assertThat(achievementMap)
+                .containsOnlyKeys(
+                        AchievementType.WOODCUTTING_MASTER,
+                        AchievementType.MONSTER_HUNTER
+                );
+    }
+
+    @Test
+    void parse_ShouldThrowException_WhenYamlIsInvalid() {
+        String invalidYaml =
+                """
+                achievements:
+                  WOODCUTTING_MASTER:
+                    title: "Woodcutting Master"
+                    rank: INVALID_RANK
+                """;
+
+        assertThatThrownBy(() ->
+                parser.parse(stringToStream(invalidYaml))
+        ).isInstanceOf(YAMLException.class);
+    }
+
+
+    @Test
+    public void loadingAchievements_ShouldReturnEmptyMap_WhenNoAchievements() {
+        Map<AchievementType, Achievement> achievementMap = parser.parse(stringToStream(""));
+
+        assertThat(achievementMap).isEmpty();
     }
 
     private InputStream stringToStream(String s) {

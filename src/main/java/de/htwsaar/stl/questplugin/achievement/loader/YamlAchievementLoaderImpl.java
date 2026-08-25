@@ -1,5 +1,6 @@
 package de.htwsaar.stl.questplugin.achievement.loader;
 
+import de.htwsaar.stl.questplugin.achievement.loader.exceptions.AchievementException;
 import de.htwsaar.stl.questplugin.achievement.model.Achievement;
 import de.htwsaar.stl.questplugin.achievement.model.AchievementType;
 import de.htwsaar.stl.questplugin.achievement.parser.AchievementParser;
@@ -10,7 +11,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
 
@@ -32,7 +32,7 @@ public class YamlAchievementLoaderImpl implements AchievementLoader {
             return parser.parse(inputStream);
 
         } catch (IOException e) {
-            throw new RuntimeException(
+            throw new AchievementException(
                     "Could not load achievements.yml",
                     e
             );
@@ -55,7 +55,7 @@ public class YamlAchievementLoaderImpl implements AchievementLoader {
             );
 
         } catch (IOException e) {
-            throw new RuntimeException(
+            throw new AchievementException(
                     "Could not load achievements.yml",
                     e
             );

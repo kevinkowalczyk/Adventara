@@ -1,5 +1,6 @@
 package de.htwsaar.stl.questplugin.achievement.loader;
 
+import de.htwsaar.stl.questplugin.achievement.loader.exceptions.AchievementException;
 import de.htwsaar.stl.questplugin.achievement.model.*;
 import de.htwsaar.stl.questplugin.achievement.parser.AchievementParser;
 import de.htwsaar.stl.questplugin.achievement.parser.YamlAchievementParserImpl;
@@ -7,8 +8,10 @@ import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 public class AchievementLoaderTest {
 
@@ -16,11 +19,18 @@ public class AchievementLoaderTest {
     AchievementLoader loader = new YamlAchievementLoaderImpl(parser, Path.of("src/test/resources"));
 
     @Test
-    public void loadingAchievements_ShouldReturnNull_WhenAchievementDoesntExist() {
-        Map<AchievementType, Achievement> achievementMap = loader.loadAllAchievements();
+    public void loadingAchievements_ShouldReturnEmptyOptional_WhenAchievementDoesntExist() {
+        assertThat(loader.loadAchievement(AchievementType.QUEST_HUNTER))
+                .isEqualTo(Optional.empty());
+    }
 
-        assertThat(achievementMap.get(AchievementType.QUEST_HUNTER))
-                .isEqualTo(null);
+    @Test
+    public void loadingAchievements_ShouldThrow_WhenFileDoesntExist() {
+        loader = new YamlAchievementLoaderImpl(parser, Path.of("src/test"));
+
+        assertThatThrownBy(() ->
+                        loader.loadAllAchievements()
+                ).isInstanceOf(AchievementException.class);
     }
 
     @Test
