@@ -40,7 +40,7 @@ public class AchievementServiceImpl implements AchievementService {
         Achievement achievement = achievementLoader.loadAchievement(achievementType)
                 .orElseThrow(() -> new IllegalArgumentException("Achievement not found"));
 
-        return achievementRequirementService.checkRequirement(player, achievement.getRequirement());
+        return achievementRequirementService.isRequirementMet(player, achievement.getRequirement());
     }
 
     @Override
@@ -73,6 +73,15 @@ public class AchievementServiceImpl implements AchievementService {
         } catch (IllegalStateException e) {
             return Optional.empty();
         }
+    }
+
+    @Override
+    public int getProgress(UUID player, AchievementType achievementType) {
+
+        Achievement achievement = achievementLoader.loadAchievement(achievementType)
+                .orElseThrow(() -> new IllegalArgumentException("Achievement not found"));
+
+        return achievementRequirementService.getProgress(player, achievement.getRequirement());
     }
 }
 

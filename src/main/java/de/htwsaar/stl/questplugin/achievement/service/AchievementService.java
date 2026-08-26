@@ -9,10 +9,11 @@ import java.util.UUID;
 
 public interface AchievementService {
 
+
     PlayerAchievement unlockAchievement(UUID player, AchievementType achievementType);
     Optional<PlayerAchievement> getPlayerAchievement(UUID player, AchievementType achievementType);
     Collection<PlayerAchievement> getAllAchievements(UUID player);
     boolean checkRequirementsForAchievement(UUID player, AchievementType achievementType);
     Optional<PlayerAchievement> tryUnlockAchievement(UUID player, AchievementType achievementType);
-
+    int getProgress(UUID player, AchievementType achievementType);
 }
