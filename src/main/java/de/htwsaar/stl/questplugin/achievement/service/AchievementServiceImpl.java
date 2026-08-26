@@ -2,6 +2,7 @@ package de.htwsaar.stl.questplugin.achievement.service;
 
 import de.htwsaar.stl.questplugin.achievement.loader.AchievementLoader;
 import de.htwsaar.stl.questplugin.achievement.model.Achievement;
+import de.htwsaar.stl.questplugin.achievement.registry.AchievementRegistry;
 import de.htwsaar.stl.questplugin.achievement.requirement.AchievementRequirementService;
 import de.htwsaar.stl.questplugin.achievement.cache.AchievementCache;
 import de.htwsaar.stl.questplugin.achievement.model.AchievementType;
@@ -19,7 +20,7 @@ import java.util.UUID;
 public class AchievementServiceImpl implements AchievementService {
 
     private final AchievementCache achievementCache;
-    private final AchievementLoader achievementLoader;
+    private final AchievementRegistry achievementRegistry;
     private final AchievementRequirementService achievementRequirementService;
 
     @Override
@@ -37,7 +38,7 @@ public class AchievementServiceImpl implements AchievementService {
     @Override
     public boolean checkRequirementsForAchievement(UUID player, AchievementType achievementType) {
 
-        Achievement achievement = achievementLoader.loadAchievement(achievementType)
+        Achievement achievement = achievementRegistry.getAchievement(achievementType)
                 .orElseThrow(() -> new IllegalArgumentException("Achievement not found"));
 
         return achievementRequirementService.isRequirementMet(player, achievement.getRequirement());
@@ -78,7 +79,7 @@ public class AchievementServiceImpl implements AchievementService {
     @Override
     public int getProgress(UUID player, AchievementType achievementType) {
 
-        Achievement achievement = achievementLoader.loadAchievement(achievementType)
+        Achievement achievement = achievementRegistry.getAchievement(achievementType)
                 .orElseThrow(() -> new IllegalArgumentException("Achievement not found"));
 
         return achievementRequirementService.getProgress(player, achievement.getRequirement());
