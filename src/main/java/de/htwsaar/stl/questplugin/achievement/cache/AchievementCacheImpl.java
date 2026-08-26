@@ -25,7 +25,7 @@ public class AchievementCacheImpl implements AchievementCache {
 
     @Override
     //sucht ein bestimmtes Achievement und gibt Optional.empty() zurück wenn nichts existiert
-    public Optional<PlayerAchievement> getAchievement(UUID player, AchievementType achievementType) {
+    public Optional<PlayerAchievement> getPlayerAchievement(UUID player, AchievementType achievementType) {
 
         Map<AchievementType, PlayerAchievement> playerAchievements = achievementsCache.get(player);
 
@@ -38,7 +38,7 @@ public class AchievementCacheImpl implements AchievementCache {
     @Override
     //gibt alle Achievements des Spielers zurück oder eine leere Collection
     // wenn der Spieler noch keine archievements hat
-    public Collection<PlayerAchievement> getAllAchievements(UUID player) {
+    public Collection<PlayerAchievement> getAllPlayerAchievements(UUID player) {
         Map<AchievementType, PlayerAchievement> playerAchievements = achievementsCache.get(player);
 
         if (playerAchievements == null) {

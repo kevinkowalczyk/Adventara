@@ -13,8 +13,8 @@ public interface AchievementCache {
      void saveAchievement(PlayerAchievement playerAchievement);
 
      //Prüft ob ein bestimmtes Achievement schon existiert
-     Optional<PlayerAchievement> getAchievement(UUID player, AchievementType achievementType);
+     Optional<PlayerAchievement> getPlayerAchievement(UUID player, AchievementType achievementType);
 
      //alle Achievements eines Spielers holen
-     Collection<PlayerAchievement> getAllAchievements(UUID player);
+     Collection<PlayerAchievement> getAllPlayerAchievements(UUID player);
 }
