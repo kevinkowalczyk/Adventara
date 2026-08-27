@@ -1,6 +1,9 @@
 package de.htwsaar.stl.questplugin;
 
 import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.questplugin.achievement.loader.AchievementLoader;
+import de.htwsaar.stl.questplugin.achievement.model.Achievement;
+import de.htwsaar.stl.questplugin.achievement.model.AchievementType;
 import de.htwsaar.stl.questplugin.config.AppConfig;
 import de.htwsaar.stl.questplugin.config.ExecutorsConfig;
 import de.htwsaar.stl.questplugin.config.ScheduledExecutorConfig;
@@ -8,6 +11,7 @@ import de.htwsaar.stl.questplugin.skills.domain.ability.definition.AbilityConfig
 import de.htwsaar.stl.questplugin.skills.domain.ability.definition.AbilityDefinition;
 import de.htwsaar.stl.questplugin.skills.domain.progression.experience.ExperienceCurve;
 import de.htwsaar.stl.questplugin.skills.domain.progression.experience.ExperienceCurveConfigLoader;
+import org.bukkit.plugin.java.JavaPlugin;
 import org.flywaydb.core.Flyway;
 import org.jooq.DSLContext;
 import org.jooq.SQLDialect;
@@ -26,6 +30,7 @@ import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Executor;
 import java.util.logging.Logger;
 import java.util.stream.Stream;
@@ -83,6 +88,11 @@ public class TestConfig {
         dataSource.setUrl("jdbc:sqlite::memory:");
         dataSource.setSuppressClose(true);
         return dataSource;
+    }
+
+    @Bean
+    public Map<AchievementType, Achievement> achievements(AchievementLoader loader) {
+        return loader.loadAllAchievements();
     }
 
     @Bean

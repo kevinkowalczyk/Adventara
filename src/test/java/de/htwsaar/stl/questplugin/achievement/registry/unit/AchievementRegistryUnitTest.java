@@ -40,7 +40,7 @@ public class AchievementRegistryUnitTest {
                         woodcuttingMaster
                 ));
 
-        registry = new AchievementRegistry(loader);
+        registry = new AchievementRegistry(loader.loadAllAchievements());
     }
 
     @Test

@@ -15,4 +15,4 @@ requirements:
 
   - type: SKILL
     skill: COMBAT
-    level: 1
+    level: 5

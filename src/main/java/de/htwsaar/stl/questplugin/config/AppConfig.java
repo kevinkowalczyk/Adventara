@@ -28,13 +28,6 @@ public class AppConfig {
 
         Files.createDirectories(dataFolderPath);
 
-        Path achievementsFile =
-                dataFolderPath.resolve("achievements.yml");
-
-        if (!Files.exists(achievementsFile)) {
-            plugin.saveResource("achievements.yml", false);
-        }
-
         return dataFolderPath;
     }
 

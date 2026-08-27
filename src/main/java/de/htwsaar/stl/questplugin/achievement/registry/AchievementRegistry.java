@@ -1,13 +1,11 @@
 package de.htwsaar.stl.questplugin.achievement.registry;
 
-import de.htwsaar.stl.questplugin.achievement.loader.AchievementLoader;
 import de.htwsaar.stl.questplugin.achievement.model.Achievement;
 import de.htwsaar.stl.questplugin.achievement.model.AchievementType;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.Collection;
-import java.util.EnumMap;
 import java.util.Map;
 import java.util.Optional;
 
@@ -17,10 +15,8 @@ public class AchievementRegistry {
 
     private final Map<AchievementType, Achievement> achievements;
 
-    public AchievementRegistry(AchievementLoader loader) {
-        achievements = new EnumMap<>(
-                loader.loadAllAchievements()
-        );
+    public AchievementRegistry(Map<AchievementType, Achievement> achievements) {
+        this.achievements = achievements;
 
         log.info(
                 "Loaded {} achievements into registry",
