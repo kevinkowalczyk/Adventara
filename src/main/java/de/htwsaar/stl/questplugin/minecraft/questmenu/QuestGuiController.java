@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.minecraft.menu;
+package de.htwsaar.stl.questplugin.minecraft.questmenu;
 
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.questplugin.events.status.QuestInteractionEvent;

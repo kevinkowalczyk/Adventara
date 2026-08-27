@@ -1,7 +1,7 @@
-package de.htwsaar.stl.questplugin.minecraft.menu;
+package de.htwsaar.stl.questplugin.minecraft.questmenu;
 
-import de.htwsaar.stl.questplugin.minecraft.menu.filter.QuestStatusFilter;
-import de.htwsaar.stl.questplugin.minecraft.menu.view.QuestView;
+import de.htwsaar.stl.questplugin.minecraft.questmenu.filter.QuestStatusFilter;
+import de.htwsaar.stl.questplugin.minecraft.questmenu.view.QuestView;
 import de.htwsaar.stl.questplugin.quest.model.Objective;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.model.Requirement;
@@ -18,7 +18,6 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 @Component
 public class QuestItemFactory {
@@ -241,7 +240,7 @@ public class QuestItemFactory {
             rewards.add(net.kyori.adventure.text.Component.text("★ ", NamedTextColor.GREEN)
                     .append(net.kyori.adventure.text.Component.text(
                             reward.getAmount() + " " +
-                                    upperCaseFirstLetter(reward.getName().toString()),
+                                    reward.getDisplayName(),
                             NamedTextColor.GREEN)));
         }
 

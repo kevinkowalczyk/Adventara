@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.minecraft.menu;
+package de.htwsaar.stl.questplugin.minecraft.questmenu;
 
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
 import de.htwsaar.stl.questplugin.quest.model.Quest;

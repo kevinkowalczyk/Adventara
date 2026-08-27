@@ -1,7 +1,7 @@
-package de.htwsaar.stl.questplugin.minecraft.menu;
+package de.htwsaar.stl.questplugin.minecraft.questmenu;
 
-import de.htwsaar.stl.questplugin.minecraft.menu.filter.QuestStatusFilter;
-import de.htwsaar.stl.questplugin.minecraft.menu.view.QuestView;
+import de.htwsaar.stl.questplugin.minecraft.questmenu.filter.QuestStatusFilter;
+import de.htwsaar.stl.questplugin.minecraft.questmenu.view.QuestView;
 import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
@@ -19,10 +19,10 @@ public class QuestGuiMenu implements InventoryHolder {
     private final Inventory inventory;
     private final QuestItemFactory itemFactory;
     private final Map<Integer, String> slotToQuest = new HashMap<>();
-    private final static int FILTER_SLOT = 49;
 
     private final static int MAX_QUESTS_PER_PAGE = 45;
 
+    private final static int FILTER_SLOT = 49;
     private final static int NEXT_PAGE = 53;
     private final static int PREVIOUS_PAGE = 45;
 

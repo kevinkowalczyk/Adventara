@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.minecraft.menu.filter;
+package de.htwsaar.stl.questplugin.minecraft.questmenu.filter;
 
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import lombok.Getter;

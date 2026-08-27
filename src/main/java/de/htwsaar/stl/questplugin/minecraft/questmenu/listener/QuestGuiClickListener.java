@@ -1,12 +1,11 @@
-package de.htwsaar.stl.questplugin.minecraft.menu.listener;
+package de.htwsaar.stl.questplugin.minecraft.questmenu.listener;
 
-import de.htwsaar.stl.questplugin.minecraft.menu.QuestGuiController;
-import de.htwsaar.stl.questplugin.minecraft.menu.QuestGuiMenu;
+import de.htwsaar.stl.questplugin.minecraft.questmenu.QuestGuiController;
+import de.htwsaar.stl.questplugin.minecraft.questmenu.QuestGuiMenu;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 import org.springframework.stereotype.Component;

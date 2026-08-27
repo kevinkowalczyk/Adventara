@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.minecraft.menu.view;
+package de.htwsaar.stl.questplugin.minecraft.questmenu.view;
 
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;

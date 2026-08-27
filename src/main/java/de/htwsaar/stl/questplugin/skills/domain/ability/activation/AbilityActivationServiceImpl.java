@@ -36,9 +36,9 @@ public class AbilityActivationServiceImpl implements AbilityActivationService {
             return ActivationResult.ABILITY_NOT_FOUND;
         }
 
-        int level = skillProgressionService.getLevel(player, ability.skillType());
+        int playerLevel = skillProgressionService.getLevel(player, ability.skillType());
 
-        if (!ability.isUnlocked(level)) {
+        if (!ability.isUnlocked(playerLevel)) {
             return ActivationResult.LOCKED;
         }
 
@@ -47,7 +47,7 @@ public class AbilityActivationServiceImpl implements AbilityActivationService {
         }
 
         ability.activate(player);
-        cooldownService.trigger(player, abilityType, ability.getCooldown());
+        cooldownService.trigger(player, abilityType, ability.getCooldown(playerLevel));
         return ActivationResult.ACTIVATED;
     }
 }

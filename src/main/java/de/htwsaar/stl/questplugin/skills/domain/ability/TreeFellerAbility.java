@@ -13,8 +13,6 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class TreeFellerAbility implements SkillAbility {
 
-    // TODO: Load Cooldown/ActiveDuration from Config, currently Hardcoded value
-    private static final Duration COOLDOWN = Duration.ofSeconds(60);
     private static final Duration ACTIVE_DURATION = Duration.ofSeconds(15);
 
     private final AbilityService abilityService;
@@ -31,8 +29,17 @@ public class TreeFellerAbility implements SkillAbility {
     }
 
     @Override
-    public Duration getCooldown() {
-        return COOLDOWN;
+    public Duration getCooldown(int skillLevel) {
+        return abilityService.getAbilityValue(
+                        SkillType.WOODCUTTING,
+                        AbilityType.TREE_FELLER,
+                        skillLevel)
+                .map(AbilityValue::value)
+                .filter(v -> v > 0.0)
+                .map(seconds -> Duration.ofSeconds(seconds.longValue()))
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "TREE_FELLER has no valid Cooldown at level: " + skillLevel
+                ));
     }
 
     @Override
