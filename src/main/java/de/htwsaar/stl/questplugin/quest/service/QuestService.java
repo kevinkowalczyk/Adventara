@@ -1,6 +1,7 @@
 package de.htwsaar.stl.questplugin.quest.service;
 
 import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.model.Requirement;
 
 import java.util.Collection;
 import java.util.Map;
@@ -25,6 +26,6 @@ public interface QuestService {
      * @param questName name of the Quest
      * @return Collection of Requirements
      */
-    Collection<String> getRequirements(String questName);
+    Collection<Requirement> getRequirements(String questName);
 
 }

@@ -2,8 +2,12 @@ package de.htwsaar.stl.questplugin;
 
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.questplugin.config.AppConfig;
-import de.htwsaar.stl.questplugin.config.Executors;
-import de.htwsaar.stl.questplugin.config.ScheduledExecutor;
+import de.htwsaar.stl.questplugin.config.ExecutorsConfig;
+import de.htwsaar.stl.questplugin.config.ScheduledExecutorConfig;
+import de.htwsaar.stl.questplugin.skills.domain.ability.definition.AbilityConfigLoader;
+import de.htwsaar.stl.questplugin.skills.domain.ability.definition.AbilityDefinition;
+import de.htwsaar.stl.questplugin.skills.domain.progression.experience.ExperienceCurve;
+import de.htwsaar.stl.questplugin.skills.domain.progression.experience.ExperienceCurveConfigLoader;
 import org.flywaydb.core.Flyway;
 import org.jooq.DSLContext;
 import org.jooq.SQLDialect;
@@ -18,7 +22,7 @@ import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 
 import javax.sql.DataSource;
-import java.io.IOException;
+import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -32,7 +36,7 @@ import java.util.stream.Stream;
         excludeFilters = {
                 @ComponentScan.Filter(
                         type = FilterType.ASSIGNABLE_TYPE,
-                        classes = {AppConfig.class, Executors.class, ScheduledExecutor.class}
+                        classes = {AppConfig.class, ExecutorsConfig.class, ScheduledExecutorConfig.class}
                 ),
                 @ComponentScan.Filter(
                         type = FilterType.REGEX,
@@ -41,6 +45,36 @@ import java.util.stream.Stream;
         }
 )
 public class TestConfig {
+
+    @Bean
+    public MainThreadExecutor mainThreadExecutor() {
+        return new TestMainThreadExecutor();
+    }
+
+    @Bean
+    public AbilityConfigLoader abilityConfigLoader() {
+        return new AbilityConfigLoader();
+    }
+
+    @Bean
+    public List<AbilityDefinition> abilityDefinitions(AbilityConfigLoader loader) throws IOException {
+        try (InputStream input = getClass().getResourceAsStream("/abilities.yml")) {
+            if (input == null) {
+                throw new FileNotFoundException("abilities.yml not found!");
+            }
+            return loader.load(input);
+        }
+    }
+
+    @Bean
+    public ExperienceCurve experienceCurve(ExperienceCurveConfigLoader loader) throws IOException {
+        try (InputStream input = getClass().getResourceAsStream("/xpcurve.yml")) {
+            if (input == null) {
+                throw new FileNotFoundException("xpcurve.yml not found!");
+            }
+            return loader.load(input);
+        }
+    }
 
     @Bean
     public DataSource dataSource() {
@@ -75,6 +109,12 @@ public class TestConfig {
     @Bean
     @Qualifier("statusExecutor")
     public Executor statusExecutor() {
+        return Runnable::run;
+    }
+
+    @Bean
+    @Qualifier("skillExecutor")
+    public Executor skillExecutor() {
         return Runnable::run;
     }
 

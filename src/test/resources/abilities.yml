@@ -1,0 +1,36 @@
+skills: # Comments as a new line break the Line counting. For accurate Line Counting, add Comments in the same line.
+  MINING:
+    DOUBLE_DROP_CHANCE:
+      1: 0.0
+      5: 0.05
+      10: 0.15
+      25: 0.3
+      50: 0.5
+      100: 0.7
+    XP_MULTIPLIER:
+      1: 1.0
+      5: 1.1
+      10: 1.2
+    SUPER_BREAKER:
+      1: 0.0
+      25: 1.0
+  WOODCUTTING:
+    DOUBLE_DROP_CHANCE:
+      1: 0.0
+      5: 0.05
+      10: 0.15
+    TREE_FELLER:
+      1: 0.0
+      25: 1.0
+      50: 0.5
+      75: 0.7
+      100: 1.0
+  COMBAT:
+    MAX_HEALTH:
+      1: 1.0
+      5: 1.1
+      10: 1.2
+    ATTACK_DAMAGE:
+      1: 1.0
+      5: 1.1
+      10: 1.2

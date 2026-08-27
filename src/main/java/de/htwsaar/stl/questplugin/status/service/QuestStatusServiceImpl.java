@@ -6,7 +6,6 @@ import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import de.htwsaar.stl.questplugin.status.cache.QuestStatusCache;
 import de.htwsaar.stl.questplugin.status.database.QuestStatusDao;
-import de.htwsaar.stl.questplugin.status.database.model.QuestStatusSqlRecord;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
@@ -26,40 +25,10 @@ public class QuestStatusServiceImpl implements QuestStatusService {
     private final EventBus eventBus;
     private final Logger logger;
 
-
-    @PostConstruct
-    private void init() {
-        eventBus.register(this);
-    }
-
     @Override
     public void empty() {
         questStatusDao.clearAllQuestStatuses();
         questStatusCache.empty();
-    }
-
-    @Override
-    public void saveAll() {
-        Map<UUID, Map<String, QuestStatus>> statusMap = questStatusCache.getAllCached();
-        logger.info("Saving all quest status to database..." + statusMap);
-        logger.info("Players in cache: " + statusMap.size());
-
-        if (statusMap.isEmpty()) {
-            return;
-        }
-
-        statusMap.forEach(questStatusDao::savePlayer);
-    }
-
-    @Override
-    public void removePlayerAndSave(UUID player) {
-        Map<String, QuestStatus> statusMap = questStatusCache.remove(player);
-
-        if (statusMap.isEmpty()) {
-            return;
-        }
-
-        questStatusDao.savePlayer(player, statusMap);
     }
 
     @Override
@@ -98,18 +67,6 @@ public class QuestStatusServiceImpl implements QuestStatusService {
                 status
                 )
         );
-    }
-
-    @Override
-    public void loadPlayer(UUID player) {
-        Map<String, QuestStatus> statuses = questStatusDao.getQuestStatuses(player)
-                .stream()
-                .collect(Collectors.toMap(
-                        QuestStatusSqlRecord::questName,
-                        QuestStatusSqlRecord::questStatus
-                ));
-
-        questStatusCache.putAll(player, statuses);
     }
 
     @Override

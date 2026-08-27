@@ -3,7 +3,11 @@ package de.htwsaar.stl.questplugin.lifecycle.unit;
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.questplugin.lifecycle.QuestLifecycleService;
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
+import de.htwsaar.stl.questplugin.quest.model.Requirement;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
+import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
+import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
+import de.htwsaar.stl.questplugin.skills.domain.progression.SkillProgressionService;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import de.htwsaar.stl.questplugin.status.service.QuestStatusService;
 import org.junit.jupiter.api.Test;
@@ -32,12 +36,16 @@ class QuestLifecycleServiceUnitTest {
     QuestService questService;
 
     @Mock
+    SkillProgressionService skillProgressionService;
+
+    @Mock
     EventBus eventBus;
 
     @Test
     void activateQuest_ShouldUpdateStatusToActiveAndCreateProgress_WhenUnlocked() {
         UUID player = UUID.randomUUID();
         String questName = "TestQuest";
+
         when(statusService.getQuestStatus(player, questName)).thenReturn(QuestStatus.UNLOCKED);
 
         questLifecycleService.activateQuest(player, questName);
@@ -114,22 +122,131 @@ class QuestLifecycleServiceUnitTest {
     @Test
     void unlockQuests_ShouldUnlockEligibleLockedQuests() {
         UUID player = UUID.randomUUID();
+
+        Requirement requirement = new Requirement();
+        requirement.setQuest("LockedQuest1");
+
+        Requirement requirement2 = new Requirement();
+
         String lockedQuest1 = "LockedQuest1";
         String lockedQuest2 = "LockedQuest2";
+
         Set<String> lockedQuests = new HashSet<>(Arrays.asList(lockedQuest1, lockedQuest2));
         when(statusService.getQuestsWithStatus(player, QuestStatus.LOCKED)).thenReturn(lockedQuests);
 
-        Set<String> completedQuests = new HashSet<>(Arrays.asList("Requirement1", "CompletedQuest2"));
+        Set<String> completedQuests = new HashSet<>(List.of("LockedQuest1"));
         when(statusService.getQuestsWithStatus(player, QuestStatus.COMPLETED)).thenReturn(completedQuests);
 
-        String questRequirements1 = "Requirement1";
-        when(questService.getRequirements(lockedQuest1)).thenReturn(Collections.singletonList(questRequirements1));
-
-        when(questService.getRequirements(lockedQuest2)).thenReturn(Arrays.asList("Requirement1", "Requirement2"));
+        when(questService.getRequirements(lockedQuest1)).thenReturn(List.of(requirement));
+        when(questService.getRequirements(lockedQuest2)).thenReturn(Arrays.asList(requirement, requirement2));
 
         questLifecycleService.unlockQuests(player);
 
         verify(statusService).updateStatus(player, lockedQuest1, QuestStatus.UNLOCKED);
         verify(statusService, never()).updateStatus(player, lockedQuest2, QuestStatus.UNLOCKED);
+    }
+
+    @Test
+    void unlockQuests_ShouldUnlockQuest_WhenSkillRequirementMetExactly() {
+        UUID player = UUID.randomUUID();
+        String lockedQuest = "LockedQuest1";
+
+        Requirement skillRequirement = new Requirement();
+        skillRequirement.setSkill(SkillType.COMBAT);
+        skillRequirement.setLevel(3);
+
+        when(statusService.getQuestsWithStatus(player, QuestStatus.LOCKED))
+                .thenReturn(Set.of(lockedQuest));
+        when(statusService.getQuestsWithStatus(player, QuestStatus.COMPLETED))
+                .thenReturn(Set.of());
+        when(questService.getRequirements(lockedQuest))
+                .thenReturn(List.of(skillRequirement));
+
+        Skill combatSkill = new Skill(3, 0, SkillType.COMBAT);
+
+        when(skillProgressionService.getSkills(player))
+                .thenReturn(List.of(combatSkill));
+
+        questLifecycleService.unlockQuests(player);
+
+        verify(statusService).updateStatus(player, lockedQuest, QuestStatus.UNLOCKED);
+    }
+
+    @Test
+    void unlockQuests_ShouldNotUnlockQuest_WhenSkillLevelTooLow() {
+        UUID player = UUID.randomUUID();
+        String lockedQuest = "LockedQuest1";
+
+        Requirement skillRequirement = new Requirement();
+        skillRequirement.setSkill(SkillType.COMBAT);
+        skillRequirement.setLevel(5);
+
+        when(statusService.getQuestsWithStatus(player, QuestStatus.LOCKED))
+                .thenReturn(Set.of(lockedQuest));
+        when(statusService.getQuestsWithStatus(player, QuestStatus.COMPLETED))
+                .thenReturn(Set.of());
+        when(questService.getRequirements(lockedQuest))
+                .thenReturn(List.of(skillRequirement));
+
+        Skill combatSkill = new Skill(2, 0, SkillType.COMBAT);
+
+        when(skillProgressionService.getSkills(player))
+                .thenReturn(List.of(combatSkill));
+
+        questLifecycleService.unlockQuests(player);
+
+        verify(statusService, never()).updateStatus(player, lockedQuest, QuestStatus.UNLOCKED);
+    }
+
+    @Test
+    void unlockQuests_ShouldUnlockQuest_WhenSkillLevelExceedsRequirement() {
+        UUID player = UUID.randomUUID();
+        String lockedQuest = "LockedQuest1";
+
+        Requirement skillRequirement = new Requirement();
+        skillRequirement.setSkill(SkillType.COMBAT);
+        skillRequirement.setLevel(1);
+
+        when(statusService.getQuestsWithStatus(player, QuestStatus.LOCKED))
+                .thenReturn(Set.of(lockedQuest));
+        when(statusService.getQuestsWithStatus(player, QuestStatus.COMPLETED))
+                .thenReturn(Set.of());
+        when(questService.getRequirements(lockedQuest))
+                .thenReturn(List.of(skillRequirement));
+
+        Skill combatSkill = new Skill(5, 0, SkillType.COMBAT);
+
+        when(skillProgressionService.getSkills(player))
+                .thenReturn(List.of(combatSkill));
+
+        questLifecycleService.unlockQuests(player);
+
+        verify(statusService).updateStatus(player, lockedQuest, QuestStatus.UNLOCKED);
+    }
+
+    @Test
+    void unlockQuests_ShouldNotUnlockQuest_WhenSkillTypeDoesNotMatch() {
+        UUID player = UUID.randomUUID();
+        String lockedQuest = "LockedQuest1";
+
+        Requirement skillRequirement = new Requirement();
+        skillRequirement.setSkill(SkillType.COMBAT);
+        skillRequirement.setLevel(1);
+
+        when(statusService.getQuestsWithStatus(player, QuestStatus.LOCKED))
+                .thenReturn(Set.of(lockedQuest));
+        when(statusService.getQuestsWithStatus(player, QuestStatus.COMPLETED))
+                .thenReturn(Set.of());
+        when(questService.getRequirements(lockedQuest))
+                .thenReturn(List.of(skillRequirement));
+
+        Skill miningSkill = new Skill(10, 0, SkillType.MINING);
+
+        when(skillProgressionService.getSkills(player))
+                .thenReturn(List.of(miningSkill));
+
+        questLifecycleService.unlockQuests(player);
+
+        verify(statusService, never()).updateStatus(player, lockedQuest, QuestStatus.UNLOCKED);
     }
 }

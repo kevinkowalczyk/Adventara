@@ -4,10 +4,8 @@ import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.status.database.model.QuestStatusSqlRecord;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import lombok.RequiredArgsConstructor;
-import org.jooq.DSLContext;
-import org.jooq.Field;
+import org.jooq.*;
 import org.jooq.Record;
-import org.jooq.Table;
 import org.springframework.stereotype.Repository;
 
 import java.util.*;
@@ -26,7 +24,6 @@ public class QuestStatusDaoJooqImpl implements QuestStatusDao {
     private static final Field<String> STATUS = field("quest_status", String.class);
     private static final Field<String> TARGET_TYPE = field("quest_type", String.class);
 
-    @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
     private final DSLContext dsl;
 
     @Override
@@ -45,21 +42,34 @@ public class QuestStatusDaoJooqImpl implements QuestStatusDao {
 
     @Override
     public Set<String> getMissingQuestNames(UUID player, Set<String> questNames) {
-        // gets every quest status from given player out of the database
-        Set<String> playerQuestNames =  dsl.select()
+        Set<String> playerQuestNames = dsl.select(NAME)
                 .from(QUEST_STATUS)
                 .where(USER_ID.eq(player))
                 .fetchSet(NAME);
 
         return questNames.stream()
                 .filter(q -> !playerQuestNames.contains(q)) // get all quests that are NOT in database
-                .collect(Collectors.toSet()
-                );
+                .collect(Collectors.toSet());
     }
 
     @Override
     public void insertQuestStatuses(UUID player, Collection<Quest> quests) {
-        quests.forEach(q -> addQuest(player, q));
+        if (quests.isEmpty()) {
+            return;
+        }
+
+        List<Query> queries = new ArrayList<>();
+        for (Quest quest : quests) {
+            Query query = dsl.insertInto(QUEST_STATUS,
+                            USER_ID,
+                            NAME,
+                            STATUS,
+                            TARGET_TYPE)
+                    .values(player, quest.getName(), QuestStatus.LOCKED.toString(), quest.getQuestType().toString());
+            queries.add(query);
+        }
+
+        dsl.batch(queries).execute();
     }
 
     @Override
@@ -81,7 +91,7 @@ public class QuestStatusDaoJooqImpl implements QuestStatusDao {
 
     @Override
     public Set<String> getQuestWithStatus(UUID player, QuestStatus questStatus) {
-        return dsl.select()
+        return dsl.select(NAME)
                 .from(QUEST_STATUS)
                 .where(USER_ID.eq(player))
                 .and(STATUS.eq(questStatus.toString()))
@@ -105,15 +115,5 @@ public class QuestStatusDaoJooqImpl implements QuestStatusDao {
     @Override
     public void clearAllQuestStatuses() {
         dsl.deleteFrom(QUEST_STATUS).execute();
-    }
-
-    private void addQuest(UUID player, Quest quest) {
-        dsl.insertInto(QUEST_STATUS,
-                        USER_ID,
-                        NAME,
-                        STATUS,
-                        TARGET_TYPE)
-                .values(player, quest.getName(), QuestStatus.LOCKED.toString(), quest.getQuestType().toString())
-                .execute();
     }
 }

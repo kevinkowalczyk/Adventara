@@ -1,0 +1,39 @@
+skills:
+  MINING:
+    # every Ability needs a baseline value for level 1.
+    DOUBLE_DROP_CHANCE:
+      1: 0.0 # since this is the chance in percent, the chance of getting a double drop is 0% at level 1.
+      5: 0.05
+      10: 0.15
+      25: 0.3
+      50: 0.5
+      100: 0.7
+    XP_MULTIPLIER:
+      1: 1.0 # this is the multiplier. Multiplying a value with 0 always results in zero.
+      5: 1.1
+      10: 1.2
+    SUPER_BREAKER:
+      1: 0 # Cooldowns
+      25: 120
+      50: 60
+      75: 45
+  WOODCUTTING:
+    DOUBLE_DROP_CHANCE:
+      1: 0.0
+      5: 0.05
+      10: 0.15
+    TREE_FELLER:
+      1: 0 # Cooldowns
+      25: 60
+      50: 45
+      75: 30
+      100: 20
+  COMBAT:
+    MAX_HEALTH:
+      1: 1.0
+      5: 1.1
+      10: 1.2
+    ATTACK_DAMAGE:
+      1: 1.0
+      5: 1.1
+      10: 1.2
