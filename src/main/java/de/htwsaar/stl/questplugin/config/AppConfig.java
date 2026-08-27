@@ -1,6 +1,7 @@
 package de.htwsaar.stl.questplugin.config;
 
 import com.google.common.eventbus.EventBus;
+import org.bukkit.plugin.java.JavaPlugin;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -17,6 +18,24 @@ public class AppConfig {
     @Bean
     public Logger logger() {
         return Logger.getLogger("QuestPlugin");
+    }
+
+    @Bean
+    @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
+    public Path dataFolderPath(JavaPlugin plugin) throws IOException {
+
+        Path dataFolderPath = plugin.getDataFolder().toPath();
+
+        Files.createDirectories(dataFolderPath);
+
+        Path achievementsFile =
+                dataFolderPath.resolve("achievements.yml");
+
+        if (!Files.exists(achievementsFile)) {
+            plugin.saveResource("achievements.yml", false);
+        }
+
+        return dataFolderPath;
     }
 
     @Bean
