@@ -1,11 +1,9 @@
 package de.htwsaar.stl.questplugin.progress.service;
 
 import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.questplugin.events.progress.ObjectiveProgressMilestoneEvent;
 import de.htwsaar.stl.questplugin.events.progress.ProgressUpdatedEvent;
 import de.htwsaar.stl.questplugin.progress.cache.QuestProgressCache;
-import de.htwsaar.stl.questplugin.events.progress.HandleProgressEvent;
 import de.htwsaar.stl.questplugin.events.status.QuestReadyEvent;
 import de.htwsaar.stl.questplugin.progress.database.QuestProgressDao;
 import de.htwsaar.stl.questplugin.progress.milestone.ProgressMileStoneChecker;
@@ -15,8 +13,6 @@ import de.htwsaar.stl.questplugin.quest.model.Objective;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -33,16 +29,6 @@ public class QuestProgressServiceImpl implements QuestProgressService {
     private final QuestService questService;
     private final EventBus eventBus;
     private final ProgressMileStoneChecker milestoneChecker;
-
-    @PostConstruct
-    public void init() {
-        eventBus.register(this);
-    }
-
-    @PreDestroy
-    private void destroy() {
-        eventBus.unregister(this);
-    }
 
     @Override
     public void deleteProgress(UUID player, String questName) {
@@ -137,35 +123,5 @@ public class QuestProgressServiceImpl implements QuestProgressService {
                         );
                     }
                 }));
-    }
-
-    @Override
-    public void saveAll() {
-        cache.getAllCached().forEach((player, progressByQuest) ->
-                progressByQuest.forEach((questName, progress) ->
-                        questProgressDao.saveQuestProgress(player, questName, progress)));
-    }
-
-    @Override
-    public void removePlayerAndSave(UUID player) {
-        Map<String, QuestProgress> progress = cache.remove(player);
-
-        if (progress == null) {
-            return;
-        }
-
-        progress.forEach((questName, questProgress) ->
-                questProgressDao.saveQuestProgress(player, questName, questProgress));
-    }
-
-    @Override
-    public void loadPlayer(UUID player) {
-        Map<String, QuestProgress> loaded = questProgressDao.getActiveQuestProgress(player);
-        cache.putAll(player, loaded);
-    }
-
-    @Subscribe
-    private void onHandleProgressEvent(final HandleProgressEvent event) {
-        handleProgress(event.getPlayer(), event.getTargetType());
     }
 }

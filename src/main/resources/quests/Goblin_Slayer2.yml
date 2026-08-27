@@ -8,5 +8,11 @@ objectives:
 rewards:
   - name: MONEY
     amount: 48
-requiredQuests:
-  - Goblin Slayer 1
+
+requirements:
+  - type: QUEST
+    quest: Goblin Slayer 1
+
+  - type: SKILL
+    skill: COMBAT
+    level: 1

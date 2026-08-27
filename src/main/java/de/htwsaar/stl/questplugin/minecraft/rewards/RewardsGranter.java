@@ -1,5 +1,8 @@
 package de.htwsaar.stl.questplugin.minecraft.rewards;
 
+import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
+import de.htwsaar.stl.questplugin.skills.domain.model.XpSource;
+import de.htwsaar.stl.questplugin.skills.domain.progression.SkillProgressionService;
 import de.htwsaar.stl.questplugin.minecraft.VaultHook;
 import de.htwsaar.stl.questplugin.quest.enums.RewardType;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
@@ -18,8 +21,10 @@ import java.util.UUID;
 @Component
 public class RewardsGranter {
 
-    private final RewardMapper<ItemStack> rewardMapper;
+    private final RewardMapper<ItemStack> itemRewardMapper;
+    private final RewardMapper<SkillType> abilityRewardMapper;
     private final VaultHook vaultHook;
+    private final SkillProgressionService skillProgressionService;
 
     public void grantRewards(UUID playerId, Quest quest) {
         Player player = Bukkit.getPlayer(playerId);
@@ -31,18 +36,23 @@ public class RewardsGranter {
         for (Reward reward : quest.getRewards()) {
             int amount =  reward.getAmount();
 
-            if (reward.getName() == RewardType.MONEY) {
-                vaultHook.deposit(player, amount);
+            if (reward.getName() == RewardType.MONEY && vaultHook.hasEconomy()) {
+                vaultHook.getEconomy().depositPlayer(player, amount);
                 continue;
             }
 
-            ItemStack item = rewardMapper.map(reward);
-            Map<Integer, ItemStack> leftOvers = player.getInventory().addItem(item);
+            itemRewardMapper.map(reward).ifPresent(item -> {
+                Map<Integer, ItemStack> leftOvers = player.getInventory().addItem(item);
 
-            leftOvers.values()
-                    .forEach(left ->
-                            player.getWorld().dropItem(player.getLocation(), left)
-                    );
+                leftOvers.values()
+                        .forEach(left ->
+                                player.getWorld().dropItem(player.getLocation(), left)
+                        );
+            });
+
+            abilityRewardMapper.map(reward).ifPresent(ability -> {
+                skillProgressionService.addExperience(playerId, reward.getAmount(), ability, XpSource.QUEST_REWARD);
+            });
         }
     }
 }

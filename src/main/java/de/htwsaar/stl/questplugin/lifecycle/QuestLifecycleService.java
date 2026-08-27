@@ -4,7 +4,10 @@ import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.questplugin.events.status.*;
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
+import de.htwsaar.stl.questplugin.quest.model.Requirement;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
+import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
+import de.htwsaar.stl.questplugin.skills.domain.progression.SkillProgressionService;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import de.htwsaar.stl.questplugin.status.service.QuestStatusService;
 import jakarta.annotation.PostConstruct;
@@ -12,13 +15,13 @@ import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
 public class QuestLifecycleService {
 
+    private final SkillProgressionService skillService;
     private final QuestStatusService statusService;
     private final QuestProgressService progressService;
     private final QuestService questService;
@@ -118,21 +121,40 @@ public class QuestLifecycleService {
     public void unlockQuests(UUID player) {
 
         Set<String> completed = statusService.getQuestsWithStatus(player, QuestStatus.COMPLETED);
+        List<Skill> skills = skillService.getSkills(player);
 
         statusService.getQuestsWithStatus(player, QuestStatus.LOCKED)
                 .stream()
-                .filter(q ->
-                        completed.containsAll(
-                                questService.getRequirements(q)
-                        ))
+                .filter(q -> questService.getRequirements(q)
+                        .stream()
+                        .allMatch(r -> requirementMet(r, completed, skills)))
                 .forEach(q -> {
-                            statusService.updateStatus(
-                                    player,
-                                    q,
-                                    QuestStatus.UNLOCKED
-                            );
-                            eventBus.post(new QuestUnlockedEvent(player, q));
-                        }
-                );
+                    statusService.updateStatus(
+                            player,
+                            q,
+                            QuestStatus.UNLOCKED
+                    );
+
+                    eventBus.post(new QuestUnlockedEvent(player, q));
+                });
+    }
+
+    private boolean requirementMet(Requirement requirement,
+                                   Set<String> completedQuests,
+                                   List<Skill> skills) {
+
+        if (requirement.getQuest() != null) {
+            return completedQuests.contains(requirement.getQuest());
+        }
+
+        if (requirement.getSkill() != null) {
+            return skills.stream()
+                    .anyMatch(skill ->
+                            skill.getSkillType() == requirement.getSkill()
+                                    && skill.getAbilityLevel() >= requirement.getLevel()
+                    );
+        }
+
+        return false;
     }
 }

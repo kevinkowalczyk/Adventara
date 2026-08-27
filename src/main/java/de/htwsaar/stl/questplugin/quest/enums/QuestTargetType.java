@@ -6,6 +6,7 @@ public enum QuestTargetType {
     GOBLIN,
     ARCHER,
     SPIDER,
+    COW,
 
     /// Blocks
     WOOD,

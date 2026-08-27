@@ -1,9 +1,9 @@
 package de.htwsaar.stl.questplugin.minecraft;
 
+import lombok.Getter;
 import net.milkbowl.vault.economy.Economy;
-import net.milkbowl.vault.economy.EconomyResponse;
+import net.milkbowl.vault.permission.Permission;
 import org.bukkit.Bukkit;
-import org.bukkit.OfflinePlayer;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.server.ServerLoadEvent;
@@ -13,11 +13,30 @@ import org.springframework.stereotype.Component;
 @Component
 public class VaultHook implements Listener {
 
+    @Getter
     private Economy economy;
+    @Getter
+    private Permission permission;
 
     @EventHandler
     public void onServerLoad(ServerLoadEvent event) {
         setupEconomy();
+        setupPermission();
+    }
+
+    public void setupPermission() {
+        RegisteredServiceProvider<Permission> rsp =
+                Bukkit.getServer()
+                        .getServicesManager()
+                        .getRegistration(Permission.class);
+
+        if (rsp == null) {
+            Bukkit.getLogger().warning("Permission setup failed!");
+            return;
+        }
+
+        Bukkit.getLogger().info("Permission registered");
+        permission = rsp.getProvider();
     }
 
     public void setupEconomy() {
@@ -27,44 +46,18 @@ public class VaultHook implements Listener {
                         .getRegistration(Economy.class);
 
         if (rsp == null) {
-            Bukkit.getLogger().warning("RSP is null!");
+            Bukkit.getLogger().warning("Economy setup failed!");
             return;
         }
         Bukkit.getLogger().info("Economy Registered!");
         economy = rsp.getProvider();
     }
 
+    public boolean hasPermission() {
+        return permission != null;
+    }
+
     public boolean hasEconomy() {
         return economy != null;
-    }
-
-    public double getBalance(OfflinePlayer target) {
-        checkEconomy();
-
-        return economy.getBalance(target);
-    }
-
-    public EconomyResponse withdraw(OfflinePlayer target, double amount) {
-        checkEconomy();
-
-        return economy.withdrawPlayer(target, amount);
-    }
-
-    public EconomyResponse deposit(OfflinePlayer target, double amount) {
-        checkEconomy();
-
-        return economy.depositPlayer(target, amount);
-    }
-
-    public String formatCurrency(double amount) {
-        checkEconomy();
-
-        return economy.format(amount);
-    }
-
-    private void checkEconomy() {
-        if (!hasEconomy()) {
-            throw new IllegalStateException("Vault Economy not found!.");
-        }
     }
 }

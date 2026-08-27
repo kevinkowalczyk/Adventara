@@ -7,3 +7,12 @@ load: POSTWORLD
 
 depend:
   - Vault
+
+permissions:
+  myplugin.skill.set:
+    description: Allows changing Skill-Levels of specific Players.
+    default: false
+
+  myplugin.skill.get:
+    description: Allows reading Skill-Levels of specific Players.
+    default: false

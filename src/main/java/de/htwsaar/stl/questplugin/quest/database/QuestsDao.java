@@ -2,6 +2,7 @@ package de.htwsaar.stl.questplugin.quest.database;
 
 import de.htwsaar.stl.questplugin.quest.model.Objective;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.model.Requirement;
 
 import java.util.Collection;
 import java.util.Map;
@@ -27,7 +28,7 @@ public interface QuestsDao {
      * @param questName name of the quest
      * @return Collection of Requirements
      */
-    Collection<String> getRequirements(String questName);
+    Collection<Requirement> getRequirements(String questName);
 
     /** Get Objectives of a Quest
      *

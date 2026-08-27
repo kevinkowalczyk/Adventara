@@ -11,5 +11,6 @@ objectives:
 rewards:
   - name: MONEY
     amount: 15
-requiredQuests:
-  - TestQuest-1
+requirements:
+  - type: QUEST
+    quest: TestQuest-1
