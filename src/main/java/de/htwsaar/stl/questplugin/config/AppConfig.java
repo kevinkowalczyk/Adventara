@@ -1,6 +1,7 @@
 package de.htwsaar.stl.questplugin.config;
 
 import com.google.common.eventbus.EventBus;
+import org.bukkit.plugin.java.JavaPlugin;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
