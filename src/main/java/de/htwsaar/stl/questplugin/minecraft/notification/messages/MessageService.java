@@ -1,5 +1,6 @@
 package de.htwsaar.stl.questplugin.minecraft.notification.messages;
 
+import lombok.extern.slf4j.Slf4j;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -12,16 +13,14 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.logging.Logger;
 
+@Slf4j
 @org.springframework.stereotype.Component
 public class MessageService {
 
-    private final Logger logger;
     private final YamlConfiguration config = new YamlConfiguration();
 
-    public MessageService(JavaPlugin plugin, Logger logger) {
-        this.logger = logger;
+    public MessageService(JavaPlugin plugin) {
 
         plugin.getDataFolder().mkdirs();
 
@@ -42,14 +41,14 @@ public class MessageService {
         String message = config.getString(path);
 
         if (message == null) {
-            logger.warning("Missing message: " + path);
+            log.warn("Missing message: {}", path);
             return Component.text(path);
         }
 
         try {
             return MiniMessage.miniMessage().deserialize(message, resolvers);
         } catch (Exception e) {
-            logger.warning("Invalid MiniMessage at '" + path + "'");
+            log.warn("Invalid MiniMessage at {}", path);
             return Component.text(message);
         }
     }
@@ -67,14 +66,14 @@ public class MessageService {
 
         // ENTITY.PLAYER.LEVELUP
         if (key == null) {
-            logger.warning("Invalid namespaced key: " + normalized);
+            log.warn("Invalid namespaced key: {}", normalized);
             return null;
         }
 
         Sound sound = Registry.SOUNDS.get(key);
 
         if (sound == null) {
-            logger.warning("Unknown sound: " + soundName);
+            log.warn("Unknown sound: {}", soundName);
         }
 
         return sound;
