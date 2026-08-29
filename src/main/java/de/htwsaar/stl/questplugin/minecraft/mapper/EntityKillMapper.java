@@ -6,6 +6,7 @@ import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
 import org.bukkit.entity.EntityType;
 import org.springframework.stereotype.Component;
 
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Optional;
@@ -17,17 +18,17 @@ public class EntityKillMapper {
 
     public EntityKillMapper() {
 
-        // ---- Hostile: einfache Gegner ----
-        template.put(EntityType.ZOMBIE,             mapping(SkillType.COMBAT, QuestTargetType.GOBLIN, 2));
-        template.put(EntityType.ZOMBIFIED_PIGLIN,   mapping(SkillType.COMBAT, QuestTargetType.ORC, 3));
-        template.put(EntityType.PIGLIN,              mapping(SkillType.COMBAT, QuestTargetType.ORC_RAIDER, 4));
-        template.put(EntityType.HUSK,                mapping(SkillType.COMBAT, QuestTargetType.DESERT_GOBLIN, 3));
+        // ---- Hostile: Normal Mobs ----
+        template.put(EntityType.ZOMBIE,               mapping(SkillType.COMBAT, QuestTargetType.GOBLIN, 2));
+        template.put(EntityType.ZOMBIFIED_PIGLIN,     mapping(SkillType.COMBAT, QuestTargetType.ORC, 3));
+        template.put(EntityType.PIGLIN,               mapping(SkillType.COMBAT, QuestTargetType.ORC_RAIDER, 4));
+        template.put(EntityType.HUSK,                 mapping(SkillType.COMBAT, QuestTargetType.DESERT_GOBLIN, 3));
 
-        template.put(EntityType.SKELETON,            mapping(SkillType.COMBAT, QuestTargetType.ARCHER, 5));
+        template.put(EntityType.SKELETON,             mapping(SkillType.COMBAT, QuestTargetType.ARCHER, 5));
         template.put(EntityType.STRAY,                mapping(SkillType.COMBAT, QuestTargetType.FROST_ARCHER, 6));
         template.put(EntityType.WITHER_SKELETON,      mapping(SkillType.COMBAT, QuestTargetType.DARK_ARCHER, 12));
 
-        template.put(EntityType.SPIDER,              mapping(SkillType.COMBAT, QuestTargetType.SPIDER, 3));
+        template.put(EntityType.SPIDER,               mapping(SkillType.COMBAT, QuestTargetType.SPIDER, 3));
         template.put(EntityType.CAVE_SPIDER,          mapping(SkillType.COMBAT, QuestTargetType.VENOM_SPIDER, 4));
 
         template.put(EntityType.CREEPER,              mapping(SkillType.COMBAT, QuestTargetType.ALIEN, 4));
@@ -44,7 +45,7 @@ public class EntityKillMapper {
         template.put(EntityType.GHAST,                mapping(SkillType.COMBAT, QuestTargetType.SPECTER, 15));
         template.put(EntityType.HOGLIN,               mapping(SkillType.COMBAT, QuestTargetType.BOAR_BEAST, 5));
 
-        // ---- Hostile: Wasser / Himmel ----
+        // ---- Hostile: Water / Sky ----
         template.put(EntityType.DROWNED,              mapping(SkillType.COMBAT, QuestTargetType.MERFOLK, 4));
         template.put(EntityType.PHANTOM,              mapping(SkillType.COMBAT, QuestTargetType.NIGHT_STALKER, 5));
         template.put(EntityType.GUARDIAN,             mapping(SkillType.COMBAT, QuestTargetType.SEA_SENTINEL, 8));
@@ -92,6 +93,10 @@ public class EntityKillMapper {
                 : Optional.of(new EntityKillMapping.AbilityGain(ability, xp));
 
         return new EntityKillMapping(gain, Optional.ofNullable(questTargetType));
+    }
+
+    public Map<EntityType, EntityKillMapping> getAll() {
+        return Collections.unmodifiableMap(template);
     }
 
     public Optional<EntityKillMapping> resolve(EntityType entityType) {
