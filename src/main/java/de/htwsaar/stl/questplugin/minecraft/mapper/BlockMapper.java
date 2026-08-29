@@ -7,6 +7,7 @@ import org.bukkit.Material;
 import org.bukkit.Tag;
 import org.springframework.stereotype.Component;
 
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Optional;
@@ -89,6 +90,10 @@ public class BlockMapper {
                 Optional.of(new BlockBreakMapping.AbilityGain(ability, xp)),
                 Optional.ofNullable(questTargetType)
         );
+    }
+
+    public Map<Material, BlockBreakMapping> getAll() {
+        return Collections.unmodifiableMap(template);
     }
 
     public Optional<BlockBreakMapping> resolve(Material material) {
