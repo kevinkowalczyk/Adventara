@@ -31,6 +31,27 @@ public class AbilityServiceImpl implements AbilityService {
     }
 
     @Override
+    public double getCriticalDamage(SkillType skillType, int level) {
+        return abilityRegistry.highestApplicableAbility(skillType, AbilityType.CRITICAL_DAMAGE, level)
+                .map(AbilityValue::value)
+                .orElse(1.0);
+    }
+
+    @Override
+    public boolean rollLifesteal(SkillType skillType, int level) {
+        return getAbilityValue(skillType, AbilityType.LIFE_STEAL, level)
+                .map(p -> random.nextDouble() < p.value())
+                .orElse(false);
+    }
+
+    @Override
+    public boolean rollCriticalDamage(SkillType skillType, int level) {
+        return abilityRegistry.highestApplicableAbility(skillType, AbilityType.CRITICAL_CHANCE, level)
+                .map(p -> random.nextDouble() < p.value())
+                .orElse(false);
+    }
+
+    @Override
     public Optional<AbilityValue> getAbilityValue(SkillType skillType, AbilityType abilityType, int level) {
         return abilityRegistry.highestApplicableAbility(skillType, abilityType, level);
     }

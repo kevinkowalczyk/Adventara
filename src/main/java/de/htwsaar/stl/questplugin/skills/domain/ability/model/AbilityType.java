@@ -10,6 +10,9 @@ public enum AbilityType {
     ATTACK_DAMAGE(AbilityValueFormat.MULTIPLIER),
     TREE_FELLER(AbilityValueFormat.DURATION_SECONDS),
     AUTO_PLANT_SAPLING(AbilityValueFormat.CHANCE_PERCENT),
+    CRITICAL_DAMAGE(AbilityValueFormat.MULTIPLIER),
+    CRITICAL_CHANCE(AbilityValueFormat.CHANCE_PERCENT),
+    LIFE_STEAL(AbilityValueFormat.CHANCE_PERCENT),
     SUPER_BREAKER(AbilityValueFormat.DURATION_SECONDS);
 
     private final AbilityValueFormat valueFormat;

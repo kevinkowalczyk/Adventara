@@ -1,15 +1,15 @@
 skills:
   MINING:
     # every Ability needs a baseline value for level 1.
-    DOUBLE_DROP_CHANCE:
-      1: 0.0 # since this is the chance in percent, the chance of getting a double drop is 0% at level 1.
+    DOUBLE_DROP_CHANCE: # Percent Chance
+      1: 0.0
       5: 0.05
       10: 0.15
       25: 0.3
       50: 0.5
       100: 0.7
-    XP_MULTIPLIER:
-      1: 1.0 # this is the multiplier. Multiplying a value with 0 always results in zero.
+    XP_MULTIPLIER: # Multiplier
+      1: 1.0
       5: 1.1
       10: 1.2
     SUPER_BREAKER:
@@ -18,7 +18,7 @@ skills:
       50: 60
       75: 45
   WOODCUTTING:
-    DOUBLE_DROP_CHANCE:
+    DOUBLE_DROP_CHANCE: # Percent Chance
       1: 0.0
       5: 0.05
       10: 0.15
@@ -29,11 +29,27 @@ skills:
       75: 30
       100: 20
   COMBAT:
-    MAX_HEALTH:
+    LIFE_STEAL: # Percent Chance
+      1: 0.0
+      5: 0.5
+      25: 0.10
+      50: 0.25
+      75: 0.50
+    CRITICAL_DAMAGE: # Multiplier
+      1: 0
+      5: 1.1
+      15: 1.5
+      50: 2.5
+    CRITICAL_CHANCE: # Percent Chance
+      1: 0.0
+      5: 0.05
+      15: 0.1
+      50: 0.45
+    MAX_HEALTH: # Multiplier
       1: 1.0
       5: 1.1
       10: 1.2
-    ATTACK_DAMAGE:
+    ATTACK_DAMAGE: # Multiplier
       1: 1.0
       5: 1.1
       10: 1.2

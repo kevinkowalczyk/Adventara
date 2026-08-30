@@ -38,6 +38,19 @@ public interface AbilityService {
      */
     double getXpMultiplier(SkillType skillType, int level);
 
+    double getCriticalDamage(SkillType skillType, int level);
+
+    boolean rollLifesteal(SkillType skillType, int level);
+
+    /**
+     * Returns whether a Critical Strike occurs for the specified skill and level.
+     *
+     * @param skillType the skill associated with the ability
+     * @param level the player's current skill level
+     * @return {@code true} if crit applies, otherwise {@code false}
+     */
+     boolean rollCriticalDamage(SkillType skillType, int level);
+
     /**
      * Returns the ability value applicable to the specified skill, ability,
      * and level.
