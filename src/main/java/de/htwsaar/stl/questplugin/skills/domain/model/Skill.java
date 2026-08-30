@@ -46,4 +46,8 @@ public class Skill {
     public void setLevel(int level) {
         this.abilityLevel =  level;
     }
+
+    public static Skill createDefault(SkillType type) {
+        return new Skill(1, 0, type);
+    }
 }

@@ -30,7 +30,7 @@ public class AbilityLevelsPageClickHandler implements GuiPageClickHandler {
 
             if (menu.getCurrentLevelsPage() == 0) {
                 SkillType skillType = menu.getCurrentSkillType();
-                manager.get(player).ifPresent(m -> service.renderAbilityMenu(m, player, skillType));
+                manager.get(player).ifPresent(m -> service.renderAbilityMenu(m, skillType));
                 return;
             }
 
