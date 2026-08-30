@@ -2,7 +2,7 @@ package de.htwsaar.stl.questplugin.minecraft.listener;
 
 import de.htwsaar.stl.questplugin.minecraft.skills.registries.entity.EntityDamageHandlerRegistry;
 import de.htwsaar.stl.questplugin.minecraft.skills.registries.entity.model.DamageContext;
-import de.htwsaar.stl.questplugin.minecraft.skills.registries.entity.strategy.DamageFeedbackService;
+import de.htwsaar.stl.questplugin.minecraft.skills.registries.entity.DamageFeedbackService;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;

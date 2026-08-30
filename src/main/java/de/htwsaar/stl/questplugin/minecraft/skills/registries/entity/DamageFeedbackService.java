@@ -1,16 +1,13 @@
-package de.htwsaar.stl.questplugin.minecraft.skills.registries.entity.strategy;
+package de.htwsaar.stl.questplugin.minecraft.skills.registries.entity;
 
 import de.htwsaar.stl.questplugin.minecraft.skills.registries.entity.model.DamageContext;
 import lombok.RequiredArgsConstructor;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.apache.logging.log4j.ThreadContext;
 import org.bukkit.Bukkit;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
-import org.bukkit.entity.ArmorStand;
-import org.bukkit.entity.Entity;
-import org.bukkit.entity.Player;
+import org.bukkit.entity.*;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.concurrent.ThreadLocalRandom;
@@ -22,11 +19,19 @@ public class DamageFeedbackService {
     private final JavaPlugin plugin;
 
     public void damage(DamageContext context) {
-        spawnIndicator(
-                context.getTarget(),
-                String.format("-%.1f", context.getDamage()),
-                NamedTextColor.RED
-        );
+        if (context.isCritical()) {
+            spawnIndicator(
+                    context.getTarget(),
+                    String.format("✦ -%.1f", context.getDamage()),
+                    NamedTextColor.GOLD
+            );
+        } else {
+            spawnIndicator(
+                    context.getTarget(),
+                    String.format("-%.1f", context.getDamage()),
+                    NamedTextColor.RED
+            );
+        }
     }
 
     public void heal(Player player, DamageContext context, double heal) {
@@ -88,19 +93,18 @@ public class DamageFeedbackService {
         double offsetY = ThreadLocalRandom.current().nextDouble(0.8, 1.4);
         double offsetZ = ThreadLocalRandom.current().nextDouble(-0.5, 0.5);
 
-        ArmorStand indicator = entity.getWorld().spawn(
+        TextDisplay indicator = entity.getWorld().spawn(
                 entity.getLocation().add(offsetX, offsetY, offsetZ),
-                ArmorStand.class,
-                stand -> {
-                    stand.customName(component);
-                    stand.setCustomNameVisible(true);
-                    stand.setVisible(false);
-                    stand.setGravity(false);
-                    stand.setInvulnerable(true);
-                    stand.setMarker(true);
+                TextDisplay.class,
+                display -> {
+                    display.text(component);
+                    display.setBillboard(Display.Billboard.CENTER);
+                    display.setSeeThrough(true);
+                    display.setShadowed(false);
+                    display.setDefaultBackground(false);
+                    display.setPersistent(false);
                 }
         );
-
         Bukkit.getScheduler().runTaskLater(
                 plugin,
                 indicator::remove,

@@ -1,5 +1,6 @@
 package de.htwsaar.stl.questplugin.minecraft.skills.registries.entity.strategy;
 
+import de.htwsaar.stl.questplugin.minecraft.skills.registries.entity.DamageFeedbackService;
 import de.htwsaar.stl.questplugin.minecraft.skills.registries.entity.model.DamageContext;
 import de.htwsaar.stl.questplugin.skills.domain.ability.AbilityService;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
