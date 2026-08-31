@@ -1,6 +1,7 @@
 package de.htwsaar.stl.questplugin.skills.domain.ability;
 
 import de.htwsaar.stl.questplugin.skills.domain.ability.model.AbilityType;
+import de.htwsaar.stl.questplugin.skills.domain.ability.model.AbilityUpgrade;
 import de.htwsaar.stl.questplugin.skills.domain.ability.model.AbilityValue;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 
@@ -17,17 +18,9 @@ import java.util.Optional;
  */
 public interface AbilityService {
 
-    /**
-     * Rolls whether a double drop should occur for the specified skill and level.
-     *
-     * <p>The configured ability value is treated as a probability between
-     * {@code 0.0} and {@code 1.0}.</p>
-     *
-     * @param skillType the skill for which the chance is evaluated
-     * @param level the player's current skill level
-     * @return {@code true} if the double drop occurs, otherwise {@code false}
-     */
-    boolean rollDoubleDrop(SkillType skillType, int level);
+    Optional<AbilityUpgrade> getUpgrade(SkillType skillType, AbilityType abilityType, int oldLevel, int newLevel);
+
+    boolean rollChance(SkillType skillType, AbilityType abilityType, int level);
 
     /**
      * Returns the XP multiplier applicable to the specified skill and level.

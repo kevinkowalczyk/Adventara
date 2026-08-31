@@ -15,6 +15,7 @@ import de.htwsaar.stl.questplugin.events.abilities.ExperienceGainEvent;
 import de.htwsaar.stl.questplugin.events.abilities.LevelUpEvent;
 import de.htwsaar.stl.questplugin.skills.domain.progression.experience.ExperienceCurve;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -33,27 +34,9 @@ public class SkillProgressionServiceImpl implements SkillProgressionService {
     @Override
     public void addExperience(UUID player, int amount, SkillType skillType, XpSource source) {
 
-        double multiplier = abilityService.getXpMultiplier(
-                skillType,
-                getLevel(player, skillType)
-        );
+        int finalAmount = getFinalAmount(player, amount, skillType);
 
-        if (multiplier < 1.0) {
-            multiplier = 1.0;
-        }
-
-        int finalAmount = (int) Math.round(
-                amount * multiplier
-        );
-
-
-        Skill skill = skillCache.getSkill(player, skillType)
-                .orElseGet(() -> {
-                    // if skill doesn't exist yet, create it and save it to cache
-                    Skill newSkill = new Skill(skillType);
-                    skillCache.saveSkill(player, newSkill);
-                    return newSkill;
-                });
+        Skill skill = getOrCreateSkill(player, skillType);
 
         LevelUpResult result = skill.addExperience(finalAmount, experienceCurve);
 
@@ -62,29 +45,65 @@ public class SkillProgressionServiceImpl implements SkillProgressionService {
         );
 
         if (result.leveledUp()) {
-            eventBus.post(new LevelUpEvent(
-                    player,
-                    skillType,
-                    result.newLevel() - result.levelsGained(),
-                    result.newLevel())
-            );
-
-            Set<AbilityType> abilities = abilityRegistry.abilityTypesFor(skillType);
-
-            for (AbilityType abilityType : abilities) {
-                int newLevel = result.newLevel();
-                Optional<AbilityValue> before = abilityRegistry.highestApplicableAbility(skillType, abilityType, newLevel - result.levelsGained());
-                Optional<AbilityValue> after = abilityRegistry.highestApplicableAbility(skillType, abilityType, newLevel);
-
-                if (before.isPresent() && after.isPresent()) {
-                    if (after.get().value() > before.get().value()) {
-                        eventBus.post(new AbilityUpgradeEvent(
-                                player, abilityType, before.get(), after.get()
-                        ));
-                    }
-                }
-            }
+            handleLevelUp(player, skillType, result);
         }
+    }
+
+    private void handleLevelUp(UUID player, SkillType skillType, LevelUpResult result) {
+        int oldLevel = result.newLevel() - result.levelsGained();
+        int newLevel = result.newLevel();
+
+        eventBus.post(
+                new LevelUpEvent(
+                        player,
+                        skillType,
+                        oldLevel,
+                        newLevel
+                )
+        );
+
+        postAbilityUpgrades(
+                player,
+                skillType,
+                oldLevel,
+                newLevel
+        );
+    }
+
+    private void postAbilityUpgrades(UUID player, SkillType skillType, int oldLevel, int newLevel) {
+        for (AbilityType abilityType : abilityRegistry.abilityTypesFor(skillType)) {
+            abilityService
+                    .getUpgrade(skillType, abilityType, oldLevel, newLevel)
+                    .ifPresent(upgrade ->
+                            eventBus.post(
+                                    new AbilityUpgradeEvent(
+                                            player, upgrade.abilityType(), upgrade.before(), upgrade.after()
+                                    )
+                            )
+                    );
+        }
+    }
+
+    private Skill getOrCreateSkill(UUID player, SkillType skillType) {
+        return skillCache.getSkill(player, skillType)
+                .orElseGet(() -> {
+                    // if skill doesn't exist yet, create it and save it to cache
+                    Skill newSkill = new Skill(skillType);
+                    skillCache.saveSkill(player, newSkill);
+                    return newSkill;
+                });
+    }
+
+    private int getFinalAmount(UUID player, int amount, SkillType skillType) {
+        double multiplier = Math.max(
+                1.0,
+                abilityService.getXpMultiplier(
+                        skillType,
+                        getLevel(player, skillType)
+                )
+        );
+
+        return (int) Math.round(amount * multiplier);
     }
 
     @Override

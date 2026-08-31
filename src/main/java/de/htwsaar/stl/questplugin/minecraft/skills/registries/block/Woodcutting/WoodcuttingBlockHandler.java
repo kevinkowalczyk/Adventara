@@ -34,7 +34,7 @@ public class WoodcuttingBlockHandler implements BlockBreakHandler {
     public void handle(Player player, Block block, BlockBreakMapping mapping) {
         int playerLevel = skillProgressionService.getLevel(player.getUniqueId(), SkillType.WOODCUTTING);
 
-        if (abilityService.rollDoubleDrop(SkillType.WOODCUTTING, playerLevel)) {
+        if (abilityService.rollChance(SkillType.WOODCUTTING, AbilityType.DOUBLE_DROP_CHANCE, playerLevel)) {
             increaseDrops(player, block);
         }
 
