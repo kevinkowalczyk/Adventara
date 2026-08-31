@@ -2,7 +2,7 @@ package de.htwsaar.stl.questplugin.minecraft.listener;
 
 import de.htwsaar.stl.questplugin.minecraft.skills.registries.block.BlockBreakHandlerRegistry;
 import de.htwsaar.stl.questplugin.minecraft.mapper.BlockMapper;
-import de.htwsaar.stl.questplugin.minecraft.tracker.BlockTrackerService;
+import de.htwsaar.stl.questplugin.minecraft.tracker.block.BlockTrackerService;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Chunk;
 import org.bukkit.block.Block;
@@ -12,6 +12,8 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.springframework.stereotype.Component;
+
+import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
@@ -27,8 +29,9 @@ public class BlockBreakListener implements Listener {
 
         Chunk chunk = event.getBlock().getChunk();
         Block block = event.getBlock();
+        UUID worldId = chunk.getWorld().getUID();
 
-        if (trackerService.removeBlock(chunk.getX(), chunk.getZ(), block.getX(), block.getY(), block.getZ())) {
+        if (trackerService.removeBlock(worldId, chunk.getX(), chunk.getZ(), block.getX(), block.getY(), block.getZ())) {
             return;
         }
 

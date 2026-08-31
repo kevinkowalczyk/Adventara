@@ -112,5 +112,4 @@ public final class QuestPlugin extends JavaPlugin {
         };
         return combinedLoader;
     }
-
 }
