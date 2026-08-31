@@ -1,6 +1,10 @@
 package de.htwsaar.stl.questplugin.skills.domain.progression;
 
 import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.questplugin.events.abilities.AbilityUpgradeEvent;
+import de.htwsaar.stl.questplugin.skills.domain.ability.AbilityRegistry;
+import de.htwsaar.stl.questplugin.skills.domain.ability.model.AbilityType;
+import de.htwsaar.stl.questplugin.skills.domain.ability.model.AbilityValue;
 import de.htwsaar.stl.questplugin.skills.infrastructure.cache.SkillCache;
 import de.htwsaar.stl.questplugin.skills.domain.model.LevelUpResult;
 import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
@@ -19,6 +23,7 @@ import java.util.*;
 @RequiredArgsConstructor
 public class SkillProgressionServiceImpl implements SkillProgressionService {
 
+    private final AbilityRegistry abilityRegistry;
     private final ExperienceCurve experienceCurve;
     private final AbilityService abilityService;
     private final SkillCache skillCache;
@@ -63,6 +68,22 @@ public class SkillProgressionServiceImpl implements SkillProgressionService {
                     result.newLevel() - result.levelsGained(),
                     result.newLevel())
             );
+
+            Set<AbilityType> abilities = abilityRegistry.abilityTypesFor(skillType);
+
+            for (AbilityType abilityType : abilities) {
+                int newLevel = result.newLevel();
+                Optional<AbilityValue> before = abilityRegistry.highestApplicableAbility(skillType, abilityType, newLevel - result.levelsGained());
+                Optional<AbilityValue> after = abilityRegistry.highestApplicableAbility(skillType, abilityType, newLevel);
+
+                if (before.isPresent() && after.isPresent()) {
+                    if (after.get().value() > before.get().value()) {
+                        eventBus.post(new AbilityUpgradeEvent(
+                                player, abilityType, before.get(), after.get()
+                        ));
+                    }
+                }
+            }
         }
     }
 

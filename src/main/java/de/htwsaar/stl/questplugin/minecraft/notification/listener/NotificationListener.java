@@ -3,6 +3,7 @@ package de.htwsaar.stl.questplugin.minecraft.notification.listener;
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.questplugin.events.PlayerLeftEvent;
+import de.htwsaar.stl.questplugin.events.abilities.AbilityUpgradeEvent;
 import de.htwsaar.stl.questplugin.events.abilities.LevelUpEvent;
 import de.htwsaar.stl.questplugin.events.progress.ObjectiveProgressMilestoneEvent;
 import de.htwsaar.stl.questplugin.events.status.QuestActivatedEvent;
@@ -36,6 +37,18 @@ public class NotificationListener {
                         event.getSkillType(),
                         event.getOldLevel(),
                         event.getNewLevel()
+                )
+        );
+    }
+
+    @Subscribe
+    public void onAbilityUpgrade(AbilityUpgradeEvent event) {
+        notificationManager.enqueue(
+                event.getPlayer(),
+                notificationFactory.abilityUpgraded(
+                        event.getAbility(),
+                        event.getBefore().value(),
+                        event.getAfter().value()
                 )
         );
     }

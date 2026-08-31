@@ -9,7 +9,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.entity.Player;
 
 @RequiredArgsConstructor
-public class ChatNotification implements Notification {
+public class QuestChatNotification implements Notification {
 
     private final String questName;
     private final String objectiveTitle;
