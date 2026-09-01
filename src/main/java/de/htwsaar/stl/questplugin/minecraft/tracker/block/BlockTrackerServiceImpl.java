@@ -37,13 +37,12 @@ public class BlockTrackerServiceImpl implements BlockTrackerService {
 
     @Override
     public boolean removeBlock(UUID worldUuid, int chunkX, int chunkZ, int x, int y, int z) {
-        Integer worldId = cache.getWorldId(worldUuid);
-
-        if (worldId == null) {
-            return false;
-        }
+        int worldId = requireWorldId(worldUuid);
 
         long chunkKey = PlacedBlockCache.getChunkKey(chunkX, chunkZ);
+
+        ensureChunkTracked(worldUuid, worldId, chunkX, chunkZ, chunkKey);
+
         int blockIndex = PlacedBlockCache.encode(x & 0xF, y, z & 0xF);
 
         return cache.removeBlock(worldId, chunkKey, blockIndex);
@@ -51,10 +50,8 @@ public class BlockTrackerServiceImpl implements BlockTrackerService {
 
     @Override
     public boolean isPlacedBlock(UUID worldUuid, int chunkX, int chunkZ, int x, int y, int z) {
-        Integer worldId = cache.getWorldId(worldUuid);
-        if (worldId == null) {
-            return false;
-        }
+        int worldId = requireWorldId(worldUuid);
+
         long chunkKey = PlacedBlockCache.getChunkKey(chunkX, chunkZ);
         int blockIndex = PlacedBlockCache.encode(x & 0xF, y, z & 0xF);
 
@@ -94,11 +91,7 @@ public class BlockTrackerServiceImpl implements BlockTrackerService {
 
     @Override
     public void unloadChunk(UUID worldUuid, int chunkX, int chunkZ) {
-        Integer worldId = cache.getWorldId(worldUuid);
-
-        if (worldId == null) {
-            return;
-        }
+        int worldId = requireWorldId(worldUuid);
 
         long chunkKey = PlacedBlockCache.getChunkKey(chunkX, chunkZ);
 
@@ -118,6 +111,13 @@ public class BlockTrackerServiceImpl implements BlockTrackerService {
     @Override
     public void saveAllBlocking() {
         persistenceCoordinator.saveAllBlocking();
+    }
+
+    private void ensureChunkTracked(UUID worldUuid, int worldId, int chunkX, int chunkZ, long chunkKey) {
+        if (cache.isChunkLoaded(worldId, chunkKey) || cache.isPending(worldId, chunkKey)) {
+            return;
+        }
+        loadChunk(worldUuid, chunkX, chunkZ);
     }
 
     private int requireWorldId(UUID worldUuid) {

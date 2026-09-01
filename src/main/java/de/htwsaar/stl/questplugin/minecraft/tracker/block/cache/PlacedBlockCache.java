@@ -73,6 +73,11 @@ public class PlacedBlockCache {
         return chunks != null && chunks.containsKey(chunkKey);
     }
 
+    public boolean isPending(int worldId, long chunkKey) {
+        LongSet pending = pendingLoads.get(worldId);
+        return pending != null && pending.contains(chunkKey);
+    }
+
     public boolean markPendingLoad(int worldId, long chunkKey) {
         return pendingLoads.computeIfAbsent(worldId, k -> new LongOpenHashSet()).add(chunkKey);
     }
