@@ -5,17 +5,13 @@ import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.model.RequirementContext;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
-import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 import de.htwsaar.stl.questplugin.skills.domain.progression.SkillProgressionService;
 import de.htwsaar.stl.questplugin.status.cache.QuestStatusCache;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -42,7 +38,8 @@ public class QuestGuiService {
 
         RequirementContext context = new RequirementContext(
                 completedQuests,
-                skills
+                skills,
+                Optional.empty() // isn't activated via an NPC
         );
 
         menu.render(

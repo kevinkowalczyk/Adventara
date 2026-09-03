@@ -17,35 +17,4 @@ public class Quest {
     private List<Reward> rewards = List.of();
     private List<Requirement> requirements = List.of();
 
-//    @Override
-//    public String toString() {
-//        StringBuilder sb = new StringBuilder(256);
-//
-//        sb.append("name: \"").append(name).append("\"\n");
-//        sb.append("description: \"").append(description).append("\"\n");
-//        sb.append("Type: \"").append(questType).append("\"\n");
-//
-//        sb.append("objectives:\n");
-//        for (Objective objective : objectives) {
-//            sb.append("  - title: ").append(objective.getTitle()).append("\n");
-//            sb.append("    target: ").append(objective.getTarget()).append("\n");
-//            sb.append("    amount: ").append(objective.getAmount()).append("\n");
-//        }
-//
-//
-//        sb.append("rewards:\n");
-//        for (Reward reward : rewards) {
-//            sb.append("  - name: ").append(reward.getName()).append("\n");
-//            sb.append("    amount: ").append(reward.getAmount()).append("\n");
-//        }
-//
-//
-//        sb.append("requiredQuests:\n");
-//        for (Requirement requiredQuest : requirements) {
-//            sb.append("  - name: ").append(requiredQuest).append("\n");
-//        }
-//
-//
-//        return sb.toString();
-//    }
 }

@@ -126,7 +126,8 @@ public class QuestLifecycleService {
 
         RequirementContext context = new RequirementContext(
                 completed,
-                skills
+                skills,
+                Optional.empty()
         );
 
         statusService.getQuestsWithStatus(player, QuestStatus.LOCKED)
