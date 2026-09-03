@@ -1,7 +1,7 @@
 package de.htwsaar.stl.questplugin.lifecycle.unit;
 
 import com.google.common.eventbus.EventBus;
-import de.htwsaar.stl.questplugin.lifecycle.QuestLifecycleService;
+import de.htwsaar.stl.questplugin.lifecycle.QuestLifecycleServiceImpl;
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
 import de.htwsaar.stl.questplugin.quest.model.Requirement;
 import de.htwsaar.stl.questplugin.quest.model.RequirementType;
@@ -25,7 +25,7 @@ import static org.mockito.Mockito.*;
 class QuestLifecycleServiceUnitTest {
 
     @InjectMocks
-    QuestLifecycleService questLifecycleService;
+    QuestLifecycleServiceImpl questLifecycleService;
 
     @Mock
     QuestStatusService statusService;
