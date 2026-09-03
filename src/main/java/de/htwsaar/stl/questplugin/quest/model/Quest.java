@@ -3,6 +3,7 @@ package de.htwsaar.stl.questplugin.quest.model;
 import de.htwsaar.stl.questplugin.quest.enums.QuestType;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 
 import java.util.List;
 
