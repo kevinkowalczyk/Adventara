@@ -28,15 +28,19 @@ public class QuestsDaoImpl implements QuestsDao {
         System.out.println(quests);
 
         // Inverted Index for more efficient search
-        questsByNpcId = quests.entrySet()
+        // TODO: make sure theres only ONE npc per Quest (add Rule to validator)
+        questsByNpcId = quests.values()
                 .stream()
-                .filter(x ->
-                        x.getValue().getRequirements().stream().anyMatch(this::npcRequirement))
+                .filter(quest ->
+                        quest.getRequirements().stream().anyMatch(this::npcRequirement))
                 .collect(Collectors.groupingBy(
                         // key: npc name
-                        x -> x.getValue().getRequirements().stream()
-                                .filter(this::npcRequirement).findFirst().get().getNpc(),
-                        Collectors.mapping(Map.Entry::getValue, Collectors.toList())
+                        quest -> quest.getRequirements().stream()
+                                .filter(this::npcRequirement)
+                                .findFirst()
+                                .orElseThrow()
+                                .getNpc(),
+                        Collectors.toList()
                 ));
     }
 
