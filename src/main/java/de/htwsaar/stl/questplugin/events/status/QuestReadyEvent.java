@@ -5,6 +5,9 @@ import lombok.RequiredArgsConstructor;
 
 import java.util.UUID;
 
+/**
+ * Fired when a player completes all objectives of an active quest.
+ */
 @Getter
 @RequiredArgsConstructor
 public class QuestReadyEvent {

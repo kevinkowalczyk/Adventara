@@ -6,6 +6,9 @@ import lombok.RequiredArgsConstructor;
 
 import java.util.UUID;
 
+/**
+ * Fired when a player completes a quest.
+ */
 @Getter
 @RequiredArgsConstructor
 public class QuestCompletedEvent {
