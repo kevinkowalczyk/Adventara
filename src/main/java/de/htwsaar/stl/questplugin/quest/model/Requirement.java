@@ -1,6 +1,5 @@
 package de.htwsaar.stl.questplugin.quest.model;
 
-import de.htwsaar.stl.questplugin.GuiTextFormat;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 import lombok.Getter;
 import lombok.Setter;
@@ -15,32 +14,20 @@ public class Requirement {
     private int level;
 
     public boolean isMet(RequirementContext context) {
-        if (quest != null) {
-            return context.completedQuests()
-                    .contains(quest);
-        }
-
-        if (skill != null) {
-            return context.skills()
+        return switch (type) {
+            case QUEST -> context.completedQuests().contains(quest);
+            case SKILL -> context.skills()
                     .stream()
                     .anyMatch(skill ->
                             skill.getSkillType() == this.skill
-                                    && skill.getAbilityLevel() >= level
-                    );
-        }
-
-        return false;
+                                    && skill.getAbilityLevel() >= level);
+        };
     }
 
     public String getDisplayName() {
-        if (quest != null) {
-            return "Quest: " + quest;
-        }
-
-        if (skill != null) {
-            return GuiTextFormat.formatEnumName(skill.name()) + " Level " + level;
-        }
-
-        return "Unknown";
+        return switch (type) {
+            case QUEST -> "Quest: " + quest;
+            case SKILL -> skill.name() + " Level: " + level;
+        };
     }
 }
