@@ -127,14 +127,17 @@ class QuestLifecycleServiceUnitTest {
         Requirement requirement = new Requirement();
         requirement.setType(RequirementType.QUEST);
         requirement.setQuest("LockedQuest1");
+        requirement.setType(RequirementType.QUEST);
 
         Requirement requirement2 = new Requirement();
         requirement2.setType(RequirementType.QUEST);
 
         String lockedQuest1 = "LockedQuest1";
         String lockedQuest2 = "LockedQuest2";
+        requirement2.setType(RequirementType.QUEST);
 
         Set<String> lockedQuests = new HashSet<>(Arrays.asList(lockedQuest1, lockedQuest2));
+
         when(statusService.getQuestsWithStatus(player, QuestStatus.LOCKED)).thenReturn(lockedQuests);
 
         Set<String> completedQuests = new HashSet<>(List.of("LockedQuest1"));
@@ -158,6 +161,7 @@ class QuestLifecycleServiceUnitTest {
         skillRequirement.setType(RequirementType.SKILL);
         skillRequirement.setSkill(SkillType.COMBAT);
         skillRequirement.setLevel(3);
+        skillRequirement.setType(RequirementType.SKILL);
 
         when(statusService.getQuestsWithStatus(player, QuestStatus.LOCKED))
                 .thenReturn(Set.of(lockedQuest));
@@ -185,6 +189,7 @@ class QuestLifecycleServiceUnitTest {
         skillRequirement.setType(RequirementType.SKILL);
         skillRequirement.setSkill(SkillType.COMBAT);
         skillRequirement.setLevel(5);
+        skillRequirement.setType(RequirementType.SKILL);
 
         when(statusService.getQuestsWithStatus(player, QuestStatus.LOCKED))
                 .thenReturn(Set.of(lockedQuest));
@@ -212,6 +217,7 @@ class QuestLifecycleServiceUnitTest {
         skillRequirement.setType(RequirementType.SKILL);
         skillRequirement.setSkill(SkillType.COMBAT);
         skillRequirement.setLevel(1);
+        skillRequirement.setType(RequirementType.SKILL);
 
         when(statusService.getQuestsWithStatus(player, QuestStatus.LOCKED))
                 .thenReturn(Set.of(lockedQuest));
@@ -239,6 +245,7 @@ class QuestLifecycleServiceUnitTest {
         skillRequirement.setType(RequirementType.SKILL);
         skillRequirement.setSkill(SkillType.COMBAT);
         skillRequirement.setLevel(1);
+        skillRequirement.setType(RequirementType.SKILL);
 
         when(statusService.getQuestsWithStatus(player, QuestStatus.LOCKED))
                 .thenReturn(Set.of(lockedQuest));
