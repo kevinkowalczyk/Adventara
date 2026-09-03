@@ -4,20 +4,19 @@ import de.htwsaar.stl.questplugin.minecraft.menu.filter.QuestStatusFilter;
 import de.htwsaar.stl.questplugin.minecraft.menu.view.QuestView;
 import de.htwsaar.stl.questplugin.quest.model.*;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.apache.commons.text.WordUtils;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
-@Component
+@org.springframework.stereotype.Component
 public class QuestItemFactory {
 
     private static final int MAX_DESCRIPTION_WIDTH = 30;
@@ -29,7 +28,7 @@ public class QuestItemFactory {
         ItemMeta meta = item.getItemMeta();
 
         meta.displayName(
-                net.kyori.adventure.text.Component.text("Previous Page", NamedTextColor.RED)
+                Component.text("Previous Page", NamedTextColor.RED)
         );
 
         item.setItemMeta(meta);
@@ -43,7 +42,7 @@ public class QuestItemFactory {
         ItemMeta meta = item.getItemMeta();
 
         meta.displayName(
-                net.kyori.adventure.text.Component.text("Next Page", NamedTextColor.GREEN)
+                Component.text("Next Page", NamedTextColor.GREEN)
         );
 
         item.setItemMeta(meta);
@@ -60,26 +59,26 @@ public class QuestItemFactory {
         meta.addItemFlags
                 (ItemFlag.values());
 
-        meta.displayName(net.kyori.adventure.text.Component.text("Quest Filter", NamedTextColor.GOLD));
+        meta.displayName(Component.text("Quest Filter", NamedTextColor.GOLD));
 
-        List<net.kyori.adventure.text.Component> lore = new ArrayList<>();
+        List<Component> lore = new ArrayList<>();
 
         for (QuestStatusFilter currentFilter : QuestStatusFilter.values()) {
 
             boolean selected = filter == currentFilter;
 
             if (selected) {
-                lore.add(net.kyori.adventure.text.Component.text(
+                lore.add(Component.text(
                         "✓ " + filter.getDisplayName(),
                         NamedTextColor.GREEN));
                 continue;
             }
 
-            lore.add(net.kyori.adventure.text.Component.text("• " + currentFilter.getDisplayName(), NamedTextColor.GRAY));
+            lore.add(Component.text("• " + currentFilter.getDisplayName(), NamedTextColor.GRAY));
         }
 
-        lore.add(net.kyori.adventure.text.Component.text("Left click: forward", NamedTextColor.DARK_GRAY));
-        lore.add(net.kyori.adventure.text.Component.text("Right click: backward", NamedTextColor.DARK_GRAY));
+        lore.add(Component.text("Left click: forward", NamedTextColor.DARK_GRAY));
+        lore.add(Component.text("Right click: backward", NamedTextColor.DARK_GRAY));
 
         item.setItemMeta(meta);
         item.lore(lore);
@@ -101,7 +100,7 @@ public class QuestItemFactory {
             case UNLOCKED -> NamedTextColor.WHITE;
         };
 
-        meta.displayName(net.kyori.adventure.text.Component.text(questName, titleColor));
+        meta.displayName(Component.text(questName, titleColor));
         meta.lore(setDescription(questView));
 
         stack.setItemMeta(meta);
@@ -109,27 +108,27 @@ public class QuestItemFactory {
         return stack;
     }
 
-    private List<net.kyori.adventure.text.Component> setDescription(QuestView questView) {
+    private List<Component> setDescription(QuestView questView) {
         QuestStatus status = questView.status();
         Quest quest = questView.quest();
         Map<String, Integer> progress = questView.progress();
 
-        List<net.kyori.adventure.text.Component> lore = new ArrayList<>();
+        List<Component> lore = new ArrayList<>();
 
         NamedTextColor statusColor = getStatusColor(status);
 
         lore.add(getQuestTypeText(quest));
         lore.add(getQuestStatusText(status, statusColor));
 
-        lore.add(net.kyori.adventure.text.Component.empty());
+        lore.add(Component.empty());
 
         lore.addAll(getDescriptionText(quest));
 
-        lore.add(net.kyori.adventure.text.Component.empty());
+        lore.add(Component.empty());
 
         lore.addAll(getObjectivesText(quest, status, progress));
 
-        lore.add(net.kyori.adventure.text.Component.empty());
+        lore.add(Component.empty());
 
         lore.addAll(getRewardsText(questView));
 
@@ -148,24 +147,24 @@ public class QuestItemFactory {
         };
     }
 
-    private net.kyori.adventure.text.Component getQuestTypeText(Quest quest) {
-        return net.kyori.adventure.text.Component.text("Type: ", NamedTextColor.GOLD)
-                .append(net.kyori.adventure.text.Component.text(
+    private Component getQuestTypeText(Quest quest) {
+        return Component.text("Type: ", NamedTextColor.GOLD)
+                .append(Component.text(
                         upperCaseFirstLetter(quest.getQuestType().toString()),
                         NamedTextColor.GRAY));
     }
 
-    private net.kyori.adventure.text.Component getQuestStatusText(QuestStatus status, NamedTextColor statusColor) {
-        return net.kyori.adventure.text.Component.text("Status: ", NamedTextColor.GOLD)
-                .append(net.kyori.adventure.text.Component.text(
+    private Component getQuestStatusText(QuestStatus status, NamedTextColor statusColor) {
+        return Component.text("Status: ", NamedTextColor.GOLD)
+                .append(Component.text(
                         upperCaseFirstLetter(status.toString()),
                         statusColor));
     }
 
-    private List<net.kyori.adventure.text.Component> getDescriptionText(Quest quest) {
-        List<net.kyori.adventure.text.Component> description = new ArrayList<>();
+    private List<Component> getDescriptionText(Quest quest) {
+        List<Component> description = new ArrayList<>();
 
-        description.add(net.kyori.adventure.text.Component.text("Description:", NamedTextColor.GOLD));
+        description.add(Component.text("Description:", NamedTextColor.GOLD));
 
         String wrapped = WordUtils.wrap(
                 quest.getDescription(),
@@ -174,16 +173,16 @@ public class QuestItemFactory {
 
         for (String line : wrapped.split("\\R")) {
             description.add(
-                    net.kyori.adventure.text.Component.text(line, NamedTextColor.GRAY));
+                    Component.text(line, NamedTextColor.GRAY));
         }
 
         return description;
     }
 
-    private List<net.kyori.adventure.text.Component> getObjectivesText(Quest quest, QuestStatus status, Map<String, Integer> progress) {
-        List<net.kyori.adventure.text.Component> objectives = new ArrayList<>();
+    private List<Component> getObjectivesText(Quest quest, QuestStatus status, Map<String, Integer> progress) {
+        List<Component> objectives = new ArrayList<>();
 
-        objectives.add(net.kyori.adventure.text.Component.text("Objectives:", NamedTextColor.GOLD));
+        objectives.add(Component.text("Objectives:", NamedTextColor.GOLD));
 
         for (Objective o : quest.getObjectives()) {
 
@@ -208,19 +207,19 @@ public class QuestItemFactory {
             // Objective is done when: COMPLETED or READY or currentProgress >= requiredProgress
             boolean objectiveCompleted = status == QuestStatus.COMPLETED || status == QuestStatus.READY || current >= o.getAmount();
 
-            objectives.add(net.kyori.adventure.text.Component.text(
+            objectives.add(Component.text(
                             objectiveCompleted ? "✔ " : "➜ ",
                             objectiveCompleted ? NamedTextColor.GREEN : NamedTextColor.YELLOW
-                    ).append(net.kyori.adventure.text.Component.text(o.getTitle(), NamedTextColor.WHITE))
+                    ).append(Component.text(o.getTitle(), NamedTextColor.WHITE))
             );
 
-            objectives.add(net.kyori.adventure.text.Component.text("  Target: ", NamedTextColor.GOLD)
-                    .append(net.kyori.adventure.text.Component.text(
+            objectives.add(Component.text("  Target: ", NamedTextColor.GOLD)
+                    .append(Component.text(
                             upperCaseFirstLetter(o.getTarget().toString()),
                             NamedTextColor.GRAY)));
 
-            objectives.add(net.kyori.adventure.text.Component.text("  Progress: ", NamedTextColor.GOLD)
-                    .append(net.kyori.adventure.text.Component.text(
+            objectives.add(Component.text("  Progress: ", NamedTextColor.GOLD)
+                    .append(Component.text(
                             current + "/" + o.getAmount(),
                             progressColor)));
         }
@@ -228,17 +227,17 @@ public class QuestItemFactory {
         return objectives;
     }
 
-    private List<net.kyori.adventure.text.Component> getRewardsText(QuestView view) {
-        List<net.kyori.adventure.text.Component> rewards = new ArrayList<>();
+    private List<Component> getRewardsText(QuestView view) {
+        List<Component> rewards = new ArrayList<>();
         Quest quest = view.quest();
 
-        rewards.add(net.kyori.adventure.text.Component.text(
+        rewards.add(Component.text(
                 quest.getRewards().size() == 1 ? "Reward:" : "Rewards:",
                 NamedTextColor.GOLD));
 
         for (Reward reward : view.quest().getRewards()) {
-            rewards.add(net.kyori.adventure.text.Component.text("★ ", NamedTextColor.GREEN)
-                    .append(net.kyori.adventure.text.Component.text(
+            rewards.add(Component.text("★ ", NamedTextColor.GREEN)
+                    .append(Component.text(
                             reward.getAmount() + " " +
                                     upperCaseFirstLetter(reward.getName().toString()),
                             NamedTextColor.GREEN)));
@@ -246,9 +245,9 @@ public class QuestItemFactory {
 
         if (!quest.getRequirements().isEmpty()) {
 
-            rewards.add(net.kyori.adventure.text.Component.empty());
+            rewards.add(Component.empty());
 
-            rewards.add(net.kyori.adventure.text.Component.text(
+            rewards.add(Component.text(
                     quest.getRequirements().size() == 1
                             ? "Requirement:"
                             : "Requirements:",
@@ -258,28 +257,63 @@ public class QuestItemFactory {
         return rewards;
     }
 
-    private List<net.kyori.adventure.text.Component> getRequirementText(QuestView view) {
-        List<net.kyori.adventure.text.Component> requirements = new ArrayList<>();
+    private List<Component> getRequirementText(QuestView view) {
+        List<Component> requirements = new ArrayList<>();
         Quest quest = view.quest();
+        RequirementContext context = view.requirementContext();
 
         for (Requirement requirement : quest.getRequirements()) {
 
-            RequirementContext context = view.requirementContext();
+            if (requirement.getType() == RequirementType.TALK_TO_NPC) {
+                continue;
+            }
 
             boolean completed = requirement.isMet(context);
 
             requirements.add(
-                    net.kyori.adventure.text.Component.text(
+                    Component.text(
                             completed ? "✔ " : "✘ ",
                             completed ? NamedTextColor.GREEN : NamedTextColor.RED
                     ).append(
-                            net.kyori.adventure.text.Component.text(requirement.getDisplayName(), NamedTextColor.WHITE)
+                            Component.text(
+                                    requirement.getDisplayName(),
+                                    NamedTextColor.WHITE
+                            )
                     )
             );
         }
 
+        // TALK_TO_NPC always at the bottom!
+        quest.getRequirements().stream()
+                .filter(requirement -> requirement.getType() == RequirementType.TALK_TO_NPC)
+                .findFirst()
+                .ifPresent(requirement ->
+                    requirements.add(
+                            Component.text("✦ ", NamedTextColor.GOLD)
+                                    .append(
+                                            Component.text(
+                                                    "Talk to ",
+                                                    NamedTextColor.GRAY
+                                            )
+                                    )
+                                    .append(
+                                            Component.text(
+                                                    requirement.getDisplayName(),
+                                                    NamedTextColor.YELLOW
+                                            )
+                                    )
+                                    .append(
+                                            Component.text(
+                                                    ", to unlock this quest.",
+                                                    NamedTextColor.GRAY
+                                            )
+                                    )
+                    )
+                );
+
         return requirements;
     }
+
 
     private String upperCaseFirstLetter(String str) {
         return str.substring(0, 1).toUpperCase() + str.substring(1).toLowerCase();

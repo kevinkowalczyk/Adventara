@@ -41,8 +41,6 @@ public class NpcQuestGuiService {
 
         List<QuestView> offers = questService.getQuestsForNpc(npcId).stream()
                 .filter(quest -> statuses.get(quest.getName()) == QuestStatus.LOCKED)
-                .filter(quest -> quest.getRequirements().stream()
-                        .allMatch(req -> req.isMet(context)))
                 .map(quest -> new QuestView(quest, QuestStatus.LOCKED, Map.of(), context))
                 .toList();
 
