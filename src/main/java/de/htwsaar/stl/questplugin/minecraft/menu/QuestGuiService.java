@@ -2,6 +2,7 @@ package de.htwsaar.stl.questplugin.minecraft.menu;
 
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.model.RequirementContext;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
@@ -11,6 +12,7 @@ import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -36,19 +38,18 @@ public class QuestGuiService {
                 .map(Map.Entry::getKey)
                 .collect(Collectors.toSet());
 
-        Map<SkillType, Integer> skills = skillService.getSkills(player)
-                .stream()
-                .collect(Collectors.toMap(
-                        Skill::getSkillType,
-                        Skill::getAbilityLevel
-                ));
+        List<Skill> skills = skillService.getSkills(player);
+
+        RequirementContext context = new RequirementContext(
+                completedQuests,
+                skills
+        );
 
         menu.render(
                 questService.getAllQuests(),
                 statuses,
                 progressService.getQuestProgress(player),
-                completedQuests,
-                skills
+                context
         );
     }
 

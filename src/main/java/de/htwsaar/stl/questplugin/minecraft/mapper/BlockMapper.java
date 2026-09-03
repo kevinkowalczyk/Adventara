@@ -1,6 +1,5 @@
 package de.htwsaar.stl.questplugin.minecraft.mapper;
 
-import de.htwsaar.stl.questplugin.minecraft.mapper.records.EntityKillMapping;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 import de.htwsaar.stl.questplugin.minecraft.mapper.records.BlockBreakMapping;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;

@@ -2,10 +2,7 @@ package de.htwsaar.stl.questplugin.minecraft.menu;
 
 import de.htwsaar.stl.questplugin.minecraft.menu.filter.QuestStatusFilter;
 import de.htwsaar.stl.questplugin.minecraft.menu.view.QuestView;
-import de.htwsaar.stl.questplugin.quest.model.Objective;
-import de.htwsaar.stl.questplugin.quest.model.Quest;
-import de.htwsaar.stl.questplugin.quest.model.Requirement;
-import de.htwsaar.stl.questplugin.quest.model.Reward;
+import de.htwsaar.stl.questplugin.quest.model.*;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.apache.commons.text.WordUtils;
@@ -136,6 +133,8 @@ public class QuestItemFactory {
 
         lore.addAll(getRewardsText(questView));
 
+        lore.addAll(getRequirementText(questView));
+
         return lore;
     }
 
@@ -254,32 +253,32 @@ public class QuestItemFactory {
                             ? "Requirement:"
                             : "Requirements:",
                     NamedTextColor.GOLD));
-
-            for (Requirement requirement : quest.getRequirements()) {
-
-                boolean hasQuest = requirement.getQuest() != null;
-                boolean hasSkill = requirement.getSkill() != null;
-
-                boolean questCompleted = !hasQuest
-                        || view.completedQuests().contains(requirement.getQuest());
-
-                boolean skillCompleted = !hasSkill
-                        || view.skillLevels().getOrDefault(requirement.getSkill(), 0) >= requirement.getLevel();
-
-                boolean completed = questCompleted && skillCompleted;
-
-                rewards.add(
-                        net.kyori.adventure.text.Component.text(
-                                completed ? "✔ " : "✘ ",
-                                completed ? NamedTextColor.GREEN : NamedTextColor.RED
-                        ).append(
-                                net.kyori.adventure.text.Component.text(requirement.getDisplayName(), NamedTextColor.WHITE)
-                        )
-                );
-            }
         }
 
         return rewards;
+    }
+
+    private List<net.kyori.adventure.text.Component> getRequirementText(QuestView view) {
+        List<net.kyori.adventure.text.Component> requirements = new ArrayList<>();
+        Quest quest = view.quest();
+
+        for (Requirement requirement : quest.getRequirements()) {
+
+            RequirementContext context = view.requirementContext();
+
+            boolean completed = requirement.isMet(context);
+
+            requirements.add(
+                    net.kyori.adventure.text.Component.text(
+                            completed ? "✔ " : "✘ ",
+                            completed ? NamedTextColor.GREEN : NamedTextColor.RED
+                    ).append(
+                            net.kyori.adventure.text.Component.text(requirement.getDisplayName(), NamedTextColor.WHITE)
+                    )
+            );
+        }
+
+        return requirements;
     }
 
     private String upperCaseFirstLetter(String str) {

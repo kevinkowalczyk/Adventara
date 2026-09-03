@@ -4,6 +4,7 @@ import de.htwsaar.stl.questplugin.minecraft.menu.filter.QuestStatusFilter;
 import de.htwsaar.stl.questplugin.minecraft.menu.view.QuestView;
 import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.model.RequirementContext;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import net.kyori.adventure.text.Component;
@@ -19,10 +20,10 @@ public class QuestGuiMenu implements InventoryHolder {
     private final Inventory inventory;
     private final QuestItemFactory itemFactory;
     private final Map<Integer, String> slotToQuest = new HashMap<>();
-    private final static int FILTER_SLOT = 49;
 
     private final static int MAX_QUESTS_PER_PAGE = 45;
 
+    private final static int FILTER_SLOT = 49;
     private final static int NEXT_PAGE = 53;
     private final static int PREVIOUS_PAGE = 45;
 
@@ -40,8 +41,7 @@ public class QuestGuiMenu implements InventoryHolder {
     public void render(Map<String, Quest> quests,
                        Map<String, QuestStatus> statuses,
                        Map<String, QuestProgress> progressTrackers,
-                       Set<String> completedQuests,
-                       Map<SkillType, Integer> skills
+                       RequirementContext requirementContext
                        ) {
 
         inventory.clear();
@@ -58,7 +58,7 @@ public class QuestGuiMenu implements InventoryHolder {
                             ? tracker.asMap()
                             : Collections.emptyMap();
 
-                    return new QuestView(quest, status, progress, completedQuests, skills);
+                    return new QuestView(quest, status, progress, requirementContext);
                 })
                 .filter(view -> predicate.test(view.status()))
                 .sorted(Comparator.comparing(view -> view.quest().getName()))
