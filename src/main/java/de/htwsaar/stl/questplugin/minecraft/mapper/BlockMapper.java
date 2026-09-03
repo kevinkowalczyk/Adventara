@@ -1,5 +1,6 @@
 package de.htwsaar.stl.questplugin.minecraft.mapper;
 
+import de.htwsaar.stl.questplugin.minecraft.mapper.records.EntityKillMapping;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 import de.htwsaar.stl.questplugin.minecraft.mapper.records.BlockBreakMapping;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
@@ -85,11 +86,12 @@ public class BlockMapper {
         template.put(Material.BROWN_MUSHROOM, mapping(SkillType.FARMING, QuestTargetType.MUSHROOM, 2));
     }
 
-    private BlockBreakMapping mapping(SkillType ability, QuestTargetType questTargetType, int xp) {
-        return new BlockBreakMapping(
-                Optional.of(new BlockBreakMapping.AbilityGain(ability, xp)),
-                Optional.ofNullable(questTargetType)
-        );
+    private BlockBreakMapping mapping(SkillType skillType, QuestTargetType questTargetType, int xp) {
+        Optional<BlockBreakMapping.AbilityGain> gain = skillType == null
+                ? Optional.empty()
+                : Optional.of(new BlockBreakMapping.AbilityGain(skillType, xp));
+
+        return new BlockBreakMapping(gain, Optional.ofNullable(questTargetType));
     }
 
     public Map<Material, BlockBreakMapping> getAll() {
