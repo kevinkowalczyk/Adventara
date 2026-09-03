@@ -178,6 +178,5 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
         eventBus.post(new QuestUnlockedEvent(
                 player, questName)
         );
-
     }
 }

@@ -32,7 +32,7 @@ public class Requirement {
         return switch (type) {
             case QUEST -> "Quest: " + quest;
             case SKILL -> skill.name() + " Level: " + level;
-            case TALK_TO_NPC -> "Talk to " + npc + " to unlock this quest";
+            case TALK_TO_NPC -> npc;
         };
     }
 }
