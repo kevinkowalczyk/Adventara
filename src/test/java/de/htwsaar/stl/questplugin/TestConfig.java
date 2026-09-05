@@ -4,10 +4,13 @@ import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.questplugin.config.AppConfig;
 import de.htwsaar.stl.questplugin.config.ExecutorsConfig;
 import de.htwsaar.stl.questplugin.config.ScheduledExecutorConfig;
+import de.htwsaar.stl.questplugin.npc.NpcDefinition;
+import de.htwsaar.stl.questplugin.npc.loader.NpcLoader;
 import de.htwsaar.stl.questplugin.skills.domain.ability.definition.AbilityConfigLoader;
 import de.htwsaar.stl.questplugin.skills.domain.ability.definition.AbilityDefinition;
 import de.htwsaar.stl.questplugin.skills.domain.progression.experience.ExperienceCurve;
 import de.htwsaar.stl.questplugin.skills.domain.progression.experience.ExperienceCurveConfigLoader;
+import org.bukkit.plugin.java.JavaPlugin;
 import org.flywaydb.core.Flyway;
 import org.jooq.DSLContext;
 import org.jooq.SQLDialect;
@@ -64,6 +67,11 @@ public class TestConfig {
             }
             return loader.load(input);
         }
+    }
+
+    @Bean
+    public List<NpcDefinition> getNpcs(NpcLoader loader) {
+            return loader.loadAllNpcs();
     }
 
     @Bean
