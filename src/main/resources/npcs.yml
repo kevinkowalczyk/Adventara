@@ -1,0 +1,16 @@
+npcs:
+  - id: miner
+    displayName: "Miner"
+    world: world
+    x: 120.5
+    y: 64.0
+    z: -340.5
+    yaw: 90.0
+
+  - id: farmer
+    displayName: "Farmer"
+    world: world
+    x: 122.0
+    y: 64.0
+    z: -340.5
+    yaw: 90.0
