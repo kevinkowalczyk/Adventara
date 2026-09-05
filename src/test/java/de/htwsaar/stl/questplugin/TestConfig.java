@@ -7,6 +7,8 @@ import de.htwsaar.stl.questplugin.achievement.model.AchievementType;
 import de.htwsaar.stl.questplugin.config.AppConfig;
 import de.htwsaar.stl.questplugin.config.ExecutorsConfig;
 import de.htwsaar.stl.questplugin.config.ScheduledExecutorConfig;
+import de.htwsaar.stl.questplugin.npc.NpcDefinition;
+import de.htwsaar.stl.questplugin.npc.loader.NpcLoader;
 import de.htwsaar.stl.questplugin.skills.domain.ability.definition.AbilityConfigLoader;
 import de.htwsaar.stl.questplugin.skills.domain.ability.definition.AbilityDefinition;
 import de.htwsaar.stl.questplugin.skills.domain.progression.experience.ExperienceCurve;
@@ -69,6 +71,11 @@ public class TestConfig {
             }
             return loader.load(input);
         }
+    }
+
+    @Bean
+    public List<NpcDefinition> getNpcs(NpcLoader loader) {
+            return loader.loadAllNpcs();
     }
 
     @Bean

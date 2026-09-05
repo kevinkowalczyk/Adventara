@@ -15,7 +15,7 @@ public class NpcDefinitionConfig {
 
     @Bean
     @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
-    public List<NpcDefinition> getDefinitions(Path dataFolderPath, JavaPlugin plugin, NpcLoader loader) {
+    public List<NpcDefinition> getNpcs(Path dataFolderPath, JavaPlugin plugin, NpcLoader loader) {
         Path npcPath = dataFolderPath.resolve("npcs.yml");
 
         if (!Files.exists(npcPath)) {

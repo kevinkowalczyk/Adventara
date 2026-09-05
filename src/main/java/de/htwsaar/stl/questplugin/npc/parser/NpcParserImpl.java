@@ -1,6 +1,7 @@
 package de.htwsaar.stl.questplugin.npc.parser;
 
 import de.htwsaar.stl.questplugin.npc.NpcDefinition;
+import org.springframework.stereotype.Component;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.Constructor;
@@ -9,6 +10,7 @@ import java.io.InputStream;
 import java.util.Collections;
 import java.util.List;
 
+@Component
 public class NpcParserImpl implements NpcParser {
 
     private final Yaml yaml = new Yaml(
