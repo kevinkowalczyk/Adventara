@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.quest.definition.validator;
+package de.htwsaar.stl.questplugin.quest.definition.validator.cyclic;
 
 import com.google.common.graph.GraphBuilder;
 import com.google.common.graph.Graphs;
