@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.minecraft.menu.npc;
+package de.htwsaar.stl.questplugin.npc.bukkit.menu;
 
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.questplugin.events.status.NpcInteractionEvent;

@@ -1,7 +1,7 @@
-package de.htwsaar.stl.questplugin.minecraft.menu.npc.listener;
+package de.htwsaar.stl.questplugin.npc.bukkit.menu.listener;
 
-import de.htwsaar.stl.questplugin.minecraft.menu.npc.NpcQuestGuiController;
-import de.htwsaar.stl.questplugin.minecraft.menu.npc.NpcQuestGuiMenu;
+import de.htwsaar.stl.questplugin.npc.bukkit.menu.NpcQuestGuiController;
+import de.htwsaar.stl.questplugin.npc.bukkit.menu.NpcQuestGuiMenu;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
