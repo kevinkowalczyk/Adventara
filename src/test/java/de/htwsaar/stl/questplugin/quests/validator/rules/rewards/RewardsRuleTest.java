@@ -1,7 +1,8 @@
-package de.htwsaar.stl.questplugin.quests.validator.rules;
+package de.htwsaar.stl.questplugin.quests.validator.rules.rewards;
 
 import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidationContext;
 import de.htwsaar.stl.questplugin.quest.definition.validator.ValidationResult;
+import de.htwsaar.stl.questplugin.quest.definition.validator.rules.rewards.RewardValidationMessages;
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.rewards.RewardsRule;
 import de.htwsaar.stl.questplugin.quest.enums.QuestType;
 import de.htwsaar.stl.questplugin.quest.enums.RewardType;
@@ -15,10 +16,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
-import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -26,15 +23,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 class RewardsRuleTest {
 
     private static final String QUEST_NAME = "TestQuest";
-
-    private static final String NO_REWARDS_ERROR =
-            "Quest has no Rewards!";
-
-    private static final String NO_REWARD_NAME_ERROR =
-            "Reward \"\" has no name";
-
-    private static final String INVALID_AMOUNT_ERROR =
-            "Reward \"MONEY\" has amount < 1!";
 
     private final RewardsRule rule = new RewardsRule();
 
@@ -76,7 +64,10 @@ class RewardsRuleTest {
                             .isEqualTo(QUEST_NAME);
 
                     assertThat(error.message())
-                            .isEqualTo(NO_REWARD_NAME_ERROR);
+                            .isEqualTo(
+                                    RewardValidationMessages
+                                            .rewardHasNoName()
+                            );
                 });
     }
 
@@ -93,7 +84,12 @@ class RewardsRuleTest {
                             .isEqualTo(QUEST_NAME);
 
                     assertThat(error.message())
-                            .isEqualTo(INVALID_AMOUNT_ERROR);
+                            .isEqualTo(
+                                    RewardValidationMessages
+                                            .rewardAmountMustBeGreaterThanZero(
+                                                    String.valueOf(testReward.getName())
+                                            )
+                            );
                 });
     }
 
@@ -110,7 +106,12 @@ class RewardsRuleTest {
                             .isEqualTo(QUEST_NAME);
 
                     assertThat(error.message())
-                            .isEqualTo(INVALID_AMOUNT_ERROR);
+                            .isEqualTo(
+                                    RewardValidationMessages
+                                            .rewardAmountMustBeGreaterThanZero(
+                                                    String.valueOf(testReward.getName())
+                                            )
+                            );
                 });
     }
 
@@ -147,7 +148,10 @@ class RewardsRuleTest {
                             .isEqualTo(QUEST_NAME);
 
                     assertThat(error.message())
-                            .isEqualTo(NO_REWARDS_ERROR);
+                            .isEqualTo(
+                                    RewardValidationMessages
+                                            .questHasNoRewards()
+                            );
                 });
     }
 
@@ -164,7 +168,10 @@ class RewardsRuleTest {
                             .isEqualTo(QUEST_NAME);
 
                     assertThat(error.message())
-                            .isEqualTo(NO_REWARDS_ERROR);
+                            .isEqualTo(
+                                    RewardValidationMessages
+                                            .questHasNoRewards()
+                            );
                 });
     }
 
@@ -179,8 +186,9 @@ class RewardsRuleTest {
                 .hasSize(2)
                 .extracting(ValidationResult::message)
                 .containsExactlyInAnyOrder(
-                        NO_REWARD_NAME_ERROR,
-                        "Reward \"null\" has amount < 1!"
+                        RewardValidationMessages.rewardHasNoName(),
+                        RewardValidationMessages
+                                .rewardAmountMustBeGreaterThanZero(null)
                 );
 
         assertThat(errors)
@@ -224,8 +232,9 @@ class RewardsRuleTest {
                 .hasSize(2)
                 .extracting(ValidationResult::message)
                 .containsExactlyInAnyOrder(
-                        "Reward \"\" has no name",
-                        "Reward \"null\" has amount < 1!"
+                        RewardValidationMessages.rewardHasNoName(),
+                        RewardValidationMessages
+                                .rewardAmountMustBeGreaterThanZero(null)
                 );
 
         assertThat(errors)
