@@ -5,7 +5,6 @@ import de.htwsaar.stl.questplugin.minecraft.menu.view.QuestView;
 import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.model.RequirementContext;
-import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -54,9 +53,7 @@ public class QuestGuiMenu implements InventoryHolder {
                     QuestStatus status = statuses.get(quest.getName());
 
                     QuestProgress tracker = progressTrackers.get(quest.getName());
-                    Map<String, Integer> progress = tracker != null
-                            ? tracker.asMap()
-                            : Collections.emptyMap();
+                    Map<String, Integer> progress = QuestProgress.asMapOrEmpty(tracker);
 
                     return new QuestView(quest, status, progress, requirementContext, Map.of());
                 })

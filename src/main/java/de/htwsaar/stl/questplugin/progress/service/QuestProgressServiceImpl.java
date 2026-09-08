@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -52,8 +53,8 @@ public class QuestProgressServiceImpl implements QuestProgressService {
     }
 
     @Override
-    public QuestProgress getTracker(final UUID player, final String questName) {
-        return cache.get(player, questName).orElse(null);
+    public Optional<QuestProgress> getTracker(final UUID player, final String questName) {
+        return cache.get(player, questName);
     }
 
     @Override

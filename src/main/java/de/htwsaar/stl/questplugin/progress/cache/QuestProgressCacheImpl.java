@@ -63,6 +63,9 @@ public class QuestProgressCacheImpl implements QuestProgressCache {
 
     @Override
     public void removeProgress(UUID player, String questName) {
-        cache.getOrDefault(player, Map.of()).remove(questName);
+        Map<String, QuestProgress> progresses = cache.get(player);
+        if (progresses != null) {
+            progresses.remove(questName);
+        }
     }
 }
