@@ -21,17 +21,18 @@ import java.util.List;
 public class RewardsRule implements QuestValidationRule {
 
     @Override
-    public List<ValidationResult> validate(final QuestValidationContext context) {
+    public List<ValidationResult> validate(
+            final QuestValidationContext context) {
 
         final Quest quest = context.quest();
-        final List<ValidationResult> errors = new ArrayList<>();
-
         final List<Reward> rewards = quest.getRewards();
+
+        final List<ValidationResult> errors = new ArrayList<>();
 
         check(errors,
                 CollectionUtils.isEmpty(rewards),
                 quest,
-                "Quest has no Rewards!"
+                RewardValidationMessages.questHasNoRewards()
         );
 
         if (CollectionUtils.isEmpty(rewards)) {
@@ -39,18 +40,19 @@ public class RewardsRule implements QuestValidationRule {
         }
 
         for (Reward reward : rewards) {
-
             check(errors,
                     reward.getName() == null,
                     quest,
-                    "Reward \"\" has no name"
+                    RewardValidationMessages.rewardHasNoName()
             );
 
             check(errors,
                     reward.getAmount() < 1,
                     quest,
-                    "Reward \"" + reward.getName()
-                            + "\" has amount < 1!"
+                    RewardValidationMessages
+                            .rewardAmountMustBeGreaterThanZero(
+                                    String.valueOf(reward.getName())
+                            )
             );
         }
 
