@@ -44,6 +44,10 @@ import java.util.stream.Stream;
                 @ComponentScan.Filter(
                         type = FilterType.REGEX,
                         pattern = "de\\.htwsaar\\.stl\\.questplugin\\.minecraft\\..*"
+                ),
+                @ComponentScan.Filter(
+                        type = FilterType.REGEX,
+                        pattern = ".*\\.bukkit(\\..*)?"
                 )
         }
 )
