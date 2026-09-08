@@ -34,7 +34,7 @@ public class UniqueNameRule implements QuestValidationRule {
         if (occurrences != 1) {
             return List.of(new ValidationResult(
                     quest.getName(),
-                    "Quest has no unique name"
+                    QuestValidationMessages.questHasNoUniqueName()
             ));
         }
 
