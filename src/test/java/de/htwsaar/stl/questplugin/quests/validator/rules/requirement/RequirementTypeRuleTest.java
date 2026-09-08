@@ -8,13 +8,12 @@ import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.model.Requirement;
 import de.htwsaar.stl.questplugin.quest.model.RequirementType;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-
-import org.junit.jupiter.api.BeforeEach;
 
 class RequirementTypeRuleTest {
 
