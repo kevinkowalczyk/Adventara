@@ -4,15 +4,20 @@ import de.htwsaar.stl.questplugin.minecraft.tracker.block.cache.PlacedBlockCache
 import de.htwsaar.stl.questplugin.minecraft.tracker.block.database.BlockTrackerRepository;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import it.unimi.dsi.fastutil.longs.*;
+import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
+import org.bukkit.World;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.springframework.context.annotation.DependsOn;
 import org.springframework.stereotype.Service;
 
 import java.util.UUID;
 
 @Service
+@DependsOn(value = "worldManager")
 @RequiredArgsConstructor
 public class BlockTrackerServiceImpl implements BlockTrackerService {
 
@@ -20,6 +25,16 @@ public class BlockTrackerServiceImpl implements BlockTrackerService {
     private final BlockTrackerRepository repository;
     private final PlacedBlockCache cache;
     private final BlockPersistenceCoordinator persistenceCoordinator;
+
+    @PostConstruct
+    private void init() {
+        for (World world : Bukkit.getWorlds()) {
+            UUID worldId = world.getUID();
+            for (Chunk chunk : world.getLoadedChunks()) {
+                loadChunk(worldId, chunk.getX(), chunk.getZ());
+            }
+        }
+    }
 
     @PreDestroy
     private void destroy() {
@@ -68,19 +83,22 @@ public class BlockTrackerServiceImpl implements BlockTrackerService {
         int worldId = requireWorldId(worldUuid);
         long chunkKey = PlacedBlockCache.getChunkKey(chunkX, chunkZ);
 
+        // check if chunk is already in cache
         if (cache.isChunkLoaded(worldId, chunkKey)) {
             return;
         }
 
-        // Mark chunk, only gets into this if the chunk got unloaded in the meantime.
+        // not in cache - mark chunk as being loaded from storage.
         if (!cache.markPendingLoad(worldId, chunkKey)) {
             return;
         }
 
+        // load Chunk from Database
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             IntSet loaded = repository.find(worldId, chunkKey).orElse(null);
 
             Bukkit.getScheduler().runTask(plugin, () -> {
+                // clears the marked load -> chunk is not pending anymore
                 cache.clearPendingLoad(worldId, chunkKey);
                 if (loaded != null) {
                     cache.mergeLoaded(worldId, chunkKey, loaded);
