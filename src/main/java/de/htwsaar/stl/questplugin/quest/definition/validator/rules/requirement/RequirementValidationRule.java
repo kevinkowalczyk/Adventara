@@ -5,7 +5,6 @@ import de.htwsaar.stl.questplugin.quest.definition.validator.ValidationResult;
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.QuestValidationRule;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.model.Requirement;
-import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
@@ -13,10 +12,14 @@ import org.springframework.util.CollectionUtils;
 import java.util.*;
 
 /**
- * Validates quest requirements and their referenced entities.
+ * Validates the values of quest requirements based on their type.
  *
- * <p>Referenced quests and NPCs must exist. Skill requirements must have
- * a positive required level.</p>
+ * <p>Quest requirements must reference an existing quest. Skill requirements
+ * must reference a skill and have a positive level. NPC requirements must
+ * reference an existing NPC.</p>
+ *
+ * <p>Structural validation, such as checking whether fields belonging to
+ * another requirement type are set, is handled by {@link RequirementTypeRule}.</p>
  */
 @Component
 public class RequirementValidationRule implements QuestValidationRule {
@@ -25,8 +28,8 @@ public class RequirementValidationRule implements QuestValidationRule {
     public List<ValidationResult> validate(
             final QuestValidationContext context) {
 
-        final Quest quest = context.quest();
-        final List<Requirement> requirements = quest.getRequirements();
+        final List<Requirement> requirements =
+                context.quest().getRequirements();
 
         if (CollectionUtils.isEmpty(requirements)) {
             return List.of();
@@ -35,31 +38,38 @@ public class RequirementValidationRule implements QuestValidationRule {
         final List<ValidationResult> errors = new ArrayList<>();
 
         for (Requirement requirement : requirements) {
+            if (requirement.getType() == null) {
+                continue;
+            }
 
-            validateQuestRequirement(
-                    requirement,
-                    context,
-                    errors
-            );
+            switch (requirement.getType()) {
+                case QUEST -> validateQuestRequirement(
+                        requirement,
+                        context,
+                        errors
+                );
 
-            validateSkillRequirement(
-                    requirement,
-                    context,
-                    errors
-            );
+                case SKILL -> validateSkillRequirement(
+                        requirement,
+                        context,
+                        errors
+                );
 
-            validateNpcRequirement(
-                    requirement,
-                    context,
-                    errors
-            );
+                case TALK_TO_NPC -> validateNpcRequirement(
+                        requirement,
+                        context,
+                        errors
+                );
+            }
         }
 
         return errors;
     }
 
     /**
-     * Validates a requirement referencing another quest.
+     * Validates a quest requirement.
+     *
+     * <p>The quest name must be present and reference an existing quest.</p>
      */
     private void validateQuestRequirement(
             final Requirement requirement,
@@ -68,46 +78,55 @@ public class RequirementValidationRule implements QuestValidationRule {
 
         final String requiredQuest = requirement.getQuest();
 
-        if (requiredQuest == null) {
+        if (StringUtils.isEmpty(requiredQuest)) {
+            errors.add(new ValidationResult(
+                    context.questName(),
+                    RequirementValidationMessages
+                            .questRequirementHasNoQuestName()
+            ));
             return;
         }
 
         check(errors,
-                StringUtils.isEmpty(requiredQuest),
-                context.quest(),
-                "The quest has a null or empty required quest"
-        );
-
-        check(errors,
                 !context.questNames().contains(requiredQuest),
-                context.quest(),
-                "Required quest \"" + requiredQuest + "\" does not exist"
+                context.questName(),
+                RequirementValidationMessages
+                        .requiredQuestDoesNotExist(requiredQuest)
         );
     }
 
     /**
-     * Validates a requirement referencing a skill.
+     * Validates a skill requirement.
+     *
+     * <p>The skill must be present and the required level must be greater
+     * than zero.</p>
      */
     private void validateSkillRequirement(
             final Requirement requirement,
             final QuestValidationContext context,
             final List<ValidationResult> errors) {
 
-        final SkillType skill = requirement.getSkill();
+        check(errors,
+                requirement.getSkill() == null,
+                context.questName(),
+                RequirementValidationMessages
+                        .skillRequirementHasNoSkill()
+        );
 
-        if (skill == null) {
-            return;
-        }
+        final int level = requirement.getLevel();
 
         check(errors,
-                requirement.getLevel() <= 0,
-                context.quest(),
-                "Required skill level must be greater than 0"
+                level <= 0,
+                context.questName(),
+                RequirementValidationMessages
+                        .requiredSkillLevelMustBeGreaterThanZero()
         );
     }
 
     /**
-     * Validates a requirement referencing an NPC.
+     * Validates an NPC requirement.
+     *
+     * <p>The NPC ID must be present and reference an existing NPC.</p>
      */
     private void validateNpcRequirement(
             final Requirement requirement,
@@ -116,14 +135,20 @@ public class RequirementValidationRule implements QuestValidationRule {
 
         final String npcId = requirement.getNpc();
 
-        if (npcId == null) {
+        if (StringUtils.isEmpty(npcId)) {
+            errors.add(new ValidationResult(
+                    context.questName(),
+                    RequirementValidationMessages
+                            .npcRequirementHasNoNpc()
+            ));
             return;
         }
 
         check(errors,
                 !context.npcIds().contains(npcId),
-                context.quest(),
-                "Required NPC does not exist: " + npcId
+                context.questName(),
+                RequirementValidationMessages
+                        .requiredNpcDoesNotExist(npcId)
         );
     }
 
@@ -133,12 +158,12 @@ public class RequirementValidationRule implements QuestValidationRule {
     private void check(
             final List<ValidationResult> errors,
             final boolean invalid,
-            final Quest quest,
+            final String questName,
             final String message) {
 
         if (invalid) {
             errors.add(new ValidationResult(
-                    quest.getName(),
+                    questName,
                     message
             ));
         }
