@@ -11,6 +11,8 @@ import java.util.UUID;
  */
 public interface BlockTrackerService {
 
+    void initialize();
+
     /**
      * Marks the block at the given position as placed by a player.
      */

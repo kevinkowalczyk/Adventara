@@ -17,7 +17,6 @@ import org.springframework.stereotype.Service;
 import java.util.UUID;
 
 @Service
-@DependsOn(value = "worldManager")
 @RequiredArgsConstructor
 public class BlockTrackerServiceImpl implements BlockTrackerService {
 
@@ -26,8 +25,8 @@ public class BlockTrackerServiceImpl implements BlockTrackerService {
     private final PlacedBlockCache cache;
     private final BlockPersistenceCoordinator persistenceCoordinator;
 
-    @PostConstruct
-    private void init() {
+    @Override
+    public void initialize() {
         for (World world : Bukkit.getWorlds()) {
             UUID worldId = world.getUID();
             for (Chunk chunk : world.getLoadedChunks()) {

@@ -16,7 +16,6 @@ public class WorldManager {
     private final WorldRepository worldRepository;
     private final BlockTrackerService blockTrackerService;
 
-    @PostConstruct
     public void initialize() {
         for (World world : Bukkit.getWorlds()) {
             register(world);
