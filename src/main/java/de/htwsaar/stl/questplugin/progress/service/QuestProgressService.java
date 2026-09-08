@@ -4,6 +4,7 @@ import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface QuestProgressService {
@@ -25,7 +26,7 @@ public interface QuestProgressService {
      * @param questName name of quest
      * @return quest progress tracker
      */
-    QuestProgress getTracker(UUID player, String questName);
+    Optional<QuestProgress> getTracker(UUID player, String questName);
 
     /**
      * Gets the progress values of a quest.

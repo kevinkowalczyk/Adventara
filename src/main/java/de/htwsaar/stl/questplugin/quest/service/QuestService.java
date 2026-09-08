@@ -29,6 +29,6 @@ public interface QuestService {
      */
     Collection<Requirement> getRequirements(String questName);
 
-    List<Quest> getQuestsForNpc(String npcId);
+    List<Quest> getEligibleOffers(String npcId);
 
 }

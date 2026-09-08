@@ -39,7 +39,7 @@ public class QuestServiceImpl implements QuestService {
     }
 
     @Override
-    public List<Quest> getQuestsForNpc(String npcId) {
+    public List<Quest> getEligibleOffers(String npcId) {
         return npcId == null ? List.of() : questsDao.getQuestsForNpc(npcId);
     }
 }

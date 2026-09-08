@@ -88,7 +88,7 @@ class QuestProgressServiceUnitTest {
         when(questProgressCache.get(player, "TestQuest"))
                 .thenReturn(Optional.of(progress));
 
-        QuestProgress result = questProgressService.getTracker(player, "TestQuest");
+        QuestProgress result = questProgressService.getTracker(player, "TestQuest").orElseThrow();
 
         assertThat(result).isSameAs(progress);
     }

@@ -150,8 +150,18 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
     public void unlockQuestFromNpc(UUID player, String questName, String npcId) {
         QuestStatus current = statusService.getQuestStatus(player, questName);
 
+        if (current == QuestStatus.READY) {
+            completeQuest(player, questName);
+            return; // complete quest and don't do anything else.
+        }
+
+        if (current == QuestStatus.UNLOCKED) {
+            activateQuest(player, questName);
+            return; // already unlocked, accept
+        }
+
         if (current != QuestStatus.LOCKED) {
-            return;
+            return; // its active, ready or completed -> do nothing
         }
 
         Set<String> completed =
