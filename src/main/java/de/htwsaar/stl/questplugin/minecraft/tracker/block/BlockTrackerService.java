@@ -1,5 +1,7 @@
 package de.htwsaar.stl.questplugin.minecraft.tracker.block;
 
+import org.bukkit.event.world.ChunkLoadEvent;
+
 import java.util.UUID;
 
 /**
@@ -11,6 +13,10 @@ import java.util.UUID;
  */
 public interface BlockTrackerService {
 
+    /**
+     * Initializes tracking for chunks that were already loaded when the plugin started
+     * and whose {@link ChunkLoadEvent} may therefore have been missed.
+     */
     void initialize();
 
     /**

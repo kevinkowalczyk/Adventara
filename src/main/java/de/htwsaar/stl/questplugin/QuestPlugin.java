@@ -1,6 +1,7 @@
 package de.htwsaar.stl.questplugin;
 
 import de.htwsaar.stl.questplugin.minecraft.commands.CommandHolder;
+import de.htwsaar.stl.questplugin.minecraft.tracker.block.PluginInitializer;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import org.bukkit.Bukkit;
 import org.bukkit.event.Listener;
@@ -40,15 +41,19 @@ public final class QuestPlugin extends JavaPlugin {
             ctx.scan("de.htwsaar.stl.questplugin");
             ctx.refresh();
 
+            // 0 - Migrate Database
             Flyway flyway = ctx.getBean(Flyway.class);
             flyway.migrate();
 
+            // 1 - Register Plugin, see PluginInitializer doc for more info
+            ctx.getBean(PluginInitializer.class).initialize();
+
             getLogger().info("Database migration completed");
 
-            // 1 - Load all Listeners
+            // 2 - Load all Listeners
             registerListener();
 
-            // 2 - Load all Commands
+            // 3 - Load all Commands
             registerCommands();
 
         } catch (Exception e) {
