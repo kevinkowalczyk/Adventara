@@ -26,7 +26,8 @@ import java.util.stream.Collectors;
 public class ObjectivesUniqueTargetRule implements QuestValidationRule {
 
     @Override
-    public List<ValidationResult> validate(final QuestValidationContext context) {
+    public List<ValidationResult> validate(
+            final QuestValidationContext context) {
 
         final Quest quest = context.quest();
         final List<Objective> objectives = quest.getObjectives();
@@ -55,8 +56,10 @@ public class ObjectivesUniqueTargetRule implements QuestValidationRule {
             check(errors,
                     occurrences.get(target) != 1,
                     quest,
-                    "Objective \"" + objective.getTitle()
-                            + "\" has no unique target"
+                    ObjectiveValidationMessages
+                            .objectiveHasNoUniqueTarget(
+                                    objective.getTitle()
+                            )
             );
         }
 

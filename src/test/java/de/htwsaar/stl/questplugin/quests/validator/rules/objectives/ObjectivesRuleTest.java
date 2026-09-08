@@ -1,7 +1,8 @@
-package de.htwsaar.stl.questplugin.quests.validator.rules;
+package de.htwsaar.stl.questplugin.quests.validator.rules.objectives;
 
 import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidationContext;
 import de.htwsaar.stl.questplugin.quest.definition.validator.ValidationResult;
+import de.htwsaar.stl.questplugin.quest.definition.validator.rules.objective.ObjectiveValidationMessages;
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.objective.ObjectivesRule;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
 import de.htwsaar.stl.questplugin.quest.enums.QuestType;
@@ -15,13 +16,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
-import java.util.List;
-import java.util.Objects;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -70,7 +65,7 @@ class ObjectivesRuleTest {
                     assertThat(error.questName())
                             .isEqualTo(QUEST_NAME);
                     assertThat(error.message())
-                            .isEqualTo("Objective \"\" has no title");
+                            .isEqualTo(ObjectiveValidationMessages.objectiveHasNoTitle());
                 });
     }
 

@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.quests.validator.rules;
+package de.htwsaar.stl.questplugin.quests.validator.rules.name;
 
 import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidationContext;
 import de.htwsaar.stl.questplugin.quest.definition.validator.ValidationResult;
@@ -13,13 +13,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
-import java.util.List;
-import java.util.Objects;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -187,10 +181,14 @@ class SimpleFieldsRuleTest {
     }
 
     private QuestValidationContext createContext() {
+        Set<String> questNames = quest.getName() == null
+                ? Set.of()
+                : Set.of(quest.getName());
+
         return new QuestValidationContext(
                 quest,
                 List.of(quest),
-                Set.of(quest.getName()),
+                questNames,
                 Set.of()
         );
     }
