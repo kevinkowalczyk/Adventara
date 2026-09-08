@@ -71,58 +71,46 @@ public class QuestProgressServiceImpl implements QuestProgressService {
 
     @Override
     public void handleProgress(final UUID player, final QuestTargetType target) {
+        cache.getAll(player).forEach((questName, progress) ->
+                updateQuestProgress(player, questName, progress, target)
+        );
+    }
 
-        cache.getAll(player)
-                .forEach(((questName, progress) -> {
-                    Quest quest = questService.getQuest(questName);
+    private void updateQuestProgress(UUID player, String questName, QuestProgress progress, QuestTargetType target) {
+        Quest quest = questService.getQuest(questName);
 
-                    boolean wasCompleted = progress.isCompleted(quest.getObjectives());
+        boolean wasCompleted = progress.isCompleted(quest.getObjectives());
+        boolean changed = progress.registerProgress(target, quest.getObjectives());
+        boolean isCompleted = progress.isCompleted(quest.getObjectives());
 
-                    boolean changed = progress.registerProgress(target, quest.getObjectives());
+        checkMilestones(player, quest, progress);
 
-                    boolean isCompleted = progress.isCompleted(quest.getObjectives());
+        if (changed) {
+            eventBus.post(new ProgressUpdatedEvent(player, questName));
+        }
 
-                    for (Objective objective : quest.getObjectives()) {
-                        int currentProgress = progress.getProgress(objective.getTitle());
-                        int requiredProgress = objective.getAmount();
+        if (!wasCompleted && isCompleted) {
+            eventBus.post(new QuestReadyEvent(player, questName));
+        }
+    }
 
-                        milestoneChecker.check(currentProgress, requiredProgress)
-                                .ifPresent(milestone -> {
+    private void checkMilestones(UUID player, Quest quest, QuestProgress progress) {
+        for (Objective objective : quest.getObjectives()) {
+            int currentProgress = progress.getProgress(objective.getTitle());
+            int requiredProgress = objective.getAmount();
 
-                                    if (!progress.hasReachedMilestone(objective.getTitle(), milestone)) {
-                                        progress.updateMilestone(
-                                                objective.getTitle(),
-                                                milestone
-                                        );
+            milestoneChecker.check(currentProgress, requiredProgress).ifPresent(milestone -> {
+                if (progress.hasReachedMilestone(objective.getTitle(), milestone)) {
+                    return;
+                }
 
-                                        eventBus.post(
-                                                new ObjectiveProgressMilestoneEvent(
-                                                        player,
-                                                        quest.getName(),
-                                                        objective.getTitle(),
-                                                        currentProgress,
-                                                        requiredProgress,
-                                                        milestone
-                                                )
-                                        );
-                                    }
-                                });
-                    }
+                progress.updateMilestone(objective.getTitle(), milestone);
 
-                    if (changed) {
-                        eventBus.post(new ProgressUpdatedEvent(
-                                player,
-                                questName
-                        ));
-                    }
-
-                    if (!wasCompleted && isCompleted) {
-                        eventBus.post(new QuestReadyEvent(
-                                        player,
-                                        questName
-                                )
-                        );
-                    }
-                }));
+                eventBus.post(new ObjectiveProgressMilestoneEvent(
+                        player, quest.getName(), objective.getTitle(),
+                        currentProgress, requiredProgress, milestone
+                ));
+            });
+        }
     }
 }
