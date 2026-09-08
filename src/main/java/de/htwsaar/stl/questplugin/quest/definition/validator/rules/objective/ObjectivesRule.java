@@ -22,7 +22,8 @@ import java.util.List;
 public class ObjectivesRule implements QuestValidationRule {
 
     @Override
-    public List<ValidationResult> validate(final QuestValidationContext context) {
+    public List<ValidationResult> validate(
+            final QuestValidationContext context) {
 
         final Quest quest = context.quest();
         final List<ValidationResult> errors = new ArrayList<>();
@@ -32,7 +33,7 @@ public class ObjectivesRule implements QuestValidationRule {
         check(errors,
                 CollectionUtils.isEmpty(objectives),
                 quest,
-                "Quest has no objectives!"
+                ObjectiveValidationMessages.questHasNoObjectives()
         );
 
         if (CollectionUtils.isEmpty(objectives)) {
@@ -40,23 +41,27 @@ public class ObjectivesRule implements QuestValidationRule {
         }
 
         for (Objective objective : objectives) {
-
             check(errors,
                     StringUtils.isEmpty(objective.getTitle()),
                     quest,
-                    "Objective \"\" has no title"
+                    ObjectiveValidationMessages.objectiveHasNoTitle()
             );
 
             check(errors,
                     objective.getTarget() == null,
                     quest,
-                    "Objective \"" + objective.getTitle() + "\" has no target"
+                    ObjectiveValidationMessages.objectiveHasNoTarget(
+                            objective.getTitle()
+                    )
             );
 
             check(errors,
                     objective.getAmount() < 1,
                     quest,
-                    "Objective \"" + objective.getTitle() + "\" has amount < 1"
+                    ObjectiveValidationMessages
+                            .objectiveAmountMustBeGreaterThanZero(
+                                    objective.getTitle()
+                            )
             );
         }
 

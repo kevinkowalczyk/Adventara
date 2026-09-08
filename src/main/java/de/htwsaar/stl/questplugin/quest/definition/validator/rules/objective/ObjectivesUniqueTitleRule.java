@@ -25,7 +25,8 @@ import java.util.stream.Collectors;
 public class ObjectivesUniqueTitleRule implements QuestValidationRule {
 
     @Override
-    public List<ValidationResult> validate(final QuestValidationContext context) {
+    public List<ValidationResult> validate(
+            final QuestValidationContext context) {
 
         final Quest quest = context.quest();
         final List<Objective> objectives = quest.getObjectives();
@@ -54,7 +55,8 @@ public class ObjectivesUniqueTitleRule implements QuestValidationRule {
             check(errors,
                     occurrences.get(title) != 1,
                     quest,
-                    "Objective \"" + title + "\" has no unique title"
+                    ObjectiveValidationMessages
+                            .objectiveHasNoUniqueTitle(title)
             );
         }
 

@@ -13,9 +13,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -33,7 +30,7 @@ class RewardsRuleTest {
     void setUp() {
         quest = new Quest();
         quest.setName(QUEST_NAME);
-        quest.setDescription("Build 10 wood");
+        quest.setDescription("Break 10 wood");
         quest.setQuestType(QuestType.FARMING);
 
         testReward = new Reward();
