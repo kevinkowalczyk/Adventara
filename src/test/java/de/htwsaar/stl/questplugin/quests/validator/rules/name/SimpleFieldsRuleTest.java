@@ -2,6 +2,7 @@ package de.htwsaar.stl.questplugin.quests.validator.rules.name;
 
 import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidationContext;
 import de.htwsaar.stl.questplugin.quest.definition.validator.ValidationResult;
+import de.htwsaar.stl.questplugin.quest.definition.validator.rules.name.QuestValidationMessages;
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.name.SimpleFieldsRule;
 import de.htwsaar.stl.questplugin.quest.enums.QuestType;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
@@ -9,9 +10,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Set;
 
@@ -21,9 +19,6 @@ class SimpleFieldsRuleTest {
 
     private static final String QUEST_NAME = "TestQuest";
     private static final String QUEST_DESCRIPTION = "Break 10 logs";
-    private static final String EMPTY_NAME_ERROR = "Quest name is empty!";
-    private static final String EMPTY_DESCRIPTION_ERROR = "Quest description is empty";
-    private static final String MISSING_TYPE_ERROR = "Quest has no type!";
 
     private final SimpleFieldsRule rule = new SimpleFieldsRule();
 
@@ -50,7 +45,9 @@ class SimpleFieldsRuleTest {
                             .isEqualTo("");
 
                     assertThat(error.message())
-                            .isEqualTo(EMPTY_NAME_ERROR);
+                            .isEqualTo(
+                                    QuestValidationMessages.questNameIsEmpty()
+                            );
                 });
     }
 
@@ -67,7 +64,9 @@ class SimpleFieldsRuleTest {
                             .isNull();
 
                     assertThat(error.message())
-                            .isEqualTo(EMPTY_NAME_ERROR);
+                            .isEqualTo(
+                                    QuestValidationMessages.questNameIsEmpty()
+                            );
                 });
     }
 
@@ -84,7 +83,9 @@ class SimpleFieldsRuleTest {
                             .isEqualTo(QUEST_NAME);
 
                     assertThat(error.message())
-                            .isEqualTo(EMPTY_DESCRIPTION_ERROR);
+                            .isEqualTo(
+                                    QuestValidationMessages.questDescriptionIsEmpty()
+                            );
                 });
     }
 
@@ -101,7 +102,9 @@ class SimpleFieldsRuleTest {
                             .isEqualTo(QUEST_NAME);
 
                     assertThat(error.message())
-                            .isEqualTo(EMPTY_DESCRIPTION_ERROR);
+                            .isEqualTo(
+                                    QuestValidationMessages.questDescriptionIsEmpty()
+                            );
                 });
     }
 
@@ -118,7 +121,9 @@ class SimpleFieldsRuleTest {
                             .isEqualTo(QUEST_NAME);
 
                     assertThat(error.message())
-                            .isEqualTo(MISSING_TYPE_ERROR);
+                            .isEqualTo(
+                                    QuestValidationMessages.questHasNoType()
+                            );
                 });
     }
 
@@ -141,8 +146,8 @@ class SimpleFieldsRuleTest {
                 .hasSize(2)
                 .extracting(ValidationResult::message)
                 .containsExactlyInAnyOrder(
-                        EMPTY_DESCRIPTION_ERROR,
-                        MISSING_TYPE_ERROR
+                        QuestValidationMessages.questDescriptionIsEmpty(),
+                        QuestValidationMessages.questHasNoType()
                 );
 
         assertThat(errors)
@@ -164,9 +169,9 @@ class SimpleFieldsRuleTest {
                 .hasSize(3)
                 .extracting(ValidationResult::message)
                 .containsExactlyInAnyOrder(
-                        EMPTY_NAME_ERROR,
-                        EMPTY_DESCRIPTION_ERROR,
-                        MISSING_TYPE_ERROR
+                        QuestValidationMessages.questNameIsEmpty(),
+                        QuestValidationMessages.questDescriptionIsEmpty(),
+                        QuestValidationMessages.questHasNoType()
                 );
 
         assertThat(errors)

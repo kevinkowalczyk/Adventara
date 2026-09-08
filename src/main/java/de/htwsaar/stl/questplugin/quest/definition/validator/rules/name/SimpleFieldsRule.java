@@ -19,26 +19,28 @@ import java.util.List;
 public class SimpleFieldsRule implements QuestValidationRule {
 
     @Override
-    public List<ValidationResult> validate(final QuestValidationContext context) {
+    public List<ValidationResult> validate(
+            final QuestValidationContext context) {
+
         final Quest quest = context.quest();
         final List<ValidationResult> errors = new ArrayList<>();
 
         check(errors,
                 StringUtils.isEmpty(quest.getName()),
                 quest,
-                "Quest name is empty!"
+                QuestValidationMessages.questNameIsEmpty()
         );
 
         check(errors,
                 StringUtils.isEmpty(quest.getDescription()),
                 quest,
-                "Quest description is empty"
+                QuestValidationMessages.questDescriptionIsEmpty()
         );
 
         check(errors,
                 quest.getQuestType() == null,
                 quest,
-                "Quest has no type!"
+                QuestValidationMessages.questHasNoType()
         );
 
         return errors;
