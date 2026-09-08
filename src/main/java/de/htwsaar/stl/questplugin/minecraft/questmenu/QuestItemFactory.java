@@ -274,12 +274,7 @@ public class QuestItemFactory {
                     Component.text(
                             completed ? "✔ " : "✘ ",
                             completed ? NamedTextColor.GREEN : NamedTextColor.RED
-                    ).append(
-                            Component.text(
-                                    requirement.getDisplayName(),
-                                    NamedTextColor.WHITE
-                            )
-                    )
+                    ).append(Component.text(requirement.getDisplayName(), NamedTextColor.WHITE))
             );
         }
 
@@ -287,29 +282,16 @@ public class QuestItemFactory {
         quest.getRequirements().stream()
                 .filter(requirement -> requirement.getType() == RequirementType.TALK_TO_NPC)
                 .findFirst()
-                .ifPresent(requirement ->
+                .ifPresent(requirement -> {
+                    String npcName = view.npcDisplayNames().getOrDefault(requirement.getNpc(), requirement.getNpc());
+
                     requirements.add(
                             Component.text("✦ ", NamedTextColor.GOLD)
-                                    .append(
-                                            Component.text(
-                                                    "Talk to ",
-                                                    NamedTextColor.GRAY
-                                            )
-                                    )
-                                    .append(
-                                            Component.text(
-                                                    requirement.getDisplayName(),
-                                                    NamedTextColor.YELLOW
-                                            )
-                                    )
-                                    .append(
-                                            Component.text(
-                                                    ", to unlock this quest.",
-                                                    NamedTextColor.GRAY
-                                            )
-                                    )
-                    )
-                );
+                                    .append(Component.text("Talk to ", NamedTextColor.GRAY))
+                                    .append(Component.text(npcName, NamedTextColor.YELLOW))
+                                    .append(Component.text(", to unlock this quest.", NamedTextColor.GRAY))
+                    );
+                });
 
         return requirements;
     }

@@ -25,8 +25,6 @@ public class QuestsDaoImpl implements QuestsDao {
                         Quest::getName, Function.identity())
                 );
 
-        System.out.println(quests);
-
         // Inverted Index for more efficient search
         // TODO: make sure theres only ONE npc per Quest (add Rule to validator)
         questsByNpcId = quests.values()
