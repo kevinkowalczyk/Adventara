@@ -1,5 +1,6 @@
 package de.htwsaar.stl.questplugin.quests.validator.rules;
 
+import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidationContext;
 import de.htwsaar.stl.questplugin.quest.definition.validator.ValidationResult;
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.rewards.RewardsRule;
 import de.htwsaar.stl.questplugin.quest.enums.QuestType;
@@ -14,17 +15,37 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
 class RewardsRuleTest {
 
-    Quest quest;
-    Reward testReward;
+    private static final String QUEST_NAME = "TestQuest";
+
+    private static final String NO_REWARDS_ERROR =
+            "Quest has no Rewards!";
+
+    private static final String NO_REWARD_NAME_ERROR =
+            "Reward \"\" has no name";
+
+    private static final String INVALID_AMOUNT_ERROR =
+            "Reward \"MONEY\" has amount < 1!";
+
+    private final RewardsRule rule = new RewardsRule();
+
+    private Quest quest;
+    private Reward testReward;
 
     @BeforeEach
     void setUp() {
-
         quest = new Quest();
-        quest.setName("TestQuest");
-        quest.setDescription("Baue 10 Holz ab");
+        quest.setName(QUEST_NAME);
+        quest.setDescription("Build 10 wood");
         quest.setQuestType(QuestType.FARMING);
 
         testReward = new Reward();
@@ -32,55 +53,198 @@ class RewardsRuleTest {
         testReward.setAmount(10);
 
         quest.setRewards(List.of(testReward));
-
     }
 
     @Test
-    void validate_validRewardShouldReturnEmptyListOfValidationErrors() {
-        List<ValidationResult> errors = new RewardsRule().validate(quest, List.of(quest));
-        assertTrue(errors.isEmpty());
+    void validate_validRewardShouldReturnNoErrors() {
+        List<ValidationResult> errors = validate();
 
+        assertThat(errors)
+                .isEmpty();
     }
 
     @Test
-    void validate_rewardWithoutNameShouldReturnListWithValidationError() {
+    void validate_rewardWithoutNameShouldReturnValidationError() {
         testReward.setName(null);
-        List<ValidationResult> errors = new RewardsRule().validate(quest, List.of(quest));
-        assertEquals(1, errors.size());
-        assertEquals("Reward \"\" has no name", errors.get(0).message());
 
+        List<ValidationResult> errors = validate();
+
+        assertThat(errors)
+                .singleElement()
+                .satisfies(error -> {
+                    assertThat(error.questName())
+                            .isEqualTo(QUEST_NAME);
+
+                    assertThat(error.message())
+                            .isEqualTo(NO_REWARD_NAME_ERROR);
+                });
     }
 
     @Test
-    void validate_rewardAmountLessThan1ShouldReturnListWithValidationError() {
+    void validate_rewardAmountZeroShouldReturnValidationError() {
         testReward.setAmount(0);
-        List<ValidationResult> errors = new RewardsRule().validate(quest, List.of(quest));
-        assertEquals(1, errors.size());
-        assertEquals("Reward \"" + testReward.getName() + "\" has amount < 1!", errors.get(0).message());
+
+        List<ValidationResult> errors = validate();
+
+        assertThat(errors)
+                .singleElement()
+                .satisfies(error -> {
+                    assertThat(error.questName())
+                            .isEqualTo(QUEST_NAME);
+
+                    assertThat(error.message())
+                            .isEqualTo(INVALID_AMOUNT_ERROR);
+                });
     }
 
     @Test
-    void validate_rewardAmountEquals1ShouldReturnEmptyListOfValidationErrors() {
+    void validate_rewardNegativeAmountShouldReturnValidationError() {
+        testReward.setAmount(-1);
+
+        List<ValidationResult> errors = validate();
+
+        assertThat(errors)
+                .singleElement()
+                .satisfies(error -> {
+                    assertThat(error.questName())
+                            .isEqualTo(QUEST_NAME);
+
+                    assertThat(error.message())
+                            .isEqualTo(INVALID_AMOUNT_ERROR);
+                });
+    }
+
+    @Test
+    void validate_rewardAmountOneShouldReturnNoErrors() {
         testReward.setAmount(1);
-        List<ValidationResult> errors = new RewardsRule().validate(quest, List.of(quest));
-        assertTrue(errors.isEmpty());
+
+        List<ValidationResult> errors = validate();
+
+        assertThat(errors)
+                .isEmpty();
     }
 
     @Test
-    void validate_questWithoutRewardShouldReturnListWithValidationError() {
+    void validate_rewardWithLargeAmountShouldReturnNoErrors() {
+        testReward.setAmount(Integer.MAX_VALUE);
+
+        List<ValidationResult> errors = validate();
+
+        assertThat(errors)
+                .isEmpty();
+    }
+
+    @Test
+    void validate_questWithoutRewardsShouldReturnValidationError() {
         quest.setRewards(List.of());
-        List<ValidationResult> errors = new RewardsRule().validate(quest, List.of(quest));
-        assertEquals(1, errors.size());
-        assertEquals("Quest has no Rewards!", errors.get(0).message());
+
+        List<ValidationResult> errors = validate();
+
+        assertThat(errors)
+                .singleElement()
+                .satisfies(error -> {
+                    assertThat(error.questName())
+                            .isEqualTo(QUEST_NAME);
+
+                    assertThat(error.message())
+                            .isEqualTo(NO_REWARDS_ERROR);
+                });
     }
 
     @Test
-    void validate_rewardWithoutNameAndAmountLessThan1ShouldReturnListWithTwoValidationErrors() {
+    void validate_questWithNullRewardsShouldReturnValidationError() {
+        quest.setRewards(null);
+
+        List<ValidationResult> errors = validate();
+
+        assertThat(errors)
+                .singleElement()
+                .satisfies(error -> {
+                    assertThat(error.questName())
+                            .isEqualTo(QUEST_NAME);
+
+                    assertThat(error.message())
+                            .isEqualTo(NO_REWARDS_ERROR);
+                });
+    }
+
+    @Test
+    void validate_rewardWithoutNameAndInvalidAmountShouldReturnTwoValidationErrors() {
         testReward.setName(null);
         testReward.setAmount(0);
-        List<ValidationResult> errors = new RewardsRule().validate(quest, List.of(quest));
-        assertEquals(2, errors.size());
 
+        List<ValidationResult> errors = validate();
+
+        assertThat(errors)
+                .hasSize(2)
+                .extracting(ValidationResult::message)
+                .containsExactlyInAnyOrder(
+                        NO_REWARD_NAME_ERROR,
+                        "Reward \"null\" has amount < 1!"
+                );
+
+        assertThat(errors)
+                .allSatisfy(error ->
+                        assertThat(error.questName())
+                                .isEqualTo(QUEST_NAME)
+                );
+    }
+
+    @Test
+    void validate_multipleValidRewardsShouldReturnNoErrors() {
+        Reward secondReward = new Reward();
+        secondReward.setName(RewardType.SKILL_XP_FARMING);
+        secondReward.setAmount(100);
+
+        quest.setRewards(List.of(
+                testReward,
+                secondReward
+        ));
+
+        List<ValidationResult> errors = validate();
+
+        assertThat(errors)
+                .isEmpty();
+    }
+
+    @Test
+    void validate_multipleRewardsShouldReturnErrorsForEachInvalidReward() {
+        Reward invalidReward = new Reward();
+        invalidReward.setName(null);
+        invalidReward.setAmount(0);
+
+        quest.setRewards(List.of(
+                testReward,
+                invalidReward
+        ));
+
+        List<ValidationResult> errors = validate();
+
+        assertThat(errors)
+                .hasSize(2)
+                .extracting(ValidationResult::message)
+                .containsExactlyInAnyOrder(
+                        "Reward \"\" has no name",
+                        "Reward \"null\" has amount < 1!"
+                );
+
+        assertThat(errors)
+                .allSatisfy(error ->
+                        assertThat(error.questName())
+                                .isEqualTo(QUEST_NAME)
+                );
+    }
+
+    private List<ValidationResult> validate() {
+        return rule.validate(createContext());
+    }
+
+    private QuestValidationContext createContext() {
+        return new QuestValidationContext(
+                quest,
+                List.of(quest),
+                Set.of(quest.getName()),
+                Set.of()
+        );
     }
 }
-

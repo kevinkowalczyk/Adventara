@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.quests.validator.rules;
+package de.htwsaar.stl.questplugin.quests.validator.cyclic;
 
 import de.htwsaar.stl.questplugin.quest.definition.validator.cyclic.CyclicDependencyValidator;
 import de.htwsaar.stl.questplugin.quest.definition.validator.cyclic.CyclicDependencyValidatorImpl;
