@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.minecraft.menu.npc;
+package de.htwsaar.stl.questplugin.npc.bukkit.menu;
 
 import de.htwsaar.stl.questplugin.minecraft.menu.QuestItemFactory;
 import de.htwsaar.stl.questplugin.minecraft.menu.view.QuestView;

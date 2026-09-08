@@ -1,6 +1,6 @@
 package de.htwsaar.stl.questplugin.npc.bukkit;
 
-import de.htwsaar.stl.questplugin.minecraft.menu.npc.NpcQuestGuiController;
+import de.htwsaar.stl.questplugin.npc.bukkit.menu.NpcQuestGuiController;
 import de.htwsaar.stl.questplugin.npc.NpcRepository;
 import net.kyori.adventure.text.Component;
 import org.bukkit.NamespacedKey;

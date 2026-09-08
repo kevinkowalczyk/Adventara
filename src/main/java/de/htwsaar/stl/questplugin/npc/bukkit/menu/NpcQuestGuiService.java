@@ -1,8 +1,10 @@
-package de.htwsaar.stl.questplugin.minecraft.menu.npc;
+package de.htwsaar.stl.questplugin.npc.bukkit.menu;
 
 import de.htwsaar.stl.questplugin.minecraft.menu.view.QuestView;
 import de.htwsaar.stl.questplugin.npc.NpcDefinition;
 import de.htwsaar.stl.questplugin.npc.NpcRepository;
+import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
+import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.model.Requirement;
 import de.htwsaar.stl.questplugin.quest.model.RequirementContext;
@@ -23,6 +25,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class NpcQuestGuiService {
 
+    private final QuestProgressService progressService;
     private final NpcRepository npcRepository;
     private final QuestStatusCache statusCache;
     private final QuestService questService;
@@ -46,15 +49,26 @@ public class NpcQuestGuiService {
                 Optional.of(npcId)
         );
 
-        List<QuestView> offers = questService.getQuestsForNpc(npcId).stream()
-                .filter(quest -> statuses.get(quest.getName()) == QuestStatus.LOCKED)
-                .map(quest -> buildView(quest, Map.of(), context))
+        Map<String, QuestProgress> progress = progressService.getQuestProgress(player);
+
+        List<QuestView> offers = questService.getEligibleOffers(npcId).stream()
+                .map(quest -> {
+                    QuestProgress tracker = progress.get(quest.getName());
+                    Map<String, Integer> progressMap = QuestProgress.asMapOrEmpty(tracker);
+
+                    return buildNpcView(
+                            quest,
+                            statuses.getOrDefault(quest.getName(), QuestStatus.LOCKED),
+                            progressMap,
+                            context
+                    );
+                })
                 .toList();
 
         menu.render(offers);
     }
 
-    private QuestView buildView(Quest quest, Map<String, Integer> progress, RequirementContext context) {
+    private QuestView buildNpcView(Quest quest, QuestStatus status, Map<String, Integer> progress, RequirementContext context) {
         Map<String, String> npcNames = quest.getRequirements().stream()
                 .filter(r -> r.getType() == RequirementType.TALK_TO_NPC)
                 .map(Requirement::getNpc)
@@ -66,6 +80,6 @@ public class NpcQuestGuiService {
                                 .orElse(id)
                 ));
 
-        return new QuestView(quest, QuestStatus.LOCKED, progress, context, npcNames);
+        return new QuestView(quest, status, progress, context, npcNames);
     }
 }
