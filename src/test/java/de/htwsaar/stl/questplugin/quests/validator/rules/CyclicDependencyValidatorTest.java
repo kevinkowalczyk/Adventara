@@ -1,7 +1,7 @@
 package de.htwsaar.stl.questplugin.quests.validator.rules;
 
-import de.htwsaar.stl.questplugin.quest.definition.validator.CyclicDependencyValidator;
-import de.htwsaar.stl.questplugin.quest.definition.validator.CyclicDependencyValidatorImpl;
+import de.htwsaar.stl.questplugin.quest.definition.validator.cyclic.CyclicDependencyValidator;
+import de.htwsaar.stl.questplugin.quest.definition.validator.cyclic.CyclicDependencyValidatorImpl;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
 import de.htwsaar.stl.questplugin.quest.enums.QuestType;
 import de.htwsaar.stl.questplugin.quest.model.Objective;

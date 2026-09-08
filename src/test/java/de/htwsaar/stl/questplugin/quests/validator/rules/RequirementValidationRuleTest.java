@@ -1,7 +1,7 @@
 package de.htwsaar.stl.questplugin.quests.validator.rules;
 
-import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidationError;
-import de.htwsaar.stl.questplugin.quest.definition.validator.rules.RequirementValidationRule;
+import de.htwsaar.stl.questplugin.quest.definition.validator.ValidationResult;
+import de.htwsaar.stl.questplugin.quest.definition.validator.rules.requirement.RequirementValidationRule;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.model.Requirement;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
@@ -34,7 +34,7 @@ class RequirementValidationRuleTest {
     void validate_nullRequirementsListShouldReturnNoErrors() {
         questA.setRequirements(null);
 
-        List<QuestValidationError> errors =
+        List<ValidationResult> errors =
                 new RequirementValidationRule().validate(questA, allQuests);
 
         assertTrue(errors.isEmpty());
@@ -44,7 +44,7 @@ class RequirementValidationRuleTest {
     void validate_emptyRequirementsListShouldReturnNoErrors() {
         questA.setRequirements(List.of());
 
-        List<QuestValidationError> errors =
+        List<ValidationResult> errors =
                 new RequirementValidationRule().validate(questA, allQuests);
 
         assertTrue(errors.isEmpty());
@@ -58,7 +58,7 @@ class RequirementValidationRuleTest {
 
         questA.setRequirements(List.of(requirement));
 
-        List<QuestValidationError> errors =
+        List<ValidationResult> errors =
                 new RequirementValidationRule().validate(questA, allQuests);
 
         assertTrue(errors.isEmpty());
@@ -73,7 +73,7 @@ class RequirementValidationRuleTest {
 
         questA.setRequirements(List.of(requirement));
 
-        List<QuestValidationError> errors =
+        List<ValidationResult> errors =
                 new RequirementValidationRule().validate(questA, allQuests);
 
         assertTrue(errors.isEmpty());
@@ -85,7 +85,7 @@ class RequirementValidationRuleTest {
 
         questA.setRequirements(List.of(requirement));
 
-        List<QuestValidationError> errors =
+        List<ValidationResult> errors =
                 new RequirementValidationRule().validate(questA, allQuests);
 
         assertEquals(0, errors.size());

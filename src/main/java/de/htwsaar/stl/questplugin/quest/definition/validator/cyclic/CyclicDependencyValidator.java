@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.quest.definition.validator;
+package de.htwsaar.stl.questplugin.quest.definition.validator.cyclic;
 
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 
