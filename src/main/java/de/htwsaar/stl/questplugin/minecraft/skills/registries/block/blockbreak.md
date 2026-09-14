@@ -10,7 +10,7 @@
                  │
     ┌────────────┴────────────┐
     ▼                         ▼
-HandlerRegistry           EventPublisher
+BlockBreakHandlerRegistry EventPublisher
     │
     ▼
 WoodcuttingBlockHandler

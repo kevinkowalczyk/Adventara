@@ -1,7 +1,7 @@
 package de.htwsaar.stl.questplugin.minecraft.skills.registries.block.Woodcutting;
 
 import de.htwsaar.stl.questplugin.minecraft.listener.BlockBreakEventPublisher;
-import de.htwsaar.stl.questplugin.minecraft.tracker.BlockTrackerService;
+import de.htwsaar.stl.questplugin.minecraft.tracker.block.BlockTrackerService;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Chunk;
 import org.bukkit.Tag;
@@ -21,6 +21,7 @@ public class TreeFellingService {
 
     public void fellTree(Player player, Block startBlock) {
         ItemStack tool = player.getInventory().getItemInMainHand();
+        UUID worldId = startBlock.getWorld().getUID();
 
         Set<Block> visited = new HashSet<>();
         Queue<Block> queue = new ArrayDeque<>();
@@ -39,7 +40,7 @@ public class TreeFellingService {
             if (current != startBlock) {
                 Chunk chunk = current.getChunk();
 
-                if (trackerService.isPlacedBlock(chunk.getX(), chunk.getZ(),
+                if (trackerService.isPlacedBlock(worldId, chunk.getX(), chunk.getZ(),
                         current.getX(), current.getY(), current.getZ())) {
                     continue;
                 }

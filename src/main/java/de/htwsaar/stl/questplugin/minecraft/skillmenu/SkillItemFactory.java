@@ -35,6 +35,16 @@ public class SkillItemFactory {
         return stack;
     }
 
+    public ItemStack createBackgroundItem() {
+        ItemStack item = new ItemStack(Material.BLACK_STAINED_GLASS_PANE);
+
+        ItemMeta meta = item.getItemMeta();
+        meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
+
+        item.setItemMeta(meta);
+        return item;
+    }
+
     private List<Component> buildLore(SkillView skillView) {
         List<Component> lore = new ArrayList<>();
 

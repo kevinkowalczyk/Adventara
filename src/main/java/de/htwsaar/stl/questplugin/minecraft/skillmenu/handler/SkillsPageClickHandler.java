@@ -30,6 +30,6 @@ public class SkillsPageClickHandler implements GuiPageClickHandler {
             return;
         }
 
-        manager.get(player).ifPresent(m -> service.renderAbilityMenu(m, player, skillType));
+        manager.get(player).ifPresent(m -> service.renderAbilityMenu(m, skillType));
     }
 }

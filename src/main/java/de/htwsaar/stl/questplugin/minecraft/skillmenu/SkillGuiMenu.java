@@ -50,8 +50,7 @@ public class SkillGuiMenu implements InventoryHolder {
     public SkillGuiMenu(SkillItemFactory skillItemFactory, AbilityItemFactory abilityItemFactory, ExperienceCurve experienceCurve) {
         this.abilityItemFactory = abilityItemFactory;
         this.experienceCurve = experienceCurve;
-        this.inventory = Bukkit.createInventory(this, 54,
-                Component.text("Skill Menu"));
+        this.inventory = Bukkit.createInventory(this, 6 * 9, Component.text("Skill Menu"));
         this.skillItemFactory = skillItemFactory;
     }
 
@@ -118,6 +117,7 @@ public class SkillGuiMenu implements InventoryHolder {
         if (abilityType != this.currentAbilityType) {
             this.currentLevelsPage = 0;
         }
+
         this.currentAbilityType = abilityType;
 
         resetInventory();

@@ -22,7 +22,7 @@ public class SkillGuiService {
 
         Optional<List<Skill>> skills = skillCache.getSkills(player);
 
-        Map<SkillType, Skill> skillsMap = new HashMap<>();
+        Map<SkillType, Skill> skillsMap = new EnumMap<>(SkillType.class);
 
         skills.ifPresent(skillList -> {
             skillList.forEach(skill -> {
@@ -30,19 +30,24 @@ public class SkillGuiService {
             });
         });
 
+        for (SkillType type : SkillType.values()) {
+            skillsMap.computeIfAbsent(type, Skill::createDefault);
+        }
+
         menu.renderSkills(skillsMap);
     }
 
-    public void renderAbilityMenu(SkillGuiMenu menu, UUID player, SkillType skillType) {
+    public void renderAbilityMenu(SkillGuiMenu menu, SkillType skillType) {
         Set<AbilityType> abilityTypes = abilityRegistry.abilityTypesFor(skillType);
 
         menu.renderAbilities(skillType, abilityTypes);
     }
 
     public void renderAbilityLevels(SkillGuiMenu menu, UUID player, SkillType skillType, AbilityType abilityType) {
-        skillCache.getSkill(player, skillType).ifPresent(skill -> {
-            NavigableMap<Integer, AbilityValue> levels = abilityRegistry.levelsFor(skillType, abilityType);
-            menu.renderAbilityLevels(abilityType, levels, skill.getAbilityLevel());
-        });
+        Skill skill = skillCache.getSkill(player, skillType)
+                .orElseGet(() -> Skill.createDefault(skillType));
+
+        NavigableMap<Integer, AbilityValue> levels = abilityRegistry.levelsFor(skillType, abilityType);
+        menu.renderAbilityLevels(abilityType, levels, skill.getAbilityLevel());
     }
 }
