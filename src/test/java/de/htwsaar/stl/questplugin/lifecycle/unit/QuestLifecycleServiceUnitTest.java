@@ -4,6 +4,7 @@ import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.questplugin.lifecycle.QuestLifecycleService;
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
 import de.htwsaar.stl.questplugin.quest.model.Requirement;
+import de.htwsaar.stl.questplugin.quest.model.RequirementType;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
@@ -124,9 +125,11 @@ class QuestLifecycleServiceUnitTest {
         UUID player = UUID.randomUUID();
 
         Requirement requirement = new Requirement();
+        requirement.setType(RequirementType.QUEST);
         requirement.setQuest("LockedQuest1");
 
         Requirement requirement2 = new Requirement();
+        requirement2.setType(RequirementType.QUEST);
 
         String lockedQuest1 = "LockedQuest1";
         String lockedQuest2 = "LockedQuest2";
@@ -152,6 +155,7 @@ class QuestLifecycleServiceUnitTest {
         String lockedQuest = "LockedQuest1";
 
         Requirement skillRequirement = new Requirement();
+        skillRequirement.setType(RequirementType.SKILL);
         skillRequirement.setSkill(SkillType.COMBAT);
         skillRequirement.setLevel(3);
 
@@ -178,6 +182,7 @@ class QuestLifecycleServiceUnitTest {
         String lockedQuest = "LockedQuest1";
 
         Requirement skillRequirement = new Requirement();
+        skillRequirement.setType(RequirementType.SKILL);
         skillRequirement.setSkill(SkillType.COMBAT);
         skillRequirement.setLevel(5);
 
@@ -204,6 +209,7 @@ class QuestLifecycleServiceUnitTest {
         String lockedQuest = "LockedQuest1";
 
         Requirement skillRequirement = new Requirement();
+        skillRequirement.setType(RequirementType.SKILL);
         skillRequirement.setSkill(SkillType.COMBAT);
         skillRequirement.setLevel(1);
 
@@ -230,6 +236,7 @@ class QuestLifecycleServiceUnitTest {
         String lockedQuest = "LockedQuest1";
 
         Requirement skillRequirement = new Requirement();
+        skillRequirement.setType(RequirementType.SKILL);
         skillRequirement.setSkill(SkillType.COMBAT);
         skillRequirement.setLevel(1);
 

@@ -10,7 +10,10 @@ public enum AbilityType {
     ATTACK_DAMAGE(AbilityValueFormat.MULTIPLIER, AbilityValueDirection.HIGHER_IS_BETTER),
     TREE_FELLER(AbilityValueFormat.DURATION_SECONDS, AbilityValueDirection.LOWER_IS_BETTER),
     AUTO_PLANT_SAPLING(AbilityValueFormat.CHANCE_PERCENT, AbilityValueDirection.HIGHER_IS_BETTER),
-    SUPER_BREAKER(AbilityValueFormat.DURATION_SECONDS, AbilityValueDirection.LOWER_IS_BETTER),;
+    SUPER_BREAKER(AbilityValueFormat.DURATION_SECONDS, AbilityValueDirection.LOWER_IS_BETTER),
+    CRITICAL_DAMAGE(AbilityValueFormat.MULTIPLIER, AbilityValueDirection.HIGHER_IS_BETTER),
+    LIFE_STEAL(AbilityValueFormat.CHANCE_PERCENT, AbilityValueDirection.HIGHER_IS_BETTER),
+    CRITICAL_CHANCE(AbilityValueFormat.CHANCE_PERCENT, AbilityValueDirection.HIGHER_IS_BETTER);
 
     private final AbilityValueFormat valueFormat;
     private final AbilityValueDirection direction;
