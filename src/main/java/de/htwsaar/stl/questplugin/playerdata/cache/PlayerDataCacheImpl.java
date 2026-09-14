@@ -2,33 +2,42 @@ package de.htwsaar.stl.questplugin.playerdata.cache;
 
 import org.springframework.stereotype.Component;
 
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 @Component
 public class PlayerDataCacheImpl implements PlayerDataCache {
 
-    private final Set<UUID> dirtyPlayers = ConcurrentHashMap.newKeySet();
+    private final Map<UUID, Long> dirtyPlayers = new ConcurrentHashMap<>();
+    private final AtomicLong nextDirtyVersion = new AtomicLong();
 
     @Override
     public void markDirty(UUID player) {
-        dirtyPlayers.add(player);
+        long version = nextDirtyVersion.incrementAndGet();
+        dirtyPlayers.merge(player, version, Long::max);
     }
 
     @Override
-    public void markClean(UUID player) {
-        dirtyPlayers.remove(player);
+    public boolean markClean(UUID player, long expectedDirtyVersion) {
+        return dirtyPlayers.remove(player, expectedDirtyVersion);
+    }
+
+    @Override
+    public long getDirtyVersion(UUID player) {
+        return dirtyPlayers.getOrDefault(player, 0L);
     }
 
     @Override
     public boolean isDirty(UUID player) {
-        return dirtyPlayers.contains(player);
+        return dirtyPlayers.containsKey(player);
     }
 
     @Override
     public Set<UUID> getDirtyPlayers() {
-        return Set.copyOf(dirtyPlayers);
+        return Set.copyOf(dirtyPlayers.keySet());
     }
 
     @Override

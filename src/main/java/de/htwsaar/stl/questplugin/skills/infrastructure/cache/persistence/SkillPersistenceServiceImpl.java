@@ -1,5 +1,6 @@
 package de.htwsaar.stl.questplugin.skills.infrastructure.cache.persistence;
 
+import de.htwsaar.stl.questplugin.skills.domain.model.SkillSnapshot;
 import de.htwsaar.stl.questplugin.skills.infrastructure.cache.SkillCache;
 import de.htwsaar.stl.questplugin.skills.infrastructure.database.SkillsDao;
 import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
@@ -10,7 +11,7 @@ import org.jooq.exception.DataAccessException;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
-import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -52,10 +53,14 @@ public class SkillPersistenceServiceImpl implements SkillPersistenceService {
             return;
         }
 
+        List<SkillSnapshot> skillsToSave = skills.values().stream()
+                .map(Skill::snapshot)
+                .toList();
+
         try {
             skillsDao.saveSkills(
                     player,
-                    new HashSet<>(skills.values())
+                    skillsToSave
             );
         } catch (DataAccessException e) {
             log.error(

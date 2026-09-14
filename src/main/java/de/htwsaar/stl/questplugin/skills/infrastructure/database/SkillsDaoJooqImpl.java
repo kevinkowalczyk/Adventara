@@ -1,6 +1,7 @@
 package de.htwsaar.stl.questplugin.skills.infrastructure.database;
 
 import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
+import de.htwsaar.stl.questplugin.skills.domain.model.SkillSnapshot;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 import lombok.RequiredArgsConstructor;
 import org.jooq.*;
@@ -51,21 +52,21 @@ public class SkillsDaoJooqImpl implements SkillsDao {
     }
 
     @Override
-    public void saveSkills(UUID player, Set<Skill> abilities) {
+    public void saveSkills(UUID player, Collection<SkillSnapshot> abilities) {
         if (abilities.isEmpty()) {
             return;
         }
 
         List<Query> queries = new ArrayList<>();
-        for (Skill skill : abilities) {
+        for (SkillSnapshot skill : abilities) {
             Query query = dsl.insertInto(SKILLS)
                     .set(USER_ID, player)
-                    .set(SKILL_TYPE, skill.getSkillType().toString())
-                    .set(CURRENT_LEVEL, skill.getAbilityLevel())
-                    .set(CURRENT_EXPERIENCE, skill.getCurrentExperience())
+                    .set(SKILL_TYPE, skill.skillType().toString())
+                    .set(CURRENT_LEVEL, skill.abilityLevel())
+                    .set(CURRENT_EXPERIENCE, skill.currentExperience())
                     .onDuplicateKeyUpdate()
-                    .set(CURRENT_LEVEL, skill.getAbilityLevel())
-                    .set(CURRENT_EXPERIENCE, skill.getCurrentExperience());
+                    .set(CURRENT_LEVEL, skill.abilityLevel())
+                    .set(CURRENT_EXPERIENCE, skill.currentExperience());
             queries.add(query);
         }
 

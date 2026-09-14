@@ -39,13 +39,14 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
 
     @Override
     public boolean save(UUID player) {
+        long dirtyVersion = playerDataCache.getDirtyVersion(player);
 
         try {
             skillPersistenceService.savePlayer(player);
             progressPersistenceService.savePlayer(player);
             statusPersistenceService.savePlayer(player);
 
-            playerDataCache.markClean(player);
+            playerDataCache.markClean(player, dirtyVersion);
 
             return true;
         } catch (Exception ex) {

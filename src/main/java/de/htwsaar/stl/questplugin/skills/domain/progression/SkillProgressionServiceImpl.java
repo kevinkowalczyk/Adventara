@@ -1,10 +1,10 @@
 package de.htwsaar.stl.questplugin.skills.domain.progression;
 
 import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.questplugin.playerdata.cache.PlayerDataCache;
 import de.htwsaar.stl.questplugin.events.abilities.AbilityUpgradeEvent;
 import de.htwsaar.stl.questplugin.skills.domain.ability.AbilityRegistry;
 import de.htwsaar.stl.questplugin.skills.domain.ability.model.AbilityType;
-import de.htwsaar.stl.questplugin.skills.domain.ability.model.AbilityValue;
 import de.htwsaar.stl.questplugin.skills.infrastructure.cache.SkillCache;
 import de.htwsaar.stl.questplugin.skills.domain.model.LevelUpResult;
 import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
@@ -15,7 +15,6 @@ import de.htwsaar.stl.questplugin.events.abilities.ExperienceGainEvent;
 import de.htwsaar.stl.questplugin.events.abilities.LevelUpEvent;
 import de.htwsaar.stl.questplugin.skills.domain.progression.experience.ExperienceCurve;
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -24,6 +23,7 @@ import java.util.*;
 @RequiredArgsConstructor
 public class SkillProgressionServiceImpl implements SkillProgressionService {
 
+    private final PlayerDataCache playerDataCache;
     private final AbilityRegistry abilityRegistry;
     private final ExperienceCurve experienceCurve;
     private final AbilityService abilityService;
@@ -39,6 +39,7 @@ public class SkillProgressionServiceImpl implements SkillProgressionService {
         Skill skill = getOrCreateSkill(player, skillType);
 
         LevelUpResult result = skill.addExperience(finalAmount, experienceCurve);
+        playerDataCache.markDirty(player);
 
         eventBus.post(
                 new ExperienceGainEvent(player, finalAmount , skillType, source, result)

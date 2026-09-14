@@ -1,12 +1,10 @@
 package de.htwsaar.stl.questplugin.skills.infrastructure.database;
 
 import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
+import de.htwsaar.stl.questplugin.skills.domain.model.SkillSnapshot;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 /**
  * Data access object for loading and persisting player skills.
@@ -39,7 +37,7 @@ public interface SkillsDao {
      * Saves the given skills for the specified player to the data store.
      *
      * @param player the UUID of the player whose skills should be saved
-     * @param skills the skills to persist
+     * @param skills a snapshot of the skills to persist
      */
-    void saveSkills(UUID player, Set<Skill> skills);
+    void saveSkills(UUID player, Collection<SkillSnapshot> skills);
 }
