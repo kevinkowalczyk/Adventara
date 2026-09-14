@@ -1,6 +1,6 @@
 package de.htwsaar.stl.questplugin.npc.bukkit.menu;
 
-import de.htwsaar.stl.questplugin.minecraft.menu.QuestItemFactory;
+import de.htwsaar.stl.questplugin.minecraft.questmenu.QuestItemFactory;
 import lombok.RequiredArgsConstructor;
 import net.kyori.adventure.text.Component;
 

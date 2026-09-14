@@ -1,6 +1,6 @@
 package de.htwsaar.stl.questplugin.npc.bukkit.menu;
 
-import de.htwsaar.stl.questplugin.minecraft.menu.view.QuestView;
+import de.htwsaar.stl.questplugin.minecraft.questmenu.view.QuestView;
 import de.htwsaar.stl.questplugin.npc.NpcDefinition;
 import de.htwsaar.stl.questplugin.npc.NpcRepository;
 import de.htwsaar.stl.questplugin.progress.model.QuestProgress;

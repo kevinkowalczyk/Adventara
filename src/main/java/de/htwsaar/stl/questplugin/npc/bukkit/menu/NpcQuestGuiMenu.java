@@ -1,7 +1,7 @@
 package de.htwsaar.stl.questplugin.npc.bukkit.menu;
 
-import de.htwsaar.stl.questplugin.minecraft.menu.QuestItemFactory;
-import de.htwsaar.stl.questplugin.minecraft.menu.view.QuestView;
+import de.htwsaar.stl.questplugin.minecraft.questmenu.QuestItemFactory;
+import de.htwsaar.stl.questplugin.minecraft.questmenu.view.QuestView;
 import lombok.Getter;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
