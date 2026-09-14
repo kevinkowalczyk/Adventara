@@ -1,7 +1,7 @@
-package de.htwsaar.stl.questplugin.minecraft.menu;
+package de.htwsaar.stl.questplugin.minecraft.questmenu;
 
-import de.htwsaar.stl.questplugin.minecraft.menu.filter.QuestStatusFilter;
-import de.htwsaar.stl.questplugin.minecraft.menu.view.QuestView;
+import de.htwsaar.stl.questplugin.minecraft.questmenu.filter.QuestStatusFilter;
+import de.htwsaar.stl.questplugin.minecraft.questmenu.view.QuestView;
 import de.htwsaar.stl.questplugin.quest.model.*;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -15,7 +15,6 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 @Component
 public class QuestItemFactory {
