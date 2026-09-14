@@ -70,9 +70,4 @@ public class YamlNpcRepositoryImpl implements NpcRepository {
     public boolean exists(String npcId) {
         return npcsById.containsKey(npcId);
     }
-
-    private static long getChunkKey(int chunkX, int chunkZ) {
-        return (long) chunkX & 0xFFFFFFFFL
-                | ((long) chunkZ & 0xFFFFFFFFL) << 32;
-    }
 }
