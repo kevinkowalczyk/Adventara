@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.playerdata;
+package de.htwsaar.stl.questplugin.playerdata.scheduling;
 
 import de.htwsaar.stl.questplugin.playerdata.persistence.PlayerDataPersistenceService;
 import lombok.RequiredArgsConstructor;

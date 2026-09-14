@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.playerdata;
+package de.htwsaar.stl.questplugin.playerdata.lifecycle;
 
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
