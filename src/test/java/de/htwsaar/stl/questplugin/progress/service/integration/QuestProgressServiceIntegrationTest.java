@@ -115,7 +115,7 @@ public class QuestProgressServiceIntegrationTest {
         progress(player, QuestTargetType.WOOD, 5);
 
         QuestProgress questProgress =
-                questProgressService.getTracker(player, "TestQuest-1");
+                questProgressService.getTracker(player, "TestQuest-1").orElseThrow();
 
         assertThat(
                 questProgress.hasReachedMilestone(

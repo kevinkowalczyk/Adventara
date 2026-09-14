@@ -76,4 +76,8 @@ public class QuestProgress {
                 Map.copyOf(milestones)
         );
     }
+
+    public static Map<String, Integer> asMapOrEmpty(QuestProgress progress) {
+        return progress != null ? progress.asMap() : Collections.emptyMap();
+    }
 }

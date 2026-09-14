@@ -12,6 +12,7 @@ public class Requirement {
     private SkillType skill;
     private String quest;
     private int level;
+    private String npc;
 
     public boolean isMet(RequirementContext context) {
         return switch (type) {
@@ -21,6 +22,9 @@ public class Requirement {
                     .anyMatch(skill ->
                             skill.getSkillType() == this.skill
                                     && skill.getAbilityLevel() >= level);
+            case TALK_TO_NPC -> context.activatedViaNpc()
+                    .filter(npc::equals)
+                    .isPresent();
         };
     }
 
@@ -28,6 +32,7 @@ public class Requirement {
         return switch (type) {
             case QUEST -> "Quest: " + quest;
             case SKILL -> skill.name() + " Level: " + level;
+            case TALK_TO_NPC -> npc;
         };
     }
 }

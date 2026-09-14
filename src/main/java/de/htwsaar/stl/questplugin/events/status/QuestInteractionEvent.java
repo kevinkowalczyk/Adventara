@@ -5,6 +5,9 @@ import lombok.RequiredArgsConstructor;
 
 import java.util.UUID;
 
+/**
+ * Fired when a player interacts with a quest (e.g. clicking it in the menu)
+ */
 @Getter
 @RequiredArgsConstructor
 public class QuestInteractionEvent {

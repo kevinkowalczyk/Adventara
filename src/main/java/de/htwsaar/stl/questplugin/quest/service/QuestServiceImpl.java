@@ -9,6 +9,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 
 @Slf4j
@@ -23,6 +24,7 @@ public class QuestServiceImpl implements QuestService {
         log.info("QuestService registered, loaded {} quests", questsDao.getQuests().size());
     }
 
+    @Override
     public Map<String, Quest> getAllQuests() {
         return questsDao.getQuests();
     }
@@ -34,5 +36,10 @@ public class QuestServiceImpl implements QuestService {
 
     public Collection<Requirement> getRequirements(String questName) {
         return questsDao.getRequirements(questName);
+    }
+
+    @Override
+    public List<Quest> getEligibleOffers(String npcId) {
+        return npcId == null ? List.of() : questsDao.getQuestsForNpc(npcId);
     }
 }

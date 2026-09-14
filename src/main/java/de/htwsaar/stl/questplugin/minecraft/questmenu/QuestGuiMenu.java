@@ -53,11 +53,9 @@ public class QuestGuiMenu implements InventoryHolder {
                     QuestStatus status = statuses.get(quest.getName());
 
                     QuestProgress tracker = progressTrackers.get(quest.getName());
-                    Map<String, Integer> progress = tracker != null
-                            ? tracker.asMap()
-                            : Collections.emptyMap();
+                    Map<String, Integer> progress = QuestProgress.asMapOrEmpty(tracker);
 
-                    return new QuestView(quest, status, progress, requirementContext);
+                    return new QuestView(quest, status, progress, requirementContext, Map.of());
                 })
                 .filter(view -> predicate.test(view.status()))
                 .sorted(Comparator.comparing(view -> view.quest().getName()))

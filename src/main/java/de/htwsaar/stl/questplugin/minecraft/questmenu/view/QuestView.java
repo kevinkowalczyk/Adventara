@@ -10,5 +10,6 @@ public record QuestView(
         Quest quest,
         QuestStatus status,
         Map<String, Integer> progress,
-        RequirementContext requirementContext) {
+        RequirementContext requirementContext,
+        Map<String, String> npcDisplayNames) {
 }
