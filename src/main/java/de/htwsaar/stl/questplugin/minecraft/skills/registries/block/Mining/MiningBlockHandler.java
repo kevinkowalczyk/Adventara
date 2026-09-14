@@ -1,5 +1,6 @@
 package de.htwsaar.stl.questplugin.minecraft.skills.registries.block.Mining;
 
+import de.htwsaar.stl.questplugin.skills.domain.ability.model.AbilityType;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 import de.htwsaar.stl.questplugin.skills.domain.progression.SkillProgressionService;
 import de.htwsaar.stl.questplugin.skills.domain.ability.AbilityService;
@@ -29,7 +30,7 @@ public class MiningBlockHandler implements BlockBreakHandler {
     public void handle(Player player, Block block, BlockBreakMapping mapping) {
         int playerLevel = skillProgressionService.getLevel(player.getUniqueId(), SkillType.MINING);
 
-        if (abilityService.rollDoubleDrop(SkillType.MINING, playerLevel)) {
+        if (abilityService.rollChance(SkillType.MINING, AbilityType.DOUBLE_DROP_CHANCE, playerLevel)) {
             increaseDrops(player, block);
         }
     }

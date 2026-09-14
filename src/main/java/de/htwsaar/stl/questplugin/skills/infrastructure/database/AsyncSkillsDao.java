@@ -1,11 +1,12 @@
 package de.htwsaar.stl.questplugin.skills.infrastructure.database;
 
 import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
+import de.htwsaar.stl.questplugin.skills.domain.model.SkillSnapshot;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 
+import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
@@ -48,9 +49,9 @@ public interface AsyncSkillsDao {
      * data store.
      *
      * @param player the UUID of the player whose skills should be saved
-     * @param skills the skills to persist
+     * @param skills snapshots of the skills to persist
      * @return a {@link CompletableFuture} that completes when the skills have
      *         been successfully persisted
      */
-    CompletableFuture<Void> saveSkills(UUID player, Set<Skill> skills);
+    CompletableFuture<Void> saveSkills(UUID player, Collection<SkillSnapshot> skills);
 }

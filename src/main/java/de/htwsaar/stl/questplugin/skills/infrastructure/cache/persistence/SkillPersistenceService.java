@@ -1,6 +1,7 @@
 package de.htwsaar.stl.questplugin.skills.infrastructure.cache.persistence;
 
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Service responsible for loading, persisting and unloading player skills.
@@ -18,8 +19,10 @@ public interface SkillPersistenceService {
      * in-memory cache.
      *
      * @param player the UUID of the player whose skills should be loaded
+      @return a {@link CompletableFuture} that completes when the Skills
+     *        have been loaded
      */
-    void loadPlayer(UUID player);
+    CompletableFuture<Void> loadPlayer(UUID player);
 
     /**
      * Saves the cached skills of the given player to persistent storage.

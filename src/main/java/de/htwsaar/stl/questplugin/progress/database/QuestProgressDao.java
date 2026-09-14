@@ -1,5 +1,6 @@
 package de.htwsaar.stl.questplugin.progress.database;
 
+import de.htwsaar.stl.questplugin.progress.model.ProgressSnapshot;
 import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 
 import java.util.Map;
@@ -29,9 +30,9 @@ public interface QuestProgressDao {
      *
      * @param player Player to save
      * @param questName Quest name to save
-     * @param progress QuestProgress to save
+     * @param snapshot QuestProgress to save
      */
-    void saveQuestProgress(UUID player, String questName, QuestProgress progress);
+    void saveQuestProgress(UUID player, String questName, ProgressSnapshot snapshot);
 
     /** Deletes Progress in Database
      *

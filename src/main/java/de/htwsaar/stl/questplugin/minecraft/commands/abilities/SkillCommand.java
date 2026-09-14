@@ -42,6 +42,7 @@ public class SkillCommand implements CommandHolder {
     @Override
     // supports: /skill <player> and /skill <player> <skillType> <level>
     public LiteralCommandNode<CommandSourceStack> createCommand() {
+        // currently: /skill <player> <skillType> <level>
         return Commands.literal("skill")
                 .then(
                         Commands.argument(
@@ -57,6 +58,7 @@ public class SkillCommand implements CommandHolder {
                                         )
                                 )
                                 .executes(this::getStats)
+                                // now: /skill <player> <skillType> <level>
                                 .then(
                                         Commands.argument(
                                                         "skillType",

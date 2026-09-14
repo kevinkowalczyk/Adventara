@@ -7,14 +7,14 @@ import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import de.htwsaar.stl.questplugin.status.cache.QuestStatusCache;
 import de.htwsaar.stl.questplugin.status.database.QuestStatusDao;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
-import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
-import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class QuestStatusServiceImpl implements QuestStatusService {
@@ -23,7 +23,6 @@ public class QuestStatusServiceImpl implements QuestStatusService {
     private final QuestStatusDao questStatusDao;
     private final QuestStatusCache questStatusCache;
     private final EventBus eventBus;
-    private final Logger logger;
 
     @Override
     public void empty() {
@@ -51,12 +50,12 @@ public class QuestStatusServiceImpl implements QuestStatusService {
     @Override
     public void updateStatus(UUID player, String questName, QuestStatus status) {
 
-        logger.fine(() ->
-                "Quest status update: "
-                        + questName
-                        + " -> "
-                        + status
-        );
+        if (player == null || questName == null || status == null) {
+            log.warn(
+                    "Player or quest name or status is null"
+            );
+            return;
+        }
 
         questStatusCache.put(player, questName, status);
 

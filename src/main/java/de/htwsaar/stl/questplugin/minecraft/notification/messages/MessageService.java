@@ -10,12 +10,13 @@ import org.bukkit.Sound;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.springframework.stereotype.Service;
 
 import java.io.File;
 import java.io.IOException;
 
 @Slf4j
-@org.springframework.stereotype.Component
+@Service
 public class MessageService {
 
     private final YamlConfiguration config = new YamlConfiguration();

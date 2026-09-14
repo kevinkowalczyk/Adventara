@@ -1,9 +1,12 @@
 package de.htwsaar.stl.questplugin.minecraft.notification.factory;
 
+import de.htwsaar.stl.questplugin.events.abilities.AbilityUpgradeEvent;
+import de.htwsaar.stl.questplugin.minecraft.notification.chat.AbilityChatNotification;
+import de.htwsaar.stl.questplugin.skills.domain.ability.model.AbilityType;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 import de.htwsaar.stl.questplugin.minecraft.notification.Notification;
 import de.htwsaar.stl.questplugin.minecraft.notification.NotificationPriority;
-import de.htwsaar.stl.questplugin.minecraft.notification.chat.ChatNotification;
+import de.htwsaar.stl.questplugin.minecraft.notification.chat.QuestChatNotification;
 import de.htwsaar.stl.questplugin.minecraft.notification.messages.MessageService;
 import de.htwsaar.stl.questplugin.minecraft.notification.title.TitleNotification;
 import de.htwsaar.stl.questplugin.progress.milestone.QuestProgressMileStone;
@@ -19,6 +22,10 @@ import org.springframework.stereotype.Component;
 public class NotificationFactory {
 
     private final MessageService messageService;
+
+    public Notification abilityUpgraded(AbilityType abilityType, double before, double after) {
+        return new AbilityChatNotification(abilityType, before, after, NotificationPriority.NORMAL);
+    }
 
     public Notification questCompleted(String questName) {
         return titleNotification("quest-completed", questName, NotificationPriority.HIGH);
@@ -38,7 +45,7 @@ public class NotificationFactory {
 
     public Notification milestoneReached(String questName, String objectiveTitle, int currentProgress,
                                          int requiredProgress, QuestProgressMileStone milestone) {
-        return new ChatNotification(
+        return new QuestChatNotification(
                 questName, objectiveTitle, currentProgress, requiredProgress, milestone, NotificationPriority.LOW
         );
     }

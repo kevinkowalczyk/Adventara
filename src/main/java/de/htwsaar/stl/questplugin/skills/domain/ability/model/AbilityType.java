@@ -4,20 +4,19 @@ import lombok.Getter;
 
 @Getter
 public enum AbilityType {
-    DOUBLE_DROP_CHANCE(AbilityValueFormat.CHANCE_PERCENT),
-    XP_MULTIPLIER(AbilityValueFormat.MULTIPLIER),
-    MAX_HEALTH(AbilityValueFormat.MULTIPLIER),
-    ATTACK_DAMAGE(AbilityValueFormat.MULTIPLIER),
-    TREE_FELLER(AbilityValueFormat.DURATION_SECONDS),
-    AUTO_PLANT_SAPLING(AbilityValueFormat.CHANCE_PERCENT),
-    CRITICAL_DAMAGE(AbilityValueFormat.MULTIPLIER),
-    CRITICAL_CHANCE(AbilityValueFormat.CHANCE_PERCENT),
-    LIFE_STEAL(AbilityValueFormat.CHANCE_PERCENT),
-    SUPER_BREAKER(AbilityValueFormat.DURATION_SECONDS);
+    DOUBLE_DROP_CHANCE(AbilityValueFormat.CHANCE_PERCENT, AbilityValueDirection.HIGHER_IS_BETTER),
+    XP_MULTIPLIER(AbilityValueFormat.MULTIPLIER, AbilityValueDirection.HIGHER_IS_BETTER),
+    MAX_HEALTH(AbilityValueFormat.MULTIPLIER, AbilityValueDirection.HIGHER_IS_BETTER),
+    ATTACK_DAMAGE(AbilityValueFormat.MULTIPLIER, AbilityValueDirection.HIGHER_IS_BETTER),
+    TREE_FELLER(AbilityValueFormat.DURATION_SECONDS, AbilityValueDirection.LOWER_IS_BETTER),
+    AUTO_PLANT_SAPLING(AbilityValueFormat.CHANCE_PERCENT, AbilityValueDirection.HIGHER_IS_BETTER),
+    SUPER_BREAKER(AbilityValueFormat.DURATION_SECONDS, AbilityValueDirection.LOWER_IS_BETTER),;
 
     private final AbilityValueFormat valueFormat;
+    private final AbilityValueDirection direction;
 
-    AbilityType(AbilityValueFormat valueFormat) {
+    AbilityType(AbilityValueFormat valueFormat, AbilityValueDirection direction) {
         this.valueFormat = valueFormat;
+        this.direction = direction;
     }
 }

@@ -1,14 +1,16 @@
 package de.htwsaar.stl.questplugin.skills.infrastructure.database;
 
 import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
+import de.htwsaar.stl.questplugin.skills.domain.model.SkillSnapshot;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
@@ -38,9 +40,10 @@ public class AsyncSkillsDaoImpl implements AsyncSkillsDao {
     }
 
     @Override
-    public CompletableFuture<Void> saveSkills(UUID player, Set<Skill> abilities) {
+    public CompletableFuture<Void> saveSkills(UUID player, Collection<SkillSnapshot> abilities) {
+        List<SkillSnapshot> snapshots = List.copyOf(abilities);
         return CompletableFuture.runAsync(
-                () -> skillsDao.saveSkills(player, abilities),
+                () -> skillsDao.saveSkills(player, snapshots),
                 dbExecutor
         );
     }

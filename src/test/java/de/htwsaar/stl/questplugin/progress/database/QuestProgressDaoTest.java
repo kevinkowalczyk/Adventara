@@ -31,7 +31,7 @@ public class QuestProgressDaoTest {
         )
         );
 
-        questProgressDao.saveQuestProgress(player, "Quest-2", questProgress);
+        questProgressDao.saveQuestProgress(player, "Quest-2", questProgress.snapshot());
         assertThat(questProgressDao.getQuestProgress(player, "Quest-2")).isPresent();
     }
 
@@ -40,7 +40,7 @@ public class QuestProgressDaoTest {
         UUID player = UUID.randomUUID();
         QuestProgress questProgress = new QuestProgress(Map.of(), Map.of());
 
-        questProgressDao.saveQuestProgress(player, "Quest-1", questProgress);
+        questProgressDao.saveQuestProgress(player, "Quest-1", questProgress.snapshot());
         assertThat(questProgressDao.getQuestProgress(player, "Quest-1")).isNotPresent();
     }
 }

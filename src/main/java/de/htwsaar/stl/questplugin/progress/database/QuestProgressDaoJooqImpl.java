@@ -1,6 +1,7 @@
 package de.htwsaar.stl.questplugin.progress.database;
 
 import de.htwsaar.stl.questplugin.progress.milestone.QuestProgressMileStone;
+import de.htwsaar.stl.questplugin.progress.model.ProgressSnapshot;
 import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 import lombok.RequiredArgsConstructor;
 import org.jooq.*;
@@ -94,13 +95,16 @@ public class QuestProgressDaoJooqImpl implements QuestProgressDao {
     }
 
     @Override
-    public void saveQuestProgress(final UUID player, final String questName, final QuestProgress progress) {
+    public void saveQuestProgress(final UUID player, final String questName, final ProgressSnapshot snapshot) {
 
-        List<Query> queries = progress.asMap().entrySet().stream()
+        List<Query> queries = snapshot.progress().entrySet().stream()
                 .map(entry -> {
+
                     String objectiveTitle = entry.getKey();
                     Integer amount = entry.getValue();
-                    QuestProgressMileStone milestone = progress.getMilestone(objectiveTitle);
+
+                    QuestProgressMileStone milestone = snapshot.milestones().getOrDefault
+                            (objectiveTitle, QuestProgressMileStone.NONE);
 
                     return dsl.insertInto(QUEST_PROGRESS)
                             .set(USER_ID, player)

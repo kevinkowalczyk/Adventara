@@ -29,7 +29,6 @@ public class AbilityRegistry {
                 .getOrDefault(abilityType, new TreeMap<>());
     }
 
-
     public Set<AbilityType> abilityTypesFor(SkillType skillType) {
         return abilitiesBySkill.getOrDefault(skillType, Map.of()).keySet();
     }

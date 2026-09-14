@@ -5,6 +5,7 @@ import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.questplugin.events.status.*;
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
 import de.htwsaar.stl.questplugin.quest.model.Requirement;
+import de.htwsaar.stl.questplugin.quest.model.RequirementContext;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
 import de.htwsaar.stl.questplugin.skills.domain.progression.SkillProgressionService;
@@ -123,11 +124,19 @@ public class QuestLifecycleService {
         Set<String> completed = statusService.getQuestsWithStatus(player, QuestStatus.COMPLETED);
         List<Skill> skills = skillService.getSkills(player);
 
+        RequirementContext context = new RequirementContext(
+                completed,
+                skills
+        );
+
         statusService.getQuestsWithStatus(player, QuestStatus.LOCKED)
                 .stream()
-                .filter(q -> questService.getRequirements(q)
-                        .stream()
-                        .allMatch(r -> requirementMet(r, completed, skills)))
+                .filter(q ->
+                        questService.getRequirements(q)
+                                .stream()
+                                .allMatch(requirement -> requirement.isMet(context)
+                                )
+                )
                 .forEach(q -> {
                     statusService.updateStatus(
                             player,
@@ -137,24 +146,5 @@ public class QuestLifecycleService {
 
                     eventBus.post(new QuestUnlockedEvent(player, q));
                 });
-    }
-
-    private boolean requirementMet(Requirement requirement,
-                                   Set<String> completedQuests,
-                                   List<Skill> skills) {
-
-        if (requirement.getQuest() != null) {
-            return completedQuests.contains(requirement.getQuest());
-        }
-
-        if (requirement.getSkill() != null) {
-            return skills.stream()
-                    .anyMatch(skill ->
-                            skill.getSkillType() == requirement.getSkill()
-                                    && skill.getAbilityLevel() >= requirement.getLevel()
-                    );
-        }
-
-        return false;
     }
 }

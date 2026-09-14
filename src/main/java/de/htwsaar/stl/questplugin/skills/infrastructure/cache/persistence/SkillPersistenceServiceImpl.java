@@ -1,16 +1,23 @@
 package de.htwsaar.stl.questplugin.skills.infrastructure.cache.persistence;
 
+import de.htwsaar.stl.questplugin.skills.domain.model.SkillSnapshot;
 import de.htwsaar.stl.questplugin.skills.infrastructure.cache.SkillCache;
 import de.htwsaar.stl.questplugin.skills.infrastructure.database.SkillsDao;
 import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.jooq.exception.DataAccessException;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
-import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class SkillPersistenceServiceImpl implements SkillPersistenceService {
@@ -18,10 +25,24 @@ public class SkillPersistenceServiceImpl implements SkillPersistenceService {
     private final SkillCache skillCache;
     private final SkillsDao skillsDao;
 
+    @Qualifier("skillExecutor")
+    private final Executor dbExecutor;
+
     @Override
-    public void loadPlayer(UUID player) {
-        Map<SkillType, Skill> skills = skillsDao.getSkills(player);
-        skillCache.putAll(player, skills);
+    public CompletableFuture<Void> loadPlayer(UUID player) {
+        return CompletableFuture.runAsync(() -> {
+            try {
+                Map<SkillType, Skill> skills = skillsDao.getSkills(player);
+                skillCache.putAll(player, skills);
+            } catch (DataAccessException e) {
+                log.error(
+                        "Failed to load skills for player {}",
+                        player,
+                        e
+                );
+                throw e;
+            }
+        }, dbExecutor);
     }
 
     @Override
@@ -32,20 +53,41 @@ public class SkillPersistenceServiceImpl implements SkillPersistenceService {
             return;
         }
 
-        skillsDao.saveSkills(
-                player,
-                new HashSet<>(skills.values())
-        );
+        List<SkillSnapshot> skillsToSave = skills.values().stream()
+                .map(Skill::snapshot)
+                .toList();
+
+        try {
+            skillsDao.saveSkills(
+                    player,
+                    skillsToSave
+            );
+        } catch (DataAccessException e) {
+            log.error(
+                    "Failed to save skills for player {}",
+                    player,
+                    e
+            );
+            throw e;
+        }
     }
 
     @Override
     public void saveAll() {
-        skillCache.getAllCached().forEach((player, skills) ->
-                skillsDao.saveSkills(
+        Map<UUID, Map<SkillType, Skill>> skills = skillCache.getAllCached();
+
+        skills.forEach((player, skillsMap) -> {
+            try {
+                savePlayer(player);
+            } catch (Exception ex) {
+                log.error(
+                        "Failed to save skills for player {}",
                         player,
-                        new HashSet<>(skills.values())
-                )
-        );
+                        ex
+                );
+                throw ex;
+            }
+        });
     }
 
     @Override
