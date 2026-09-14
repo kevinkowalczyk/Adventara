@@ -32,6 +32,7 @@ public class AdminSkillService {
             int currentLevel = skill.getAbilityLevel();
 
             skill.setLevel(level);
+            skillCache.saveSkill(player, skill);
 
             if (currentLevel < level) {
                 eventBus.post(new LevelUpEvent(
@@ -57,7 +58,7 @@ public class AdminSkillService {
                     return skill;
                 })
                 .thenCompose(skill ->
-                        asyncSkillsDao.saveSkills(player, Set.of(skill))
+                        asyncSkillsDao.saveSkills(player, Set.of(skill.snapshot()))
                 );
     }
 

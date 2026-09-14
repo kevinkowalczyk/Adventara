@@ -22,7 +22,7 @@ public class Skill {
         this.skillType = skillType;
     }
 
-    public LevelUpResult addExperience(int amount, ExperienceCurve curve) {
+    public synchronized LevelUpResult addExperience(int amount, ExperienceCurve curve) {
 
         if (amount <= 0) {
             return LevelUpResult.none(
@@ -43,7 +43,15 @@ public class Skill {
         );
     }
 
-    public void setLevel(int level) {
+    public synchronized SkillSnapshot snapshot() {
+        return new SkillSnapshot(
+                abilityLevel,
+                currentExperience,
+                skillType
+        );
+    }
+
+    public synchronized void setLevel(int level) {
         this.abilityLevel =  level;
     }
 }

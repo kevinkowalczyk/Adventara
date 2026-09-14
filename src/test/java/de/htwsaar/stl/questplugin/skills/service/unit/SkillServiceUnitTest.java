@@ -3,6 +3,7 @@ package de.htwsaar.stl.questplugin.skills.service.unit;
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.questplugin.events.abilities.ExperienceGainEvent;
 import de.htwsaar.stl.questplugin.events.abilities.LevelUpEvent;
+import de.htwsaar.stl.questplugin.playerdata.cache.PlayerDataCache;
 import de.htwsaar.stl.questplugin.skills.domain.ability.AbilityService;
 import de.htwsaar.stl.questplugin.skills.infrastructure.cache.SkillCache;
 import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
@@ -41,6 +42,9 @@ public class SkillServiceUnitTest {
     @Mock
     EventBus eventBus;
 
+    @Mock
+    PlayerDataCache playerDataCache;
+
     @Test
     void addExperience_ShouldUseExistingSkill_WhenSkillExists() {
         UUID player = UUID.randomUUID();
@@ -65,6 +69,7 @@ public class SkillServiceUnitTest {
 
         verify(skillCache, never())
                 .saveSkill(any(), any());
+        verify(playerDataCache).markDirty(player);
     }
 
     @Test

@@ -1,6 +1,7 @@
 package de.htwsaar.stl.questplugin.skills.persistence;
 
 import de.htwsaar.stl.questplugin.TestConfig;
+import de.htwsaar.stl.questplugin.skills.domain.model.SkillSnapshot;
 import de.htwsaar.stl.questplugin.skills.infrastructure.cache.SkillCache;
 import de.htwsaar.stl.questplugin.skills.infrastructure.cache.persistence.SkillPersistenceService;
 import de.htwsaar.stl.questplugin.skills.infrastructure.database.SkillsDao;
@@ -37,12 +38,12 @@ public class SkillPersistenceServiceTest {
         skillsDao.saveSkills(
                 player,
                 Set.of(
-                        new Skill(
+                        new SkillSnapshot(
                                 10,
                                 500,
                                 SkillType.MINING
                         ),
-                        new Skill(
+                        new SkillSnapshot(
                                 5,
                                 200,
                                 SkillType.COMBAT
@@ -85,7 +86,7 @@ public class SkillPersistenceServiceTest {
         skillsDao.saveSkills(
                 player,
                 Set.of(
-                        new Skill(
+                        new SkillSnapshot(
                                 5,
                                 250,
                                 SkillType.MINING

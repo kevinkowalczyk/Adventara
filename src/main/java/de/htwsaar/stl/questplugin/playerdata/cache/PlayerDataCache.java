@@ -7,7 +7,9 @@ public interface PlayerDataCache {
 
     void markDirty(UUID player);
 
-    void markClean(UUID player);
+    boolean markClean(UUID player, long dirtyVersion);
+
+    long getDirtyVersion(UUID player);
 
     boolean isDirty(UUID player);
 

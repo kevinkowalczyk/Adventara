@@ -2,6 +2,7 @@ package de.htwsaar.stl.questplugin.skills.database;
 
 import de.htwsaar.stl.questplugin.TestConfig;
 import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
+import de.htwsaar.stl.questplugin.skills.domain.model.SkillSnapshot;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 import de.htwsaar.stl.questplugin.skills.infrastructure.database.SkillsDao;
 import org.jooq.DSLContext;
@@ -38,13 +39,13 @@ public class SkillDaoTest {
     public void savingAbilities_ThatAreNotEmpty_ShouldSave() {
         UUID player = UUID.randomUUID();
 
-        Skill combat = new Skill(
+        SkillSnapshot combat = new SkillSnapshot(
                 5,
                 120,
                 SkillType.COMBAT
         );
 
-        Skill mining = new Skill(
+        SkillSnapshot mining = new SkillSnapshot(
                 3,
                 80,
                 SkillType.MINING
@@ -65,12 +66,10 @@ public class SkillDaoTest {
                         SkillType.MINING
                 );
 
-        assertThat(result.get(SkillType.COMBAT))
-                .usingRecursiveComparison()
+        assertThat(result.get(SkillType.COMBAT).snapshot())
                 .isEqualTo(combat);
 
-        assertThat(result.get(SkillType.MINING))
-                .usingRecursiveComparison()
+        assertThat(result.get(SkillType.MINING).snapshot())
                 .isEqualTo(mining);
     }
 
@@ -99,7 +98,7 @@ public class SkillDaoTest {
     public void gettingAbility_WhenAbilityExists_ShouldReturnAbility() {
         UUID player = UUID.randomUUID();
 
-        Skill expected = new Skill(
+        SkillSnapshot expected = new SkillSnapshot(
                 5,
                 120,
                 SkillType.COMBAT
@@ -119,7 +118,7 @@ public class SkillDaoTest {
         assertThat(result)
                 .isPresent()
                 .get()
-                .usingRecursiveComparison()
+                .extracting(Skill::snapshot)
                 .isEqualTo(expected);
     }
 
@@ -140,7 +139,7 @@ public class SkillDaoTest {
         UUID player = UUID.randomUUID();
         UUID otherPlayer = UUID.randomUUID();
 
-        Skill skill = new Skill(
+        SkillSnapshot skill = new SkillSnapshot(
                 5,
                 120,
                 SkillType.COMBAT
@@ -164,13 +163,13 @@ public class SkillDaoTest {
         UUID player = UUID.randomUUID();
         UUID otherPlayer = UUID.randomUUID();
 
-        Skill playerSkill = new Skill(
+        SkillSnapshot playerSkill = new SkillSnapshot(
                 5,
                 120,
                 SkillType.COMBAT
         );
 
-        Skill otherPlayerSkill = new Skill(
+        SkillSnapshot otherPlayerSkill = new SkillSnapshot(
                 10,
                 500,
                 SkillType.MINING
@@ -194,8 +193,7 @@ public class SkillDaoTest {
                 .containsKey(SkillType.COMBAT)
                 .doesNotContainKey(SkillType.MINING);
 
-        assertThat(result.get(SkillType.COMBAT))
-                .usingRecursiveComparison()
+        assertThat(result.get(SkillType.COMBAT).snapshot())
                 .isEqualTo(playerSkill);
     }
 
@@ -203,13 +201,13 @@ public class SkillDaoTest {
     public void savingAbility_WhenItAlreadyExists_ShouldUpdateIt() {
         UUID player = UUID.randomUUID();
 
-        Skill initial = new Skill(
+        SkillSnapshot initial = new SkillSnapshot(
                 5,
                 120,
                 SkillType.COMBAT
                 );
 
-        Skill updated = new Skill(
+        SkillSnapshot updated = new SkillSnapshot(
                 8,
                 750,
                 SkillType.COMBAT
@@ -233,7 +231,7 @@ public class SkillDaoTest {
         )
                 .isPresent()
                 .get()
-                .usingRecursiveComparison()
+                .extracting(Skill::snapshot)
                 .isEqualTo(updated);
     }
 
@@ -241,13 +239,13 @@ public class SkillDaoTest {
     public void savingAbilities_ShouldUpdateOnlyMatchingAbilities() {
         UUID player = UUID.randomUUID();
 
-        Skill combat = new Skill(
+        SkillSnapshot combat = new SkillSnapshot(
                 5,
                 120,
                 SkillType.COMBAT
         );
 
-        Skill mining = new Skill(
+        SkillSnapshot mining = new SkillSnapshot(
                 3,
                 80,
                 SkillType.MINING
@@ -258,7 +256,7 @@ public class SkillDaoTest {
                 Set.of(combat, mining)
         );
 
-        Skill updatedCombat = new Skill(
+        SkillSnapshot updatedCombat = new SkillSnapshot(
                 8,
                 750,
                 SkillType.COMBAT
@@ -275,12 +273,10 @@ public class SkillDaoTest {
         assertThat(result)
                 .hasSize(2);
 
-        assertThat(result.get(SkillType.COMBAT))
-                .usingRecursiveComparison()
+        assertThat(result.get(SkillType.COMBAT).snapshot())
                 .isEqualTo(updatedCombat);
 
-        assertThat(result.get(SkillType.MINING))
-                .usingRecursiveComparison()
+        assertThat(result.get(SkillType.MINING).snapshot())
                 .isEqualTo(mining);
     }
 
@@ -289,13 +285,13 @@ public class SkillDaoTest {
         UUID player = UUID.randomUUID();
         UUID otherPlayer = UUID.randomUUID();
 
-        Skill playerSkill = new Skill(
+        SkillSnapshot playerSkill = new SkillSnapshot(
                 5,
                 120,
                 SkillType.COMBAT
                 );
 
-        Skill otherPlayerSkill = new Skill(
+        SkillSnapshot otherPlayerSkill = new SkillSnapshot(
                 10,
                 500,
                 SkillType.COMBAT
@@ -319,7 +315,7 @@ public class SkillDaoTest {
         )
                 .isPresent()
                 .get()
-                .usingRecursiveComparison()
+                .extracting(Skill::snapshot)
                 .isEqualTo(playerSkill);
 
         assertThat(
@@ -330,7 +326,7 @@ public class SkillDaoTest {
         )
                 .isPresent()
                 .get()
-                .usingRecursiveComparison()
+                .extracting(Skill::snapshot)
                 .isEqualTo(otherPlayerSkill);
     }
 }

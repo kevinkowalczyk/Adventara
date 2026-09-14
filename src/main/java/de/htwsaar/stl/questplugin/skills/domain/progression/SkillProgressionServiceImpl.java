@@ -1,6 +1,7 @@
 package de.htwsaar.stl.questplugin.skills.domain.progression;
 
 import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.questplugin.playerdata.cache.PlayerDataCache;
 import de.htwsaar.stl.questplugin.skills.infrastructure.cache.SkillCache;
 import de.htwsaar.stl.questplugin.skills.domain.model.LevelUpResult;
 import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
@@ -19,6 +20,7 @@ import java.util.*;
 @RequiredArgsConstructor
 public class SkillProgressionServiceImpl implements SkillProgressionService {
 
+    private final PlayerDataCache playerDataCache;
     private final ExperienceCurve experienceCurve;
     private final AbilityService abilityService;
     private final SkillCache skillCache;
@@ -51,6 +53,7 @@ public class SkillProgressionServiceImpl implements SkillProgressionService {
                 });
 
         LevelUpResult result = skill.addExperience(finalAmount, experienceCurve);
+        playerDataCache.markDirty(player);
 
         eventBus.post(
                 new ExperienceGainEvent(player, finalAmount , skillType, source, result)
