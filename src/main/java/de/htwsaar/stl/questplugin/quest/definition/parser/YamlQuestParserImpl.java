@@ -15,7 +15,6 @@ import java.io.InputStream;
 
 @Slf4j
 @Component
-@Primary
 @RequiredArgsConstructor
 public class YamlQuestParserImpl implements QuestParser {
 

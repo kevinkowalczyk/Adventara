@@ -133,6 +133,8 @@ public class QuestItemFactory {
 
         lore.addAll(getRewardsText(questView));
 
+        lore.addAll(getRequirementText(questView));
+
         return lore;
     }
 
