@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.campaign.model;
+package de.htwsaar.stl.questplugin.campaign.domain.model;
 
 import lombok.Getter;
 import lombok.Setter;

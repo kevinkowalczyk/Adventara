@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.campaign.exceptions;
+package de.htwsaar.stl.questplugin.campaign.domain.exceptions;
 
 public class CampaignException extends RuntimeException {
     public CampaignException(String message) {

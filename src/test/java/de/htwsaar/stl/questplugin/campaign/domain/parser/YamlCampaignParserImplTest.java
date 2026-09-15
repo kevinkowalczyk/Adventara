@@ -1,10 +1,10 @@
-package de.htwsaar.stl.questplugin.campaign.parser;
+package de.htwsaar.stl.questplugin.campaign.domain.parser;
 
-import de.htwsaar.stl.questplugin.campaign.exceptions.CampaignParseException;
-import de.htwsaar.stl.questplugin.campaign.model.Campaign;
-import de.htwsaar.stl.questplugin.campaign.model.CampaignRequirement;
-import de.htwsaar.stl.questplugin.campaign.model.CampaignType;
-import de.htwsaar.stl.questplugin.campaign.model.Completion;
+import de.htwsaar.stl.questplugin.campaign.domain.exceptions.CampaignParseException;
+import de.htwsaar.stl.questplugin.campaign.domain.model.Campaign;
+import de.htwsaar.stl.questplugin.campaign.domain.model.CampaignRequirement;
+import de.htwsaar.stl.questplugin.campaign.domain.model.CampaignType;
+import de.htwsaar.stl.questplugin.campaign.domain.model.Completion;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;

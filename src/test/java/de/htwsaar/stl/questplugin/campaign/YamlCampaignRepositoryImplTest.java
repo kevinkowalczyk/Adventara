@@ -1,8 +1,10 @@
 package de.htwsaar.stl.questplugin.campaign;
 
-import de.htwsaar.stl.questplugin.campaign.exceptions.CampaignException;
-import de.htwsaar.stl.questplugin.campaign.loader.CampaignLoader;
-import de.htwsaar.stl.questplugin.campaign.model.Campaign;
+import de.htwsaar.stl.questplugin.campaign.domain.CampaignRepository;
+import de.htwsaar.stl.questplugin.campaign.domain.YamlCampaignRepositoryImpl;
+import de.htwsaar.stl.questplugin.campaign.domain.exceptions.CampaignException;
+import de.htwsaar.stl.questplugin.campaign.domain.loader.CampaignLoader;
+import de.htwsaar.stl.questplugin.campaign.domain.model.Campaign;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import org.junit.jupiter.api.Test;

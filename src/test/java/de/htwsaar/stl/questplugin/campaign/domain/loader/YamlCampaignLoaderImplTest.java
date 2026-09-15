@@ -1,7 +1,7 @@
-package de.htwsaar.stl.questplugin.campaign.loader;
+package de.htwsaar.stl.questplugin.campaign.domain.loader;
 
-import de.htwsaar.stl.questplugin.campaign.model.Campaign;
-import de.htwsaar.stl.questplugin.campaign.parser.YamlCampaignParserImpl;
+import de.htwsaar.stl.questplugin.campaign.domain.model.Campaign;
+import de.htwsaar.stl.questplugin.campaign.domain.parser.YamlCampaignParserImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

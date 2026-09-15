@@ -1,6 +1,6 @@
-package de.htwsaar.stl.questplugin.campaign;
+package de.htwsaar.stl.questplugin.campaign.domain;
 
-import de.htwsaar.stl.questplugin.campaign.model.Campaign;
+import de.htwsaar.stl.questplugin.campaign.domain.model.Campaign;
 
 import java.util.List;
 import java.util.Optional;

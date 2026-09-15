@@ -1,8 +1,8 @@
-package de.htwsaar.stl.questplugin.campaign.loader;
+package de.htwsaar.stl.questplugin.campaign.domain.loader;
 
-import de.htwsaar.stl.questplugin.campaign.model.Campaign;
-import de.htwsaar.stl.questplugin.campaign.parser.CampaignParser;
-import de.htwsaar.stl.questplugin.campaign.exceptions.CampaignParseException;
+import de.htwsaar.stl.questplugin.campaign.domain.model.Campaign;
+import de.htwsaar.stl.questplugin.campaign.domain.parser.CampaignParser;
+import de.htwsaar.stl.questplugin.campaign.domain.exceptions.CampaignParseException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
