@@ -11,6 +11,7 @@ import org.jooq.exception.DataAccessException;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -75,8 +76,9 @@ public class SkillPersistenceServiceImpl implements SkillPersistenceService {
     @Override
     public void saveAll() {
         Map<UUID, Map<SkillType, Skill>> skills = skillCache.getAllCached();
+        List<Exception> failures = new ArrayList<>();
 
-        skills.forEach((player, skillsMap) -> {
+        skills.forEach((player, ignored) -> {
             try {
                 savePlayer(player);
             } catch (Exception ex) {
@@ -85,13 +87,26 @@ public class SkillPersistenceServiceImpl implements SkillPersistenceService {
                         player,
                         ex
                 );
-                throw ex;
+                failures.add(ex);
             }
         });
+
+        throwIfAnySaveFailed(failures);
     }
 
     @Override
     public void unloadPlayer(UUID player) {
         skillCache.remove(player);
+    }
+
+    private void throwIfAnySaveFailed(List<Exception> failures) {
+        if (failures.isEmpty()) {
+            return;
+        }
+
+        IllegalStateException aggregate =
+                new IllegalStateException("Failed to save skills for one or more players");
+        failures.forEach(aggregate::addSuppressed);
+        throw aggregate;
     }
 }

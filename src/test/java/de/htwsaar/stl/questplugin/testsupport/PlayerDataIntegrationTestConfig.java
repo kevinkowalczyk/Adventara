@@ -1,0 +1,49 @@
+package de.htwsaar.stl.questplugin.testsupport;
+
+import de.htwsaar.stl.questplugin.playerdata.cache.PlayerDataCacheImpl;
+import de.htwsaar.stl.questplugin.playerdata.persistence.PlayerDataPersistenceServiceImpl;
+import de.htwsaar.stl.questplugin.progress.cache.QuestProgressCacheImpl;
+import de.htwsaar.stl.questplugin.progress.cache.persistence.QuestProgressPersistenceServiceImpl;
+import de.htwsaar.stl.questplugin.skills.infrastructure.cache.SkillCacheImpl;
+import de.htwsaar.stl.questplugin.skills.infrastructure.cache.persistence.SkillPersistenceServiceImpl;
+import de.htwsaar.stl.questplugin.status.cache.QuestStatusCacheImpl;
+import de.htwsaar.stl.questplugin.status.cache.persistence.QuestStatusPersistenceServiceImpl;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
+
+import java.util.concurrent.Executor;
+
+@Configuration(proxyBeanMethods = false)
+@Import({
+        DatabaseIntegrationTestConfig.class,
+        PlayerDataCacheImpl.class,
+        SkillCacheImpl.class,
+        QuestProgressCacheImpl.class,
+        QuestStatusCacheImpl.class,
+        SkillPersistenceServiceImpl.class,
+        QuestProgressPersistenceServiceImpl.class,
+        QuestStatusPersistenceServiceImpl.class,
+        PlayerDataPersistenceServiceImpl.class
+})
+public class PlayerDataIntegrationTestConfig {
+
+    @Bean
+    @Qualifier("skillExecutor")
+    public Executor skillExecutor() {
+        return Runnable::run;
+    }
+
+    @Bean
+    @Qualifier("progressExecutor")
+    public Executor progressExecutor() {
+        return Runnable::run;
+    }
+
+    @Bean
+    @Qualifier("statusExecutor")
+    public Executor statusExecutor() {
+        return Runnable::run;
+    }
+}

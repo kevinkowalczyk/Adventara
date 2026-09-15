@@ -1,17 +1,14 @@
 package de.htwsaar.stl.questplugin.skills.database;
 
-import de.htwsaar.stl.questplugin.TestConfig;
 import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillSnapshot;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 import de.htwsaar.stl.questplugin.skills.infrastructure.database.SkillsDao;
-import org.jooq.DSLContext;
-import org.junit.jupiter.api.BeforeEach;
+import de.htwsaar.stl.questplugin.testsupport.DatabaseIntegrationTest;
+import de.htwsaar.stl.questplugin.testsupport.DatabaseIntegrationTestConfig;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.util.Map;
 import java.util.Optional;
@@ -20,20 +17,11 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(SpringExtension.class)
-@ContextConfiguration(classes = {TestConfig.class})
-public class SkillDaoTest {
+@ContextConfiguration(classes = DatabaseIntegrationTestConfig.class)
+class SkillDaoTest extends DatabaseIntegrationTest {
 
     @Autowired
     private SkillsDao skillsDao;
-
-    @Autowired
-    private DSLContext dsl;
-
-    @BeforeEach
-    void setUp() {
-        dsl.execute("DELETE FROM skills");
-    }
 
     @Test
     public void savingAbilities_ThatAreNotEmpty_ShouldSave() {
@@ -84,6 +72,7 @@ public class SkillDaoTest {
 
         assertThat(skillsDao.getSkills(player))
                 .isEmpty();
+        assertThat(dsl.fetchCount(dsl.selectFrom("players"))).isZero();
     }
 
     @Test
@@ -92,6 +81,7 @@ public class SkillDaoTest {
 
         assertThat(skillsDao.getSkills(player))
                 .isEmpty();
+        assertThat(dsl.fetchCount(dsl.selectFrom("players"))).isZero();
     }
 
     @Test

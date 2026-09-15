@@ -1,39 +1,31 @@
 package de.htwsaar.stl.questplugin.playerdata.persistence;
 
-import de.htwsaar.stl.questplugin.TestConfig;
-import org.jooq.DSLContext;
-import org.junit.jupiter.api.BeforeEach;
+import de.htwsaar.stl.questplugin.testsupport.ConcurrentDatabaseIntegrationTestConfig;
+import de.htwsaar.stl.questplugin.testsupport.DatabaseIntegrationTest;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Timeout;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalLong;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(SpringExtension.class)
-@ContextConfiguration(classes = TestConfig.class)
-class PlayerRepositoryTest {
+@ContextConfiguration(classes = ConcurrentDatabaseIntegrationTestConfig.class)
+class PlayerRepositoryTest extends DatabaseIntegrationTest {
 
     @Autowired
     private PlayerRepository playerRepository;
-
-    @Autowired
-    private DSLContext dsl;
-
-    @BeforeEach
-    void setup() {
-        dsl.execute("DELETE FROM players");
-    }
 
     @Test
     void findId_ShouldReturnEmptyForUnknownPlayer() {
@@ -63,23 +55,39 @@ class PlayerRepositoryTest {
     }
 
     @Test
+    @Timeout(15)
     void concurrentGetOrCreate_ShouldCreateExactlyOnePlayerRow() throws Exception {
         UUID player = UUID.randomUUID();
+        int workerCount = 8;
+        CountDownLatch workersReady = new CountDownLatch(workerCount);
+        CountDownLatch start = new CountDownLatch(1);
         List<Callable<Long>> calls = IntStream.range(0, 100)
-                .mapToObj(ignored -> (Callable<Long>) () -> playerRepository.getOrCreate(player))
+                .mapToObj(ignored -> (Callable<Long>) () -> {
+                    workersReady.countDown();
+                    start.await();
+                    return playerRepository.getOrCreate(player);
+                })
                 .toList();
 
-        ExecutorService executor = Executors.newFixedThreadPool(8);
-        List<Future<Long>> results;
+        ExecutorService executor = Executors.newFixedThreadPool(workerCount);
         try {
-            results = executor.invokeAll(calls);
+            List<Future<Long>> futures = new ArrayList<>();
+            calls.forEach(call -> futures.add(executor.submit(call)));
+
+            assertThat(workersReady.await(5, TimeUnit.SECONDS)).isTrue();
+            start.countDown();
+
+            List<Long> results = new ArrayList<>();
+            for (Future<Long> future : futures) {
+                results.add(future.get(5, TimeUnit.SECONDS));
+            }
+
+            assertThat(results).containsOnly(results.getFirst());
         } finally {
             executor.shutdownNow();
+            assertThat(executor.awaitTermination(5, TimeUnit.SECONDS)).isTrue();
         }
 
-        assertThat(results)
-                .extracting(future -> future.get())
-                .containsOnly(results.getFirst().get());
         assertThat(dsl.fetchCount(dsl.selectFrom("players"))).isEqualTo(1);
     }
 }

@@ -1,0 +1,29 @@
+package de.htwsaar.stl.questplugin.testsupport;
+
+import org.jooq.DSLContext;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.ResourceAccessMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
+
+@ExtendWith(SpringExtension.class)
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
+@ResourceLock(value = "quest-integration-database", mode = ResourceAccessMode.READ_WRITE)
+public abstract class DatabaseIntegrationTest {
+
+    @Autowired
+    protected DSLContext dsl;
+
+    @BeforeEach
+    final void cleanDatabase() {
+        dsl.execute("DELETE FROM placed_blocks");
+        dsl.execute("DELETE FROM questStatus");
+        dsl.execute("DELETE FROM questProgress");
+        dsl.execute("DELETE FROM skills");
+        dsl.execute("DELETE FROM players");
+        dsl.execute("DELETE FROM worlds");
+    }
+}

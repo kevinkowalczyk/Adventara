@@ -1,19 +1,26 @@
 package de.htwsaar.stl.questplugin.playerdata.persistence;
 
-import de.htwsaar.stl.questplugin.TestConfig;
 import de.htwsaar.stl.questplugin.playerdata.cache.PlayerDataCache;
+import de.htwsaar.stl.questplugin.progress.cache.QuestProgressCache;
+import de.htwsaar.stl.questplugin.progress.database.QuestProgressDao;
+import de.htwsaar.stl.questplugin.progress.milestone.QuestProgressMileStone;
+import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
+import de.htwsaar.stl.questplugin.quest.enums.QuestType;
+import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillSnapshot;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 import de.htwsaar.stl.questplugin.skills.infrastructure.cache.SkillCache;
 import de.htwsaar.stl.questplugin.skills.infrastructure.database.SkillsDao;
-import org.jooq.DSLContext;
+import de.htwsaar.stl.questplugin.status.cache.QuestStatusCache;
+import de.htwsaar.stl.questplugin.status.database.QuestStatusDao;
+import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
+import de.htwsaar.stl.questplugin.testsupport.DatabaseIntegrationTest;
+import de.htwsaar.stl.questplugin.testsupport.PlayerDataIntegrationTestConfig;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.util.List;
 import java.util.Map;
@@ -21,9 +28,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(SpringExtension.class)
-@ContextConfiguration(classes = TestConfig.class)
-class PlayerDataPersistenceServiceIntegrationTest {
+@ContextConfiguration(classes = PlayerDataIntegrationTestConfig.class)
+class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTest {
 
     @Autowired
     private PlayerDataPersistenceService persistenceService;
@@ -38,13 +44,23 @@ class PlayerDataPersistenceServiceIntegrationTest {
     private SkillsDao skillsDao;
 
     @Autowired
-    private DSLContext dsl;
+    private QuestProgressCache progressCache;
+
+    @Autowired
+    private QuestStatusCache statusCache;
+
+    @Autowired
+    private QuestProgressDao progressDao;
+
+    @Autowired
+    private QuestStatusDao statusDao;
 
     @BeforeEach
     void setup() {
-        dsl.execute("DELETE FROM skills");
         playerDataCache.clear();
         skillCache.getAllCached().keySet().forEach(skillCache::remove);
+        progressCache.getAllCached().keySet().forEach(progressCache::remove);
+        statusCache.empty();
     }
 
     @Test
@@ -53,7 +69,13 @@ class PlayerDataPersistenceServiceIntegrationTest {
         UUID cleanPlayer = UUID.randomUUID();
         Skill dirtySkill = new Skill(5, 120, SkillType.COMBAT);
         Skill cleanSkill = new Skill(3, 80, SkillType.MINING);
+        Quest quest = quest("autosave-quest");
+        QuestProgress dirtyProgress = progress(6);
+        statusDao.insertQuestStatuses(dirtyPlayer, List.of(quest));
+
         skillCache.saveSkill(dirtyPlayer, dirtySkill);
+        progressCache.put(dirtyPlayer, quest.getName(), dirtyProgress);
+        statusCache.put(dirtyPlayer, quest.getName(), QuestStatus.ACTIVE);
         skillCache.putAll(cleanPlayer, Map.of(SkillType.MINING, cleanSkill));
 
         persistenceService.saveDirtyPlayers();
@@ -62,6 +84,10 @@ class PlayerDataPersistenceServiceIntegrationTest {
                 .hasValueSatisfying(skill -> assertThat(skill.snapshot())
                         .isEqualTo(dirtySkill.snapshot()));
         assertThat(skillsDao.getSkills(cleanPlayer)).isEmpty();
+        assertThat(progressDao.getQuestProgress(dirtyPlayer, quest.getName()))
+                .hasValueSatisfying(saved ->
+                        assertThat(saved.snapshot()).isEqualTo(dirtyProgress.snapshot()));
+        assertThat(statusDao.getQuestStatus(dirtyPlayer, quest.getName())).isEqualTo(QuestStatus.ACTIVE);
         assertThat(playerDataCache.isDirty(dirtyPlayer)).isFalse();
         assertThat(playerDataCache.isDirty(cleanPlayer)).isFalse();
     }
@@ -70,13 +96,36 @@ class PlayerDataPersistenceServiceIntegrationTest {
     void load_ShouldPopulateCachesWithoutMarkingPlayerDirty() {
         UUID player = UUID.randomUUID();
         SkillSnapshot persistedSkill = new SkillSnapshot(7, 340, SkillType.MINING);
+        Quest quest = quest("load-quest");
+        QuestProgress persistedProgress = progress(11);
         skillsDao.saveSkills(player, List.of(persistedSkill));
+        statusDao.insertQuestStatuses(player, List.of(quest));
+        statusDao.setQuestStatus(player, quest.getName(), QuestStatus.READY);
+        progressDao.saveQuestProgress(player, quest.getName(), persistedProgress.snapshot());
 
         persistenceService.load(player).join();
 
         assertThat(skillCache.getSkill(player, SkillType.MINING))
                 .hasValueSatisfying(skill -> assertThat(skill.snapshot())
                         .isEqualTo(persistedSkill));
+        assertThat(progressCache.get(player, quest.getName()))
+                .hasValueSatisfying(progress ->
+                        assertThat(progress.snapshot()).isEqualTo(persistedProgress.snapshot()));
+        assertThat(statusCache.get(player, quest.getName())).contains(QuestStatus.READY);
         assertThat(playerDataCache.isDirty(player)).isFalse();
+    }
+
+    private Quest quest(String name) {
+        Quest quest = new Quest();
+        quest.setName(name);
+        quest.setQuestType(QuestType.FARMING);
+        return quest;
+    }
+
+    private QuestProgress progress(int amount) {
+        return new QuestProgress(
+                Map.of("objective", amount),
+                Map.of("objective", QuestProgressMileStone.NONE)
+        );
     }
 }

@@ -1,0 +1,50 @@
+package de.htwsaar.stl.questplugin.testsupport;
+
+import de.htwsaar.stl.questplugin.playerdata.persistence.PlayerRepositoryJooqImpl;
+import de.htwsaar.stl.questplugin.progress.database.QuestProgressDaoJooqImpl;
+import de.htwsaar.stl.questplugin.skills.infrastructure.database.SkillsDaoJooqImpl;
+import de.htwsaar.stl.questplugin.status.database.QuestStatusDaoJooqImpl;
+import org.flywaydb.core.Flyway;
+import org.jooq.DSLContext;
+import org.jooq.SQLDialect;
+import org.jooq.impl.DSL;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.datasource.SingleConnectionDataSource;
+
+import javax.sql.DataSource;
+
+@Configuration(proxyBeanMethods = false)
+@Import({
+        PlayerRepositoryJooqImpl.class,
+        QuestStatusDaoJooqImpl.class,
+        QuestProgressDaoJooqImpl.class,
+        SkillsDaoJooqImpl.class
+})
+public class DatabaseIntegrationTestConfig {
+
+    @Bean
+    public DataSource dataSource() {
+        SingleConnectionDataSource dataSource = new SingleConnectionDataSource();
+        dataSource.setDriverClassName("org.sqlite.JDBC");
+        dataSource.setUrl("jdbc:sqlite::memory:?foreign_keys=on");
+        dataSource.setSuppressClose(true);
+        return dataSource;
+    }
+
+    @Bean
+    public Flyway flyway(DataSource dataSource) {
+        Flyway flyway = Flyway.configure()
+                .dataSource(dataSource)
+                .locations("classpath:db/migration")
+                .load();
+        flyway.migrate();
+        return flyway;
+    }
+
+    @Bean
+    public DSLContext dslContext(DataSource dataSource, Flyway flyway) {
+        return DSL.using(dataSource, SQLDialect.SQLITE);
+    }
+}

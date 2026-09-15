@@ -1,16 +1,19 @@
 package de.htwsaar.stl.questplugin.playerdata.cache;
 
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -116,25 +119,38 @@ class PlayerDataCacheTest {
                 .isInstanceOf(UnsupportedOperationException.class);
     }
 
-    @RepeatedTest(10)
+    @Test
+    @Timeout(15)
     void concurrentMarkDirty_ShouldRetainLatestVersionWithoutLosingDirtyState() throws Exception {
         UUID player = UUID.randomUUID();
         int updateCount = 1_000;
+        int workerCount = 8;
+        CountDownLatch workersReady = new CountDownLatch(workerCount);
+        CountDownLatch start = new CountDownLatch(1);
         List<Callable<Void>> updates = IntStream.range(0, updateCount)
                 .mapToObj(ignored -> (Callable<Void>) () -> {
+                    workersReady.countDown();
+                    start.await();
                     cache.markDirty(player);
                     return null;
                 })
                 .toList();
 
-        ExecutorService executor = Executors.newFixedThreadPool(8);
+        ExecutorService executor = Executors.newFixedThreadPool(workerCount);
         try {
-            List<Future<Void>> results = executor.invokeAll(updates);
+            List<Future<Void>> results = new ArrayList<>();
+            updates.forEach(update -> results.add(executor.submit(update)));
+
+            assertThat(workersReady.await(5, TimeUnit.SECONDS)).isTrue();
+            start.countDown();
+
             for (Future<Void> result : results) {
-                result.get();
+                result.get(5, TimeUnit.SECONDS);
             }
         } finally {
+            start.countDown();
             executor.shutdownNow();
+            assertThat(executor.awaitTermination(5, TimeUnit.SECONDS)).isTrue();
         }
 
         assertThat(cache.isDirty(player)).isTrue();

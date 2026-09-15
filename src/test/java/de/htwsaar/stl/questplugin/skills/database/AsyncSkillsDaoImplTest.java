@@ -18,6 +18,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -65,6 +67,22 @@ class AsyncSkillsDaoImplTest {
 
         assertThat(result).isCompleted();
         verify(skillsDao).saveSkills(player, List.of(snapshot));
+    }
+
+    @Test
+    void saveSkills_ShouldCompleteExceptionally_WhenDaoFails() {
+        UUID player = UUID.randomUUID();
+        List<SkillSnapshot> snapshots = List.of(
+                new SkillSnapshot(4, 90, SkillType.COMBAT)
+        );
+        IllegalStateException failure = new IllegalStateException("database unavailable");
+        doThrow(failure).when(skillsDao).saveSkills(player, snapshots);
+
+        CompletableFuture<Void> result = asyncSkillsDao.saveSkills(player, snapshots);
+        executor.runNext();
+
+        assertThat(result).isCompletedExceptionally();
+        assertThatThrownBy(result::join).hasCause(failure);
     }
 
     private static final class QueuedExecutor implements Executor {

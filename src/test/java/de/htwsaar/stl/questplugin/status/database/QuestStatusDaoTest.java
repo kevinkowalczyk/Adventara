@@ -1,19 +1,17 @@
 package de.htwsaar.stl.questplugin.status.database;
 
-import de.htwsaar.stl.questplugin.TestConfig;
 import de.htwsaar.stl.questplugin.quest.enums.QuestType;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.status.database.model.QuestStatusSqlRecord;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
-import org.junit.jupiter.api.AfterEach;
+import de.htwsaar.stl.questplugin.testsupport.DatabaseIntegrationTest;
+import de.htwsaar.stl.questplugin.testsupport.DatabaseIntegrationTestConfig;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -21,9 +19,8 @@ import java.util.stream.Collectors;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 
-@ExtendWith(SpringExtension.class)
-@ContextConfiguration(classes = TestConfig.class)
-class QuestStatusDaoTest {
+@ContextConfiguration(classes = DatabaseIntegrationTestConfig.class)
+class QuestStatusDaoTest extends DatabaseIntegrationTest {
 
     @Autowired
     private QuestStatusDao questStatusDao;
@@ -41,11 +38,6 @@ class QuestStatusDaoTest {
 
         quest = createQuest("Test", QuestType.FIGHTING);
         quest2 = createQuest("Test2", QuestType.FARMING);
-    }
-
-    @AfterEach
-    void tearDown() {
-        questStatusDao.clearAllQuestStatuses();
     }
 
     @Test
@@ -117,6 +109,14 @@ class QuestStatusDaoTest {
         assertFalse(missingQuests.contains(quest.getName()));
         assertTrue(missingQuests.contains(quest2.getName()));
         assertTrue(missingQuests.contains("Test3"));
+    }
+
+    @Test
+    void readsForUnknownPlayer_ShouldNotCreatePlayerRow() {
+        assertThat(questStatusDao.getQuestStatuses(player)).isEmpty();
+        assertThat(questStatusDao.getQuestStatus(player, quest.getName())).isNull();
+        assertThat(questStatusDao.getQuestWithStatus(player, QuestStatus.ACTIVE)).isEmpty();
+        assertThat(dsl.fetchCount(dsl.selectFrom("players"))).isZero();
     }
 
     @Test
