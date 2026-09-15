@@ -10,6 +10,8 @@ import org.jooq.exception.DataAccessException;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -60,6 +62,7 @@ public class QuestStatusPersistenceServiceImpl implements QuestStatusPersistence
                     player,
                     e
             );
+            throw e;
         }
     }
 
@@ -71,6 +74,7 @@ public class QuestStatusPersistenceServiceImpl implements QuestStatusPersistence
             return;
         }
 
+        List<Exception> failures = new ArrayList<>();
         statusMap.forEach((player, statuses) -> {
             try {
                 statusDao.savePlayer(player, statuses);
@@ -80,13 +84,26 @@ public class QuestStatusPersistenceServiceImpl implements QuestStatusPersistence
                         player,
                         ex
                 );
-                throw ex;
+                failures.add(ex);
             }
         });
+
+        throwIfAnySaveFailed(failures);
     }
 
     @Override
     public void unloadPlayer(UUID player) {
         statusCache.remove(player);
+    }
+
+    private void throwIfAnySaveFailed(List<Exception> failures) {
+        if (failures.isEmpty()) {
+            return;
+        }
+
+        IllegalStateException aggregate =
+                new IllegalStateException("Failed to save quest statuses for one or more players");
+        failures.forEach(aggregate::addSuppressed);
+        throw aggregate;
     }
 }

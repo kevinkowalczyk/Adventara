@@ -45,7 +45,9 @@ public interface QuestStatusPersistenceService {
      * persistent storage.
      *
      * <p>This method is intended to be used for periodic or shutdown
-     * persistence of all active players.</p>
+     * persistence of all active players. Every cached player is attempted,
+     * even if another player fails. After all attempts, accumulated failures
+     * are reported through a single runtime exception.</p>
      */
     void saveAll();
 
