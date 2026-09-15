@@ -81,6 +81,9 @@ class QuestStatusDaoTest {
         Set<QuestStatusSqlRecord> statuses = questStatusDao.getQuestStatuses(player);
 
         assertEquals(2, statuses.size());
+        assertThat(statuses)
+                .extracting(QuestStatusSqlRecord::questType)
+                .containsExactlyInAnyOrder(QuestType.FIGHTING, QuestType.FARMING);
     }
 
     @Test

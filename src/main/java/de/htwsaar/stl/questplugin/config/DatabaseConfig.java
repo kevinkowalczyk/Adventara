@@ -27,6 +27,7 @@ public class DatabaseConfig {
         SQLiteConfig config = new SQLiteConfig();
         config.setJournalMode(SQLiteConfig.JournalMode.WAL);
         config.setPragma(SQLiteConfig.Pragma.SYNCHRONOUS, "NORMAL");
+        config.setPragma(SQLiteConfig.Pragma.FOREIGN_KEYS, "ON");
         config.setBusyTimeout(5000);
 
         SQLiteDataSource ds = new SQLiteDataSource(config);

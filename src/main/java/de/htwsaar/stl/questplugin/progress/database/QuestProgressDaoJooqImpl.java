@@ -1,5 +1,6 @@
 package de.htwsaar.stl.questplugin.progress.database;
 
+import de.htwsaar.stl.questplugin.playerdata.persistence.PlayerRepository;
 import de.htwsaar.stl.questplugin.progress.milestone.QuestProgressMileStone;
 import de.htwsaar.stl.questplugin.progress.model.ProgressSnapshot;
 import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
@@ -21,20 +22,26 @@ import static org.jooq.impl.DSL.table;
 public class QuestProgressDaoJooqImpl implements QuestProgressDao {
 
     private static final Table<Record> QUEST_PROGRESS = table("questProgress");
-    private static final Field<UUID> USER_ID = field("user_id", String.class).convert(UUID.class, UUID::fromString, UUID::toString);
+    private static final Field<Long> PLAYER_ID = field("player_id", Long.class);
     private static final Field<String> QUEST_NAME = field("quest_name", String.class);
     private static final Field<String> OBJECTIVE_TITLE = field("objective_title", String.class);
     private static final Field<Integer> CURRENT_PROGRESS = field("current_progress", Integer.class);
     private static final Field<String> MILESTONE = field("milestone", String.class);
 
     private final DSLContext dsl;
+    private final PlayerRepository playerRepository;
 
     @Override
     public Map<String, QuestProgress> getActiveQuestProgress(final UUID player) {
+        OptionalLong playerId = playerRepository.findId(player);
+        if (playerId.isEmpty()) {
+            return Map.of();
+        }
+
         Result<Record4<String, String, Integer, String>> rows = dsl
                 .select(QUEST_NAME, OBJECTIVE_TITLE, CURRENT_PROGRESS, MILESTONE)
                 .from(QUEST_PROGRESS)
-                .where(USER_ID.eq(player))
+                .where(PLAYER_ID.eq(playerId.getAsLong()))
                 .fetch();
 
         // Group by quest name
@@ -69,11 +76,16 @@ public class QuestProgressDaoJooqImpl implements QuestProgressDao {
 
     @Override
     public Optional<QuestProgress> getQuestProgress(final UUID player, final String questName) {
+        OptionalLong playerId = playerRepository.findId(player);
+        if (playerId.isEmpty()) {
+            return Optional.empty();
+        }
+
         // One Query to get Title, Progress and Milestone.
         Result<Record3<String, Integer, String>> rows = dsl
                 .select(OBJECTIVE_TITLE, CURRENT_PROGRESS, MILESTONE)
                 .from(QUEST_PROGRESS)
-                .where(USER_ID.eq(player))
+                .where(PLAYER_ID.eq(playerId.getAsLong()))
                 .and(QUEST_NAME.eq(questName))
                 .fetch();
 
@@ -96,7 +108,11 @@ public class QuestProgressDaoJooqImpl implements QuestProgressDao {
 
     @Override
     public void saveQuestProgress(final UUID player, final String questName, final ProgressSnapshot snapshot) {
+        if (snapshot.progress().isEmpty()) {
+            return;
+        }
 
+        long playerId = playerRepository.getOrCreate(player);
         List<Query> queries = snapshot.progress().entrySet().stream()
                 .map(entry -> {
 
@@ -107,7 +123,7 @@ public class QuestProgressDaoJooqImpl implements QuestProgressDao {
                             (objectiveTitle, QuestProgressMileStone.NONE);
 
                     return dsl.insertInto(QUEST_PROGRESS)
-                            .set(USER_ID, player)
+                            .set(PLAYER_ID, playerId)
                             .set(QUEST_NAME, questName)
                             .set(OBJECTIVE_TITLE, objectiveTitle)
                             .set(CURRENT_PROGRESS, amount)
@@ -125,8 +141,13 @@ public class QuestProgressDaoJooqImpl implements QuestProgressDao {
 
     @Override
     public void removeProgress(UUID player, String questName) {
+        OptionalLong playerId = playerRepository.findId(player);
+        if (playerId.isEmpty()) {
+            return;
+        }
+
         dsl.deleteFrom(QUEST_PROGRESS)
-                .where(USER_ID.eq(player))
+                .where(PLAYER_ID.eq(playerId.getAsLong()))
                 .and(QUEST_NAME.eq(questName))
                 .execute();
     }

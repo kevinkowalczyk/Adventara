@@ -96,7 +96,7 @@ public class TestConfig {
     public DataSource dataSource() {
         SingleConnectionDataSource dataSource = new SingleConnectionDataSource();
         dataSource.setDriverClassName("org.sqlite.JDBC");
-        dataSource.setUrl("jdbc:sqlite::memory:");
+        dataSource.setUrl("jdbc:sqlite::memory:?foreign_keys=on");
         dataSource.setSuppressClose(true);
         return dataSource;
     }

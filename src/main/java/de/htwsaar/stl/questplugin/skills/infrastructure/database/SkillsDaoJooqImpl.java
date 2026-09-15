@@ -1,5 +1,6 @@
 package de.htwsaar.stl.questplugin.skills.infrastructure.database;
 
+import de.htwsaar.stl.questplugin.playerdata.persistence.PlayerRepository;
 import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillSnapshot;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
@@ -18,18 +19,24 @@ import static org.jooq.impl.DSL.table;
 public class SkillsDaoJooqImpl implements SkillsDao {
 
     private static final Table<Record> SKILLS = table("skills");
-    private static final Field<UUID> USER_ID = field("user_id", String.class).convert(UUID.class, UUID::fromString, UUID::toString);
+    private static final Field<Long> PLAYER_ID = field("player_id", Long.class);
     private static final Field<String> SKILL_TYPE = field("skill_type", String.class);
     private static final Field<Integer> CURRENT_LEVEL = field("current_level", Integer.class);
     private static final Field<Integer> CURRENT_EXPERIENCE = field("current_experience", Integer.class);
 
     private final DSLContext dsl;
+    private final PlayerRepository playerRepository;
 
     @Override
     public Map<SkillType, Skill> getSkills(UUID player) {
+        OptionalLong playerId = playerRepository.findId(player);
+        if (playerId.isEmpty()) {
+            return Map.of();
+        }
+
         List<Skill> playerSkills = dsl.select(CURRENT_LEVEL, CURRENT_EXPERIENCE, SKILL_TYPE)
                 .from(SKILLS)
-                .where(USER_ID.eq(player))
+                .where(PLAYER_ID.eq(playerId.getAsLong()))
                 .fetchInto(Skill.class);
 
         Map<SkillType, Skill> abilities = new HashMap<>();
@@ -42,9 +49,14 @@ public class SkillsDaoJooqImpl implements SkillsDao {
 
     @Override
     public Optional<Skill> getSkill(UUID player, SkillType skillType) {
+        OptionalLong playerId = playerRepository.findId(player);
+        if (playerId.isEmpty()) {
+            return Optional.empty();
+        }
+
         Skill skill = dsl.select(CURRENT_LEVEL, CURRENT_EXPERIENCE, SKILL_TYPE)
                 .from(SKILLS)
-                .where(USER_ID.eq(player))
+                .where(PLAYER_ID.eq(playerId.getAsLong()))
                 .and(SKILL_TYPE.eq(skillType.toString()))
                 .fetchOneInto(Skill.class);
 
@@ -57,10 +69,11 @@ public class SkillsDaoJooqImpl implements SkillsDao {
             return;
         }
 
+        long playerId = playerRepository.getOrCreate(player);
         List<Query> queries = new ArrayList<>();
         for (SkillSnapshot skill : abilities) {
             Query query = dsl.insertInto(SKILLS)
-                    .set(USER_ID, player)
+                    .set(PLAYER_ID, playerId)
                     .set(SKILL_TYPE, skill.skillType().toString())
                     .set(CURRENT_LEVEL, skill.abilityLevel())
                     .set(CURRENT_EXPERIENCE, skill.currentExperience())
