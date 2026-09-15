@@ -1,0 +1,15 @@
+id: school_playtest
+name: "The threatened Village"
+description: "The Village has been attacked. Help them out!"
+
+quests:
+  - Goblin Slayer 1
+  - Goblin Slayer 2
+  - Goblin Slayer 3
+  - Village Trial
+
+completion:
+  final-quest: Village Trial
+
+next-campaigns:
+  - main_story

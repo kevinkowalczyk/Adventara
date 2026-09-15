@@ -2,6 +2,7 @@ package de.htwsaar.stl.questplugin.config;
 
 import com.google.common.eventbus.EventBus;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -26,19 +27,26 @@ public class AppConfig {
     }
 
     @Bean
+    @Qualifier("questResourceNames")
     public List<String> questResourceNames(Path dataFolderPath) throws IOException {
-        Path questsDir  = dataFolderPath.resolve("quests");
+        return yamlResourceNames(dataFolderPath.resolve("quests"));
+    }
 
-        if (!Files.exists(questsDir)) {
-            Files.createDirectories(questsDir);
-            return List.of();
-        }
+    @Bean
+    @Qualifier("campaignResourceNames")
+    public List<String> campaignResourceNames(Path dataFolderPath) throws IOException {
+        return yamlResourceNames(dataFolderPath.resolve("campaigns"));
+    }
 
-        try (Stream<Path> files = Files.list(questsDir)) {
+    private List<String> yamlResourceNames(Path directory) throws IOException {
+        Files.createDirectories(directory);
+
+        try (Stream<Path> files = Files.list(directory)) {
             return files
                     .filter(p -> !Files.isDirectory(p))
                     .map(p -> p.getFileName().toString())
                     .filter(name -> name.endsWith(".yml") || name.endsWith(".yaml"))
+                    .sorted()
                     .toList();
         }
     }

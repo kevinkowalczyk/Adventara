@@ -6,6 +6,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.brigadier.tree.LiteralCommandNode;
+import de.htwsaar.stl.questplugin.GuiTextFormat;
 import de.htwsaar.stl.questplugin.minecraft.commands.CommandHolder;
 import de.htwsaar.stl.questplugin.minecraft.mapper.registry.QuestTargetRegistry;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
@@ -92,15 +93,15 @@ public class TargetCommand implements CommandHolder {
         if (!blocks.isEmpty() || !entities.isEmpty()) {
 
             player.sendMessage(
-                    Component.text(prettify(rawType), NamedTextColor.GOLD)
+                    Component.text(GuiTextFormat.formatEnumName(rawType), NamedTextColor.GOLD)
             );
 
             for (Material material : blocks) {
-                player.sendMessage(entry(prettify(material.name())));
+                player.sendMessage(entry(GuiTextFormat.formatEnumName(material.name())));
             }
 
             for (EntityType entityType : entities) {
-                player.sendMessage(entry(prettify(entityType.name())));
+                player.sendMessage(entry(GuiTextFormat.formatEnumName(entityType.name())));
             }
         }
 
@@ -112,13 +113,4 @@ public class TargetCommand implements CommandHolder {
                 .decoration(TextDecoration.ITALIC, false);
     }
 
-    private String prettify(String rawEnumName) {
-        String[] parts = rawEnumName.toLowerCase(Locale.ROOT).split("_");
-        StringBuilder sb = new StringBuilder();
-        for (String part : parts) {
-            if (part.isEmpty()) continue;
-            sb.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1)).append(" ");
-        }
-        return sb.toString().trim();
-    }
 }
