@@ -171,6 +171,12 @@ public class TestConfig {
     }
 
     @Bean
+    @Qualifier("campaignExecutor")
+    public Executor campaignExecutor() {
+        return Runnable::run;
+    }
+
+    @Bean
     @Qualifier("campaignResourceNames")
     public List<String> campaignResourceNames(Path dataFolderPath) throws IOException {
         return yamlResourceNames(dataFolderPath.resolve("campaigns"));

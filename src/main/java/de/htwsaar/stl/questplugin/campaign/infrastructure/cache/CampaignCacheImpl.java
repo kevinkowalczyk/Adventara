@@ -20,6 +20,7 @@ public class CampaignCacheImpl implements CampaignCache {
     @Override
     public void put(UUID player, String campaignId, CampaignStatus status) {
         cache.computeIfAbsent(player, k -> new ConcurrentHashMap<>()).put(campaignId, status);
+        markDirty(player);
     }
 
     @Override
@@ -42,7 +43,8 @@ public class CampaignCacheImpl implements CampaignCache {
 
     @Override
     public Map<String, CampaignStatus> getAll(UUID player) {
-        return Map.copyOf(cache.get(player));
+        Map<String, CampaignStatus> statuses = cache.get(player);
+        return statuses == null ? Map.of() : Map.copyOf(statuses);
     }
 
     @Override
@@ -58,7 +60,9 @@ public class CampaignCacheImpl implements CampaignCache {
 
     @Override
     public Map<UUID, Map<String, CampaignStatus>> getAllCached() {
-        return Map.copyOf(cache);
+        Map<UUID, Map<String, CampaignStatus>> snapshot = new ConcurrentHashMap<>();
+        cache.forEach((player, statuses) -> snapshot.put(player, Map.copyOf(statuses)));
+        return Map.copyOf(snapshot);
     }
 
     @Override

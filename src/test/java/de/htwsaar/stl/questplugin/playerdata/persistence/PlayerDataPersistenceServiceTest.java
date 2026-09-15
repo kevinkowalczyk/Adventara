@@ -1,5 +1,6 @@
 package de.htwsaar.stl.questplugin.playerdata.persistence;
 
+import de.htwsaar.stl.questplugin.campaign.infrastructure.cache.persistence.CampaignPersistenceService;
 import de.htwsaar.stl.questplugin.playerdata.cache.PlayerDataCache;
 import de.htwsaar.stl.questplugin.playerdata.cache.PlayerDataCacheImpl;
 import de.htwsaar.stl.questplugin.playerdata.lifecycle.PlayerLoadCoordinator;
@@ -33,6 +34,7 @@ class PlayerDataPersistenceServiceTest {
     private QuestStatusPersistenceService statusPersistenceService;
     private QuestProgressPersistenceService progressPersistenceService;
     private SkillPersistenceService skillPersistenceService;
+    private CampaignPersistenceService campaignPersistenceService;
     private PlayerDataPersistenceService persistenceService;
     private PlayerLoadCoordinator loadCoordinator;
 
@@ -41,6 +43,7 @@ class PlayerDataPersistenceServiceTest {
         statusPersistenceService = mock(QuestStatusPersistenceService.class);
         progressPersistenceService = mock(QuestProgressPersistenceService.class);
         skillPersistenceService = mock(SkillPersistenceService.class);
+        campaignPersistenceService = mock(CampaignPersistenceService.class);
         loadCoordinator = new PlayerLoadCoordinator();
         playerDataCache = new PlayerDataCacheImpl();
         persistenceService = new PlayerDataPersistenceServiceImpl(
@@ -48,6 +51,7 @@ class PlayerDataPersistenceServiceTest {
                 statusPersistenceService,
                 progressPersistenceService,
                 skillPersistenceService,
+                campaignPersistenceService,
                 playerDataCache,
                 Runnable::run
         );
@@ -62,6 +66,7 @@ class PlayerDataPersistenceServiceTest {
 
         assertThat(saved).isTrue();
         assertThat(playerDataCache.isDirty(player)).isFalse();
+        verify(campaignPersistenceService).savePlayer(player);
     }
 
     @Test
@@ -108,6 +113,7 @@ class PlayerDataPersistenceServiceTest {
         assertThat(playerDataCache.isDirty(player)).isTrue();
         verify(skillPersistenceService).savePlayer(player);
         verify(statusPersistenceService, never()).savePlayer(player);
+        verify(campaignPersistenceService, never()).savePlayer(player);
     }
 
     @Test
@@ -126,6 +132,7 @@ class PlayerDataPersistenceServiceTest {
         verify(skillPersistenceService, never()).unloadPlayer(player);
         verify(progressPersistenceService, never()).unloadPlayer(player);
         verify(statusPersistenceService, never()).unloadPlayer(player);
+        verify(campaignPersistenceService, never()).unloadPlayer(player);
     }
 
     @Test
@@ -157,9 +164,12 @@ class PlayerDataPersistenceServiceTest {
         PreparedPlayerDataLoad newStatus = mock(PreparedPlayerDataLoad.class);
         PreparedPlayerDataLoad newSkills = mock(PreparedPlayerDataLoad.class);
         PreparedPlayerDataLoad newProgress = mock(PreparedPlayerDataLoad.class);
+        PreparedPlayerDataLoad oldCampaigns = mock(PreparedPlayerDataLoad.class);
+        PreparedPlayerDataLoad newCampaigns = mock(PreparedPlayerDataLoad.class);
         CompletableFuture<PreparedPlayerDataLoad> oldStatusFuture = new CompletableFuture<>();
         CompletableFuture<PreparedPlayerDataLoad> oldSkillsFuture = new CompletableFuture<>();
         CompletableFuture<PreparedPlayerDataLoad> oldProgressFuture = new CompletableFuture<>();
+        CompletableFuture<PreparedPlayerDataLoad> oldCampaignsFuture = new CompletableFuture<>();
 
         when(statusPersistenceService.prepareLoad(player))
                 .thenReturn(oldStatusFuture, CompletableFuture.completedFuture(newStatus));
@@ -167,12 +177,15 @@ class PlayerDataPersistenceServiceTest {
                 .thenReturn(oldSkillsFuture, CompletableFuture.completedFuture(newSkills));
         when(progressPersistenceService.prepareLoad(player))
                 .thenReturn(oldProgressFuture, CompletableFuture.completedFuture(newProgress));
+        when(campaignPersistenceService.prepareLoad(player))
+                .thenReturn(oldCampaignsFuture, CompletableFuture.completedFuture(newCampaigns));
 
         CompletableFuture<?> oldLoad = persistenceService.load(player);
         CompletableFuture<?> newLoad = persistenceService.load(player);
         oldStatusFuture.complete(oldStatus);
         oldSkillsFuture.complete(oldSkills);
         oldProgressFuture.complete(oldProgress);
+        oldCampaignsFuture.complete(oldCampaigns);
 
         oldLoad.join();
         newLoad.join();
@@ -180,9 +193,11 @@ class PlayerDataPersistenceServiceTest {
         verify(oldStatus, never()).apply();
         verify(oldSkills, never()).apply();
         verify(oldProgress, never()).apply();
+        verify(oldCampaigns, never()).apply();
         verify(newStatus).apply();
         verify(newSkills).apply();
         verify(newProgress).apply();
+        verify(newCampaigns).apply();
     }
 
     @Test
@@ -194,6 +209,7 @@ class PlayerDataPersistenceServiceTest {
                 statusPersistenceService,
                 progressPersistenceService,
                 skillPersistenceService,
+                campaignPersistenceService,
                 playerDataCache,
                 executor
         );
@@ -211,6 +227,7 @@ class PlayerDataPersistenceServiceTest {
         assertThat(executor.size()).isOne();
         assertThat(unload.isDone()).isFalse();
         verify(skillPersistenceService).unloadPlayer(player);
+        verify(campaignPersistenceService).unloadPlayer(player);
 
         executor.runNext();
         unload.join();
@@ -228,6 +245,7 @@ class PlayerDataPersistenceServiceTest {
                 statusPersistenceService,
                 progressPersistenceService,
                 skillPersistenceService,
+                campaignPersistenceService,
                 playerDataCache,
                 executor
         );
@@ -250,6 +268,7 @@ class PlayerDataPersistenceServiceTest {
                 statusPersistenceService,
                 progressPersistenceService,
                 skillPersistenceService,
+                campaignPersistenceService,
                 playerDataCache,
                 executor
         );
@@ -263,6 +282,7 @@ class PlayerDataPersistenceServiceTest {
 
         verify(skillPersistenceService).savePlayer(player);
         verify(skillPersistenceService, never()).unloadPlayer(player);
+        verify(campaignPersistenceService, never()).unloadPlayer(player);
         assertThat(playerDataCache.isDirty(player)).isFalse();
     }
 
@@ -285,6 +305,7 @@ class PlayerDataPersistenceServiceTest {
         verify(skillPersistenceService).unloadPlayer(player);
         verify(progressPersistenceService).unloadPlayer(player);
         verify(statusPersistenceService).unloadPlayer(player);
+        verify(campaignPersistenceService).unloadPlayer(player);
     }
 
     private static final class QueuedExecutor implements Executor {

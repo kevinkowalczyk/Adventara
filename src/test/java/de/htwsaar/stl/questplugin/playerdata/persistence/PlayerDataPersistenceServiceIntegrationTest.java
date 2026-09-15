@@ -1,5 +1,8 @@
 package de.htwsaar.stl.questplugin.playerdata.persistence;
 
+import de.htwsaar.stl.questplugin.campaign.domain.CampaignStatus;
+import de.htwsaar.stl.questplugin.campaign.infrastructure.cache.CampaignCache;
+import de.htwsaar.stl.questplugin.campaign.infrastructure.database.CampaignDao;
 import de.htwsaar.stl.questplugin.playerdata.cache.PlayerDataCache;
 import de.htwsaar.stl.questplugin.progress.cache.QuestProgressCache;
 import de.htwsaar.stl.questplugin.progress.database.QuestProgressDao;
@@ -31,6 +34,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @ContextConfiguration(classes = PlayerDataIntegrationTestConfig.class)
 class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTest {
 
+    private static final String CAMPAIGN_ID = "main_story";
+
     @Autowired
     private PlayerDataPersistenceService persistenceService;
 
@@ -55,12 +60,19 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
     @Autowired
     private QuestStatusDao statusDao;
 
+    @Autowired
+    private CampaignCache campaignCache;
+
+    @Autowired
+    private CampaignDao campaignDao;
+
     @BeforeEach
     void setup() {
         playerDataCache.clear();
         skillCache.getAllCached().keySet().forEach(skillCache::remove);
         progressCache.getAllCached().keySet().forEach(progressCache::remove);
         statusCache.empty();
+        campaignCache.getAllCached().keySet().forEach(campaignCache::remove);
     }
 
     @Test
@@ -72,10 +84,12 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
         Quest quest = quest("autosave-quest");
         QuestProgress dirtyProgress = progress(6);
         statusDao.insertQuestStatuses(dirtyPlayer, List.of(quest));
+        campaignDao.insertCampaignStatuses(dirtyPlayer, List.of(CAMPAIGN_ID));
 
         skillCache.saveSkill(dirtyPlayer, dirtySkill);
         progressCache.put(dirtyPlayer, quest.getName(), dirtyProgress);
         statusCache.put(dirtyPlayer, quest.getName(), QuestStatus.ACTIVE);
+        campaignCache.put(dirtyPlayer, CAMPAIGN_ID, CampaignStatus.IN_PROGRESS);
         skillCache.putAll(cleanPlayer, Map.of(SkillType.MINING, cleanSkill));
 
         persistenceService.saveDirtyPlayers().join();
@@ -88,6 +102,8 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
                 .hasValueSatisfying(saved ->
                         assertThat(saved.snapshot()).isEqualTo(dirtyProgress.snapshot()));
         assertThat(statusDao.getQuestStatus(dirtyPlayer, quest.getName())).isEqualTo(QuestStatus.ACTIVE);
+        assertThat(campaignDao.getCampaignStatus(dirtyPlayer, CAMPAIGN_ID))
+                .contains(CampaignStatus.IN_PROGRESS);
         assertThat(playerDataCache.isDirty(dirtyPlayer)).isFalse();
         assertThat(playerDataCache.isDirty(cleanPlayer)).isFalse();
     }
@@ -102,6 +118,8 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
         statusDao.insertQuestStatuses(player, List.of(quest));
         statusDao.setQuestStatus(player, quest.getName(), QuestStatus.READY);
         progressDao.saveQuestProgress(player, quest.getName(), persistedProgress.snapshot());
+        campaignDao.insertCampaignStatuses(player, List.of(CAMPAIGN_ID));
+        campaignDao.setCampaignStatus(player, CAMPAIGN_ID, CampaignStatus.AVAILABLE);
 
         persistenceService.load(player).join();
 
@@ -112,6 +130,7 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
                 .hasValueSatisfying(progress ->
                         assertThat(progress.snapshot()).isEqualTo(persistedProgress.snapshot()));
         assertThat(statusCache.get(player, quest.getName())).contains(QuestStatus.READY);
+        assertThat(campaignCache.get(player, CAMPAIGN_ID)).contains(CampaignStatus.AVAILABLE);
         assertThat(playerDataCache.isDirty(player)).isFalse();
     }
 
