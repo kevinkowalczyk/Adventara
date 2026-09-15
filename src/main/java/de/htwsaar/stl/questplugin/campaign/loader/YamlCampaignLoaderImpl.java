@@ -1,0 +1,52 @@
+package de.htwsaar.stl.questplugin.campaign.loader;
+
+import de.htwsaar.stl.questplugin.campaign.model.Campaign;
+import de.htwsaar.stl.questplugin.campaign.parser.CampaignParser;
+import de.htwsaar.stl.questplugin.campaign.exceptions.CampaignParseException;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class YamlCampaignLoaderImpl implements CampaignLoader {
+
+    private final CampaignParser campaignParser;
+    private final Path dataFolderPath;
+
+    @Override
+    public List<Campaign> loadAll(List<String> resourceNames) throws IOException {
+        List<Campaign> campaigns = new ArrayList<>();
+
+        for (String resourceName : resourceNames.stream().sorted(Comparator.naturalOrder()).toList()) {
+            if (!isYaml(resourceName)) {
+                continue;
+            }
+
+            Path file = dataFolderPath.resolve("campaigns").resolve(resourceName);
+            try (InputStream inputStream = Files.newInputStream(file)) {
+                Campaign campaign = campaignParser.parse(inputStream);
+                if (campaign != null) {
+                    campaigns.add(campaign);
+                }
+            } catch (CampaignParseException exception) {
+                log.error("Failed to parse campaign from {}", resourceName, exception);
+            }
+        }
+
+        return List.copyOf(campaigns);
+    }
+
+    private boolean isYaml(String resourceName) {
+        return resourceName.endsWith(".yml") || resourceName.endsWith(".yaml");
+    }
+}

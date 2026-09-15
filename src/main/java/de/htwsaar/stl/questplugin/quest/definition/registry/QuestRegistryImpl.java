@@ -10,6 +10,7 @@ import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidator;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -23,6 +24,7 @@ public class QuestRegistryImpl implements QuestRegistry {
     private final NpcRepository npcRepository;
     private final QuestLoader loader;
     private final QuestValidator validator;
+    @Qualifier("questResourceNames")
     private final List<String> resourceNames;
     private final CyclicDependencyValidator cyclicDependencyValidator;
 

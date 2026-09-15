@@ -165,17 +165,27 @@ public class TestConfig {
     }
 
     @Bean
+    @Qualifier("questResourceNames")
     public List<String> questResourceNames(Path dataFolderPath) throws IOException {
-        Path questsDir = dataFolderPath.resolve("quests");
+        return yamlResourceNames(dataFolderPath.resolve("quests"));
+    }
 
-        if (!Files.exists(questsDir)) {
+    @Bean
+    @Qualifier("campaignResourceNames")
+    public List<String> campaignResourceNames(Path dataFolderPath) throws IOException {
+        return yamlResourceNames(dataFolderPath.resolve("campaigns"));
+    }
+
+    private List<String> yamlResourceNames(Path directory) throws IOException {
+        if (!Files.exists(directory)) {
             return List.of();
         }
 
-        try (Stream<Path> stream = Files.list(questsDir)) {
+        try (Stream<Path> stream = Files.list(directory)) {
             return stream.filter(p -> !Files.isDirectory(p))
                     .map(p -> p.getFileName().toString())
                     .filter(n -> n.endsWith(".yml") || n.endsWith(".yaml"))
+                    .sorted()
                     .toList();
         }
     }
