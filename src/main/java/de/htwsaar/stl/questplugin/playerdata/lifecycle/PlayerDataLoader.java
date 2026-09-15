@@ -1,5 +1,7 @@
 package de.htwsaar.stl.questplugin.playerdata.lifecycle;
 
+import de.htwsaar.stl.questplugin.campaign.domain.model.Campaign;
+import de.htwsaar.stl.questplugin.campaign.infrastructure.service.CampaignService;
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.questplugin.MainThreadExecutor;
@@ -26,6 +28,7 @@ public class PlayerDataLoader {
     private final QuestStatusService statusService;
     private final MainThreadExecutor mainThreadExecutor;
     private final QuestLifecycleService lifecycleService;
+    private final CampaignService campaignService;
 
     private final PlayerDataPersistenceService playerDataPersistenceService;
     private final EventBus eventBus;
@@ -59,6 +62,12 @@ public class PlayerDataLoader {
 
                         if (!missing.isEmpty()) {
                             statusService.addMissingQuests(player, missing);
+                        }
+
+                        Collection<Campaign> missingCampaigns =
+                                campaignService.findMissingCampaigns(player);
+                        if (!missingCampaigns.isEmpty()) {
+                            campaignService.addMissingCampaigns(player, missingCampaigns);
                         }
 
                         mainThreadExecutor.execute(() -> {

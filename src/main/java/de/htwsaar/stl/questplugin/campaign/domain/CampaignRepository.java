@@ -8,6 +8,8 @@ import java.util.Set;
 
 public interface CampaignRepository {
 
+    List<Campaign> findAll();
+
     Optional<Campaign> findById(String campaignId);
 
     List<String> getQuestNames(String campaignId);

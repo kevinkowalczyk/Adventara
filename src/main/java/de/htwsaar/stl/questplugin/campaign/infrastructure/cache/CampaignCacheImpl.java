@@ -25,7 +25,9 @@ public class CampaignCacheImpl implements CampaignCache {
 
     @Override
     public void putAll(UUID player, Map<String, CampaignStatus> campaignStatusMap) {
-        cache.putIfAbsent(player, new ConcurrentHashMap<>(campaignStatusMap));
+        Map<String, CampaignStatus> playerCampaigns =
+                cache.computeIfAbsent(player, ignored -> new ConcurrentHashMap<>());
+        campaignStatusMap.forEach(playerCampaigns::putIfAbsent);
     }
 
     @Override
