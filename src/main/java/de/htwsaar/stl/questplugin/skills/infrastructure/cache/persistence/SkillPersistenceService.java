@@ -1,5 +1,7 @@
 package de.htwsaar.stl.questplugin.skills.infrastructure.cache.persistence;
 
+import de.htwsaar.stl.questplugin.playerdata.persistence.PreparedPlayerDataLoad;
+
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
@@ -22,7 +24,11 @@ public interface SkillPersistenceService {
       @return a {@link CompletableFuture} that completes when the Skills
      *        have been loaded
      */
-    CompletableFuture<Void> loadPlayer(UUID player);
+    default CompletableFuture<Void> loadPlayer(UUID player) {
+        return prepareLoad(player).thenAccept(PreparedPlayerDataLoad::apply);
+    }
+
+    CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player);
 
     /**
      * Saves the cached skills of the given player to persistent storage.

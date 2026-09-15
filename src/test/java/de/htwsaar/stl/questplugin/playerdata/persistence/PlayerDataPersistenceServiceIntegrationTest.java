@@ -78,7 +78,7 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
         statusCache.put(dirtyPlayer, quest.getName(), QuestStatus.ACTIVE);
         skillCache.putAll(cleanPlayer, Map.of(SkillType.MINING, cleanSkill));
 
-        persistenceService.saveDirtyPlayers();
+        persistenceService.saveDirtyPlayers().join();
 
         assertThat(skillsDao.getSkill(dirtyPlayer, SkillType.COMBAT))
                 .hasValueSatisfying(skill -> assertThat(skill.snapshot())

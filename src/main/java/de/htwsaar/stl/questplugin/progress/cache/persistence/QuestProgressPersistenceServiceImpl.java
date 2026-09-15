@@ -1,5 +1,6 @@
 package de.htwsaar.stl.questplugin.progress.cache.persistence;
 
+import de.htwsaar.stl.questplugin.playerdata.persistence.PreparedPlayerDataLoad;
 import de.htwsaar.stl.questplugin.progress.cache.QuestProgressCache;
 import de.htwsaar.stl.questplugin.progress.database.QuestProgressDao;
 import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
@@ -28,11 +29,11 @@ public class QuestProgressPersistenceServiceImpl implements QuestProgressPersist
     private final Executor dbExecutor;
 
     @Override
-    public CompletableFuture<Void> loadPlayer(UUID player) {
-        return CompletableFuture.runAsync(() -> {
+    public CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player) {
+        return CompletableFuture.supplyAsync(() -> {
             try {
                 Map<String, QuestProgress> progress = progressDao.getActiveQuestProgress(player);
-                progressCache.putAll(player, progress);
+                return () -> progressCache.putAll(player, progress);
             } catch (DataAccessException e) {
                 log.error(
                         "Failed to load quest progress for player {}",

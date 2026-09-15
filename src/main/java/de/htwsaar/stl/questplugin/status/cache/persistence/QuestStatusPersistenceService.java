@@ -1,5 +1,7 @@
 package de.htwsaar.stl.questplugin.status.cache.persistence;
 
+import de.htwsaar.stl.questplugin.playerdata.persistence.PreparedPlayerDataLoad;
+
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
@@ -27,7 +29,11 @@ public interface QuestStatusPersistenceService {
      * @return a {@link CompletableFuture} that completes when the quest statuses
      *         have been loaded
      */
-    CompletableFuture<Void> loadPlayer(UUID player);
+    default CompletableFuture<Void> loadPlayer(UUID player) {
+        return prepareLoad(player).thenAccept(PreparedPlayerDataLoad::apply);
+    }
+
+    CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player);
 
     /**
      * Saves the cached quest statuses of the given player to persistent

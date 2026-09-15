@@ -1,6 +1,7 @@
 package de.htwsaar.stl.questplugin.testsupport;
 
 import de.htwsaar.stl.questplugin.playerdata.cache.PlayerDataCacheImpl;
+import de.htwsaar.stl.questplugin.playerdata.lifecycle.PlayerLoadCoordinator;
 import de.htwsaar.stl.questplugin.playerdata.persistence.PlayerDataPersistenceServiceImpl;
 import de.htwsaar.stl.questplugin.progress.cache.QuestProgressCacheImpl;
 import de.htwsaar.stl.questplugin.progress.cache.persistence.QuestProgressPersistenceServiceImpl;
@@ -19,6 +20,7 @@ import java.util.concurrent.Executor;
 @Import({
         DatabaseIntegrationTestConfig.class,
         PlayerDataCacheImpl.class,
+        PlayerLoadCoordinator.class,
         SkillCacheImpl.class,
         QuestProgressCacheImpl.class,
         QuestStatusCacheImpl.class,
@@ -44,6 +46,12 @@ public class PlayerDataIntegrationTestConfig {
     @Bean
     @Qualifier("statusExecutor")
     public Executor statusExecutor() {
+        return Runnable::run;
+    }
+
+    @Bean
+    @Qualifier("playerDataExecutor")
+    public Executor playerDataExecutor() {
         return Runnable::run;
     }
 }

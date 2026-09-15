@@ -1,5 +1,6 @@
 package de.htwsaar.stl.questplugin.status.cache.persistence;
 
+import de.htwsaar.stl.questplugin.playerdata.persistence.PreparedPlayerDataLoad;
 import de.htwsaar.stl.questplugin.status.cache.QuestStatusCache;
 import de.htwsaar.stl.questplugin.status.database.QuestStatusDao;
 import de.htwsaar.stl.questplugin.status.database.model.QuestStatusSqlRecord;
@@ -30,8 +31,8 @@ public class QuestStatusPersistenceServiceImpl implements QuestStatusPersistence
     private final Executor dbExecutor;
 
     @Override
-    public CompletableFuture<Void> loadPlayer(UUID player) {
-        return CompletableFuture.runAsync(() -> {
+    public CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player) {
+        return CompletableFuture.supplyAsync(() -> {
             try {
                 Map<String, QuestStatus> statuses = statusDao.getQuestStatuses(player)
                         .stream()
@@ -40,7 +41,7 @@ public class QuestStatusPersistenceServiceImpl implements QuestStatusPersistence
                                 QuestStatusSqlRecord::questStatus
                         ));
 
-                statusCache.putAll(player, statuses);
+                return () -> statusCache.putAll(player, statuses);
             } catch (DataAccessException e) {
                 log.error(
                         "Failed to load quest statuses for player {}",

@@ -1,20 +1,28 @@
 package de.htwsaar.stl.questplugin.playerdata.persistence;
 
 import de.htwsaar.stl.questplugin.playerdata.cache.PlayerDataCache;
+import de.htwsaar.stl.questplugin.playerdata.lifecycle.PlayerDataLoadResult;
+import de.htwsaar.stl.questplugin.playerdata.lifecycle.PlayerLoadCoordinator;
 import de.htwsaar.stl.questplugin.progress.cache.persistence.QuestProgressPersistenceService;
 import de.htwsaar.stl.questplugin.skills.infrastructure.cache.persistence.SkillPersistenceService;
 import de.htwsaar.stl.questplugin.status.cache.persistence.QuestStatusPersistenceService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.Executor;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceService {
+
+    private final PlayerLoadCoordinator loadCoordinator;
 
     private final QuestStatusPersistenceService statusPersistenceService;
     private final QuestProgressPersistenceService progressPersistenceService;
@@ -22,23 +30,76 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
 
     private final PlayerDataCache playerDataCache;
 
+    @Qualifier("playerDataExecutor")
+    private final Executor dbExecutor;
+
     @Override
-    public CompletableFuture<Void> load(UUID player) {
-        return CompletableFuture.allOf(
-                statusPersistenceService.loadPlayer(player),
-                skillPersistenceService.loadPlayer(player),
-                progressPersistenceService.loadPlayer(player)
+    public CompletableFuture<PlayerDataLoadResult> load(UUID player) {
+        PlayerLoadCoordinator.Session session = loadCoordinator.beginSession(player);
+
+        return loadCoordinator.enqueue(player, () -> {
+            if (playerDataCache.isDirty(player)) {
+                return CompletableFuture.completedFuture(
+                        new PlayerDataLoadResult(player, session.generation(), true)
+                );
+            }
+
+            CompletableFuture<PreparedPlayerDataLoad> statuses = statusPersistenceService.prepareLoad(player);
+            CompletableFuture<PreparedPlayerDataLoad> skills = skillPersistenceService.prepareLoad(player);
+            CompletableFuture<PreparedPlayerDataLoad> progress = progressPersistenceService.prepareLoad(player);
+
+            return CompletableFuture.allOf(statuses, skills, progress)
+                    .thenApply(ignored -> {
+                        boolean applied = loadCoordinator.applyIfCurrent(session, () -> {
+                            statuses.join().apply();
+                            skills.join().apply();
+                            progress.join().apply();
+                        });
+                        return new PlayerDataLoadResult(player, session.generation(), applied);
+                    });
+        });
+    }
+
+    @Override
+    public CompletableFuture<Void> continueLoad(PlayerDataLoadResult loadResult, Runnable action) {
+        return loadCoordinator.enqueue(loadResult.player(), () ->
+                CompletableFuture.runAsync(() -> {
+                    if (isCurrent(loadResult)) {
+                        action.run();
+                    }
+                }, dbExecutor)
         );
     }
 
     @Override
-    public void saveDirtyPlayers() {
-        playerDataCache.getDirtyPlayers()
-                .forEach(this::save);
+    public boolean isCurrent(PlayerDataLoadResult loadResult) {
+        return loadResult.applied()
+                && loadCoordinator.isStillCurrent(loadResult.player(), loadResult.generation());
     }
 
     @Override
-    public boolean save(UUID player) {
+    public CompletableFuture<Void> saveDirtyPlayers() {
+        List<CompletableFuture<Boolean>> saves = playerDataCache.getDirtyPlayers()
+                .stream()
+                .map(this::save)
+                .toList();
+        return CompletableFuture.allOf(saves.toArray(CompletableFuture[]::new));
+    }
+
+    @Override
+    public CompletableFuture<Boolean> save(UUID player) {
+        return loadCoordinator.enqueue(player, () ->
+                CompletableFuture.supplyAsync(() -> {
+                    boolean saved = saveNow(player);
+                    if (saved) {
+                        loadCoordinator.applyIfInactive(player, () -> remove(player));
+                    }
+                    return saved;
+                }, dbExecutor)
+        );
+    }
+
+    private boolean saveNow(UUID player) {
         long dirtyVersion = playerDataCache.getDirtyVersion(player);
 
         try {
@@ -70,15 +131,17 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
     }
 
     @Override
-    public void saveAndRemove(UUID player) {
+    public CompletableFuture<Void> saveAndRemove(UUID player) {
+        PlayerLoadCoordinator.Session session = loadCoordinator.endCurrentSession(player);
 
-        if (!playerDataCache.isDirty(player)) {
-            remove(player);
-            return;
-        }
+        return loadCoordinator.enqueue(player, () -> CompletableFuture.runAsync(() -> {
+            if (playerDataCache.isDirty(player) && !saveNow(player)) {
+                throw new CompletionException(
+                        new IllegalStateException("Could not save player data for " + player)
+                );
+            }
 
-        if (save(player)) {
-            remove(player);
-        }
+            loadCoordinator.applyIfInactive(session, () -> remove(player));
+        }, dbExecutor));
     }
 }

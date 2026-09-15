@@ -2,6 +2,7 @@ package de.htwsaar.stl.questplugin.playerdata.persistence;
 
 import de.htwsaar.stl.questplugin.playerdata.cache.PlayerDataCache;
 import de.htwsaar.stl.questplugin.playerdata.cache.PlayerDataCacheImpl;
+import de.htwsaar.stl.questplugin.playerdata.lifecycle.PlayerLoadCoordinator;
 import de.htwsaar.stl.questplugin.progress.cache.persistence.QuestProgressPersistenceService;
 import de.htwsaar.stl.questplugin.skills.infrastructure.cache.persistence.SkillPersistenceService;
 import de.htwsaar.stl.questplugin.status.cache.persistence.QuestStatusPersistenceService;
@@ -9,14 +10,20 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
+import java.util.ArrayDeque;
+import java.util.Queue;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -27,18 +34,22 @@ class PlayerDataPersistenceServiceTest {
     private QuestProgressPersistenceService progressPersistenceService;
     private SkillPersistenceService skillPersistenceService;
     private PlayerDataPersistenceService persistenceService;
+    private PlayerLoadCoordinator loadCoordinator;
 
     @BeforeEach
     void setup() {
         statusPersistenceService = mock(QuestStatusPersistenceService.class);
         progressPersistenceService = mock(QuestProgressPersistenceService.class);
         skillPersistenceService = mock(SkillPersistenceService.class);
+        loadCoordinator = new PlayerLoadCoordinator();
         playerDataCache = new PlayerDataCacheImpl();
         persistenceService = new PlayerDataPersistenceServiceImpl(
+                loadCoordinator,
                 statusPersistenceService,
                 progressPersistenceService,
                 skillPersistenceService,
-                playerDataCache
+                playerDataCache,
+                Runnable::run
         );
     }
 
@@ -47,7 +58,7 @@ class PlayerDataPersistenceServiceTest {
         UUID player = UUID.randomUUID();
         playerDataCache.markDirty(player);
 
-        boolean saved = persistenceService.save(player);
+        boolean saved = persistenceService.save(player).join();
 
         assertThat(saved).isTrue();
         assertThat(playerDataCache.isDirty(player)).isFalse();
@@ -69,7 +80,7 @@ class PlayerDataPersistenceServiceTest {
 
         ExecutorService executor = Executors.newSingleThreadExecutor();
         try {
-            Future<Boolean> saveResult = executor.submit(() -> persistenceService.save(player));
+            Future<Boolean> saveResult = executor.submit(() -> persistenceService.save(player).join());
             assertThat(saveStarted.await(5, TimeUnit.SECONDS)).isTrue();
 
             playerDataCache.markDirty(player);
@@ -91,7 +102,7 @@ class PlayerDataPersistenceServiceTest {
         doThrow(new IllegalStateException("database unavailable"))
                 .when(progressPersistenceService).savePlayer(player);
 
-        boolean saved = persistenceService.save(player);
+        boolean saved = persistenceService.save(player).join();
 
         assertThat(saved).isFalse();
         assertThat(playerDataCache.isDirty(player)).isTrue();
@@ -103,12 +114,15 @@ class PlayerDataPersistenceServiceTest {
     void saveAndRemove_ShouldKeepCachesLoaded_WhenSaveFails() {
         UUID player = UUID.randomUUID();
         playerDataCache.markDirty(player);
+        loadCoordinator.beginSession(player);
         doThrow(new IllegalStateException("database unavailable"))
                 .when(skillPersistenceService).savePlayer(player);
 
-        persistenceService.saveAndRemove(player);
+        assertThatThrownBy(() -> persistenceService.saveAndRemove(player).join())
+                .isInstanceOf(CompletionException.class);
 
         assertThat(playerDataCache.isDirty(player)).isTrue();
+        verify(skillPersistenceService).savePlayer(player);
         verify(skillPersistenceService, never()).unloadPlayer(player);
         verify(progressPersistenceService, never()).unloadPlayer(player);
         verify(statusPersistenceService, never()).unloadPlayer(player);
@@ -127,10 +141,166 @@ class PlayerDataPersistenceServiceTest {
             return null;
         }).when(skillPersistenceService).savePlayer(any(UUID.class));
 
-        persistenceService.saveDirtyPlayers();
+        persistenceService.saveDirtyPlayers().join();
 
         assertThat(playerDataCache.isDirty(failingPlayer)).isTrue();
         assertThat(playerDataCache.isDirty(successfulPlayer)).isFalse();
         verify(statusPersistenceService).savePlayer(successfulPlayer);
+    }
+
+    @Test
+    void load_ShouldApplyOnlyNewestPreparedData() {
+        UUID player = UUID.randomUUID();
+        PreparedPlayerDataLoad oldStatus = mock(PreparedPlayerDataLoad.class);
+        PreparedPlayerDataLoad oldSkills = mock(PreparedPlayerDataLoad.class);
+        PreparedPlayerDataLoad oldProgress = mock(PreparedPlayerDataLoad.class);
+        PreparedPlayerDataLoad newStatus = mock(PreparedPlayerDataLoad.class);
+        PreparedPlayerDataLoad newSkills = mock(PreparedPlayerDataLoad.class);
+        PreparedPlayerDataLoad newProgress = mock(PreparedPlayerDataLoad.class);
+        CompletableFuture<PreparedPlayerDataLoad> oldStatusFuture = new CompletableFuture<>();
+        CompletableFuture<PreparedPlayerDataLoad> oldSkillsFuture = new CompletableFuture<>();
+        CompletableFuture<PreparedPlayerDataLoad> oldProgressFuture = new CompletableFuture<>();
+
+        when(statusPersistenceService.prepareLoad(player))
+                .thenReturn(oldStatusFuture, CompletableFuture.completedFuture(newStatus));
+        when(skillPersistenceService.prepareLoad(player))
+                .thenReturn(oldSkillsFuture, CompletableFuture.completedFuture(newSkills));
+        when(progressPersistenceService.prepareLoad(player))
+                .thenReturn(oldProgressFuture, CompletableFuture.completedFuture(newProgress));
+
+        CompletableFuture<?> oldLoad = persistenceService.load(player);
+        CompletableFuture<?> newLoad = persistenceService.load(player);
+        oldStatusFuture.complete(oldStatus);
+        oldSkillsFuture.complete(oldSkills);
+        oldProgressFuture.complete(oldProgress);
+
+        oldLoad.join();
+        newLoad.join();
+
+        verify(oldStatus, never()).apply();
+        verify(oldSkills, never()).apply();
+        verify(oldProgress, never()).apply();
+        verify(newStatus).apply();
+        verify(newSkills).apply();
+        verify(newProgress).apply();
+    }
+
+    @Test
+    void saveAndRemove_ShouldCompleteAfterQueuedAutosave() {
+        UUID player = UUID.randomUUID();
+        QueuedExecutor executor = new QueuedExecutor();
+        persistenceService = new PlayerDataPersistenceServiceImpl(
+                loadCoordinator,
+                statusPersistenceService,
+                progressPersistenceService,
+                skillPersistenceService,
+                playerDataCache,
+                executor
+        );
+        loadCoordinator.beginSession(player);
+        playerDataCache.markDirty(player);
+
+        CompletableFuture<Boolean> autosave = persistenceService.save(player);
+        CompletableFuture<Void> unload = persistenceService.saveAndRemove(player);
+
+        assertThat(executor.size()).isOne();
+        verify(skillPersistenceService, never()).unloadPlayer(player);
+
+        executor.runNext();
+        assertThat(autosave.join()).isTrue();
+        assertThat(executor.size()).isOne();
+        assertThat(unload.isDone()).isFalse();
+        verify(skillPersistenceService).unloadPlayer(player);
+
+        executor.runNext();
+        unload.join();
+
+        verify(skillPersistenceService).savePlayer(player);
+        assertThat(playerDataCache.isDirty(player)).isFalse();
+    }
+
+    @Test
+    void save_ShouldNotRunInlineOnCallingThread() {
+        UUID player = UUID.randomUUID();
+        QueuedExecutor executor = new QueuedExecutor();
+        persistenceService = new PlayerDataPersistenceServiceImpl(
+                loadCoordinator,
+                statusPersistenceService,
+                progressPersistenceService,
+                skillPersistenceService,
+                playerDataCache,
+                executor
+        );
+        playerDataCache.markDirty(player);
+
+        CompletableFuture<Boolean> save = persistenceService.save(player);
+
+        verify(skillPersistenceService, never()).savePlayer(player);
+        executor.runNext();
+        assertThat(save.join()).isTrue();
+        verify(skillPersistenceService).savePlayer(player);
+    }
+
+    @Test
+    void saveAndRemove_ShouldSaveButNotRemove_WhenPlayerRejoins() {
+        UUID player = UUID.randomUUID();
+        QueuedExecutor executor = new QueuedExecutor();
+        persistenceService = new PlayerDataPersistenceServiceImpl(
+                loadCoordinator,
+                statusPersistenceService,
+                progressPersistenceService,
+                skillPersistenceService,
+                playerDataCache,
+                executor
+        );
+        loadCoordinator.beginSession(player);
+        playerDataCache.markDirty(player);
+
+        CompletableFuture<Void> unload = persistenceService.saveAndRemove(player);
+        loadCoordinator.beginSession(player);
+        executor.runNext();
+        unload.join();
+
+        verify(skillPersistenceService).savePlayer(player);
+        verify(skillPersistenceService, never()).unloadPlayer(player);
+        assertThat(playerDataCache.isDirty(player)).isFalse();
+    }
+
+    @Test
+    void autosave_ShouldRemoveOfflineCache_AfterFailedUnloadIsRetriedSuccessfully() {
+        UUID player = UUID.randomUUID();
+        loadCoordinator.beginSession(player);
+        playerDataCache.markDirty(player);
+        doThrow(new IllegalStateException("database unavailable"))
+                .doNothing()
+                .when(skillPersistenceService).savePlayer(player);
+
+        assertThatThrownBy(() -> persistenceService.saveAndRemove(player).join())
+                .isInstanceOf(CompletionException.class);
+        assertThat(playerDataCache.isDirty(player)).isTrue();
+
+        assertThat(persistenceService.save(player).join()).isTrue();
+
+        assertThat(playerDataCache.isDirty(player)).isFalse();
+        verify(skillPersistenceService).unloadPlayer(player);
+        verify(progressPersistenceService).unloadPlayer(player);
+        verify(statusPersistenceService).unloadPlayer(player);
+    }
+
+    private static final class QueuedExecutor implements Executor {
+        private final Queue<Runnable> tasks = new ArrayDeque<>();
+
+        @Override
+        public void execute(Runnable command) {
+            tasks.add(command);
+        }
+
+        int size() {
+            return tasks.size();
+        }
+
+        void runNext() {
+            tasks.remove().run();
+        }
     }
 }

@@ -9,12 +9,14 @@ import de.htwsaar.stl.questplugin.playerdata.persistence.PlayerDataPersistenceSe
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.status.service.QuestStatusService;
 import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.Collection;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 @Slf4j
 @Component
@@ -33,25 +35,40 @@ public class PlayerDataLoader {
         eventBus.register(this);
     }
 
+    @PreDestroy
+    public void destroy() {
+        eventBus.unregister(this);
+    }
+
     @Subscribe
     private void onPlayerJoin(PlayerJoinedEvent event) {
         UUID player = event.getPlayer();
 
         playerDataPersistenceService.load(player)
-                .thenRun(() -> {
-
-                    Collection<Quest> missing = statusService.findMissingQuests(player);
-
-                    if (!missing.isEmpty()) {
-                        statusService.addMissingQuests(player, missing);
+                .thenCompose(loadResult -> {
+                    if (!playerDataPersistenceService.isCurrent(loadResult)) {
+                        return CompletableFuture.completedFuture(null);
                     }
 
-                    mainThreadExecutor.execute(() ->
-                            lifecycleService.unlockQuests(player)
-                    );
-                }).exceptionally(ex -> {
+                    return playerDataPersistenceService.continueLoad(loadResult, () -> {
+                        if (!playerDataPersistenceService.isCurrent(loadResult)) {
+                            return;
+                        }
 
-                    log.error("Could not load player data{}",
+                        Collection<Quest> missing = statusService.findMissingQuests(player);
+
+                        if (!missing.isEmpty()) {
+                            statusService.addMissingQuests(player, missing);
+                        }
+
+                        mainThreadExecutor.execute(() -> {
+                            if (playerDataPersistenceService.isCurrent(loadResult)) {
+                                lifecycleService.unlockQuests(player);
+                            }
+                        });
+                    });
+                }).exceptionally(ex -> {
+                    log.error("Could not load player data {}",
                             player,
                             ex
                     );

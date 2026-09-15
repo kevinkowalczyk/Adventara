@@ -1,6 +1,7 @@
 package de.htwsaar.stl.questplugin.skills.infrastructure.cache.persistence;
 
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillSnapshot;
+import de.htwsaar.stl.questplugin.playerdata.persistence.PreparedPlayerDataLoad;
 import de.htwsaar.stl.questplugin.skills.infrastructure.cache.SkillCache;
 import de.htwsaar.stl.questplugin.skills.infrastructure.database.SkillsDao;
 import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
@@ -30,11 +31,11 @@ public class SkillPersistenceServiceImpl implements SkillPersistenceService {
     private final Executor dbExecutor;
 
     @Override
-    public CompletableFuture<Void> loadPlayer(UUID player) {
-        return CompletableFuture.runAsync(() -> {
+    public CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player) {
+        return CompletableFuture.supplyAsync(() -> {
             try {
                 Map<SkillType, Skill> skills = skillsDao.getSkills(player);
-                skillCache.putAll(player, skills);
+                return () -> skillCache.putAll(player, skills);
             } catch (DataAccessException e) {
                 log.error(
                         "Failed to load skills for player {}",

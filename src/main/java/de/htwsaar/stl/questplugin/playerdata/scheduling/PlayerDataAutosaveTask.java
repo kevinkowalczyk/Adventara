@@ -13,6 +13,6 @@ public class PlayerDataAutosaveTask {
 
     @Scheduled(fixedDelay = 5 * 60 * 1000)
     public void save() {
-        persistenceService.saveDirtyPlayers();
+        persistenceService.saveDirtyPlayers().join();
     }
 }

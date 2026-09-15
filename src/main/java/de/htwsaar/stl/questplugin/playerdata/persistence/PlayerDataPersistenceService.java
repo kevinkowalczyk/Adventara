@@ -1,5 +1,7 @@
 package de.htwsaar.stl.questplugin.playerdata.persistence;
 
+import de.htwsaar.stl.questplugin.playerdata.lifecycle.PlayerDataLoadResult;
+
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
@@ -24,21 +26,32 @@ public interface PlayerDataPersistenceService {
      *
      * <p>The data is loaded asynchronously across the individual persistence
      * services. The returned future completes when all player data has been
-     * loaded successfully.</p>
+     * loaded successfully. A superseded login completes with a result whose
+     * data was not applied.</p>
      *
      * @param player the UUID of the player whose data should be loaded
-     * @return a {@link CompletableFuture} that completes when all player data
-     *         has been loaded
+     * @return a future containing the load generation and whether its prepared
+     *         data was applied
      */
-    CompletableFuture<Void> load(UUID player);
+    CompletableFuture<PlayerDataLoadResult> load(UUID player);
+
+    /**
+     * Queues post-load work behind the player's load and executes it only
+     * while that load still belongs to the active session.
+     */
+    CompletableFuture<Void> continueLoad(PlayerDataLoadResult loadResult, Runnable action);
+
+    /** Returns whether the load still belongs to the active player session. */
+    boolean isCurrent(PlayerDataLoadResult loadResult);
 
     /**
      * Saves all players that are currently marked as dirty.
      *
      * <p>Only players with pending changes are persisted. Players are marked
-     * as clean after their data has been saved successfully.</p>
+     * as clean after their data has been saved successfully. The returned
+     * future completes after all scheduled saves have finished.</p>
      */
-    void saveDirtyPlayers();
+    CompletableFuture<Void> saveDirtyPlayers();
 
     /**
      * Saves all cached data of the given player to persistent storage.
@@ -48,10 +61,10 @@ public interface PlayerDataPersistenceService {
      * returns {@code false}.</p>
      *
      * @param player the UUID of the player whose data should be saved
-     * @return {@code true} if all player data was saved successfully;
-     *         {@code false} otherwise
+     * @return a future containing {@code true} if all player data was saved
+     *         successfully, otherwise {@code false}
      */
-    boolean save(UUID player);
+    CompletableFuture<Boolean> save(UUID player);
 
     /**
      * Removes all cached data of the given player.
@@ -75,6 +88,6 @@ public interface PlayerDataPersistenceService {
      * @param player the UUID of the player whose data should be saved and
      *               removed
      */
-    void saveAndRemove(UUID player);
+    CompletableFuture<Void> saveAndRemove(UUID player);
 
 }

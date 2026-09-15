@@ -140,6 +140,12 @@ public class TestConfig {
     }
 
     @Bean
+    @Qualifier("playerDataExecutor")
+    public Executor playerDataExecutor() {
+        return Runnable::run;
+    }
+
+    @Bean
     public TaskScheduler taskScheduler() {
         ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
         scheduler.setPoolSize(1);

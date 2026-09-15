@@ -40,4 +40,14 @@ public class ExecutorsConfig {
             return t;
         });
     }
+
+    @Bean
+    @Qualifier("playerDataExecutor")
+    public Executor playerDataExecutor() {
+        return newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "QuestPlugin--PlayerData-DB");
+            t.setDaemon(true);
+            return t;
+        });
+    }
 }
