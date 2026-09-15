@@ -23,7 +23,6 @@ import java.util.*;
 @RequiredArgsConstructor
 public class SkillProgressionServiceImpl implements SkillProgressionService {
 
-    private final PlayerDataCache playerDataCache;
     private final AbilityRegistry abilityRegistry;
     private final ExperienceCurve experienceCurve;
     private final AbilityService abilityService;
@@ -39,7 +38,8 @@ public class SkillProgressionServiceImpl implements SkillProgressionService {
         Skill skill = getOrCreateSkill(player, skillType);
 
         LevelUpResult result = skill.addExperience(finalAmount, experienceCurve);
-        playerDataCache.markDirty(player);
+
+        skillCache.markDirty(player);
 
         eventBus.post(
                 new ExperienceGainEvent(player, finalAmount , skillType, source, result)

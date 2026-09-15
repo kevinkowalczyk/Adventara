@@ -78,4 +78,6 @@ public interface SkillCache {
      *         or an empty map if the player was not cached
      */
     Map<SkillType, Skill> remove(UUID player);
+
+    void markDirty(UUID player);
 }

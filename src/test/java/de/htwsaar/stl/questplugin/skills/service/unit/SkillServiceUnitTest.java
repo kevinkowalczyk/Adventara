@@ -44,9 +44,6 @@ public class SkillServiceUnitTest {
     EventBus eventBus;
 
     @Mock
-    PlayerDataCache playerDataCache;
-
-    @Mock
     AbilityRegistry registry;
 
     @Test
@@ -73,7 +70,8 @@ public class SkillServiceUnitTest {
 
         verify(skillCache, never())
                 .saveSkill(any(), any());
-        verify(playerDataCache).markDirty(player);
+
+        verify(skillCache).markDirty(player);
     }
 
     @Test

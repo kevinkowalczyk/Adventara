@@ -59,4 +59,9 @@ public class SkillCacheImpl implements SkillCache {
 
         return removed;
     }
+
+    @Override
+    public void markDirty(UUID player) {
+        playerDataCache.markDirty(player);
+    }
 }
