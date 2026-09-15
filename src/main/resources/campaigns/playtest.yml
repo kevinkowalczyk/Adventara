@@ -1,7 +1,6 @@
 id: school_playtest
 name: "The threatened Village"
-
-requirements: []
+description: "The Village has been attacked. Help them out!"
 
 quests:
   - Goblin Slayer 1

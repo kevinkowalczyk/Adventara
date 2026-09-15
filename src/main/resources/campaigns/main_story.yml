@@ -1,5 +1,6 @@
 id: main_story
 name: "The main story"
+description: "The main story started. Good luck."
 
 requirements:
   - type: CAMPAIGN_COMPLETED
