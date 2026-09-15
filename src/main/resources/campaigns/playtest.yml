@@ -1,0 +1,16 @@
+id: school_playtest
+name: "The threatened Village"
+
+requirements: []
+
+quests:
+  - Goblin Slayer 1
+  - Goblin Slayer 2
+  - Goblin Slayer 3
+  - Village Trial
+
+completion:
+  final-quest: Village Trial
+
+next-campaigns:
+  - main_story

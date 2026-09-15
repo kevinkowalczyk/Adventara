@@ -1,0 +1,12 @@
+id: main_story
+name: "The main story"
+
+requirements:
+  - type: CAMPAIGN_COMPLETED
+    campaign: school_playtest
+
+quests:
+  - Goblin Slayer 1
+  - Goblin Slayer 2
+  - Goblin Slayer 3
+  - Village Trial
