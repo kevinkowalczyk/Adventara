@@ -1,5 +1,6 @@
 package de.htwsaar.stl.questplugin.testsupport;
 
+import de.htwsaar.stl.questplugin.campaign.infrastructure.database.CampaignDaoJooqImpl;
 import de.htwsaar.stl.questplugin.playerdata.persistence.PlayerRepositoryJooqImpl;
 import de.htwsaar.stl.questplugin.progress.database.QuestProgressDaoJooqImpl;
 import de.htwsaar.stl.questplugin.skills.infrastructure.database.SkillsDaoJooqImpl;
@@ -18,6 +19,7 @@ import javax.sql.DataSource;
 @Configuration(proxyBeanMethods = false)
 @Import({
         PlayerRepositoryJooqImpl.class,
+        CampaignDaoJooqImpl.class,
         QuestStatusDaoJooqImpl.class,
         QuestProgressDaoJooqImpl.class,
         SkillsDaoJooqImpl.class
