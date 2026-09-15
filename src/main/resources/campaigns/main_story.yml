@@ -7,7 +7,5 @@ requirements:
     campaign: school_playtest
 
 quests:
-  - Goblin Slayer 1
-  - Goblin Slayer 2
-  - Goblin Slayer 3
-  - Village Trial
+  - Crazy Hunter I
+  - Crazy Hunter II
