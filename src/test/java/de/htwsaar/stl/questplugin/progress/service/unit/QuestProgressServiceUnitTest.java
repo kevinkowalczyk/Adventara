@@ -190,4 +190,64 @@ class QuestProgressServiceUnitTest {
         verify(tracker)
                 .registerProgress(any(), any());
     }
+
+    @Test
+    void handleProgress_ShouldMarkPlayerDirty_WhenProgressChanges() {
+        UUID player = UUID.randomUUID();
+        QuestProgress progress = mock(QuestProgress.class);
+        Quest quest = questWithObjective("Kill Zombies", 10, QuestTargetType.GOBLIN);
+
+        when(questProgressCache.getAll(player)).thenReturn(Map.of("TestQuest", progress));
+        when(questService.getQuest("TestQuest")).thenReturn(quest);
+        when(progress.registerProgress(QuestTargetType.GOBLIN, quest.getObjectives())).thenReturn(true);
+        when(milestoneChecker.check(anyInt(), eq(10))).thenReturn(Optional.empty());
+
+        questProgressService.handleProgress(player, QuestTargetType.GOBLIN);
+
+        verify(questProgressCache).markDirty(player);
+    }
+
+    @Test
+    void handleProgress_ShouldMarkPlayerDirty_WhenMilestoneChanges() {
+        UUID player = UUID.randomUUID();
+        QuestProgress progress = mock(QuestProgress.class);
+        Quest quest = questWithObjective("Kill Zombies", 10, QuestTargetType.GOBLIN);
+
+        when(questProgressCache.getAll(player)).thenReturn(Map.of("TestQuest", progress));
+        when(questService.getQuest("TestQuest")).thenReturn(quest);
+        when(progress.getProgress("Kill Zombies")).thenReturn(5);
+        when(milestoneChecker.check(5, 10)).thenReturn(Optional.of(QuestProgressMileStone.HALF));
+
+        questProgressService.handleProgress(player, QuestTargetType.ARCHER);
+
+        verify(progress).updateMilestone("Kill Zombies", QuestProgressMileStone.HALF);
+        verify(questProgressCache).markDirty(player);
+    }
+
+    @Test
+    void handleProgress_ShouldNotMarkPlayerDirty_WhenNothingChanges() {
+        UUID player = UUID.randomUUID();
+        QuestProgress progress = mock(QuestProgress.class);
+        Quest quest = questWithObjective("Kill Zombies", 10, QuestTargetType.GOBLIN);
+
+        when(questProgressCache.getAll(player)).thenReturn(Map.of("TestQuest", progress));
+        when(questService.getQuest("TestQuest")).thenReturn(quest);
+        when(milestoneChecker.check(anyInt(), eq(10))).thenReturn(Optional.empty());
+
+        questProgressService.handleProgress(player, QuestTargetType.ARCHER);
+
+        verify(questProgressCache, never()).markDirty(player);
+    }
+
+    private Quest questWithObjective(String title, int amount, QuestTargetType target) {
+        Objective objective = new Objective();
+        objective.setTitle(title);
+        objective.setAmount(amount);
+        objective.setTarget(target);
+
+        Quest quest = new Quest();
+        quest.setName("TestQuest");
+        quest.setObjectives(List.of(objective));
+        return quest;
+    }
 }

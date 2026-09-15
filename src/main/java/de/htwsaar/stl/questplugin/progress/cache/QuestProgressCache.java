@@ -22,4 +22,6 @@ public interface QuestProgressCache {
 
     void removeProgress(UUID player, String questName);
 
+    void markDirty(UUID player);
+
 }

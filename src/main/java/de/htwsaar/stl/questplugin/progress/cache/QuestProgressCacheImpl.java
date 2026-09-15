@@ -68,4 +68,9 @@ public class QuestProgressCacheImpl implements QuestProgressCache {
             progresses.remove(questName);
         }
     }
+
+    @Override
+    public void markDirty(UUID player) {
+        playerDataCache.markDirty(player);
+    }
 }
