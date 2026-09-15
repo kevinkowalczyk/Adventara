@@ -25,6 +25,18 @@ public class CampaignServiceImpl implements CampaignService {
     private final CampaignRepository campaignRepository;
 
     @Override
+    public List<Campaign> getCampaignsWithStatus(UUID player, CampaignStatus status) {
+        return campaignCache.getAll(player)
+                .entrySet()
+                .stream()
+                .filter(entry -> entry.getValue() == status)
+                .map(Map.Entry::getKey)
+                .map(campaignRepository::findById)
+                .flatMap(Optional::stream)
+                .toList();
+    }
+
+    @Override
     public Optional<CampaignStatus> getCampaignStatus(UUID player, String campaignId) {
         return campaignCache.get(player, campaignId);
     }
