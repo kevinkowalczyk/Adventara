@@ -3,6 +3,10 @@ package de.htwsaar.stl.questplugin.playerdata.persistence;
 import de.htwsaar.stl.questplugin.campaign.domain.CampaignStatus;
 import de.htwsaar.stl.questplugin.campaign.infrastructure.cache.CampaignCache;
 import de.htwsaar.stl.questplugin.campaign.infrastructure.database.CampaignDao;
+import de.htwsaar.stl.questplugin.campaign.infrastructure.service.CampaignService;
+import de.htwsaar.stl.questplugin.campaign.infrastructure.service.CampaignServiceImpl;
+import de.htwsaar.stl.questplugin.campaign.domain.CampaignRepository;
+import de.htwsaar.stl.questplugin.campaign.domain.model.Campaign;
 import de.htwsaar.stl.questplugin.playerdata.cache.PlayerDataCache;
 import de.htwsaar.stl.questplugin.progress.cache.QuestProgressCache;
 import de.htwsaar.stl.questplugin.progress.database.QuestProgressDao;
@@ -30,6 +34,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
 @ContextConfiguration(classes = PlayerDataIntegrationTestConfig.class)
 class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTest {
@@ -131,6 +136,38 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
                         assertThat(progress.snapshot()).isEqualTo(persistedProgress.snapshot()));
         assertThat(statusCache.get(player, quest.getName())).contains(QuestStatus.READY);
         assertThat(campaignCache.get(player, CAMPAIGN_ID)).contains(CampaignStatus.AVAILABLE);
+        assertThat(playerDataCache.isDirty(player)).isFalse();
+    }
+
+    @Test
+    void campaignStatus_ShouldRemainIdenticalAfterSaveUnloadAndReload() {
+        UUID player = UUID.randomUUID();
+        campaignDao.insertCampaignStatuses(player, List.of(CAMPAIGN_ID));
+        persistenceService.load(player).join();
+        campaignCache.put(player, CAMPAIGN_ID, CampaignStatus.COMPLETED);
+
+        persistenceService.saveAndRemove(player).join();
+        persistenceService.load(player).join();
+
+        assertThat(campaignCache.get(player, CAMPAIGN_ID)).contains(CampaignStatus.COMPLETED);
+        assertThat(playerDataCache.isDirty(player)).isFalse();
+    }
+
+    @Test
+    void addMissingCampaign_ShouldCreateDefinedInitialStatusWithoutMarkingDirty() {
+        UUID player = UUID.randomUUID();
+        Campaign campaign = new Campaign();
+        campaign.setId(CAMPAIGN_ID);
+        CampaignService campaignService = new CampaignServiceImpl(
+                campaignDao,
+                campaignCache,
+                mock(CampaignRepository.class)
+        );
+
+        campaignService.addMissingCampaigns(player, List.of(campaign));
+
+        assertThat(campaignCache.get(player, CAMPAIGN_ID)).contains(CampaignStatus.LOCKED);
+        assertThat(campaignDao.getCampaignStatus(player, CAMPAIGN_ID)).contains(CampaignStatus.LOCKED);
         assertThat(playerDataCache.isDirty(player)).isFalse();
     }
 

@@ -117,6 +117,19 @@ class PlayerDataPersistenceServiceTest {
     }
 
     @Test
+    void save_ShouldKeepPlayerDirty_WhenCampaignPersistenceFails() {
+        UUID player = UUID.randomUUID();
+        playerDataCache.markDirty(player);
+        doThrow(new IllegalStateException("database unavailable"))
+                .when(campaignPersistenceService).savePlayer(player);
+
+        boolean saved = persistenceService.save(player).join();
+
+        assertThat(saved).isFalse();
+        assertThat(playerDataCache.isDirty(player)).isTrue();
+    }
+
+    @Test
     void saveAndRemove_ShouldKeepCachesLoaded_WhenSaveFails() {
         UUID player = UUID.randomUUID();
         playerDataCache.markDirty(player);

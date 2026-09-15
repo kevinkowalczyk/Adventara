@@ -51,6 +51,7 @@ class YamlCampaignRepositoryImplTest {
         );
 
         assertThat(repository.findById(STORY_CAMPAIGN_ID)).containsSame(campaign);
+        assertThat(repository.findAll()).containsExactly(campaign);
         assertThat(repository.getQuestNames(STORY_CAMPAIGN_ID)).containsExactly(CAMPAIGN_QUEST_NAME);
         assertThat(repository.findCampaignIdForQuest(CAMPAIGN_QUEST_NAME)).contains(STORY_CAMPAIGN_ID);
         assertThat(repository.getStandaloneQuestNames()).containsExactly(STANDALONE_QUEST_NAME);

@@ -18,6 +18,7 @@ import java.util.Set;
 @Repository
 public class YamlCampaignRepositoryImpl implements CampaignRepository {
 
+    private final List<Campaign> campaigns;
     private final Map<String, Campaign> campaignsById;
     private final Map<String, List<String>> questNamesByCampaignId;
     private final Map<String, String> campaignIdByQuestName;
@@ -60,9 +61,15 @@ public class YamlCampaignRepositoryImpl implements CampaignRepository {
         standaloneQuestNames.removeAll(campaignIdByQuestName.keySet());
 
         this.campaignsById = Map.copyOf(campaignsById);
+        this.campaigns = List.copyOf(campaigns);
         this.questNamesByCampaignId = Map.copyOf(questNamesByCampaignId);
         this.campaignIdByQuestName = Map.copyOf(campaignIdByQuestName);
         this.standaloneQuestNames = Set.copyOf(standaloneQuestNames);
+    }
+
+    @Override
+    public List<Campaign> findAll() {
+        return campaigns;
     }
 
     @Override
