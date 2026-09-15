@@ -2,48 +2,61 @@ package de.htwsaar.stl.questplugin.campaign.parser;
 
 import de.htwsaar.stl.questplugin.campaign.exceptions.CampaignParseException;
 import de.htwsaar.stl.questplugin.campaign.model.Campaign;
+import de.htwsaar.stl.questplugin.campaign.model.CampaignRequirement;
 import de.htwsaar.stl.questplugin.campaign.model.CampaignType;
+import de.htwsaar.stl.questplugin.campaign.model.Completion;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class YamlCampaignParserImplTest {
 
+    private static final String CAMPAIGN_ID = "main_story";
+    private static final String CAMPAIGN_NAME = "Main Story";
+    private static final String CAMPAIGN_DESCRIPTION = "The main campaign";
+    private static final String REQUIRED_CAMPAIGN_ID = "school_playtest";
+    private static final String FIRST_QUEST_NAME = "First Quest";
+    private static final String FINAL_QUEST_NAME = "Final Quest";
+    private static final String NEXT_CAMPAIGN_ID = "epilogue";
+
     private final CampaignParser parser = new YamlCampaignParserImpl();
 
     @Test
     void parse_ShouldMapCompleteCampaignDefinition() {
         Campaign campaign = parser.parse(yaml("""
-                id: main_story
-                name: Main Story
-                description: The main campaign
+                id: %s
+                name: %s
+                description: %s
                 requirements:
                   - type: CAMPAIGN_COMPLETED
-                    campaign: school_playtest
+                    campaign: %s
                 quests:
-                  - First Quest
-                  - Final Quest
+                  - %s
+                  - %s
                 completion:
-                  final-quest: Final Quest
+                  final-quest: %s
                 next-campaigns:
-                  - epilogue
-                """));
+                  - %s
+                """.formatted(
+                CAMPAIGN_ID,
+                CAMPAIGN_NAME,
+                CAMPAIGN_DESCRIPTION,
+                REQUIRED_CAMPAIGN_ID,
+                FIRST_QUEST_NAME,
+                FINAL_QUEST_NAME,
+                FINAL_QUEST_NAME,
+                NEXT_CAMPAIGN_ID
+        )));
 
-        assertThat(campaign.getId()).isEqualTo("main_story");
-        assertThat(campaign.getName()).isEqualTo("Main Story");
-        assertThat(campaign.getDescription()).isEqualTo("The main campaign");
-        assertThat(campaign.getRequirements()).singleElement().satisfies(requirement -> {
-            assertThat(requirement.getType()).isEqualTo(CampaignType.CAMPAIGN_COMPLETED);
-            assertThat(requirement.getCampaign()).isEqualTo("school_playtest");
-        });
-        assertThat(campaign.getQuests()).containsExactly("First Quest", "Final Quest");
-        assertThat(campaign.getCompletion().getFinalQuest()).isEqualTo("Final Quest");
-        assertThat(campaign.getNextCampaigns()).containsExactly("epilogue");
+        assertThat(campaign)
+                .usingRecursiveComparison()
+                .isEqualTo(expectedCampaign());
     }
 
     @Test
@@ -61,5 +74,24 @@ class YamlCampaignParserImplTest {
 
     private InputStream yaml(String content) {
         return new ByteArrayInputStream(content.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private Campaign expectedCampaign() {
+        CampaignRequirement requirement = new CampaignRequirement();
+        requirement.setType(CampaignType.CAMPAIGN_COMPLETED);
+        requirement.setCampaign(REQUIRED_CAMPAIGN_ID);
+
+        Completion completion = new Completion();
+        completion.setFinalQuest(FINAL_QUEST_NAME);
+
+        Campaign campaign = new Campaign();
+        campaign.setId(CAMPAIGN_ID);
+        campaign.setName(CAMPAIGN_NAME);
+        campaign.setDescription(CAMPAIGN_DESCRIPTION);
+        campaign.setRequirements(List.of(requirement));
+        campaign.setQuests(List.of(FIRST_QUEST_NAME, FINAL_QUEST_NAME));
+        campaign.setCompletion(completion);
+        campaign.setNextCampaigns(List.of(NEXT_CAMPAIGN_ID));
+        return campaign;
     }
 }

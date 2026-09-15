@@ -21,6 +21,15 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class YamlCampaignRepositoryImplTest {
 
+    private static final String STORY_CAMPAIGN_ID = "story";
+    private static final String FIRST_CAMPAIGN_ID = "first";
+    private static final String SECOND_CAMPAIGN_ID = "second";
+    private static final String STORY_CAMPAIGN_FILE = "story.yml";
+    private static final String CAMPAIGNS_FILE = "campaigns.yml";
+    private static final String CAMPAIGN_QUEST_NAME = "Campaign Quest";
+    private static final String STANDALONE_QUEST_NAME = "Standalone Quest";
+    private static final String UNKNOWN_ID = "missing";
+
     @Mock
     private CampaignLoader campaignLoader;
 
@@ -30,19 +39,19 @@ class YamlCampaignRepositoryImplTest {
     @Test
     void constructor_ShouldBuildCampaignAndQuestIndexes() throws IOException {
         stubQuests();
-        Campaign campaign = campaign("story", "Campaign Quest");
-        when(campaignLoader.loadAll(List.of("story.yml"))).thenReturn(List.of(campaign));
+        Campaign campaign = campaign(STORY_CAMPAIGN_ID, CAMPAIGN_QUEST_NAME);
+        when(campaignLoader.loadAll(List.of(STORY_CAMPAIGN_FILE))).thenReturn(List.of(campaign));
 
         CampaignRepository repository = new YamlCampaignRepositoryImpl(
                 campaignLoader,
                 questService,
-                List.of("story.yml")
+                List.of(STORY_CAMPAIGN_FILE)
         );
 
-        assertThat(repository.findById("story")).containsSame(campaign);
-        assertThat(repository.getQuestNames("story")).containsExactly("Campaign Quest");
-        assertThat(repository.findCampaignIdForQuest("Campaign Quest")).contains("story");
-        assertThat(repository.getStandaloneQuestNames()).containsExactly("Standalone Quest");
+        assertThat(repository.findById(STORY_CAMPAIGN_ID)).containsSame(campaign);
+        assertThat(repository.getQuestNames(STORY_CAMPAIGN_ID)).containsExactly(CAMPAIGN_QUEST_NAME);
+        assertThat(repository.findCampaignIdForQuest(CAMPAIGN_QUEST_NAME)).contains(STORY_CAMPAIGN_ID);
+        assertThat(repository.getStandaloneQuestNames()).containsExactly(STANDALONE_QUEST_NAME);
     }
 
     @Test
@@ -56,21 +65,21 @@ class YamlCampaignRepositoryImplTest {
                 List.of()
         );
 
-        assertThat(repository.findById("missing")).isEmpty();
-        assertThat(repository.getQuestNames("missing")).isEmpty();
-        assertThat(repository.findCampaignIdForQuest("missing")).isEmpty();
+        assertThat(repository.findById(UNKNOWN_ID)).isEmpty();
+        assertThat(repository.getQuestNames(UNKNOWN_ID)).isEmpty();
+        assertThat(repository.findCampaignIdForQuest(UNKNOWN_ID)).isEmpty();
     }
 
     @Test
     void constructor_ShouldRejectQuestAssignedToMultipleCampaigns() throws IOException {
-        Campaign first = campaign("first", "Campaign Quest");
-        Campaign second = campaign("second", "Campaign Quest");
-        when(campaignLoader.loadAll(List.of("campaigns.yml"))).thenReturn(List.of(first, second));
+        Campaign first = campaign(FIRST_CAMPAIGN_ID, CAMPAIGN_QUEST_NAME);
+        Campaign second = campaign(SECOND_CAMPAIGN_ID, CAMPAIGN_QUEST_NAME);
+        when(campaignLoader.loadAll(List.of(CAMPAIGNS_FILE))).thenReturn(List.of(first, second));
 
         assertThatThrownBy(() -> new YamlCampaignRepositoryImpl(
                 campaignLoader,
                 questService,
-                List.of("campaigns.yml")
+                List.of(CAMPAIGNS_FILE)
         )).isInstanceOf(CampaignException.class)
                 .hasMessageContaining("belongs to multiple campaigns");
     }
@@ -78,12 +87,12 @@ class YamlCampaignRepositoryImplTest {
     @Test
     void constructor_ShouldWrapLoaderIOException() throws IOException {
         IOException cause = new IOException("disk unavailable");
-        when(campaignLoader.loadAll(List.of("story.yml"))).thenThrow(cause);
+        when(campaignLoader.loadAll(List.of(STORY_CAMPAIGN_FILE))).thenThrow(cause);
 
         assertThatThrownBy(() -> new YamlCampaignRepositoryImpl(
                 campaignLoader,
                 questService,
-                List.of("story.yml")
+                List.of(STORY_CAMPAIGN_FILE)
         )).isInstanceOf(CampaignException.class)
                 .hasCause(cause);
     }
@@ -97,8 +106,8 @@ class YamlCampaignRepositoryImplTest {
 
     private void stubQuests() {
         when(questService.getAllQuests()).thenReturn(Map.of(
-                "Campaign Quest", new Quest(),
-                "Standalone Quest", new Quest()
+                CAMPAIGN_QUEST_NAME, new Quest(),
+                STANDALONE_QUEST_NAME, new Quest()
         ));
     }
 }

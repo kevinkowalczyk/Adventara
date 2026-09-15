@@ -16,6 +16,16 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class YamlCampaignLoaderImplTest {
 
+    private static final String CAMPAIGNS_DIRECTORY = "campaigns";
+    private static final String FIRST_CAMPAIGN_FILE = "first.yml";
+    private static final String SECOND_CAMPAIGN_FILE = "second.yaml";
+    private static final String IGNORED_FILE = "ignored.txt";
+    private static final String MISSING_CAMPAIGN_FILE = "missing.yml";
+    private static final String FIRST_CAMPAIGN_ID = "first";
+    private static final String SECOND_CAMPAIGN_ID = "second";
+    private static final String FIRST_QUEST_NAME = "Quest One";
+    private static final String SECOND_QUEST_NAME = "Quest Two";
+
     @TempDir
     Path dataFolder;
 
@@ -24,37 +34,43 @@ class YamlCampaignLoaderImplTest {
 
     @BeforeEach
     void setUp() throws IOException {
-        campaignsDirectory = Files.createDirectories(dataFolder.resolve("campaigns"));
+        campaignsDirectory = Files.createDirectories(dataFolder.resolve(CAMPAIGNS_DIRECTORY));
         loader = new YamlCampaignLoaderImpl(new YamlCampaignParserImpl(), dataFolder);
     }
 
     @Test
     void loadAll_ShouldLoadYamlFilesInDeterministicOrder() throws IOException {
-        write("second.yaml", """
-                id: second
+        write(SECOND_CAMPAIGN_FILE, """
+                id: %s
                 name: Second campaign
                 quests:
-                  - Quest Two
-                """);
-        write("first.yml", """
-                id: first
+                  - %s
+                """.formatted(SECOND_CAMPAIGN_ID, SECOND_QUEST_NAME));
+        write(FIRST_CAMPAIGN_FILE, """
+                id: %s
                 name: First campaign
                 quests:
-                  - Quest One
+                  - %s
                 completion:
-                  final-quest: Quest One
+                  final-quest: %s
                 next-campaigns:
-                  - second
-                """);
-        write("ignored.txt", "id: ignored");
+                  - %s
+                """.formatted(
+                FIRST_CAMPAIGN_ID,
+                FIRST_QUEST_NAME,
+                FIRST_QUEST_NAME,
+                SECOND_CAMPAIGN_ID
+        ));
+        write(IGNORED_FILE, "id: ignored");
 
         List<Campaign> campaigns = loader.loadAll(
-                List.of("second.yaml", "ignored.txt", "first.yml")
+                List.of(SECOND_CAMPAIGN_FILE, IGNORED_FILE, FIRST_CAMPAIGN_FILE)
         );
 
-        assertThat(campaigns).extracting(Campaign::getId).containsExactly("first", "second");
-        assertThat(campaigns.getFirst().getCompletion().getFinalQuest()).isEqualTo("Quest One");
-        assertThat(campaigns.getFirst().getNextCampaigns()).containsExactly("second");
+        assertThat(campaigns).extracting(Campaign::getId)
+                .containsExactly(FIRST_CAMPAIGN_ID, SECOND_CAMPAIGN_ID);
+        assertThat(campaigns.getFirst().getCompletion().getFinalQuest()).isEqualTo(FIRST_QUEST_NAME);
+        assertThat(campaigns.getFirst().getNextCampaigns()).containsExactly(SECOND_CAMPAIGN_ID);
     }
 
     @Test
@@ -74,7 +90,7 @@ class YamlCampaignLoaderImplTest {
 
     @Test
     void loadAll_ShouldPropagateIOException_WhenConfiguredFileIsMissing() {
-        assertThatThrownBy(() -> loader.loadAll(List.of("missing.yml")))
+        assertThatThrownBy(() -> loader.loadAll(List.of(MISSING_CAMPAIGN_FILE)))
                 .isInstanceOf(IOException.class);
     }
 
