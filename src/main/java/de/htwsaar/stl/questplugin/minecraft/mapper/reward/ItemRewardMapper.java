@@ -20,9 +20,13 @@ public class ItemRewardMapper implements RewardMapper<ItemStack> {
 
     public ItemRewardMapper() {
         template.put(RewardType.EXCALIBUR, buildExcalibur());
+        template.put(RewardType.BREAD, new ItemStack(Material.BREAD));
         template.put(RewardType.STEAK, new ItemStack(Material.COOKED_BEEF));
         template.put(RewardType.FISH, new ItemStack(Material.TROPICAL_FISH));
         template.put(RewardType.MONEY, new ItemStack(Material.GOLD_NUGGET));
+        template.put(RewardType.IRON_INGOT, new ItemStack(Material.IRON_INGOT));
+        template.put(RewardType.EMERALD, new ItemStack(Material.EMERALD));
+        template.put(RewardType.DIAMOND, new ItemStack(Material.DIAMOND));
     }
 
     @Override

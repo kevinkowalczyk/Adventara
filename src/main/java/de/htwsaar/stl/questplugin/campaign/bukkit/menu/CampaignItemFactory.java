@@ -3,9 +3,11 @@ package de.htwsaar.stl.questplugin.campaign.bukkit.menu;
 import de.htwsaar.stl.questplugin.GuiTextFormat;
 import de.htwsaar.stl.questplugin.campaign.bukkit.menu.view.CampaignEntryView;
 import de.htwsaar.stl.questplugin.campaign.domain.CampaignStatus;
+import de.htwsaar.stl.questplugin.quest.model.Quest;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import org.apache.commons.text.WordUtils;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
@@ -15,6 +17,8 @@ import java.util.List;
 
 @org.springframework.stereotype.Component
 public class CampaignItemFactory {
+
+    private final static int MAX_DESCRIPTION_WIDTH = 30;
 
     public ItemStack createCampaignItem(CampaignEntryView campaign) {
         ItemStack item = new ItemStack(materialFor(campaign.status()));
@@ -50,7 +54,7 @@ public class CampaignItemFactory {
     }
 
     public ItemStack createPageItem(int currentPage, int pageCount) {
-        ItemStack item = namedItem(Material.PAPER, "Pageg " + currentPage + " / " + pageCount,
+        ItemStack item = namedItem(Material.PAPER, "Page " + currentPage + " / " + pageCount,
                 NamedTextColor.GOLD);
         ItemMeta meta = item.getItemMeta();
         meta.lore(List.of(text("Campaigns are ordered by group.", NamedTextColor.GRAY)));
@@ -62,7 +66,7 @@ public class CampaignItemFactory {
         List<Component> lore = new ArrayList<>();
 
         if (!campaign.description().isBlank()) {
-            lore.add(text(campaign.description(), NamedTextColor.GRAY));
+            lore.addAll(getDescriptionText(campaign.description()));
             lore.add(Component.empty());
         }
 
@@ -91,6 +95,24 @@ public class CampaignItemFactory {
         }
 
         return List.copyOf(lore);
+    }
+
+    private List<Component> getDescriptionText(String description) {
+        List<Component> componentList = new ArrayList<>();
+
+        componentList.add(Component.text("Description:", NamedTextColor.GOLD));
+
+        String wrapped = WordUtils.wrap(
+                description,
+                MAX_DESCRIPTION_WIDTH
+        );
+
+        for (String line : wrapped.split("\\R")) {
+            componentList.add(
+                    Component.text(line, NamedTextColor.GRAY));
+        }
+
+        return componentList;
     }
 
     private ItemStack namedItem(Material material, String name, NamedTextColor color) {

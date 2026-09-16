@@ -1,0 +1,18 @@
+name: Creatures at the Treeline
+description: Scouts report goblins and giant spiders gathering beyond the fields. Thin their numbers before they reach Ashwood.
+questType: FIGHTING
+objectives:
+  - title: Defeat Goblin Scouts
+    target: GOBLIN
+    amount: 8
+  - title: Clear the Giant Spiders
+    target: SPIDER
+    amount: 5
+rewards:
+  - name: MONEY
+    amount: 18
+  - name: SKILL_XP_COMBAT
+    amount: 55
+requirements:
+  - type: QUEST
+    quest: Supplies for the Watch
