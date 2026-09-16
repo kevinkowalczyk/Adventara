@@ -78,6 +78,9 @@ public class CampaignItemFactory {
         } else if (campaign.status() == CampaignStatus.IN_PROGRESS) {
             lore.add(Component.empty());
             lore.add(text("Left click to track", NamedTextColor.YELLOW));
+        } else if (campaign.status() == CampaignStatus.AVAILABLE) {
+            lore.add(Component.empty());
+            lore.add(text("Left click to start", NamedTextColor.YELLOW));
         }
 
         if (!campaign.unmetRequirements().isEmpty()) {

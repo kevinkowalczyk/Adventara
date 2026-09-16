@@ -19,8 +19,8 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Paper inventory used to render the immutable campaign view. Only slots that
- * contain an {@link CampaignStatus#IN_PROGRESS} campaign are selectable.
+ * Paper inventory used to render the immutable campaign view. Available
+ * campaigns can be started and in-progress campaigns can be selected.
  */
 public class CampaignGuiMenu implements InventoryHolder {
 
@@ -121,7 +121,8 @@ public class CampaignGuiMenu implements InventoryHolder {
             int slot = row * 9 + (index - start) + 1;
             inventory.setItem(slot, itemFactory.createCampaignItem(campaign));
 
-            if (campaign.status() == CampaignStatus.IN_PROGRESS) {
+            if (campaign.status() == CampaignStatus.AVAILABLE
+                    || campaign.status() == CampaignStatus.IN_PROGRESS) {
                 selectableCampaigns.put(slot, campaign.campaignId());
             }
         }

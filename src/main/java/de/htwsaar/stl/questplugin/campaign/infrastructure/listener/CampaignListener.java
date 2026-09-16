@@ -3,8 +3,10 @@ package de.htwsaar.stl.questplugin.campaign.infrastructure.listener;
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.questplugin.campaign.domain.CampaignRepository;
+import de.htwsaar.stl.questplugin.campaign.domain.CampaignStatus;
 import de.htwsaar.stl.questplugin.campaign.infrastructure.CampaignLifecycleService;
 import de.htwsaar.stl.questplugin.campaign.infrastructure.events.CampaignInteractionEvent;
+import de.htwsaar.stl.questplugin.campaign.infrastructure.service.CampaignService;
 import de.htwsaar.stl.questplugin.events.status.QuestCompletedEvent;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
@@ -14,14 +16,16 @@ import org.springframework.stereotype.Component;
 import java.util.UUID;
 
 /**
- * Bridges quest-completion events to campaign completion. Only a campaign's
- * configured final quest can complete that campaign.
+ * Bridges campaign UI and quest-completion events to the campaign lifecycle.
+ * Available campaigns are started, while in-progress campaigns are selected
+ * for tracking. Other campaign states ignore UI interaction.
  */
 @Component
 @RequiredArgsConstructor
 public class CampaignListener {
 
     private final CampaignLifecycleService lifecycleService;
+    private final CampaignService campaignService;
     private final CampaignRepository campaignRepository;
     private final EventBus eventBus;
 
@@ -42,7 +46,13 @@ public class CampaignListener {
         UUID player = event.getPlayer();
         String campaignId = event.getCampaignId();
 
-        lifecycleService.selectCampaign(player, campaignId);
+        campaignService.getCampaignStatus(player, campaignId).ifPresent(status -> {
+            if (status == CampaignStatus.AVAILABLE) {
+                lifecycleService.activateCampaign(player, campaignId);
+            } else if (status == CampaignStatus.IN_PROGRESS) {
+                lifecycleService.selectCampaign(player, campaignId);
+            }
+        });
     }
 
     @Subscribe
