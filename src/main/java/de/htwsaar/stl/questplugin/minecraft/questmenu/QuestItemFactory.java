@@ -6,6 +6,7 @@ import de.htwsaar.stl.questplugin.minecraft.questmenu.filter.QuestScopeFilter;
 import de.htwsaar.stl.questplugin.minecraft.questmenu.view.QuestView;
 import de.htwsaar.stl.questplugin.quest.model.*;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
+import lombok.RequiredArgsConstructor;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.apache.commons.text.WordUtils;
@@ -19,9 +20,11 @@ import java.util.List;
 import java.util.Map;
 
 @org.springframework.stereotype.Component
+@RequiredArgsConstructor
 public class QuestItemFactory {
 
     private static final int MAX_DESCRIPTION_WIDTH = 30;
+    private final QuestIconFactory questIconFactory;
 
     public ItemStack createPreviousPageItem() {
         Material material = Material.RED_WOOL;
@@ -127,8 +130,13 @@ public class QuestItemFactory {
         String questName = questView.quest().getName();
         QuestStatus status = questView.status();
 
-        ItemStack stack = new ItemStack(Material.ZOMBIE_HEAD);
+        ItemStack stack = new ItemStack(questIconFactory.iconFor(questView.quest()));
         ItemMeta meta = stack.getItemMeta();
+        meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
+
+        if (status == QuestStatus.COMPLETED) {
+            meta.setEnchantmentGlintOverride(true);
+        }
 
         NamedTextColor titleColor = switch (status) {
             case COMPLETED -> NamedTextColor.GREEN;
