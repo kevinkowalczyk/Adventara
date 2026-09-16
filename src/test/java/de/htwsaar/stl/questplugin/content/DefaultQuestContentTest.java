@@ -2,6 +2,7 @@ package de.htwsaar.stl.questplugin.content;
 
 import de.htwsaar.stl.questplugin.campaign.domain.model.Campaign;
 import de.htwsaar.stl.questplugin.campaign.domain.parser.YamlCampaignParserImpl;
+import de.htwsaar.stl.questplugin.config.DefaultDefinitionConfig;
 import de.htwsaar.stl.questplugin.quest.definition.parser.YamlQuestParserImpl;
 import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidator;
 import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidatorImpl;
@@ -35,22 +36,6 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class DefaultQuestContentTest {
 
-    private static final List<String> QUEST_RESOURCES = List.of(
-            "A_Lumberjacks_Day.yml",
-            "Creatures_at_the_Treeline.yml",
-            "Defend_Ashwood.yml",
-            "Last_Stand_at_Dawn.yml",
-            "Rebuild_the_Arsenal.yml",
-            "Scouts_on_the_Road.yml",
-            "Storm_the_Raider_Camp.yml",
-            "Supplies_for_the_Watch.yml",
-            "The_Old_Farmers_Request.yml",
-            "Timber_for_the_Barricades.yml"
-    );
-    private static final List<String> CAMPAIGN_RESOURCES = List.of(
-            "ashwood_alarm.yml",
-            "broken_banner.yml"
-    );
     private static final int EXPECTED_STANDALONE_QUESTS = 2;
 
     private YamlQuestParserImpl questParser;
@@ -131,11 +116,11 @@ class DefaultQuestContentTest {
     }
 
     private List<Quest> loadQuests() {
-        return QUEST_RESOURCES.stream().map(this::parseQuest).toList();
+        return DefaultDefinitionConfig.QUEST_FILES.stream().map(this::parseQuest).toList();
     }
 
     private List<Campaign> loadCampaigns() {
-        return CAMPAIGN_RESOURCES.stream().map(this::parseCampaign).toList();
+        return DefaultDefinitionConfig.CAMPAIGN_FILES.stream().map(this::parseCampaign).toList();
     }
 
     private Quest parseQuest(String resourceName) {
