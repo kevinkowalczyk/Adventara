@@ -1,5 +1,6 @@
 package de.htwsaar.stl.questplugin.playerdata.persistence;
 
+import de.htwsaar.stl.questplugin.campaign.infrastructure.cache.persistence.CampaignPersistenceService;
 import de.htwsaar.stl.questplugin.playerdata.cache.PlayerDataCache;
 import de.htwsaar.stl.questplugin.playerdata.lifecycle.PlayerDataLoadResult;
 import de.htwsaar.stl.questplugin.playerdata.lifecycle.PlayerLoadCoordinator;
@@ -27,6 +28,7 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
     private final QuestStatusPersistenceService statusPersistenceService;
     private final QuestProgressPersistenceService progressPersistenceService;
     private final SkillPersistenceService skillPersistenceService;
+    private final CampaignPersistenceService campaignPersistenceService;
 
     private final PlayerDataCache playerDataCache;
 
@@ -47,13 +49,15 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
             CompletableFuture<PreparedPlayerDataLoad> statuses = statusPersistenceService.prepareLoad(player);
             CompletableFuture<PreparedPlayerDataLoad> skills = skillPersistenceService.prepareLoad(player);
             CompletableFuture<PreparedPlayerDataLoad> progress = progressPersistenceService.prepareLoad(player);
+            CompletableFuture<PreparedPlayerDataLoad> campaigns = campaignPersistenceService.prepareLoad(player);
 
-            return CompletableFuture.allOf(statuses, skills, progress)
+            return CompletableFuture.allOf(statuses, skills, progress, campaigns)
                     .thenApply(ignored -> {
                         boolean applied = loadCoordinator.applyIfCurrent(session, () -> {
                             statuses.join().apply();
                             skills.join().apply();
                             progress.join().apply();
+                            campaigns.join().apply();
                         });
                         return new PlayerDataLoadResult(player, session.generation(), applied);
                     });
@@ -106,6 +110,7 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
             skillPersistenceService.savePlayer(player);
             progressPersistenceService.savePlayer(player);
             statusPersistenceService.savePlayer(player);
+            campaignPersistenceService.savePlayer(player);
 
             playerDataCache.markClean(player, dirtyVersion);
 
@@ -126,6 +131,7 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
         skillPersistenceService.unloadPlayer(player);
         progressPersistenceService.unloadPlayer(player);
         statusPersistenceService.unloadPlayer(player);
+        campaignPersistenceService.unloadPlayer(player);
 
         playerDataCache.remove(player);
     }

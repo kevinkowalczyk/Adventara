@@ -1,5 +1,6 @@
 package de.htwsaar.stl.questplugin.lifecycle;
 
+import java.util.Collection;
 import java.util.UUID;
 
 public interface QuestLifecycleService {
@@ -44,6 +45,16 @@ public interface QuestLifecycleService {
      * @param player the player
      */
     void unlockQuests(UUID player);
+
+    /**
+     * Checks only the supplied quests and unlocks eligible locked quests.
+     * This is used when a campaign becomes active so quests of other campaigns
+     * remain untouched.
+     *
+     * @param player the player
+     * @param questNames quests that may be unlocked
+     */
+    void unlockQuests(UUID player, Collection<String> questNames);
 
     /**
      * Attempts to unlock a quest through an interaction with an NPC.

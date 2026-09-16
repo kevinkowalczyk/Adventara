@@ -50,4 +50,14 @@ public class ExecutorsConfig {
             return t;
         });
     }
+
+    @Bean
+    @Qualifier("campaignExecutor")
+    public Executor campaignExecutor() {
+        return newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "QuestPlugin--Campaign-DB");
+            t.setDaemon(true);
+            return t;
+        });
+    }
 }
