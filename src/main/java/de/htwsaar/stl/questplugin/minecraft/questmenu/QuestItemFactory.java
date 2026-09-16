@@ -216,7 +216,7 @@ public class QuestItemFactory {
 
             objectives.add(Component.text("  Target: ", NamedTextColor.GOLD)
                     .append(Component.text(
-                            upperCaseFirstLetter(o.getTarget().toString()),
+                            GuiTextFormat.formatEnumName(o.getTarget().toString()),
                             NamedTextColor.GRAY)));
 
             objectives.add(Component.text("  Progress: ", NamedTextColor.GOLD)
@@ -240,7 +240,7 @@ public class QuestItemFactory {
             rewards.add(Component.text("★ ", NamedTextColor.GREEN)
                     .append(Component.text(
                             reward.getAmount() + " " +
-                                    upperCaseFirstLetter(reward.getName().toString()),
+                                    upperCaseFirstLetter(GuiTextFormat.formatEnumName(reward.getName().toString())),
                             NamedTextColor.GREEN)));
         }
 
