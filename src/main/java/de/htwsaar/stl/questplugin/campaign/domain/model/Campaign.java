@@ -5,6 +5,10 @@ import lombok.Setter;
 
 import java.util.List;
 
+/**
+ * Static definition of a campaign loaded from configuration.
+ * The player's status and quest progress are stored separately.
+ */
 @Getter @Setter
 public class Campaign {
 
@@ -14,13 +18,13 @@ public class Campaign {
 
     private List<CampaignRequirement> requirements;
 
-    // final quest
+    /** Defines when this campaign is considered complete. */
     private Completion completion;
 
-    // names of quests
+    /** Names of quests that are part of this campaign. */
     private List<String> quests;
 
-    // ids of next campaigns
+    /** Campaign ids that can conceptually follow this campaign. */
     private List<String> nextCampaigns;
 
 }

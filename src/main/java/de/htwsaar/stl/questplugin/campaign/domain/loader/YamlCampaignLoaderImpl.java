@@ -15,6 +15,11 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
+/**
+ * Loads YAML files from the plugin's {@code campaigns} directory. Files are
+ * processed in a stable order; a malformed definition is logged and skipped
+ * so that other campaign files remain usable.
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -46,6 +51,7 @@ public class YamlCampaignLoaderImpl implements CampaignLoader {
         return List.copyOf(campaigns);
     }
 
+    /** Returns whether a configured resource name has a supported YAML extension. */
     private boolean isYaml(String resourceName) {
         return resourceName.endsWith(".yml") || resourceName.endsWith(".yaml");
     }

@@ -6,15 +6,24 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+/**
+ * Provides the immutable campaign definitions configured for the plugin.
+ * Player-specific statuses are deliberately kept outside this repository.
+ */
 public interface CampaignRepository {
 
+    /** Returns every configured campaign definition. */
     List<Campaign> findAll();
 
+    /** Finds a campaign definition by its configured identifier. */
     Optional<Campaign> findById(String campaignId);
 
+    /** Returns the quest names assigned to a campaign, or an empty list if it is unknown. */
     List<String> getQuestNames(String campaignId);
 
+    /** Returns the campaign that owns a quest, if the quest is not standalone. */
     Optional<String> findCampaignIdForQuest(String questName);
 
+    /** Returns quests that do not belong to any campaign. */
     Set<String> getStandaloneQuestNames();
 }

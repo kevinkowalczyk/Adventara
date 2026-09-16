@@ -17,6 +17,11 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 
+/**
+ * Persists campaign statuses independently from the other player-data parts.
+ * Database reads run on the campaign executor; cache application is deferred
+ * to the player-data load coordinator.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor

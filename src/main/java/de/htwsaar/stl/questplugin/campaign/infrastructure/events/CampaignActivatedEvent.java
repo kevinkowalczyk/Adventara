@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 
 import java.util.UUID;
 
+/** Published after a player successfully starts an available campaign. */
 @Getter
 @RequiredArgsConstructor
 public class CampaignActivatedEvent {

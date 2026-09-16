@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
+/** Thread-safe in-memory implementation of {@link CampaignCache}. */
 @Component
 @RequiredArgsConstructor
 public class CampaignCacheImpl implements CampaignCache {

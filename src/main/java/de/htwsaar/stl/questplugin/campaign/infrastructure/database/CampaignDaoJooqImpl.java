@@ -24,6 +24,7 @@ import java.util.UUID;
 import static org.jooq.impl.DSL.field;
 import static org.jooq.impl.DSL.table;
 
+/** jOOQ implementation for the {@code player_campaigns} status table. */
 @Repository
 @RequiredArgsConstructor
 public class CampaignDaoJooqImpl implements CampaignDao {

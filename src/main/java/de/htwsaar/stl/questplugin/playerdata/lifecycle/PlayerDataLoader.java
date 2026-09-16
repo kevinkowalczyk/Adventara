@@ -2,6 +2,7 @@ package de.htwsaar.stl.questplugin.playerdata.lifecycle;
 
 import de.htwsaar.stl.questplugin.campaign.domain.model.Campaign;
 import de.htwsaar.stl.questplugin.campaign.infrastructure.service.CampaignService;
+import de.htwsaar.stl.questplugin.campaign.infrastructure.CampaignLifecycleService;
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.questplugin.MainThreadExecutor;
@@ -29,6 +30,7 @@ public class PlayerDataLoader {
     private final MainThreadExecutor mainThreadExecutor;
     private final QuestLifecycleService lifecycleService;
     private final CampaignService campaignService;
+    private final CampaignLifecycleService campaignLifecycleService;
 
     private final PlayerDataPersistenceService playerDataPersistenceService;
     private final EventBus eventBus;
@@ -72,6 +74,7 @@ public class PlayerDataLoader {
 
                         mainThreadExecutor.execute(() -> {
                             if (playerDataPersistenceService.isCurrent(loadResult)) {
+                                campaignLifecycleService.unlockEligibleCampaigns(player);
                                 lifecycleService.unlockQuests(player);
                             }
                         });

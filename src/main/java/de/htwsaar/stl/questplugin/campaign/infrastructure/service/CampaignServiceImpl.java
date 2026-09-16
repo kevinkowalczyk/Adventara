@@ -8,14 +8,13 @@ import de.htwsaar.stl.questplugin.campaign.infrastructure.database.CampaignDao;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.Collection;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
+/**
+ * Default campaign-status service backed by the campaign cache and database
+ * DAO. Campaign definitions themselves are supplied by {@link CampaignRepository}.
+ */
 @Service
 @RequiredArgsConstructor
 public class CampaignServiceImpl implements CampaignService {
@@ -72,5 +71,19 @@ public class CampaignServiceImpl implements CampaignService {
         return campaignRepository.findAll().stream()
                 .filter(campaign -> !existingCampaignIds.contains(campaign.getId()))
                 .toList();
+    }
+
+    @Override
+    public Set<String> getPlayableQuestNames(UUID player) {
+        Set<String> questNames = new HashSet<>(
+                campaignRepository.getStandaloneQuestNames()
+        );
+
+        getCampaignsWithStatus(player, CampaignStatus.IN_PROGRESS).stream()
+                .map(Campaign::getId)
+                .map(campaignRepository::getQuestNames)
+                .forEach(questNames::addAll);
+
+        return Set.copyOf(questNames);
     }
 }

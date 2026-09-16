@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 
 import java.util.UUID;
 
+/** Published when a locked campaign becomes available to a player. */
 @Getter
 @RequiredArgsConstructor
 public class CampaignAvailableEvent {

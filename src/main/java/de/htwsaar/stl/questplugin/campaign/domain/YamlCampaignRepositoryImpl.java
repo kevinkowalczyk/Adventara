@@ -15,6 +15,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+/**
+ * Builds an immutable campaign catalogue from YAML definitions and creates
+ * lookup indexes for campaign ids, quest ownership and standalone quests.
+ */
 @Repository
 public class YamlCampaignRepositoryImpl implements CampaignRepository {
 

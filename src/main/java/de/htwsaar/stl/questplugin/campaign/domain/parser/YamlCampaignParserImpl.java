@@ -14,6 +14,10 @@ import org.yaml.snakeyaml.introspector.PropertyUtils;
 import java.io.InputStream;
 import java.util.Objects;
 
+/**
+ * Parses one YAML campaign definition and maps kebab-case YAML properties to
+ * the camel-case fields of {@link Campaign}.
+ */
 @Slf4j
 @Component
 public class YamlCampaignParserImpl implements CampaignParser {
@@ -39,12 +43,14 @@ public class YamlCampaignParserImpl implements CampaignParser {
         }
     }
 
+    /** Creates the SnakeYAML parser with the property-name conversion used by campaign files. */
     private static Yaml createYaml() {
         Constructor constructor = new Constructor(Campaign.class, new LoaderOptions());
         constructor.setPropertyUtils(new KebabCasePropertyUtils());
         return new Yaml(constructor);
     }
 
+    /** Resolves YAML property names such as {@code final-quest} to Java bean properties. */
     private static final class KebabCasePropertyUtils extends PropertyUtils {
 
         @Override
