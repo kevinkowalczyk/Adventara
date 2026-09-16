@@ -87,6 +87,19 @@ public class QuestItemFactory {
         return item;
     }
 
+    public ItemStack createPageItem(int currentPage, int pageCount) {
+        ItemStack item = new ItemStack(Material.PAPER);
+        ItemMeta meta = item.getItemMeta();
+
+        meta.displayName(Component.text(
+                "Page " + currentPage + " / " + pageCount,
+                NamedTextColor.GOLD
+        ));
+
+        item.setItemMeta(meta);
+        return item;
+    }
+
     public ItemStack createScopeFilterItem(QuestScopeFilter filter) {
         ItemStack item = new ItemStack(Material.COMPASS);
         ItemMeta meta = item.getItemMeta();

@@ -47,6 +47,12 @@ public class NpcQuestGuiController {
     }
 
     public void handleLeftClick(UUID player, NpcQuestGuiMenu menu, int slot) {
+        if (menu.isPageButton(slot)) {
+            menu.changePage(slot);
+            service.renderMenu(menu, player);
+            return;
+        }
+
         String questName = menu.getQuestForSlot(slot);
 
         if (questName == null) {

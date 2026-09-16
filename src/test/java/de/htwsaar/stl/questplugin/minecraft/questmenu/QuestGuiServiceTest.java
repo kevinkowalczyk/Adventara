@@ -1,13 +1,12 @@
 package de.htwsaar.stl.questplugin.minecraft.questmenu;
 
-import de.htwsaar.stl.questplugin.campaign.domain.CampaignRepository;
-import de.htwsaar.stl.questplugin.campaign.infrastructure.service.CampaignService;
 import de.htwsaar.stl.questplugin.minecraft.questmenu.filter.QuestScopeFilter;
 import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.model.RequirementContext;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
+import de.htwsaar.stl.questplugin.quest.service.PlayerQuestScopeService;
 import de.htwsaar.stl.questplugin.skills.domain.progression.SkillProgressionService;
 import de.htwsaar.stl.questplugin.status.cache.QuestStatusCache;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
@@ -19,7 +18,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -33,15 +31,12 @@ import static org.mockito.Mockito.when;
 class QuestGuiServiceTest {
 
     private static final UUID PLAYER_ID = UUID.fromString("31a06076-84ba-43a0-92ea-f89cfbc47dd8");
-    private static final String TRACKED_CAMPAIGN_ID = "ashwood_alarm";
     private static final String STANDALONE_QUEST = "A Lumberjack's Day";
     private static final String TRACKED_CAMPAIGN_QUEST = "Defend Ashwood";
     private static final String OTHER_ACTIVE_CAMPAIGN_QUEST = "Rebuild the Arsenal";
 
     @Mock
-    private CampaignService campaignService;
-    @Mock
-    private CampaignRepository campaignRepository;
+    private PlayerQuestScopeService questScopeService;
     @Mock
     private QuestStatusCache statusCache;
     @Mock
@@ -58,8 +53,7 @@ class QuestGuiServiceTest {
     @BeforeEach
     void setUp() {
         guiService = new QuestGuiService(
-                campaignService,
-                campaignRepository,
+                questScopeService,
                 statusCache,
                 questService,
                 progressService,
@@ -74,11 +68,8 @@ class QuestGuiServiceTest {
     void renderMenu_ShouldShowStandaloneAndTrackedCampaignQuestsByDefault() {
         // Arrange
         when(menu.getScopeFilter()).thenReturn(QuestScopeFilter.CURRENT);
-        when(campaignRepository.getStandaloneQuestNames()).thenReturn(Set.of(STANDALONE_QUEST));
-        when(campaignService.getTrackedCampaign(PLAYER_ID))
-                .thenReturn(Optional.of(TRACKED_CAMPAIGN_ID));
-        when(campaignRepository.getQuestNames(TRACKED_CAMPAIGN_ID))
-                .thenReturn(java.util.List.of(TRACKED_CAMPAIGN_QUEST));
+        when(questScopeService.getCurrentQuestNames(PLAYER_ID))
+                .thenReturn(Set.of(STANDALONE_QUEST, TRACKED_CAMPAIGN_QUEST));
         givenQuest(STANDALONE_QUEST);
         givenQuest(TRACKED_CAMPAIGN_QUEST);
 
@@ -96,7 +87,7 @@ class QuestGuiServiceTest {
     void renderMenu_ShouldShowEveryPlayableQuestForAllActiveScope() {
         // Arrange
         when(menu.getScopeFilter()).thenReturn(QuestScopeFilter.ALL_ACTIVE);
-        when(campaignService.getPlayableQuestNames(PLAYER_ID)).thenReturn(Set.of(
+        when(questScopeService.getAllActiveQuestNames(PLAYER_ID)).thenReturn(Set.of(
                 STANDALONE_QUEST,
                 TRACKED_CAMPAIGN_QUEST,
                 OTHER_ACTIVE_CAMPAIGN_QUEST
@@ -122,10 +113,8 @@ class QuestGuiServiceTest {
     void renderMenu_ShouldShowOnlyTrackedCampaignQuestsForCurrentCampaignScope() {
         // Arrange
         when(menu.getScopeFilter()).thenReturn(QuestScopeFilter.CURRENT_CAMPAIGN);
-        when(campaignService.getTrackedCampaign(PLAYER_ID))
-                .thenReturn(Optional.of(TRACKED_CAMPAIGN_ID));
-        when(campaignRepository.getQuestNames(TRACKED_CAMPAIGN_ID))
-                .thenReturn(java.util.List.of(TRACKED_CAMPAIGN_QUEST));
+        when(questScopeService.getTrackedCampaignQuestNames(PLAYER_ID))
+                .thenReturn(Set.of(TRACKED_CAMPAIGN_QUEST));
         givenQuest(TRACKED_CAMPAIGN_QUEST);
 
         // Act
@@ -141,7 +130,7 @@ class QuestGuiServiceTest {
     void renderMenu_ShouldShowEmptyViewWhenCurrentCampaignIsNotTracked() {
         // Arrange
         when(menu.getScopeFilter()).thenReturn(QuestScopeFilter.CURRENT_CAMPAIGN);
-        when(campaignService.getTrackedCampaign(PLAYER_ID)).thenReturn(Optional.empty());
+        when(questScopeService.getTrackedCampaignQuestNames(PLAYER_ID)).thenReturn(Set.of());
 
         // Act
         guiService.renderMenu(menu, PLAYER_ID);
@@ -156,7 +145,7 @@ class QuestGuiServiceTest {
     void renderMenu_ShouldShowOnlyStandaloneQuestsForStandaloneScope() {
         // Arrange
         when(menu.getScopeFilter()).thenReturn(QuestScopeFilter.STANDALONE);
-        when(campaignRepository.getStandaloneQuestNames()).thenReturn(Set.of(STANDALONE_QUEST));
+        when(questScopeService.getStandaloneQuestNames()).thenReturn(Set.of(STANDALONE_QUEST));
         givenQuest(STANDALONE_QUEST);
 
         // Act

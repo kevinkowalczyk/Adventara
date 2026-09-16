@@ -1,12 +1,11 @@
 package de.htwsaar.stl.questplugin.minecraft.questmenu;
 
-import de.htwsaar.stl.questplugin.campaign.domain.CampaignRepository;
-import de.htwsaar.stl.questplugin.campaign.infrastructure.service.CampaignService;
 import de.htwsaar.stl.questplugin.minecraft.questmenu.filter.QuestScopeFilter;
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.model.RequirementContext;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
+import de.htwsaar.stl.questplugin.quest.service.PlayerQuestScopeService;
 import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
 import de.htwsaar.stl.questplugin.skills.domain.progression.SkillProgressionService;
 import de.htwsaar.stl.questplugin.status.cache.QuestStatusCache;
@@ -22,8 +21,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class QuestGuiService {
 
-    private final CampaignService campaignService;
-    private final CampaignRepository campaignRepository;
+    private final PlayerQuestScopeService questScopeService;
     private final QuestStatusCache statusCache;
     private final QuestService questService;
     private final QuestProgressService progressService;
@@ -39,28 +37,11 @@ public class QuestGuiService {
 
     private Map<String, Quest> getAvailableQuests(UUID player, QuestScopeFilter scopeFilter) {
         return switch (scopeFilter) {
-            case CURRENT -> currentCampaignAndStandaloneQuests(player);
-            case CURRENT_CAMPAIGN -> trackedCampaignQuests(player);
-            case ALL_ACTIVE -> getQuests(campaignService.getPlayableQuestNames(player));
-            case STANDALONE -> getQuests(campaignRepository.getStandaloneQuestNames());
+            case CURRENT -> getQuests(questScopeService.getCurrentQuestNames(player));
+            case CURRENT_CAMPAIGN -> getQuests(questScopeService.getTrackedCampaignQuestNames(player));
+            case ALL_ACTIVE -> getQuests(questScopeService.getAllActiveQuestNames(player));
+            case STANDALONE -> getQuests(questScopeService.getStandaloneQuestNames());
         };
-    }
-
-    private Map<String, Quest> currentCampaignAndStandaloneQuests(UUID player) {
-        Map<String, Quest> quests = new LinkedHashMap<>(getQuests(
-                campaignRepository.getStandaloneQuestNames()
-        ));
-
-        quests.putAll(trackedCampaignQuests(player));
-
-        return quests;
-    }
-
-    private Map<String, Quest> trackedCampaignQuests(UUID player) {
-        return campaignService.getTrackedCampaign(player)
-                .map(campaignRepository::getQuestNames)
-                .map(this::getQuests)
-                .orElseGet(Map::of);
     }
 
     private Map<String, Quest> getQuests(Collection<String> questNames) {
