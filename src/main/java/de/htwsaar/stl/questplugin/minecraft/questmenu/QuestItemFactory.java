@@ -2,6 +2,7 @@ package de.htwsaar.stl.questplugin.minecraft.questmenu;
 
 import de.htwsaar.stl.questplugin.GuiTextFormat;
 import de.htwsaar.stl.questplugin.minecraft.questmenu.filter.QuestStatusFilter;
+import de.htwsaar.stl.questplugin.minecraft.questmenu.filter.QuestScopeFilter;
 import de.htwsaar.stl.questplugin.minecraft.questmenu.view.QuestView;
 import de.htwsaar.stl.questplugin.quest.model.*;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
@@ -83,6 +84,29 @@ public class QuestItemFactory {
 
         item.setItemMeta(meta);
         item.lore(lore);
+        return item;
+    }
+
+    public ItemStack createScopeFilterItem(QuestScopeFilter filter) {
+        ItemStack item = new ItemStack(Material.COMPASS);
+        ItemMeta meta = item.getItemMeta();
+
+        meta.displayName(Component.text("Quest Scope", NamedTextColor.GOLD));
+
+        List<Component> lore = new ArrayList<>();
+        for (QuestScopeFilter currentFilter : QuestScopeFilter.values()) {
+            boolean selected = filter == currentFilter;
+            lore.add(Component.text(
+                    (selected ? "✓ " : "• ") + currentFilter.getDisplayName(),
+                    selected ? NamedTextColor.GREEN : NamedTextColor.GRAY
+            ));
+        }
+
+        lore.add(Component.empty());
+        lore.add(Component.text("Left click: forward", NamedTextColor.DARK_GRAY));
+        lore.add(Component.text("Right click: backward", NamedTextColor.DARK_GRAY));
+        meta.lore(lore);
+        item.setItemMeta(meta);
         return item;
     }
 

@@ -3,6 +3,9 @@ package de.htwsaar.stl.questplugin.content;
 import de.htwsaar.stl.questplugin.campaign.domain.model.Campaign;
 import de.htwsaar.stl.questplugin.campaign.domain.parser.YamlCampaignParserImpl;
 import de.htwsaar.stl.questplugin.config.DefaultDefinitionConfig;
+import de.htwsaar.stl.questplugin.npc.NpcDefinition;
+import de.htwsaar.stl.questplugin.npc.parser.NpcParser;
+import de.htwsaar.stl.questplugin.npc.parser.NpcParserImpl;
 import de.htwsaar.stl.questplugin.quest.definition.parser.YamlQuestParserImpl;
 import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidator;
 import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidatorImpl;
@@ -41,9 +44,11 @@ class DefaultQuestContentTest {
     private YamlQuestParserImpl questParser;
     private YamlCampaignParserImpl campaignParser;
     private QuestValidator questValidator;
+    private NpcParser npcParser;
 
     @BeforeEach
     void setUp() {
+        npcParser = new NpcParserImpl();
         questParser = new YamlQuestParserImpl();
         campaignParser = new YamlCampaignParserImpl();
         questValidator = new QuestValidatorImpl(List.of(
@@ -63,9 +68,10 @@ class DefaultQuestContentTest {
     void bundledQuests_ShouldBeValidAcyclicAndUseImplementedQuestTypes() {
         // Arrange
         List<Quest> quests = loadQuests();
+        List<NpcDefinition> npcs = loadNpcs();
 
         // Act
-        var validationErrors = questValidator.validateAll(quests, List.of());
+        var validationErrors = questValidator.validateAll(quests, npcs);
         boolean cycleFree = new CyclicDependencyValidatorImpl()
                 .validateNoCyclicDependencies(quests);
 
@@ -128,6 +134,14 @@ class DefaultQuestContentTest {
             return questParser.parse(input);
         } catch (Exception exception) {
             throw new AssertionError("Could not parse bundled quest " + resourceName, exception);
+        }
+    }
+
+    private List<NpcDefinition> loadNpcs() {
+        try (InputStream input = resource("npcs.yml")) {
+            return npcParser.parse(input);
+        } catch (Exception exception) {
+            throw new AssertionError("Could not parse bundled NPCs npcs.yml", exception);
         }
     }
 

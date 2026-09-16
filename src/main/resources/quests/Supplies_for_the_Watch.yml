@@ -16,3 +16,6 @@ rewards:
 requirements:
   - type: QUEST
     quest: Timber for the Barricades
+
+  - type: TALK_TO_NPC
+    npc: farmer

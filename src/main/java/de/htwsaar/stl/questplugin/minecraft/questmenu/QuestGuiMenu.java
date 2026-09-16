@@ -1,6 +1,7 @@
 package de.htwsaar.stl.questplugin.minecraft.questmenu;
 
 import de.htwsaar.stl.questplugin.minecraft.questmenu.filter.QuestStatusFilter;
+import de.htwsaar.stl.questplugin.minecraft.questmenu.filter.QuestScopeFilter;
 import de.htwsaar.stl.questplugin.minecraft.questmenu.view.QuestView;
 import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
@@ -22,7 +23,8 @@ public class QuestGuiMenu implements InventoryHolder {
 
     private final static int MAX_QUESTS_PER_PAGE = 45;
 
-    private final static int FILTER_SLOT = 49;
+    private final static int FILTER_QUEST_SCOPE_SLOT = 48;
+    private final static int FILTER_QUEST_STATUS_SLOT = 50;
     private final static int NEXT_PAGE = 53;
     private final static int PREVIOUS_PAGE = 45;
 
@@ -30,6 +32,7 @@ public class QuestGuiMenu implements InventoryHolder {
     private int maxPage = 0;
 
     private QuestStatusFilter statusFilter = QuestStatusFilter.ALL;
+    private QuestScopeFilter scopeFilter = QuestScopeFilter.CURRENT;
 
     public QuestGuiMenu(QuestItemFactory questItemFactory) {
         this.inventory = Bukkit.createInventory(this, 54,
@@ -89,7 +92,8 @@ public class QuestGuiMenu implements InventoryHolder {
     }
 
     private void renderToolbar() {
-        inventory.setItem(FILTER_SLOT, itemFactory.createFilterItem(statusFilter));
+        inventory.setItem(FILTER_QUEST_SCOPE_SLOT, itemFactory.createScopeFilterItem(scopeFilter));
+        inventory.setItem(FILTER_QUEST_STATUS_SLOT, itemFactory.createFilterItem(statusFilter));
     }
 
     private void renderNavigationBar() {
@@ -126,7 +130,11 @@ public class QuestGuiMenu implements InventoryHolder {
     }
 
     public boolean isFilterButton(int slot) {
-        return slot == FILTER_SLOT;
+        return slot == FILTER_QUEST_STATUS_SLOT;
+    }
+
+    public boolean isScopeFilterButton(int slot) {
+        return slot == FILTER_QUEST_SCOPE_SLOT;
     }
 
     public void forwardFilter() {
@@ -137,6 +145,20 @@ public class QuestGuiMenu implements InventoryHolder {
     public void backwardFilter() {
         currentPage = 0;
         this.statusFilter = this.statusFilter.previous();
+    }
+
+    public void forwardScopeFilter() {
+        currentPage = 0;
+        scopeFilter = scopeFilter.next();
+    }
+
+    public void backwardScopeFilter() {
+        currentPage = 0;
+        scopeFilter = scopeFilter.previous();
+    }
+
+    public QuestScopeFilter getScopeFilter() {
+        return scopeFilter;
     }
 
     public String getQuestForSlot(int slot) {
