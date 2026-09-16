@@ -26,7 +26,7 @@ import static org.mockito.Mockito.*;
 
 class CampaignLifecycleServiceTest {
 
-    private static final UUID PLAYER = UUID.fromString("2141f61f-fbc9-4a80-b895-377f27402540");
+    private static final UUID PLAYER_ID = UUID.fromString("2141f61f-fbc9-4a80-b895-377f27402540");
     private static final String CAMPAIGN_ID = "school_playtest";
     private static final String OTHER_CAMPAIGN_ID = "main_story";
     private static final String START_QUEST = "WelcomeToTheVillage";
@@ -54,59 +54,82 @@ class CampaignLifecycleServiceTest {
 
     @Test
     void activateCampaign_ShouldStartAvailableCampaignAndUnlockOnlyItsQuests() {
+        // Arrange
         List<String> campaignQuests = List.of(START_QUEST, FINAL_QUEST);
-        when(campaignService.getCampaignStatus(PLAYER, CAMPAIGN_ID))
+        when(campaignService.getCampaignStatus(PLAYER_ID, CAMPAIGN_ID))
                 .thenReturn(Optional.of(CampaignStatus.AVAILABLE));
         when(campaignRepository.getQuestNames(CAMPAIGN_ID)).thenReturn(campaignQuests);
 
-        lifecycleService.activateCampaign(PLAYER, CAMPAIGN_ID);
+        ArgumentCaptor<CampaignActivatedEvent> eventCaptor =
+                ArgumentCaptor.forClass(CampaignActivatedEvent.class);
 
+        // Act
+        lifecycleService.activateCampaign(PLAYER_ID, CAMPAIGN_ID);
+
+        // Assert
         verify(campaignService).updateStatus(
-                PLAYER,
+                PLAYER_ID,
                 CAMPAIGN_ID,
                 CampaignStatus.IN_PROGRESS
         );
-        verify(questLifecycleService).unlockQuests(PLAYER, campaignQuests);
-        CampaignActivatedEvent event = capturePostedEvent(CampaignActivatedEvent.class);
-        assertThat(event.getPlayer()).isEqualTo(PLAYER);
-        assertThat(event.getCampaignId()).isEqualTo(CAMPAIGN_ID);
+        verify(questLifecycleService).unlockQuests(PLAYER_ID, campaignQuests);
+
+        verify(eventBus).post(eventCaptor.capture());
+
+        CampaignActivatedEvent event = eventCaptor.getValue();
+
+        assertThat(event.getPlayer())
+                .as("activated campaign event player")
+                .isEqualTo(PLAYER_ID);
+        assertThat(event.getCampaignId())
+                .as("activated campaign event campaign ID")
+                .isEqualTo(CAMPAIGN_ID);
     }
 
     @ParameterizedTest
     @EnumSource(value = CampaignStatus.class, names = "AVAILABLE", mode = EnumSource.Mode.EXCLUDE)
     void activateCampaign_ShouldNotChangeCampaign_WhenStatusIsNotAvailable(CampaignStatus status) {
-        when(campaignService.getCampaignStatus(PLAYER, CAMPAIGN_ID))
+        // Arrange
+        when(campaignService.getCampaignStatus(PLAYER_ID, CAMPAIGN_ID))
                 .thenReturn(Optional.of(status));
 
-        lifecycleService.activateCampaign(PLAYER, CAMPAIGN_ID);
+        // Act
+        lifecycleService.activateCampaign(PLAYER_ID, CAMPAIGN_ID);
 
+        // Assert
         verify(campaignService, never()).updateStatus(any(), any(), any());
         verifyNoInteractions(campaignRepository, questLifecycleService, eventBus);
     }
 
     @Test
     void activateCampaign_ShouldDoNothing_WhenCampaignStatusIsMissing() {
-        when(campaignService.getCampaignStatus(PLAYER, CAMPAIGN_ID))
+        // Arrange
+        when(campaignService.getCampaignStatus(PLAYER_ID, CAMPAIGN_ID))
                 .thenReturn(Optional.empty());
 
-        lifecycleService.activateCampaign(PLAYER, CAMPAIGN_ID);
+        // Act
+        lifecycleService.activateCampaign(PLAYER_ID, CAMPAIGN_ID);
 
+        // Assert
         verify(campaignService, never()).updateStatus(any(), any(), any());
         verifyNoInteractions(campaignRepository, questLifecycleService, eventBus);
     }
 
     @Test
     void activateCampaign_ShouldLeaveAlreadyRunningCampaignUnchanged() {
+        // Arrange
         Campaign runningCampaign = campaign(OTHER_CAMPAIGN_ID, List.of());
-        when(campaignService.getCampaignStatus(PLAYER, CAMPAIGN_ID))
+        when(campaignService.getCampaignStatus(PLAYER_ID, CAMPAIGN_ID))
                 .thenReturn(Optional.of(CampaignStatus.AVAILABLE));
         when(campaignRepository.getQuestNames(CAMPAIGN_ID)).thenReturn(List.of(START_QUEST));
 
-        lifecycleService.activateCampaign(PLAYER, CAMPAIGN_ID);
+        // Act
+        lifecycleService.activateCampaign(PLAYER_ID, CAMPAIGN_ID);
 
-        verify(campaignService).updateStatus(PLAYER, CAMPAIGN_ID, CampaignStatus.IN_PROGRESS);
+        // Assert
+        verify(campaignService).updateStatus(PLAYER_ID, CAMPAIGN_ID, CampaignStatus.IN_PROGRESS);
         verify(campaignService, never()).updateStatus(
-                eq(PLAYER),
+                eq(PLAYER_ID),
                 eq(runningCampaign.getId()),
                 any()
         );
@@ -114,56 +137,99 @@ class CampaignLifecycleServiceTest {
 
     @Test
     void completeCampaign_ShouldCompleteInProgressCampaignAndUnlockEligibleCampaigns() {
+        // Arrange
         Campaign nextCampaign = campaign(OTHER_CAMPAIGN_ID, List.of());
+
         CampaignRequirement requirement = new CampaignRequirement();
         requirement.setType(CampaignType.CAMPAIGN_COMPLETED);
         requirement.setCampaign(CAMPAIGN_ID);
         nextCampaign.setRequirements(List.of(requirement));
-        when(campaignService.getCampaignStatus(PLAYER, CAMPAIGN_ID))
-                .thenReturn(Optional.of(CampaignStatus.IN_PROGRESS));
-        when(campaignService.getCampaignsWithStatus(PLAYER, CampaignStatus.LOCKED))
-                .thenReturn(List.of(nextCampaign));
-        when(campaignService.getCampaignStatus(PLAYER, CAMPAIGN_ID))
+
+        when(campaignService.getCampaignStatus(PLAYER_ID, CAMPAIGN_ID))
                 .thenReturn(
                         Optional.of(CampaignStatus.IN_PROGRESS),
                         Optional.of(CampaignStatus.COMPLETED)
                 );
 
-        lifecycleService.completeCampaign(PLAYER, CAMPAIGN_ID);
+        when(campaignService.getCampaignsWithStatus(
+                PLAYER_ID,
+                CampaignStatus.LOCKED
+        )).thenReturn(List.of(nextCampaign));
 
-        verify(campaignService).updateStatus(PLAYER, CAMPAIGN_ID, CampaignStatus.COMPLETED);
-        verify(campaignService).updateStatus(PLAYER, OTHER_CAMPAIGN_ID, CampaignStatus.AVAILABLE);
-        assertThat(postedEvents())
-                .anyMatch(CampaignCompletedEvent.class::isInstance)
-                .anyMatch(CampaignAvailableEvent.class::isInstance);
+        ArgumentCaptor<CampaignCompletedEvent> completedEventCaptor =
+                ArgumentCaptor.forClass(CampaignCompletedEvent.class);
+
+        ArgumentCaptor<CampaignAvailableEvent> availableEventCaptor =
+                ArgumentCaptor.forClass(CampaignAvailableEvent.class);
+
+        // Act
+        lifecycleService.completeCampaign(PLAYER_ID, CAMPAIGN_ID);
+
+        // Assert
+        verify(campaignService).updateStatus(
+                PLAYER_ID,
+                CAMPAIGN_ID,
+                CampaignStatus.COMPLETED
+        );
+
+        verify(campaignService).updateStatus(
+                PLAYER_ID,
+                OTHER_CAMPAIGN_ID,
+                CampaignStatus.AVAILABLE
+        );
+
+        verify(eventBus).post(completedEventCaptor.capture());
+        verify(eventBus).post(availableEventCaptor.capture());
+
+        CampaignCompletedEvent completedEvent = completedEventCaptor.getValue();
+        CampaignAvailableEvent availableEvent = availableEventCaptor.getValue();
+
+        assertThat(completedEvent.getPlayer())
+                .isEqualTo(PLAYER_ID);
+
+        assertThat(completedEvent.getCampaignId())
+                .isEqualTo(CAMPAIGN_ID);
+
+        assertThat(availableEvent.getPlayer())
+                .isEqualTo(PLAYER_ID);
+
+        assertThat(availableEvent.getCampaignId())
+                .isEqualTo(OTHER_CAMPAIGN_ID);
     }
+
 
     @ParameterizedTest
     @EnumSource(value = CampaignStatus.class, names = "IN_PROGRESS", mode = EnumSource.Mode.EXCLUDE)
     void completeCampaign_ShouldDoNothing_WhenCampaignIsNotInProgress(CampaignStatus status) {
-        when(campaignService.getCampaignStatus(PLAYER, CAMPAIGN_ID))
+        // Arrange
+        when(campaignService.getCampaignStatus(PLAYER_ID, CAMPAIGN_ID))
                 .thenReturn(Optional.of(status));
 
-        lifecycleService.completeCampaign(PLAYER, CAMPAIGN_ID);
+        // Act
+        lifecycleService.completeCampaign(PLAYER_ID, CAMPAIGN_ID);
 
+        // Assert
         verify(campaignService, never()).updateStatus(any(), any(), any());
         verifyNoInteractions(eventBus);
     }
 
     @Test
     void unlockEligibleCampaigns_ShouldKeepCampaignLocked_WhenRequirementIsNotMet() {
+        // Arrange
         Campaign lockedCampaign = campaign(CAMPAIGN_ID, List.of());
         CampaignRequirement requirement = new CampaignRequirement();
         requirement.setType(CampaignType.CAMPAIGN_COMPLETED);
         requirement.setCampaign(OTHER_CAMPAIGN_ID);
         lockedCampaign.setRequirements(List.of(requirement));
-        when(campaignService.getCampaignsWithStatus(PLAYER, CampaignStatus.LOCKED))
+        when(campaignService.getCampaignsWithStatus(PLAYER_ID, CampaignStatus.LOCKED))
                 .thenReturn(List.of(lockedCampaign));
-        when(campaignService.getCampaignStatus(PLAYER, OTHER_CAMPAIGN_ID))
+        when(campaignService.getCampaignStatus(PLAYER_ID, OTHER_CAMPAIGN_ID))
                 .thenReturn(Optional.of(CampaignStatus.IN_PROGRESS));
 
-        lifecycleService.unlockEligibleCampaigns(PLAYER);
+        // Act
+        lifecycleService.unlockEligibleCampaigns(PLAYER_ID);
 
+        // Assert
         verify(campaignService, never()).updateStatus(any(), any(), any());
         verifyNoInteractions(eventBus);
     }
@@ -173,19 +239,5 @@ class CampaignLifecycleServiceTest {
         campaign.setId(id);
         campaign.setQuests(quests);
         return campaign;
-    }
-
-    private <T> T capturePostedEvent(Class<T> eventType) {
-        return postedEvents().stream()
-                .filter(eventType::isInstance)
-                .map(eventType::cast)
-                .findFirst()
-                .orElseThrow();
-    }
-
-    private List<Object> postedEvents() {
-        ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
-        verify(eventBus, atLeastOnce()).post(captor.capture());
-        return captor.getAllValues();
     }
 }

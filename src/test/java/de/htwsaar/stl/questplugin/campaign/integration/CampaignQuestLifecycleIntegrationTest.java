@@ -48,7 +48,7 @@ import static org.mockito.Mockito.*;
  */
 class CampaignQuestLifecycleIntegrationTest {
 
-    private static final UUID PLAYER = UUID.fromString("502d2e0d-b8a6-42d1-917f-fcbe720d8724");
+    private static final UUID PLAYER_ID = UUID.fromString("502d2e0d-b8a6-42d1-917f-fcbe720d8724");
     private static final String ACTIVE_CAMPAIGN_ID = "active_campaign";
     private static final String INACTIVE_CAMPAIGN_ID = "inactive_campaign";
     private static final String COMPLETED_CAMPAIGN_ID = "completed_campaign";
@@ -89,7 +89,7 @@ class CampaignQuestLifecycleIntegrationTest {
         );
 
         SkillProgressionService skillService = mock(SkillProgressionService.class);
-        when(skillService.getSkills(PLAYER)).thenReturn(List.of());
+        when(skillService.getSkills(PLAYER_ID)).thenReturn(List.of());
         questLifecycleService = new QuestLifecycleServiceImpl(
                 skillService,
                 questStatusService,
@@ -119,6 +119,7 @@ class CampaignQuestLifecycleIntegrationTest {
 
     @Test
     void completeQuest_ShouldCompleteOnlyQuestFromInProgressCampaign() {
+        // Arrange
         Campaign activeCampaign = campaign(
                 ACTIVE_CAMPAIGN_ID,
                 ACTIVE_CAMPAIGN_QUEST,
@@ -133,25 +134,31 @@ class CampaignQuestLifecycleIntegrationTest {
         when(campaignRepository.getStandaloneQuestNames()).thenReturn(Set.of());
         when(questService.getQuest(ACTIVE_CAMPAIGN_QUEST))
                 .thenReturn(quest(ACTIVE_CAMPAIGN_QUEST));
-        campaignCache.putAll(PLAYER, Map.of(
+        campaignCache.putAll(PLAYER_ID, Map.of(
                 ACTIVE_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS,
                 INACTIVE_CAMPAIGN_ID, CampaignStatus.AVAILABLE
         ));
-        questStatusCache.putAll(PLAYER, Map.of(
+        questStatusCache.putAll(PLAYER_ID, Map.of(
                 ACTIVE_CAMPAIGN_QUEST, QuestStatus.READY,
                 INACTIVE_CAMPAIGN_QUEST, QuestStatus.READY
         ));
 
-        questLifecycleService.completeQuest(PLAYER, INACTIVE_CAMPAIGN_QUEST);
-        questLifecycleService.completeQuest(PLAYER, ACTIVE_CAMPAIGN_QUEST);
+        // Act
+        questLifecycleService.completeQuest(PLAYER_ID, INACTIVE_CAMPAIGN_QUEST);
+        questLifecycleService.completeQuest(PLAYER_ID, ACTIVE_CAMPAIGN_QUEST);
 
-        assertThat(questStatusService.getQuestStatus(PLAYER, INACTIVE_CAMPAIGN_QUEST))
+        // Assert
+        assertThat(questStatusService.getQuestStatus(PLAYER_ID, INACTIVE_CAMPAIGN_QUEST))
+                .as("status of the ready quest in a campaign that is not in progress")
                 .isEqualTo(QuestStatus.READY);
-        assertThat(questStatusService.getQuestStatus(PLAYER, ACTIVE_CAMPAIGN_QUEST))
+        assertThat(questStatusService.getQuestStatus(PLAYER_ID, ACTIVE_CAMPAIGN_QUEST))
+                .as("status of the ready quest in the in-progress campaign")
                 .isEqualTo(QuestStatus.COMPLETED);
-        assertThat(campaignService.getCampaignStatus(PLAYER, ACTIVE_CAMPAIGN_ID))
+        assertThat(campaignService.getCampaignStatus(PLAYER_ID, ACTIVE_CAMPAIGN_ID))
+                .as("status of the campaign whose final quest was completed")
                 .contains(CampaignStatus.COMPLETED);
-        assertThat(campaignService.getCampaignStatus(PLAYER, INACTIVE_CAMPAIGN_ID))
+        assertThat(campaignService.getCampaignStatus(PLAYER_ID, INACTIVE_CAMPAIGN_ID))
+                .as("status of the campaign that was not in progress")
                 .contains(CampaignStatus.AVAILABLE);
     }
 
@@ -160,6 +167,7 @@ class CampaignQuestLifecycleIntegrationTest {
     void completeQuest_ShouldRejectCampaignQuest_WhenCampaignIsNotInProgress(
             CampaignStatus campaignStatus
     ) {
+        // Arrange
         Campaign campaign = campaign(
                 INACTIVE_CAMPAIGN_ID,
                 INACTIVE_CAMPAIGN_QUEST,
@@ -167,35 +175,44 @@ class CampaignQuestLifecycleIntegrationTest {
         );
         stubCampaigns(campaign);
         when(campaignRepository.getStandaloneQuestNames()).thenReturn(Set.of());
-        campaignCache.putAll(PLAYER, Map.of(INACTIVE_CAMPAIGN_ID, campaignStatus));
+        campaignCache.putAll(PLAYER_ID, Map.of(INACTIVE_CAMPAIGN_ID, campaignStatus));
         questStatusCache.putAll(
-                PLAYER,
+                PLAYER_ID,
                 Map.of(INACTIVE_CAMPAIGN_QUEST, QuestStatus.READY)
         );
 
-        questLifecycleService.completeQuest(PLAYER, INACTIVE_CAMPAIGN_QUEST);
+        // Act
+        questLifecycleService.completeQuest(PLAYER_ID, INACTIVE_CAMPAIGN_QUEST);
 
-        assertThat(questStatusService.getQuestStatus(PLAYER, INACTIVE_CAMPAIGN_QUEST))
+        // Assert
+        assertThat(questStatusService.getQuestStatus(PLAYER_ID, INACTIVE_CAMPAIGN_QUEST))
+                .as("quest status after attempted completion with campaign status %s", campaignStatus)
                 .isEqualTo(QuestStatus.READY);
-        assertThat(campaignService.getCampaignStatus(PLAYER, INACTIVE_CAMPAIGN_ID))
+        assertThat(campaignService.getCampaignStatus(PLAYER_ID, INACTIVE_CAMPAIGN_ID))
+                .as("campaign status after attempted quest completion")
                 .contains(campaignStatus);
         verify(questService, never()).getQuest(INACTIVE_CAMPAIGN_QUEST);
     }
 
     @Test
     void completeQuest_ShouldAllowStandaloneQuest() {
+        // Arrange
         when(campaignRepository.getStandaloneQuestNames()).thenReturn(Set.of(STANDALONE_QUEST));
         when(questService.getQuest(STANDALONE_QUEST)).thenReturn(quest(STANDALONE_QUEST));
-        questStatusCache.putAll(PLAYER, Map.of(STANDALONE_QUEST, QuestStatus.READY));
+        questStatusCache.putAll(PLAYER_ID, Map.of(STANDALONE_QUEST, QuestStatus.READY));
 
-        questLifecycleService.completeQuest(PLAYER, STANDALONE_QUEST);
+        // Act
+        questLifecycleService.completeQuest(PLAYER_ID, STANDALONE_QUEST);
 
-        assertThat(questStatusService.getQuestStatus(PLAYER, STANDALONE_QUEST))
+        // Assert
+        assertThat(questStatusService.getQuestStatus(PLAYER_ID, STANDALONE_QUEST))
+                .as("status of a completed standalone quest")
                 .isEqualTo(QuestStatus.COMPLETED);
     }
 
     @Test
     void globalUnlock_ShouldConsiderOnlyStandaloneAndInProgressCampaignQuests() {
+        // Arrange
         Campaign activeCampaign = campaign(ACTIVE_CAMPAIGN_ID, ACTIVE_CAMPAIGN_QUEST, null);
         Campaign inactiveCampaign = campaign(INACTIVE_CAMPAIGN_ID, INACTIVE_CAMPAIGN_QUEST, null);
         Campaign completedCampaign = campaign(
@@ -206,27 +223,33 @@ class CampaignQuestLifecycleIntegrationTest {
         stubCampaigns(activeCampaign, inactiveCampaign, completedCampaign);
         when(campaignRepository.getStandaloneQuestNames()).thenReturn(Set.of(STANDALONE_QUEST));
         when(questService.getRequirements(anyString())).thenReturn(List.of());
-        campaignCache.putAll(PLAYER, Map.of(
+        campaignCache.putAll(PLAYER_ID, Map.of(
                 ACTIVE_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS,
                 INACTIVE_CAMPAIGN_ID, CampaignStatus.AVAILABLE,
                 COMPLETED_CAMPAIGN_ID, CampaignStatus.COMPLETED
         ));
-        questStatusCache.putAll(PLAYER, Map.of(
+        questStatusCache.putAll(PLAYER_ID, Map.of(
                 ACTIVE_CAMPAIGN_QUEST, QuestStatus.LOCKED,
                 INACTIVE_CAMPAIGN_QUEST, QuestStatus.LOCKED,
                 COMPLETED_CAMPAIGN_QUEST, QuestStatus.LOCKED,
                 STANDALONE_QUEST, QuestStatus.LOCKED
         ));
 
-        questLifecycleService.unlockQuests(PLAYER);
+        // Act
+        questLifecycleService.unlockQuests(PLAYER_ID);
 
-        assertThat(questStatusService.getQuestStatus(PLAYER, ACTIVE_CAMPAIGN_QUEST))
+        // Assert
+        assertThat(questStatusService.getQuestStatus(PLAYER_ID, ACTIVE_CAMPAIGN_QUEST))
+                .as("quest in the in-progress campaign")
                 .isEqualTo(QuestStatus.UNLOCKED);
-        assertThat(questStatusService.getQuestStatus(PLAYER, STANDALONE_QUEST))
+        assertThat(questStatusService.getQuestStatus(PLAYER_ID, STANDALONE_QUEST))
+                .as("standalone quest")
                 .isEqualTo(QuestStatus.UNLOCKED);
-        assertThat(questStatusService.getQuestStatus(PLAYER, INACTIVE_CAMPAIGN_QUEST))
+        assertThat(questStatusService.getQuestStatus(PLAYER_ID, INACTIVE_CAMPAIGN_QUEST))
+                .as("quest in an available campaign")
                 .isEqualTo(QuestStatus.LOCKED);
-        assertThat(questStatusService.getQuestStatus(PLAYER, COMPLETED_CAMPAIGN_QUEST))
+        assertThat(questStatusService.getQuestStatus(PLAYER_ID, COMPLETED_CAMPAIGN_QUEST))
+                .as("quest in a completed campaign")
                 .isEqualTo(QuestStatus.LOCKED);
         verify(questService, never()).getRequirements(INACTIVE_CAMPAIGN_QUEST);
         verify(questService, never()).getRequirements(COMPLETED_CAMPAIGN_QUEST);
@@ -234,28 +257,35 @@ class CampaignQuestLifecycleIntegrationTest {
 
     @Test
     void activateCampaign_ShouldUnlockOnlyQuestsFromStartedCampaign() {
+        // Arrange
         Campaign selectedCampaign = campaign(ACTIVE_CAMPAIGN_ID, ACTIVE_CAMPAIGN_QUEST, null);
         Campaign otherCampaign = campaign(INACTIVE_CAMPAIGN_ID, INACTIVE_CAMPAIGN_QUEST, null);
         stubCampaigns(selectedCampaign, otherCampaign);
         when(questService.getRequirements(ACTIVE_CAMPAIGN_QUEST)).thenReturn(List.of());
-        campaignCache.putAll(PLAYER, Map.of(
+        campaignCache.putAll(PLAYER_ID, Map.of(
                 ACTIVE_CAMPAIGN_ID, CampaignStatus.AVAILABLE,
                 INACTIVE_CAMPAIGN_ID, CampaignStatus.AVAILABLE
         ));
-        questStatusCache.putAll(PLAYER, Map.of(
+        questStatusCache.putAll(PLAYER_ID, Map.of(
                 ACTIVE_CAMPAIGN_QUEST, QuestStatus.LOCKED,
                 INACTIVE_CAMPAIGN_QUEST, QuestStatus.LOCKED
         ));
 
-        campaignLifecycleService.activateCampaign(PLAYER, ACTIVE_CAMPAIGN_ID);
+        // Act
+        campaignLifecycleService.activateCampaign(PLAYER_ID, ACTIVE_CAMPAIGN_ID);
 
-        assertThat(campaignService.getCampaignStatus(PLAYER, ACTIVE_CAMPAIGN_ID))
+        // Assert
+        assertThat(campaignService.getCampaignStatus(PLAYER_ID, ACTIVE_CAMPAIGN_ID))
+                .as("status of the started campaign")
                 .contains(CampaignStatus.IN_PROGRESS);
-        assertThat(campaignService.getCampaignStatus(PLAYER, INACTIVE_CAMPAIGN_ID))
+        assertThat(campaignService.getCampaignStatus(PLAYER_ID, INACTIVE_CAMPAIGN_ID))
+                .as("status of the unrelated campaign")
                 .contains(CampaignStatus.AVAILABLE);
-        assertThat(questStatusService.getQuestStatus(PLAYER, ACTIVE_CAMPAIGN_QUEST))
+        assertThat(questStatusService.getQuestStatus(PLAYER_ID, ACTIVE_CAMPAIGN_QUEST))
+                .as("quest of the started campaign")
                 .isEqualTo(QuestStatus.UNLOCKED);
-        assertThat(questStatusService.getQuestStatus(PLAYER, INACTIVE_CAMPAIGN_QUEST))
+        assertThat(questStatusService.getQuestStatus(PLAYER_ID, INACTIVE_CAMPAIGN_QUEST))
+                .as("quest of the unrelated campaign")
                 .isEqualTo(QuestStatus.LOCKED);
         verify(questService, never()).getRequirements(INACTIVE_CAMPAIGN_QUEST);
     }

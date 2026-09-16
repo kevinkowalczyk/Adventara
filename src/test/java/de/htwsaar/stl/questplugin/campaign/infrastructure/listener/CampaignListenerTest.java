@@ -18,7 +18,7 @@ import static org.mockito.Mockito.*;
 
 class CampaignListenerTest {
 
-    private static final UUID PLAYER = UUID.fromString("b4b5a173-bbe5-42cc-9ff3-dd5946eb688c");
+    private static final UUID PLAYER_ID = UUID.fromString("b4b5a173-bbe5-42cc-9ff3-dd5946eb688c");
     private static final String CAMPAIGN_ID = "school_playtest";
     private static final String FINAL_QUEST = "VillageTrial";
     private static final String REGULAR_QUEST = "MeetTheTeacher";
@@ -45,60 +45,75 @@ class CampaignListenerTest {
 
     @Test
     void completedFinalQuest_ShouldCompleteItsCampaign() {
+        // Arrange
         Campaign campaign = campaignWithFinalQuest(FINAL_QUEST);
         when(campaignRepository.findCampaignIdForQuest(FINAL_QUEST))
                 .thenReturn(Optional.of(CAMPAIGN_ID));
         when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(campaign));
 
+        // Act
         eventBus.post(completedQuest(FINAL_QUEST));
 
-        verify(lifecycleService).completeCampaign(PLAYER, CAMPAIGN_ID);
+        // Assert
+        verify(lifecycleService).completeCampaign(PLAYER_ID, CAMPAIGN_ID);
     }
 
     @Test
     void completedNonFinalQuest_ShouldNotCompleteCampaign() {
+        // Arrange
         Campaign campaign = campaignWithFinalQuest(FINAL_QUEST);
         when(campaignRepository.findCampaignIdForQuest(REGULAR_QUEST))
                 .thenReturn(Optional.of(CAMPAIGN_ID));
         when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(campaign));
 
+        // Act
         eventBus.post(completedQuest(REGULAR_QUEST));
 
+        // Assert
         verifyNoInteractions(lifecycleService);
     }
 
     @Test
     void completedStandaloneQuest_ShouldNotCompleteCampaign() {
+        // Arrange
         when(campaignRepository.findCampaignIdForQuest(STANDALONE_QUEST))
                 .thenReturn(Optional.empty());
 
+        // Act
         eventBus.post(completedQuest(STANDALONE_QUEST));
 
+        // Assert
         verifyNoInteractions(lifecycleService);
         verify(campaignRepository, never()).findById(anyString());
     }
 
     @Test
     void completedQuest_ShouldNotCompleteCampaign_WhenDefinitionIsMissing() {
+        // Arrange
         when(campaignRepository.findCampaignIdForQuest(FINAL_QUEST))
                 .thenReturn(Optional.of(CAMPAIGN_ID));
         when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.empty());
 
+        // Act
         eventBus.post(completedQuest(FINAL_QUEST));
 
+        // Assert
         verifyNoInteractions(lifecycleService);
     }
 
     @Test
     void completedQuest_ShouldNotCompleteCampaign_WhenCompletionIsNotConfigured() {
+        // Arrange
         Campaign campaign = new Campaign();
         campaign.setId(CAMPAIGN_ID);
         when(campaignRepository.findCampaignIdForQuest(FINAL_QUEST))
                 .thenReturn(Optional.of(CAMPAIGN_ID));
         when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(campaign));
 
+        // Act
         eventBus.post(completedQuest(FINAL_QUEST));
 
+        // Assert
         verifyNoInteractions(lifecycleService);
     }
 
@@ -114,6 +129,6 @@ class CampaignListenerTest {
     private QuestCompletedEvent completedQuest(String questName) {
         Quest quest = new Quest();
         quest.setName(questName);
-        return new QuestCompletedEvent(PLAYER, quest);
+        return new QuestCompletedEvent(PLAYER_ID, quest);
     }
 }

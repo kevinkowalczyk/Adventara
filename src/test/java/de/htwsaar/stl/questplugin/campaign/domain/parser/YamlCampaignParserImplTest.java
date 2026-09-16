@@ -13,7 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 class YamlCampaignParserImplTest {
 
@@ -29,7 +29,8 @@ class YamlCampaignParserImplTest {
 
     @Test
     void parse_ShouldMapCompleteCampaignDefinition() {
-        Campaign campaign = parser.parse(yaml("""
+        // Arrange
+        InputStream campaignYaml = yaml("""
                 id: %s
                 name: %s
                 description: %s
@@ -52,22 +53,43 @@ class YamlCampaignParserImplTest {
                 FINAL_QUEST_NAME,
                 FINAL_QUEST_NAME,
                 NEXT_CAMPAIGN_ID
-        )));
+        ));
 
+        // Act
+        Campaign campaign = parser.parse(campaignYaml);
+
+        // Assert
         assertThat(campaign)
+                .as("complete YAML definitions should map to the campaign domain model")
                 .usingRecursiveComparison()
                 .isEqualTo(expectedCampaign());
     }
 
     @Test
     void parse_ShouldThrowCampaignParseException_WhenYamlIsMalformed() {
-        assertThatThrownBy(() -> parser.parse(yaml("id: [invalid")))
+        // Arrange
+        InputStream malformedYaml = yaml("id: [invalid");
+
+        // Act
+        Throwable thrown = catchThrowable(() -> parser.parse(malformedYaml));
+
+        // Assert
+        assertThat(thrown)
+                .as("malformed YAML should not produce a partial campaign")
                 .isInstanceOf(CampaignParseException.class);
     }
 
     @Test
     void parse_ShouldThrowCampaignParseException_WhenDefinitionIsEmpty() {
-        assertThatThrownBy(() -> parser.parse(yaml("")))
+        // Arrange
+        InputStream emptyYaml = yaml("");
+
+        // Act
+        Throwable thrown = catchThrowable(() -> parser.parse(emptyYaml));
+
+        // Assert
+        assertThat(thrown)
+                .as("an empty document should not be accepted as a campaign")
                 .isInstanceOf(CampaignParseException.class)
                 .hasMessageContaining("must not be empty");
     }

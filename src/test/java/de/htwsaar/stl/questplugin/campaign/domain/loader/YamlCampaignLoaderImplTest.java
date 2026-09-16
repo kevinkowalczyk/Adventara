@@ -12,7 +12,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 class YamlCampaignLoaderImplTest {
 
@@ -21,6 +21,9 @@ class YamlCampaignLoaderImplTest {
     private static final String SECOND_CAMPAIGN_FILE = "second.yaml";
     private static final String IGNORED_FILE = "ignored.txt";
     private static final String MISSING_CAMPAIGN_FILE = "missing.yml";
+    private static final String MALFORMED_CAMPAIGN_FILE = "broken.yml";
+    private static final String VALID_CAMPAIGN_FILE = "valid.yml";
+    private static final String VALID_CAMPAIGN_ID = "valid";
     private static final String FIRST_CAMPAIGN_ID = "first";
     private static final String SECOND_CAMPAIGN_ID = "second";
     private static final String FIRST_QUEST_NAME = "Quest One";
@@ -40,6 +43,7 @@ class YamlCampaignLoaderImplTest {
 
     @Test
     void loadAll_ShouldLoadYamlFilesInDeterministicOrder() throws IOException {
+        // Arrange
         write(SECOND_CAMPAIGN_FILE, """
                 id: %s
                 name: Second campaign
@@ -63,34 +67,62 @@ class YamlCampaignLoaderImplTest {
         ));
         write(IGNORED_FILE, "id: ignored");
 
+        // Act
         List<Campaign> campaigns = loader.loadAll(
                 List.of(SECOND_CAMPAIGN_FILE, IGNORED_FILE, FIRST_CAMPAIGN_FILE)
         );
 
-        assertThat(campaigns).extracting(Campaign::getId)
+        // Assert
+        assertThat(campaigns)
+                .as("YAML campaign files should be loaded by their file name")
+                .extracting(Campaign::getId)
                 .containsExactly(FIRST_CAMPAIGN_ID, SECOND_CAMPAIGN_ID);
-        assertThat(campaigns.getFirst().getCompletion().getFinalQuest()).isEqualTo(FIRST_QUEST_NAME);
-        assertThat(campaigns.getFirst().getNextCampaigns()).containsExactly(SECOND_CAMPAIGN_ID);
+        assertThat(campaigns.getFirst().getCompletion().getFinalQuest())
+                .as("the completion definition should be mapped from YAML")
+                .isEqualTo(FIRST_QUEST_NAME);
+        assertThat(campaigns.getFirst().getNextCampaigns())
+                .as("the following campaign should be mapped from YAML")
+                .containsExactly(SECOND_CAMPAIGN_ID);
     }
 
     @Test
     void loadAll_ShouldContinueAfterMalformedCampaign() throws IOException {
-        write("broken.yml", "id: [not valid");
-        write("valid.yml", "id: valid\nname: Valid campaign\nquests: []\n");
+        // Arrange
+        write(MALFORMED_CAMPAIGN_FILE, "id: [not valid");
+        write(
+                VALID_CAMPAIGN_FILE,
+                "id: %s\nname: Valid campaign\nquests: []\n".formatted(VALID_CAMPAIGN_ID)
+        );
 
-        List<Campaign> campaigns = loader.loadAll(List.of("broken.yml", "valid.yml"));
+        // Act
+        List<Campaign> campaigns = loader.loadAll(
+                List.of(MALFORMED_CAMPAIGN_FILE, VALID_CAMPAIGN_FILE)
+        );
 
-        assertThat(campaigns).extracting(Campaign::getId).containsExactly("valid");
+        // Assert
+        assertThat(campaigns)
+                .as("a malformed file should not prevent valid campaigns from loading")
+                .extracting(Campaign::getId)
+                .containsExactly(VALID_CAMPAIGN_ID);
     }
 
     @Test
     void loadAll_ShouldReturnEmptyList_WhenNoResourcesAreConfigured() throws IOException {
-        assertThat(loader.loadAll(List.of())).isEmpty();
+        // Act
+        List<Campaign> campaigns = loader.loadAll(List.of());
+
+        // Assert
+        assertThat(campaigns).isEmpty();
     }
 
     @Test
     void loadAll_ShouldPropagateIOException_WhenConfiguredFileIsMissing() {
-        assertThatThrownBy(() -> loader.loadAll(List.of(MISSING_CAMPAIGN_FILE)))
+        // Act
+        Throwable thrown = catchThrowable(() -> loader.loadAll(List.of(MISSING_CAMPAIGN_FILE)));
+
+        // Assert
+        assertThat(thrown)
+                .as("missing campaign files should be reported to the caller")
                 .isInstanceOf(IOException.class);
     }
 

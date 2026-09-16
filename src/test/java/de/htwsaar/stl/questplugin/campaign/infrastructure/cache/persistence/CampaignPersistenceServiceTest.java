@@ -11,7 +11,8 @@ import org.junit.jupiter.api.Test;
 import java.util.Map;
 import java.util.UUID;
 
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -20,7 +21,7 @@ import static org.mockito.Mockito.when;
 
 class CampaignPersistenceServiceTest {
 
-    private static final UUID PLAYER = UUID.fromString("65df69dc-8a9d-4e9f-9356-5826a52e00f1");
+    private static final UUID PLAYER_ID = UUID.fromString("65df69dc-8a9d-4e9f-9356-5826a52e00f1");
     private static final String CAMPAIGN_ID = "main_story";
 
     private CampaignCache campaignCache;
@@ -40,49 +41,68 @@ class CampaignPersistenceServiceTest {
 
     @Test
     void prepareLoad_ShouldOnlyApplyLoadedStatusesWhenRequested() {
-        Map<String, CampaignStatus> statuses = Map.of(
+        // Arrange
+        Map<String, CampaignStatus> persistedStatuses = Map.of(
                 CAMPAIGN_ID,
                 CampaignStatus.IN_PROGRESS
         );
-        when(campaignDao.getCampaignStatuses(PLAYER)).thenReturn(statuses);
+        when(campaignDao.getCampaignStatuses(PLAYER_ID)).thenReturn(persistedStatuses);
 
-        PreparedPlayerDataLoad preparedLoad = persistenceService.prepareLoad(PLAYER).join();
+        // Act
+        PreparedPlayerDataLoad preparedLoad = persistenceService.prepareLoad(PLAYER_ID).join();
 
-        verify(campaignCache, never()).putAll(PLAYER, statuses);
+        // Assert
+        verify(campaignCache, never()).putAll(PLAYER_ID, persistedStatuses);
+
+        // Act
         preparedLoad.apply();
-        verify(campaignCache).putAll(PLAYER, statuses);
+
+        // Assert
+        verify(campaignCache).putAll(PLAYER_ID, persistedStatuses);
     }
 
     @Test
     void savePlayer_ShouldPersistCacheSnapshot() {
-        Map<String, CampaignStatus> statuses = Map.of(
+        // Arrange
+        Map<String, CampaignStatus> cachedStatuses = Map.of(
                 CAMPAIGN_ID,
                 CampaignStatus.COMPLETED
         );
-        when(campaignCache.getAll(PLAYER)).thenReturn(statuses);
+        when(campaignCache.getAll(PLAYER_ID)).thenReturn(cachedStatuses);
 
-        persistenceService.savePlayer(PLAYER);
+        // Act
+        persistenceService.savePlayer(PLAYER_ID);
 
-        verify(campaignDao).savePlayer(PLAYER, statuses);
+        // Assert
+        verify(campaignDao).savePlayer(PLAYER_ID, cachedStatuses);
     }
 
     @Test
     void savePlayer_ShouldPropagateDatabaseFailure() {
-        Map<String, CampaignStatus> statuses = Map.of(
+        // Arrange
+        Map<String, CampaignStatus> cachedStatuses = Map.of(
                 CAMPAIGN_ID,
                 CampaignStatus.COMPLETED
         );
         DataAccessException failure = new DataAccessException("database unavailable");
-        when(campaignCache.getAll(PLAYER)).thenReturn(statuses);
-        doThrow(failure).when(campaignDao).savePlayer(PLAYER, statuses);
+        when(campaignCache.getAll(PLAYER_ID)).thenReturn(cachedStatuses);
+        doThrow(failure).when(campaignDao).savePlayer(PLAYER_ID, cachedStatuses);
 
-        assertThatThrownBy(() -> persistenceService.savePlayer(PLAYER)).isSameAs(failure);
+        // Act
+        Throwable thrown = catchThrowable(() -> persistenceService.savePlayer(PLAYER_ID));
+
+        // Assert
+        assertThat(thrown)
+                .as("database failures should be visible to the player-data coordinator")
+                .isSameAs(failure);
     }
 
     @Test
     void unloadPlayer_ShouldRemovePlayerFromCache() {
-        persistenceService.unloadPlayer(PLAYER);
+        // Act
+        persistenceService.unloadPlayer(PLAYER_ID);
 
-        verify(campaignCache).remove(PLAYER);
+        // Assert
+        verify(campaignCache).remove(PLAYER_ID);
     }
 }

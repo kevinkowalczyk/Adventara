@@ -80,7 +80,13 @@ class CampaignLifecycleIntegrationTest {
     @BeforeEach
     void setUp() {
         playerId = UUID.randomUUID();
+    }
 
+    /**
+     * Creates the player's cached campaign and quest state, then applies the
+     * initial campaign and quest unlock rules without persisting the changes.
+     */
+    private void initializePlayerData() {
         // could be replaced with eventBus.post(new PlayerJoinedEvent(playerId));
         playerDataPersistenceService.load(playerId).join();
         questStatusService.addMissingQuests(
@@ -95,7 +101,12 @@ class CampaignLifecycleIntegrationTest {
 
     @Test
     void initializePlayerData_ShouldUnlockOnlyRootCampaignAndStandaloneQuest() {
-        // Assert — service layer (cache) reflects the initial unlock pass
+        // Arrange
+
+        // Act
+        initializePlayerData();
+
+        // Assert
         assertThat(campaignService.getCampaignStatus(playerId, START_CAMPAIGN_ID))
                 .as("root campaign should be unlocked on init")
                 .contains(CampaignStatus.AVAILABLE);
@@ -118,36 +129,48 @@ class CampaignLifecycleIntegrationTest {
                 .as("persisted status should still be the pre-unlock default")
                 .contains(CampaignStatus.LOCKED);
         assertThat(campaignDao.getCampaignStatus(playerId, FOLLOW_UP_CAMPAIGN_ID))
+                .as("persisted status for dependent campaign before saving")
                 .contains(CampaignStatus.LOCKED);
     }
 
     @Test
     void activateCampaign_ShouldUnlockOnlyItsQuestsAndPersistOnSave() {
+        // Arrange
+        initializePlayerData();
+
         // Act
         campaignLifecycleService.activateCampaign(playerId, START_CAMPAIGN_ID);
 
-        // Assert — service layer (cache)
+        // Assert
         assertThat(campaignService.getCampaignStatus(playerId, START_CAMPAIGN_ID))
+                .as("activated campaign status in the cache")
                 .contains(CampaignStatus.IN_PROGRESS);
         assertThat(questStatusService.getQuestStatus(playerId, START_QUEST))
+                .as("start quest of the activated campaign")
                 .isEqualTo(QuestStatus.UNLOCKED);
         assertThat(questStatusService.getQuestStatus(playerId, FOLLOW_UP_QUEST))
                 .as("unrelated campaign's quest should remain untouched")
                 .isEqualTo(QuestStatus.LOCKED);
 
-        // Act — persist
-        assertThat(playerDataPersistenceService.save(playerId).join()).isTrue();
+        // Act
+        boolean saved = playerDataPersistenceService.save(playerId).join();
 
-        // Assert — DAO layer (persisted state) matches what was saved
+        // Assert
+        assertThat(saved)
+                .as("result of persisting activated campaign data")
+                .isTrue();
         assertThat(campaignDao.getCampaignStatus(playerId, START_CAMPAIGN_ID))
+                .as("persisted status of the activated campaign")
                 .contains(CampaignStatus.IN_PROGRESS);
         assertThat(questStatusDao.getQuestStatus(playerId, START_QUEST))
+                .as("persisted status of the unlocked start quest")
                 .isEqualTo(QuestStatus.UNLOCKED);
     }
 
     @Test
     void completeFinalQuest_ShouldCompleteCampaignAndMakeDependentCampaignAvailable() {
         // Arrange
+        initializePlayerData();
         progressQuestToReady(START_CAMPAIGN_ID, START_QUEST);
 
         // Act
@@ -155,6 +178,7 @@ class CampaignLifecycleIntegrationTest {
 
         // Assert
         assertThat(questStatusService.getQuestStatus(playerId, START_QUEST))
+                .as("completed final quest status")
                 .isEqualTo(QuestStatus.COMPLETED);
         assertThat(campaignService.getCampaignStatus(playerId, START_CAMPAIGN_ID))
                 .as("campaign should complete once its final quest is completed")
@@ -166,23 +190,26 @@ class CampaignLifecycleIntegrationTest {
 
     @Test
     void completeQuest_ShouldRejectQuestFromCampaignThatIsNotInProgress() {
-        // Arrange — quest is READY but its campaign was never activated
+        // Arrange
+        initializePlayerData();
         questStatusService.updateStatus(playerId, START_QUEST, QuestStatus.READY);
 
         // Act
         questLifecycleService.completeQuest(playerId, START_QUEST);
 
-        // Assert — completion should be rejected, nothing changes
+        // Assert
         assertThat(questStatusService.getQuestStatus(playerId, START_QUEST))
                 .as("quest should not complete while its campaign is not in progress")
                 .isEqualTo(QuestStatus.READY);
         assertThat(campaignService.getCampaignStatus(playerId, START_CAMPAIGN_ID))
+                .as("campaign status after rejected quest completion")
                 .contains(CampaignStatus.AVAILABLE);
     }
 
     @Test
     void globalUnlock_ShouldConsiderStandaloneAndInProgressCampaignQuestsOnly() {
         // Arrange
+        initializePlayerData();
         campaignService.updateStatus(playerId, START_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS);
 
         // Act
@@ -190,6 +217,7 @@ class CampaignLifecycleIntegrationTest {
 
         // Assert
         assertThat(questStatusService.getQuestStatus(playerId, STANDALONE_QUEST))
+                .as("standalone quest after global unlock")
                 .isEqualTo(QuestStatus.UNLOCKED);
         assertThat(questStatusService.getQuestStatus(playerId, START_QUEST))
                 .as("quest of the in-progress campaign should unlock")

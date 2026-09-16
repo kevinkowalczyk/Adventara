@@ -13,7 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class CampaignCacheTest {
 
-    private static final UUID PLAYER = UUID.fromString("65df69dc-8a9d-4e9f-9356-5826a52e00f3");
+    private static final UUID PLAYER_ID = UUID.fromString("65df69dc-8a9d-4e9f-9356-5826a52e00f3");
     private static final String STORY_CAMPAIGN_ID = "main_story";
     private static final String PLAYTEST_CAMPAIGN_ID = "school_playtest";
 
@@ -28,43 +28,65 @@ class CampaignCacheTest {
 
     @Test
     void putAll_ShouldInitializeStatusesWithoutMarkingPlayerDirty() {
-        campaignCache.putAll(PLAYER, Map.of(
+        // Arrange
+        Map<String, CampaignStatus> loadedStatuses = Map.of(
                 STORY_CAMPAIGN_ID,
                 CampaignStatus.LOCKED
-        ));
+        );
 
-        assertThat(campaignCache.get(PLAYER, STORY_CAMPAIGN_ID)).contains(CampaignStatus.LOCKED);
-        assertThat(playerDataCache.isDirty(PLAYER)).isFalse();
+        // Act
+        campaignCache.putAll(PLAYER_ID, loadedStatuses);
+
+        // Assert
+        assertThat(campaignCache.get(PLAYER_ID, STORY_CAMPAIGN_ID))
+                .as("loaded campaign status should be available in the cache")
+                .contains(CampaignStatus.LOCKED);
+        assertThat(playerDataCache.isDirty(PLAYER_ID))
+                .as("loading campaign statuses should not mark a player dirty")
+                .isFalse();
     }
 
     @Test
     void put_ShouldMarkPlayerDirty() {
-        campaignCache.putAll(PLAYER, Map.of(
+        // Arrange
+        campaignCache.putAll(PLAYER_ID, Map.of(
                 STORY_CAMPAIGN_ID,
                 CampaignStatus.LOCKED
         ));
 
-        campaignCache.put(PLAYER, STORY_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS);
+        // Act
+        campaignCache.put(PLAYER_ID, STORY_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS);
 
-        assertThat(campaignCache.get(PLAYER, STORY_CAMPAIGN_ID))
+        // Assert
+        assertThat(campaignCache.get(PLAYER_ID, STORY_CAMPAIGN_ID))
+                .as("a status change should replace the cached campaign status")
                 .contains(CampaignStatus.IN_PROGRESS);
-        assertThat(playerDataCache.isDirty(PLAYER)).isTrue();
+        assertThat(playerDataCache.isDirty(PLAYER_ID))
+                .as("a status change should mark the player dirty")
+                .isTrue();
     }
 
     @Test
     void putAll_ShouldAddMissingStatusesWithoutOverwritingExistingState() {
-        campaignCache.put(PLAYER, STORY_CAMPAIGN_ID, CampaignStatus.COMPLETED);
-        long dirtyVersion = playerDataCache.getDirtyVersion(PLAYER);
+        // Arrange
+        campaignCache.put(PLAYER_ID, STORY_CAMPAIGN_ID, CampaignStatus.COMPLETED);
+        long dirtyVersionBeforeLoading = playerDataCache.getDirtyVersion(PLAYER_ID);
 
-        campaignCache.putAll(PLAYER, Map.of(
+        // Act
+        campaignCache.putAll(PLAYER_ID, Map.of(
                 STORY_CAMPAIGN_ID, CampaignStatus.LOCKED,
                 PLAYTEST_CAMPAIGN_ID, CampaignStatus.LOCKED
         ));
 
-        assertThat(campaignCache.getAll(PLAYER)).containsExactlyInAnyOrderEntriesOf(Map.of(
-                STORY_CAMPAIGN_ID, CampaignStatus.COMPLETED,
-                PLAYTEST_CAMPAIGN_ID, CampaignStatus.LOCKED
-        ));
-        assertThat(playerDataCache.getDirtyVersion(PLAYER)).isEqualTo(dirtyVersion);
+        // Assert
+        assertThat(campaignCache.getAll(PLAYER_ID))
+                .as("loaded statuses should only fill campaigns absent from the cache")
+                .containsExactlyInAnyOrderEntriesOf(Map.of(
+                        STORY_CAMPAIGN_ID, CampaignStatus.COMPLETED,
+                        PLAYTEST_CAMPAIGN_ID, CampaignStatus.LOCKED
+                ));
+        assertThat(playerDataCache.getDirtyVersion(PLAYER_ID))
+                .as("filling missing loaded statuses should not create a new dirty version")
+                .isEqualTo(dirtyVersionBeforeLoading);
     }
 }

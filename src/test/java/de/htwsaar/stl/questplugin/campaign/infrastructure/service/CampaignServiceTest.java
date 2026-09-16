@@ -9,10 +9,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -23,9 +23,12 @@ import static org.mockito.Mockito.when;
 
 class CampaignServiceTest {
 
-    private static final UUID PLAYER = UUID.fromString("65df69dc-8a9d-4e9f-9356-5826a52e00f2");
+    private static final UUID PLAYER_ID = UUID.fromString("65df69dc-8a9d-4e9f-9356-5826a52e00f2");
     private static final String STORY_CAMPAIGN_ID = "main_story";
     private static final String PLAYTEST_CAMPAIGN_ID = "school_playtest";
+    private static final String STANDALONE_QUEST_NAME = "DailyChallenge";
+    private static final String IN_PROGRESS_QUEST_NAME = "VillageTrial";
+    private static final String LOCKED_CAMPAIGN_QUEST_NAME = "DragonHunt";
 
     private CampaignDao campaignDao;
     private CampaignCache campaignCache;
@@ -42,35 +45,53 @@ class CampaignServiceTest {
 
     @Test
     void getCampaignStatus_ShouldReturnCachedStatus() {
-        when(campaignCache.get(PLAYER, STORY_CAMPAIGN_ID))
+        // Arrange
+        when(campaignCache.get(PLAYER_ID, STORY_CAMPAIGN_ID))
                 .thenReturn(Optional.of(CampaignStatus.IN_PROGRESS));
 
-        assertThat(campaignService.getCampaignStatus(PLAYER, STORY_CAMPAIGN_ID))
+        // Act
+        Optional<CampaignStatus> status = campaignService.getCampaignStatus(
+                PLAYER_ID,
+                STORY_CAMPAIGN_ID
+        );
+
+        // Assert
+        assertThat(status)
                 .contains(CampaignStatus.IN_PROGRESS);
     }
 
     @Test
     void getCampaignStatus_ShouldReturnEmpty_WhenCampaignIsNotCached() {
-        when(campaignCache.get(PLAYER, STORY_CAMPAIGN_ID)).thenReturn(Optional.empty());
+        // Arrange
+        when(campaignCache.get(PLAYER_ID, STORY_CAMPAIGN_ID)).thenReturn(Optional.empty());
 
-        assertThat(campaignService.getCampaignStatus(PLAYER, STORY_CAMPAIGN_ID)).isEmpty();
+        // Act
+        Optional<CampaignStatus> status = campaignService.getCampaignStatus(
+                PLAYER_ID,
+                STORY_CAMPAIGN_ID
+        );
+
+        // Assert
+        assertThat(status).isEmpty();
     }
 
     @Test
     void updateStatus_ShouldUpdateCache() {
+        // Act
         campaignService.updateStatus(
-                PLAYER,
+                PLAYER_ID,
                 STORY_CAMPAIGN_ID,
                 CampaignStatus.COMPLETED
         );
 
+        // Assert
         verify(campaignCache).put(
-                PLAYER,
+                PLAYER_ID,
                 STORY_CAMPAIGN_ID,
                 CampaignStatus.COMPLETED
         );
         verify(campaignDao, never()).setCampaignStatus(
-                PLAYER,
+                PLAYER_ID,
                 STORY_CAMPAIGN_ID,
                 CampaignStatus.COMPLETED
         );
@@ -78,16 +99,22 @@ class CampaignServiceTest {
 
     @Test
     void addMissingCampaigns_ShouldPersistAndCacheLockedStatuses() {
-        Campaign story = campaign(STORY_CAMPAIGN_ID);
-        Campaign playtest = campaign(PLAYTEST_CAMPAIGN_ID);
+        // Arrange
+        Campaign storyCampaign = campaign(STORY_CAMPAIGN_ID);
+        Campaign playtestCampaign = campaign(PLAYTEST_CAMPAIGN_ID);
 
-        campaignService.addMissingCampaigns(PLAYER, List.of(story, playtest));
+        // Act
+        campaignService.addMissingCampaigns(
+                PLAYER_ID,
+                List.of(storyCampaign, playtestCampaign)
+        );
 
+        // Assert
         verify(campaignDao).insertCampaignStatuses(
-                PLAYER,
+                PLAYER_ID,
                 List.of(STORY_CAMPAIGN_ID, PLAYTEST_CAMPAIGN_ID)
         );
-        verify(campaignCache).putAll(PLAYER, java.util.Map.of(
+        verify(campaignCache).putAll(PLAYER_ID, Map.of(
                 STORY_CAMPAIGN_ID, CampaignStatus.LOCKED,
                 PLAYTEST_CAMPAIGN_ID, CampaignStatus.LOCKED
         ));
@@ -95,45 +122,57 @@ class CampaignServiceTest {
 
     @Test
     void addMissingCampaigns_ShouldDoNothing_WhenCollectionIsEmpty() {
-        campaignService.addMissingCampaigns(PLAYER, List.of());
+        // Act
+        campaignService.addMissingCampaigns(PLAYER_ID, List.of());
 
+        // Assert
         verifyNoInteractions(campaignDao, campaignCache, campaignRepository);
     }
 
     @Test
     void findMissingCampaigns_ShouldExcludeCachedCampaigns() {
-        Campaign story = campaign(STORY_CAMPAIGN_ID);
-        Campaign playtest = campaign(PLAYTEST_CAMPAIGN_ID);
-        when(campaignRepository.findAll()).thenReturn(List.of(story, playtest));
-        when(campaignCache.getAll(PLAYER)).thenReturn(java.util.Map.of(
+        // Arrange
+        Campaign storyCampaign = campaign(STORY_CAMPAIGN_ID);
+        Campaign playtestCampaign = campaign(PLAYTEST_CAMPAIGN_ID);
+        when(campaignRepository.findAll()).thenReturn(List.of(storyCampaign, playtestCampaign));
+        when(campaignCache.getAll(PLAYER_ID)).thenReturn(Map.of(
                 STORY_CAMPAIGN_ID,
                 CampaignStatus.COMPLETED
         ));
 
-        assertThat(campaignService.findMissingCampaigns(PLAYER)).containsExactly(playtest);
+        // Act
+        var missingCampaigns = campaignService.findMissingCampaigns(PLAYER_ID);
+
+        // Assert
+        assertThat(missingCampaigns)
+                .as("already cached campaign statuses should not be initialized again")
+                .containsExactly(playtestCampaign);
     }
 
     @Test
     void getPlayableQuestNames_ShouldContainStandaloneAndInProgressCampaignQuests() {
-        String standaloneQuest = "DailyChallenge";
-        String activeQuest = "VillageTrial";
-        String lockedQuest = "DragonHunt";
-        Campaign activeCampaign = campaign(STORY_CAMPAIGN_ID);
-        when(campaignRepository.getStandaloneQuestNames()).thenReturn(Set.of(standaloneQuest));
-        when(campaignCache.getAll(PLAYER)).thenReturn(Map.of(
+        // Arrange
+        Campaign inProgressCampaign = campaign(STORY_CAMPAIGN_ID);
+        when(campaignRepository.getStandaloneQuestNames()).thenReturn(Set.of(STANDALONE_QUEST_NAME));
+        when(campaignCache.getAll(PLAYER_ID)).thenReturn(Map.of(
                 STORY_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS,
                 PLAYTEST_CAMPAIGN_ID, CampaignStatus.LOCKED
         ));
         when(campaignRepository.findById(STORY_CAMPAIGN_ID))
-                .thenReturn(Optional.of(activeCampaign));
+                .thenReturn(Optional.of(inProgressCampaign));
         when(campaignRepository.getQuestNames(STORY_CAMPAIGN_ID))
-                .thenReturn(List.of(activeQuest));
+                .thenReturn(List.of(IN_PROGRESS_QUEST_NAME));
         when(campaignRepository.getQuestNames(PLAYTEST_CAMPAIGN_ID))
-                .thenReturn(List.of(lockedQuest));
+                .thenReturn(List.of(LOCKED_CAMPAIGN_QUEST_NAME));
 
-        assertThat(campaignService.getPlayableQuestNames(PLAYER))
-                .containsExactlyInAnyOrder(standaloneQuest, activeQuest)
-                .doesNotContain(lockedQuest);
+        // Act
+        Set<String> playableQuestNames = campaignService.getPlayableQuestNames(PLAYER_ID);
+
+        // Assert
+        assertThat(playableQuestNames)
+                .as("only standalone and in-progress campaign quests should be playable")
+                .containsExactlyInAnyOrder(STANDALONE_QUEST_NAME, IN_PROGRESS_QUEST_NAME)
+                .doesNotContain(LOCKED_CAMPAIGN_QUEST_NAME);
     }
 
     private Campaign campaign(String id) {
