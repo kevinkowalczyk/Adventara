@@ -1,0 +1,131 @@
+package de.htwsaar.stl.questplugin.campaign.bukkit.menu;
+
+import de.htwsaar.stl.questplugin.GuiTextFormat;
+import de.htwsaar.stl.questplugin.campaign.bukkit.menu.view.CampaignEntryView;
+import de.htwsaar.stl.questplugin.campaign.domain.CampaignStatus;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.Material;
+import org.bukkit.inventory.ItemFlag;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import java.util.ArrayList;
+import java.util.List;
+
+@org.springframework.stereotype.Component
+public class CampaignItemFactory {
+
+    public ItemStack createCampaignItem(CampaignEntryView campaign) {
+        ItemStack item = new ItemStack(materialFor(campaign.status()));
+        ItemMeta meta = item.getItemMeta();
+
+        meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
+        meta.displayName(text(campaign.name(), colorFor(campaign.status())));
+        meta.lore(buildLore(campaign));
+        if (campaign.tracked()) {
+            meta.setEnchantmentGlintOverride(true);
+        }
+
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    public ItemStack createSectionHeader(CampaignStatus status, int campaignCount) {
+        ItemStack item = new ItemStack(headerMaterialFor(status));
+        ItemMeta meta = item.getItemMeta();
+
+        meta.displayName(text(GuiTextFormat.formatEnumName(status.name()), colorFor(status)));
+        meta.lore(List.of(text(campaignCount + " Campaign(s)", NamedTextColor.GRAY)));
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    public ItemStack createPreviousPageItem() {
+        return namedItem(Material.ARROW, "Previous Page", NamedTextColor.YELLOW);
+    }
+
+    public ItemStack createNextPageItem() {
+        return namedItem(Material.ARROW, "Next Page", NamedTextColor.YELLOW);
+    }
+
+    public ItemStack createPageItem(int currentPage, int pageCount) {
+        ItemStack item = namedItem(Material.PAPER, "Pageg " + currentPage + " / " + pageCount,
+                NamedTextColor.GOLD);
+        ItemMeta meta = item.getItemMeta();
+        meta.lore(List.of(text("Campaigns are ordered by group.", NamedTextColor.GRAY)));
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    private List<Component> buildLore(CampaignEntryView campaign) {
+        List<Component> lore = new ArrayList<>();
+
+        if (!campaign.description().isBlank()) {
+            lore.add(text(campaign.description(), NamedTextColor.GRAY));
+            lore.add(Component.empty());
+        }
+
+        lore.add(text("Status: ", NamedTextColor.GRAY)
+                .append(text(GuiTextFormat.formatEnumName(campaign.status().name()),
+                        colorFor(campaign.status()))));
+        lore.add(text("Quests: ", NamedTextColor.GRAY)
+                .append(text(Integer.toString(campaign.questCount()), NamedTextColor.AQUA)));
+
+        if (campaign.tracked()) {
+            lore.add(Component.empty());
+            lore.add(text("✓ Currently tracked", NamedTextColor.GREEN));
+        } else if (campaign.status() == CampaignStatus.IN_PROGRESS) {
+            lore.add(Component.empty());
+            lore.add(text("Left click to track", NamedTextColor.YELLOW));
+        }
+
+        if (!campaign.unmetRequirements().isEmpty()) {
+            lore.add(Component.empty());
+            lore.add(text("Still required:", NamedTextColor.RED));
+            campaign.unmetRequirements().forEach(requirement ->
+                    lore.add(text("• " + requirement, NamedTextColor.DARK_RED)));
+        }
+
+        return List.copyOf(lore);
+    }
+
+    private ItemStack namedItem(Material material, String name, NamedTextColor color) {
+        ItemStack item = new ItemStack(material);
+        ItemMeta meta = item.getItemMeta();
+        meta.displayName(text(name, color));
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    private Component text(String value, NamedTextColor color) {
+        return Component.text(value, color).decoration(TextDecoration.ITALIC, false);
+    }
+
+    private Material materialFor(CampaignStatus status) {
+        return switch (status) {
+            case LOCKED -> Material.IRON_DOOR;
+            case AVAILABLE -> Material.WRITABLE_BOOK;
+            case IN_PROGRESS -> Material.COMPASS;
+            case COMPLETED -> Material.EMERALD;
+        };
+    }
+
+    private Material headerMaterialFor(CampaignStatus status) {
+        return switch (status) {
+            case LOCKED -> Material.RED_STAINED_GLASS_PANE;
+            case AVAILABLE -> Material.YELLOW_STAINED_GLASS_PANE;
+            case IN_PROGRESS -> Material.LIME_STAINED_GLASS_PANE;
+            case COMPLETED -> Material.LIGHT_BLUE_STAINED_GLASS_PANE;
+        };
+    }
+
+    private NamedTextColor colorFor(CampaignStatus status) {
+        return switch (status) {
+            case LOCKED -> NamedTextColor.RED;
+            case AVAILABLE -> NamedTextColor.YELLOW;
+            case IN_PROGRESS -> NamedTextColor.GREEN;
+            case COMPLETED -> NamedTextColor.AQUA;
+        };
+    }
+}
