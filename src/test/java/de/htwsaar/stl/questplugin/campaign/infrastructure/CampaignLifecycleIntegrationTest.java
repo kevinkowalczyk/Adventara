@@ -49,8 +49,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CampaignLifecycleIntegrationTest {
 
     private static final String START_CAMPAIGN_ID = "starter_campaign";
+    private static final String SECOND_CAMPAIGN_ID = "second_campaign";
     private static final String FOLLOW_UP_CAMPAIGN_ID = "follow_up_campaign";
     private static final String START_QUEST = "Starter Quest";
+    private static final String SECOND_QUEST = "Second Quest";
     private static final String FOLLOW_UP_QUEST = "Follow-up Quest";
     private static final String STANDALONE_QUEST = "Standalone Quest";
 
@@ -87,7 +89,7 @@ class CampaignLifecycleIntegrationTest {
      * initial campaign and quest unlock rules without persisting the changes.
      */
     private void initializePlayerData() {
-        // could be replaced with eventBus.post(new PlayerJoinedEvent(playerId));
+        // could be replaced with eventBus.post(new PlayerJoinedEvent(playerId)); since it triggers this exact sequence
         playerDataPersistenceService.load(playerId).join();
         questStatusService.addMissingQuests(
                 playerId,
@@ -97,6 +99,87 @@ class CampaignLifecycleIntegrationTest {
 
         campaignLifecycleService.unlockEligibleCampaigns(playerId);
         questLifecycleService.unlockQuests(playerId);
+    }
+
+    @Test
+    void selectCampaign_ShouldSelectCampaignWhenValid() {
+        // Arrange
+        initializePlayerData();
+
+        // Act
+        campaignLifecycleService.selectCampaign(playerId, SECOND_CAMPAIGN_ID);
+
+        // Assert
+        assertThat(campaignService.getCampaignStatus(playerId, SECOND_CAMPAIGN_ID))
+                .as("second campaign should be in progress")
+                .contains(CampaignStatus.IN_PROGRESS);
+
+        // Act
+        campaignLifecycleService.selectCampaign(playerId, START_CAMPAIGN_ID);
+
+        // Assert
+        assertThat(campaignService.getCampaignStatus(playerId, START_CAMPAIGN_ID))
+                .as("start campaign should be in progress")
+                .contains(CampaignStatus.IN_PROGRESS);
+
+        assertThat(campaignService.getCampaignStatus(playerId, SECOND_CAMPAIGN_ID))
+                .as("second campaign should be available")
+                .contains(CampaignStatus.AVAILABLE);
+    }
+
+    @Test
+    void switchingCampaign_ShouldActivateCampaignAndInactivatePreviousCampaign() {
+        // Arrange
+        initializePlayerData();
+
+        // Act
+        campaignLifecycleService.activateCampaign(playerId, START_CAMPAIGN_ID);
+
+        // Assert
+        assertThat(campaignService.getCampaignStatus(playerId, START_CAMPAIGN_ID))
+                .as("start campaign should be in progress")
+                .contains(CampaignStatus.IN_PROGRESS);
+
+        // Act
+        campaignLifecycleService.switchCampaign(playerId, SECOND_CAMPAIGN_ID);
+
+        // Assert
+        assertThat(campaignService.getCampaignStatus(playerId, SECOND_CAMPAIGN_ID))
+                .as("second campaign should be in progress")
+                .contains(CampaignStatus.IN_PROGRESS);
+
+        assertThat(campaignService.getCampaignStatus(playerId, START_CAMPAIGN_ID))
+                .as("start campaign should be available")
+                .contains(CampaignStatus.AVAILABLE);
+        assertThat(questStatusService.getQuestStatus(playerId, SECOND_QUEST))
+                .as("quest of the switched-to campaign should be unlocked")
+                .isEqualTo(QuestStatus.UNLOCKED);
+    }
+
+    @Test
+    void selectCampaign_ShouldDoNothingWhenCampaignIsNotAvailable() {
+        // Arrange
+        initializePlayerData();
+
+        // Act
+        campaignLifecycleService.activateCampaign(playerId, START_CAMPAIGN_ID);
+
+        // Assert
+        assertThat(campaignService.getCampaignStatus(playerId, START_CAMPAIGN_ID))
+                .as("start campaign should be in progress")
+                .contains(CampaignStatus.IN_PROGRESS);
+
+        // Act
+        campaignLifecycleService.selectCampaign(playerId, FOLLOW_UP_CAMPAIGN_ID);
+
+        // Assert
+        assertThat(campaignService.getCampaignStatus(playerId, FOLLOW_UP_CAMPAIGN_ID))
+                .as("follow up campaign should stay locked")
+                .contains(CampaignStatus.LOCKED);
+
+        assertThat(campaignService.getCampaignStatus(playerId, START_CAMPAIGN_ID))
+                .as("start campaign should still be in progress")
+                .contains(CampaignStatus.IN_PROGRESS);
     }
 
     @Test
@@ -248,7 +331,7 @@ class CampaignLifecycleIntegrationTest {
         @Primary
         CampaignRepository campaignRepository() {
             return new InMemoryCampaignRepository(
-                    List.of(startCampaign(), followUpCampaign()),
+                    List.of(startCampaign(), secondCampaign(), followUpCampaign()),
                     Set.of(STANDALONE_QUEST)
             );
         }
@@ -258,6 +341,7 @@ class CampaignLifecycleIntegrationTest {
         QuestService questService() {
             return new InMemoryQuestService(List.of(
                     quest(START_QUEST),
+                    quest(SECOND_QUEST),
                     quest(FOLLOW_UP_QUEST),
                     quest(STANDALONE_QUEST)
             ));
@@ -271,6 +355,18 @@ class CampaignLifecycleIntegrationTest {
             campaign.setId(START_CAMPAIGN_ID);
             campaign.setName("Starter campaign");
             campaign.setQuests(List.of(START_QUEST));
+            campaign.setCompletion(completion);
+            return campaign;
+        }
+
+        private static Campaign secondCampaign() {
+            Completion completion = new Completion();
+            completion.setFinalQuest(SECOND_QUEST);
+
+            Campaign campaign = new Campaign();
+            campaign.setId(SECOND_CAMPAIGN_ID);
+            campaign.setName("Second campaign");
+            campaign.setQuests(List.of(SECOND_QUEST));
             campaign.setCompletion(completion);
             return campaign;
         }

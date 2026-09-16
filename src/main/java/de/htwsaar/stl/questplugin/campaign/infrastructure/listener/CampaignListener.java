@@ -11,6 +11,8 @@ import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.UUID;
+
 /**
  * Bridges quest-completion events to campaign completion. Only a campaign's
  * configured final quest can complete that campaign.
@@ -38,6 +40,10 @@ public class CampaignListener {
     @Subscribe
     private void onCampaignInteraction(CampaignInteractionEvent event) {
         // Campaign switching is introduced in a later user story.
+        UUID player =  event.getPlayer();
+        String campaignId = event.getCampaignId();
+
+        lifecycleService.switchCampaign(player, campaignId);
     }
 
     @Subscribe

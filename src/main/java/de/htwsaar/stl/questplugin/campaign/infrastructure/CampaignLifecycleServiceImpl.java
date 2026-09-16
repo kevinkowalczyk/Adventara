@@ -18,8 +18,10 @@ import java.util.UUID;
 
 /**
  * Enforces campaign state transitions. A campaign can start only from
- * {@code AVAILABLE}; completion is accepted only from {@code IN_PROGRESS}.
- * Relevant changes are published on the application event bus.
+ * {@code AVAILABLE} when no campaign is running; switching is an explicit
+ * transition between exactly one running and one available campaign. Completion
+ * is accepted only from {@code IN_PROGRESS}. Relevant changes are published on
+ * the application event bus.
  */
 @Service
 @RequiredArgsConstructor
@@ -31,24 +33,53 @@ public class CampaignLifecycleServiceImpl implements CampaignLifecycleService {
     private final EventBus eventBus;
 
     @Override
-    public void activateCampaign(UUID player, String campaignId) {
-        campaignService.getCampaignStatus(player, campaignId).ifPresent(c -> {
+    public void selectCampaign(UUID playerId, String campaignId) {
+        if (!isAvailable(playerId, campaignId)) {
+            return;
+        }
 
-            if (c != CampaignStatus.AVAILABLE) {
-                return;
-            }
+        List<Campaign> inProgressCampaigns = campaignService.getCampaignsWithStatus(
+                playerId,
+                CampaignStatus.IN_PROGRESS
+        );
+        if (inProgressCampaigns.isEmpty()) {
+            startCampaign(playerId, campaignId);
+            return;
+        }
 
-            campaignService.updateStatus(player, campaignId, CampaignStatus.IN_PROGRESS);
+        if (inProgressCampaigns.size() == 1) {
+            switchToCampaign(playerId, inProgressCampaigns.getFirst(), campaignId);
+        }
+    }
 
-            eventBus.post(
-                    new CampaignActivatedEvent(player, campaignId)
-            );
+    @Override
+    public void switchCampaign(UUID playerId, String targetCampaignId) {
+        if (!isAvailable(playerId, targetCampaignId)) {
+            return;
+        }
 
-            questLifecycleService.unlockQuests(
-                    player,
-                    campaignRepository.getQuestNames(campaignId)
-            );
-        });
+        List<Campaign> inProgressCampaigns = campaignService.getCampaignsWithStatus(
+                playerId,
+                CampaignStatus.IN_PROGRESS
+        );
+        if (inProgressCampaigns.size() != 1) {
+            return;
+        }
+
+        switchToCampaign(playerId, inProgressCampaigns.getFirst(), targetCampaignId);
+    }
+
+    @Override
+    public void activateCampaign(UUID playerId, String campaignId) {
+        if (!isAvailable(playerId, campaignId)) {
+            return;
+        }
+
+        if (!campaignService.getCampaignsWithStatus(playerId, CampaignStatus.IN_PROGRESS).isEmpty()) {
+            return;
+        }
+
+        startCampaign(playerId, campaignId);
     }
 
     @Override
@@ -102,5 +133,25 @@ public class CampaignLifecycleServiceImpl implements CampaignLifecycleService {
                                     .orElse(false);
                 }
         );
+    }
+
+    private boolean isAvailable(UUID playerId, String campaignId) {
+        return campaignService.getCampaignStatus(playerId, campaignId)
+                .map(status -> status == CampaignStatus.AVAILABLE)
+                .orElse(false);
+    }
+
+    private void startCampaign(UUID playerId, String campaignId) {
+        campaignService.updateStatus(playerId, campaignId, CampaignStatus.IN_PROGRESS);
+        eventBus.post(new CampaignActivatedEvent(playerId, campaignId));
+        questLifecycleService.unlockQuests(
+                playerId,
+                campaignRepository.getQuestNames(campaignId)
+        );
+    }
+
+    private void switchToCampaign(UUID playerId, Campaign previousCampaign, String targetCampaignId) {
+        campaignService.updateStatus(playerId, previousCampaign.getId(), CampaignStatus.AVAILABLE);
+        startCampaign(playerId, targetCampaignId);
     }
 }

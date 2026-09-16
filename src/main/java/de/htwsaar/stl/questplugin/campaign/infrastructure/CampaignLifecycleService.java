@@ -8,7 +8,22 @@ import java.util.UUID;
  */
 public interface CampaignLifecycleService {
 
-    /** Starts an available campaign and evaluates the quests belonging to it. */
+    /**
+     * Selects an available campaign: starts it when none is active or switches
+     * from the player's single in-progress campaign.
+     */
+    void selectCampaign(UUID playerId, String campaignId);
+
+    /**
+     * Replaces the player's single in-progress campaign with an available target campaign.
+     * Does nothing unless exactly one campaign is in progress and the target is available.
+     */
+    void switchCampaign(UUID player, String targetCampaignId);
+
+    /**
+     * Starts an available campaign only when the player has no campaign in progress,
+     * then evaluates the quests belonging to it.
+     */
     void activateCampaign(UUID player, String campaignId);
 
     /** Completes an in-progress campaign and checks newly eligible campaigns. */
