@@ -2,6 +2,11 @@ package de.htwsaar.stl.questplugin.minecraft.notification.listener;
 
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
+import de.htwsaar.stl.questplugin.campaign.domain.CampaignRepository;
+import de.htwsaar.stl.questplugin.campaign.domain.model.Campaign;
+import de.htwsaar.stl.questplugin.campaign.infrastructure.events.CampaignActivatedEvent;
+import de.htwsaar.stl.questplugin.campaign.infrastructure.events.CampaignAvailableEvent;
+import de.htwsaar.stl.questplugin.campaign.infrastructure.events.CampaignCompletedEvent;
 import de.htwsaar.stl.questplugin.events.PlayerLeftEvent;
 import de.htwsaar.stl.questplugin.events.abilities.AbilityUpgradeEvent;
 import de.htwsaar.stl.questplugin.events.abilities.LevelUpEvent;
@@ -23,6 +28,7 @@ public class NotificationListener {
     private final NotificationManager notificationManager;
     private final EventBus eventBus;
     private final NotificationFactory notificationFactory;
+    private final CampaignRepository campaignRepository;
 
     @PostConstruct
     public void init() {
@@ -102,5 +108,36 @@ public class NotificationListener {
                 notificationFactory.questActivate(
                         event.getQuestName())
         );
+    }
+
+    @Subscribe
+    public void onCampaignAvailable(CampaignAvailableEvent event) {
+        notificationManager.enqueue(
+                event.getPlayer(),
+                notificationFactory.campaignAvailable(campaignName(event.getCampaignId()))
+        );
+    }
+
+    @Subscribe
+    public void onCampaignActivated(CampaignActivatedEvent event) {
+        notificationManager.enqueue(
+                event.getPlayer(),
+                notificationFactory.campaignActivated(campaignName(event.getCampaignId()))
+        );
+    }
+
+    @Subscribe
+    public void onCampaignCompleted(CampaignCompletedEvent event) {
+        notificationManager.enqueue(
+                event.getPlayer(),
+                notificationFactory.campaignCompleted(campaignName(event.getCampaignId()))
+        );
+    }
+
+    private String campaignName(String campaignId) {
+        return campaignRepository.findById(campaignId)
+                .map(Campaign::getName)
+                .filter(name -> !name.isBlank())
+                .orElse(campaignId);
     }
 }
