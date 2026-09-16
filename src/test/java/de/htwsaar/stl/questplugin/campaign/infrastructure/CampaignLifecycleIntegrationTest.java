@@ -12,7 +12,6 @@ import de.htwsaar.stl.questplugin.campaign.infrastructure.database.CampaignDao;
 import de.htwsaar.stl.questplugin.campaign.infrastructure.service.CampaignQuestView;
 import de.htwsaar.stl.questplugin.campaign.infrastructure.service.CampaignQuestViewService;
 import de.htwsaar.stl.questplugin.campaign.infrastructure.service.CampaignService;
-import de.htwsaar.stl.questplugin.events.PlayerJoinedEvent;
 import de.htwsaar.stl.questplugin.lifecycle.QuestLifecycleService;
 import de.htwsaar.stl.questplugin.playerdata.persistence.PlayerDataPersistenceService;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
