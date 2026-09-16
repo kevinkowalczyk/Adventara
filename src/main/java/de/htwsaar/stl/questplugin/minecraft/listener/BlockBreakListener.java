@@ -31,7 +31,7 @@ public class BlockBreakListener implements Listener {
 
         Block block = event.getBlock();
 
-        if (isCrop(block) && !isFullyGrown(block)) {
+        if (CropMaterials.contains(block.getType()) && !isFullyGrown(block)) {
             return;
         }
 
@@ -52,13 +52,6 @@ public class BlockBreakListener implements Listener {
                     blockBreakEventPublisher.publish(player, block);
                 }
         );
-    }
-
-    private boolean isCrop(Block block) {
-        return switch (block.getType()) {
-            case WHEAT, CARROTS, POTATOES, BEETROOTS, NETHER_WART -> true;
-            default -> false;
-        };
     }
 
     private boolean isFullyGrown(Block block) {
