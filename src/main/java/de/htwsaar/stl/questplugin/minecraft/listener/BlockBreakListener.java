@@ -5,7 +5,9 @@ import de.htwsaar.stl.questplugin.minecraft.mapper.BlockMapper;
 import de.htwsaar.stl.questplugin.minecraft.tracker.block.BlockTrackerService;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Chunk;
+import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.block.data.Ageable;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -27,8 +29,13 @@ public class BlockBreakListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBlockBreak(BlockBreakEvent event) {
 
-        Chunk chunk = event.getBlock().getChunk();
         Block block = event.getBlock();
+
+        if (isCrop(block) && !isFullyGrown(block)) {
+            return;
+        }
+
+        Chunk chunk = block.getChunk();
         UUID worldId = chunk.getWorld().getUID();
 
         if (trackerService.removeBlock(worldId, chunk.getX(), chunk.getZ(), block.getX(), block.getY(), block.getZ())) {
@@ -45,5 +52,20 @@ public class BlockBreakListener implements Listener {
                     blockBreakEventPublisher.publish(player, block);
                 }
         );
+    }
+
+    private boolean isCrop(Block block) {
+        return switch (block.getType()) {
+            case WHEAT, CARROTS, POTATOES, BEETROOTS, NETHER_WART -> true;
+            default -> false;
+        };
+    }
+
+    private boolean isFullyGrown(Block block) {
+        if (!(block.getBlockData() instanceof Ageable ageable)) {
+            return false;
+        }
+
+        return ageable.getAge() == ageable.getMaximumAge();
     }
 }
