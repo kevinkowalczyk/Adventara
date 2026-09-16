@@ -39,11 +39,10 @@ public class CampaignListener {
 
     @Subscribe
     private void onCampaignInteraction(CampaignInteractionEvent event) {
-        // Campaign switching is introduced in a later user story.
-        UUID player =  event.getPlayer();
+        UUID player = event.getPlayer();
         String campaignId = event.getCampaignId();
 
-        lifecycleService.switchCampaign(player, campaignId);
+        lifecycleService.selectCampaign(player, campaignId);
     }
 
     @Subscribe

@@ -18,10 +18,9 @@ import java.util.UUID;
 
 /**
  * Enforces campaign state transitions. A campaign can start only from
- * {@code AVAILABLE} when no campaign is running; switching is an explicit
- * transition between exactly one running and one available campaign. Completion
- * is accepted only from {@code IN_PROGRESS}. Relevant changes are published on
- * the application event bus.
+ * {@code AVAILABLE}; multiple campaigns may be in progress while exactly one is
+ * tracked for presentation. Completion is accepted only from {@code IN_PROGRESS}.
+ * Relevant changes are published on the application event bus.
  */
 @Service
 @RequiredArgsConstructor
@@ -34,48 +33,25 @@ public class CampaignLifecycleServiceImpl implements CampaignLifecycleService {
 
     @Override
     public void selectCampaign(UUID playerId, String campaignId) {
-        if (!isAvailable(playerId, campaignId)) {
+        boolean inProgress = campaignService.getCampaignStatus(playerId, campaignId)
+                .map(status -> status == CampaignStatus.IN_PROGRESS)
+                .orElse(false);
+        if (!inProgress) {
             return;
         }
 
-        List<Campaign> inProgressCampaigns = campaignService.getCampaignsWithStatus(
-                playerId,
-                CampaignStatus.IN_PROGRESS
-        );
-        if (inProgressCampaigns.isEmpty()) {
-            startCampaign(playerId, campaignId);
+        if (campaignService.getTrackedCampaign(playerId)
+                .filter(campaignId::equals)
+                .isPresent()) {
             return;
         }
 
-        if (inProgressCampaigns.size() == 1) {
-            switchToCampaign(playerId, inProgressCampaigns.getFirst(), campaignId);
-        }
-    }
-
-    @Override
-    public void switchCampaign(UUID playerId, String targetCampaignId) {
-        if (!isAvailable(playerId, targetCampaignId)) {
-            return;
-        }
-
-        List<Campaign> inProgressCampaigns = campaignService.getCampaignsWithStatus(
-                playerId,
-                CampaignStatus.IN_PROGRESS
-        );
-        if (inProgressCampaigns.size() != 1) {
-            return;
-        }
-
-        switchToCampaign(playerId, inProgressCampaigns.getFirst(), targetCampaignId);
+        campaignService.trackCampaign(playerId, campaignId);
     }
 
     @Override
     public void activateCampaign(UUID playerId, String campaignId) {
         if (!isAvailable(playerId, campaignId)) {
-            return;
-        }
-
-        if (!campaignService.getCampaignsWithStatus(playerId, CampaignStatus.IN_PROGRESS).isEmpty()) {
             return;
         }
 
@@ -91,6 +67,9 @@ public class CampaignLifecycleServiceImpl implements CampaignLifecycleService {
             }
 
             campaignService.updateStatus(player, campaignId, CampaignStatus.COMPLETED);
+            campaignService.getTrackedCampaign(player)
+                    .filter(campaignId::equals)
+                    .ifPresent(ignored -> campaignService.clearTrackedCampaign(player));
 
             eventBus.post(
                     new CampaignCompletedEvent(player, campaignId)
@@ -143,6 +122,7 @@ public class CampaignLifecycleServiceImpl implements CampaignLifecycleService {
 
     private void startCampaign(UUID playerId, String campaignId) {
         campaignService.updateStatus(playerId, campaignId, CampaignStatus.IN_PROGRESS);
+        campaignService.trackCampaign(playerId, campaignId);
         eventBus.post(new CampaignActivatedEvent(playerId, campaignId));
         questLifecycleService.unlockQuests(
                 playerId,
@@ -150,8 +130,4 @@ public class CampaignLifecycleServiceImpl implements CampaignLifecycleService {
         );
     }
 
-    private void switchToCampaign(UUID playerId, Campaign previousCampaign, String targetCampaignId) {
-        campaignService.updateStatus(playerId, previousCampaign.getId(), CampaignStatus.AVAILABLE);
-        startCampaign(playerId, targetCampaignId);
-    }
 }

@@ -16,6 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class CampaignCacheImpl implements CampaignCache {
 
     private final Map<UUID, Map<String, CampaignStatus>> cache = new ConcurrentHashMap<>();
+    private final Map<UUID, String> trackedCampaigns = new ConcurrentHashMap<>();
     private final PlayerDataCache playerDataCache;
 
     @Override
@@ -53,6 +54,7 @@ public class CampaignCacheImpl implements CampaignCache {
     @Override
     public Map<String, CampaignStatus> remove(UUID player) {
         Map<String, CampaignStatus> campaignStatusMap = cache.remove(player);
+        trackedCampaigns.remove(player);
 
         if (campaignStatusMap == null) {
             return Map.of();
@@ -66,6 +68,34 @@ public class CampaignCacheImpl implements CampaignCache {
         Map<UUID, Map<String, CampaignStatus>> snapshot = new ConcurrentHashMap<>();
         cache.forEach((player, statuses) -> snapshot.put(player, Map.copyOf(statuses)));
         return Map.copyOf(snapshot);
+    }
+
+    @Override
+    public void setTrackedCampaign(UUID playerId, String campaignId) {
+        String previousCampaignId = trackedCampaigns.put(playerId, campaignId);
+        if (!campaignId.equals(previousCampaignId)) {
+            markDirty(playerId);
+        }
+    }
+
+    @Override
+    public void loadTrackedCampaign(UUID playerId, Optional<String> campaignId) {
+        campaignId.ifPresentOrElse(
+                value -> trackedCampaigns.put(playerId, value),
+                () -> trackedCampaigns.remove(playerId)
+        );
+    }
+
+    @Override
+    public Optional<String> getTrackedCampaign(UUID playerId) {
+        return Optional.ofNullable(trackedCampaigns.get(playerId));
+    }
+
+    @Override
+    public void clearTrackedCampaign(UUID playerId) {
+        if (trackedCampaigns.remove(playerId) != null) {
+            markDirty(playerId);
+        }
     }
 
     @Override

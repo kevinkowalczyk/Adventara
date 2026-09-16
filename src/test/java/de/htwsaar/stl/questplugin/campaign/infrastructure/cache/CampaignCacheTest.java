@@ -7,6 +7,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -88,5 +89,71 @@ class CampaignCacheTest {
         assertThat(playerDataCache.getDirtyVersion(PLAYER_ID))
                 .as("filling missing loaded statuses should not create a new dirty version")
                 .isEqualTo(dirtyVersionBeforeLoading);
+    }
+
+    @Test
+    void loadTrackedCampaign_ShouldRestoreSelectionWithoutMarkingPlayerDirty() {
+        // Arrange
+
+        // Act
+        campaignCache.loadTrackedCampaign(PLAYER_ID, Optional.of(STORY_CAMPAIGN_ID));
+
+        // Assert
+        assertThat(campaignCache.getTrackedCampaign(PLAYER_ID))
+                .as("tracked campaign restored from persistence")
+                .contains(STORY_CAMPAIGN_ID);
+        assertThat(playerDataCache.isDirty(PLAYER_ID))
+                .as("loading the tracked campaign should not mark player data dirty")
+                .isFalse();
+    }
+
+    @Test
+    void setTrackedCampaign_ShouldReplaceSelectionAndMarkPlayerDirty() {
+        // Arrange
+        campaignCache.loadTrackedCampaign(PLAYER_ID, Optional.of(STORY_CAMPAIGN_ID));
+
+        // Act
+        campaignCache.setTrackedCampaign(PLAYER_ID, PLAYTEST_CAMPAIGN_ID);
+
+        // Assert
+        assertThat(campaignCache.getTrackedCampaign(PLAYER_ID))
+                .as("only the newly selected campaign should remain tracked")
+                .contains(PLAYTEST_CAMPAIGN_ID);
+        assertThat(playerDataCache.isDirty(PLAYER_ID))
+                .as("changing the tracked campaign should mark player data dirty")
+                .isTrue();
+    }
+
+    @Test
+    void setTrackedCampaign_ShouldNotChangeDirtyVersion_WhenCampaignIsAlreadyTracked() {
+        // Arrange
+        campaignCache.setTrackedCampaign(PLAYER_ID, STORY_CAMPAIGN_ID);
+        long dirtyVersionBeforeReselection = playerDataCache.getDirtyVersion(PLAYER_ID);
+
+        // Act
+        campaignCache.setTrackedCampaign(PLAYER_ID, STORY_CAMPAIGN_ID);
+
+        // Assert
+        assertThat(playerDataCache.getDirtyVersion(PLAYER_ID))
+                .as("selecting the already tracked campaign should not change player data")
+                .isEqualTo(dirtyVersionBeforeReselection);
+    }
+
+    @Test
+    void remove_ShouldRemoveStatusesAndTrackedCampaign() {
+        // Arrange
+        campaignCache.putAll(PLAYER_ID, Map.of(STORY_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS));
+        campaignCache.loadTrackedCampaign(PLAYER_ID, Optional.of(STORY_CAMPAIGN_ID));
+
+        // Act
+        campaignCache.remove(PLAYER_ID);
+
+        // Assert
+        assertThat(campaignCache.getAll(PLAYER_ID))
+                .as("campaign statuses after unloading player data")
+                .isEmpty();
+        assertThat(campaignCache.getTrackedCampaign(PLAYER_ID))
+                .as("tracked campaign after unloading player data")
+                .isEmpty();
     }
 }

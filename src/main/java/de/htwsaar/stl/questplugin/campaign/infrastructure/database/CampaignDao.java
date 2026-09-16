@@ -32,6 +32,12 @@ public interface CampaignDao {
     /** Returns campaign ids that have a given persisted status. */
     Set<String> getCampaignsWithStatus(UUID player, CampaignStatus status);
 
+    /** Replaces or clears the single persisted tracked campaign of a player. */
+    void saveTrackedCampaign(UUID playerId, Optional<String> campaignId);
+
+    /** Returns the player's persisted tracked campaign. */
+    Optional<String> getTrackedCampaign(UUID playerId);
+
     /** Deletes every persisted campaign status; intended for test cleanup. */
     void clearAllCampaignStatuses();
 }

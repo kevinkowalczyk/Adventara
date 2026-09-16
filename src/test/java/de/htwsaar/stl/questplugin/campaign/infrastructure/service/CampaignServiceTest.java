@@ -98,6 +98,42 @@ class CampaignServiceTest {
     }
 
     @Test
+    void getTrackedCampaign_ShouldReturnCachedSelection() {
+        // Arrange
+        when(campaignCache.getTrackedCampaign(PLAYER_ID))
+                .thenReturn(Optional.of(STORY_CAMPAIGN_ID));
+
+        // Act
+        Optional<String> trackedCampaignId = campaignService.getTrackedCampaign(PLAYER_ID);
+
+        // Assert
+        assertThat(trackedCampaignId).contains(STORY_CAMPAIGN_ID);
+    }
+
+    @Test
+    void trackCampaign_ShouldUpdateCacheWithoutChangingCampaignStatus() {
+        // Act
+        campaignService.trackCampaign(PLAYER_ID, STORY_CAMPAIGN_ID);
+
+        // Assert
+        verify(campaignCache).setTrackedCampaign(PLAYER_ID, STORY_CAMPAIGN_ID);
+        verify(campaignCache, never()).put(
+                PLAYER_ID,
+                STORY_CAMPAIGN_ID,
+                CampaignStatus.IN_PROGRESS
+        );
+    }
+
+    @Test
+    void clearTrackedCampaign_ShouldUpdateCache() {
+        // Act
+        campaignService.clearTrackedCampaign(PLAYER_ID);
+
+        // Assert
+        verify(campaignCache).clearTrackedCampaign(PLAYER_ID);
+    }
+
+    @Test
     void addMissingCampaigns_ShouldPersistAndCacheLockedStatuses() {
         // Arrange
         Campaign storyCampaign = campaign(STORY_CAMPAIGN_ID);

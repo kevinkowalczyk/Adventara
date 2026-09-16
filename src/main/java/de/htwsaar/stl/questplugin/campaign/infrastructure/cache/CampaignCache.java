@@ -7,8 +7,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * In-memory campaign statuses grouped by player. Normal status changes mark
- * the owning player dirty; loading a batch of statuses does not.
+ * In-memory campaign statuses and tracked campaign selections grouped by player.
+ * Player changes mark the owner dirty; loading persisted data does not.
  */
 public interface CampaignCache {
 
@@ -29,6 +29,18 @@ public interface CampaignCache {
 
     /** Returns immutable snapshots for every cached player. */
     Map<UUID, Map<String, CampaignStatus>> getAllCached();
+
+    /** Replaces the tracked campaign and marks the player dirty only when it changes. */
+    void setTrackedCampaign(UUID playerId, String campaignId);
+
+    /** Restores a persisted tracked campaign without marking the player dirty. */
+    void loadTrackedCampaign(UUID playerId, Optional<String> campaignId);
+
+    /** Returns the campaign currently tracked by the player. */
+    Optional<String> getTrackedCampaign(UUID playerId);
+
+    /** Clears the tracked campaign and marks the player dirty when one existed. */
+    void clearTrackedCampaign(UUID playerId);
 
     /** Marks a player dirty without changing a campaign status. */
     void markDirty(UUID player);

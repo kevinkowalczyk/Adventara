@@ -6,7 +6,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Loads, saves and unloads the campaign-status part of {@code PlayerData}.
+ * Loads, saves and unloads campaign statuses and tracking as part of {@code PlayerData}.
  */
 public interface CampaignPersistenceService {
 
@@ -18,12 +18,12 @@ public interface CampaignPersistenceService {
     /** Prepares a load whose cache mutation is applied by the player-data coordinator. */
     CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player);
 
-    /** Saves the cached campaign statuses of one player. */
+    /** Saves the cached campaign statuses and tracked campaign of one player. */
     void savePlayer(UUID player);
 
-    /** Saves all currently cached campaign statuses. */
+    /** Saves all currently cached campaign data. */
     void saveAll();
 
-    /** Removes a player's campaign statuses from the cache after unloading. */
+    /** Removes a player's campaign statuses and tracking from the cache after unloading. */
     void unloadPlayer(UUID player);
 }

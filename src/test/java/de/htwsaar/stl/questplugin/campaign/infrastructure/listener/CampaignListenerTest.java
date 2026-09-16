@@ -5,6 +5,7 @@ import de.htwsaar.stl.questplugin.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.questplugin.campaign.domain.model.Campaign;
 import de.htwsaar.stl.questplugin.campaign.domain.model.Completion;
 import de.htwsaar.stl.questplugin.campaign.infrastructure.CampaignLifecycleService;
+import de.htwsaar.stl.questplugin.campaign.infrastructure.events.CampaignInteractionEvent;
 import de.htwsaar.stl.questplugin.events.status.QuestCompletedEvent;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import org.junit.jupiter.api.AfterEach;
@@ -56,6 +57,21 @@ class CampaignListenerTest {
 
         // Assert
         verify(lifecycleService).completeCampaign(PLAYER_ID, CAMPAIGN_ID);
+    }
+
+    @Test
+    void campaignInteraction_ShouldSelectCampaignForTracking() {
+        // Arrange
+        CampaignInteractionEvent interactionEvent = new CampaignInteractionEvent(
+                PLAYER_ID,
+                CAMPAIGN_ID
+        );
+
+        // Act
+        eventBus.post(interactionEvent);
+
+        // Assert
+        verify(lifecycleService).selectCampaign(PLAYER_ID, CAMPAIGN_ID);
     }
 
     @Test
