@@ -2,6 +2,7 @@ package de.htwsaar.stl.questplugin.npc.bukkit.menu;
 
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.questplugin.events.status.NpcInteractionEvent;
+import de.htwsaar.stl.questplugin.minecraft.tracker.QuestTrackerService;
 import lombok.RequiredArgsConstructor;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -16,6 +17,7 @@ public class NpcQuestGuiController {
     private final EventBus eventBus;
     private final NpcQuestGuiManager manager;
     private final NpcQuestGuiService service;
+    private final QuestTrackerService trackerService;
 
     public void openMenu(UUID player, String npcId, Component title) {
         Player targetPlayer = Bukkit.getPlayer(player);
@@ -34,7 +36,17 @@ public class NpcQuestGuiController {
         manager.close(player);
     }
 
-    public void handleClick(UUID player, NpcQuestGuiMenu menu, int slot) {
+    public void handleRightClick(UUID player, NpcQuestGuiMenu menu, int slot) {
+        String questName = menu.getQuestForSlot(slot);
+
+        if (questName == null) {
+            return;
+        }
+
+        trackerService.toggle(player, questName);
+    }
+
+    public void handleLeftClick(UUID player, NpcQuestGuiMenu menu, int slot) {
         String questName = menu.getQuestForSlot(slot);
 
         if (questName == null) {

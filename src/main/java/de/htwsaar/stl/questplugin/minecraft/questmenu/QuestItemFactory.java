@@ -1,5 +1,6 @@
 package de.htwsaar.stl.questplugin.minecraft.questmenu;
 
+import de.htwsaar.stl.questplugin.GuiTextFormat;
 import de.htwsaar.stl.questplugin.minecraft.questmenu.filter.QuestStatusFilter;
 import de.htwsaar.stl.questplugin.minecraft.questmenu.view.QuestView;
 import de.htwsaar.stl.questplugin.quest.model.*;
@@ -288,7 +289,7 @@ public class QuestItemFactory {
                     requirements.add(
                             Component.text("✦ ", NamedTextColor.GOLD)
                                     .append(Component.text("Talk to ", NamedTextColor.GRAY))
-                                    .append(Component.text(npcName, NamedTextColor.YELLOW))
+                                    .append(Component.text(GuiTextFormat.formatEnumName(npcName), NamedTextColor.YELLOW))
                                     .append(Component.text(", to unlock this quest.", NamedTextColor.GRAY))
                     );
                 });

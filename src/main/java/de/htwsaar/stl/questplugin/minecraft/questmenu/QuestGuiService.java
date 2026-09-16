@@ -49,8 +49,4 @@ public class QuestGuiService {
                 context
         );
     }
-
-    public Quest getQuest(String questName) {
-        return questService.getQuest(questName);
-    }
 }
