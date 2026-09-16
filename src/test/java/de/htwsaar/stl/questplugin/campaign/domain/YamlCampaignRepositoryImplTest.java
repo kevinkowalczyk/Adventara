@@ -1,7 +1,5 @@
-package de.htwsaar.stl.questplugin.campaign;
+package de.htwsaar.stl.questplugin.campaign.domain;
 
-import de.htwsaar.stl.questplugin.campaign.domain.CampaignRepository;
-import de.htwsaar.stl.questplugin.campaign.domain.YamlCampaignRepositoryImpl;
 import de.htwsaar.stl.questplugin.campaign.domain.exceptions.CampaignException;
 import de.htwsaar.stl.questplugin.campaign.domain.loader.CampaignLoader;
 import de.htwsaar.stl.questplugin.campaign.domain.model.Campaign;

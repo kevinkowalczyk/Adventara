@@ -1,6 +1,7 @@
 package de.htwsaar.stl.questplugin.playerdata.lifecycle;
 
 import de.htwsaar.stl.questplugin.campaign.infrastructure.service.CampaignService;
+import de.htwsaar.stl.questplugin.campaign.infrastructure.CampaignLifecycleService;
 import de.htwsaar.stl.questplugin.campaign.domain.model.Campaign;
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.questplugin.MainThreadExecutor;
@@ -27,6 +28,7 @@ class PlayerDataLoaderTest {
         QuestStatusService statusService = mock(QuestStatusService.class);
         QuestLifecycleService lifecycleService = mock(QuestLifecycleService.class);
         CampaignService campaignService = mock(CampaignService.class);
+        CampaignLifecycleService campaignLifecycleService = mock(CampaignLifecycleService.class);
         PlayerDataPersistenceService persistenceService = mock(PlayerDataPersistenceService.class);
         PlayerDataLoadResult result = new PlayerDataLoadResult(player, 1, true);
         Campaign missingCampaign = new Campaign();
@@ -45,6 +47,7 @@ class PlayerDataLoaderTest {
                 Runnable::run,
                 lifecycleService,
                 campaignService,
+                campaignLifecycleService,
                 persistenceService,
                 eventBus
         );
@@ -53,6 +56,8 @@ class PlayerDataLoaderTest {
         eventBus.post(new PlayerJoinedEvent(player));
 
         verify(campaignService).addMissingCampaigns(player, List.of(missingCampaign));
+        verify(campaignLifecycleService).unlockEligibleCampaigns(player);
+        verify(lifecycleService).unlockQuests(player);
         loader.destroy();
     }
 
@@ -63,6 +68,7 @@ class PlayerDataLoaderTest {
         QuestStatusService statusService = mock(QuestStatusService.class);
         QuestLifecycleService lifecycleService = mock(QuestLifecycleService.class);
         CampaignService campaignService = mock(CampaignService.class);
+        CampaignLifecycleService campaignLifecycleService = mock(CampaignLifecycleService.class);
         PlayerDataPersistenceService persistenceService = mock(PlayerDataPersistenceService.class);
         PlayerDataLoadResult staleResult = new PlayerDataLoadResult(player, 1, false);
         when(persistenceService.load(player)).thenReturn(CompletableFuture.completedFuture(staleResult));
@@ -72,6 +78,7 @@ class PlayerDataLoaderTest {
                 Runnable::run,
                 lifecycleService,
                 campaignService,
+                campaignLifecycleService,
                 persistenceService,
                 eventBus
         );
@@ -80,7 +87,12 @@ class PlayerDataLoaderTest {
         eventBus.post(new PlayerJoinedEvent(player));
 
         verify(persistenceService, never()).continueLoad(any(), any());
-        verifyNoInteractions(statusService, lifecycleService, campaignService);
+        verifyNoInteractions(
+                statusService,
+                lifecycleService,
+                campaignService,
+                campaignLifecycleService
+        );
         loader.destroy();
     }
 
@@ -92,6 +104,7 @@ class PlayerDataLoaderTest {
         QuestStatusService statusService = mock(QuestStatusService.class);
         QuestLifecycleService lifecycleService = mock(QuestLifecycleService.class);
         CampaignService campaignService = mock(CampaignService.class);
+        CampaignLifecycleService campaignLifecycleService = mock(CampaignLifecycleService.class);
         PlayerDataPersistenceService persistenceService = mock(PlayerDataPersistenceService.class);
         PlayerDataLoadResult result = new PlayerDataLoadResult(player, 1, true);
         when(persistenceService.load(player)).thenReturn(CompletableFuture.completedFuture(result));
@@ -108,6 +121,7 @@ class PlayerDataLoaderTest {
                 mainThreadExecutor,
                 lifecycleService,
                 campaignService,
+                campaignLifecycleService,
                 persistenceService,
                 eventBus
         );
@@ -117,6 +131,7 @@ class PlayerDataLoaderTest {
         mainThreadExecutor.runNext();
 
         verify(lifecycleService, never()).unlockQuests(player);
+        verify(campaignLifecycleService, never()).unlockEligibleCampaigns(player);
         loader.destroy();
     }
 

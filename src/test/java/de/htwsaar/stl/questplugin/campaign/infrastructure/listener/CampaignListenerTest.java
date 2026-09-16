@@ -1,0 +1,119 @@
+package de.htwsaar.stl.questplugin.campaign.infrastructure.listener;
+
+import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.questplugin.campaign.domain.CampaignRepository;
+import de.htwsaar.stl.questplugin.campaign.domain.model.Campaign;
+import de.htwsaar.stl.questplugin.campaign.domain.model.Completion;
+import de.htwsaar.stl.questplugin.campaign.infrastructure.CampaignLifecycleService;
+import de.htwsaar.stl.questplugin.events.status.QuestCompletedEvent;
+import de.htwsaar.stl.questplugin.quest.model.Quest;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.mockito.Mockito.*;
+
+class CampaignListenerTest {
+
+    private static final UUID PLAYER = UUID.fromString("b4b5a173-bbe5-42cc-9ff3-dd5946eb688c");
+    private static final String CAMPAIGN_ID = "school_playtest";
+    private static final String FINAL_QUEST = "VillageTrial";
+    private static final String REGULAR_QUEST = "MeetTheTeacher";
+    private static final String STANDALONE_QUEST = "DailyChallenge";
+
+    private CampaignLifecycleService lifecycleService;
+    private CampaignRepository campaignRepository;
+    private EventBus eventBus;
+    private CampaignListener listener;
+
+    @BeforeEach
+    void setUp() {
+        lifecycleService = mock(CampaignLifecycleService.class);
+        campaignRepository = mock(CampaignRepository.class);
+        eventBus = new EventBus();
+        listener = new CampaignListener(lifecycleService, campaignRepository, eventBus);
+        listener.init();
+    }
+
+    @AfterEach
+    void tearDown() {
+        listener.destroy();
+    }
+
+    @Test
+    void completedFinalQuest_ShouldCompleteItsCampaign() {
+        Campaign campaign = campaignWithFinalQuest(FINAL_QUEST);
+        when(campaignRepository.findCampaignIdForQuest(FINAL_QUEST))
+                .thenReturn(Optional.of(CAMPAIGN_ID));
+        when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(campaign));
+
+        eventBus.post(completedQuest(FINAL_QUEST));
+
+        verify(lifecycleService).completeCampaign(PLAYER, CAMPAIGN_ID);
+    }
+
+    @Test
+    void completedNonFinalQuest_ShouldNotCompleteCampaign() {
+        Campaign campaign = campaignWithFinalQuest(FINAL_QUEST);
+        when(campaignRepository.findCampaignIdForQuest(REGULAR_QUEST))
+                .thenReturn(Optional.of(CAMPAIGN_ID));
+        when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(campaign));
+
+        eventBus.post(completedQuest(REGULAR_QUEST));
+
+        verifyNoInteractions(lifecycleService);
+    }
+
+    @Test
+    void completedStandaloneQuest_ShouldNotCompleteCampaign() {
+        when(campaignRepository.findCampaignIdForQuest(STANDALONE_QUEST))
+                .thenReturn(Optional.empty());
+
+        eventBus.post(completedQuest(STANDALONE_QUEST));
+
+        verifyNoInteractions(lifecycleService);
+        verify(campaignRepository, never()).findById(anyString());
+    }
+
+    @Test
+    void completedQuest_ShouldNotCompleteCampaign_WhenDefinitionIsMissing() {
+        when(campaignRepository.findCampaignIdForQuest(FINAL_QUEST))
+                .thenReturn(Optional.of(CAMPAIGN_ID));
+        when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.empty());
+
+        eventBus.post(completedQuest(FINAL_QUEST));
+
+        verifyNoInteractions(lifecycleService);
+    }
+
+    @Test
+    void completedQuest_ShouldNotCompleteCampaign_WhenCompletionIsNotConfigured() {
+        Campaign campaign = new Campaign();
+        campaign.setId(CAMPAIGN_ID);
+        when(campaignRepository.findCampaignIdForQuest(FINAL_QUEST))
+                .thenReturn(Optional.of(CAMPAIGN_ID));
+        when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(campaign));
+
+        eventBus.post(completedQuest(FINAL_QUEST));
+
+        verifyNoInteractions(lifecycleService);
+    }
+
+    private Campaign campaignWithFinalQuest(String questName) {
+        Completion completion = new Completion();
+        completion.setFinalQuest(questName);
+        Campaign campaign = new Campaign();
+        campaign.setId(CAMPAIGN_ID);
+        campaign.setCompletion(completion);
+        return campaign;
+    }
+
+    private QuestCompletedEvent completedQuest(String questName) {
+        Quest quest = new Quest();
+        quest.setName(questName);
+        return new QuestCompletedEvent(PLAYER, quest);
+    }
+}

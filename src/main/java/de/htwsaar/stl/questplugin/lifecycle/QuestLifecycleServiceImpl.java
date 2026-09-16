@@ -2,6 +2,7 @@ package de.htwsaar.stl.questplugin.lifecycle;
 
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
+import de.htwsaar.stl.questplugin.campaign.infrastructure.service.CampaignService;
 import de.htwsaar.stl.questplugin.events.status.*;
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
 import de.htwsaar.stl.questplugin.quest.model.RequirementContext;
@@ -25,6 +26,7 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
     private final QuestStatusService statusService;
     private final QuestProgressService progressService;
     private final QuestService questService;
+    private final CampaignService campaignService;
     private final EventBus eventBus;
 
     @PostConstruct
@@ -100,6 +102,10 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
 
     @Override
     public void completeQuest(UUID player, String questName) {
+        if (!campaignService.getPlayableQuestNames(player).contains(questName)) {
+            return;
+        }
+
         QuestStatus current = statusService.getQuestStatus(player, questName);
 
         if (current != QuestStatus.READY) {
@@ -117,6 +123,11 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
 
     @Override
     public void unlockQuests(UUID player) {
+        unlockQuests(player, campaignService.getPlayableQuestNames(player));
+    }
+
+    @Override
+    public void unlockQuests(UUID player, Collection<String> questNames) {
 
         Set<String> completed = statusService.getQuestsWithStatus(player, QuestStatus.COMPLETED);
         List<Skill> skills = skillService.getSkills(player);
@@ -127,8 +138,11 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
                 Optional.empty()
         );
 
-        statusService.getQuestsWithStatus(player, QuestStatus.LOCKED)
-                .stream()
+        Set<String> lockedQuests = statusService.getQuestsWithStatus(player, QuestStatus.LOCKED);
+
+        questNames.stream()
+                .distinct()
+                .filter(lockedQuests::contains)
                 .filter(q ->
                         questService.getRequirements(q)
                                 .stream()

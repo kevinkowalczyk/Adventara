@@ -11,6 +11,8 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -109,6 +111,29 @@ class CampaignServiceTest {
         ));
 
         assertThat(campaignService.findMissingCampaigns(PLAYER)).containsExactly(playtest);
+    }
+
+    @Test
+    void getPlayableQuestNames_ShouldContainStandaloneAndInProgressCampaignQuests() {
+        String standaloneQuest = "DailyChallenge";
+        String activeQuest = "VillageTrial";
+        String lockedQuest = "DragonHunt";
+        Campaign activeCampaign = campaign(STORY_CAMPAIGN_ID);
+        when(campaignRepository.getStandaloneQuestNames()).thenReturn(Set.of(standaloneQuest));
+        when(campaignCache.getAll(PLAYER)).thenReturn(Map.of(
+                STORY_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS,
+                PLAYTEST_CAMPAIGN_ID, CampaignStatus.LOCKED
+        ));
+        when(campaignRepository.findById(STORY_CAMPAIGN_ID))
+                .thenReturn(Optional.of(activeCampaign));
+        when(campaignRepository.getQuestNames(STORY_CAMPAIGN_ID))
+                .thenReturn(List.of(activeQuest));
+        when(campaignRepository.getQuestNames(PLAYTEST_CAMPAIGN_ID))
+                .thenReturn(List.of(lockedQuest));
+
+        assertThat(campaignService.getPlayableQuestNames(PLAYER))
+                .containsExactlyInAnyOrder(standaloneQuest, activeQuest)
+                .doesNotContain(lockedQuest);
     }
 
     private Campaign campaign(String id) {
