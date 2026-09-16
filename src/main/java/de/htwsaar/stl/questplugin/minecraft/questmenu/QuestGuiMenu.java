@@ -1,5 +1,8 @@
 package de.htwsaar.stl.questplugin.minecraft.questmenu;
 
+import de.htwsaar.stl.questplugin.minecraft.gui.Page;
+import de.htwsaar.stl.questplugin.minecraft.gui.PaginatedMenu;
+import de.htwsaar.stl.questplugin.minecraft.gui.Pagination;
 import de.htwsaar.stl.questplugin.minecraft.questmenu.filter.QuestStatusFilter;
 import de.htwsaar.stl.questplugin.minecraft.questmenu.filter.QuestScopeFilter;
 import de.htwsaar.stl.questplugin.minecraft.questmenu.view.QuestView;
@@ -15,7 +18,9 @@ import org.bukkit.inventory.InventoryHolder;
 import java.util.*;
 import java.util.function.Predicate;
 
-public class QuestGuiMenu implements InventoryHolder {
+public class QuestGuiMenu implements InventoryHolder, PaginatedMenu {
+
+    private final Pagination<QuestView> pagination = new Pagination<>();
 
     private final Inventory inventory;
     private final QuestItemFactory itemFactory;
@@ -29,7 +34,6 @@ public class QuestGuiMenu implements InventoryHolder {
     private final static int PREVIOUS_PAGE = 45;
 
     private int currentPage = 0;
-    private int maxPage = 0;
 
     private QuestStatusFilter statusFilter = QuestStatusFilter.ALL;
     private QuestScopeFilter scopeFilter = QuestScopeFilter.CURRENT;
@@ -39,13 +43,12 @@ public class QuestGuiMenu implements InventoryHolder {
                 Component.text("Quest Menu"));
         this.itemFactory = questItemFactory;
     }
-
-    public void render(Map<String, Quest> quests,
-                       Map<String, QuestStatus> statuses,
-                       Map<String, QuestProgress> progressTrackers,
-                       RequirementContext requirementContext
-                       ) {
-
+    public void render(
+            Map<String, Quest> quests,
+            Map<String, QuestStatus> statuses,
+            Map<String, QuestProgress> progressTrackers,
+            RequirementContext requirementContext
+    ) {
         inventory.clear();
         slotToQuest.clear();
 
@@ -56,38 +59,44 @@ public class QuestGuiMenu implements InventoryHolder {
                     QuestStatus status = statuses.get(quest.getName());
 
                     QuestProgress tracker = progressTrackers.get(quest.getName());
-                    Map<String, Integer> progress = QuestProgress.asMapOrEmpty(tracker);
+                    Map<String, Integer> progress =
+                            QuestProgress.asMapOrEmpty(tracker);
 
-                    return new QuestView(quest, status, progress, requirementContext, Map.of());
+                    return new QuestView(
+                            quest,
+                            status,
+                            progress,
+                            requirementContext,
+                            Map.of()
+                    );
                 })
                 .filter(view -> predicate.test(view.status()))
                 .sorted(Comparator.comparing(view -> view.quest().getName()))
                 .toList();
 
-        this.maxPage = Math.max(
-                0,
-                (int) Math.ceil((double) filtered.size() / (double) MAX_QUESTS_PER_PAGE) - 1
+        Page<QuestView> page = pagination.page(
+                filtered,
+                currentPage,
+                MAX_QUESTS_PER_PAGE
         );
 
-        if (currentPage > maxPage) {
-            currentPage = maxPage;
+        currentPage = page.currentPage();
+
+        for (int index = 0; index < page.entries().size(); index++) {
+            QuestView view = page.entries().get(index);
+
+            inventory.setItem(
+                    index,
+                    itemFactory.createQuestItem(view)
+            );
+
+            slotToQuest.put(
+                    index,
+                    view.quest().getName()
+            );
         }
 
-        int start = currentPage * MAX_QUESTS_PER_PAGE;
-        int end = Math.min(start + MAX_QUESTS_PER_PAGE, filtered.size());
-
-        List<QuestView> views = filtered.subList(start, end);
-
-        int slot = 0;
-        for (QuestView view : views) {
-            inventory.setItem(slot,
-                    itemFactory.createQuestItem(view));
-
-            slotToQuest.put(slot, view.quest().getName());
-            slot++;
-        }
-
-        renderNavigationBar();
+        renderNavigationBar(page);
         renderToolbar();
     }
 
@@ -96,28 +105,33 @@ public class QuestGuiMenu implements InventoryHolder {
         inventory.setItem(FILTER_QUEST_STATUS_SLOT, itemFactory.createFilterItem(statusFilter));
     }
 
-    private void renderNavigationBar() {
-        if (currentPage < maxPage) {
-            inventory.setItem(NEXT_PAGE, itemFactory.createNextPageItem());
+    private void renderNavigationBar(Page<QuestView> page) {
+        if (page.hasNextPage()) {
+            inventory.setItem(
+                    NEXT_PAGE,
+                    itemFactory.createNextPageItem()
+            );
         }
 
-        if (currentPage > 0) {
-            inventory.setItem(PREVIOUS_PAGE, itemFactory.createPreviousPageItem());
+        if (page.hasPreviousPage()) {
+            inventory.setItem(
+                    PREVIOUS_PAGE,
+                    itemFactory.createPreviousPageItem()
+            );
         }
     }
 
     private void nextPage() {
-        if (currentPage + 1 <= maxPage) {
-            currentPage++;
-        }
+        currentPage++;
     }
 
     private void previousPage() {
-        if (currentPage >= 1) {
+        if (currentPage > 0) {
             currentPage--;
         }
     }
 
+    @Override
     public void changePage(int slot) {
         switch (slot) {
             case NEXT_PAGE -> nextPage();
@@ -125,6 +139,7 @@ public class QuestGuiMenu implements InventoryHolder {
         }
     }
 
+    @Override
     public boolean isPageButton(int slot) {
         return slot == PREVIOUS_PAGE || slot == NEXT_PAGE;
     }
