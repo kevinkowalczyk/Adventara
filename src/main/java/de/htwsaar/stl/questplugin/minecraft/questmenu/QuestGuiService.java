@@ -44,12 +44,12 @@ public class QuestGuiService {
         };
     }
 
-    private Map<String, Quest> getQuests(Collection<String> questNames) {
-        return questNames.stream()
+    private Map<String, Quest> getQuests(Collection<String> questKeys) {
+        return questKeys.stream()
                 .map(questService::getQuest)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toMap(
-                        Quest::getName,
+                        Quest::getId,
                         Function.identity(),
                         (first, second) -> first,
                         LinkedHashMap::new

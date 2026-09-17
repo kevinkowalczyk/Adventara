@@ -96,7 +96,7 @@ public class CampaignServiceImpl implements CampaignService {
 
         getCampaignsWithStatus(player, CampaignStatus.IN_PROGRESS).stream()
                 .map(Campaign::getId)
-                .map(campaignRepository::getQuestNames)
+                .map(campaignRepository::getQuestKeys)
                 .forEach(questNames::addAll);
 
         return Set.copyOf(questNames);

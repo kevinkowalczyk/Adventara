@@ -47,7 +47,7 @@ public class QuestSidebarListener {
      */
     @Subscribe
     public void onQuestReadyEvent(QuestReadyEvent event) {
-        Quest quest = questService.getQuest(event.getQuestName());
+        Quest quest = questService.getQuest(event.getQuestKey());
 
         trackerService.removeQuest(event.getPlayer(), quest);
     }

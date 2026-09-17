@@ -17,17 +17,17 @@ public interface QuestService {
 
     /** Returns Quest with given Name
      *
-     * @param name name of the Quest
+     * @param key key of the Quest
      * @return found Quest
      */
-    Quest getQuest(String name);
+    Quest getQuest(String key);
 
     /** Get requirements of a Quest by its name
      *
-     * @param questName name of the Quest
+     * @param key key of the Quest
      * @return Collection of Requirements
      */
-    Collection<Requirement> getRequirements(String questName);
+    Collection<Requirement> getRequirements(String key);
 
     List<Quest> getEligibleOffers(String npcId);
 

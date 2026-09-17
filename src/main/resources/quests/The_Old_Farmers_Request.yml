@@ -1,14 +1,19 @@
+id: the_old_farmers_request
 name: The Old Farmer's Request
 description: A local farmer needs help bringing in the season's crops before the weather turns.
 questType: FARMING
+deprecated: false
 objectives:
-  - title: Harvest the Wheat Field
+  - key: wheat_harvest
+    title: Harvest the Wheat Field
     target: WHEAT
     amount: 20
-  - title: Dig Up the Potatoes
+  - key: potato_harvest
+    title: Dig Up the Potatoes
     target: POTATO
     amount: 14
-  - title: Gather the Beetroot
+  - key: beetroot_harvest
+    title: Gather the Beetroot
     target: BEETROOT
     amount: 10
 rewards:

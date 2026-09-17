@@ -5,13 +5,13 @@ description: "Prepare the village of Ashwood for an approaching warband and surv
 requirements: []
 
 quests:
-  - Timber for the Barricades
-  - Supplies for the Watch
-  - Creatures at the Treeline
-  - Defend Ashwood
+  - timber_for_the_barricades
+  - supplies_for_the_watch
+  - creatures_at_the_treeline
+  - defend_ashwood
 
 completion:
-  final-quest: Defend Ashwood
+  final-quest: defend_ashwood
 
 next-campaigns:
   - broken_banner

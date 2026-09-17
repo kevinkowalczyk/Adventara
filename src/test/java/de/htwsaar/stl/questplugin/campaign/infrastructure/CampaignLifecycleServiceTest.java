@@ -58,7 +58,7 @@ class CampaignLifecycleServiceTest {
         List<String> campaignQuests = List.of(START_QUEST, FINAL_QUEST);
         when(campaignService.getCampaignStatus(PLAYER_ID, CAMPAIGN_ID))
                 .thenReturn(Optional.of(CampaignStatus.AVAILABLE));
-        when(campaignRepository.getQuestNames(CAMPAIGN_ID)).thenReturn(campaignQuests);
+        when(campaignRepository.getQuestKeys(CAMPAIGN_ID)).thenReturn(campaignQuests);
 
         ArgumentCaptor<CampaignActivatedEvent> eventCaptor =
                 ArgumentCaptor.forClass(CampaignActivatedEvent.class);
@@ -184,7 +184,7 @@ class CampaignLifecycleServiceTest {
         // Arrange
         Campaign runningCampaign = campaign(OTHER_CAMPAIGN_ID, List.of());
         givenCampaignIsAvailable(CAMPAIGN_ID);
-        when(campaignRepository.getQuestNames(CAMPAIGN_ID)).thenReturn(List.of(START_QUEST));
+        when(campaignRepository.getQuestKeys(CAMPAIGN_ID)).thenReturn(List.of(START_QUEST));
 
         // Act
         lifecycleService.activateCampaign(PLAYER_ID, CAMPAIGN_ID);

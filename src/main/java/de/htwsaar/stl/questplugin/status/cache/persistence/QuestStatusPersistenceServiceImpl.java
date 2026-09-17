@@ -37,7 +37,7 @@ public class QuestStatusPersistenceServiceImpl implements QuestStatusPersistence
                 Map<String, QuestStatus> statuses = statusDao.getQuestStatuses(player)
                         .stream()
                         .collect(Collectors.toMap(
-                                QuestStatusSqlRecord::questName,
+                                QuestStatusSqlRecord::questKey,
                                 QuestStatusSqlRecord::questStatus
                         ));
 

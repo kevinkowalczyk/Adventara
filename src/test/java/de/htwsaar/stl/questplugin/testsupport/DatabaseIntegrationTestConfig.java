@@ -3,6 +3,7 @@ package de.htwsaar.stl.questplugin.testsupport;
 import de.htwsaar.stl.questplugin.campaign.infrastructure.database.CampaignDaoJooqImpl;
 import de.htwsaar.stl.questplugin.playerdata.persistence.PlayerRepositoryJooqImpl;
 import de.htwsaar.stl.questplugin.progress.database.QuestProgressDaoJooqImpl;
+import de.htwsaar.stl.questplugin.quest.database.QuestsDefinitionRepositoryJooqImpl;
 import de.htwsaar.stl.questplugin.skills.infrastructure.database.SkillsDaoJooqImpl;
 import de.htwsaar.stl.questplugin.status.database.QuestStatusDaoJooqImpl;
 import org.flywaydb.core.Flyway;
@@ -18,6 +19,7 @@ import javax.sql.DataSource;
 
 @Configuration(proxyBeanMethods = false)
 @Import({
+        QuestsDefinitionRepositoryJooqImpl.class,
         PlayerRepositoryJooqImpl.class,
         CampaignDaoJooqImpl.class,
         QuestStatusDaoJooqImpl.class,

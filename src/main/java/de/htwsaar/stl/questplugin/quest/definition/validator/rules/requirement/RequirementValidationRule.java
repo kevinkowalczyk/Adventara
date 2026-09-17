@@ -69,7 +69,7 @@ public class RequirementValidationRule implements QuestValidationRule {
     /**
      * Validates a quest requirement.
      *
-     * <p>The quest name must be present and reference an existing quest.</p>
+     * <p>The quest key must be present and reference an existing quest.</p>
      */
     private void validateQuestRequirement(
             final Requirement requirement,
@@ -88,7 +88,7 @@ public class RequirementValidationRule implements QuestValidationRule {
         }
 
         check(errors,
-                !context.questNames().contains(requiredQuest),
+                !context.questKeys().contains(requiredQuest),
                 context.questName(),
                 RequirementValidationMessages
                         .requiredQuestDoesNotExist(requiredQuest)

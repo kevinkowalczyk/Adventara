@@ -21,10 +21,10 @@ public interface QuestStatusDao {
     /** Gets all missing Quests for a player.
      *
      * @param player to search for
-     * @param questNames current names in a set
-     * @return name of all missing Quests
+     * @param questKeys stable external keys of the current quests
+     * @return stable keys of all missing quests
      */
-    Set<String> getMissingQuestNames(UUID player, Set<String> questNames);
+    Set<String> getMissingQuestKeys(UUID player, Set<String> questKeys);
 
     /** Insert all given Quests (LOCKED) to the given player uuid
      *
@@ -36,10 +36,10 @@ public interface QuestStatusDao {
     /** Get Status of current Quest
      *
      * @param player to search for
-     * @param questName name of Quest to get Status
+     * @param questKey stable external key of the quest
      * @return QuestStatus
      */
-    QuestStatus getQuestStatus(UUID player, String questName);
+    QuestStatus getQuestStatus(UUID player, String questKey);
 
     /** Deletes all QuestStatuses
      *
@@ -49,10 +49,10 @@ public interface QuestStatusDao {
     /** Set Status of specific quest of a player
      *
      * @param player to set
-     * @param questName name of Quest to set Status
+     * @param questKey stable external key of the quest
      * @param questStatus status quest is set to
      */
-    void setQuestStatus(UUID player, String questName, QuestStatus questStatus);
+    void setQuestStatus(UUID player, String questKey, QuestStatus questStatus);
 
     /** Get Status of all quests of a player
      *

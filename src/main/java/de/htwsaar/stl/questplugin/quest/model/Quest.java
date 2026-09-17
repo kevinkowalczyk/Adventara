@@ -10,9 +10,11 @@ import java.util.List;
 @Getter @Setter
 public class Quest {
 
-    private String name = "";
-    private String description = "";
+    private String id;
+    private String name;
+    private String description;
     private QuestType questType;
+    private boolean deprecated;
 
     private List<Objective> objectives = List.of();
     private List<Reward> rewards = List.of();

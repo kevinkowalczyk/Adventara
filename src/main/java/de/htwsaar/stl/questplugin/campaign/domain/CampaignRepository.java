@@ -19,10 +19,10 @@ public interface CampaignRepository {
     Optional<Campaign> findById(String campaignId);
 
     /** Returns the quest names assigned to a campaign, or an empty list if it is unknown. */
-    List<String> getQuestNames(String campaignId);
+    List<String> getQuestKeys(String campaignId);
 
     /** Returns the campaign that owns a quest, if the quest is not standalone. */
-    Optional<String> findCampaignIdForQuest(String questName);
+    Optional<String> findCampaignIdForQuest(String questKey);
 
     /** Returns quests that do not belong to any campaign. */
     Set<String> getStandaloneQuestNames();

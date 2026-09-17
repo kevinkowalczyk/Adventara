@@ -22,12 +22,12 @@ public class CampaignQuestViewServiceImpl implements CampaignQuestViewService {
     @Override
     public List<CampaignQuestView> getTrackedCampaignQuests(UUID playerId) {
         return campaignService.getTrackedCampaign(playerId)
-                .map(campaignRepository::getQuestNames)
+                .map(campaignRepository::getQuestKeys)
                 .orElseGet(List::of)
                 .stream()
-                .map(questName -> new CampaignQuestView(
-                        questService.getQuest(questName),
-                        questStatusService.getQuestStatus(playerId, questName)
+                .map(questKey -> new CampaignQuestView(
+                        questService.getQuest(questKey),
+                        questStatusService.getQuestStatus(playerId, questKey)
                 ))
                 .toList();
     }

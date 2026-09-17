@@ -7,7 +7,8 @@ import lombok.Setter;
 @Getter @Setter
 public class Objective {
 
-    private String title = "";
+    private String key;
+    private String title;
     private QuestTargetType target;
     private int amount = 1;
 }
