@@ -4,6 +4,8 @@ import de.htwsaar.stl.questplugin.minecraft.questmenu.view.QuestView;
 import de.htwsaar.stl.questplugin.npc.NpcRepository;
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.model.Requirement;
+import de.htwsaar.stl.questplugin.quest.model.RequirementType;
 import de.htwsaar.stl.questplugin.quest.service.PlayerQuestScopeService;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import de.htwsaar.stl.questplugin.skills.domain.progression.SkillProgressionService;
@@ -90,9 +92,15 @@ class NpcQuestGuiServiceTest {
                 .containsExactly(VISIBLE_QUEST);
     }
 
-    private Quest quest(String name) {
+    private Quest quest(String questKey) {
+        Requirement npcRequirement = new Requirement();
+        npcRequirement.setType(RequirementType.TALK_TO_NPC);
+        npcRequirement.setNpc(NPC_ID);
+
         Quest quest = new Quest();
-        quest.setName(name);
+        quest.setId(questKey);
+        quest.setName(questKey);
+        quest.setRequirements(List.of(npcRequirement));
         return quest;
     }
 

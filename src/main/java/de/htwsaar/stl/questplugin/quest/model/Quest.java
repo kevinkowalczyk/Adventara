@@ -16,8 +16,8 @@ public class Quest {
     private QuestType questType;
     private boolean deprecated;
 
-    private List<Objective> objectives;
-    private List<Reward> rewards;
-    private List<Requirement> requirements;
+    private List<Objective> objectives = List.of();
+    private List<Reward> rewards = List.of();
+    private List<Requirement> requirements = List.of();
 
 }

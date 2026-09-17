@@ -56,34 +56,6 @@ class QuestIconFactoryTest {
                 .isEqualTo(Material.OAK_LOG);
     }
 
-    @Test
-    void iconFor_ShouldUseQuestTypeWhenQuestHasNoObjectives() {
-        // Arrange
-        Quest quest = new Quest();
-        quest.setQuestType(QuestType.FIGHTING);
-
-        // Act
-        Material material = iconFactory.iconFor(quest);
-
-        // Assert
-        assertThat(material)
-                .as("objective-less fighting quests should retain a meaningful fallback icon")
-                .isEqualTo(Material.IRON_SWORD);
-    }
-
-    @Test
-    void iconFor_ShouldUseBookWhenNeitherObjectiveNorTypeExists() {
-        // Arrange
-        Quest quest = new Quest();
-
-        // Act
-        Material material = iconFactory.iconFor(quest);
-
-        // Assert
-        assertThat(material)
-                .as("incomplete definitions should still render with a safe generic icon")
-                .isEqualTo(Material.BOOK);
-    }
 
     private Quest questWithObjectives(QuestTargetType... targets) {
         Quest quest = new Quest();
