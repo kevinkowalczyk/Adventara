@@ -25,7 +25,7 @@ public class RequirementDisplayNameResolver {
         };
     }
 
-    private String resolveQuestName(String questKey) {
+    public String resolveQuestName(String questKey) {
         return Optional.ofNullable(questService.getQuest(questKey))
                 .map(Quest::getName)
                 .orElse(questKey);

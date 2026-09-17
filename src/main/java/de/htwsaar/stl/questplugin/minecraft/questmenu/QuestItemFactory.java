@@ -333,7 +333,7 @@ public class QuestItemFactory {
                 .filter(requirement -> requirement.getType() == RequirementType.TALK_TO_NPC)
                 .findFirst()
                 .ifPresent(requirement -> {
-                    String npcName = view.npcDisplayNames().get(requirement.getNpc());
+                    String npcName = view.npcDisplayNames().getOrDefault(requirement.getNpc(), requirement.getNpc());
 
                     requirements.add(
                             Component.text("✦ ", NamedTextColor.GOLD)

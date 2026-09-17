@@ -17,8 +17,7 @@ import de.htwsaar.stl.questplugin.events.status.QuestReadyEvent;
 import de.htwsaar.stl.questplugin.events.status.QuestUnlockedEvent;
 import de.htwsaar.stl.questplugin.minecraft.notification.NotificationManager;
 import de.htwsaar.stl.questplugin.minecraft.notification.factory.NotificationFactory;
-import de.htwsaar.stl.questplugin.quest.database.QuestsDao;
-import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.minecraft.questmenu.RequirementDisplayNameResolver;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -30,7 +29,7 @@ public class NotificationListener {
     private final NotificationManager notificationManager;
     private final NotificationFactory notificationFactory;
     private final CampaignRepository campaignRepository;
-    private final QuestsDao questsDao;
+    private final RequirementDisplayNameResolver displayNameResolver;
     private final EventBus eventBus;
 
     @PostConstruct
@@ -142,9 +141,7 @@ public class NotificationListener {
     }
 
     private String questName(String questKey) {
-        return questsDao.getQuest(questKey)
-                .map(Quest::getName)
-                .orElse(questKey);
+        return displayNameResolver.resolveQuestName(questKey);
     }
 
     private String campaignName(String campaignId) {
