@@ -22,6 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.*;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -236,6 +237,26 @@ class QuestProgressServiceUnitTest {
 
         questProgressService.handleProgress(player, QuestTargetType.ARCHER);
 
+        verify(questProgressCache, never()).markDirty(player);
+    }
+
+    @Test
+    void handleProgress_ShouldSkipOrphanedProgressWhenQuestDefinitionIsMissing() {
+        // Arrange
+        UUID player = UUID.randomUUID();
+        String removedQuestName = "Removed Quest";
+        QuestProgress orphanedProgress = mock(QuestProgress.class);
+
+        when(questProgressCache.getAll(player)).thenReturn(Map.of(removedQuestName, orphanedProgress));
+        when(questService.getQuest(removedQuestName)).thenReturn(null);
+
+        // Act / Assert
+        assertThatCode(() -> questProgressService.handleProgress(player, QuestTargetType.DIRT))
+                .as("a persisted progress entry for a removed quest should not interrupt progress handling")
+                .doesNotThrowAnyException();
+
+        // Assert
+        verifyNoInteractions(orphanedProgress, milestoneChecker, eventBus);
         verify(questProgressCache, never()).markDirty(player);
     }
 

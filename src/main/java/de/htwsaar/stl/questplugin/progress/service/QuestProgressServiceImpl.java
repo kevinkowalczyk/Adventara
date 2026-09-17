@@ -14,6 +14,7 @@ import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
@@ -22,6 +23,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class QuestProgressServiceImpl implements QuestProgressService {
 
@@ -78,6 +80,18 @@ public class QuestProgressServiceImpl implements QuestProgressService {
 
     private void updateQuestProgress(UUID player, String questName, QuestProgress progress, QuestTargetType target) {
         Quest quest = questService.getQuest(questName);
+
+        if (quest == null) {
+            log.warn(
+                    "Skipping progress for player {} because quest definition '{}' no longer exists",
+                    player,
+                    questName
+            );
+            log.info(
+                    "Look into /"
+            );
+            return;
+        }
 
         boolean wasCompleted = progress.isCompleted(quest.getObjectives());
         boolean changed = progress.registerProgress(target, quest.getObjectives());
