@@ -11,6 +11,7 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
 
 @Primary
 @Component
@@ -26,12 +27,12 @@ public class CyclicDependencyValidatorImpl implements CyclicDependencyValidator 
     private MutableGraph<String> createGraph(List<Quest> quests) {
         MutableGraph<String> graph = GraphBuilder.directed().allowsSelfLoops(true).build();
         for (Quest quest : quests) {
-            graph.addNode(quest.getName());
+            graph.addNode(quest.getId());
         }
         for (Quest quest : quests) {
-            for (Requirement requirement : quest.getRequirements()) {
+            for (Requirement requirement : Optional.ofNullable(quest.getRequirements()).orElse(List.of())) {
                 if (requirement.getType() == RequirementType.QUEST) {
-                    graph.putEdge(quest.getName(), requirement.getQuest());
+                    graph.putEdge(quest.getId(), requirement.getQuest());
                 }
             }
         }

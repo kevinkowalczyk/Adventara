@@ -128,7 +128,7 @@ public class QuestProgressServiceImpl implements QuestProgressService {
             changed = true;
 
             eventBus.post(new ObjectiveProgressMilestoneEvent(
-                    player, quest.getName(), objective.getTitle(),
+                    player, quest.getId(), objective.getTitle(),
                     currentProgress, requiredProgress, milestone.get()
             ));
         }

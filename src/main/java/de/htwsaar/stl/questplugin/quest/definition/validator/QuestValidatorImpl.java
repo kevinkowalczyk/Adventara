@@ -23,8 +23,8 @@ public class QuestValidatorImpl implements QuestValidator {
 
         final List<Quest> immutableQuests = List.copyOf(quests);
 
-        final Set<String> questNames = immutableQuests.stream()
-                .map(Quest::getName)
+        final Set<String> questKeys = immutableQuests.stream()
+                .map(Quest::getId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toUnmodifiableSet());
 
@@ -39,7 +39,7 @@ public class QuestValidatorImpl implements QuestValidator {
             final QuestValidationContext context = new QuestValidationContext(
                     quest,
                     immutableQuests,
-                    questNames,
+                    questKeys,
                     npcIds
             );
 
