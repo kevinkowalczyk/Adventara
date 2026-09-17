@@ -17,11 +17,35 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Sound;
 import org.springframework.stereotype.Component;
 
-@RequiredArgsConstructor
 @Component
+@RequiredArgsConstructor
 public class NotificationFactory {
 
     private final MessageService messageService;
+
+    public Notification campaignAvailable(String campaignName) {
+        return campaignTitleNotification(
+                "campaign-available",
+                campaignName,
+                NotificationPriority.NORMAL
+        );
+    }
+
+    public Notification campaignActivated(String campaignName) {
+        return campaignTitleNotification(
+                "campaign-activated",
+                campaignName,
+                NotificationPriority.NORMAL
+        );
+    }
+
+    public Notification campaignCompleted(String campaignName) {
+        return campaignTitleNotification(
+                "campaign-completed",
+                campaignName,
+                NotificationPriority.HIGH
+        );
+    }
 
     public Notification abilityUpgraded(AbilityType abilityType, double before, double after) {
         return new AbilityChatNotification(abilityType, before, after, NotificationPriority.NORMAL);
@@ -69,6 +93,24 @@ public class NotificationFactory {
         return new TitleNotification(
                 messageService.getMessage(path + "title", quest),
                 messageService.getMessage(path + "subtitle", quest),
+                messageService.getSound(path + "sound.type"),
+                messageService.getFloat(path + "sound.volume", 0.5f),
+                messageService.getFloat(path + "sound.pitch", 1.0f),
+                priority
+        );
+    }
+
+    private Notification campaignTitleNotification(
+            String key,
+            String campaignName,
+            NotificationPriority priority
+    ) {
+        String path = "notifications." + key + ".";
+        TagResolver campaign = Placeholder.unparsed("campaign", campaignName);
+
+        return new TitleNotification(
+                messageService.getMessage(path + "title", campaign),
+                messageService.getMessage(path + "subtitle", campaign),
                 messageService.getSound(path + "sound.type"),
                 messageService.getFloat(path + "sound.volume", 0.5f),
                 messageService.getFloat(path + "sound.pitch", 1.0f),

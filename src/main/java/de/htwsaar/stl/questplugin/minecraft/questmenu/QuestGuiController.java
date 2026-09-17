@@ -40,6 +40,12 @@ public class QuestGuiController {
 
     public void handleRightClick(UUID player, QuestGuiMenu menu, int slot) {
 
+        if (menu.isScopeFilterButton(slot)) {
+            menu.backwardScopeFilter();
+            renderGuiMenu(player);
+            return;
+        }
+
         if (menu.isFilterButton(slot)) {
             menu.backwardFilter();
             renderGuiMenu(player);
@@ -52,12 +58,16 @@ public class QuestGuiController {
             return;
         }
 
-        Quest quest = service.getQuest(questName);
-
-        trackerService.toggle(player, quest);
+        trackerService.toggle(player, questName);
     }
 
     public void handleLeftClick(UUID player, QuestGuiMenu menu, int slot) {
+
+        if (menu.isScopeFilterButton(slot)) {
+            menu.forwardScopeFilter();
+            renderGuiMenu(player);
+            return;
+        }
 
         if (menu.isFilterButton(slot)) {
             menu.forwardFilter();

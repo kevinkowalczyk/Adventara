@@ -1,0 +1,17 @@
+id: ashwood_alarm
+name: "The Ashwood Alarm"
+description: "Prepare the village of Ashwood for an approaching warband and survive its first attack."
+
+requirements: []
+
+quests:
+  - Timber for the Barricades
+  - Supplies for the Watch
+  - Creatures at the Treeline
+  - Defend Ashwood
+
+completion:
+  final-quest: Defend Ashwood
+
+next-campaigns:
+  - broken_banner

@@ -14,6 +14,9 @@ import org.springframework.stereotype.Service;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 
 @Slf4j
 @Service
@@ -33,8 +36,21 @@ public class MessageService {
 
         try {
             config.load(file);
+            loadBundledDefaults(plugin);
         } catch (IOException | InvalidConfigurationException e) {
             throw new IllegalStateException("Could not load messages.yml", e);
+        }
+    }
+
+    private void loadBundledDefaults(JavaPlugin plugin) throws IOException {
+        try (InputStream input = plugin.getResource("messages.yml")) {
+            if (input == null) {
+                return;
+            }
+
+            try (InputStreamReader reader = new InputStreamReader(input, StandardCharsets.UTF_8)) {
+                config.setDefaults(YamlConfiguration.loadConfiguration(reader));
+            }
         }
     }
 

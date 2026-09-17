@@ -13,12 +13,14 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 
 /**
- * Persists campaign statuses independently from the other player-data parts.
+ * Persists campaign statuses and the tracked campaign independently from the
+ * other player-data parts.
  * Database reads run on the campaign executor; cache application is deferred
  * to the player-data load coordinator.
  */
@@ -38,9 +40,13 @@ public class CampaignPersistenceServiceImpl implements CampaignPersistenceServic
         return CompletableFuture.supplyAsync(() -> {
             try {
                 Map<String, CampaignStatus> statuses = campaignDao.getCampaignStatuses(player);
-                return () -> campaignCache.putAll(player, statuses);
+                Optional<String> trackedCampaignId = campaignDao.getTrackedCampaign(player);
+                return () -> {
+                    campaignCache.putAll(player, statuses);
+                    campaignCache.loadTrackedCampaign(player, trackedCampaignId);
+                };
             } catch (DataAccessException exception) {
-                log.error("Failed to load campaign statuses for player {}", player, exception);
+                log.error("Failed to load campaign data for player {}", player, exception);
                 throw exception;
             }
         }, dbExecutor);
@@ -50,8 +56,9 @@ public class CampaignPersistenceServiceImpl implements CampaignPersistenceServic
     public void savePlayer(UUID player) {
         try {
             campaignDao.savePlayer(player, campaignCache.getAll(player));
+            campaignDao.saveTrackedCampaign(player, campaignCache.getTrackedCampaign(player));
         } catch (DataAccessException exception) {
-            log.error("Failed to save campaign statuses for player {}", player, exception);
+            log.error("Failed to save campaign data for player {}", player, exception);
             throw exception;
         }
     }
@@ -63,14 +70,14 @@ public class CampaignPersistenceServiceImpl implements CampaignPersistenceServic
             try {
                 savePlayer(player);
             } catch (Exception exception) {
-                log.error("Failed to save campaign statuses for player {}", player, exception);
+                log.error("Failed to save campaign data for player {}", player, exception);
                 failures.add(exception);
             }
         });
 
         if (!failures.isEmpty()) {
             IllegalStateException aggregate =
-                    new IllegalStateException("Failed to save campaign statuses for one or more players");
+                    new IllegalStateException("Failed to save campaign data for one or more players");
             failures.forEach(aggregate::addSuppressed);
             throw aggregate;
         }

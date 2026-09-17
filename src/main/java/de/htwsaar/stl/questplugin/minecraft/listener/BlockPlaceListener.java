@@ -24,10 +24,14 @@ public class BlockPlaceListener implements Listener {
             return;
         }
 
-        Chunk chunk = event.getBlock().getChunk();
         Block block = event.getBlock();
 
-        UUID worldId = event.getBlock().getWorld().getUID();
+        if (CropMaterials.contains(block.getType())) {
+            return;
+        }
+
+        Chunk chunk = block.getChunk();
+        UUID worldId = block.getWorld().getUID();
 
         trackerService.addBlock(
                 worldId,

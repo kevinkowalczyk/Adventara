@@ -11,6 +11,7 @@ import org.springframework.test.context.ContextConfiguration;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -183,5 +184,59 @@ class CampaignDaoTest extends DatabaseIntegrationTest {
         assertThat(persistedPlayerCount)
                 .as("player records created by read-only DAO operations")
                 .isZero();
+    }
+
+    @Test
+    void saveTrackedCampaign_ShouldPersistSelectionIndependentlyFromStatus() {
+        // Arrange
+        campaignDao.insertCampaignStatuses(PLAYER_ID, List.of(STORY_CAMPAIGN_ID));
+        campaignDao.setCampaignStatus(PLAYER_ID, STORY_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS);
+
+        // Act
+        campaignDao.saveTrackedCampaign(PLAYER_ID, Optional.of(STORY_CAMPAIGN_ID));
+
+        // Assert
+        assertThat(campaignDao.getTrackedCampaign(PLAYER_ID))
+                .as("tracked campaign after saving the player's selection")
+                .contains(STORY_CAMPAIGN_ID);
+        assertThat(campaignDao.getCampaignStatus(PLAYER_ID, STORY_CAMPAIGN_ID))
+                .as("campaign status should be independent from tracking")
+                .contains(CampaignStatus.IN_PROGRESS);
+    }
+
+    @Test
+    void saveTrackedCampaign_ShouldReplacePreviousSelection() {
+        // Arrange
+        campaignDao.insertCampaignStatuses(
+                PLAYER_ID,
+                List.of(STORY_CAMPAIGN_ID, PLAYTEST_CAMPAIGN_ID)
+        );
+        campaignDao.saveTrackedCampaign(PLAYER_ID, Optional.of(STORY_CAMPAIGN_ID));
+
+        // Act
+        campaignDao.saveTrackedCampaign(PLAYER_ID, Optional.of(PLAYTEST_CAMPAIGN_ID));
+
+        // Assert
+        assertThat(campaignDao.getTrackedCampaign(PLAYER_ID))
+                .as("only the most recently selected campaign should be persisted")
+                .contains(PLAYTEST_CAMPAIGN_ID);
+        assertThat(dsl.fetchCount(dsl.selectFrom("player_tracked_campaign")))
+                .as("one player cannot have two tracked campaign rows")
+                .isOne();
+    }
+
+    @Test
+    void saveTrackedCampaign_ShouldRemoveSelection_WhenTrackingIsCleared() {
+        // Arrange
+        campaignDao.insertCampaignStatuses(PLAYER_ID, List.of(STORY_CAMPAIGN_ID));
+        campaignDao.saveTrackedCampaign(PLAYER_ID, Optional.of(STORY_CAMPAIGN_ID));
+
+        // Act
+        campaignDao.saveTrackedCampaign(PLAYER_ID, Optional.empty());
+
+        // Assert
+        assertThat(campaignDao.getTrackedCampaign(PLAYER_ID))
+                .as("persisted tracking after clearing the selection")
+                .isEmpty();
     }
 }

@@ -1,4 +1,31 @@
 notifications:
+  campaign-available:
+    title: "<yellow>Campaign Unlocked"
+    subtitle: "<gold><campaign>"
+
+    sound:
+      type: "UI.TOAST.CHALLENGE_COMPLETE"
+      volume: 0.6
+      pitch: 1.1
+
+  campaign-activated:
+    title: "<green>Campaign Started"
+    subtitle: "<white><campaign>"
+
+    sound:
+      type: "ITEM.BOOK.PAGE_TURN"
+      volume: 0.7
+      pitch: 1.0
+
+  campaign-completed:
+    title: "<gold>✓ Campaign Completed"
+    subtitle: "<yellow><campaign>"
+
+    sound:
+      type: "UI.TOAST.CHALLENGE_COMPLETE"
+      volume: 0.8
+      pitch: 1.0
+
   quest-unlocked:
     title: "<white>✓ Quest Unlocked"
     subtitle: "<yellow><quest>"

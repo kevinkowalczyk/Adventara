@@ -39,7 +39,11 @@ public class NpcGuiClickListener implements Listener {
             return;
         }
 
-        controller.handleClick(player.getUniqueId(), menu, event.getRawSlot());
+        if (event.getClick().isLeftClick()) {
+            controller.handleLeftClick(player.getUniqueId(), menu, event.getRawSlot());
+            return;
+        }
 
+        controller.handleRightClick(player.getUniqueId(), menu, event.getRawSlot());
     }
 }

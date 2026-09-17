@@ -18,7 +18,8 @@ import java.util.UUID;
 
 /**
  * Enforces campaign state transitions. A campaign can start only from
- * {@code AVAILABLE}; completion is accepted only from {@code IN_PROGRESS}.
+ * {@code AVAILABLE}; multiple campaigns may be in progress while exactly one is
+ * tracked for presentation. Completion is accepted only from {@code IN_PROGRESS}.
  * Relevant changes are published on the application event bus.
  */
 @Service
@@ -31,24 +32,30 @@ public class CampaignLifecycleServiceImpl implements CampaignLifecycleService {
     private final EventBus eventBus;
 
     @Override
-    public void activateCampaign(UUID player, String campaignId) {
-        campaignService.getCampaignStatus(player, campaignId).ifPresent(c -> {
+    public void selectCampaign(UUID playerId, String campaignId) {
+        boolean inProgress = campaignService.getCampaignStatus(playerId, campaignId)
+                .map(status -> status == CampaignStatus.IN_PROGRESS)
+                .orElse(false);
+        if (!inProgress) {
+            return;
+        }
 
-            if (c != CampaignStatus.AVAILABLE) {
-                return;
-            }
+        if (campaignService.getTrackedCampaign(playerId)
+                .filter(campaignId::equals)
+                .isPresent()) {
+            return;
+        }
 
-            campaignService.updateStatus(player, campaignId, CampaignStatus.IN_PROGRESS);
+        campaignService.trackCampaign(playerId, campaignId);
+    }
 
-            eventBus.post(
-                    new CampaignActivatedEvent(player, campaignId)
-            );
+    @Override
+    public void activateCampaign(UUID playerId, String campaignId) {
+        if (!isAvailable(playerId, campaignId)) {
+            return;
+        }
 
-            questLifecycleService.unlockQuests(
-                    player,
-                    campaignRepository.getQuestNames(campaignId)
-            );
-        });
+        startCampaign(playerId, campaignId);
     }
 
     @Override
@@ -60,6 +67,9 @@ public class CampaignLifecycleServiceImpl implements CampaignLifecycleService {
             }
 
             campaignService.updateStatus(player, campaignId, CampaignStatus.COMPLETED);
+            campaignService.getTrackedCampaign(player)
+                    .filter(campaignId::equals)
+                    .ifPresent(ignored -> campaignService.clearTrackedCampaign(player));
 
             eventBus.post(
                     new CampaignCompletedEvent(player, campaignId)
@@ -103,4 +113,21 @@ public class CampaignLifecycleServiceImpl implements CampaignLifecycleService {
                 }
         );
     }
+
+    private boolean isAvailable(UUID playerId, String campaignId) {
+        return campaignService.getCampaignStatus(playerId, campaignId)
+                .map(status -> status == CampaignStatus.AVAILABLE)
+                .orElse(false);
+    }
+
+    private void startCampaign(UUID playerId, String campaignId) {
+        campaignService.updateStatus(playerId, campaignId, CampaignStatus.IN_PROGRESS);
+        campaignService.trackCampaign(playerId, campaignId);
+        eventBus.post(new CampaignActivatedEvent(playerId, campaignId));
+        questLifecycleService.unlockQuests(
+                playerId,
+                campaignRepository.getQuestNames(campaignId)
+        );
+    }
+
 }

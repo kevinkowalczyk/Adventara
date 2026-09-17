@@ -72,6 +72,7 @@ class CampaignLifecycleServiceTest {
                 CAMPAIGN_ID,
                 CampaignStatus.IN_PROGRESS
         );
+        verify(campaignService).trackCampaign(PLAYER_ID, CAMPAIGN_ID);
         verify(questLifecycleService).unlockQuests(PLAYER_ID, campaignQuests);
 
         verify(eventBus).post(eventCaptor.capture());
@@ -84,6 +85,69 @@ class CampaignLifecycleServiceTest {
         assertThat(event.getCampaignId())
                 .as("activated campaign event campaign ID")
                 .isEqualTo(CAMPAIGN_ID);
+    }
+
+    @Test
+    void selectCampaign_ShouldTrackInProgressCampaignWithoutChangingStatuses() {
+        // Arrange
+        when(campaignService.getCampaignStatus(PLAYER_ID, CAMPAIGN_ID))
+                .thenReturn(Optional.of(CampaignStatus.IN_PROGRESS));
+        when(campaignService.getTrackedCampaign(PLAYER_ID))
+                .thenReturn(Optional.of(OTHER_CAMPAIGN_ID));
+
+        // Act
+        lifecycleService.selectCampaign(PLAYER_ID, CAMPAIGN_ID);
+
+        // Assert
+        verify(campaignService).trackCampaign(PLAYER_ID, CAMPAIGN_ID);
+        verify(campaignService, never()).updateStatus(any(), any(), any());
+        verifyNoInteractions(campaignRepository, questLifecycleService, eventBus);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = CampaignStatus.class, names = "IN_PROGRESS", mode = EnumSource.Mode.EXCLUDE)
+    void selectCampaign_ShouldDoNothing_WhenCampaignIsNotInProgress(CampaignStatus status) {
+        // Arrange
+        when(campaignService.getCampaignStatus(PLAYER_ID, CAMPAIGN_ID))
+                .thenReturn(Optional.of(status));
+
+        // Act
+        lifecycleService.selectCampaign(PLAYER_ID, CAMPAIGN_ID);
+
+        // Assert
+        verify(campaignService, never()).trackCampaign(any(), any());
+        verify(campaignService, never()).updateStatus(any(), any(), any());
+        verifyNoInteractions(campaignRepository, questLifecycleService, eventBus);
+    }
+
+    @Test
+    void selectCampaign_ShouldDoNothing_WhenCampaignStatusIsMissing() {
+        // Arrange
+        when(campaignService.getCampaignStatus(PLAYER_ID, CAMPAIGN_ID))
+                .thenReturn(Optional.empty());
+
+        // Act
+        lifecycleService.selectCampaign(PLAYER_ID, CAMPAIGN_ID);
+
+        // Assert
+        verify(campaignService, never()).trackCampaign(any(), any());
+        verifyNoInteractions(campaignRepository, questLifecycleService, eventBus);
+    }
+
+    @Test
+    void selectCampaign_ShouldDoNothing_WhenCampaignIsAlreadyTracked() {
+        // Arrange
+        when(campaignService.getCampaignStatus(PLAYER_ID, CAMPAIGN_ID))
+                .thenReturn(Optional.of(CampaignStatus.IN_PROGRESS));
+        when(campaignService.getTrackedCampaign(PLAYER_ID))
+                .thenReturn(Optional.of(CAMPAIGN_ID));
+
+        // Act
+        lifecycleService.selectCampaign(PLAYER_ID, CAMPAIGN_ID);
+
+        // Assert
+        verify(campaignService, never()).trackCampaign(any(), any());
+        verifyNoInteractions(campaignRepository, questLifecycleService, eventBus);
     }
 
     @ParameterizedTest
@@ -116,11 +180,10 @@ class CampaignLifecycleServiceTest {
     }
 
     @Test
-    void activateCampaign_ShouldLeaveAlreadyRunningCampaignUnchanged() {
+    void activateCampaign_ShouldLeaveOtherInProgressCampaignUnchanged() {
         // Arrange
         Campaign runningCampaign = campaign(OTHER_CAMPAIGN_ID, List.of());
-        when(campaignService.getCampaignStatus(PLAYER_ID, CAMPAIGN_ID))
-                .thenReturn(Optional.of(CampaignStatus.AVAILABLE));
+        givenCampaignIsAvailable(CAMPAIGN_ID);
         when(campaignRepository.getQuestNames(CAMPAIGN_ID)).thenReturn(List.of(START_QUEST));
 
         // Act
@@ -128,10 +191,11 @@ class CampaignLifecycleServiceTest {
 
         // Assert
         verify(campaignService).updateStatus(PLAYER_ID, CAMPAIGN_ID, CampaignStatus.IN_PROGRESS);
+        verify(campaignService).trackCampaign(PLAYER_ID, CAMPAIGN_ID);
         verify(campaignService, never()).updateStatus(
-                eq(PLAYER_ID),
-                eq(runningCampaign.getId()),
-                any()
+                PLAYER_ID,
+                runningCampaign.getId(),
+                CampaignStatus.AVAILABLE
         );
     }
 
@@ -197,6 +261,28 @@ class CampaignLifecycleServiceTest {
                 .isEqualTo(OTHER_CAMPAIGN_ID);
     }
 
+    @Test
+    void completeCampaign_ShouldClearTracking_WhenCompletedCampaignWasTracked() {
+        // Arrange
+        when(campaignService.getCampaignStatus(PLAYER_ID, CAMPAIGN_ID))
+                .thenReturn(Optional.of(CampaignStatus.IN_PROGRESS));
+        when(campaignService.getTrackedCampaign(PLAYER_ID))
+                .thenReturn(Optional.of(CAMPAIGN_ID));
+        when(campaignService.getCampaignsWithStatus(PLAYER_ID, CampaignStatus.LOCKED))
+                .thenReturn(List.of());
+
+        // Act
+        lifecycleService.completeCampaign(PLAYER_ID, CAMPAIGN_ID);
+
+        // Assert
+        verify(campaignService).clearTrackedCampaign(PLAYER_ID);
+        verify(campaignService).updateStatus(
+                PLAYER_ID,
+                CAMPAIGN_ID,
+                CampaignStatus.COMPLETED
+        );
+    }
+
 
     @ParameterizedTest
     @EnumSource(value = CampaignStatus.class, names = "IN_PROGRESS", mode = EnumSource.Mode.EXCLUDE)
@@ -239,5 +325,10 @@ class CampaignLifecycleServiceTest {
         campaign.setId(id);
         campaign.setQuests(quests);
         return campaign;
+    }
+
+    private void givenCampaignIsAvailable(String campaignId) {
+        when(campaignService.getCampaignStatus(PLAYER_ID, campaignId))
+                .thenReturn(Optional.of(CampaignStatus.AVAILABLE));
     }
 }

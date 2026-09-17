@@ -8,7 +8,10 @@ import java.util.UUID;
  */
 public interface CampaignLifecycleService {
 
-    /** Starts an available campaign and evaluates the quests belonging to it. */
+    /** Selects an in-progress campaign for tracking without changing campaign states. */
+    void selectCampaign(UUID playerId, String campaignId);
+
+    /** Starts an available campaign, tracks it and evaluates its quests. */
     void activateCampaign(UUID player, String campaignId);
 
     /** Completes an in-progress campaign and checks newly eligible campaigns. */

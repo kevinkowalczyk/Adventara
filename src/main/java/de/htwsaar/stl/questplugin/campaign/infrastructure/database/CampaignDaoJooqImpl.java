@@ -30,6 +30,7 @@ import static org.jooq.impl.DSL.table;
 public class CampaignDaoJooqImpl implements CampaignDao {
 
     private static final Table<Record> PLAYER_CAMPAIGNS = table("player_campaigns");
+    private static final Table<Record> PLAYER_TRACKED_CAMPAIGN = table("player_tracked_campaign");
     private static final Field<Long> PLAYER_ID = field("player_id", Long.class);
     private static final Field<String> CAMPAIGN_ID = field("campaign_id", String.class);
     private static final Field<String> STATUS = field("status", String.class);
@@ -151,6 +152,41 @@ public class CampaignDaoJooqImpl implements CampaignDao {
                 .where(PLAYER_ID.eq(playerId.getAsLong()))
                 .and(STATUS.eq(status.name()))
                 .fetchSet(CAMPAIGN_ID);
+    }
+
+    @Override
+    public void saveTrackedCampaign(UUID playerId, Optional<String> campaignId) {
+        OptionalLong internalPlayerId = playerRepository.findId(playerId);
+        if (internalPlayerId.isEmpty()) {
+            return;
+        }
+
+        if (campaignId.isEmpty()) {
+            dsl.deleteFrom(PLAYER_TRACKED_CAMPAIGN)
+                    .where(PLAYER_ID.eq(internalPlayerId.getAsLong()))
+                    .execute();
+            return;
+        }
+
+        dsl.insertInto(PLAYER_TRACKED_CAMPAIGN, PLAYER_ID, CAMPAIGN_ID)
+                .values(internalPlayerId.getAsLong(), campaignId.orElseThrow())
+                .onConflict(PLAYER_ID)
+                .doUpdate()
+                .set(CAMPAIGN_ID, campaignId.orElseThrow())
+                .execute();
+    }
+
+    @Override
+    public Optional<String> getTrackedCampaign(UUID playerId) {
+        OptionalLong internalPlayerId = playerRepository.findId(playerId);
+        if (internalPlayerId.isEmpty()) {
+            return Optional.empty();
+        }
+
+        return Optional.ofNullable(dsl.select(CAMPAIGN_ID)
+                .from(PLAYER_TRACKED_CAMPAIGN)
+                .where(PLAYER_ID.eq(internalPlayerId.getAsLong()))
+                .fetchOne(CAMPAIGN_ID));
     }
 
     @Override

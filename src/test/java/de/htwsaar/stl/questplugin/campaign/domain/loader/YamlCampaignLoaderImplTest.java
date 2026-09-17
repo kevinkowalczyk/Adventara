@@ -44,13 +44,15 @@ class YamlCampaignLoaderImplTest {
     @Test
     void loadAll_ShouldLoadYamlFilesInDeterministicOrder() throws IOException {
         // Arrange
-        write(SECOND_CAMPAIGN_FILE, """
+        write(SECOND_CAMPAIGN_FILE,
+                """
                 id: %s
                 name: Second campaign
                 quests:
                   - %s
                 """.formatted(SECOND_CAMPAIGN_ID, SECOND_QUEST_NAME));
-        write(FIRST_CAMPAIGN_FILE, """
+        write(FIRST_CAMPAIGN_FILE,
+                """
                 id: %s
                 name: First campaign
                 quests:

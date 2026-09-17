@@ -46,6 +46,21 @@ public class CampaignServiceImpl implements CampaignService {
     }
 
     @Override
+    public Optional<String> getTrackedCampaign(UUID playerId) {
+        return campaignCache.getTrackedCampaign(playerId);
+    }
+
+    @Override
+    public void trackCampaign(UUID playerId, String campaignId) {
+        campaignCache.setTrackedCampaign(playerId, campaignId);
+    }
+
+    @Override
+    public void clearTrackedCampaign(UUID playerId) {
+        campaignCache.clearTrackedCampaign(playerId);
+    }
+
+    @Override
     public void addMissingCampaigns(UUID player, Collection<Campaign> campaigns) {
         if (campaigns.isEmpty()) {
             return;

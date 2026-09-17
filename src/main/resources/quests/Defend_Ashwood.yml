@@ -1,0 +1,23 @@
+name: Defend Ashwood
+description: The attack has begun. Hold the village gates and break the first wave before Ashwood is overrun.
+questType: FIGHTING
+objectives:
+  - title: Repel the Goblin Horde
+    target: GOBLIN
+    amount: 12
+  - title: Silence the Archers
+    target: ARCHER
+    amount: 6
+  - title: Stop the Siege Creatures
+    target: ALIEN
+    amount: 3
+rewards:
+  - name: IRON_INGOT
+    amount: 8
+  - name: MONEY
+    amount: 24
+  - name: SKILL_XP_COMBAT
+    amount: 90
+requirements:
+  - type: QUEST
+    quest: Creatures at the Treeline

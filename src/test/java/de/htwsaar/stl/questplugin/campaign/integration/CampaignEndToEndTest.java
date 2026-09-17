@@ -1,0 +1,365 @@
+package de.htwsaar.stl.questplugin.campaign.integration;
+
+import com.google.common.eventbus.EventBus;
+import com.google.common.eventbus.Subscribe;
+import de.htwsaar.stl.questplugin.TestConfig;
+import de.htwsaar.stl.questplugin.campaign.domain.CampaignRepository;
+import de.htwsaar.stl.questplugin.campaign.domain.CampaignStatus;
+import de.htwsaar.stl.questplugin.campaign.domain.model.Campaign;
+import de.htwsaar.stl.questplugin.campaign.domain.model.CampaignRequirement;
+import de.htwsaar.stl.questplugin.campaign.domain.model.CampaignType;
+import de.htwsaar.stl.questplugin.campaign.domain.model.Completion;
+import de.htwsaar.stl.questplugin.campaign.infrastructure.CampaignLifecycleService;
+import de.htwsaar.stl.questplugin.campaign.infrastructure.events.CampaignAvailableEvent;
+import de.htwsaar.stl.questplugin.campaign.infrastructure.events.CampaignCompletedEvent;
+import de.htwsaar.stl.questplugin.campaign.infrastructure.service.CampaignService;
+import de.htwsaar.stl.questplugin.events.progress.BlockBrokenEvent;
+import de.htwsaar.stl.questplugin.events.progress.ProgressUpdatedEvent;
+import de.htwsaar.stl.questplugin.events.status.QuestCompletedEvent;
+import de.htwsaar.stl.questplugin.events.status.QuestInteractionEvent;
+import de.htwsaar.stl.questplugin.events.status.QuestReadyEvent;
+import de.htwsaar.stl.questplugin.lifecycle.QuestLifecycleService;
+import de.htwsaar.stl.questplugin.playerdata.persistence.PlayerDataPersistenceService;
+import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
+import de.htwsaar.stl.questplugin.quest.enums.QuestType;
+import de.htwsaar.stl.questplugin.quest.model.Objective;
+import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.service.QuestService;
+import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
+import de.htwsaar.stl.questplugin.status.service.QuestStatusService;
+import de.htwsaar.stl.questplugin.testsupport.InMemoryCampaignRepository;
+import de.htwsaar.stl.questplugin.testsupport.InMemoryQuestService;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
+import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * Exercises complete gameplay paths through the real EventBus, lifecycle services,
+ * caches and database-backed player-data lifecycle. YAML parsing and Bukkit event
+ * translation are intentionally outside this test boundary.
+ */
+@ExtendWith(SpringExtension.class)
+@ContextConfiguration(classes = {
+        TestConfig.class,
+        CampaignEndToEndTest.FixtureConfig.class
+})
+class CampaignEndToEndTest {
+
+    private static final String FOREST_CAMPAIGN_ID = "forest_campaign";
+    private static final String BUILDER_CAMPAIGN_ID = "builder_campaign";
+    private static final String FOLLOW_UP_CAMPAIGN_ID = "village_campaign";
+    private static final String FOREST_QUEST = "Gather Timber";
+    private static final String BUILDER_QUEST = "Gather Building Timber";
+    private static final String FOLLOW_UP_QUEST = "Repair the Village";
+    private static final String STANDALONE_QUEST = "Mine Daily Stone";
+    private static final String FOREST_OBJECTIVE = "Break one log";
+    private static final String BUILDER_OBJECTIVE = "Collect one building log";
+    private static final String FOLLOW_UP_OBJECTIVE = "Mine one stone block";
+    private static final String STANDALONE_OBJECTIVE = "Mine daily stone";
+    private static final int REQUIRED_BLOCKS = 1;
+
+    @Autowired
+    private EventBus eventBus;
+    @Autowired
+    private PlayerDataPersistenceService playerDataPersistenceService;
+    @Autowired
+    private CampaignLifecycleService campaignLifecycleService;
+    @Autowired
+    private CampaignService campaignService;
+    @Autowired
+    private QuestLifecycleService questLifecycleService;
+    @Autowired
+    private QuestStatusService questStatusService;
+    @Autowired
+    private CampaignRepository campaignRepository;
+    @Autowired
+    private QuestService questService;
+
+    private UUID playerId;
+    private CampaignEventRecorder eventRecorder;
+
+    @BeforeEach
+    void setUp() {
+        playerId = UUID.randomUUID();
+        eventRecorder = new CampaignEventRecorder();
+        eventBus.register(eventRecorder);
+    }
+
+    @AfterEach
+    void tearDown() {
+        eventBus.unregister(eventRecorder);
+    }
+
+    @Test
+    void untrackedInProgressCampaignQuest_ShouldProgressAndCompleteThroughEvents() {
+        // Arrange
+        initializePlayerData();
+        activateCampaignQuest(FOREST_CAMPAIGN_ID, FOREST_QUEST);
+        campaignLifecycleService.activateCampaign(playerId, BUILDER_CAMPAIGN_ID);
+        eventRecorder.clear();
+
+        // Act
+        postBlockBroken(QuestTargetType.WOOD);
+
+        // Assert
+        assertThat(questStatusService.getQuestStatus(playerId, FOREST_QUEST))
+                .as("active quest of an untracked in-progress campaign should become ready")
+                .isEqualTo(QuestStatus.READY);
+        assertThat(campaignService.getTrackedCampaign(playerId))
+                .as("progress in another campaign should not change the tracked campaign")
+                .contains(BUILDER_CAMPAIGN_ID);
+        assertThat(eventRecorder.progressUpdatedEvents)
+                .as("progress update emitted for the matching active quest")
+                .extracting(ProgressUpdatedEvent::getQuestName)
+                .containsExactly(FOREST_QUEST);
+        assertThat(eventRecorder.questReadyEvents)
+                .as("ready event emitted after completing the quest objective")
+                .extracting(QuestReadyEvent::getQuestName)
+                .containsExactly(FOREST_QUEST);
+
+        // Act
+        eventBus.post(new QuestInteractionEvent(playerId, FOREST_QUEST));
+
+        // Assert
+        assertThat(questStatusService.getQuestStatus(playerId, FOREST_QUEST))
+                .as("ready quest should complete through the interaction event")
+                .isEqualTo(QuestStatus.COMPLETED);
+        assertThat(campaignService.getCampaignStatus(playerId, FOREST_CAMPAIGN_ID))
+                .as("campaign should complete when its final quest completes")
+                .contains(CampaignStatus.COMPLETED);
+        assertThat(campaignService.getCampaignStatus(playerId, FOLLOW_UP_CAMPAIGN_ID))
+                .as("dependent campaign should become available")
+                .contains(CampaignStatus.AVAILABLE);
+        assertThat(campaignService.getCampaignStatus(playerId, BUILDER_CAMPAIGN_ID))
+                .as("unrelated in-progress campaign should remain unchanged")
+                .contains(CampaignStatus.IN_PROGRESS);
+        assertThat(campaignService.getTrackedCampaign(playerId))
+                .as("completing an untracked campaign should preserve tracking")
+                .contains(BUILDER_CAMPAIGN_ID);
+        assertThat(eventRecorder.questCompletedEvents)
+                .as("quest completion event emitted for the final quest")
+                .extracting(event -> event.getQuest().getName())
+                .containsExactly(FOREST_QUEST);
+        assertThat(eventRecorder.campaignCompletedEvents)
+                .as("campaign completion event emitted for the finished campaign")
+                .extracting(CampaignCompletedEvent::getCampaignId)
+                .containsExactly(FOREST_CAMPAIGN_ID);
+        assertThat(eventRecorder.campaignAvailableEvents)
+                .as("availability event emitted for the newly unlocked campaign")
+                .extracting(CampaignAvailableEvent::getCampaignId)
+                .containsExactly(FOLLOW_UP_CAMPAIGN_ID);
+    }
+
+    @Test
+    void blockBrokenEvent_ShouldProgressMatchingQuestsAcrossInProgressCampaigns() {
+        // Arrange
+        initializePlayerData();
+        activateCampaignQuest(FOREST_CAMPAIGN_ID, FOREST_QUEST);
+        activateCampaignQuest(BUILDER_CAMPAIGN_ID, BUILDER_QUEST);
+        eventRecorder.clear();
+
+        // Act
+        postBlockBroken(QuestTargetType.WOOD);
+
+        // Assert
+        assertThat(questStatusService.getQuestStatus(playerId, FOREST_QUEST))
+                .as("matching active quest in the untracked campaign")
+                .isEqualTo(QuestStatus.READY);
+        assertThat(questStatusService.getQuestStatus(playerId, BUILDER_QUEST))
+                .as("matching active quest in the tracked campaign")
+                .isEqualTo(QuestStatus.READY);
+        assertThat(eventRecorder.progressUpdatedEvents)
+                .as("one progress event should be emitted for each matching active quest")
+                .extracting(ProgressUpdatedEvent::getQuestName)
+                .containsExactlyInAnyOrder(FOREST_QUEST, BUILDER_QUEST);
+        assertThat(eventRecorder.questReadyEvents)
+                .as("both completed objectives should emit ready events")
+                .extracting(QuestReadyEvent::getQuestName)
+                .containsExactlyInAnyOrder(FOREST_QUEST, BUILDER_QUEST);
+        assertThat(campaignService.getTrackedCampaign(playerId))
+                .as("parallel quest progress should preserve the selected campaign")
+                .contains(BUILDER_CAMPAIGN_ID);
+    }
+
+    @Test
+    void blockBrokenEvent_ShouldIgnoreNonMatchingObjective() {
+        // Arrange
+        initializePlayerData();
+        activateCampaignQuest(FOREST_CAMPAIGN_ID, FOREST_QUEST);
+        eventRecorder.clear();
+
+        // Act
+        postBlockBroken(QuestTargetType.STONE);
+
+        // Assert
+        assertThat(questStatusService.getQuestStatus(playerId, FOREST_QUEST))
+                .as("quest should stay active when the broken block does not match its objective")
+                .isEqualTo(QuestStatus.ACTIVE);
+        assertThat(eventRecorder.allEvents())
+                .as("a non-matching block should emit no campaign progress events")
+                .isEmpty();
+    }
+
+    /** Initializes persisted/cached player state and evaluates initial campaign and quest unlocks. */
+    private void initializePlayerData() {
+        playerDataPersistenceService.load(playerId).join();
+        questStatusService.addMissingQuests(playerId, questService.getAllQuests().values());
+        campaignService.addMissingCampaigns(playerId, campaignRepository.findAll());
+        campaignLifecycleService.unlockEligibleCampaigns(playerId);
+        questLifecycleService.unlockQuests(playerId);
+    }
+
+    /** Starts a campaign and activates its unlocked quest through the real interaction event. */
+    private void activateCampaignQuest(String campaignId, String questName) {
+        campaignLifecycleService.activateCampaign(playerId, campaignId);
+        eventBus.post(new QuestInteractionEvent(playerId, questName));
+    }
+
+    private void postBlockBroken(QuestTargetType targetType) {
+        eventBus.post(new BlockBrokenEvent(playerId, Optional.of(targetType), Optional.empty()));
+    }
+
+    /**
+     * Test fixture with two independent campaigns sharing a WOOD objective, a campaign
+     * unlocked by completing the forest campaign, and one unrelated standalone quest.
+     * This topology exposes tracking, parallel progress and campaign-unlock behavior.
+     */
+    static class FixtureConfig {
+
+        @Bean
+        @Primary
+        CampaignRepository campaignRepository() {
+            return new InMemoryCampaignRepository(
+                    List.of(forestCampaign(), builderCampaign(), followUpCampaign()),
+                    Set.of(STANDALONE_QUEST)
+            );
+        }
+
+        @Bean
+        @Primary
+        QuestService questService() {
+            return new InMemoryQuestService(List.of(
+                    quest(FOREST_QUEST, FOREST_OBJECTIVE, QuestTargetType.WOOD),
+                    quest(BUILDER_QUEST, BUILDER_OBJECTIVE, QuestTargetType.WOOD),
+                    quest(FOLLOW_UP_QUEST, FOLLOW_UP_OBJECTIVE, QuestTargetType.STONE),
+                    quest(STANDALONE_QUEST, STANDALONE_OBJECTIVE, QuestTargetType.STONE)
+            ));
+        }
+
+        private static Campaign forestCampaign() {
+            return campaign(FOREST_CAMPAIGN_ID, FOREST_QUEST, List.of());
+        }
+
+        private static Campaign builderCampaign() {
+            return campaign(BUILDER_CAMPAIGN_ID, BUILDER_QUEST, List.of());
+        }
+
+        private static Campaign followUpCampaign() {
+            CampaignRequirement requirement = new CampaignRequirement();
+            requirement.setType(CampaignType.CAMPAIGN_COMPLETED);
+            requirement.setCampaign(FOREST_CAMPAIGN_ID);
+            return campaign(FOLLOW_UP_CAMPAIGN_ID, FOLLOW_UP_QUEST, List.of(requirement));
+        }
+
+        private static Campaign campaign(
+                String campaignId,
+                String finalQuestName,
+                List<CampaignRequirement> requirements
+        ) {
+            Completion completion = new Completion();
+            completion.setFinalQuest(finalQuestName);
+
+            Campaign campaign = new Campaign();
+            campaign.setId(campaignId);
+            campaign.setName(campaignId);
+            campaign.setQuests(List.of(finalQuestName));
+            campaign.setRequirements(requirements);
+            campaign.setCompletion(completion);
+            return campaign;
+        }
+
+        private static Quest quest(
+                String questName,
+                String objectiveTitle,
+                QuestTargetType targetType
+        ) {
+            Objective objective = new Objective();
+            objective.setTitle(objectiveTitle);
+            objective.setTarget(targetType);
+            objective.setAmount(REQUIRED_BLOCKS);
+
+            Quest quest = new Quest();
+            quest.setName(questName);
+            quest.setQuestType(QuestType.FARMING);
+            quest.setObjectives(List.of(objective));
+            quest.setRequirements(List.of());
+            return quest;
+        }
+    }
+
+    /** Records domain events emitted by the real EventBus during one scenario. */
+    private static final class CampaignEventRecorder {
+        private final List<ProgressUpdatedEvent> progressUpdatedEvents = new ArrayList<>();
+        private final List<QuestReadyEvent> questReadyEvents = new ArrayList<>();
+        private final List<QuestCompletedEvent> questCompletedEvents = new ArrayList<>();
+        private final List<CampaignCompletedEvent> campaignCompletedEvents = new ArrayList<>();
+        private final List<CampaignAvailableEvent> campaignAvailableEvents = new ArrayList<>();
+
+        @Subscribe
+        public void onProgressUpdated(ProgressUpdatedEvent event) {
+            progressUpdatedEvents.add(event);
+        }
+
+        @Subscribe
+        public void onQuestReady(QuestReadyEvent event) {
+            questReadyEvents.add(event);
+        }
+
+        @Subscribe
+        public void onQuestCompleted(QuestCompletedEvent event) {
+            questCompletedEvents.add(event);
+        }
+
+        @Subscribe
+        public void onCampaignCompleted(CampaignCompletedEvent event) {
+            campaignCompletedEvents.add(event);
+        }
+
+        @Subscribe
+        public void onCampaignAvailable(CampaignAvailableEvent event) {
+            campaignAvailableEvents.add(event);
+        }
+
+        private List<Object> allEvents() {
+            List<Object> events = new ArrayList<>();
+            events.addAll(progressUpdatedEvents);
+            events.addAll(questReadyEvents);
+            events.addAll(questCompletedEvents);
+            events.addAll(campaignCompletedEvents);
+            events.addAll(campaignAvailableEvents);
+            return List.copyOf(events);
+        }
+
+        private void clear() {
+            progressUpdatedEvents.clear();
+            questReadyEvents.clear();
+            questCompletedEvents.clear();
+            campaignCompletedEvents.clear();
+            campaignAvailableEvents.clear();
+        }
+    }
+}

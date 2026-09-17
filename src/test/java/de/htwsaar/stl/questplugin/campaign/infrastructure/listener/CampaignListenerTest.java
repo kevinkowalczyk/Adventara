@@ -2,14 +2,19 @@ package de.htwsaar.stl.questplugin.campaign.infrastructure.listener;
 
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.questplugin.campaign.domain.CampaignRepository;
+import de.htwsaar.stl.questplugin.campaign.domain.CampaignStatus;
 import de.htwsaar.stl.questplugin.campaign.domain.model.Campaign;
 import de.htwsaar.stl.questplugin.campaign.domain.model.Completion;
 import de.htwsaar.stl.questplugin.campaign.infrastructure.CampaignLifecycleService;
+import de.htwsaar.stl.questplugin.campaign.infrastructure.events.CampaignInteractionEvent;
+import de.htwsaar.stl.questplugin.campaign.infrastructure.service.CampaignService;
 import de.htwsaar.stl.questplugin.events.status.QuestCompletedEvent;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -25,6 +30,7 @@ class CampaignListenerTest {
     private static final String STANDALONE_QUEST = "DailyChallenge";
 
     private CampaignLifecycleService lifecycleService;
+    private CampaignService campaignService;
     private CampaignRepository campaignRepository;
     private EventBus eventBus;
     private CampaignListener listener;
@@ -32,9 +38,15 @@ class CampaignListenerTest {
     @BeforeEach
     void setUp() {
         lifecycleService = mock(CampaignLifecycleService.class);
+        campaignService = mock(CampaignService.class);
         campaignRepository = mock(CampaignRepository.class);
         eventBus = new EventBus();
-        listener = new CampaignListener(lifecycleService, campaignRepository, eventBus);
+        listener = new CampaignListener(
+                lifecycleService,
+                campaignService,
+                campaignRepository,
+                eventBus
+        );
         listener.init();
     }
 
@@ -56,6 +68,61 @@ class CampaignListenerTest {
 
         // Assert
         verify(lifecycleService).completeCampaign(PLAYER_ID, CAMPAIGN_ID);
+    }
+
+    @Test
+    void campaignInteraction_ShouldSelectCampaignForTracking() {
+        // Arrange
+        when(campaignService.getCampaignStatus(PLAYER_ID, CAMPAIGN_ID))
+                .thenReturn(Optional.of(CampaignStatus.IN_PROGRESS));
+
+        // Act
+        eventBus.post(campaignInteraction());
+
+        // Assert
+        verify(lifecycleService).selectCampaign(PLAYER_ID, CAMPAIGN_ID);
+        verify(lifecycleService, never()).activateCampaign(any(), anyString());
+    }
+
+    @Test
+    void campaignInteraction_ShouldActivateAvailableCampaign() {
+        // Arrange
+        when(campaignService.getCampaignStatus(PLAYER_ID, CAMPAIGN_ID))
+                .thenReturn(Optional.of(CampaignStatus.AVAILABLE));
+
+        // Act
+        eventBus.post(campaignInteraction());
+
+        // Assert
+        verify(lifecycleService).activateCampaign(PLAYER_ID, CAMPAIGN_ID);
+        verify(lifecycleService, never()).selectCampaign(any(), anyString());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = CampaignStatus.class, names = {"LOCKED", "COMPLETED"})
+    void campaignInteraction_ShouldIgnoreNonInteractiveCampaignStatus(CampaignStatus status) {
+        // Arrange
+        when(campaignService.getCampaignStatus(PLAYER_ID, CAMPAIGN_ID))
+                .thenReturn(Optional.of(status));
+
+        // Act
+        eventBus.post(campaignInteraction());
+
+        // Assert
+        verifyNoInteractions(lifecycleService);
+    }
+
+    @Test
+    void campaignInteraction_ShouldIgnoreMissingCampaignStatus() {
+        // Arrange
+        when(campaignService.getCampaignStatus(PLAYER_ID, CAMPAIGN_ID))
+                .thenReturn(Optional.empty());
+
+        // Act
+        eventBus.post(campaignInteraction());
+
+        // Assert
+        verifyNoInteractions(lifecycleService);
     }
 
     @Test
@@ -130,5 +197,9 @@ class CampaignListenerTest {
         Quest quest = new Quest();
         quest.setName(questName);
         return new QuestCompletedEvent(PLAYER_ID, quest);
+    }
+
+    private CampaignInteractionEvent campaignInteraction() {
+        return new CampaignInteractionEvent(PLAYER_ID, CAMPAIGN_ID);
     }
 }

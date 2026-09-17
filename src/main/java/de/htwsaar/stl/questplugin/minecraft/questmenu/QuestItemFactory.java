@@ -1,9 +1,12 @@
 package de.htwsaar.stl.questplugin.minecraft.questmenu;
 
+import de.htwsaar.stl.questplugin.GuiTextFormat;
 import de.htwsaar.stl.questplugin.minecraft.questmenu.filter.QuestStatusFilter;
+import de.htwsaar.stl.questplugin.minecraft.questmenu.filter.QuestScopeFilter;
 import de.htwsaar.stl.questplugin.minecraft.questmenu.view.QuestView;
 import de.htwsaar.stl.questplugin.quest.model.*;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
+import lombok.RequiredArgsConstructor;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.apache.commons.text.WordUtils;
@@ -17,9 +20,11 @@ import java.util.List;
 import java.util.Map;
 
 @org.springframework.stereotype.Component
+@RequiredArgsConstructor
 public class QuestItemFactory {
 
     private static final int MAX_DESCRIPTION_WIDTH = 30;
+    private final QuestIconFactory questIconFactory;
 
     public ItemStack createPreviousPageItem() {
         Material material = Material.RED_WOOL;
@@ -85,12 +90,53 @@ public class QuestItemFactory {
         return item;
     }
 
+    public ItemStack createPageItem(int currentPage, int pageCount) {
+        ItemStack item = new ItemStack(Material.PAPER);
+        ItemMeta meta = item.getItemMeta();
+
+        meta.displayName(Component.text(
+                "Page " + currentPage + " / " + pageCount,
+                NamedTextColor.GOLD
+        ));
+
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    public ItemStack createScopeFilterItem(QuestScopeFilter filter) {
+        ItemStack item = new ItemStack(Material.COMPASS);
+        ItemMeta meta = item.getItemMeta();
+
+        meta.displayName(Component.text("Quest Scope", NamedTextColor.GOLD));
+
+        List<Component> lore = new ArrayList<>();
+        for (QuestScopeFilter currentFilter : QuestScopeFilter.values()) {
+            boolean selected = filter == currentFilter;
+            lore.add(Component.text(
+                    (selected ? "✓ " : "• ") + currentFilter.getDisplayName(),
+                    selected ? NamedTextColor.GREEN : NamedTextColor.GRAY
+            ));
+        }
+
+        lore.add(Component.empty());
+        lore.add(Component.text("Left click: forward", NamedTextColor.DARK_GRAY));
+        lore.add(Component.text("Right click: backward", NamedTextColor.DARK_GRAY));
+        meta.lore(lore);
+        item.setItemMeta(meta);
+        return item;
+    }
+
     public ItemStack createQuestItem(QuestView questView) {
         String questName = questView.quest().getName();
         QuestStatus status = questView.status();
 
-        ItemStack stack = new ItemStack(Material.ZOMBIE_HEAD);
+        ItemStack stack = new ItemStack(questIconFactory.iconFor(questView.quest()));
         ItemMeta meta = stack.getItemMeta();
+        meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
+
+        if (status == QuestStatus.COMPLETED) {
+            meta.setEnchantmentGlintOverride(true);
+        }
 
         NamedTextColor titleColor = switch (status) {
             case COMPLETED -> NamedTextColor.GREEN;
@@ -215,7 +261,7 @@ public class QuestItemFactory {
 
             objectives.add(Component.text("  Target: ", NamedTextColor.GOLD)
                     .append(Component.text(
-                            upperCaseFirstLetter(o.getTarget().toString()),
+                            GuiTextFormat.formatEnumName(o.getTarget().toString()),
                             NamedTextColor.GRAY)));
 
             objectives.add(Component.text("  Progress: ", NamedTextColor.GOLD)
@@ -239,7 +285,7 @@ public class QuestItemFactory {
             rewards.add(Component.text("★ ", NamedTextColor.GREEN)
                     .append(Component.text(
                             reward.getAmount() + " " +
-                                    upperCaseFirstLetter(reward.getName().toString()),
+                                    upperCaseFirstLetter(GuiTextFormat.formatEnumName(reward.getName().toString())),
                             NamedTextColor.GREEN)));
         }
 
@@ -288,7 +334,7 @@ public class QuestItemFactory {
                     requirements.add(
                             Component.text("✦ ", NamedTextColor.GOLD)
                                     .append(Component.text("Talk to ", NamedTextColor.GRAY))
-                                    .append(Component.text(npcName, NamedTextColor.YELLOW))
+                                    .append(Component.text(GuiTextFormat.formatEnumName(npcName), NamedTextColor.YELLOW))
                                     .append(Component.text(", to unlock this quest.", NamedTextColor.GRAY))
                     );
                 });

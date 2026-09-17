@@ -10,6 +10,7 @@ import de.htwsaar.stl.questplugin.quest.model.Requirement;
 import de.htwsaar.stl.questplugin.quest.model.RequirementContext;
 import de.htwsaar.stl.questplugin.quest.model.RequirementType;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
+import de.htwsaar.stl.questplugin.quest.service.PlayerQuestScopeService;
 import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
 import de.htwsaar.stl.questplugin.skills.domain.progression.SkillProgressionService;
 import de.htwsaar.stl.questplugin.status.cache.QuestStatusCache;
@@ -29,6 +30,7 @@ public class NpcQuestGuiService {
     private final NpcRepository npcRepository;
     private final QuestStatusCache statusCache;
     private final QuestService questService;
+    private final PlayerQuestScopeService questScopeService;
     private final SkillProgressionService skillService;
 
     public void renderMenu(NpcQuestGuiMenu menu, UUID player) {
@@ -50,8 +52,10 @@ public class NpcQuestGuiService {
         );
 
         Map<String, QuestProgress> progress = progressService.getQuestProgress(player);
+        Set<String> visibleQuestNames = questScopeService.getCurrentQuestNames(player);
 
         List<QuestView> offers = questService.getEligibleOffers(npcId).stream()
+                .filter(quest -> visibleQuestNames.contains(quest.getName()))
                 .map(quest -> {
                     QuestProgress tracker = progress.get(quest.getName());
                     Map<String, Integer> progressMap = QuestProgress.asMapOrEmpty(tracker);

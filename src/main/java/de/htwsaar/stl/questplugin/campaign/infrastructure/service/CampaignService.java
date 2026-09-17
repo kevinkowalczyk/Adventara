@@ -24,6 +24,15 @@ public interface CampaignService {
     /** Updates a campaign status in the cache and marks the player dirty. */
     void updateStatus(UUID player, String campaignId, CampaignStatus campaignStatus);
 
+    /** Returns the campaign currently tracked by the player. */
+    Optional<String> getTrackedCampaign(UUID playerId);
+
+    /** Replaces the tracked campaign without changing any campaign status. */
+    void trackCampaign(UUID playerId, String campaignId);
+
+    /** Clears the tracked campaign without changing any campaign status. */
+    void clearTrackedCampaign(UUID playerId);
+
     /** Persists and initializes newly introduced campaign definitions as {@code LOCKED}. */
     void addMissingCampaigns(UUID player, Collection<Campaign> campaigns);
 

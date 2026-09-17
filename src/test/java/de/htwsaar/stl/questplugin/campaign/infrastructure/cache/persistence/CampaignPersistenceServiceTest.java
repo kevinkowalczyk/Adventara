@@ -9,6 +9,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -47,18 +48,21 @@ class CampaignPersistenceServiceTest {
                 CampaignStatus.IN_PROGRESS
         );
         when(campaignDao.getCampaignStatuses(PLAYER_ID)).thenReturn(persistedStatuses);
+        when(campaignDao.getTrackedCampaign(PLAYER_ID)).thenReturn(Optional.of(CAMPAIGN_ID));
 
         // Act
         PreparedPlayerDataLoad preparedLoad = persistenceService.prepareLoad(PLAYER_ID).join();
 
         // Assert
         verify(campaignCache, never()).putAll(PLAYER_ID, persistedStatuses);
+        verify(campaignCache, never()).loadTrackedCampaign(PLAYER_ID, Optional.of(CAMPAIGN_ID));
 
         // Act
         preparedLoad.apply();
 
         // Assert
         verify(campaignCache).putAll(PLAYER_ID, persistedStatuses);
+        verify(campaignCache).loadTrackedCampaign(PLAYER_ID, Optional.of(CAMPAIGN_ID));
     }
 
     @Test
@@ -69,12 +73,14 @@ class CampaignPersistenceServiceTest {
                 CampaignStatus.COMPLETED
         );
         when(campaignCache.getAll(PLAYER_ID)).thenReturn(cachedStatuses);
+        when(campaignCache.getTrackedCampaign(PLAYER_ID)).thenReturn(Optional.of(CAMPAIGN_ID));
 
         // Act
         persistenceService.savePlayer(PLAYER_ID);
 
         // Assert
         verify(campaignDao).savePlayer(PLAYER_ID, cachedStatuses);
+        verify(campaignDao).saveTrackedCampaign(PLAYER_ID, Optional.of(CAMPAIGN_ID));
     }
 
     @Test
@@ -94,6 +100,24 @@ class CampaignPersistenceServiceTest {
         // Assert
         assertThat(thrown)
                 .as("database failures should be visible to the player-data coordinator")
+                .isSameAs(failure);
+    }
+
+    @Test
+    void savePlayer_ShouldPropagateTrackedCampaignDatabaseFailure() {
+        // Arrange
+        Optional<String> trackedCampaignId = Optional.of(CAMPAIGN_ID);
+        DataAccessException failure = new DataAccessException("database unavailable");
+        when(campaignCache.getAll(PLAYER_ID)).thenReturn(Map.of());
+        when(campaignCache.getTrackedCampaign(PLAYER_ID)).thenReturn(trackedCampaignId);
+        doThrow(failure).when(campaignDao).saveTrackedCampaign(PLAYER_ID, trackedCampaignId);
+
+        // Act
+        Throwable thrown = catchThrowable(() -> persistenceService.savePlayer(PLAYER_ID));
+
+        // Assert
+        assertThat(thrown)
+                .as("tracking persistence failures should keep player data dirty")
                 .isSameAs(failure);
     }
 

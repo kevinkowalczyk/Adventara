@@ -28,14 +28,27 @@ public class AppConfig {
 
     @Bean
     @Qualifier("questResourceNames")
-    public List<String> questResourceNames(Path dataFolderPath) throws IOException {
+    public List<String> questResourceNames(
+            Path dataFolderPath,
+            DefaultDefinitionConfig defaultDefinitionConfig
+    ) throws IOException {
+        defaultDefinitionConfig.saveDefaultQuests(dataFolderPath);
         return yamlResourceNames(dataFolderPath.resolve("quests"));
     }
 
     @Bean
     @Qualifier("campaignResourceNames")
-    public List<String> campaignResourceNames(Path dataFolderPath) throws IOException {
+    public List<String> campaignResourceNames(
+            Path dataFolderPath,
+            DefaultDefinitionConfig defaultDefinitionConfig
+    ) throws IOException {
+        defaultDefinitionConfig.saveDefaultCampaigns(dataFolderPath);
         return yamlResourceNames(dataFolderPath.resolve("campaigns"));
+    }
+
+    @Bean
+    public DefaultDefinitionConfig defaultDefinitionConfig(JavaPlugin plugin) {
+        return new DefaultDefinitionConfig(plugin);
     }
 
     private List<String> yamlResourceNames(Path directory) throws IOException {

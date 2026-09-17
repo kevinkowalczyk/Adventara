@@ -2,6 +2,7 @@ package de.htwsaar.stl.questplugin.minecraft.tracker;
 
 import de.htwsaar.stl.questplugin.progress.cache.QuestProgressCache;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import de.htwsaar.stl.questplugin.status.cache.QuestStatusCache;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import lombok.RequiredArgsConstructor;
@@ -18,12 +19,18 @@ public class QuestTrackerService {
     private final Map<UUID, PlayerQuestTracker> trackers = new ConcurrentHashMap<>();
     private final QuestProgressCache progressCache;
     private final QuestStatusCache questStatusCache;
+    private final QuestService questService;
 
     public void removePlayer(UUID player) {
         trackers.remove(player);
     }
 
-    public void toggle(UUID player, Quest quest) {
+    public void toggle(UUID player, String questName) {
+        Quest quest = questService.getQuest(questName);
+
+        if (quest == null) {
+            return;
+        }
 
         if (isTracked(player, quest)) {
             removeQuest(player, quest);

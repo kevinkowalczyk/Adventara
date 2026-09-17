@@ -106,6 +106,7 @@ class CampaignQuestLifecycleIntegrationTest {
         );
         campaignListener = new CampaignListener(
                 campaignLifecycleService,
+                campaignService,
                 campaignRepository,
                 eventBus
         );
