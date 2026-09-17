@@ -118,9 +118,11 @@ public class QuestStatusServiceUnitTest {
         UUID player = UUID.randomUUID();
 
         Quest quest1 = new Quest();
+        quest1.setId("Quest-1");
         quest1.setName("Quest-1");
 
         Quest quest2 = new Quest();
+        quest2.setId("Quest-2");
         quest2.setName("Quest-2");
 
         List<Quest> quests = List.of(quest1, quest2);
