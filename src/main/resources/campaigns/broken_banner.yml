@@ -7,12 +7,12 @@ requirements:
     campaign: ashwood_alarm
 
 quests:
-  - Rebuild the Arsenal
-  - Scouts on the Road
-  - Storm the Raider Camp
-  - Last Stand at Dawn
+  - rebuild_the_arsenal
+  - scouts_on_the_road
+  - storm_the_raider_camp
+  - last_stand_at_dawn
 
 completion:
-  final-quest: Last Stand at Dawn
+  final-quest: last_stand_at_dawn
 
 next-campaigns: []

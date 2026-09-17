@@ -1,6 +1,8 @@
+id: supplies_for_the_watch
 name: Supplies for the Watch
 description: The guards cannot defend Ashwood on empty stomachs. Harvest enough food to supply the night watch.
 questType: FARMING
+deprecated: false
 objectives:
   - title: Harvest Wheat
     target: WHEAT
@@ -15,7 +17,7 @@ rewards:
     amount: 45
 requirements:
   - type: QUEST
-    quest: Timber for the Barricades
+    quest: timber_for_the_barricades
 
   - type: TALK_TO_NPC
     npc: farmer
