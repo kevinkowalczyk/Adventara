@@ -19,6 +19,7 @@ public class BlockBrokenEvent implements PlayerEvent, DebuggableEvent {
 
     @Override
     public String debugDescription() {
-        return "";
+        return "target=%s, abilitygain=%s"
+                .formatted(targetType.orElse(null), abilityGain.orElse(null));
     }
 }
