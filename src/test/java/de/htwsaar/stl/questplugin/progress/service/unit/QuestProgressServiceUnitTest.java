@@ -117,6 +117,7 @@ class QuestProgressServiceUnitTest {
         objective.setTarget(QuestTargetType.GOBLIN);
 
         Quest quest = new Quest();
+        quest.setId("TestQuest");
         quest.setName("TestQuest");
         quest.setObjectives(List.of(objective));
 
@@ -267,6 +268,7 @@ class QuestProgressServiceUnitTest {
         objective.setTarget(target);
 
         Quest quest = new Quest();
+        quest.setId("TestQuest");
         quest.setName("TestQuest");
         quest.setObjectives(List.of(objective));
         return quest;

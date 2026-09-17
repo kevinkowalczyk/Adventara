@@ -93,7 +93,7 @@ class DefaultQuestContentTest {
         // Arrange
         List<Quest> quests = loadQuests();
         List<Campaign> campaigns = loadCampaigns();
-        Set<String> questNames = quests.stream().map(Quest::getName).collect(java.util.stream.Collectors.toSet());
+        Set<String> questKeys = quests.stream().map(Quest::getId).collect(java.util.stream.Collectors.toSet());
         Set<String> campaignIds = campaigns.stream().map(Campaign::getId).collect(java.util.stream.Collectors.toSet());
 
         // Act
@@ -103,7 +103,7 @@ class DefaultQuestContentTest {
         // Assert
         assertThat(campaigns)
                 .as("every campaign quest should exist in the bundled quest catalogue")
-                .allSatisfy(campaign -> assertThat(campaign.getQuests()).isSubsetOf(questNames));
+                .allSatisfy(campaign -> assertThat(campaign.getQuests()).isSubsetOf(questKeys));
         assertThat(campaigns)
                 .as("every final quest should belong to the campaign it completes")
                 .allSatisfy(campaign -> assertThat(campaign.getQuests())
@@ -116,7 +116,7 @@ class DefaultQuestContentTest {
                 .as("configured follow-up ids should reference bundled campaigns")
                 .allSatisfy(campaign -> campaign.getNextCampaigns().forEach(nextCampaign ->
                         assertThat(campaignIds).contains(nextCampaign)));
-        assertThat(questNames.size() - assignedQuestNames.size())
+        assertThat(questKeys.size() - assignedQuestNames.size())
                 .as("the default catalogue should retain two standalone side quests")
                 .isEqualTo(EXPECTED_STANDALONE_QUESTS);
     }

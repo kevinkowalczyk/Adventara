@@ -28,6 +28,7 @@ public class CyclicDependencyValidatorTest {
         quests = new ArrayList<>();
 
         Quest quest = new Quest();
+        quest.setId("TestQuest1");
         quest.setName("TestQuest1");
         quest.setDescription("Baue 10 Holz ab");
         quest.setQuestType(QuestType.FARMING);
@@ -42,6 +43,7 @@ public class CyclicDependencyValidatorTest {
         quests.add(quest);
 
         Quest quest2 = new Quest();
+        quest2.setId("TestQuest2");
         quest2.setName("TestQuest2");
         quest2.setDescription("Baue 10 Holz ab");
         quest2.setQuestType(QuestType.FARMING);
@@ -62,6 +64,7 @@ public class CyclicDependencyValidatorTest {
         quests.add(quest2);
 
         Quest quest3 = new Quest();
+        quest3.setId("TestQuest3");
         quest3.setName("TestQuest3");
         quest3.setDescription("Baue 10 Holz ab");
         quest3.setQuestType(QuestType.FARMING);

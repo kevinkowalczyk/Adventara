@@ -5,6 +5,8 @@ import de.htwsaar.stl.questplugin.testsupport.DatabaseIntegrationTestConfig;
 import de.htwsaar.stl.questplugin.progress.database.QuestProgressDao;
 import de.htwsaar.stl.questplugin.progress.milestone.QuestProgressMileStone;
 import de.htwsaar.stl.questplugin.progress.model.ProgressSnapshot;
+import de.htwsaar.stl.questplugin.quest.database.QuestDefinitionRecord;
+import de.htwsaar.stl.questplugin.quest.database.QuestDefinitionRepository;
 import de.htwsaar.stl.questplugin.quest.enums.QuestType;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillSnapshot;
@@ -35,6 +37,9 @@ class PlayerSchemaIntegrationTest extends DatabaseIntegrationTest {
     private QuestStatusDao statusDao;
 
     @Autowired
+    private QuestDefinitionRepository questDefinitionRepository;
+
+    @Autowired
     private QuestProgressDao progressDao;
 
     @Autowired
@@ -45,8 +50,8 @@ class PlayerSchemaIntegrationTest extends DatabaseIntegrationTest {
 
     @Test
     void playerOwnedTables_ShouldReferenceNumericPlayerIdInsteadOfUuidText() {
-        assertPlayerReference("questStatus");
-        assertPlayerReference("questProgress");
+        assertPlayerReference("quest_status");
+        assertPlayerReference("quest_progress");
         assertPlayerReference("skills");
     }
 
@@ -73,15 +78,18 @@ class PlayerSchemaIntegrationTest extends DatabaseIntegrationTest {
     @Test
     void deletingPlayer_ShouldCascadeToAllPlayerOwnedTables() {
         long playerId = playerRepository.getOrCreate(UUID.randomUUID());
+        long questDefinitionId = createQuestDefinition("cascade-quest");
         dsl.execute(
-                "INSERT INTO questStatus(player_id, quest_name, quest_status, quest_type) "
-                        + "VALUES (?, 'quest', 'LOCKED', 'FARMING')",
-                playerId
+                "INSERT INTO quest_status(player_id, quest_definition_id, quest_status) "
+                        + "VALUES (?, ?, 'LOCKED')",
+                playerId,
+                questDefinitionId
         );
         dsl.execute(
-                "INSERT INTO questProgress(player_id, quest_name, objective_title, current_progress, milestone) "
-                        + "VALUES (?, 'quest', 'objective', 1, 'NONE')",
-                playerId
+                "INSERT INTO quest_progress(player_id, quest_definition_id, objective_key, current_progress, milestone) "
+                        + "VALUES (?, ?, 'objective', 1, 'NONE')",
+                playerId,
+                questDefinitionId
         );
         dsl.execute(
                 "INSERT INTO skills(player_id, skill_type, current_level, current_experience) "
@@ -91,8 +99,8 @@ class PlayerSchemaIntegrationTest extends DatabaseIntegrationTest {
 
         dsl.execute("DELETE FROM players WHERE id = ?", playerId);
 
-        assertThat(dsl.fetchCount(dsl.selectFrom("questStatus"))).isZero();
-        assertThat(dsl.fetchCount(dsl.selectFrom("questProgress"))).isZero();
+        assertThat(dsl.fetchCount(dsl.selectFrom("quest_status"))).isZero();
+        assertThat(dsl.fetchCount(dsl.selectFrom("quest_progress"))).isZero();
         assertThat(dsl.fetchCount(dsl.selectFrom("skills"))).isZero();
     }
 
@@ -100,13 +108,15 @@ class PlayerSchemaIntegrationTest extends DatabaseIntegrationTest {
     void allPlayerDaos_ShouldShareOneInternalPlayerId() {
         UUID player = UUID.randomUUID();
         Quest quest = new Quest();
+        quest.setId("shared-player-id");
         quest.setName("shared-player-id");
         quest.setQuestType(QuestType.FARMING);
+        createQuestDefinition(quest.getId());
 
         statusDao.insertQuestStatuses(player, Set.of(quest));
         progressDao.saveQuestProgress(
                 player,
-                quest.getName(),
+                quest.getId(),
                 new ProgressSnapshot(
                         java.util.Map.of("objective", 3),
                         java.util.Map.of("objective", QuestProgressMileStone.NONE)
@@ -117,8 +127,8 @@ class PlayerSchemaIntegrationTest extends DatabaseIntegrationTest {
         long playerId = playerRepository.findId(player).orElseThrow();
 
         assertThat(dsl.fetchCount(dsl.selectFrom("players"))).isEqualTo(1);
-        assertThat(playerIdFrom("questStatus")).isEqualTo(playerId);
-        assertThat(playerIdFrom("questProgress")).isEqualTo(playerId);
+        assertThat(playerIdFrom("quest_status")).isEqualTo(playerId);
+        assertThat(playerIdFrom("quest_progress")).isEqualTo(playerId);
         assertThat(playerIdFrom("skills")).isEqualTo(playerId);
     }
 
@@ -152,5 +162,15 @@ class PlayerSchemaIntegrationTest extends DatabaseIntegrationTest {
     private long playerIdFrom(String table) {
         Number playerId = (Number) dsl.fetchValue("SELECT player_id FROM " + table);
         return playerId.longValue();
+    }
+
+    private long createQuestDefinition(String questKey) {
+        return questDefinitionRepository.upsert(new QuestDefinitionRecord(
+                        questKey,
+                        questKey,
+                        QuestType.FARMING,
+                        false
+                ))
+                .orElseThrow();
     }
 }

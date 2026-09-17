@@ -16,6 +16,7 @@ import de.htwsaar.stl.questplugin.lifecycle.QuestLifecycleService;
 import de.htwsaar.stl.questplugin.playerdata.persistence.PlayerDataPersistenceService;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.enums.QuestType;
+import de.htwsaar.stl.questplugin.quest.definition.QuestDefinitionSynchronizer;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import de.htwsaar.stl.questplugin.status.database.QuestStatusDao;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
@@ -79,12 +80,15 @@ class CampaignLifecycleIntegrationTest {
     private QuestStatusDao questStatusDao;
     @Autowired
     private EventBus eventBus;
+    @Autowired
+    private QuestDefinitionSynchronizer questDefinitionSynchronizer;
 
     private UUID playerId;
 
     @BeforeEach
     void setUp() {
         playerId = UUID.randomUUID();
+        questDefinitionSynchronizer.synchronize();
     }
 
     /**
@@ -445,9 +449,11 @@ class CampaignLifecycleIntegrationTest {
 
         private static Quest quest(String name) {
             Quest quest = new Quest();
+            quest.setId(name);
             quest.setName(name);
             quest.setQuestType(QuestType.FARMING);
             quest.setRequirements(List.of());
+            quest.setObjectives(List.of());
             return quest;
         }
     }

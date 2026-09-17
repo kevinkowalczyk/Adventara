@@ -303,6 +303,7 @@ class CampaignEndToEndTest {
             objective.setAmount(REQUIRED_BLOCKS);
 
             Quest quest = new Quest();
+            quest.setId(questName);
             quest.setName(questName);
             quest.setQuestType(QuestType.FARMING);
             quest.setObjectives(List.of(objective));

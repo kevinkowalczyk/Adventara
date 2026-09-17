@@ -19,7 +19,7 @@ public final class InMemoryQuestService implements QuestService {
 
     public InMemoryQuestService(Collection<Quest> quests) {
         this.quests = quests.stream()
-                .collect(Collectors.toUnmodifiableMap(Quest::getName, quest -> quest));
+                .collect(Collectors.toUnmodifiableMap(Quest::getId, quest -> quest));
     }
 
     @Override
@@ -28,8 +28,8 @@ public final class InMemoryQuestService implements QuestService {
     }
 
     @Override
-    public Quest getQuest(String name) {
-        return quests.get(name);
+    public Quest getQuest(String questKey) {
+        return quests.get(questKey);
     }
 
     @Override

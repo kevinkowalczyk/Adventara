@@ -318,6 +318,7 @@ class CampaignQuestLifecycleIntegrationTest {
 
     private Quest quest(String questName) {
         Quest quest = new Quest();
+        quest.setId(questName);
         quest.setName(questName);
         return quest;
     }
