@@ -15,6 +15,7 @@ class PlayerDebugLoggerTest {
 
     private PlayerDebugLogger logger;
 
+
     @BeforeEach
     void setUp() {
         logger = new PlayerDebugLogger(new EventBus());

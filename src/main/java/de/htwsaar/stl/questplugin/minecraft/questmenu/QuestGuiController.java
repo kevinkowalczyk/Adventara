@@ -52,13 +52,13 @@ public class QuestGuiController {
             return;
         }
 
-        String questName = menu.getQuestForSlot(slot);
+        String questKey = menu.getQuestForSlot(slot);
 
-        if (questName == null) {
+        if (questKey == null) {
             return;
         }
 
-        trackerService.toggle(player, questName);
+        trackerService.toggle(player, questKey);
     }
 
     public void handleLeftClick(UUID player, QuestGuiMenu menu, int slot) {
@@ -81,13 +81,13 @@ public class QuestGuiController {
             return;
         }
 
-        String questName = menu.getQuestForSlot(slot);
+        String questKey = menu.getQuestForSlot(slot);
 
-        if (questName == null) {
+        if (questKey == null) {
             return;
         }
 
-        eventBus.post(new QuestInteractionEvent(player, questName));
+        eventBus.post(new QuestInteractionEvent(player, questKey));
         renderGuiMenu(player);
     }
 

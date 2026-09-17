@@ -47,7 +47,7 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
     @Subscribe
     private void onQuestInteraction(QuestInteractionEvent event) {
         UUID player = event.getPlayer();
-        String questKey = event.getQuestName();
+        String questKey = event.getQuestKey();
 
         QuestStatus questStatus = statusService.getQuestStatus(player, questKey);
 

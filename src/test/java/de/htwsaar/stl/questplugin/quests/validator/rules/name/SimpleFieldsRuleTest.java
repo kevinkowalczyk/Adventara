@@ -17,6 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class SimpleFieldsRuleTest {
 
+    private static final String QUEST_KEY = "test_quest";
     private static final String QUEST_NAME = "TestQuest";
     private static final String QUEST_DESCRIPTION = "Break 10 logs";
 
@@ -27,6 +28,7 @@ class SimpleFieldsRuleTest {
     @BeforeEach
     void setUp() {
         quest = new Quest();
+        quest.setId(QUEST_KEY);
         quest.setName(QUEST_NAME);
         quest.setDescription(QUEST_DESCRIPTION);
         quest.setQuestType(QuestType.FARMING);

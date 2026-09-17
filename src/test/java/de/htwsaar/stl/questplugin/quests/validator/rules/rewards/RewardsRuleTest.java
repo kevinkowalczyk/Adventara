@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class RewardsRuleTest {
 
+    private static final String QUEST_KEY = "test_quest";
     private static final String QUEST_NAME = "TestQuest";
 
     private final RewardsRule rule = new RewardsRule();
@@ -29,6 +30,7 @@ class RewardsRuleTest {
     @BeforeEach
     void setUp() {
         quest = new Quest();
+        quest.setId(QUEST_KEY);
         quest.setName(QUEST_NAME);
         quest.setDescription("Break 10 wood");
         quest.setQuestType(QuestType.FARMING);
@@ -249,7 +251,7 @@ class RewardsRuleTest {
         return new QuestValidationContext(
                 quest,
                 List.of(quest),
-                Set.of(quest.getName()),
+                Set.of(quest.getId()),
                 Set.of()
         );
     }

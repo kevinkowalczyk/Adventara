@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.debug;
+package de.htwsaar.stl.questplugin.debug.bukkit;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -7,6 +7,9 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.brigadier.tree.LiteralCommandNode;
+import de.htwsaar.stl.questplugin.debug.PlayerDebugLogger;
+import de.htwsaar.stl.questplugin.debug.PlayerLoggingMode;
+import de.htwsaar.stl.questplugin.minecraft.VaultHook;
 import de.htwsaar.stl.questplugin.minecraft.commands.CommandHolder;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
@@ -28,15 +31,26 @@ import java.util.concurrent.CompletableFuture;
 public class DebugCommand implements CommandHolder {
 
     private final PlayerDebugLogger playerDebugLogger;
+    private final VaultHook vaultHook;
 
     @Override
     public LiteralCommandNode<CommandSourceStack> createCommand() {
         return Commands.literal("playerdebug")
-                .then(Commands.argument("mode", StringArgumentType.word())
-                        .executes(this::setDebugMode)
-                        .then(Commands.argument("player", StringArgumentType.word())
-                                .suggests(this::getSuggestionsForPlayers)
-                                .executes(this::interactWithPlayer)))
+                .requires(cmd ->
+                        vaultHook.hasPermission()
+                                && vaultHook.getPermission().has(
+                                cmd.getSender(),
+                                "myplugin.debug.set"
+                        )
+                ).then(
+                        Commands.argument("mode", StringArgumentType.word())
+                                .executes(this::setDebugMode)
+                                .then(
+                                        Commands.argument("player", StringArgumentType.word())
+                                                .suggests(this::getSuggestionsForPlayers)
+                                                .executes(this::interactWithPlayer)
+                                )
+                )
                 .build();
     }
 

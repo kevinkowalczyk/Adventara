@@ -6,12 +6,14 @@ import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import de.htwsaar.stl.questplugin.status.cache.QuestStatusCache;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class QuestTrackerService {
@@ -25,8 +27,8 @@ public class QuestTrackerService {
         trackers.remove(player);
     }
 
-    public void toggle(UUID player, String questName) {
-        Quest quest = questService.getQuest(questName);
+    public void toggle(UUID player, String questKey) {
+        Quest quest = questService.getQuest(questKey);
 
         if (quest == null) {
             return;
@@ -36,7 +38,7 @@ public class QuestTrackerService {
             removeQuest(player, quest);
         } else {
             // Only Quests that are ACTIVE can be pinned to the scoreboard.
-            questStatusCache.get(player, quest.getName()).ifPresent(status -> {
+            questStatusCache.get(player, quest.getId()).ifPresent(status -> {
                 if (status == QuestStatus.ACTIVE) {
                     trackQuest(player, quest);
                 }
@@ -51,7 +53,7 @@ public class QuestTrackerService {
             return false;
         }
 
-        return tracker.contains(quest.getName());
+        return tracker.contains(quest.getId());
     }
 
     public void removeQuest(UUID player, Quest quest) {
@@ -61,7 +63,7 @@ public class QuestTrackerService {
             return;
         }
 
-        tracker.removeQuest(quest.getName());
+        tracker.removeQuest(quest.getId());
     }
 
     private void trackQuest(UUID player, Quest quest) {

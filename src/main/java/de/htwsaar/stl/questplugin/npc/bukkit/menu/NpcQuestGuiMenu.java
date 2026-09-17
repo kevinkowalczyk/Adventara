@@ -48,7 +48,7 @@ public class NpcQuestGuiMenu implements InventoryHolder, PaginatedMenu {
         int slot = 0;
         for (QuestView view : page.entries()) {
             inventory.setItem(slot, itemFactory.createQuestItem(view));
-            slotToQuest.put(slot, view.quest().getName());
+            slotToQuest.put(slot, view.quest().getId());
             slot++;
         }
 

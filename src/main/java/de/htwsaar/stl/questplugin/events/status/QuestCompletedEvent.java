@@ -21,6 +21,6 @@ public class QuestCompletedEvent implements PlayerEvent, DebuggableEvent {
     @Override
     public String debugDescription() {
         return "quest=%s"
-                .formatted(quest.getName());
+                .formatted(quest.getId());
     }
 }

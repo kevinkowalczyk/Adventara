@@ -26,6 +26,12 @@ public class SimpleFieldsRule implements QuestValidationRule {
         final List<ValidationResult> errors = new ArrayList<>();
 
         check(errors,
+                StringUtils.isEmpty(quest.getId()),
+                quest,
+                QuestValidationMessages.questIdIsEmpty()
+        );
+
+        check(errors,
                 StringUtils.isEmpty(quest.getName()),
                 quest,
                 QuestValidationMessages.questNameIsEmpty()

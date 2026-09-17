@@ -15,7 +15,7 @@ public interface QuestService {
      */
     Map<String, Quest> getAllQuests();
 
-    /** Returns Quest with given Name
+    /** Returns Quest with given key
      *
      * @param key key of the Quest
      * @return found Quest

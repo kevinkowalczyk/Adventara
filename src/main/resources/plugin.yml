@@ -9,6 +9,10 @@ depend:
   - Vault
 
 permissions:
+  myplugin.debug.set:
+    description: Allows changing debug options.
+    default: false
+
   myplugin.skill.set:
     description: Allows changing Skill-Levels of specific Players.
     default: false

@@ -62,18 +62,25 @@ public class PlayerDebugLogger {
             return;
         }
 
+        Long correlationId = CorrelationContext.getCurrent();
+
         String description = event instanceof DebuggableEvent debuggableEvent
                 ? debuggableEvent.debugDescription()
                 : "";
 
         if (description.isBlank()) {
-            log.info("Player debug event: player={}, event={}", playerId, event.getClass().getSimpleName());
+            log.info("Player debug event: player={}, correlation={}, event={}",
+                    playerId,
+                    correlationId,
+                    event.getClass().getSimpleName()
+            );
             return;
         }
 
         log.info(
-                "Player debug event: player={}, event={}, details={}",
+                "Player debug event: player={}, correlation={}, event={}, details={}",
                 playerId,
+                correlationId,
                 event.getClass().getSimpleName(),
                 description
         );

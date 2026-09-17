@@ -37,13 +37,13 @@ public class NpcQuestGuiController {
     }
 
     public void handleRightClick(UUID player, NpcQuestGuiMenu menu, int slot) {
-        String questName = menu.getQuestForSlot(slot);
+        String questKey = menu.getQuestForSlot(slot);
 
-        if (questName == null) {
+        if (questKey == null) {
             return;
         }
 
-        trackerService.toggle(player, questName);
+        trackerService.toggle(player, questKey);
     }
 
     public void handleLeftClick(UUID player, NpcQuestGuiMenu menu, int slot) {
@@ -53,13 +53,13 @@ public class NpcQuestGuiController {
             return;
         }
 
-        String questName = menu.getQuestForSlot(slot);
+        String questKey = menu.getQuestForSlot(slot);
 
-        if (questName == null) {
+        if (questKey == null) {
             return;
         }
 
-        eventBus.post(new NpcInteractionEvent(player, questName, menu.getNpcId()));
+        eventBus.post(new NpcInteractionEvent(player, questKey, menu.getNpcId()));
 
         manager.get(player).ifPresent(m -> service.renderMenu(m, player));
     }
