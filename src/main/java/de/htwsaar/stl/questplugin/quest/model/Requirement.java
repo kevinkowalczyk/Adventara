@@ -1,6 +1,5 @@
 package de.htwsaar.stl.questplugin.quest.model;
 
-import de.htwsaar.stl.questplugin.GuiTextFormat;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 import lombok.Getter;
 import lombok.Setter;
@@ -26,14 +25,6 @@ public class Requirement {
             case TALK_TO_NPC -> context.activatedViaNpc()
                     .filter(npc::equals)
                     .isPresent();
-        };
-    }
-
-    public String getDisplayName() {
-        return switch (type) {
-            case QUEST -> "Quest: " + quest;
-            case SKILL -> GuiTextFormat.formatEnumName(skill.name()) + " Level: " + level;
-            case TALK_TO_NPC -> npc;
         };
     }
 }

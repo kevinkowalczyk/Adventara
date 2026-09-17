@@ -32,8 +32,10 @@ class NpcQuestGuiServiceTest {
 
     private static final UUID PLAYER_ID = UUID.fromString("c7743396-04b5-43d8-b8af-dde343a48187");
     private static final String NPC_ID = "farmer";
-    private static final String VISIBLE_QUEST = "Supplies for the Watch";
-    private static final String OTHER_CAMPAIGN_QUEST = "Foreign Campaign Supplies";
+    private static final String VISIBLE_QUEST = "supplies_for_the_watch";
+    private static final String VISIBLE_QUEST_NAME = "Supplies for the Watch";
+    private static final String OTHER_CAMPAIGN_QUEST = "foreign_campaign_supplies";
+    private static final String OTHER_CAMPAIGN_QUEST_NAME = "Foreign Campaign Supplies";
 
     @Mock
     private QuestProgressService progressService;
@@ -67,8 +69,8 @@ class NpcQuestGuiServiceTest {
     @Test
     void renderMenu_ShouldShowOnlyNpcQuestsInsideCurrentPlayerScope() {
         // Arrange
-        Quest visibleQuest = quest(VISIBLE_QUEST);
-        Quest otherCampaignQuest = quest(OTHER_CAMPAIGN_QUEST);
+        Quest visibleQuest = quest(VISIBLE_QUEST, VISIBLE_QUEST_NAME);
+        Quest otherCampaignQuest = quest(OTHER_CAMPAIGN_QUEST, OTHER_CAMPAIGN_QUEST_NAME);
         when(menu.getNpcId()).thenReturn(NPC_ID);
         when(statusCache.getAll(PLAYER_ID)).thenReturn(Map.of(
                 VISIBLE_QUEST, QuestStatus.UNLOCKED,
@@ -89,17 +91,20 @@ class NpcQuestGuiServiceTest {
         assertThat(offersCaptor.getValue())
                 .as("NPC menu should intersect NPC assignments with the current campaign scope")
                 .extracting(view -> view.quest().getName())
-                .containsExactly(VISIBLE_QUEST);
+                .containsExactly(VISIBLE_QUEST_NAME);
+        assertThat(offersCaptor.getValue().getFirst().status())
+                .as("status should be resolved by the stable quest key")
+                .isEqualTo(QuestStatus.UNLOCKED);
     }
 
-    private Quest quest(String questKey) {
+    private Quest quest(String questKey, String questName) {
         Requirement npcRequirement = new Requirement();
         npcRequirement.setType(RequirementType.TALK_TO_NPC);
         npcRequirement.setNpc(NPC_ID);
 
         Quest quest = new Quest();
         quest.setId(questKey);
-        quest.setName(questKey);
+        quest.setName(questName);
         quest.setRequirements(List.of(npcRequirement));
         return quest;
     }

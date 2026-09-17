@@ -128,7 +128,7 @@ class CampaignEndToEndTest {
                 .containsExactly(FOREST_QUEST);
         assertThat(eventRecorder.questReadyEvents)
                 .as("ready event emitted after completing the quest objective")
-                .extracting(QuestReadyEvent::getQuestName)
+                .extracting(QuestReadyEvent::getQuestKey)
                 .containsExactly(FOREST_QUEST);
 
         // Act
@@ -188,7 +188,7 @@ class CampaignEndToEndTest {
                 .containsExactlyInAnyOrder(FOREST_QUEST, BUILDER_QUEST);
         assertThat(eventRecorder.questReadyEvents)
                 .as("both completed objectives should emit ready events")
-                .extracting(QuestReadyEvent::getQuestName)
+                .extracting(QuestReadyEvent::getQuestKey)
                 .containsExactlyInAnyOrder(FOREST_QUEST, BUILDER_QUEST);
         assertThat(campaignService.getTrackedCampaign(playerId))
                 .as("parallel quest progress should preserve the selected campaign")

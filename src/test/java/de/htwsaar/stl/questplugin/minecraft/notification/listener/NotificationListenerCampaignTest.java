@@ -9,6 +9,7 @@ import de.htwsaar.stl.questplugin.campaign.infrastructure.events.CampaignComplet
 import de.htwsaar.stl.questplugin.minecraft.notification.Notification;
 import de.htwsaar.stl.questplugin.minecraft.notification.NotificationManager;
 import de.htwsaar.stl.questplugin.minecraft.notification.factory.NotificationFactory;
+import de.htwsaar.stl.questplugin.quest.database.QuestsDao;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -36,6 +37,8 @@ class NotificationListenerCampaignTest {
     private CampaignRepository campaignRepository;
     @Mock
     private Notification notification;
+    @Mock
+    private QuestsDao questsDao;
 
     private EventBus eventBus;
 
@@ -44,9 +47,10 @@ class NotificationListenerCampaignTest {
         eventBus = new EventBus();
         NotificationListener listener = new NotificationListener(
                 notificationManager,
-                eventBus,
                 notificationFactory,
-                campaignRepository
+                campaignRepository,
+                questsDao,
+                eventBus
         );
         listener.init();
     }

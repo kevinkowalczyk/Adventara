@@ -196,9 +196,9 @@ class CampaignServiceTest {
         ));
         when(campaignRepository.findById(STORY_CAMPAIGN_ID))
                 .thenReturn(Optional.of(inProgressCampaign));
-        when(campaignRepository.getQuestNames(STORY_CAMPAIGN_ID))
+        when(campaignRepository.getQuestKeys(STORY_CAMPAIGN_ID))
                 .thenReturn(List.of(IN_PROGRESS_QUEST_NAME));
-        when(campaignRepository.getQuestNames(PLAYTEST_CAMPAIGN_ID))
+        when(campaignRepository.getQuestKeys(PLAYTEST_CAMPAIGN_ID))
                 .thenReturn(List.of(LOCKED_CAMPAIGN_QUEST_NAME));
 
         // Act

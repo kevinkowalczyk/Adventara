@@ -154,7 +154,7 @@ class QuestProgressServiceUnitTest {
         assertThat(event.getPlayer())
                 .isEqualTo(player);
 
-        assertThat(event.getQuestName())
+        assertThat(event.getQuestKey())
                 .isEqualTo("TestQuest");
 
         assertThat(event.getObjectiveTitle())

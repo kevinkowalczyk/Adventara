@@ -56,9 +56,10 @@ public class QuestGuiMenu implements InventoryHolder, PaginatedMenu {
 
         List<QuestView> filtered = quests.values().stream()
                 .map(quest -> {
-                    QuestStatus status = statuses.get(quest.getName());
+                    String questKey = quest.getId();
+                    QuestStatus status = statuses.get(questKey);
 
-                    QuestProgress tracker = progressTrackers.get(quest.getName());
+                    QuestProgress tracker = progressTrackers.get(questKey);
                     Map<String, Integer> progress =
                             QuestProgress.asMapOrEmpty(tracker);
 
@@ -92,7 +93,7 @@ public class QuestGuiMenu implements InventoryHolder, PaginatedMenu {
 
             slotToQuest.put(
                     index,
-                    view.quest().getName()
+                    view.quest().getId()
             );
         }
 

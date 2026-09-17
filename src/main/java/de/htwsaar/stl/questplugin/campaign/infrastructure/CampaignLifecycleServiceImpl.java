@@ -126,7 +126,7 @@ public class CampaignLifecycleServiceImpl implements CampaignLifecycleService {
         eventBus.post(new CampaignActivatedEvent(playerId, campaignId));
         questLifecycleService.unlockQuests(
                 playerId,
-                campaignRepository.getQuestNames(campaignId)
+                campaignRepository.getQuestKeys(campaignId)
         );
     }
 

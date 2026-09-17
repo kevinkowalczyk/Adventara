@@ -25,6 +25,7 @@ public class QuestItemFactory {
 
     private static final int MAX_DESCRIPTION_WIDTH = 30;
     private final QuestIconFactory questIconFactory;
+    private final RequirementDisplayNameResolver requirementDisplayNameResolver;
 
     public ItemStack createPreviousPageItem() {
         Material material = Material.RED_WOOL;
@@ -320,7 +321,10 @@ public class QuestItemFactory {
                     Component.text(
                             completed ? "✔ " : "✘ ",
                             completed ? NamedTextColor.GREEN : NamedTextColor.RED
-                    ).append(Component.text(requirement.getDisplayName(), NamedTextColor.WHITE))
+                    ).append(Component.text(
+                            requirementDisplayNameResolver.resolve(requirement),
+                            NamedTextColor.WHITE
+                    ))
             );
         }
 
@@ -329,7 +333,7 @@ public class QuestItemFactory {
                 .filter(requirement -> requirement.getType() == RequirementType.TALK_TO_NPC)
                 .findFirst()
                 .ifPresent(requirement -> {
-                    String npcName = view.npcDisplayNames().getOrDefault(requirement.getNpc(), requirement.getNpc());
+                    String npcName = view.npcDisplayNames().get(requirement.getNpc());
 
                     requirements.add(
                             Component.text("✦ ", NamedTextColor.GOLD)

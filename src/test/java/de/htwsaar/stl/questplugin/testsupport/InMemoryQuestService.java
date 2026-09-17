@@ -33,8 +33,8 @@ public final class InMemoryQuestService implements QuestService {
     }
 
     @Override
-    public Collection<Requirement> getRequirements(String questName) {
-        Quest quest = quests.get(questName);
+    public Collection<Requirement> getRequirements(String questKey) {
+        Quest quest = quests.get(questKey);
         return quest == null ? List.of() : quest.getRequirements();
     }
 
