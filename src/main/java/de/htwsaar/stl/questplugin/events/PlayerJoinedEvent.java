@@ -7,7 +7,7 @@ import java.util.UUID;
 
 @Getter
 @RequiredArgsConstructor
-public class PlayerJoinedEvent {
+public class PlayerJoinedEvent implements PlayerEvent {
 
     private final UUID player;
 }
