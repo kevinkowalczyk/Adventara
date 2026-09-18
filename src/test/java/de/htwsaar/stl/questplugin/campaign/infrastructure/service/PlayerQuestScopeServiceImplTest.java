@@ -36,7 +36,7 @@ class PlayerQuestScopeServiceImplTest {
         // Arrange
         when(campaignRepository.getStandaloneQuestNames()).thenReturn(Set.of(STANDALONE_QUEST));
         when(campaignService.getTrackedCampaign(PLAYER_ID)).thenReturn(Optional.of(CAMPAIGN_ID));
-        when(campaignRepository.getQuestNames(CAMPAIGN_ID)).thenReturn(List.of(CAMPAIGN_QUEST));
+        when(campaignRepository.getQuestKeys(CAMPAIGN_ID)).thenReturn(List.of(CAMPAIGN_QUEST));
 
         // Act
         Set<String> questNames = scopeService.getCurrentQuestNames(PLAYER_ID);

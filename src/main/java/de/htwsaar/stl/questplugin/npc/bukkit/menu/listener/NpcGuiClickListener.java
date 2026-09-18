@@ -2,6 +2,8 @@ package de.htwsaar.stl.questplugin.npc.bukkit.menu.listener;
 
 import de.htwsaar.stl.questplugin.npc.bukkit.menu.NpcQuestGuiController;
 import de.htwsaar.stl.questplugin.npc.bukkit.menu.NpcQuestGuiMenu;
+import de.htwsaar.stl.questplugin.debug.CorrelationContext;
+import de.htwsaar.stl.questplugin.debug.CorrelationScope;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -39,11 +41,13 @@ public class NpcGuiClickListener implements Listener {
             return;
         }
 
-        if (event.getClick().isLeftClick()) {
-            controller.handleLeftClick(player.getUniqueId(), menu, event.getRawSlot());
-            return;
-        }
+        try (CorrelationScope ignored = CorrelationContext.open()) {
+            if (event.getClick().isLeftClick()) {
+                controller.handleLeftClick(player.getUniqueId(), menu, event.getRawSlot());
+                return;
+            }
 
-        controller.handleRightClick(player.getUniqueId(), menu, event.getRawSlot());
+            controller.handleRightClick(player.getUniqueId(), menu, event.getRawSlot());
+        }
     }
 }

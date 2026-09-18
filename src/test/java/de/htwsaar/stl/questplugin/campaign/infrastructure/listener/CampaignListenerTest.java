@@ -195,6 +195,7 @@ class CampaignListenerTest {
 
     private QuestCompletedEvent completedQuest(String questName) {
         Quest quest = new Quest();
+        quest.setId(questName);
         quest.setName(questName);
         return new QuestCompletedEvent(PLAYER_ID, quest);
     }

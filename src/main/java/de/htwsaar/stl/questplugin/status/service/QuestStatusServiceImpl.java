@@ -31,9 +31,9 @@ public class QuestStatusServiceImpl implements QuestStatusService {
     }
 
     @Override
-    public QuestStatus getQuestStatus(UUID player, String questName) {
+    public QuestStatus getQuestStatus(UUID player, String questKey) {
         return questStatusCache
-                .get(player, questName)
+                .get(player, questKey)
                 .orElse(null);
     }
 
@@ -48,21 +48,21 @@ public class QuestStatusServiceImpl implements QuestStatusService {
     }
 
     @Override
-    public void updateStatus(UUID player, String questName, QuestStatus status) {
+    public void updateStatus(UUID player, String questKey, QuestStatus status) {
 
-        if (player == null || questName == null || status == null) {
+        if (player == null || questKey == null || status == null) {
             log.warn(
                     "Player or quest name or status is null"
             );
             return;
         }
 
-        questStatusCache.put(player, questName, status);
+        questStatusCache.put(player, questKey, status);
 
         // Send Notification
         eventBus.post(new QuestStatusUpdatedEvent(
                 player,
-                questName,
+                questKey,
                 status
                 )
         );
@@ -73,7 +73,7 @@ public class QuestStatusServiceImpl implements QuestStatusService {
         questStatusDao.insertQuestStatuses(player, quests);
 
         quests.forEach(q ->
-                questStatusCache.put(player, q.getName(), QuestStatus.LOCKED)
+                questStatusCache.put(player, q.getId(), QuestStatus.LOCKED)
         );
     }
 
@@ -84,7 +84,7 @@ public class QuestStatusServiceImpl implements QuestStatusService {
         return questService.getAllQuests()
                 .values()
                 .stream()
-                .filter(q -> !existing.contains(q.getName()))
+                .filter(q -> !existing.contains(q.getId()))
                 .toList();
     }
 }

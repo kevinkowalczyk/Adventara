@@ -295,7 +295,7 @@ class CampaignQuestLifecycleIntegrationTest {
         for (Campaign campaign : campaigns) {
             when(campaignRepository.findById(campaign.getId()))
                     .thenReturn(Optional.of(campaign));
-            when(campaignRepository.getQuestNames(campaign.getId()))
+            when(campaignRepository.getQuestKeys(campaign.getId()))
                     .thenReturn(campaign.getQuests());
             for (String questName : campaign.getQuests()) {
                 when(campaignRepository.findCampaignIdForQuest(questName))
@@ -318,6 +318,7 @@ class CampaignQuestLifecycleIntegrationTest {
 
     private Quest quest(String questName) {
         Quest quest = new Quest();
+        quest.setId(questName);
         quest.setName(questName);
         return quest;
     }

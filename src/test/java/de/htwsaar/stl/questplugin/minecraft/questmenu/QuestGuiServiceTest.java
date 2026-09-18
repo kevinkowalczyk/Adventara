@@ -157,10 +157,11 @@ class QuestGuiServiceTest {
                 .containsExactly(STANDALONE_QUEST);
     }
 
-    private void givenQuest(String questName) {
+    private void givenQuest(String questKey) {
         Quest quest = new Quest();
-        quest.setName(questName);
-        when(questService.getQuest(questName)).thenReturn(quest);
+        quest.setId(questKey);
+        quest.setName("Display name for " + questKey);
+        when(questService.getQuest(questKey)).thenReturn(quest);
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})

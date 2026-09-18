@@ -3,7 +3,6 @@ package de.htwsaar.stl.questplugin.quest.definition.validator.rules.requirement;
 import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidationContext;
 import de.htwsaar.stl.questplugin.quest.definition.validator.ValidationResult;
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.QuestValidationRule;
-import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.model.Requirement;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
@@ -69,7 +68,7 @@ public class RequirementValidationRule implements QuestValidationRule {
     /**
      * Validates a quest requirement.
      *
-     * <p>The quest name must be present and reference an existing quest.</p>
+     * <p>The quest key must be present and reference an existing quest.</p>
      */
     private void validateQuestRequirement(
             final Requirement requirement,
@@ -80,7 +79,7 @@ public class RequirementValidationRule implements QuestValidationRule {
 
         if (StringUtils.isEmpty(requiredQuest)) {
             errors.add(new ValidationResult(
-                    context.questName(),
+                    context.questKey(),
                     RequirementValidationMessages
                             .questRequirementHasNoQuestName()
             ));
@@ -88,8 +87,8 @@ public class RequirementValidationRule implements QuestValidationRule {
         }
 
         check(errors,
-                !context.questNames().contains(requiredQuest),
-                context.questName(),
+                !context.questKeys().contains(requiredQuest),
+                context.questKey(),
                 RequirementValidationMessages
                         .requiredQuestDoesNotExist(requiredQuest)
         );
@@ -108,7 +107,7 @@ public class RequirementValidationRule implements QuestValidationRule {
 
         check(errors,
                 requirement.getSkill() == null,
-                context.questName(),
+                context.questKey(),
                 RequirementValidationMessages
                         .skillRequirementHasNoSkill()
         );
@@ -117,7 +116,7 @@ public class RequirementValidationRule implements QuestValidationRule {
 
         check(errors,
                 level <= 0,
-                context.questName(),
+                context.questKey(),
                 RequirementValidationMessages
                         .requiredSkillLevelMustBeGreaterThanZero()
         );
@@ -137,7 +136,7 @@ public class RequirementValidationRule implements QuestValidationRule {
 
         if (StringUtils.isEmpty(npcId)) {
             errors.add(new ValidationResult(
-                    context.questName(),
+                    context.questKey(),
                     RequirementValidationMessages
                             .npcRequirementHasNoNpc()
             ));
@@ -146,7 +145,7 @@ public class RequirementValidationRule implements QuestValidationRule {
 
         check(errors,
                 !context.npcIds().contains(npcId),
-                context.questName(),
+                context.questKey(),
                 RequirementValidationMessages
                         .requiredNpcDoesNotExist(npcId)
         );

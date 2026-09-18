@@ -2,6 +2,7 @@ package de.htwsaar.stl.questplugin;
 
 import de.htwsaar.stl.questplugin.minecraft.commands.CommandHolder;
 import de.htwsaar.stl.questplugin.minecraft.tracker.block.PluginInitializer;
+import de.htwsaar.stl.questplugin.quest.definition.QuestDefinitionSynchronizer;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import org.bukkit.Bukkit;
 import org.bukkit.event.Listener;
@@ -44,6 +45,9 @@ public final class QuestPlugin extends JavaPlugin {
             // 0 - Migrate Database
             Flyway flyway = ctx.getBean(Flyway.class);
             flyway.migrate();
+
+            // Register YAML quest keys before player data can reference them.
+            ctx.getBean(QuestDefinitionSynchronizer.class).synchronize();
 
             // 1 - Register Plugin, see PluginInitializer doc for more info
             ctx.getBean(PluginInitializer.class).initialize();

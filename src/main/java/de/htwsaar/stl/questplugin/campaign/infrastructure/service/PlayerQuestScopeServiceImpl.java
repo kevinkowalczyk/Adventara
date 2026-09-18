@@ -27,7 +27,7 @@ public class PlayerQuestScopeServiceImpl implements PlayerQuestScopeService {
     @Override
     public Set<String> getTrackedCampaignQuestNames(UUID playerId) {
         return campaignService.getTrackedCampaign(playerId)
-                .map(campaignRepository::getQuestNames)
+                .map(campaignRepository::getQuestKeys)
                 .map(Set::copyOf)
                 .orElseGet(Set::of);
     }

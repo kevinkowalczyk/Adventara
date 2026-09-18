@@ -36,7 +36,7 @@ public class YamlCampaignRepositoryImpl implements CampaignRepository {
         List<Campaign> campaigns = loadCampaigns(campaignLoader, resourceNames);
         Map<String, Campaign> campaignsById = new LinkedHashMap<>();
         Map<String, List<String>> questNamesByCampaignId = new LinkedHashMap<>();
-        Map<String, String> campaignIdByQuestName = new LinkedHashMap<>();
+        Map<String, String> campaignIdByQuestKey = new LinkedHashMap<>();
 
         for (Campaign campaign : campaigns) {
             String campaignId = requireText(campaign.getId(), "Campaign id");
@@ -51,7 +51,7 @@ public class YamlCampaignRepositoryImpl implements CampaignRepository {
 
             for (String questName : questNames) {
                 requireText(questName, "Quest name in campaign " + campaignId);
-                String previousCampaignId = campaignIdByQuestName.putIfAbsent(questName, campaignId);
+                String previousCampaignId = campaignIdByQuestKey.putIfAbsent(questName, campaignId);
                 if (previousCampaignId != null) {
                     throw new CampaignException(
                             "Quest '%s' belongs to multiple campaigns: %s and %s"
@@ -62,12 +62,12 @@ public class YamlCampaignRepositoryImpl implements CampaignRepository {
         }
 
         Set<String> standaloneQuestNames = new LinkedHashSet<>(questService.getAllQuests().keySet());
-        standaloneQuestNames.removeAll(campaignIdByQuestName.keySet());
+        standaloneQuestNames.removeAll(campaignIdByQuestKey.keySet());
 
         this.campaignsById = Map.copyOf(campaignsById);
         this.campaigns = List.copyOf(campaigns);
         this.questNamesByCampaignId = Map.copyOf(questNamesByCampaignId);
-        this.campaignIdByQuestName = Map.copyOf(campaignIdByQuestName);
+        this.campaignIdByQuestName = Map.copyOf(campaignIdByQuestKey);
         this.standaloneQuestNames = Set.copyOf(standaloneQuestNames);
     }
 
@@ -82,13 +82,13 @@ public class YamlCampaignRepositoryImpl implements CampaignRepository {
     }
 
     @Override
-    public List<String> getQuestNames(String campaignId) {
+    public List<String> getQuestKeys(String campaignId) {
         return questNamesByCampaignId.getOrDefault(campaignId, List.of());
     }
 
     @Override
-    public Optional<String> findCampaignIdForQuest(String questName) {
-        return Optional.ofNullable(campaignIdByQuestName.get(questName));
+    public Optional<String> findCampaignIdForQuest(String questKey) {
+        return Optional.ofNullable(campaignIdByQuestName.get(questKey));
     }
 
     @Override

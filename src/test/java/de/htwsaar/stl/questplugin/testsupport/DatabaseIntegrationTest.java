@@ -21,8 +21,9 @@ public abstract class DatabaseIntegrationTest {
     final void cleanDatabase() {
         dsl.execute("DELETE FROM placed_blocks");
         dsl.execute("DELETE FROM player_campaigns");
-        dsl.execute("DELETE FROM questStatus");
-        dsl.execute("DELETE FROM questProgress");
+        dsl.execute("DELETE FROM quest_status");
+        dsl.execute("DELETE FROM quest_progress");
+        dsl.execute("DELETE FROM quest_definitions");
         dsl.execute("DELETE FROM skills");
         dsl.execute("DELETE FROM players");
         dsl.execute("DELETE FROM worlds");

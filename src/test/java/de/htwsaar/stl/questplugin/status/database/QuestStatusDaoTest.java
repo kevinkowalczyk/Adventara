@@ -1,6 +1,8 @@
 package de.htwsaar.stl.questplugin.status.database;
 
 import de.htwsaar.stl.questplugin.quest.enums.QuestType;
+import de.htwsaar.stl.questplugin.quest.database.QuestDefinitionRecord;
+import de.htwsaar.stl.questplugin.quest.database.QuestDefinitionRepository;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.status.database.model.QuestStatusSqlRecord;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
@@ -25,6 +27,9 @@ class QuestStatusDaoTest extends DatabaseIntegrationTest {
     @Autowired
     private QuestStatusDao questStatusDao;
 
+    @Autowired
+    private QuestDefinitionRepository questDefinitionRepository;
+
     private UUID player;
     private UUID player2;
 
@@ -36,8 +41,11 @@ class QuestStatusDaoTest extends DatabaseIntegrationTest {
         player = UUID.randomUUID();
         player2 = UUID.randomUUID();
 
-        quest = createQuest("Test", QuestType.FIGHTING);
-        quest2 = createQuest("Test2", QuestType.FARMING);
+        quest = createQuest("test", "Test", QuestType.FIGHTING);
+        quest2 = createQuest("test-2", "Test2", QuestType.FARMING);
+
+        createQuestDefinition(quest);
+        createQuestDefinition(quest2);
     }
 
     @Test
@@ -46,11 +54,11 @@ class QuestStatusDaoTest extends DatabaseIntegrationTest {
 
         assertEquals(
                 QuestStatus.LOCKED,
-                questStatusDao.getQuestStatus(player, quest.getName()));
+                questStatusDao.getQuestStatus(player, quest.getId()));
 
         assertEquals(
                 QuestStatus.LOCKED,
-                questStatusDao.getQuestStatus(player, quest2.getName()));
+                questStatusDao.getQuestStatus(player, quest2.getId()));
     }
 
     @ParameterizedTest
@@ -58,11 +66,11 @@ class QuestStatusDaoTest extends DatabaseIntegrationTest {
     void shouldUpdateQuestStatus(QuestStatus status) {
         questStatusDao.insertQuestStatuses(player, List.of(quest));
 
-        questStatusDao.setQuestStatus(player, quest.getName(), status);
+        questStatusDao.setQuestStatus(player, quest.getId(), status);
 
         assertEquals(
                 status,
-                questStatusDao.getQuestStatus(player, quest.getName()));
+                questStatusDao.getQuestStatus(player, quest.getId()));
     }
 
     @Test
@@ -84,37 +92,37 @@ class QuestStatusDaoTest extends DatabaseIntegrationTest {
 
         questStatusDao.setQuestStatus(
                 player,
-                quest.getName(),
+                quest.getId(),
                 QuestStatus.UNLOCKED);
 
         Set<String> lockedQuests =
                 questStatusDao.getQuestWithStatus(player, QuestStatus.LOCKED);
 
-        assertTrue(lockedQuests.contains(quest2.getName()));
-        assertFalse(lockedQuests.contains(quest.getName()));
+        assertTrue(lockedQuests.contains(quest2.getId()));
+        assertFalse(lockedQuests.contains(quest.getId()));
     }
 
     @Test
     void shouldReturnMissingQuestNames() {
         Set<String> currentQuests = Set.of(
-                quest.getName(),
-                quest2.getName(),
-                "Test3");
+                quest.getId(),
+                quest2.getId(),
+                "test-3");
 
         questStatusDao.insertQuestStatuses(player, List.of(quest));
 
         Set<String> missingQuests =
-                questStatusDao.getMissingQuestNames(player, currentQuests);
+                questStatusDao.getMissingQuestKeys(player, currentQuests);
 
-        assertFalse(missingQuests.contains(quest.getName()));
-        assertTrue(missingQuests.contains(quest2.getName()));
-        assertTrue(missingQuests.contains("Test3"));
+        assertFalse(missingQuests.contains(quest.getId()));
+        assertTrue(missingQuests.contains(quest2.getId()));
+        assertTrue(missingQuests.contains("test-3"));
     }
 
     @Test
     void readsForUnknownPlayer_ShouldNotCreatePlayerRow() {
         assertThat(questStatusDao.getQuestStatuses(player)).isEmpty();
-        assertThat(questStatusDao.getQuestStatus(player, quest.getName())).isNull();
+        assertThat(questStatusDao.getQuestStatus(player, quest.getId())).isNull();
         assertThat(questStatusDao.getQuestWithStatus(player, QuestStatus.ACTIVE)).isEmpty();
         assertThat(dsl.fetchCount(dsl.selectFrom("players"))).isZero();
     }
@@ -122,8 +130,8 @@ class QuestStatusDaoTest extends DatabaseIntegrationTest {
     @Test
     void shouldSavePlayerStatuses() {
         Map<String, QuestStatus> expected = Map.of(
-                quest.getName(), QuestStatus.COMPLETED,
-                quest2.getName(), QuestStatus.COMPLETED
+                quest.getId(), QuestStatus.COMPLETED,
+                quest2.getId(), QuestStatus.COMPLETED
         );
 
         questStatusDao.insertQuestStatuses(player, allQuests());
@@ -133,7 +141,7 @@ class QuestStatusDaoTest extends DatabaseIntegrationTest {
         Map<String, QuestStatus> actual = questStatusDao.getQuestStatuses(player)
                 .stream()
                 .collect(Collectors.toMap(
-                        QuestStatusSqlRecord::questName,
+                        QuestStatusSqlRecord::questKey,
                         QuestStatusSqlRecord::questStatus));
 
         assertThat(actual)
@@ -144,10 +152,20 @@ class QuestStatusDaoTest extends DatabaseIntegrationTest {
         return List.of(quest, quest2);
     }
 
-    private Quest createQuest(String name, QuestType type) {
+    private Quest createQuest(String id, String name, QuestType type) {
         Quest quest = new Quest();
+        quest.setId(id);
         quest.setName(name);
         quest.setQuestType(type);
         return quest;
+    }
+
+    private void createQuestDefinition(Quest quest) {
+        questDefinitionRepository.upsert(new QuestDefinitionRecord(
+                quest.getId(),
+                quest.getName(),
+                quest.getQuestType(),
+                quest.isDeprecated()
+        ));
     }
 }

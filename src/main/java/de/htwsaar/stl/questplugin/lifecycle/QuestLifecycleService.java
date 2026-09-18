@@ -22,9 +22,9 @@ public interface QuestLifecycleService {
      * ACTIVE -> READY
      *
      * @param player the player
-     * @param questName the name of the quest
+     * @param questKey the name of the quest
      */
-    void readyQuest(UUID player, String questName);
+    void readyQuest(UUID player, String questKey);
 
     /**
      * Completes a quest after the player submits a quest that is ready.
@@ -32,9 +32,9 @@ public interface QuestLifecycleService {
      * READY -> COMPLETED
      *
      * @param player the player
-     * @param questName the name of the quest
+     * @param questKey the name of the quest
      */
-    void completeQuest(UUID player, String questName);
+    void completeQuest(UUID player, String questKey);
 
     /**
      * Checks all locked quests and unlocks those whose requirements
@@ -52,9 +52,9 @@ public interface QuestLifecycleService {
      * remain untouched.
      *
      * @param player the player
-     * @param questNames quests that may be unlocked
+     * @param questKeys quests that may be unlocked
      */
-    void unlockQuests(UUID player, Collection<String> questNames);
+    void unlockQuests(UUID player, Collection<String> questKeys);
 
     /**
      * Attempts to unlock a quest through an interaction with an NPC.

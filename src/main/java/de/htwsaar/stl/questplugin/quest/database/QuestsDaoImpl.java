@@ -22,7 +22,7 @@ public class QuestsDaoImpl implements QuestsDao {
                 .loadValidatedQuests()
                 .stream()
                 .collect(Collectors.toUnmodifiableMap(
-                        Quest::getName, Function.identity())
+                        Quest::getId, Function.identity())
                 );
 
         // Inverted Index for more efficient search
@@ -30,10 +30,10 @@ public class QuestsDaoImpl implements QuestsDao {
         questsByNpcId = quests.values()
                 .stream()
                 .filter(quest ->
-                        quest.getRequirements().stream().anyMatch(this::npcRequirement))
+                        requirementsOf(quest).stream().anyMatch(this::npcRequirement))
                 .collect(Collectors.groupingBy(
                         // key: npc name
-                        quest -> quest.getRequirements().stream()
+                        quest -> requirementsOf(quest).stream()
                                 .filter(this::npcRequirement)
                                 .findFirst()
                                 .orElseThrow()
@@ -53,25 +53,29 @@ public class QuestsDaoImpl implements QuestsDao {
     }
 
     @Override
-    public Optional<Quest> getQuest(String questName) {
-        return Optional.ofNullable(quests.get(questName));
+    public Optional<Quest> getQuest(String questKey) {
+        return Optional.ofNullable(quests.get(questKey));
     }
 
     @Override
-    public Collection<Requirement> getRequirements(String questName) {
-        return getQuest(questName)
+    public Collection<Requirement> getRequirements(String questKey) {
+        return getQuest(questKey)
                 .map(Quest::getRequirements)
                 .orElse(Collections.emptyList());
     }
 
     @Override
-    public Collection<Objective> getObjectives(String questName) {
-        return getQuest(questName)
+    public Collection<Objective> getObjectives(String questKey) {
+        return getQuest(questKey)
                 .map(Quest::getObjectives)
                 .orElse(Collections.emptyList());
     }
 
     private boolean npcRequirement(Requirement requirement) {
         return requirement.getType() == RequirementType.TALK_TO_NPC && requirement.getNpc() != null;
+    }
+
+    private List<Requirement> requirementsOf(Quest quest) {
+        return Optional.ofNullable(quest.getRequirements()).orElse(List.of());
     }
 }

@@ -40,38 +40,38 @@ public class PlayerQuestTracker {
     }
 
     public void track(Quest quest) {
-        if (activeQuests.containsKey(quest.getName())) {
+        if (activeQuests.containsKey(quest.getId())) {
             return;
         }
 
         if (!hasSpaceFor(quest)) {
             Bukkit.getPlayer(player).sendMessage(Component.text(
-                    "Scoreboard already full, Quest: " + quest.getName() + " cant be added. " +
+                    "Scoreboard already full, Quest: " + quest.getId() + " cant be added. " +
                             "Unpin other Quests to free up space!",
                     NamedTextColor.RED)
             );
             return;
         }
 
-        activeQuests.put(quest.getName(), quest);
+        activeQuests.put(quest.getId(), quest);
         updateScoreboardDisplay();
     }
 
     public void update(Quest quest) {
-        if (!activeQuests.containsKey(quest.getName())) {
+        if (!activeQuests.containsKey(quest.getId())) {
             return;
         }
 
-        activeQuests.put(quest.getName(), quest);
+        activeQuests.put(quest.getId(), quest);
         updateScoreboardDisplay();
     }
 
-    public boolean contains(String questName) {
-        return activeQuests.containsKey(questName);
+    public boolean contains(String questKey) {
+        return activeQuests.containsKey(questKey);
     }
 
-    public void removeQuest(String questName) {
-        if (activeQuests.remove(questName) != null) {
+    public void removeQuest(String questKey) {
+        if (activeQuests.remove(questKey) != null) {
 
             // if there are no more Quests pinned make the Scoreboard invisible
             if (activeQuests.isEmpty()) {
@@ -127,7 +127,7 @@ public class PlayerQuestTracker {
     private int addQuest(int score, int spacer, Quest quest) {
         sidebarObjective.getScore("§6▶ §e" + quest.getName()).setScore(score--);
 
-        var optional = progressCache.get(this.player, quest.getName());
+        var optional = progressCache.get(this.player, quest.getId());
 
         if (optional.isPresent()) {
             QuestProgress progress = optional.get();
@@ -138,7 +138,7 @@ public class PlayerQuestTracker {
                     break;
                 }
 
-                int current = progress.getProgress(objective.getTitle());
+                int current = progress.getProgress(objective.getKey());
                 int max = objective.getAmount();
 
                 boolean finished = current >= max;

@@ -17,6 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class SimpleFieldsRuleTest {
 
+    private static final String QUEST_KEY = "test_quest";
     private static final String QUEST_NAME = "TestQuest";
     private static final String QUEST_DESCRIPTION = "Break 10 logs";
 
@@ -27,6 +28,7 @@ class SimpleFieldsRuleTest {
     @BeforeEach
     void setUp() {
         quest = new Quest();
+        quest.setId(QUEST_KEY);
         quest.setName(QUEST_NAME);
         quest.setDescription(QUEST_DESCRIPTION);
         quest.setQuestType(QuestType.FARMING);
@@ -41,7 +43,7 @@ class SimpleFieldsRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questName())
+                    assertThat(error.questKey())
                             .isEqualTo("");
 
                     assertThat(error.message())
@@ -60,7 +62,7 @@ class SimpleFieldsRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questName())
+                    assertThat(error.questKey())
                             .isNull();
 
                     assertThat(error.message())
@@ -79,7 +81,7 @@ class SimpleFieldsRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questName())
+                    assertThat(error.questKey())
                             .isEqualTo(QUEST_NAME);
 
                     assertThat(error.message())
@@ -98,7 +100,7 @@ class SimpleFieldsRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questName())
+                    assertThat(error.questKey())
                             .isEqualTo(QUEST_NAME);
 
                     assertThat(error.message())
@@ -117,7 +119,7 @@ class SimpleFieldsRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questName())
+                    assertThat(error.questKey())
                             .isEqualTo(QUEST_NAME);
 
                     assertThat(error.message())
@@ -152,7 +154,7 @@ class SimpleFieldsRuleTest {
 
         assertThat(errors)
                 .allSatisfy(error ->
-                        assertThat(error.questName())
+                        assertThat(error.questKey())
                                 .isEqualTo(QUEST_NAME)
                 );
     }
@@ -176,7 +178,7 @@ class SimpleFieldsRuleTest {
 
         assertThat(errors)
                 .allSatisfy(error ->
-                        assertThat(error.questName())
+                        assertThat(error.questKey())
                                 .isEqualTo("")
                 );
     }

@@ -2,6 +2,8 @@ package de.htwsaar.stl.questplugin.campaign.bukkit.menu.listener;
 
 import de.htwsaar.stl.questplugin.campaign.bukkit.menu.CampaignGuiController;
 import de.htwsaar.stl.questplugin.campaign.bukkit.menu.CampaignGuiMenu;
+import de.htwsaar.stl.questplugin.debug.CorrelationContext;
+import de.htwsaar.stl.questplugin.debug.CorrelationScope;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -38,6 +40,8 @@ public class CampaignGuiClickListener implements Listener {
             return;
         }
 
-        controller.handleLeftClick(player.getUniqueId(), menu, event.getRawSlot());
+        try (CorrelationScope ignored = CorrelationContext.open()) {
+            controller.handleLeftClick(player.getUniqueId(), menu, event.getRawSlot());
+        }
     }
 }

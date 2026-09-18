@@ -52,17 +52,18 @@ public class NpcQuestGuiService {
         );
 
         Map<String, QuestProgress> progress = progressService.getQuestProgress(player);
-        Set<String> visibleQuestNames = questScopeService.getCurrentQuestNames(player);
+        Set<String> visibleQuestKeys = questScopeService.getCurrentQuestNames(player);
 
         List<QuestView> offers = questService.getEligibleOffers(npcId).stream()
-                .filter(quest -> visibleQuestNames.contains(quest.getName()))
+                .filter(quest -> visibleQuestKeys.contains(quest.getId()))
                 .map(quest -> {
-                    QuestProgress tracker = progress.get(quest.getName());
+                    String questKey = quest.getId();
+                    QuestProgress tracker = progress.get(questKey);
                     Map<String, Integer> progressMap = QuestProgress.asMapOrEmpty(tracker);
 
                     return buildNpcView(
                             quest,
-                            statuses.getOrDefault(quest.getName(), QuestStatus.LOCKED),
+                            statuses.getOrDefault(questKey, QuestStatus.LOCKED),
                             progressMap,
                             context
                     );

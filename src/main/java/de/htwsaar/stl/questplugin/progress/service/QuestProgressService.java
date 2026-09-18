@@ -9,33 +9,33 @@ import java.util.UUID;
 
 public interface QuestProgressService {
 
-    void deleteProgress(UUID player, String questName);
+    void deleteProgress(UUID player, String questKey);
 
     /**
      * Creates a progress tracker for the given quest.
      *
      * @param player    uuid of player
-     * @param questName name of quest
+     * @param questKey name of quest
      */
-    void createProgress(UUID player, String questName);
+    void createProgress(UUID player, String questKey);
 
     /**
      * Gets the progress tracker of a quest.
      *
      * @param player    to search for
-     * @param questName name of quest
+     * @param questKey name of quest
      * @return quest progress tracker
      */
-    Optional<QuestProgress> getTracker(UUID player, String questName);
+    Optional<QuestProgress> getTracker(UUID player, String questKey);
 
     /**
      * Gets the progress values of a quest.
      *
      * @param player    to search for
-     * @param questName name of quest
+     * @param questKey key of quest
      * @return map with all progress values
      */
-    Map<String, Integer> getProgress(UUID player, String questName);
+    Map<String, Integer> getProgress(UUID player, String questKey);
 
     /**
      * Gets all quest progress trackers of a player.

@@ -36,9 +36,11 @@ class RequirementValidationRuleTest {
     @BeforeEach
     void setUp() {
         questA = new Quest();
+        questA.setId(QUEST_A);
         questA.setName(QUEST_A);
 
         questB = new Quest();
+        questB.setId(QUEST_B);
         questB.setName(QUEST_B);
 
         allQuests = List.of(questA, questB);
@@ -91,7 +93,7 @@ class RequirementValidationRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questName())
+                    assertThat(error.questKey())
                             .isEqualTo(QUEST_A);
 
                     assertThat(error.message())
@@ -112,7 +114,7 @@ class RequirementValidationRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questName())
+                    assertThat(error.questKey())
                             .isEqualTo(QUEST_A);
 
                     assertThat(error.message())
@@ -133,7 +135,7 @@ class RequirementValidationRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questName())
+                    assertThat(error.questKey())
                             .isEqualTo(QUEST_A);
 
                     assertThat(error.message())
@@ -169,7 +171,7 @@ class RequirementValidationRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questName())
+                    assertThat(error.questKey())
                             .isEqualTo(QUEST_A);
 
                     assertThat(error.message())
@@ -191,7 +193,7 @@ class RequirementValidationRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questName())
+                    assertThat(error.questKey())
                             .isEqualTo(QUEST_A);
 
                     assertThat(error.message())
@@ -213,7 +215,7 @@ class RequirementValidationRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questName())
+                    assertThat(error.questKey())
                             .isEqualTo(QUEST_A);
 
                     assertThat(error.message())
@@ -263,7 +265,7 @@ class RequirementValidationRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questName())
+                    assertThat(error.questKey())
                             .isEqualTo(QUEST_A);
 
                     assertThat(error.message())
@@ -284,7 +286,7 @@ class RequirementValidationRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questName())
+                    assertThat(error.questKey())
                             .isEqualTo(QUEST_A);
 
                     assertThat(error.message())
@@ -305,7 +307,7 @@ class RequirementValidationRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questName())
+                    assertThat(error.questKey())
                             .isEqualTo(QUEST_A);
 
                     assertThat(error.message())
@@ -374,7 +376,7 @@ class RequirementValidationRuleTest {
 
         assertThat(errors)
                 .allSatisfy(error ->
-                        assertThat(error.questName())
+                        assertThat(error.questKey())
                                 .isEqualTo(QUEST_A)
                 );
     }
@@ -400,7 +402,7 @@ class RequirementValidationRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questName())
+                    assertThat(error.questKey())
                             .isEqualTo(QUEST_A);
 
                     assertThat(error.message())

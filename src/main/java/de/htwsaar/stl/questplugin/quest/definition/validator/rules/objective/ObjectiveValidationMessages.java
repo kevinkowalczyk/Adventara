@@ -12,25 +12,29 @@ public final class ObjectiveValidationMessages {
         return "Quest has no objectives!";
     }
 
+    public static String objectiveHasNoKey() {
+        return "Objective \"\" has no key";
+    }
+
     public static String objectiveHasNoTitle() {
         return "Objective \"\" has no title";
     }
 
-    public static String objectiveHasNoTarget(final String title) {
-        return "Objective \"" + title + "\" has no target";
+    public static String objectiveHasNoTarget(final String key) {
+        return "Objective \"" + key + "\" has no target";
     }
 
     public static String objectiveAmountMustBeGreaterThanZero(
-            final String title) {
+            final String key) {
 
-        return "Objective \"" + title + "\" has amount < 1";
+        return "Objective \"" + key + "\" has amount < 1";
     }
 
-    public static String objectiveHasNoUniqueTitle(final String title) {
-        return "Objective \"" + title + "\" has no unique title";
+    public static String objectiveHasNoUniqueTitle(final String key) {
+        return "Objective \"" + key + "\" has no unique title";
     }
 
-    public static String objectiveHasNoUniqueTarget(final String title) {
-        return "Objective \"" + title + "\" has no unique target";
+    public static String objectiveHasNoUniqueTarget(final String key) {
+        return "Objective \"" + key + "\" has no unique target";
     }
 }

@@ -1,11 +1,15 @@
+id: timber_for_the_barricades
 name: Timber for the Barricades
 description: Ashwood needs sturdy barricades before nightfall. Gather the basic building materials for the village watch.
 questType: FARMING
+deprecated: false
 objectives:
-  - title: Gather Oak and Timber
+  - key: farm_oak
+    title: Gather Oak and Timber
     target: WOOD
     amount: 20
-  - title: Gather Foundation Stone
+  - key: farm_stone
+    title: Gather Foundation Stone
     target: STONE
     amount: 16
 rewards:

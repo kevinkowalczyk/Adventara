@@ -88,7 +88,7 @@ class ObjectivesUniqueTargetRuleTest {
 
         assertThat(errors)
                 .allSatisfy(error ->
-                        assertThat(error.questName())
+                        assertThat(error.questKey())
                                 .isEqualTo(QUEST_NAME)
                 );
     }

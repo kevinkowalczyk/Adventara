@@ -57,12 +57,12 @@ public class CampaignListener {
 
     @Subscribe
     private void onQuestCompleted(QuestCompletedEvent event) {
-        String questName = event.getQuest().getName();
+        String questKey = event.getQuest().getId();
 
-        campaignRepository.findCampaignIdForQuest(questName)
+        campaignRepository.findCampaignIdForQuest(questKey)
                 .flatMap(campaignRepository::findById)
                 .filter(campaign -> campaign.getCompletion() != null)
-                .filter(campaign -> questName.equals(
+                .filter(campaign -> questKey.equals(
                         campaign.getCompletion().getFinalQuest()
                 ))
                 .ifPresent(campaign -> lifecycleService.completeCampaign(

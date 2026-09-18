@@ -55,7 +55,7 @@ class CampaignQuestViewServiceTest {
         Quest firstQuest = quest(FIRST_QUEST_NAME);
         Quest secondQuest = quest(SECOND_QUEST_NAME);
         when(campaignService.getTrackedCampaign(PLAYER_ID)).thenReturn(Optional.of(CAMPAIGN_ID));
-        when(campaignRepository.getQuestNames(CAMPAIGN_ID))
+        when(campaignRepository.getQuestKeys(CAMPAIGN_ID))
                 .thenReturn(List.of(FIRST_QUEST_NAME, SECOND_QUEST_NAME));
         when(questService.getQuest(FIRST_QUEST_NAME)).thenReturn(firstQuest);
         when(questService.getQuest(SECOND_QUEST_NAME)).thenReturn(secondQuest);
@@ -100,7 +100,7 @@ class CampaignQuestViewServiceTest {
     void getTrackedCampaignQuests_ShouldReturnEmptyView_WhenCampaignHasNoQuests() {
         // Arrange
         when(campaignService.getTrackedCampaign(PLAYER_ID)).thenReturn(Optional.of(CAMPAIGN_ID));
-        when(campaignRepository.getQuestNames(CAMPAIGN_ID)).thenReturn(List.of());
+        when(campaignRepository.getQuestKeys(CAMPAIGN_ID)).thenReturn(List.of());
 
         // Act
         List<CampaignQuestView> questViews = viewService.getTrackedCampaignQuests(PLAYER_ID);
@@ -119,8 +119,8 @@ class CampaignQuestViewServiceTest {
         Quest secondQuest = quest(SECOND_QUEST_NAME);
         when(campaignService.getTrackedCampaign(PLAYER_ID))
                 .thenReturn(Optional.of(CAMPAIGN_ID), Optional.of(OTHER_CAMPAIGN_ID));
-        when(campaignRepository.getQuestNames(CAMPAIGN_ID)).thenReturn(List.of(FIRST_QUEST_NAME));
-        when(campaignRepository.getQuestNames(OTHER_CAMPAIGN_ID)).thenReturn(List.of(SECOND_QUEST_NAME));
+        when(campaignRepository.getQuestKeys(CAMPAIGN_ID)).thenReturn(List.of(FIRST_QUEST_NAME));
+        when(campaignRepository.getQuestKeys(OTHER_CAMPAIGN_ID)).thenReturn(List.of(SECOND_QUEST_NAME));
         when(questService.getQuest(FIRST_QUEST_NAME)).thenReturn(firstQuest);
         when(questService.getQuest(SECOND_QUEST_NAME)).thenReturn(secondQuest);
         when(questStatusService.getQuestStatus(PLAYER_ID, FIRST_QUEST_NAME))

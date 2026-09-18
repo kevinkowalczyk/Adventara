@@ -42,6 +42,12 @@ public class ObjectivesRule implements QuestValidationRule {
 
         for (Objective objective : objectives) {
             check(errors,
+                    StringUtils.isEmpty(objective.getKey()),
+                    quest,
+                    ObjectiveValidationMessages.objectiveHasNoKey()
+            );
+
+            check(errors,
                     StringUtils.isEmpty(objective.getTitle()),
                     quest,
                     ObjectiveValidationMessages.objectiveHasNoTitle()
@@ -51,7 +57,7 @@ public class ObjectivesRule implements QuestValidationRule {
                     objective.getTarget() == null,
                     quest,
                     ObjectiveValidationMessages.objectiveHasNoTarget(
-                            objective.getTitle()
+                            objective.getKey()
                     )
             );
 
@@ -60,7 +66,7 @@ public class ObjectivesRule implements QuestValidationRule {
                     quest,
                     ObjectiveValidationMessages
                             .objectiveAmountMustBeGreaterThanZero(
-                                    objective.getTitle()
+                                    objective.getKey()
                             )
             );
         }

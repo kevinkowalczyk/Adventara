@@ -1,11 +1,15 @@
+id: a_lumberjacks_day
 name: A Lumberjack's Day
 description: The sawmill always needs fresh timber. Spend a day gathering wood and clearing unwanted foliage.
 questType: FARMING
+deprecated: false
 objectives:
-  - title: Chop Fresh Timber
+  - key: fresh_timber
+    title: Chop Fresh Timber
     target: WOOD
     amount: 28
-  - title: Clear Dense Leaves
+  - key: dense-leaves
+    title: Clear Dense Leaves
     target: LEAVES
     amount: 18
 rewards:

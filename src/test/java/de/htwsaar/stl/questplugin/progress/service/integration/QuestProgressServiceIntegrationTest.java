@@ -61,8 +61,8 @@ public class QuestProgressServiceIntegrationTest {
         assertThat(questProgressService.getProgress(player, "TestQuest-1"))
                 .containsExactlyInAnyOrderEntriesOf(
                         Map.of(
-                                "Farm Wood.", 0,
-                                "Farm Stone.", 0
+                                "farm_wood", 0,
+                                "farm_stone", 0
                         )
                 );
     }
@@ -74,8 +74,8 @@ public class QuestProgressServiceIntegrationTest {
         assertThat(questProgressService.getProgress(player, "TestQuest-1"))
                 .containsExactlyInAnyOrderEntriesOf(
                         Map.of(
-                                "Farm Wood.", 0,
-                                "Farm Stone.", 0
+                                "farm_wood", 0,
+                                "farm_stone", 0
                         )
                 );
     }
@@ -88,8 +88,8 @@ public class QuestProgressServiceIntegrationTest {
         assertThat(questProgressService.getProgress(player, "TestQuest-1"))
                 .containsExactlyInAnyOrderEntriesOf(
                         Map.of(
-                                "Farm Wood.", 1,
-                                "Farm Stone.", 0
+                                "farm_wood", 1,
+                                "farm_stone", 0
                         )
                 );
     }
@@ -119,7 +119,7 @@ public class QuestProgressServiceIntegrationTest {
 
         assertThat(
                 questProgress.hasReachedMilestone(
-                        "Farm Wood.",
+                        "farm_wood",
                         QuestProgressMileStone.HALF
                 )
         ).isTrue();
