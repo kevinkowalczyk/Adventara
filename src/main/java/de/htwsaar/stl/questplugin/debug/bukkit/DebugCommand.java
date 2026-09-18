@@ -54,9 +54,34 @@ public class DebugCommand implements CommandHolder {
                 .build();
     }
 
+    private CompletableFuture<Suggestions> getSuggestionsForMode(
+            CommandContext<CommandSourceStack> context
+            , SuggestionsBuilder builder
+    ) {
+        List<String> matches = new ArrayList<>();
+        List<String> suggestions = List.of(
+                PlayerLoggingMode.OFF.name(),
+                PlayerLoggingMode.ALL.name(),
+                PlayerLoggingMode.SELECTED.name(),
+                "add",
+                "remove"
+        );
+
+        StringUtil.copyPartialMatches(
+                builder.getRemaining(),
+                suggestions,
+                matches
+        );
+
+        matches.forEach(builder::suggest);
+
+        return builder.buildFuture();
+    }
+
     private CompletableFuture<Suggestions> getSuggestionsForPlayers(
             CommandContext<CommandSourceStack> ctx,
-            SuggestionsBuilder builder) {
+            SuggestionsBuilder builder
+    ) {
 
         List<String> matches = new ArrayList<>();
 
@@ -109,9 +134,15 @@ public class DebugCommand implements CommandHolder {
 
         if (mode.equalsIgnoreCase("add")) {
             playerDebugLogger.enable(player.getUniqueId());
+            sender.sendMessage(
+                    Component.text("Successfully enabled logging for " + playerName + "!", NamedTextColor.GREEN)
+            );
             return Command.SINGLE_SUCCESS;
         } else if (mode.equalsIgnoreCase("remove")) {
             playerDebugLogger.disable(player.getUniqueId());
+            sender.sendMessage(
+                    Component.text("Successfully disabled logging for " + playerName + "!", NamedTextColor.GREEN)
+            );
             return Command.SINGLE_SUCCESS;
         }
 
