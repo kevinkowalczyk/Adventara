@@ -44,6 +44,7 @@ public class DebugCommand implements CommandHolder {
                         )
                 ).then(
                         Commands.argument("mode", StringArgumentType.word())
+                                .suggests(this::getSuggestionsForMode)
                                 .executes(this::setDebugMode)
                                 .then(
                                         Commands.argument("player", StringArgumentType.word())
