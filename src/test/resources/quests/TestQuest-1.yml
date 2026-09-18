@@ -3,10 +3,12 @@ name: TestQuest-1
 description: Sammle Blöcke!
 questType: FARMING
 objectives:
-  - title: Farm Wood.
+  - key: farm_wood
+    title: Farm Wood.
     target: WOOD
     amount: 10
-  - title: Farm Stone.
+  - key: farm_stone
+    title: Farm Stone.
     target: STONE
     amount: 20
 rewards:

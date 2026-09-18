@@ -62,7 +62,7 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
     private void onNpcInteraction(NpcInteractionEvent event) {
         unlockQuestFromNpc(
                 event.getPlayer(),
-                event.getQuestName(),
+                event.getQuestKey(),
                 event.getNpcId()
         );
     }

@@ -14,7 +14,7 @@ import de.htwsaar.stl.questplugin.quest.definition.validator.rules.name.SimpleFi
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.name.UniqueNameRule;
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.objective.ObjectivesRule;
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.objective.ObjectivesUniqueTargetRule;
-import de.htwsaar.stl.questplugin.quest.definition.validator.rules.objective.ObjectivesUniqueTitleRule;
+import de.htwsaar.stl.questplugin.quest.definition.validator.rules.objective.ObjectivesUniqueKeyRule;
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.requirement.RequirementTypeRule;
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.requirement.RequirementValidationRule;
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.requirement.UniqueNpcRequirementRule;
@@ -56,7 +56,7 @@ class DefaultQuestContentTest {
                 new UniqueNameRule(),
                 new ObjectivesRule(),
                 new ObjectivesUniqueTargetRule(),
-                new ObjectivesUniqueTitleRule(),
+                new ObjectivesUniqueKeyRule(),
                 new RequirementTypeRule(),
                 new RequirementValidationRule(),
                 new UniqueNpcRequirementRule(),

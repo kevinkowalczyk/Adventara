@@ -102,7 +102,7 @@ public class NotificationListener {
     public void onQuestUnlockedEvent(QuestUnlockedEvent event) {
         notificationManager.enqueue(event.getPlayer(),
                 notificationFactory.questUnlocked(questName(
-                        event.getQuestName())
+                        event.getQuestKey())
                 )
         );
     }

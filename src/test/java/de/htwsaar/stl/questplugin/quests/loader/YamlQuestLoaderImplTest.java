@@ -1,69 +1,106 @@
 package de.htwsaar.stl.questplugin.quests.loader;
 
-import de.htwsaar.stl.questplugin.TestConfig;
+import de.htwsaar.stl.questplugin.quest.definition.loader.QuestLoader;
 import de.htwsaar.stl.questplugin.quest.definition.loader.YamlQuestLoaderImpl;
 import de.htwsaar.stl.questplugin.quest.definition.parser.QuestParser;
+import de.htwsaar.stl.questplugin.quest.definition.parser.YamlQuestParserImpl;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.api.io.TempDir;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
+import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 
-@ExtendWith(SpringExtension.class)
-@ContextConfiguration(classes = {TestConfig.class})
 class YamlQuestLoaderImplTest {
 
-    @Autowired
-    YamlQuestLoaderImpl loader;
-    @Autowired
-    QuestParser parser;
+    private QuestParser questParser;
 
-    @TempDir
-    Path tempDir;
+    private QuestLoader questLoader;
 
-    @TempDir
-    Path tempDir2;
+    private List<String> resourceNames = List.of("A_Lumberjacks_Day.yml", "Creatures_at_the_Treeline.yml");
 
     @BeforeEach
-    void setUp() throws IOException {
+    void setUp() {
+        questParser = new YamlQuestParserImpl();
 
-        Files.writeString(tempDir.resolve("quest1.yml"), "name: Test Quest 1\nquestType: FARMING\n");
-        Files.writeString(tempDir.resolve("quest2.yml"), "name: Test Quest 2\nquestType: FARMING\n");
-        Files.writeString(tempDir.resolve("quest3.txt"), "name: Test Quest 3\nquestType: FARMING\n");
+        questLoader = new YamlQuestLoaderImpl(questParser, Path.of("src/main/resources/"));
     }
 
     @Test
     void loadAllShouldOnlyLoadYamlQuestFiles() throws IOException {
+        // Assert
+        List<Quest> expected = List.of(
+                questParser.parse(stringToInputStream(
+                        """
+                                id: a_lumberjacks_day
+                                name: A Lumberjack's Day
+                                description: The sawmill always needs fresh timber. Spend a day gathering wood and clearing unwanted foliage.
+                                questType: FARMING
+                                deprecated: false
+                                objectives:
+                                  - key: fresh_timber
+                                    title: Chop Fresh Timber
+                                    target: WOOD
+                                    amount: 28
+                                  - key: dense-leaves
+                                    title: Clear Dense Leaves
+                                    target: LEAVES
+                                    amount: 18
+                                rewards:
+                                  - name: MONEY
+                                    amount: 12
+                                  - name: SKILL_XP_WOODCUTTING
+                                    amount: 60
+                        """
+                )),
+                questParser.parse(stringToInputStream(
+                        """
+                                id: creatures_at_the_treeline
+                                name: Creatures at the Treeline
+                                description: Scouts report goblins and giant spiders gathering beyond the fields. Thin their numbers before they reach Ashwood.
+                                questType: FIGHTING
+                                deprecated: false
+                                objectives:
+                                  - key: goblin_kills
+                                    title: Defeat Goblin Scouts
+                                    target: GOBLIN
+                                    amount: 8
+                                  - key: spider_kills
+                                    title: Clear the Giant Spiders
+                                    target: SPIDER
+                                    amount: 5
+                                rewards:
+                                  - name: MONEY
+                                    amount: 18
+                                  - name: SKILL_XP_COMBAT
+                                    amount: 55
+                                requirements:
+                                  - type: QUEST
+                                    quest: supplies_for_the_watch
+                        """
+                ))
+        );
 
-        List<Quest> quests = loader.loadAll(tempDir);
-        assertEquals(2, quests.size());
+        // Act
+        List<Quest> actual = questLoader.loadAll(resourceNames);
 
-        List<String> namesOfQuests = quests.stream().map(Quest::getName).toList();
-        assertTrue(namesOfQuests.contains("Test Quest 1"));
-        assertTrue(namesOfQuests.contains("Test Quest 2"));
-
+        // Assert
+        assertThat(actual)
+                .usingRecursiveFieldByFieldElementComparator()
+                .isEqualTo(expected);
     }
-    @Test
-    void loadAllShouldReturnEmptyListWhenNoYmlFiles() throws IOException{
 
-        Files.writeString(tempDir2.resolve("quest1.txt"), "name: Test Quest 1\nquestType: FARMING\n");
-        Files.writeString(tempDir2.resolve("quest2.txt"), "name: Test Quest 2\nquestType: FARMING\n");
-        Files.writeString(tempDir2.resolve("quest3.txt"), "name: Test Quest 3\nquestType: FARMING\n");
-
-        List<Quest> quests = loader.loadAll(tempDir2);
-        assertTrue(quests.isEmpty());
-
+    private InputStream stringToInputStream(String string) {
+        return new ByteArrayInputStream(string.getBytes(StandardCharsets.UTF_8));
     }
 }

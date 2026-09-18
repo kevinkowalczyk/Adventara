@@ -34,34 +34,34 @@ public class QuestProgressServiceImpl implements QuestProgressService {
     private final ProgressMileStoneChecker milestoneChecker;
 
     @Override
-    public void deleteProgress(UUID player, String questName) {
-        cache.removeProgress(player, questName);
-        questProgressDao.removeProgress(player, questName);
+    public void deleteProgress(UUID player, String questKey) {
+        cache.removeProgress(player, questKey);
+        questProgressDao.removeProgress(player, questKey);
     }
 
     @Override
-    public void createProgress(final UUID player, final String questName) {
-        Quest quest = questService.getQuest(questName);
+    public void createProgress(final UUID player, final String questKey) {
+        Quest quest = questService.getQuest(questKey);
 
         Map<String, Integer> progress = new HashMap<>();
         Map<String, QuestProgressMileStone> milestones = new HashMap<>();
 
         for (Objective objective : quest.getObjectives()) {
-            progress.put(objective.getTitle(), 0);
-            milestones.put(objective.getTitle(), QuestProgressMileStone.NONE);
+            progress.put(objective.getKey(), 0);
+            milestones.put(objective.getKey(), QuestProgressMileStone.NONE);
         }
 
-        cache.put(player, questName, new QuestProgress(progress, milestones));
+        cache.put(player, questKey, new QuestProgress(progress, milestones));
     }
 
     @Override
-    public Optional<QuestProgress> getTracker(final UUID player, final String questName) {
-        return cache.get(player, questName);
+    public Optional<QuestProgress> getTracker(final UUID player, final String questKey) {
+        return cache.get(player, questKey);
     }
 
     @Override
-    public Map<String, Integer> getProgress(final UUID player, final String questName) {
-        return cache.get(player, questName)
+    public Map<String, Integer> getProgress(final UUID player, final String questKey) {
+        return cache.get(player, questKey)
                 .map(QuestProgress::asMap)
                 .orElse(Map.of());
     }
@@ -78,17 +78,14 @@ public class QuestProgressServiceImpl implements QuestProgressService {
         );
     }
 
-    private void updateQuestProgress(UUID player, String questName, QuestProgress progress, QuestTargetType target) {
-        Quest quest = questService.getQuest(questName);
+    private void updateQuestProgress(UUID player, String questKey, QuestProgress progress, QuestTargetType target) {
+        Quest quest = questService.getQuest(questKey);
 
         if (quest == null) {
             log.warn(
                     "Skipping progress for player {} because quest definition '{}' no longer exists",
                     player,
-                    questName
-            );
-            log.info(
-                    "Look into /"
+                    questKey
             );
             return;
         }
@@ -104,11 +101,11 @@ public class QuestProgressServiceImpl implements QuestProgressService {
         }
 
         if (changed) {
-            eventBus.post(new ProgressUpdatedEvent(player, questName));
+            eventBus.post(new ProgressUpdatedEvent(player, questKey));
         }
 
         if (!wasCompleted && isCompleted) {
-            eventBus.post(new QuestReadyEvent(player, questName));
+            eventBus.post(new QuestReadyEvent(player, questKey));
         }
     }
 
@@ -116,19 +113,20 @@ public class QuestProgressServiceImpl implements QuestProgressService {
         boolean changed = false;
 
         for (Objective objective : quest.getObjectives()) {
-            int currentProgress = progress.getProgress(objective.getTitle());
+            int currentProgress = progress.getProgress(objective.getKey());
             int requiredProgress = objective.getAmount();
 
             Optional<QuestProgressMileStone> milestone = milestoneChecker.check(currentProgress, requiredProgress);
-            if (milestone.isEmpty() || progress.hasReachedMilestone(objective.getTitle(), milestone.get())) {
+
+            if (milestone.isEmpty() || progress.hasReachedMilestone(objective.getKey(), milestone.get())) {
                 continue;
             }
 
-            progress.updateMilestone(objective.getTitle(), milestone.get());
+            progress.updateMilestone(objective.getKey(), milestone.get());
             changed = true;
 
             eventBus.post(new ObjectiveProgressMilestoneEvent(
-                    player, quest.getId(), objective.getTitle(),
+                    player, quest.getId(), objective.getKey(),
                     currentProgress, requiredProgress, milestone.get()
             ));
         }

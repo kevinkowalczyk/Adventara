@@ -3,10 +3,12 @@ name: TestQuest-2
 description: Das ist die zweite Test-Quest.
 questType: FARMING
 objectives:
-  - title: Farm wood.
+  - key: farm_wood
+    title: Farm wood.
     target: WOOD
     amount: 10
-  - title: Farm stone.
+  - key: farm_stone
+    title: Farm stone.
     target: STONE
     amount: 20
 rewards:

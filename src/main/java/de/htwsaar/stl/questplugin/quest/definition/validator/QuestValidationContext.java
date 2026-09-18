@@ -20,7 +20,7 @@ public record QuestValidationContext(
         Set<String> npcIds
 ) {
 
-    public String questName() {
-        return quest.getName();
+    public String questKey() {
+        return quest.getId();
     }
 }

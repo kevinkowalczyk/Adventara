@@ -3,7 +3,7 @@ package de.htwsaar.stl.questplugin.quests.validator.rules.objectives;
 import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidationContext;
 import de.htwsaar.stl.questplugin.quest.definition.validator.ValidationResult;
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.objective.ObjectiveValidationMessages;
-import de.htwsaar.stl.questplugin.quest.definition.validator.rules.objective.ObjectivesUniqueTitleRule;
+import de.htwsaar.stl.questplugin.quest.definition.validator.rules.objective.ObjectivesUniqueKeyRule;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
 import de.htwsaar.stl.questplugin.quest.model.Objective;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
@@ -17,12 +17,12 @@ import java.util.Set;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
 
-class ObjectivesUniqueTitleRuleTest {
+class ObjectivesUniqueKeyRuleTest {
 
     private static final String QUEST_NAME = "TestQuest";
 
-    private final ObjectivesUniqueTitleRule rule =
-            new ObjectivesUniqueTitleRule();
+    private final ObjectivesUniqueKeyRule rule =
+            new ObjectivesUniqueKeyRule();
 
     private Quest quest;
 
@@ -87,7 +87,7 @@ class ObjectivesUniqueTitleRuleTest {
 
         assertThat(errors)
                 .allSatisfy(error ->
-                        assertThat(error.questName())
+                        assertThat(error.questKey())
                                 .isEqualTo(QUEST_NAME)
                 );
     }
@@ -159,6 +159,7 @@ class ObjectivesUniqueTitleRuleTest {
 
     private Objective objective(String title) {
         Objective objective = new Objective();
+        objective.setKey(title);
         objective.setTitle(title);
         objective.setTarget(QuestTargetType.SPIDER);
         objective.setAmount(1);

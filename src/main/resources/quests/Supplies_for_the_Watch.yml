@@ -4,10 +4,12 @@ description: The guards cannot defend Ashwood on empty stomachs. Harvest enough 
 questType: FARMING
 deprecated: false
 objectives:
-  - title: Harvest Wheat
+  - key: harvest-wheat
+    title: Harvest Wheat
     target: WHEAT
     amount: 16
-  - title: Harvest Carrots
+  - key: harvest-carrots
+    title: Harvest Carrots
     target: CARROT
     amount: 10
 rewards:

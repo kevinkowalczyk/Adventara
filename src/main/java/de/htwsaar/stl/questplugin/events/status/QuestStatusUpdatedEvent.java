@@ -13,12 +13,12 @@ import java.util.UUID;
 public class QuestStatusUpdatedEvent implements PlayerEvent, DebuggableEvent {
 
     private final UUID player;
-    private final String questName;
+    private final String questKey;
     private final QuestStatus newStatus;
 
     @Override
     public String debugDescription() {
         return "quest=%s, status=%s"
-                .formatted(questName, newStatus);
+                .formatted(questKey, newStatus);
     }
 }

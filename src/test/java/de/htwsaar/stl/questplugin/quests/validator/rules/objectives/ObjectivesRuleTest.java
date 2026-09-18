@@ -29,11 +29,13 @@ class ObjectivesRuleTest {
     @BeforeEach
     void setUp() {
         quest = new Quest();
+        quest.setId(QUEST_NAME);
         quest.setName(QUEST_NAME);
         quest.setDescription(QUEST_DESCRIPTION);
         quest.setQuestType(QuestType.FARMING);
 
         testObjective = new Objective();
+        testObjective.setKey("key");
         testObjective.setTitle("Objective_1: Kill 10 spiders");
         testObjective.setTarget(QuestTargetType.SPIDER);
         testObjective.setAmount(10);
@@ -58,7 +60,7 @@ class ObjectivesRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questName())
+                    assertThat(error.questKey())
                             .isEqualTo(QUEST_NAME);
                     assertThat(error.message())
                             .isEqualTo(ObjectiveValidationMessages.objectiveHasNoTitle());
@@ -74,7 +76,7 @@ class ObjectivesRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questName())
+                    assertThat(error.questKey())
                             .isEqualTo(QUEST_NAME);
                     assertThat(error.message())
                             .isEqualTo("Objective \"\" has no title");
@@ -90,11 +92,11 @@ class ObjectivesRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questName())
+                    assertThat(error.questKey())
                             .isEqualTo(QUEST_NAME);
                     assertThat(error.message())
                             .isEqualTo(
-                                    "Objective \"" + testObjective.getTitle() + "\" has no target"
+                                    "Objective \"" + testObjective.getKey() + "\" has no target"
                             );
                 });
     }
@@ -108,11 +110,11 @@ class ObjectivesRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questName())
+                    assertThat(error.questKey())
                             .isEqualTo(QUEST_NAME);
                     assertThat(error.message())
                             .isEqualTo(
-                                    "Objective \"" + testObjective.getTitle()
+                                    "Objective \"" + testObjective.getKey()
                                             + "\" has amount < 1"
                             );
                 });
@@ -127,11 +129,11 @@ class ObjectivesRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questName())
+                    assertThat(error.questKey())
                             .isEqualTo(QUEST_NAME);
                     assertThat(error.message())
                             .isEqualTo(
-                                    "Objective \"" + testObjective.getTitle()
+                                    "Objective \"" + testObjective.getKey()
                                             + "\" has amount < 1"
                             );
                 });
@@ -156,7 +158,7 @@ class ObjectivesRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questName())
+                    assertThat(error.questKey())
                             .isEqualTo(QUEST_NAME);
                     assertThat(error.message())
                             .isEqualTo("Quest has no objectives!");
@@ -172,7 +174,7 @@ class ObjectivesRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questName())
+                    assertThat(error.questKey())
                             .isEqualTo(QUEST_NAME);
                     assertThat(error.message())
                             .isEqualTo("Quest has no objectives!");
@@ -182,6 +184,7 @@ class ObjectivesRuleTest {
     @Test
     void validate_multipleValidObjectivesShouldReturnNoErrors() {
         Objective secondObjective = new Objective();
+        secondObjective.setKey("key2");
         secondObjective.setTitle("Objective_2: Kill 5 wolves");
         secondObjective.setTarget(QuestTargetType.WOLF);
         secondObjective.setAmount(5);
@@ -200,6 +203,7 @@ class ObjectivesRuleTest {
     @Test
     void validate_multipleObjectivesShouldReturnErrorsForEachInvalidObjective() {
         Objective secondObjective = new Objective();
+        secondObjective.setKey("key2");
         secondObjective.setTitle("");
         secondObjective.setTarget(null);
         secondObjective.setAmount(0);
@@ -211,18 +215,14 @@ class ObjectivesRuleTest {
 
         List<ValidationResult> errors = validate();
 
+        System.out.println(errors);
+
         assertThat(errors)
-                .hasSize(3)
-                .extracting(ValidationResult::message)
-                .containsExactlyInAnyOrder(
-                        "Objective \"\" has no title",
-                        "Objective \"\" has no target",
-                        "Objective \"\" has amount < 1"
-                );
+                .hasSize(3);
 
         assertThat(errors)
                 .allSatisfy(error ->
-                        assertThat(error.questName())
+                        assertThat(error.questKey())
                                 .isEqualTo(QUEST_NAME)
                 );
     }

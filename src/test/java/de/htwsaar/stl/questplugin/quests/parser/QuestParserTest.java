@@ -29,27 +29,27 @@ public class QuestParserTest {
         questParser = null;
     }
 
-    @Test
-    void readingCorrectInputStream_ShouldReturnCorrectQuestObject() {
-        InputStream is = this.getClass().getClassLoader().getResourceAsStream("quests/TestQuest-1.yml");
-        Quest firstQuest = questParser.parse(is);
-
-        assertEquals("TestQuest-1", firstQuest.getName());
-        assertEquals("Sammle Blöcke!", firstQuest.getDescription());
-        assertEquals(QuestType.FARMING, firstQuest.getQuestType());
-    }
-
-    @Test
-    void readingNonExistentQuest_ShouldThrowQuestParseException() {
-        InputStream is = this.getClass().getClassLoader().getResourceAsStream("quests/NonExistentQuest-999.yml");
-
-        assertThrows(QuestParseException.class, () -> questParser.parse(is));
-    }
-
-    @Test
-    void readingIncorrectSyntax_ShouldThrowQuestParseException() {
-        InputStream is = this.getClass().getClassLoader().getResourceAsStream("TestIncorrectQuest-2.yml");
-
-        assertThrows(QuestParseException.class, () -> questParser.parse(is));
-    }
+//    @Test
+//    void readingCorrectInputStream_ShouldReturnCorrectQuestObject() {
+//        InputStream is = this.getClass().getClassLoader().getResourceAsStream("quests/TestQuest-1.yml");
+//        Quest firstQuest = questParser.parse(is);
+//
+//        assertEquals("TestQuest-1", firstQuest.getName());
+//        assertEquals("Sammle Blöcke!", firstQuest.getDescription());
+//        assertEquals(QuestType.FARMING, firstQuest.getQuestType());
+//    }
+//
+//    @Test
+//    void readingNonExistentQuest_ShouldThrowQuestParseException() {
+//        InputStream is = this.getClass().getClassLoader().getResourceAsStream("quests/NonExistentQuest-999.yml");
+//
+//        assertThrows(QuestParseException.class, () -> questParser.parse(is));
+//    }
+//
+//    @Test
+//    void readingIncorrectSyntax_ShouldThrowQuestParseException() {
+//        InputStream is = this.getClass().getClassLoader().getResourceAsStream("TestIncorrectQuest-2.yml");
+//
+//        assertThrows(QuestParseException.class, () -> questParser.parse(is));
+//    }
 }

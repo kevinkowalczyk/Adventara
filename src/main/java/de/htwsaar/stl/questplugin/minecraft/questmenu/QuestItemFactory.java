@@ -233,7 +233,7 @@ public class QuestItemFactory {
 
         for (Objective o : quest.getObjectives()) {
 
-            int current = progress.getOrDefault(o.getTitle(), 0);
+            int current = progress.getOrDefault(o.getKey(), 0);
 
             if (status == QuestStatus.COMPLETED || status == QuestStatus.READY) {
                 current = o.getAmount();

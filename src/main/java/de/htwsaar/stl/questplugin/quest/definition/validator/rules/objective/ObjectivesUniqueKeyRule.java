@@ -16,13 +16,13 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Validates that each objective within a quest has a unique title.
+ * Validates that each objective within a quest has a unique key.
  *
  * <p>Objectives without a title are ignored by this rule and are handled
  * by {@link ObjectivesRule}. Titles are compared case-sensitively.</p>
  */
 @Component
-public class ObjectivesUniqueTitleRule implements QuestValidationRule {
+public class ObjectivesUniqueKeyRule implements QuestValidationRule {
 
     @Override
     public List<ValidationResult> validate(
@@ -38,7 +38,7 @@ public class ObjectivesUniqueTitleRule implements QuestValidationRule {
         final List<ValidationResult> errors = new ArrayList<>();
 
         final Map<String, Long> occurrences = objectives.stream()
-                .map(Objective::getTitle)
+                .map(Objective::getKey)
                 .filter(StringUtils::isNotEmpty)
                 .collect(Collectors.groupingBy(
                         Function.identity(),
@@ -46,17 +46,17 @@ public class ObjectivesUniqueTitleRule implements QuestValidationRule {
                 ));
 
         for (Objective objective : objectives) {
-            final String title = objective.getTitle();
+            final String key = objective.getKey();
 
-            if (StringUtils.isEmpty(title)) {
+            if (StringUtils.isEmpty(key)) {
                 continue;
             }
 
             check(errors,
-                    occurrences.get(title) != 1,
+                    occurrences.get(key) != 1,
                     quest,
                     ObjectiveValidationMessages
-                            .objectiveHasNoUniqueTitle(title)
+                            .objectiveHasNoUniqueTitle(key)
             );
         }
 

@@ -53,9 +53,9 @@ class QuestProgressServiceUnitTest {
         String questName = "TestQuest";
 
         Objective objective1 = new Objective();
-        objective1.setTitle("Kill Zombies");
+        objective1.setKey("Kill Zombies");
         Objective objective2 = new Objective();
-        objective2.setTitle("Collect Items");
+        objective2.setKey("Collect Items");
 
         Quest quest = new Quest();
         quest.setObjectives(List.of(objective1, objective2));
@@ -112,6 +112,7 @@ class QuestProgressServiceUnitTest {
         UUID player = UUID.randomUUID();
 
         Objective objective = new Objective();
+        objective.setKey("Kill Zombies");
         objective.setTitle("Kill Zombies");
         objective.setAmount(10);
         objective.setTarget(QuestTargetType.GOBLIN);
@@ -261,9 +262,9 @@ class QuestProgressServiceUnitTest {
         verify(questProgressCache, never()).markDirty(player);
     }
 
-    private Quest questWithObjective(String title, int amount, QuestTargetType target) {
+    private Quest questWithObjective(String key, int amount, QuestTargetType target) {
         Objective objective = new Objective();
-        objective.setTitle(title);
+        objective.setKey(key);
         objective.setAmount(amount);
         objective.setTarget(target);
 

@@ -138,7 +138,7 @@ public class PlayerQuestTracker {
                     break;
                 }
 
-                int current = progress.getProgress(objective.getTitle());
+                int current = progress.getProgress(objective.getKey());
                 int max = objective.getAmount();
 
                 boolean finished = current >= max;

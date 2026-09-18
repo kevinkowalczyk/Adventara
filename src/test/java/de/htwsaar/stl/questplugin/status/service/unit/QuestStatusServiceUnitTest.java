@@ -110,7 +110,7 @@ public class QuestStatusServiceUnitTest {
 
         assertThat(captor.getValue().getPlayer()).isEqualTo(player);
         assertThat(captor.getValue().getNewStatus()).isEqualTo(status);
-        assertThat(captor.getValue().getQuestName()).isEqualTo("Quest-1");
+        assertThat(captor.getValue().getQuestKey()).isEqualTo("Quest-1");
     }
 
     @Test
