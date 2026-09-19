@@ -25,6 +25,11 @@ public class QuestServiceImpl implements QuestService {
     }
 
     @Override
+    public Map<String, Quest> getAllQuests() {
+        return questsDao.getQuests();
+    }
+
+    @Override
     public Map<String, Quest> getPlayableQuests() {
         return questsDao.playableQuests();
     }

@@ -17,7 +17,7 @@ import de.htwsaar.stl.questplugin.events.status.QuestReadyEvent;
 import de.htwsaar.stl.questplugin.events.status.QuestUnlockedEvent;
 import de.htwsaar.stl.questplugin.minecraft.notification.NotificationManager;
 import de.htwsaar.stl.questplugin.minecraft.notification.factory.NotificationFactory;
-import de.htwsaar.stl.questplugin.minecraft.questmenu.RequirementDisplayNameResolver;
+import de.htwsaar.stl.questplugin.minecraft.questmenu.QuestDisplayNameResolver;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -29,7 +29,7 @@ public class NotificationListener {
     private final NotificationManager notificationManager;
     private final NotificationFactory notificationFactory;
     private final CampaignRepository campaignRepository;
-    private final RequirementDisplayNameResolver displayNameResolver;
+    private final QuestDisplayNameResolver displayNameResolver;
     private final EventBus eventBus;
 
     @PostConstruct
@@ -72,8 +72,8 @@ public class NotificationListener {
     public void onMilestoneReached(ObjectiveProgressMilestoneEvent event) {
         notificationManager.enqueue(event.getPlayer(),
                 notificationFactory.milestoneReached(
-                        questName(event.getQuestKey()),
-                        event.getObjectiveTitle(),
+                        questKeyToName(event.getQuestKey()),
+                        objectiveKeyToName(event.getQuestKey(), event.getObjectiveKey()),
                         event.getCurrentProgress(),
                         event.getRequiredProgress(),
                         event.getQuestProgressMileStone())
@@ -83,7 +83,7 @@ public class NotificationListener {
     @Subscribe
     public void oneQuestReadyEvent(QuestReadyEvent event) {
         notificationManager.enqueue(event.getPlayer(),
-                notificationFactory.questReady(questName(
+                notificationFactory.questReady(questKeyToName(
                                 event.getQuestKey()
                         )
                 )
@@ -93,7 +93,7 @@ public class NotificationListener {
     @Subscribe
     public void onQuestCompletedEvent(QuestCompletedEvent event) {
         notificationManager.enqueue(event.getPlayer(),
-                notificationFactory.questCompleted(questName(
+                notificationFactory.questCompleted(questKeyToName(
                         event.getQuest().getName())
                 )
         );
@@ -101,7 +101,7 @@ public class NotificationListener {
     @Subscribe
     public void onQuestUnlockedEvent(QuestUnlockedEvent event) {
         notificationManager.enqueue(event.getPlayer(),
-                notificationFactory.questUnlocked(questName(
+                notificationFactory.questUnlocked(questKeyToName(
                         event.getQuestKey())
                 )
         );
@@ -110,7 +110,7 @@ public class NotificationListener {
     @Subscribe
     public void onActivateQuestEvent(QuestActivatedEvent event) {
         notificationManager.enqueue(event.getPlayer(),
-                notificationFactory.questActivate(questName(
+                notificationFactory.questActivate(questKeyToName(
                         event.getQuestKey())
                 )
         );
@@ -140,8 +140,12 @@ public class NotificationListener {
         );
     }
 
-    private String questName(String questKey) {
-        return displayNameResolver.resolveQuestName(questKey);
+    private String questKeyToName(String questKey) {
+        return displayNameResolver.resolveKey(questKey);
+    }
+
+    private String objectiveKeyToName(String questKey, String objectiveKey) {
+        return displayNameResolver.resolveObjective(questKey, objectiveKey);
     }
 
     private String campaignName(String campaignId) {

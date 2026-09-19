@@ -9,6 +9,8 @@ import java.util.Map;
 
 public interface QuestService {
 
+    Map<String, Quest> getAllQuests();
+
     /** Get all Quests
      *
      * @return all Quests with their name as the key.

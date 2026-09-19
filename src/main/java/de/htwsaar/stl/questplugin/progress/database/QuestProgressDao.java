@@ -9,7 +9,7 @@ import java.util.UUID;
 
 public interface QuestProgressDao {
 
-    /** Loads QuestProgresses for given Player
+    /** Loads QuestProgresses for given Player, does NOT load progress for quests that are deprecated
      *
      * @param player Player to look for
      * @return all stable quest keys with their progress

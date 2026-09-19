@@ -1,5 +1,6 @@
 package de.htwsaar.stl.questplugin.quest.database;
 
+import de.htwsaar.stl.questplugin.quest.enums.QuestType;
 import lombok.RequiredArgsConstructor;
 import org.jooq.DSLContext;
 import org.springframework.stereotype.Repository;
@@ -28,7 +29,7 @@ public class QuestsDefinitionRepositoryJooqImpl implements QuestDefinitionReposi
                 .fetchOptional(record -> new QuestDefinitionRecord(
                         record.get(QUEST_DEFINITIONS.QUEST_KEY),
                         record.get(QUEST_DEFINITIONS.QUEST_NAME),
-                        de.htwsaar.stl.questplugin.quest.enums.QuestType.valueOf(
+                        QuestType.valueOf(
                                 record.get(QUEST_DEFINITIONS.QUEST_TYPE)
                         ),
                         record.get(QUEST_DEFINITIONS.DEPRECATED) == 1

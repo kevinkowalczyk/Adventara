@@ -32,6 +32,11 @@ public final class InMemoryQuestService implements QuestService {
     }
 
     @Override
+    public Map<String, Quest> getAllQuests() {
+        return Map.copyOf(quests);
+    }
+
+    @Override
     public Map<String, Quest> getPlayableQuests() {
         return quests;
     }

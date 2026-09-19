@@ -18,6 +18,9 @@ import static de.htwsaar.stl.questplugin.jooq.generated.tables.QuestProgress.QUE
 @RequiredArgsConstructor
 public class QuestProgressDaoJooqImpl implements QuestProgressDao {
 
+    private final int TRUE = 1;
+    private final int FALSE = 0;
+
     private final DSLContext dsl;
     private final PlayerRepository playerRepository;
     private final QuestDefinitionRepository questDefinitionRepository;
@@ -41,6 +44,7 @@ public class QuestProgressDaoJooqImpl implements QuestProgressDao {
                 .join(QUEST_DEFINITIONS)
                 .on(QUEST_PROGRESS.QUEST_DEFINITION_ID.eq(QUEST_DEFINITIONS.ID))
                 .where(QUEST_PROGRESS.PLAYER_ID.eq(playerId.getAsLong()))
+                .and(QUEST_DEFINITIONS.DEPRECATED.notEqual(TRUE))
                 .fetch();
 
         // Group by quest name
