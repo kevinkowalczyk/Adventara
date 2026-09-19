@@ -3,30 +3,21 @@ package de.htwsaar.stl.questplugin.quests.database.integration;
 import de.htwsaar.stl.questplugin.TestConfig;
 import de.htwsaar.stl.questplugin.npc.NpcRepository;
 import de.htwsaar.stl.questplugin.quest.database.QuestsDao;
+import de.htwsaar.stl.questplugin.quest.database.QuestsDaoImpl;
 import de.htwsaar.stl.questplugin.quest.definition.loader.QuestLoader;
 import de.htwsaar.stl.questplugin.quest.definition.registry.QuestRegistry;
 import de.htwsaar.stl.questplugin.quest.definition.registry.QuestRegistryImpl;
 import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidator;
 import de.htwsaar.stl.questplugin.quest.definition.validator.cyclic.CyclicDependencyValidator;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
-import de.htwsaar.stl.questplugin.quest.model.Requirement;
-import de.htwsaar.stl.questplugin.quest.service.QuestService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Primary;
-import org.springframework.stereotype.Service;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
-import java.util.Arrays;
-import java.util.Collection;
 import java.util.List;
-import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -36,10 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * between playable and deprecated quest views.
  */
 @ExtendWith(SpringExtension.class)
-@ContextConfiguration(classes = {
-        TestConfig.class,
-        QuestsDaoIntegrationTest.FixtureConfig.class
-})
+@ContextConfiguration(classes = TestConfig.class)
 class QuestsDaoIntegrationTest {
 
     private static final String GATHER_TIMBER_QUEST_ID = "gather_timber_for_the_watch";
@@ -49,8 +37,35 @@ class QuestsDaoIntegrationTest {
     private static final String FARMER_NPC_ID = "farmer";
     private static final String UNKNOWN_NPC_ID = "unknown_npc";
 
-    @Autowired
     private QuestsDao questsDao;
+
+    @Autowired
+    private NpcRepository npcRepository;
+
+    @Autowired
+    private QuestLoader questLoader;
+
+    @Autowired
+    private QuestValidator questValidator;
+
+    @Autowired
+    private CyclicDependencyValidator cyclicDependencyValidator;
+
+    @BeforeEach
+    void setUp() {
+        QuestRegistry fixtureRegistry = new QuestRegistryImpl(
+                npcRepository,
+                questLoader,
+                questValidator,
+                List.of(
+                        "dao-integration/gather_timber_for_the_watch.yml",
+                        "dao-integration/defend_the_village_watch.yml",
+                        "dao-integration/retired_millers_errand.yml"
+                ),
+                cyclicDependencyValidator
+        );
+        questsDao = new QuestsDaoImpl(fixtureRegistry);
+    }
 
     @Test
     void getQuests_ShouldExposeAllValidatedYamlDefinitions() {
@@ -95,32 +110,6 @@ class QuestsDaoIntegrationTest {
                 .containsExactly(DEFEND_WATCH_QUEST_ID);
 
         assertThat(questsDao.getQuestsForNpc(UNKNOWN_NPC_ID)).isEmpty();
-    }
-
-    @Configuration
-    static class FixtureConfig {
-
-        @Bean
-        @Primary
-        QuestRegistry fixtureQuestRegistry(
-                NpcRepository npcRepository,
-                QuestLoader questLoader,
-                QuestValidator questValidator,
-                CyclicDependencyValidator cyclicDependencyValidator
-        ) {
-            return new QuestRegistryImpl(
-                    npcRepository,
-                    questLoader,
-                    questValidator,
-                    List.of(
-                            "dao-integration/gather_timber_for_the_watch.yml",
-                            "dao-integration/defend_the_village_watch.yml",
-                            "dao-integration/retired_millers_errand.yml"
-                    ),
-                    cyclicDependencyValidator
-            );
-        }
-
     }
 
 }

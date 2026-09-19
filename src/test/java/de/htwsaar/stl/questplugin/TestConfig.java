@@ -9,6 +9,7 @@ import de.htwsaar.stl.questplugin.config.ExecutorsConfig;
 import de.htwsaar.stl.questplugin.config.ScheduledExecutorConfig;
 import de.htwsaar.stl.questplugin.npc.NpcDefinition;
 import de.htwsaar.stl.questplugin.npc.loader.NpcLoader;
+import de.htwsaar.stl.questplugin.quest.definition.QuestDefinitionSynchronizer;
 import de.htwsaar.stl.questplugin.skills.domain.ability.definition.AbilityConfigLoader;
 import de.htwsaar.stl.questplugin.skills.domain.ability.definition.AbilityDefinition;
 import de.htwsaar.stl.questplugin.skills.domain.progression.experience.ExperienceCurve;
@@ -19,6 +20,8 @@ import org.jooq.DSLContext;
 import org.jooq.SQLDialect;
 import org.jooq.impl.DSL;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.SmartInitializingSingleton;
+import org.springframework.context.annotation.DependsOn;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
@@ -119,6 +122,15 @@ public class TestConfig {
                 .load();
         flyway.migrate();
         return flyway;
+    }
+
+    /** Mirrors plugin startup: quest definitions exist before player data is loaded. */
+    @Bean
+    @DependsOn("flyway")
+    public SmartInitializingSingleton synchronizeQuestDefinitions(
+            QuestDefinitionSynchronizer synchronizer
+    ) {
+        return synchronizer::synchronize;
     }
 
     @Bean

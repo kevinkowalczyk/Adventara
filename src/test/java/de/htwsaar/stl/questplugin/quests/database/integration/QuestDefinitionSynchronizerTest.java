@@ -19,9 +19,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Primary;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
@@ -35,10 +32,7 @@ import java.util.stream.Collectors;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
 @ExtendWith(SpringExtension.class)
-@ContextConfiguration(classes = {
-        TestConfig.class,
-        QuestDefinitionSynchronizerTest.FixtureConfig.class
-})
+@ContextConfiguration(classes = TestConfig.class)
 class QuestDefinitionSynchronizerTest {
 
     private static final String GATHER_TIMBER_QUEST_ID = "gather_timber_for_the_watch";
@@ -56,11 +50,33 @@ class QuestDefinitionSynchronizerTest {
     private QuestDefinitionSynchronizer synchronizer;
 
     @Autowired
-    private QuestRegistry registry;
+    private NpcRepository npcRepository;
+
+    @Autowired
+    private QuestLoader questLoader;
+
+    @Autowired
+    private QuestValidator questValidator;
+
+    @Autowired
+    private CyclicDependencyValidator cyclicDependencyValidator;
+
+    private QuestRegistry fixtureRegistry;
 
     @BeforeEach
     void setUp() {
         synchronizer = new QuestDefinitionSynchronizer(service, repository);
+        fixtureRegistry = new QuestRegistryImpl(
+                npcRepository,
+                questLoader,
+                questValidator,
+                List.of(
+                        "dao-integration/gather_timber_for_the_watch.yml",
+                        "dao-integration/defend_the_village_watch.yml",
+                        "dao-integration/retired_millers_errand.yml"
+                ),
+                cyclicDependencyValidator
+        );
     }
 
     @Test
@@ -162,7 +178,7 @@ class QuestDefinitionSynchronizerTest {
     }
 
     private Quest getQuest(String key) {
-        return registry.loadValidatedQuests().stream()
+        return fixtureRegistry.loadValidatedQuests().stream()
                 .filter(quest -> quest.getId().equals(key))
                 .findFirst()
                 .orElseThrow();
@@ -175,32 +191,6 @@ class QuestDefinitionSynchronizerTest {
                 quest.getQuestType(),
                 quest.isDeprecated()
         );
-    }
-
-    @Configuration
-    static class FixtureConfig {
-
-        @Bean
-        @Primary
-        QuestRegistry fixtureQuestRegistry(
-                NpcRepository npcRepository,
-                QuestLoader questLoader,
-                QuestValidator questValidator,
-                CyclicDependencyValidator cyclicDependencyValidator
-        ) {
-            return new QuestRegistryImpl(
-                    npcRepository,
-                    questLoader,
-                    questValidator,
-                    List.of(
-                            "dao-integration/gather_timber_for_the_watch.yml",
-                            "dao-integration/defend_the_village_watch.yml",
-                            "dao-integration/retired_millers_errand.yml"
-                    ),
-                    cyclicDependencyValidator
-            );
-        }
-
     }
 
     private static final class MutableQuestService implements QuestService {
