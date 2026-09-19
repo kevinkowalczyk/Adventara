@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.quests.database;
+package de.htwsaar.stl.questplugin.quests.database.integration;
 
 import de.htwsaar.stl.questplugin.quest.database.QuestDefinitionRecord;
 import de.htwsaar.stl.questplugin.quest.database.QuestDefinitionRepository;
@@ -14,7 +14,7 @@ import java.util.OptionalLong;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @ContextConfiguration(classes = DatabaseIntegrationTestConfig.class)
-class QuestsDefinitionRepositoryTest extends DatabaseIntegrationTest {
+class QuestsDefinitionRepositoryIntegrationTest extends DatabaseIntegrationTest {
 
     private final static String SUPPLIES_FOR_THE_WATCH_QUEST_KEY = "supplies_for_the_watch";
     private final static String NON_EXISTENT_KEY = "non_existent_key";

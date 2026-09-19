@@ -1,0 +1,18 @@
+id: defend_the_village_watch
+name: Defend the Village Watch
+description: With the barricades supplied, help the farmer keep hostile creatures away from the village gate.
+questType: FIGHTING
+deprecated: false
+objectives:
+  - key: night_patrol
+    title: Defeat Zombies Near the Gate
+    target: GOBLIN
+    amount: 6
+rewards:
+  - name: MONEY
+    amount: 15
+requirements:
+  - type: QUEST
+    quest: gather_timber_for_the_watch
+  - type: TALK_TO_NPC
+    npc: farmer
