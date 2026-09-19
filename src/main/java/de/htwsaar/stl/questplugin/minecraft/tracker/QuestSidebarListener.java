@@ -37,7 +37,7 @@ public class QuestSidebarListener {
      */
     @Subscribe
     public void onProgressUpdatedEvent(ProgressUpdatedEvent event) {
-        Quest quest = questService.getQuest(event.getQuestName());
+        Quest quest = questService.getQuest(event.getQuestKey());
 
         trackerService.update(event.getPlayer(), quest);
     }

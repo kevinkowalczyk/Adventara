@@ -16,6 +16,8 @@ public class QuestsDaoImpl implements QuestsDao {
 
     private final Map<String, Quest> quests;
     private final Map<String, List<Quest>> questsByNpcId;
+    private final Map<String, Quest> deprecatedQuests;
+    private final Map<String, Quest> playableQuests;
 
     public QuestsDaoImpl(QuestRegistry registry) {
         quests = registry
@@ -24,6 +26,20 @@ public class QuestsDaoImpl implements QuestsDao {
                 .collect(Collectors.toUnmodifiableMap(
                         Quest::getId, Function.identity())
                 );
+
+        deprecatedQuests = quests.values()
+                .stream()
+                .filter(Quest::isDeprecated)
+                .collect(Collectors.toUnmodifiableMap(
+                        Quest::getId, Function.identity()
+                ));
+
+        playableQuests = quests.values()
+                .stream()
+                .filter(q -> !q.isDeprecated())
+                .collect(Collectors.toUnmodifiableMap(
+                        Quest::getId, Function.identity()
+                ));
 
         // Inverted Index for more efficient search
         // TODO: make sure theres only ONE npc per Quest (add Rule to validator)
@@ -48,6 +64,11 @@ public class QuestsDaoImpl implements QuestsDao {
     }
 
     @Override
+    public Map<String, Quest> playableQuests() {
+        return Map.copyOf(playableQuests);
+    }
+
+    @Override
     public Map<String, Quest> getQuests() {
         return quests;
     }
@@ -69,6 +90,11 @@ public class QuestsDaoImpl implements QuestsDao {
         return getQuest(questKey)
                 .map(Quest::getObjectives)
                 .orElse(Collections.emptyList());
+    }
+
+    @Override
+    public Map<String, Quest> deprecatedQuests() {
+        return Map.copyOf(deprecatedQuests);
     }
 
     private boolean npcRequirement(Requirement requirement) {

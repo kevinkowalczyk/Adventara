@@ -24,7 +24,7 @@ public class QuestDefinitionSynchronizer {
 
     /** Inserts new definitions and updates the metadata of existing ones. */
     public void synchronize() {
-        questService.getAllQuests().values().forEach(this::upsert);
+        questService.getPlayableQuests().values().forEach(this::upsert);
     }
 
     private void upsert(Quest quest) {

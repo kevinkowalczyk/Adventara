@@ -7,6 +7,7 @@ import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -16,20 +17,33 @@ import java.util.stream.Collectors;
 public final class InMemoryQuestService implements QuestService {
 
     private final Map<String, Quest> quests;
+    private final Map<String, Quest> deprecatedQuests;
 
     public InMemoryQuestService(Collection<Quest> quests) {
         this.quests = quests.stream()
-                .collect(Collectors.toUnmodifiableMap(Quest::getId, quest -> quest));
+                .collect(Collectors.toUnmodifiableMap(Quest::getId, Function.identity()));
+
+        deprecatedQuests = this.quests.values()
+                .stream()
+                .filter(Quest::isDeprecated)
+                .collect(Collectors.toUnmodifiableMap(
+                        Quest::getId, Function.identity()
+                ));
     }
 
     @Override
-    public Map<String, Quest> getAllQuests() {
+    public Map<String, Quest> getPlayableQuests() {
         return quests;
     }
 
     @Override
     public Quest getQuest(String questKey) {
         return quests.get(questKey);
+    }
+
+    @Override
+    public Map<String, Quest> getDeprecatedQuests() {
+        return Map.copyOf(deprecatedQuests);
     }
 
     @Override

@@ -61,7 +61,7 @@ public class YamlCampaignRepositoryImpl implements CampaignRepository {
             }
         }
 
-        Set<String> standaloneQuestNames = new LinkedHashSet<>(questService.getAllQuests().keySet());
+        Set<String> standaloneQuestNames = new LinkedHashSet<>(questService.getPlayableQuests().keySet());
         standaloneQuestNames.removeAll(campaignIdByQuestKey.keySet());
 
         this.campaignsById = Map.copyOf(campaignsById);

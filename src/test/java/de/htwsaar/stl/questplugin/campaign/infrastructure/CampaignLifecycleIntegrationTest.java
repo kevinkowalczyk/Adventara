@@ -100,7 +100,7 @@ class CampaignLifecycleIntegrationTest {
         playerDataPersistenceService.load(playerId).join();
         questStatusService.addMissingQuests(
                 playerId,
-                questService.getAllQuests().values()
+                questService.getPlayableQuests().values()
         );
         campaignService.addMissingCampaigns(playerId, campaignRepository.findAll());
 

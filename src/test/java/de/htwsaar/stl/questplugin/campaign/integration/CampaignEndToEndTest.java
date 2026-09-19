@@ -124,7 +124,7 @@ class CampaignEndToEndTest {
                 .contains(BUILDER_CAMPAIGN_ID);
         assertThat(eventRecorder.progressUpdatedEvents)
                 .as("progress update emitted for the matching active quest")
-                .extracting(ProgressUpdatedEvent::getQuestName)
+                .extracting(ProgressUpdatedEvent::getQuestKey)
                 .containsExactly(FOREST_QUEST);
         assertThat(eventRecorder.questReadyEvents)
                 .as("ready event emitted after completing the quest objective")
@@ -184,7 +184,7 @@ class CampaignEndToEndTest {
                 .isEqualTo(QuestStatus.READY);
         assertThat(eventRecorder.progressUpdatedEvents)
                 .as("one progress event should be emitted for each matching active quest")
-                .extracting(ProgressUpdatedEvent::getQuestName)
+                .extracting(ProgressUpdatedEvent::getQuestKey)
                 .containsExactlyInAnyOrder(FOREST_QUEST, BUILDER_QUEST);
         assertThat(eventRecorder.questReadyEvents)
                 .as("both completed objectives should emit ready events")
@@ -217,7 +217,7 @@ class CampaignEndToEndTest {
     /** Initializes persisted/cached player state and evaluates initial campaign and quest unlocks. */
     private void initializePlayerData() {
         playerDataPersistenceService.load(playerId).join();
-        questStatusService.addMissingQuests(playerId, questService.getAllQuests().values());
+        questStatusService.addMissingQuests(playerId, questService.getPlayableQuests().values());
         campaignService.addMissingCampaigns(playerId, campaignRepository.findAll());
         campaignLifecycleService.unlockEligibleCampaigns(playerId);
         questLifecycleService.unlockQuests(playerId);

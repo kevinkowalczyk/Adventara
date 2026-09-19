@@ -25,17 +25,22 @@ public class QuestServiceImpl implements QuestService {
     }
 
     @Override
-    public Map<String, Quest> getAllQuests() {
-        return questsDao.getQuests();
+    public Map<String, Quest> getPlayableQuests() {
+        return questsDao.playableQuests();
     }
 
     @Override
-    public Quest getQuest(String name) {
-        return questsDao.getQuest(name).orElse(null);
+    public Quest getQuest(String key) {
+        return questsDao.getQuest(key).orElse(null);
     }
 
-    public Collection<Requirement> getRequirements(String questName) {
-        return questsDao.getRequirements(questName);
+    @Override
+    public Map<String, Quest> getDeprecatedQuests() {
+        return questsDao.deprecatedQuests();
+    }
+
+    public Collection<Requirement> getRequirements(String key) {
+        return questsDao.getRequirements(key);
     }
 
     @Override

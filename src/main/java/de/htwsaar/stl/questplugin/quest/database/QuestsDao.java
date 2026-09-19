@@ -13,6 +13,8 @@ public interface QuestsDao {
 
     List<Quest> getQuestsForNpc(String npcId);
 
+    Map<String, Quest> playableQuests();
+
     /** Returns all Quests as a Map
      *
      * @return all quests indexed by their stable quest key
@@ -39,4 +41,6 @@ public interface QuestsDao {
      * @return Collection of Objectives
      */
     Collection<Objective> getObjectives(String questKey);
+
+    Map<String, Quest> deprecatedQuests();
 }

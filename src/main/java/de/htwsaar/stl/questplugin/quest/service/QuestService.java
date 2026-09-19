@@ -13,7 +13,7 @@ public interface QuestService {
      *
      * @return all Quests with their name as the key.
      */
-    Map<String, Quest> getAllQuests();
+    Map<String, Quest> getPlayableQuests();
 
     /** Returns Quest with given key
      *
@@ -22,7 +22,9 @@ public interface QuestService {
      */
     Quest getQuest(String key);
 
-    /** Get requirements of a Quest by its name
+    Map<String, Quest> getDeprecatedQuests();
+
+    /** Get requirements of a Quest by its key
      *
      * @param key key of the Quest
      * @return Collection of Requirements

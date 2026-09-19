@@ -143,7 +143,7 @@ class YamlCampaignRepositoryImplTest {
     }
 
     private void givenConfiguredQuests() {
-        when(questService.getAllQuests()).thenReturn(Map.of(
+        when(questService.getPlayableQuests()).thenReturn(Map.of(
                 CAMPAIGN_QUEST_NAME, new Quest(),
                 STANDALONE_QUEST_NAME, new Quest()
         ));

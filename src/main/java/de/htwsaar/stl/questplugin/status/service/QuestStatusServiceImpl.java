@@ -81,7 +81,7 @@ public class QuestStatusServiceImpl implements QuestStatusService {
     public Collection<Quest> findMissingQuests(UUID player) {
         Set<String> existing = questStatusCache.getAll(player).keySet();
 
-        return questService.getAllQuests()
+        return questService.getPlayableQuests()
                 .values()
                 .stream()
                 .filter(q -> !existing.contains(q.getId()))

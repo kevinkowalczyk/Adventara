@@ -24,7 +24,7 @@ class QuestDefinitionSynchronizerTest {
         QuestService questService = mock(QuestService.class);
         QuestDefinitionRepository repository = mock(QuestDefinitionRepository.class);
         Quest quest = quest();
-        when(questService.getAllQuests()).thenReturn(Map.of(QUEST_KEY, quest));
+        when(questService.getPlayableQuests()).thenReturn(Map.of(QUEST_KEY, quest));
 
         new QuestDefinitionSynchronizer(questService, repository).synchronize();
 
