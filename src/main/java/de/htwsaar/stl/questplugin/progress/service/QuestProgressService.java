@@ -15,7 +15,7 @@ public interface QuestProgressService {
      * Creates a progress tracker for the given quest.
      *
      * @param player    uuid of player
-     * @param questKey name of quest
+     * @param questKey key of quest
      */
     void createProgress(UUID player, String questKey);
 
@@ -23,7 +23,7 @@ public interface QuestProgressService {
      * Gets the progress tracker of a quest.
      *
      * @param player    to search for
-     * @param questKey name of quest
+     * @param questKey key of quest
      * @return quest progress tracker
      */
     Optional<QuestProgress> getTracker(UUID player, String questKey);

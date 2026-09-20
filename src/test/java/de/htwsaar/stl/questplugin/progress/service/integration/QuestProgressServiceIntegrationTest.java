@@ -1,23 +1,34 @@
 package de.htwsaar.stl.questplugin.progress.service.integration;
 
 import com.google.common.eventbus.EventBus;
+import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.questplugin.TestConfig;
 import de.htwsaar.stl.questplugin.events.PlayerJoinedEvent;
 import de.htwsaar.stl.questplugin.events.progress.BlockBrokenEvent;
 import de.htwsaar.stl.questplugin.events.progress.EntityKillEvent;
+import de.htwsaar.stl.questplugin.events.progress.ObjectiveProgressMilestoneEvent;
+import de.htwsaar.stl.questplugin.events.progress.ProgressUpdatedEvent;
+import de.htwsaar.stl.questplugin.events.status.NpcInteractionEvent;
 import de.htwsaar.stl.questplugin.events.status.QuestInteractionEvent;
+import de.htwsaar.stl.questplugin.events.status.QuestReadyEvent;
 import de.htwsaar.stl.questplugin.progress.milestone.QuestProgressMileStone;
 import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import de.htwsaar.stl.questplugin.status.service.QuestStatusService;
+import de.htwsaar.stl.testconfig.DaoIntegrationQuestTestConfig;
+import lombok.Getter;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -25,124 +36,200 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @ExtendWith(SpringExtension.class)
-@ContextConfiguration(classes = {TestConfig.class})
-public class QuestProgressServiceIntegrationTest {
+@ContextConfiguration(classes = {TestConfig.class, DaoIntegrationQuestTestConfig.class})
+class QuestProgressServiceIntegrationTest {
+
+    private static final String GATHER_TIMBER_QUEST_ID =
+            DaoIntegrationQuestTestConfig.GATHER_TIMBER_QUEST_ID;
+
+    private static final String DEFEND_WATCH_QUEST_ID =
+            DaoIntegrationQuestTestConfig.DEFEND_WATCH_QUEST_ID;
+
+    private static final String OAK_LOGS_OBJECTIVE_KEY = "oak_logs";
+    private static final String NIGHT_PATROL_OBJECTIVE_KEY = "night_patrol";
+    private static final String MINER_NPC_ID = "miner";
+
+    private static final int INITIAL_PROGRESS = 0;
+    private static final int PARTIAL_TIMBER_PROGRESS = 4;
+    private static final int HALF_TIMBER_PROGRESS = 6;
+    private static final int REQUIRED_TIMBER_PROGRESS = 12;
+    private static final int PARTIAL_PATROL_PROGRESS = 4;
+    private static final int UPDATED_PATROL_PROGRESS = 2;
 
     @Autowired
-    QuestProgressService questProgressService;
+    private QuestProgressService progressService;
 
     @Autowired
-    QuestStatusService questStatusService;
+    private QuestStatusService statusService;
 
     @Autowired
-    EventBus eventBus;
+    private EventBus eventBus;
 
-    private UUID createActiveQuestPlayer() {
-        UUID player = UUID.randomUUID();
+    private UUID player;
+    private ProgressEventListener eventListener;
 
+    @BeforeEach
+    void setUp() {
+        player = UUID.randomUUID();
         eventBus.post(new PlayerJoinedEvent(player));
-        eventBus.post(new QuestInteractionEvent(player, "TestQuest-1"));
 
-        return player;
+        eventListener = new ProgressEventListener();
+        eventBus.register(eventListener);
     }
 
-    private void progress(UUID player, QuestTargetType type, int amount) {
-        for (int i = 0; i < amount; i++) {
+    @AfterEach
+    void tearDown() {
+        eventBus.unregister(eventListener);
+    }
+
+    @Test
+    void createProgress_ShouldCreateProgressWithZeroProgress() {
+        progressService.createProgress(player, DEFEND_WATCH_QUEST_ID);
+
+        assertThat(progressService.getProgress(player, DEFEND_WATCH_QUEST_ID))
+                .as("progress should have been created with zero progress")
+                .containsExactlyInAnyOrderEntriesOf(Map.of(
+                        NIGHT_PATROL_OBJECTIVE_KEY, INITIAL_PROGRESS
+                ));
+    }
+
+    @Test
+    void questInteraction_ShouldActivateQuestAndCreateProgress() {
+        activateTimberQuest();
+
+        assertThat(progressService.getProgress(player, GATHER_TIMBER_QUEST_ID))
+                .containsExactlyInAnyOrderEntriesOf(Map.of(
+                        OAK_LOGS_OBJECTIVE_KEY, INITIAL_PROGRESS
+                ));
+    }
+
+    @Test
+    void entityKill_ShouldIncreaseProgressForMatchingObjective() {
+        prepareActiveDefendQuest();
+
+        entityProgress(QuestTargetType.GOBLIN, UPDATED_PATROL_PROGRESS);
+
+        assertThat(progressService.getProgress(player, DEFEND_WATCH_QUEST_ID))
+                .containsExactlyInAnyOrderEntriesOf(Map.of(
+                        NIGHT_PATROL_OBJECTIVE_KEY, UPDATED_PATROL_PROGRESS
+                ));
+
+        assertThat(eventListener.getProgressUpdatedEvents())
+                .extracting(ProgressUpdatedEvent::getQuestKey)
+                .containsExactly(DEFEND_WATCH_QUEST_ID, DEFEND_WATCH_QUEST_ID);
+    }
+
+    @Test
+    void completedQuest_ShouldBecomeReadyAndRemoveProgress() {
+        activateTimberQuest();
+
+        blockProgress(QuestTargetType.WOOD, REQUIRED_TIMBER_PROGRESS);
+
+        assertThat(progressService.getProgress(player, GATHER_TIMBER_QUEST_ID)).isEmpty();
+        assertThat(statusService.getQuestStatus(player, GATHER_TIMBER_QUEST_ID))
+                .isEqualTo(QuestStatus.READY);
+        assertThat(eventListener.getReadyEvents())
+                .extracting(QuestReadyEvent::getQuestKey)
+                .containsExactly(GATHER_TIMBER_QUEST_ID);
+    }
+
+    @Test
+    void progressAtHalf_ShouldStoreMilestoneAndPublishEvent() {
+        activateTimberQuest();
+
+        blockProgress(QuestTargetType.WOOD, HALF_TIMBER_PROGRESS);
+
+        QuestProgress questProgress = progressService
+                .getTracker(player, GATHER_TIMBER_QUEST_ID)
+                .orElseThrow();
+
+        assertThat(questProgress.hasReachedMilestone(
+                OAK_LOGS_OBJECTIVE_KEY,
+                QuestProgressMileStone.HALF
+        )).isTrue();
+
+        assertThat(eventListener.getMilestoneEvents())
+                .extracting(ObjectiveProgressMilestoneEvent::getQuestProgressMileStone)
+                .containsExactly(QuestProgressMileStone.HALF);
+    }
+
+    @Test
+    void incompleteQuest_ShouldRemainActiveAndKeepProgress() {
+        prepareActiveDefendQuest();
+
+        entityProgress(QuestTargetType.GOBLIN, PARTIAL_PATROL_PROGRESS);
+
+        assertThat(statusService.getQuestStatus(player, DEFEND_WATCH_QUEST_ID))
+                .isEqualTo(QuestStatus.ACTIVE);
+        assertThat(progressService.getProgress(player, DEFEND_WATCH_QUEST_ID))
+                .containsEntry(NIGHT_PATROL_OBJECTIVE_KEY, PARTIAL_PATROL_PROGRESS);
+        assertThat(eventListener.getReadyEvents()).isEmpty();
+    }
+
+    @Test
+    void progressEvent_ShouldNotCreateProgressForQuestThatIsNotActive() {
+        blockProgress(QuestTargetType.WOOD, PARTIAL_TIMBER_PROGRESS);
+
+        assertThat(progressService.getProgress(player, GATHER_TIMBER_QUEST_ID)).isEmpty();
+        assertThat(eventListener.getProgressUpdatedEvents()).isEmpty();
+        assertThat(eventListener.getReadyEvents()).isEmpty();
+    }
+
+    private void activateTimberQuest() {
+        eventBus.post(new NpcInteractionEvent(
+                player,
+                GATHER_TIMBER_QUEST_ID,
+                MINER_NPC_ID
+        ));
+
+        assertThat(statusService.getQuestStatus(player, GATHER_TIMBER_QUEST_ID))
+                .as("the miner should unlock the timber quest")
+                .isEqualTo(QuestStatus.UNLOCKED);
+
+        eventBus.post(new QuestInteractionEvent(player, GATHER_TIMBER_QUEST_ID));
+
+        assertThat(statusService.getQuestStatus(player, GATHER_TIMBER_QUEST_ID))
+                .as("the available timber quest should become active")
+                .isEqualTo(QuestStatus.ACTIVE);
+    }
+
+    private void prepareActiveDefendQuest() {
+        statusService.updateStatus(player, DEFEND_WATCH_QUEST_ID, QuestStatus.ACTIVE);
+        progressService.createProgress(player, DEFEND_WATCH_QUEST_ID);
+    }
+
+    private void entityProgress(QuestTargetType type, int amount) {
+        for (int progress = INITIAL_PROGRESS; progress < amount; progress++) {
             eventBus.post(new EntityKillEvent(player, Optional.of(type), Optional.empty()));
         }
     }
 
-    @Test
-    public void createProgress_ShouldCreateProgress_WithZeroProgress() {
-        UUID player = UUID.randomUUID();
-
-        questProgressService.createProgress(player, "TestQuest-1");
-
-        assertThat(questProgressService.getProgress(player, "TestQuest-1"))
-                .containsExactlyInAnyOrderEntriesOf(
-                        Map.of(
-                                "farm_wood", 0,
-                                "farm_stone", 0
-                        )
-                );
+    private void blockProgress(QuestTargetType type, int amount) {
+        for (int progress = INITIAL_PROGRESS; progress < amount; progress++) {
+            eventBus.post(new BlockBrokenEvent(player, Optional.of(type), Optional.empty()));
+        }
     }
 
-    @Test
-    public void createProgress_ShouldCreateProgress_FromQuestInteractionEvent() {
-        UUID player = createActiveQuestPlayer();
+    @Getter
+    private static final class ProgressEventListener {
 
-        assertThat(questProgressService.getProgress(player, "TestQuest-1"))
-                .containsExactlyInAnyOrderEntriesOf(
-                        Map.of(
-                                "farm_wood", 0,
-                                "farm_stone", 0
-                        )
-                );
-    }
-    @Test
-    public void handleProgress_ShouldIncreaseProgress_ForSpecifiedTarget() {
-        UUID player = createActiveQuestPlayer();
+        private final List<QuestReadyEvent> readyEvents = new ArrayList<>();
+        private final List<ProgressUpdatedEvent> progressUpdatedEvents = new ArrayList<>();
+        private final List<ObjectiveProgressMilestoneEvent> milestoneEvents = new ArrayList<>();
 
-        eventBus.post(new BlockBrokenEvent(player, Optional.of(QuestTargetType.WOOD), Optional.empty()));
+        @Subscribe
+        public void onProgressUpdated(ProgressUpdatedEvent event) {
+            progressUpdatedEvents.add(event);
+        }
 
-        assertThat(questProgressService.getProgress(player, "TestQuest-1"))
-                .containsExactlyInAnyOrderEntriesOf(
-                        Map.of(
-                                "farm_wood", 1,
-                                "farm_stone", 0
-                        )
-                );
-    }
+        @Subscribe
+        public void onMilestone(ObjectiveProgressMilestoneEvent event) {
+            milestoneEvents.add(event);
+        }
 
-    @Test
-    public void quest_ShouldBecomeReady_AndDeletedFromProgress_WhenAllObjectivesAreCompleted() {
-        UUID player = createActiveQuestPlayer();
-
-        progress(player, QuestTargetType.WOOD, 10);
-        progress(player, QuestTargetType.STONE, 20);
-
-        assertThat(questProgressService.getProgress(player, "TestQuest-1"))
-                .isEmpty();
-
-        QuestStatus questStatus = questStatusService.getQuestStatus(player, "TestQuest-1");
-        assertThat(questStatus).isEqualTo(QuestStatus.READY);
-    }
-
-    @Test
-    public void quest_ShouldSendHalfProgress_WhenObjectiveReachesHalf() {
-        UUID player = createActiveQuestPlayer();
-
-        progress(player, QuestTargetType.WOOD, 5);
-
-        QuestProgress questProgress =
-                questProgressService.getTracker(player, "TestQuest-1").orElseThrow();
-
-        assertThat(
-                questProgress.hasReachedMilestone(
-                        "farm_wood",
-                        QuestProgressMileStone.HALF
-                )
-        ).isTrue();
-    }
-
-    @Test
-    public void quest_ShouldNotBecomeReady_WhenNotAllObjectivesAreCompleted() {
-        UUID player = createActiveQuestPlayer();
-
-        // Only 'Wood' is done, 'Stone' is still in Progress.
-        progress(player, QuestTargetType.WOOD, 10);
-
-        QuestStatus questStatus = questStatusService.getQuestStatus(player, "TestQuest-1");
-        assertThat(questStatus).isEqualTo(QuestStatus.ACTIVE);
-    }
-
-    @Test
-    void progress_ShouldNotBeTracked_WhenQuestIsNotActive() {
-        UUID player = UUID.randomUUID();
-
-        eventBus.post(new BlockBrokenEvent(player, Optional.of(QuestTargetType.WOOD), Optional.empty()));
-
-        assertThat(questProgressService.getProgress(player, "TestQuest-1"))
-                .isEmpty();
+        @Subscribe
+        public void onQuestReady(QuestReadyEvent event) {
+            readyEvents.add(event);
+        }
     }
 }
