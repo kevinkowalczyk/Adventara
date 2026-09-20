@@ -5,7 +5,7 @@ import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.model.RequirementContext;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
-import de.htwsaar.stl.questplugin.quest.service.PlayerQuestScopeService;
+import de.htwsaar.stl.questplugin.campaign.infrastructure.service.PlayerQuestScopeService;
 import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
 import de.htwsaar.stl.questplugin.skills.domain.progression.SkillProgressionService;
 import de.htwsaar.stl.questplugin.status.cache.QuestStatusCache;

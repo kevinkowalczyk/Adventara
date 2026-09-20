@@ -1,7 +1,6 @@
 package de.htwsaar.stl.questplugin.campaign.infrastructure.service;
 
 import de.htwsaar.stl.questplugin.campaign.domain.CampaignRepository;
-import de.htwsaar.stl.questplugin.quest.service.PlayerQuestScopeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 

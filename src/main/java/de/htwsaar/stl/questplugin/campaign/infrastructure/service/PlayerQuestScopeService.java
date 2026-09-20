@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.quest.service;
+package de.htwsaar.stl.questplugin.campaign.infrastructure.service;
 
 import java.util.Set;
 import java.util.UUID;
