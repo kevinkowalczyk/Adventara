@@ -5,7 +5,11 @@ import de.htwsaar.stl.questplugin.quest.database.QuestDefinitionRepository;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Synchronizes the currently loaded YAML quest definitions with the database
@@ -17,14 +21,47 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class QuestDefinitionSynchronizer {
 
     private final QuestService questService;
     private final QuestDefinitionRepository definitionRepository;
 
-    /** Inserts new definitions and updates the metadata of existing ones. */
+    /** Inserts new definitions and updates the metadata of existing ones without deleting data. */
     public void synchronize() {
-        questService.getAllQuests().values().forEach(this::upsert);
+        synchronize(QuestDefinitionCleanupMode.KEEP);
+    }
+
+    /**
+     * Synchronizes the complete loaded YAML snapshot before optionally
+     * removing definitions according to {@code cleanupMode}.
+     */
+    public void synchronize(QuestDefinitionCleanupMode cleanupMode) {
+        Map<String, Quest> loadedQuests = questService.getAllQuests();
+        loadedQuests.values().forEach(this::upsert);
+
+        applyCleanup(cleanupMode, loadedQuests.keySet());
+    }
+
+    private void applyCleanup(QuestDefinitionCleanupMode cleanupMode, Set<String> loadedQuestKeys) {
+        switch (cleanupMode) {
+            case KEEP -> { }
+            case DELETE_DEPRECATED -> logDeletedDefinitions(
+                    definitionRepository.deleteDeprecated(),
+                    "deprecated"
+            );
+            case DELETE_MISSING -> {
+                if (loadedQuestKeys.isEmpty()) {
+                    log.error("Refusing to delete missing quest definitions because no YAML quests were loaded");
+                    return;
+                }
+
+                logDeletedDefinitions(
+                        definitionRepository.deleteMissingExcept(loadedQuestKeys),
+                        "missing"
+                );
+            }
+        }
     }
 
     private void upsert(Quest quest) {
@@ -34,5 +71,11 @@ public class QuestDefinitionSynchronizer {
                 quest.getQuestType(),
                 quest.isDeprecated()
         ));
+    }
+
+    private void logDeletedDefinitions(int deletedDefinitions, String reason) {
+        if (deletedDefinitions > 0) {
+            log.info("Deleted {} {} quest definitions", deletedDefinitions, reason);
+        }
     }
 }

@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
 
 import java.util.OptionalLong;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -17,6 +18,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class QuestsDefinitionRepositoryIntegrationTest extends DatabaseIntegrationTest {
 
     private final static String SUPPLIES_FOR_THE_WATCH_QUEST_KEY = "supplies_for_the_watch";
+    private final static String RETIRED_QUEST_KEY = "retired_quest";
+    private final static String MISSING_QUEST_KEY = "missing_quest";
     private final static String NON_EXISTENT_KEY = "non_existent_key";
 
     @Autowired
@@ -177,5 +180,75 @@ class QuestsDefinitionRepositoryIntegrationTest extends DatabaseIntegrationTest 
                 .get()
                 .usingRecursiveComparison()
                 .isEqualTo(updated);
+    }
+
+    @Test
+    void deleteDeprecated_ShouldDeleteOnlyDeprecatedQuestDefinitions() {
+        // Arrange
+        repository.upsert(definition(SUPPLIES_FOR_THE_WATCH_QUEST_KEY, false));
+        repository.upsert(definition(RETIRED_QUEST_KEY, true));
+
+        // Act
+        int deletedDefinitions = repository.deleteDeprecated();
+
+        // Assert
+        assertThat(deletedDefinitions)
+                .as("one deprecated definition should be deleted")
+                .isEqualTo(1);
+        assertThat(repository.findByKey(SUPPLIES_FOR_THE_WATCH_QUEST_KEY))
+                .as("playable definitions should remain")
+                .isPresent();
+        assertThat(repository.findByKey(RETIRED_QUEST_KEY))
+                .as("deprecated definitions should be deleted")
+                .isEmpty();
+    }
+
+    @Test
+    void deleteMissingExcept_ShouldDeleteDefinitionsOutsideLoadedQuestKeys() {
+        // Arrange
+        repository.upsert(definition(SUPPLIES_FOR_THE_WATCH_QUEST_KEY, false));
+        repository.upsert(definition(MISSING_QUEST_KEY, false));
+
+        // Act
+        int deletedDefinitions = repository.deleteMissingExcept(
+                Set.of(SUPPLIES_FOR_THE_WATCH_QUEST_KEY)
+        );
+
+        // Assert
+        assertThat(deletedDefinitions)
+                .as("one definition absent from YAML should be deleted")
+                .isEqualTo(1);
+        assertThat(repository.findByKey(SUPPLIES_FOR_THE_WATCH_QUEST_KEY))
+                .as("loaded definitions should remain")
+                .isPresent();
+        assertThat(repository.findByKey(MISSING_QUEST_KEY))
+                .as("definitions absent from the loaded set should be deleted")
+                .isEmpty();
+    }
+
+    @Test
+    void deleteMissingExcept_ShouldNotDeleteAnythingForEmptyLoadedQuestKeys() {
+        // Arrange
+        repository.upsert(definition(SUPPLIES_FOR_THE_WATCH_QUEST_KEY, false));
+
+        // Act
+        int deletedDefinitions = repository.deleteMissingExcept(Set.of());
+
+        // Assert
+        assertThat(deletedDefinitions)
+                .as("an empty loaded set should never delete quest definitions")
+                .isZero();
+        assertThat(repository.findByKey(SUPPLIES_FOR_THE_WATCH_QUEST_KEY))
+                .as("existing definitions should remain after rejected cleanup")
+                .isPresent();
+    }
+
+    private QuestDefinitionRecord definition(String questKey, boolean deprecated) {
+        return new QuestDefinitionRecord(
+                questKey,
+                "Quest " + questKey,
+                QuestType.FARMING,
+                deprecated
+        );
     }
 }

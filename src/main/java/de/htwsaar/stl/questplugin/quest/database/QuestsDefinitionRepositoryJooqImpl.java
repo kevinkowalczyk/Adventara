@@ -7,6 +7,7 @@ import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.Set;
 
 import static de.htwsaar.stl.questplugin.jooq.generated.tables.QuestDefinitions.QUEST_DEFINITIONS;
 
@@ -84,6 +85,24 @@ public class QuestsDefinitionRepositoryJooqImpl implements QuestDefinitionReposi
     public void deleteByKey(String questKey) {
         dsl.deleteFrom(QUEST_DEFINITIONS)
                 .where(QUEST_DEFINITIONS.QUEST_KEY.eq(questKey))
+                .execute();
+    }
+
+    @Override
+    public int deleteDeprecated() {
+        return dsl.deleteFrom(QUEST_DEFINITIONS)
+                .where(QUEST_DEFINITIONS.DEPRECATED.eq(TRUE))
+                .execute();
+    }
+
+    @Override
+    public int deleteMissingExcept(Set<String> loadedQuestKeys) {
+        if (loadedQuestKeys.isEmpty()) {
+            return 0;
+        }
+
+        return dsl.deleteFrom(QUEST_DEFINITIONS)
+                .where(QUEST_DEFINITIONS.QUEST_KEY.notIn(loadedQuestKeys))
                 .execute();
     }
 }

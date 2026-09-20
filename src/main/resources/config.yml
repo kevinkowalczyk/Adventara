@@ -1,0 +1,2 @@
+orphaned-quest-data:
+  mode: KEEP # KEEP | DELETE_DEPRECATED | DELETE_MISSING

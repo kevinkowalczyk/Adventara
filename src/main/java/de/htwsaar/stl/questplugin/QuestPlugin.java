@@ -2,6 +2,7 @@ package de.htwsaar.stl.questplugin;
 
 import de.htwsaar.stl.questplugin.minecraft.commands.CommandHolder;
 import de.htwsaar.stl.questplugin.minecraft.tracker.block.PluginInitializer;
+import de.htwsaar.stl.questplugin.quest.definition.QuestDefinitionCleanupMode;
 import de.htwsaar.stl.questplugin.quest.definition.QuestDefinitionSynchronizer;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import org.bukkit.Bukkit;
@@ -46,13 +47,21 @@ public final class QuestPlugin extends JavaPlugin {
             Flyway flyway = ctx.getBean(Flyway.class);
             flyway.migrate();
 
+            getLogger().info("Database migration completed");
+
             // Register YAML quest keys before player data can reference them.
-            ctx.getBean(QuestDefinitionSynchronizer.class).synchronize();
+            saveDefaultConfig();
+
+            String configuredMode = this.getConfig()
+                    .getString("orphaned-quest-data.mode", "KEEP");
+
+            QuestDefinitionCleanupMode mode =
+                    QuestDefinitionCleanupMode.fromConfigValue(configuredMode);
+
+            ctx.getBean(QuestDefinitionSynchronizer.class).synchronize(mode);
 
             // 1 - Register Plugin, see PluginInitializer doc for more info
             ctx.getBean(PluginInitializer.class).initialize();
-
-            getLogger().info("Database migration completed");
 
             // 2 - Load all Listeners
             registerListener();

@@ -4,6 +4,7 @@ import de.htwsaar.stl.questplugin.TestConfig;
 import de.htwsaar.stl.questplugin.quest.database.QuestDefinitionRecord;
 import de.htwsaar.stl.questplugin.quest.database.QuestDefinitionRepository;
 import de.htwsaar.stl.questplugin.quest.definition.QuestDefinitionSynchronizer;
+import de.htwsaar.stl.questplugin.quest.definition.QuestDefinitionCleanupMode;
 import de.htwsaar.stl.questplugin.quest.definition.registry.QuestRegistry;
 import de.htwsaar.stl.questplugin.quest.enums.QuestType;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
@@ -36,6 +37,7 @@ class QuestDefinitionSynchronizerTest {
 
     private static final String UPDATED_GATHER_TIMBER_QUEST_NAME = "Gather Timber for the Village Guard";
     private static final QuestType UPDATED_GATHER_TIMBER_QUEST_TYPE = QuestType.FIGHTING;
+    private static final String MISSING_QUEST_KEY = "missing_quest";
 
     private final MutableQuestService service = new MutableQuestService();
 
@@ -143,11 +145,76 @@ class QuestDefinitionSynchronizerTest {
                 .contains(expectedDefinition);
     }
 
+    @Test
+    void synchronize_DeleteDeprecated_ShouldUpsertLoadedQuestsThenDeleteDeprecatedDefinitions() {
+        // Arrange
+        Quest playableQuest = getQuest(DaoIntegrationQuestTestConfig.GATHER_TIMBER_QUEST_ID);
+        Quest deprecatedQuest = getQuest(DaoIntegrationQuestTestConfig.RETIRED_ERRAND_QUEST_ID);
+        service.setQuests(playableQuest, deprecatedQuest);
+
+        // Act
+        synchronizer.synchronize(QuestDefinitionCleanupMode.DELETE_DEPRECATED);
+
+        // Assert
+        assertThat(repository.findByKey(playableQuest.getId()))
+                .as("playable definitions should still be synchronized before cleanup")
+                .isPresent();
+        assertThat(repository.findByKey(deprecatedQuest.getId()))
+                .as("deprecated definitions should be removed after synchronization")
+                .isEmpty();
+    }
+
+    @Test
+    void synchronize_DeleteMissing_ShouldRemoveDefinitionsAbsentFromLoadedYamlSnapshot() {
+        // Arrange
+        Quest loadedQuest = getQuest(DaoIntegrationQuestTestConfig.GATHER_TIMBER_QUEST_ID);
+        repository.upsert(new QuestDefinitionRecord(
+                MISSING_QUEST_KEY,
+                "Removed Quest",
+                QuestType.FARMING,
+                false
+        ));
+        service.setQuests(loadedQuest);
+
+        // Act
+        synchronizer.synchronize(QuestDefinitionCleanupMode.DELETE_MISSING);
+
+        // Assert
+        assertThat(repository.findByKey(loadedQuest.getId()))
+                .as("definitions present in YAML should remain")
+                .isPresent();
+        assertThat(repository.findByKey(MISSING_QUEST_KEY))
+                .as("definitions missing from YAML should be removed")
+                .isEmpty();
+    }
+
+    @Test
+    void synchronize_DeleteMissing_ShouldKeepDefinitionsWhenNoYamlQuestsWereLoaded() {
+        // Arrange
+        QuestDefinitionRecord existingDefinition = new QuestDefinitionRecord(
+                MISSING_QUEST_KEY,
+                "Existing Quest",
+                QuestType.FARMING,
+                false
+        );
+        repository.upsert(existingDefinition);
+        service.setQuests();
+
+        // Act
+        synchronizer.synchronize(QuestDefinitionCleanupMode.DELETE_MISSING);
+
+        // Assert
+        assertThat(repository.findByKey(MISSING_QUEST_KEY))
+                .as("an empty YAML snapshot must never trigger destructive cleanup")
+                .contains(existingDefinition);
+    }
+
     @AfterEach
     void cleanUpDefinitions() {
         repository.deleteByKey(DaoIntegrationQuestTestConfig.GATHER_TIMBER_QUEST_ID);
         repository.deleteByKey(DaoIntegrationQuestTestConfig.DEFEND_WATCH_QUEST_ID);
         repository.deleteByKey(DaoIntegrationQuestTestConfig.RETIRED_ERRAND_QUEST_ID);
+        repository.deleteByKey(MISSING_QUEST_KEY);
     }
 
     private Quest getQuest(String key) {
