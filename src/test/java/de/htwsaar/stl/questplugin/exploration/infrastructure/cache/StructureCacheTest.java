@@ -20,10 +20,10 @@ class StructureCacheTest {
     private static final int CHUNK_Z = -7;
 
     private static final StructureLocation ANCIENT_CITY =
-            new StructureLocation(StructureType.ANCIENT_CITY, 192, -112);
+            new StructureLocation(StructureType.ANCIENT_CITY, 1_234L);
 
     private static final StructureLocation VILLAGE =
-            new StructureLocation(StructureType.VILLAGE, 208, -96);
+            new StructureLocation(StructureType.VILLAGE, 5_678L);
 
     private StructureCache cache;
 
