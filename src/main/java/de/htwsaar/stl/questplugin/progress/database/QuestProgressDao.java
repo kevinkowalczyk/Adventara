@@ -26,7 +26,7 @@ public interface QuestProgressDao {
     Optional<QuestProgress> getQuestProgress(UUID player, String questId);
 
 
-    /** Saves the QuestProgress in Database.
+    /** Saves the QuestProgress in Database, if the quest is deprecated progress is NOT being saved.
      *
      * @param player Player to save
      * @param questId stable external key of a quest to look for

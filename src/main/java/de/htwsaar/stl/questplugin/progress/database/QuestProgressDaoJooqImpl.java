@@ -44,7 +44,7 @@ public class QuestProgressDaoJooqImpl implements QuestProgressDao {
                 .join(QUEST_DEFINITIONS)
                 .on(QUEST_PROGRESS.QUEST_DEFINITION_ID.eq(QUEST_DEFINITIONS.ID))
                 .where(QUEST_PROGRESS.PLAYER_ID.eq(playerId.getAsLong()))
-                .and(QUEST_DEFINITIONS.DEPRECATED.notEqual(TRUE))
+                .and(QUEST_DEFINITIONS.DEPRECATED.eq(FALSE))
                 .fetch();
 
         // Group by quest name
@@ -85,7 +85,7 @@ public class QuestProgressDaoJooqImpl implements QuestProgressDao {
             return Optional.empty();
         }
 
-        OptionalLong questDefinitionId = questDefinitionRepository.findIdByKey(questKey);
+        OptionalLong questDefinitionId = questDefinitionRepository.findPlayableIdByKey(questKey);
 
         if (questDefinitionId.isEmpty()) {
             return Optional.empty();
@@ -119,7 +119,12 @@ public class QuestProgressDaoJooqImpl implements QuestProgressDao {
             );
         }
 
-        return Optional.of(new QuestProgress(savedProgress, savedMilestones));
+        return Optional.of(
+                new QuestProgress(
+                        savedProgress,
+                        savedMilestones
+                )
+        );
     }
 
     @Override
@@ -128,7 +133,7 @@ public class QuestProgressDaoJooqImpl implements QuestProgressDao {
             return;
         }
 
-        OptionalLong questDefinitionId = questDefinitionRepository.findIdByKey(questKey);
+        OptionalLong questDefinitionId = questDefinitionRepository.findPlayableIdByKey(questKey);
 
         if (questDefinitionId.isEmpty()) {
             return;

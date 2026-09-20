@@ -21,7 +21,11 @@ public class QuestServiceImpl implements QuestService {
 
     @PostConstruct
     private void postConstruct() {
-        log.info("QuestService registered, loaded {} quests", questsDao.getQuests().size());
+        log.info(
+                "QuestService registered, loaded a total of {} quests and {} playable quests.",
+                questsDao.getQuests().size(),
+                questsDao.playableQuests().size()
+        );
     }
 
     @Override

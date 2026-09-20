@@ -8,6 +8,8 @@ import java.util.OptionalLong;
  */
 public interface QuestDefinitionRepository {
 
+    OptionalLong findPlayableIdByKey(String questKey);
+
     Optional<QuestDefinitionRecord> findByKey(String questKey);
 
     OptionalLong upsert(QuestDefinitionRecord definition);

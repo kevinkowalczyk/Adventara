@@ -14,7 +14,21 @@ import static de.htwsaar.stl.questplugin.jooq.generated.tables.QuestDefinitions.
 @RequiredArgsConstructor
 public class QuestsDefinitionRepositoryJooqImpl implements QuestDefinitionRepository {
 
+    private final static int TRUE = 1;
+    private final static int FALSE = 0;
+
     private final DSLContext dsl;
+
+    @Override
+    public OptionalLong findPlayableIdByKey(String questKey) {
+        Long id = dsl.select(QUEST_DEFINITIONS.ID)
+                .from(QUEST_DEFINITIONS)
+                .where(QUEST_DEFINITIONS.QUEST_KEY.eq(questKey))
+                .and(QUEST_DEFINITIONS.DEPRECATED.eq(FALSE))
+                .fetchOneInto(Long.class);
+
+        return id == null ? OptionalLong.empty() : OptionalLong.of(id);
+    }
 
     @Override
     public Optional<QuestDefinitionRecord> findByKey(String questKey) {

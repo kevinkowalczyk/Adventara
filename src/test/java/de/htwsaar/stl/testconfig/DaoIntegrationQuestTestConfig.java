@@ -1,0 +1,49 @@
+package de.htwsaar.stl.testconfig;
+
+import de.htwsaar.stl.questplugin.npc.NpcRepository;
+import de.htwsaar.stl.questplugin.quest.definition.loader.QuestLoader;
+import de.htwsaar.stl.questplugin.quest.definition.registry.QuestRegistry;
+import de.htwsaar.stl.questplugin.quest.definition.registry.QuestRegistryImpl;
+import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidator;
+import de.htwsaar.stl.questplugin.quest.definition.validator.cyclic.CyclicDependencyValidator;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
+
+import java.util.List;
+
+/**
+ * Supplies the shared village-story quest fixtures for tests that need real
+ * YAML loading. The package deliberately lies outside TestConfig's component
+ * scan, so this primary registry is active only when a test imports it.
+ */
+@Configuration(proxyBeanMethods = false)
+public class DaoIntegrationQuestTestConfig {
+
+    public static final String GATHER_TIMBER_QUEST_ID = "gather_timber_for_the_watch";
+    public static final String DEFEND_WATCH_QUEST_ID = "defend_the_village_watch";
+    public static final String RETIRED_ERRAND_QUEST_ID = "retired_millers_errand";
+
+    private static final List<String> FIXTURE_RESOURCE_NAMES = List.of(
+            "dao-integration/gather_timber_for_the_watch.yml",
+            "dao-integration/defend_the_village_watch.yml",
+            "dao-integration/retired_millers_errand.yml"
+    );
+
+    @Bean
+    @Primary
+    QuestRegistry daoIntegrationQuestRegistry(
+            NpcRepository npcRepository,
+            QuestLoader questLoader,
+            QuestValidator questValidator,
+            CyclicDependencyValidator cyclicDependencyValidator
+    ) {
+        return new QuestRegistryImpl(
+                npcRepository,
+                questLoader,
+                questValidator,
+                FIXTURE_RESOURCE_NAMES,
+                cyclicDependencyValidator
+        );
+    }
+}
