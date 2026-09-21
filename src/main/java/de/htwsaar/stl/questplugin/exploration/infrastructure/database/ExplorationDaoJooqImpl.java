@@ -10,8 +10,10 @@ import org.jooq.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 import static de.htwsaar.stl.questplugin.jooq.generated.tables.PlayerDiscoveredStructures.PLAYER_DISCOVERED_STRUCTURES;
+import static de.htwsaar.stl.questplugin.jooq.generated.tables.Worlds.WORLDS;
 
 
 @Repository
@@ -112,5 +114,38 @@ public class ExplorationDaoJooqImpl implements ExplorationDao {
                         StructureType.valueOf(record.value1()),
                         record.value2()
                 ));
+    }
+
+    @Override
+    public Map<UUID, Set<StructureDiscovery>> getAll(UUID player) {
+        OptionalLong id = playerRepository.findId(player);
+
+        if (id.isEmpty()) {
+            return Map.of();
+        }
+
+        Map<UUID, Set<StructureDiscovery>> discoveriesByWorld = dsl.select(
+                        WORLDS.UUID,
+                        PLAYER_DISCOVERED_STRUCTURES.STRUCTURE_TYPE,
+                        PLAYER_DISCOVERED_STRUCTURES.ORIGIN_KEY
+                )
+                .from(PLAYER_DISCOVERED_STRUCTURES)
+                .join(WORLDS)
+                .on(PLAYER_DISCOVERED_STRUCTURES.WORLD_ID.eq(WORLDS.ID))
+                .where(PLAYER_DISCOVERED_STRUCTURES.PLAYER_ID.eq(id.getAsLong()))
+                .fetch()
+                .stream()
+                .collect(Collectors.groupingBy(
+                        record -> UUID.fromString(record.value1()),
+                        Collectors.mapping(
+                                record -> new StructureDiscovery(
+                                        StructureType.valueOf(record.value2()),
+                                        record.value3()
+                                ),
+                                Collectors.toUnmodifiableSet()
+                        )
+                ));
+
+        return Map.copyOf(discoveriesByWorld);
     }
 }

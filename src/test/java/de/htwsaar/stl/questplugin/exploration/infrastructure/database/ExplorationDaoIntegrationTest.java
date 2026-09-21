@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
 
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -126,6 +127,25 @@ class ExplorationDaoIntegrationTest extends DatabaseIntegrationTest {
     }
 
     @Test
+    void getAll_ShouldGroupLoadedDiscoveriesByWorld() {
+        // Arrange
+        explorationDao.insertAll(PLAYER_ID, OVERWORLD_ID, Set.of(ANCIENT_CITY, VILLAGE));
+        explorationDao.insert(PLAYER_ID, OTHER_WORLD_ID, ANCIENT_CITY);
+        explorationDao.insert(OTHER_PLAYER_ID, OVERWORLD_ID, VILLAGE);
+
+        // Act
+        Map<UUID, Set<StructureDiscovery>> discoveriesByWorld = explorationDao.getAll(PLAYER_ID);
+
+        // Assert
+        assertThat(discoveriesByWorld)
+                .as("player load should restore discoveries grouped by their original worlds")
+                .containsExactlyInAnyOrderEntriesOf(Map.of(
+                        OVERWORLD_ID, Set.of(ANCIENT_CITY, VILLAGE),
+                        OTHER_WORLD_ID, Set.of(ANCIENT_CITY)
+                ));
+    }
+
+    @Test
     void get_ShouldRequireExactTypeAndStructureKey() {
         // Arrange
         explorationDao.insert(PLAYER_ID, OVERWORLD_ID, ANCIENT_CITY);
@@ -163,6 +183,7 @@ class ExplorationDaoIntegrationTest extends DatabaseIntegrationTest {
                 ANCIENT_CITY.structureKey()
         );
         Set<StructureDiscovery> discoveries = explorationDao.getAll(PLAYER_ID, OVERWORLD_ID);
+        Map<UUID, Set<StructureDiscovery>> discoveriesByWorld = explorationDao.getAll(PLAYER_ID);
 
         // Assert
         assertThat(discovery)
@@ -170,6 +191,9 @@ class ExplorationDaoIntegrationTest extends DatabaseIntegrationTest {
                 .isEmpty();
         assertThat(discoveries)
                 .as("bulk read for an unknown player should be empty")
+                .isEmpty();
+        assertThat(discoveriesByWorld)
+                .as("world-grouped read for an unknown player should be empty")
                 .isEmpty();
         assertThat(dsl.fetchCount(dsl.selectFrom("players")))
                 .as("read-only DAO operations should not create player rows")

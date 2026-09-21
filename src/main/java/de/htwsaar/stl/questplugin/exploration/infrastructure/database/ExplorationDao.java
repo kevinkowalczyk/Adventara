@@ -3,6 +3,7 @@ package de.htwsaar.stl.questplugin.exploration.infrastructure.database;
 import de.htwsaar.stl.questplugin.exploration.domain.model.StructureDiscovery;
 import de.htwsaar.stl.questplugin.exploration.domain.model.StructureType;
 
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -36,5 +37,13 @@ public interface ExplorationDao {
      * worlds produce an empty set and are not created as a side effect.
      */
     Set<StructureDiscovery> getAll(UUID player, UUID worldId);
+
+    /**
+     * Returns all discoveries of a player grouped by world UUID. This is used
+     * during player loading to restore the complete in-memory discovery cache
+     * without requiring Bukkit world access. Unknown players return an empty
+     * map and are not created as a side effect.
+     */
+    Map<UUID, Set<StructureDiscovery>> getAll(UUID player);
 
 }
