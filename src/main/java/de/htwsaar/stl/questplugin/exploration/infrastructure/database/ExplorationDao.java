@@ -7,14 +7,34 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+/**
+ * Persists structures discovered by players.
+ *
+ * <p>A discovery is uniquely identified by player, world, structure type and
+ * structure key. Write operations are idempotent, allowing autosave and logout
+ * persistence to safely submit snapshots containing discoveries that were
+ * stored previously.</p>
+ */
 public interface ExplorationDao {
 
+    /**
+     * Stores all discoveries for one player and world, ignoring entries that
+     * already exist.
+     */
     void insertAll(UUID player, UUID worldId, Set<StructureDiscovery> discoveries);
 
+    /** Stores one discovery, or does nothing when it already exists. */
     void insert(UUID player, UUID worldId, StructureDiscovery discovery);
 
+    /**
+     * Finds one exact discovery without creating missing player or world rows.
+     */
     Optional<StructureDiscovery> get(UUID player, UUID worldId, StructureType type, long structureKey);
 
+    /**
+     * Returns all discoveries of a player in one world. Missing players and
+     * worlds produce an empty set and are not created as a side effect.
+     */
     Set<StructureDiscovery> getAll(UUID player, UUID worldId);
 
 }

@@ -2,7 +2,6 @@ package de.htwsaar.stl.questplugin.exploration.infrastructure.database;
 
 import de.htwsaar.stl.questplugin.exploration.domain.model.StructureDiscovery;
 import de.htwsaar.stl.questplugin.exploration.domain.model.StructureType;
-import de.htwsaar.stl.questplugin.jooq.generated.tables.PlayerDiscoveredStructures;
 import de.htwsaar.stl.questplugin.minecraft.tracker.block.database.WorldRepository;
 import de.htwsaar.stl.questplugin.playerdata.persistence.PlayerRepository;
 import lombok.RequiredArgsConstructor;
@@ -11,7 +10,6 @@ import org.jooq.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 import static de.htwsaar.stl.questplugin.jooq.generated.tables.PlayerDiscoveredStructures.PLAYER_DISCOVERED_STRUCTURES;
 
@@ -26,23 +24,22 @@ public class ExplorationDaoJooqImpl implements ExplorationDao {
 
     @Override
     public void insertAll(UUID player, UUID worldId, Set<StructureDiscovery> discoveries) {
-        List<Query> queries = new ArrayList<>();
-
-        OptionalLong id = playerRepository.findId(player);
-
-        if (id.isEmpty()) {
+        if (discoveries.isEmpty()) {
             return;
         }
 
+        List<Query> queries = new ArrayList<>();
+        long playerId = playerRepository.getOrCreate(player);
         long worldKey = worldRepository.getOrCreate(worldId);
 
         for (StructureDiscovery discovery : discoveries) {
             queries.add(
                     dsl.insertInto(PLAYER_DISCOVERED_STRUCTURES)
                             .set(PLAYER_DISCOVERED_STRUCTURES.WORLD_ID, worldKey)
-                            .set(PLAYER_DISCOVERED_STRUCTURES.PLAYER_ID, id.getAsLong())
+                            .set(PLAYER_DISCOVERED_STRUCTURES.PLAYER_ID, playerId)
                             .set(PLAYER_DISCOVERED_STRUCTURES.STRUCTURE_TYPE, discovery.type().name())
-                            .set(PLAYER_DISCOVERED_STRUCTURES.ORIGIN_KEY.cast(Long.class), discovery.structureKey())
+                            .set(PLAYER_DISCOVERED_STRUCTURES.ORIGIN_KEY, discovery.structureKey())
+                            .onConflictDoNothing()
             );
         }
 
@@ -51,19 +48,15 @@ public class ExplorationDaoJooqImpl implements ExplorationDao {
 
     @Override
     public void insert(UUID player, UUID worldId, StructureDiscovery discovery) {
-        OptionalLong id = playerRepository.findId(player);
-
-        if (id.isEmpty()) {
-            return;
-        }
-
+        long playerId = playerRepository.getOrCreate(player);
         long worldKey = worldRepository.getOrCreate(worldId);
 
         dsl.insertInto(PLAYER_DISCOVERED_STRUCTURES)
                 .set(PLAYER_DISCOVERED_STRUCTURES.WORLD_ID, worldKey)
-                .set(PLAYER_DISCOVERED_STRUCTURES.PLAYER_ID, id.getAsLong())
+                .set(PLAYER_DISCOVERED_STRUCTURES.PLAYER_ID, playerId)
                 .set(PLAYER_DISCOVERED_STRUCTURES.STRUCTURE_TYPE, discovery.type().name())
-                .set(PLAYER_DISCOVERED_STRUCTURES.ORIGIN_KEY.cast(Long.class), discovery.structureKey())
+                .set(PLAYER_DISCOVERED_STRUCTURES.ORIGIN_KEY, discovery.structureKey())
+                .onConflictDoNothing()
                 .execute();
     }
 
@@ -75,17 +68,24 @@ public class ExplorationDaoJooqImpl implements ExplorationDao {
             return Optional.empty();
         }
 
-        long worldKey = worldRepository.getOrCreate(worldId);
+        OptionalInt worldKey = worldRepository.findId(worldId);
+        if (worldKey.isEmpty()) {
+            return Optional.empty();
+        }
 
-        return Optional.ofNullable(
-                dsl.select(PLAYER_DISCOVERED_STRUCTURES.STRUCTURE_TYPE, PLAYER_DISCOVERED_STRUCTURES.ORIGIN_KEY)
-                        .from(PLAYER_DISCOVERED_STRUCTURES)
-                        .where(PLAYER_DISCOVERED_STRUCTURES.PLAYER_ID.eq(id.getAsLong()))
-                        .and(PLAYER_DISCOVERED_STRUCTURES.STRUCTURE_TYPE.eq(type.name()))
-                        .and(PLAYER_DISCOVERED_STRUCTURES.WORLD_ID.eq(worldKey))
-                        .and(PLAYER_DISCOVERED_STRUCTURES.ORIGIN_KEY.cast(Long.class).eq(structureKey))
-                        .fetchOneInto(StructureDiscovery.class)
-        );
+        return dsl.select(
+                        PLAYER_DISCOVERED_STRUCTURES.STRUCTURE_TYPE,
+                        PLAYER_DISCOVERED_STRUCTURES.ORIGIN_KEY
+                )
+                .from(PLAYER_DISCOVERED_STRUCTURES)
+                .where(PLAYER_DISCOVERED_STRUCTURES.PLAYER_ID.eq(id.getAsLong()))
+                .and(PLAYER_DISCOVERED_STRUCTURES.STRUCTURE_TYPE.eq(type.name()))
+                .and(PLAYER_DISCOVERED_STRUCTURES.WORLD_ID.eq((long) worldKey.getAsInt()))
+                .and(PLAYER_DISCOVERED_STRUCTURES.ORIGIN_KEY.eq(structureKey))
+                .fetchOptional(record -> new StructureDiscovery(
+                        StructureType.valueOf(record.value1()),
+                        record.value2()
+                ));
     }
 
     @Override
@@ -96,14 +96,21 @@ public class ExplorationDaoJooqImpl implements ExplorationDao {
             return Set.of();
         }
 
-        long worldKey = worldRepository.getOrCreate(worldId);
+        OptionalInt worldKey = worldRepository.findId(worldId);
+        if (worldKey.isEmpty()) {
+            return Set.of();
+        }
 
-        return new HashSet<>(
-                dsl.select(PLAYER_DISCOVERED_STRUCTURES.STRUCTURE_TYPE, PLAYER_DISCOVERED_STRUCTURES.ORIGIN_KEY)
-                        .from(PLAYER_DISCOVERED_STRUCTURES)
-                        .where(PLAYER_DISCOVERED_STRUCTURES.PLAYER_ID.eq(id.getAsLong()))
-                        .and(PLAYER_DISCOVERED_STRUCTURES.WORLD_ID.eq(worldKey))
-                        .fetchInto(StructureDiscovery.class)
-        );
+        return dsl.select(
+                        PLAYER_DISCOVERED_STRUCTURES.STRUCTURE_TYPE,
+                        PLAYER_DISCOVERED_STRUCTURES.ORIGIN_KEY
+                )
+                .from(PLAYER_DISCOVERED_STRUCTURES)
+                .where(PLAYER_DISCOVERED_STRUCTURES.PLAYER_ID.eq(id.getAsLong()))
+                .and(PLAYER_DISCOVERED_STRUCTURES.WORLD_ID.eq((long) worldKey.getAsInt()))
+                .fetchSet(record -> new StructureDiscovery(
+                        StructureType.valueOf(record.value1()),
+                        record.value2()
+                ));
     }
 }

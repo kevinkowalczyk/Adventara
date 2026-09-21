@@ -19,6 +19,7 @@ public abstract class DatabaseIntegrationTest {
 
     @BeforeEach
     final void cleanDatabase() {
+        dsl.execute("DELETE FROM player_discovered_structures");
         dsl.execute("DELETE FROM placed_blocks");
         dsl.execute("DELETE FROM player_campaigns");
         dsl.execute("DELETE FROM quest_status");

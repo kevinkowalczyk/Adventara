@@ -2,7 +2,7 @@ CREATE TABLE player_discovered_structures (
     player_id       INTEGER     NOT NULL,
     world_id        INTEGER     NOT NULL,
     structure_type  VARCHAR(64) NOT NULL,
-    origin_key      INTEGER     NOT NULL,
+    origin_key      BIGINT      NOT NULL,
     discovered_at   DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     PRIMARY KEY (player_id, world_id, structure_type, origin_key),
