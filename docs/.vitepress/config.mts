@@ -1,0 +1,95 @@
+import { defineConfig } from 'vitepress'
+
+export default defineConfig({
+  lang: 'de-DE',
+  title: 'Adventara',
+  description: 'Dokumentation für das Adventara Minecraft-Plugin',
+  cleanUrls: true,
+  lastUpdated: true,
+  markdown: { lineNumbers: true },
+  themeConfig: {
+    siteTitle: 'Adventara',
+    search: { provider: 'local' },
+    nav: [
+      { text: 'Anleitung', link: '/getting-started/introduction' },
+      { text: 'Referenz', link: '/quests/overview' },
+      { text: 'Architektur', link: '/architecture/' }
+    ],
+    sidebar: [
+      {
+        text: 'Erste Schritte',
+        items: [
+          { text: 'Einführung', link: '/getting-started/introduction' },
+          { text: 'Installation', link: '/getting-started/installation' },
+          { text: 'Erster Serverstart', link: '/getting-started/first-start' },
+          { text: 'Dateien und Ordner', link: '/getting-started/directory-structure' }
+        ]
+      },
+      {
+        text: 'Anleitungen',
+        items: [
+          { text: 'Erste Quest', link: '/guides/first-quest' },
+          { text: 'Erste Kampagne', link: '/guides/first-campaign' },
+          { text: 'Quest mit NPC', link: '/guides/npc-quest' }
+        ]
+      },
+      {
+        text: 'Quests',
+        collapsed: false,
+        items: [
+          { text: 'Überblick', link: '/quests/overview' },
+          { text: 'Quest-Datei', link: '/quests/definition' },
+          { text: 'Objectives und Ziele', link: '/quests/objectives' },
+          { text: 'Voraussetzungen', link: '/quests/requirements' },
+          { text: 'Belohnungen', link: '/quests/rewards' }
+        ]
+      },
+      {
+        text: 'Kampagnen und NPCs',
+        items: [
+          { text: 'Kampagnen', link: '/campaigns/overview' },
+          { text: 'Kampagnen-Datei', link: '/campaigns/definition' },
+          { text: 'NPCs', link: '/npcs/overview' }
+        ]
+      },
+      {
+        text: 'Konfiguration',
+        items: [
+          { text: 'Überblick', link: '/configuration/overview' },
+          { text: 'Allgemeine Einstellungen', link: '/configuration/general' },
+          { text: 'Skills und Fähigkeiten', link: '/configuration/skills' },
+          { text: 'Achievements', link: '/configuration/achievements' },
+          { text: 'Benachrichtigungen', link: '/configuration/messages' }
+        ]
+      },
+      {
+        text: 'Referenz',
+        items: [
+          { text: 'Quest-Typen und Ziele', link: '/reference/quest-targets' },
+          { text: 'Befehle und Rechte', link: '/reference/commands' },
+          { text: 'Fehlerbehebung', link: '/troubleshooting/' }
+        ]
+      },
+      {
+        text: 'Für Entwickler',
+        collapsed: true,
+        items: [
+          { text: 'Architektur', link: '/architecture/' },
+          { text: 'Campaign', link: '/architecture/campaign/' },
+          { text: 'Exploration', link: '/architecture/exploration/' },
+          { text: 'Progress', link: '/architecture/progress/' },
+          { text: 'Skills', link: '/architecture/skills/' },
+          { text: 'Status', link: '/architecture/status/' }
+        ]
+      }
+    ],
+    outline: { level: [2, 3], label: 'Auf dieser Seite' },
+    docFooter: { prev: 'Vorherige Seite', next: 'Nächste Seite' },
+    lastUpdated: { text: 'Zuletzt aktualisiert' },
+    returnToTopLabel: 'Nach oben',
+    sidebarMenuLabel: 'Menü',
+    darkModeSwitchLabel: 'Darstellung',
+    lightModeSwitchTitle: 'Helles Design',
+    darkModeSwitchTitle: 'Dunkles Design'
+  }
+})
