@@ -1,5 +1,6 @@
 package de.htwsaar.stl.questplugin.progress.database;
 
+import de.htwsaar.stl.questplugin.progress.model.ProgressSnapshot;
 import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 
 import java.util.Map;
@@ -8,10 +9,10 @@ import java.util.UUID;
 
 public interface QuestProgressDao {
 
-    /** Loads QuestProgresses for given Player
+    /** Loads QuestProgresses for given Player, does NOT load progress for quests that are deprecated
      *
      * @param player Player to look for
-     * @return all Quest names with its QuestProgress
+     * @return all stable quest keys with their progress
      */
     Map<String, QuestProgress> getActiveQuestProgress(UUID player);
 
@@ -19,24 +20,24 @@ public interface QuestProgressDao {
     /** Get QuestProgress for given Quest and Player.
      *
      * @param player Player to look for
-     * @param questName to look for
+     * @param questId stable external key of a quest to look for
      * @return QuestProgress
      */
-    Optional<QuestProgress> getQuestProgress(UUID player, String questName);
+    Optional<QuestProgress> getQuestProgress(UUID player, String questId);
 
 
-    /** Saves the QuestProgress in Database.
+    /** Saves the QuestProgress in Database, if the quest is deprecated progress is NOT being saved.
      *
      * @param player Player to save
-     * @param questName Quest name to save
-     * @param progress QuestProgress to save
+     * @param questId stable external key of a quest to look for
+     * @param snapshot QuestProgress to save
      */
-    void saveQuestProgress(UUID player, String questName, QuestProgress progress);
+    void saveQuestProgress(UUID player, String questId, ProgressSnapshot snapshot);
 
     /** Deletes Progress in Database
      *
      * @param player
-     * @param questName quest progress that should be deleted
+     * @param questId stable external key of a quest that should be deleted
      */
-    void removeProgress(UUID player, String questName);
+    void removeProgress(UUID player, String questId);
 }

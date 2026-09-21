@@ -1,0 +1,98 @@
+# Quest Progress
+
+The progress subsystem tracks the objective counters of active quests. It converts normalized gameplay events into progress updates, emits lifecycle and presentation events, and participates in the shared player-data persistence lifecycle.
+
+It deliberately does not decide which quests are available, active, visible, or completable. Those decisions belong to quest lifecycle, campaign scope, and presentation components.
+
+## Responsibilities
+
+The subsystem owns:
+
+- one `QuestProgress` tracker per player and active quest;
+- one counter and one notification milestone per objective key;
+- matching normalized `QuestTargetType` values to quest objectives;
+- progress, milestone, and ready events;
+- loading, snapshotting, saving, and removing progress data.
+
+It does not own:
+
+- quest definitions or validation;
+- quest status transitions;
+- campaign membership or the tracked campaign;
+- rewards;
+- raw Bukkit event interpretation;
+- menu or sidebar layout.
+
+## Package map
+
+```text
+progress/
+├── model/          Mutable runtime tracker and immutable persistence snapshot
+├── milestone/      Milestone policy and milestone values
+├── service/        Progress use cases and event publication
+├── cache/          Per-player runtime state and persistence adapter
+├── database/       jOOQ-backed durable storage
+├── listener/       EventBus adapters for gameplay and exploration events
+└── mapper/         Exploration structure-to-target translation
+```
+
+## End-to-end flow
+
+```text
+Bukkit listener / exploration service
+             │
+             ▼
+     normalized domain event
+             │
+             ▼
+   progress EventBus listener
+             │
+             ▼
+ QuestProgressService.handleProgress
+       │          │          │
+       │          │          └─ QuestReadyEvent ──► quest lifecycle
+       │          └─ milestone event ─────────────► notification UI
+       └─ progress event ─────────────────────────► sidebar UI
+             │
+             ▼
+       cache marked dirty
+             │
+             ▼
+ shared PlayerData autosave/logout pipeline
+```
+
+Only cached trackers are considered by `handleProgress`. A tracker is created when the lifecycle activates a quest and removed when the quest becomes ready. This makes the set of cached trackers the runtime boundary for active quest progress.
+
+## Important design decisions
+
+### Cache-first gameplay updates
+
+Gameplay increments do not write to the database. They mutate the in-memory tracker and mark the player's aggregate `PlayerData` dirty.
+
+**Why:** block, combat, and movement events can be frequent. Keeping database access out of this path protects the server tick.
+
+**Trade-off:** progress since the last successful save can be lost after an abrupt process failure. Autosave and logout persistence reduce, but cannot eliminate, that window.
+
+### Stable keys at subsystem boundaries
+
+The runtime and events use quest and objective keys. The DAO resolves them to numeric database identifiers.
+
+**Why:** YAML definitions and user-facing integrations remain independent of database-generated IDs, while relational storage keeps compact foreign keys.
+
+**Trade-off:** definition synchronization must run before progress is persisted, and renamed objective keys are data migrations rather than cosmetic edits.
+
+### Synchronous domain-event reactions
+
+Guava `EventBus` invokes subscribers on the posting thread. A progress update can therefore immediately make a quest ready, and the lifecycle can remove its tracker before the original call returns.
+
+**Why:** the transition is deterministic and ordering is simple.
+
+**Trade-off:** subscribers must be fast and thread-aware; publishing an event from an asynchronous source also runs its subscribers asynchronously.
+
+## Documentation map
+
+- [Backend and domain model](backend.md)
+- [Event contracts and lifecycle flow](events.md)
+- [Persistence and player-data lifecycle](persistence.md)
+- [Concurrency and consistency](concurrency.md)
+- [Menus, sidebar, and notifications](presentation.md)

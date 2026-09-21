@@ -4,28 +4,35 @@ import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.model.Requirement;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 
 public interface QuestService {
+
+    Map<String, Quest> getAllQuests();
 
     /** Get all Quests
      *
      * @return all Quests with their name as the key.
      */
-    Map<String, Quest> getAllQuests();
+    Map<String, Quest> getPlayableQuests();
 
-    /** Returns Quest with given Name
+    /** Returns Quest with given key
      *
-     * @param name name of the Quest
+     * @param key key of the Quest
      * @return found Quest
      */
-    Quest getQuest(String name);
+    Quest getQuest(String key);
 
-    /** Get requirements of a Quest by its name
+    Map<String, Quest> getDeprecatedQuests();
+
+    /** Get requirements of a Quest by its key
      *
-     * @param questName name of the Quest
+     * @param key key of the Quest
      * @return Collection of Requirements
      */
-    Collection<Requirement> getRequirements(String questName);
+    Collection<Requirement> getRequirements(String key);
+
+    List<Quest> getEligibleOffers(String npcId);
 
 }

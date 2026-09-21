@@ -5,35 +5,42 @@ import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.model.Requirement;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 public interface QuestsDao {
 
+    List<Quest> getQuestsForNpc(String npcId);
+
+    Map<String, Quest> playableQuests();
+
     /** Returns all Quests as a Map
      *
-     * @return all Quests with Quest name as key
+     * @return all quests indexed by their stable quest key
      */
     Map<String, Quest> getQuests();
 
-    /** Get Quest by its name
+    /** Get a quest by its stable key.
      *
-     * @param questName name of the quest
-     * @return Quest associated with questName
+     * @param questKey stable key of the quest
+     * @return quest associated with {@code questKey}
      */
-    Optional<Quest> getQuest(String questName);
+    Optional<Quest> getQuest(String questKey);
 
     /** Get Requirements of a Quest
      *
-     * @param questName name of the quest
+     * @param questKey stable key of the quest
      * @return Collection of Requirements
      */
-    Collection<Requirement> getRequirements(String questName);
+    Collection<Requirement> getRequirements(String questKey);
 
     /** Get Objectives of a Quest
      *
-     * @param questName name of the quest
+     * @param questKey stable key of the quest
      * @return Collection of Objectives
      */
-    Collection<Objective> getObjectives(String questName);
+    Collection<Objective> getObjectives(String questKey);
+
+    Map<String, Quest> deprecatedQuests();
 }

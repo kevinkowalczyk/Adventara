@@ -1,0 +1,222 @@
+package de.htwsaar.stl.questplugin.playerdata.lifecycle;
+
+import org.springframework.stereotype.Component;
+
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
+
+/**
+ * Coordinates the asynchronous persistence lifecycle of player data.
+ *
+ * <p>Every login receives a monotonically increasing session generation. A
+ * result produced for an older generation may finish, but it is not allowed to
+ * modify the caches or run post-load work for a newer login.</p>
+ *
+ * <p>Load, autosave and unload operations are additionally placed in a
+ * per-player queue. Operations for the same player therefore run in submission
+ * order, while operations for different players have independent queues. A
+ * failed operation does not prevent a later operation, such as an autosave
+ * retry, from running.</p>
+ *
+ * <p>The coordinator does not perform database or cache work itself. Callers
+ * provide that work through {@link #enqueue(UUID, Supplier)},
+ * {@link #applyIfCurrent(Session, Runnable)} or one of the inactive-session
+ * helpers.</p>
+ */
+@Component
+public class PlayerLoadCoordinator {
+
+    /**
+     * Identifies one concrete login lifecycle of a player.
+     *
+     * @param player the player owning the session
+     * @param generation the unique generation assigned to this login
+     */
+    public record Session(UUID player, long generation) {
+    }
+
+    private static final class SessionState {
+        private final long generation;
+        private volatile boolean active;
+
+        private SessionState(long generation, boolean active) {
+            this.generation = generation;
+            this.active = active;
+        }
+    }
+
+    private final Map<UUID, SessionState> sessions = new ConcurrentHashMap<>();
+    private final Map<UUID, CompletableFuture<Void>> operationTails = new ConcurrentHashMap<>();
+    private final AtomicLong generationCounter = new AtomicLong();
+
+    /**
+     * Starts a new active session and invalidates every older session for the
+     * same player.
+     *
+     * <p>Already running work is not cancelled. Its generation checks will
+     * prevent it from applying stale cache updates.</p>
+     *
+     * @param player the player who logged in
+     * @return the newly created active session
+     */
+    public Session beginSession(UUID player) {
+        long generation = generationCounter.incrementAndGet();
+        sessions.compute(player, (ignored, previous) -> new SessionState(generation, true));
+        return new Session(player, generation);
+    }
+
+    /**
+     * Marks the player's current session as inactive.
+     *
+     * <p>The returned session token is used by the unload operation to remove
+     * caches only if no rejoin has created a newer session in the meantime.</p>
+     *
+     * @param player the player who logged out
+     * @return the session that became inactive
+     */
+    public Session endCurrentSession(UUID player) {
+        SessionState state = sessions.compute(player, (ignored, current) -> {
+            if (current == null) {
+                return new SessionState(generationCounter.incrementAndGet(), false);
+            }
+            current.active = false;
+            return current;
+        });
+        return new Session(player, state.generation);
+    }
+
+    /**
+     * Applies an action atomically only when the supplied session is still the
+     * player's current active session.
+     *
+     * <p>The validation and action are executed as one map operation, so a
+     * concurrent rejoin cannot occur between the generation check and the
+     * cache update.</p>
+     *
+     * @param session the session for which the action was prepared
+     * @param action the cache or post-load action to apply
+     * @return {@code true} if the action was applied
+     */
+    public boolean applyIfCurrent(Session session, Runnable action) {
+        AtomicBoolean applied = new AtomicBoolean();
+        sessions.computeIfPresent(session.player(), (ignored, state) -> {
+            if (!state.active || state.generation != session.generation()) {
+                return state;
+            }
+            action.run();
+            applied.set(true);
+            return state;
+        });
+        return applied.get();
+    }
+
+    /**
+     * Applies cleanup only if the player currently has an inactive session.
+     *
+     * <p>This variant is used after a successful autosave retry. When cleanup
+     * succeeds, the inactive session entry is removed as part of the same
+     * atomic operation.</p>
+     *
+     * @param player the player whose offline caches should be cleaned up
+     * @param action the cache cleanup action
+     * @return {@code true} if the player was inactive and cleanup ran
+     */
+    public boolean applyIfInactive(UUID player, Runnable action) {
+        AtomicBoolean applied = new AtomicBoolean();
+        sessions.computeIfPresent(player, (ignored, state) -> {
+            if (state.active) {
+                return state;
+            }
+            action.run();
+            applied.set(true);
+            return null;
+        });
+        return applied.get();
+    }
+
+    /**
+     * Applies cleanup only if the exact supplied session is still inactive.
+     *
+     * <p>A newer login changes the generation and therefore prevents an older
+     * unload operation from removing the new session's caches. A successful
+     * cleanup also removes the inactive session entry.</p>
+     *
+     * @param session the session captured when logout began
+     * @param action the cache cleanup action
+     * @return {@code true} if the exact inactive session was cleaned up
+     */
+    public boolean applyIfInactive(Session session, Runnable action) {
+        AtomicBoolean applied = new AtomicBoolean();
+        sessions.computeIfPresent(session.player(), (ignored, state) -> {
+            if (state.active || state.generation != session.generation()) {
+                return state;
+            }
+            action.run();
+            applied.set(true);
+            return null;
+        });
+        return applied.get();
+    }
+
+    /**
+     * Appends an asynchronous operation to the player's queue.
+     *
+     * <p>The supplied action is invoked only after the previous operation for
+     * that player has completed. Previous failures are deliberately consumed
+     * for queue progression, while the failing operation's own returned future
+     * still completes exceptionally. Synchronous exceptions thrown while
+     * creating the operation are converted into failed futures.</p>
+     *
+     * @param player the player whose queue should receive the operation
+     * @param action creates the future representing the actual operation
+     * @param <T> the operation result type
+     * @return a future that preserves the operation's result or failure
+     */
+    public synchronized <T> CompletableFuture<T> enqueue(
+            UUID player,
+            Supplier<CompletableFuture<T>> action
+    ) {
+        CompletableFuture<Void> previous = operationTails.getOrDefault(
+                player,
+                CompletableFuture.completedFuture(null)
+        );
+
+        CompletableFuture<T> operation = previous
+                .handle((ignored, failure) -> null)
+                .thenCompose(ignored -> invoke(action));
+        CompletableFuture<Void> tail = operation.handle((ignored, failure) -> null);
+        operationTails.put(player, tail);
+        tail.whenComplete((ignored, failure) -> removeTail(player, tail));
+        return operation;
+    }
+
+    /**
+     * Checks whether a generation still identifies the player's active
+     * session.
+     *
+     * @param player the player to inspect
+     * @param generation the generation produced for a previous login
+     * @return {@code true} only for the current active generation
+     */
+    public boolean isStillCurrent(UUID player, long generation) {
+        SessionState state = sessions.get(player);
+        return state != null && state.active && state.generation == generation;
+    }
+
+    private synchronized void removeTail(UUID player, CompletableFuture<Void> tail) {
+        operationTails.remove(player, tail);
+    }
+
+    private <T> CompletableFuture<T> invoke(Supplier<CompletableFuture<T>> action) {
+        try {
+            return action.get();
+        } catch (Throwable throwable) {
+            return CompletableFuture.failedFuture(throwable);
+        }
+    }
+}

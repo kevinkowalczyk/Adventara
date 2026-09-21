@@ -1,25 +1,26 @@
 package de.htwsaar.stl.questplugin.skills.persistence;
 
-import de.htwsaar.stl.questplugin.TestConfig;
+import de.htwsaar.stl.questplugin.playerdata.cache.PlayerDataCache;
+import de.htwsaar.stl.questplugin.skills.domain.model.SkillSnapshot;
 import de.htwsaar.stl.questplugin.skills.infrastructure.cache.SkillCache;
 import de.htwsaar.stl.questplugin.skills.infrastructure.cache.persistence.SkillPersistenceService;
 import de.htwsaar.stl.questplugin.skills.infrastructure.database.SkillsDao;
 import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
+import de.htwsaar.stl.questplugin.testsupport.DatabaseIntegrationTest;
+import de.htwsaar.stl.questplugin.testsupport.PlayerDataIntegrationTestConfig;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(SpringExtension.class)
-@ContextConfiguration(classes = {TestConfig.class})
-public class SkillPersistenceServiceTest {
+@ContextConfiguration(classes = PlayerDataIntegrationTestConfig.class)
+class SkillPersistenceServiceTest extends DatabaseIntegrationTest {
 
     @Autowired
     SkillPersistenceService skillPersistenceService;
@@ -30,6 +31,15 @@ public class SkillPersistenceServiceTest {
     @Autowired
     SkillCache skillCache;
 
+    @Autowired
+    PlayerDataCache playerDataCache;
+
+    @BeforeEach
+    void clearCaches() {
+        skillCache.getAllCached().keySet().forEach(skillCache::remove);
+        playerDataCache.clear();
+    }
+
     @Test
     void loadPlayer_ShouldLoadAbilitiesIntoCache() {
         UUID player = UUID.randomUUID();
@@ -37,12 +47,12 @@ public class SkillPersistenceServiceTest {
         skillsDao.saveSkills(
                 player,
                 Set.of(
-                        new Skill(
+                        new SkillSnapshot(
                                 10,
                                 500,
                                 SkillType.MINING
                         ),
-                        new Skill(
+                        new SkillSnapshot(
                                 5,
                                 200,
                                 SkillType.COMBAT
@@ -50,7 +60,7 @@ public class SkillPersistenceServiceTest {
                 )
         );
 
-        skillPersistenceService.loadPlayer(player);
+        skillPersistenceService.loadPlayer(player).join();
 
         assertThat(skillCache.getSkill(player, SkillType.MINING))
                 .isPresent()
@@ -85,7 +95,7 @@ public class SkillPersistenceServiceTest {
         skillsDao.saveSkills(
                 player,
                 Set.of(
-                        new Skill(
+                        new SkillSnapshot(
                                 5,
                                 250,
                                 SkillType.MINING
@@ -93,7 +103,7 @@ public class SkillPersistenceServiceTest {
                 )
         );
 
-        skillPersistenceService.loadPlayer(player);
+        skillPersistenceService.loadPlayer(player).join();
 
         assertThat(skillCache.getSkill(player, SkillType.MINING))
                 .isPresent()

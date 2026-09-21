@@ -1,218 +1,77 @@
-# Backend Skill System
+# Progression Domain
 
-> Part of the [Skill Progress System](README.md). See also: [abilities.md](abilities.md), [persistence.md](persistence.md), [events.md](events.md).
+> Part of the [Skills System documentation](index.md).
 
-## 1. `SkillProgressionService`
+## `Skill`
 
-### 1.1 Responsibility
+One `Skill` stores:
 
-The core Skill System manages the actual progression of a player's skills.
-
-The central component is `SkillProgressionService`.
-
-It is responsible for:
-
-1. determining the player's current skill level,
-2. calculating ability-based XP modifiers,
-3. loading or creating the corresponding Skill,
-4. adding the resulting experience,
-5. detecting level-ups,
-6. and publishing progression events.
-
-### 1.2 Dependencies
-
-```
-SkillProgressionService
-│
-├── ExperienceCurve
-│
-├── AbilityService
-│
-├── SkillCache
-│
-└── EventBus
+```text
+skill type
+current level
+experience accumulated toward the next level
 ```
 
-`SkillProgressionService` deliberately does not know where the skill is persisted or where the experience originated.
+New skills start at level 1 with zero XP. `addExperience` ignores non-positive amounts, adds valid XP, and repeatedly applies the configured curve until the remaining XP is below the next threshold. A single award can therefore grant several levels while carrying excess XP forward.
 
-The source of the experience is represented by `XpSource`.
+The operation returns `LevelUpResult`, containing levels gained, resulting level, remaining XP, and the requirement for the next level.
 
-Persistence details (`SkillCache` → DAO → JOOQ → SQLite) are documented in [persistence.md](persistence.md). 
-Ability resolution (`AbilityService`) is documented in [abilities.md](abilities.md).
+Mutation and `snapshot()` are synchronized. This makes the pair of persistent fields coherent when an asynchronous save overlaps a main-thread XP award.
 
-### 1.3 Experience Flow
+## Progression service
 
-When experience is awarded, the following process is executed:
+`SkillProgressionServiceImpl.addExperience` performs the complete domain use case:
 
-```
-addExperience(player, amount, skillType, source)
-        │
-        ▼
-Get current skill level
-        │
-        ▼
-AbilityService
-        │
-        └── Resolve XP multiplier
-        │
-        ▼
-Calculate final XP
-        │
-        ▼
-Load Skill from SkillCache
-        │
-        ├── Existing Skill → use it
-        │
-        └── Missing Skill → create level 1 Skill
-        │
-        ▼
-Skill.addExperience(...)
-        │
-        ├── Update experience
-        ├── Calculate level-ups
-        └── Create LevelUpResult
-        │
-        ▼
-Publish ExperienceGainEvent
-        │
-        ▼
-Was a level-up achieved?
-        │
-        ├── No → finished
-        │
-        └── Yes
-             │
-             ▼
-       Publish LevelUpEvent
+1. read the current skill level;
+2. resolve the configured XP multiplier;
+3. clamp the multiplier to at least `1.0`;
+4. round the multiplied XP to an integer;
+5. obtain or create the cached skill;
+6. apply XP through the domain entity;
+7. mark aggregate player data dirty;
+8. publish progression events.
+
+Missing skills are created lazily. Read-only `getLevel` returns the default level 1 without inserting a cache entry, while the first XP award creates and caches the entity.
+
+`getSkills` returns only skills currently represented in the cache; it does not synthesize all enum values.
+
+## Experience sources
+
+`XpSource` records why XP was awarded:
+
+- `BLOCK_BREAK`;
+- `ENTITY_KILL`;
+- `QUEST_REWARD`.
+
+The source is informational and travels with `ExperienceGainEvent`. The progression calculation itself is source-independent.
+
+## Experience curves
+
+`ExperienceCurve` abstracts the amount needed to advance from a level.
+
+### Linear
+
+```text
+required XP = base + increment × (level - 1)
 ```
 
-The published events are documented in full in [events.md](events.md).
+### Exponential
 
-### 1.4 XP Calculation
-
-Before experience is added to the skill, the corresponding ability modifier is resolved.
-
-```java
-double multiplier = abilityService.getXpMultiplier(
-    skillType,
-    getLevel(player, skillType)
-);
+```text
+required XP = round(base × increment^(level - 1))
 ```
 
-The multiplier is applied to the original XP amount.
+`ExperienceCurveConfigLoader` selects the implementation from YAML. It requires a positive base and a non-negative increment and rejects unknown curve types.
 
-A multiplier below `1.0` is currently clamped to `1.0`.
+Keeping the curve behind an interface lets progression and tests use the same level-up algorithm with different balancing policies.
 
-```
-base XP
-   │
-   ▼
-Ability XP Multiplier
-   │
-   ▼
-final XP
-   │
-   ▼
-Skill.addExperience(...)
-```
+## Ability upgrade detection
 
-This means abilities can increase XP gain without the `Skill` entity itself knowing anything about abilities. 
-See [abilities.md § Ability System](abilities.md#1-ability-system) for how the multiplier is resolved.
+After a level-up, the service inspects every ability configured for that skill. `AbilityService.getUpgrade` compares the applicable value before and after the level change.
 
----
+Direction is ability-specific:
 
-## 2. `Skill` (Domain Entity)
+- `HIGHER_IS_BETTER` publishes an upgrade when the value increases;
+- `LOWER_IS_BETTER` publishes an upgrade when the value decreases, as with cooldown durations.
 
-### 2.1 Responsibility
-
-`Skill` represents the player's progression state for one `SkillType`.
-
-It contains:
-
-```
-Skill
-├── SkillType
-├── abilityLevel
-└── currentExperience
-```
-
-`Skill` owns the actual XP-to-level transition.
-
-It does not know:
-
-* about players,
-* about persistence,
-* about Bukkit,
-* about abilities,
-* or about events.
-
-This keeps the progression rules inside the domain object.
-
-### 2.2 Level-Up Calculation
-
-When experience is added:
-
-```
-currentExperience += amount
-        │
-        ▼
-XP requirement for current level reached?
-        │
-   ┌────┴────┐
-   │         │
-  No        Yes
-   │         │
-   │         ▼
-   │     subtract required XP
-   │         │
-   │         ▼
-   │     increase level
-   │         │
-   │         │
-   │         │
-   └─────────┘
-             │
-             ▼
-        LevelUpResult
-```
-
-Multiple levels can therefore be gained from a single XP award.
-
-The remaining XP is carried over to the next level.
-
----
-
-## 3. Experience Curves
-
-### 3.1 Responsibility
-
-`ExperienceCurve` defines how much experience is required for the next skill level.
-
-The progression system does not depend on a concrete curve implementation.
-
-```
-ExperienceCurve
-├── LinearExperienceCurve
-└── ExponentialExperienceCurve
-```
-
-This allows the progression model to remain independent of the actual progression formula.
-
-### 3.2 Configuration
-
-`ExperienceCurveConfigLoader` creates the configured curve implementation from YAML.
-
-```
-YAML
- │
- ▼
-ExperienceCurveConfigLoader
- │
- ├── LINEAR
- │      └── LinearExperienceCurve
- │
- └── EXPONENTIAL
-        └── ExponentialExperienceCurve
-```
-
-Invalid configuration results in a configuration exception instead of silently falling back to another curve.
+Only a real improvement emits `AbilityUpgradeEvent`; crossing levels without a configured value change stays silent.

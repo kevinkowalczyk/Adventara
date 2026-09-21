@@ -4,7 +4,7 @@ import de.htwsaar.stl.questplugin.achievement.model.AchievementRequirement;
 import de.htwsaar.stl.questplugin.achievement.model.AchievementRequirementType;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
-import de.htwsaar.stl.questplugin.quest.service.QuestServiceImpl;
+import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import de.htwsaar.stl.questplugin.status.service.QuestStatusService;
 import lombok.RequiredArgsConstructor;
@@ -18,17 +18,17 @@ import java.util.UUID;
 public class CompletedWoodQuestsProvider implements AchievementRequirementProvider {
 
     private final QuestStatusService questStatusService;
-    private final QuestServiceImpl questService;
+    private final QuestService questService;
 
     @Override
     public int getProgress(UUID player, AchievementRequirement requirement) {
-        Set<String> completedQuests = questStatusService.getQuestsWithStatus(player, QuestStatus.COMPLETED);
+        Set<String> completed = questStatusService.getQuestsWithStatus(player, QuestStatus.COMPLETED);
 
         int count = 0;
 
-        for (String questName : completedQuests) {
+        for (String questKey : completed) {
 
-            Quest quest = questService.getQuest(questName);
+            Quest quest = questService.getQuest(questKey);
 
             if (quest != null) {
 

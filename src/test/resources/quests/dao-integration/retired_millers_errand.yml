@@ -1,0 +1,13 @@
+id: retired_millers_errand
+name: The Retired Miller's Errand
+description: This former introductory errand is retained for existing player history but is no longer offered.
+questType: FARMING
+deprecated: true
+objectives:
+  - key: collect_wheat
+    title: Collect Wheat for the Mill
+    target: WHEAT
+    amount: 8
+rewards:
+  - name: BREAD
+    amount: 3

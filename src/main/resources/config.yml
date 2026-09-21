@@ -1,0 +1,7 @@
+default-content:
+  # Set to false to ignore the quests and campaigns bundled with Adventara.
+  # Custom YAML definitions in the quests/ and campaigns/ folders are still loaded.
+  enabled: true
+
+orphaned-quest-data:
+  mode: KEEP # KEEP | DELETE_DEPRECATED | DELETE_MISSING

@@ -1,0 +1,76 @@
+# Concurrency and Consistency
+
+> Part of the [Quest Progress documentation](index.md).
+
+## Execution contexts
+
+Normal quest progress is driven by Bukkit gameplay on the main thread. Database loads and saves run on configured executors. Guava `EventBus` does not change threads: every subscriber executes on its publisher's thread.
+
+The architecture therefore protects the boundary between main-thread mutation and asynchronous persistence rather than treating every domain method as freely concurrent.
+
+## Tracker-level consistency
+
+`QuestProgress` synchronizes scalar counter reads, mutations, milestone updates, completion checks, and snapshot creation. Persistence obtains immutable `ProgressSnapshot` values before performing database work. The convenience `asMap()` copy is used by main-thread presentation; asynchronous persistence does not use it.
+
+This prevents:
+
+- iterating a `HashMap` while a gameplay update mutates it;
+- saving a counter from one logical moment and a milestone map from another;
+- holding a tracker lock throughout database I/O.
+
+The outer cache and each player's quest map are `ConcurrentHashMap` instances. Collection reads return unmodifiable copies, so callers cannot structurally mutate the cache without using its API.
+
+## Dirty-version protocol
+
+A boolean dirty flag is insufficient:
+
+```text
+save captures state A
+player produces state B
+save A finishes and clears dirty
+state B is now unscheduled
+```
+
+The shared `PlayerDataCache` assigns monotonically increasing dirty versions. A save captures the current version and calls `markClean(player, capturedVersion)` only after all feature saves succeed. The clean operation removes the dirty entry only when its version is unchanged.
+
+```text
+capture version 10
+        │
+        ├─ save snapshots
+        │
+gameplay marks version 11
+        │
+markClean(10) does not remove version 11
+```
+
+This guarantees that a change concurrent with autosave remains eligible for the next save.
+
+## Login and logout ordering
+
+`PlayerLoadCoordinator` assigns a generation to each login session and serializes queued work per player.
+
+- A prepared load is applied only when its generation is still current.
+- A stale load cannot overwrite a newer session.
+- Logout save/remove runs after already queued saves.
+- Cache removal is skipped when the player has rejoined.
+- A failed logout save keeps the cache and dirty state for retry.
+
+These are current guarantees of the shared player-data lifecycle, not open race conditions.
+
+## Event ordering
+
+When the final objective increments, the service publishes events synchronously. The typical order is:
+
+1. milestone event, if a new milestone is reached;
+2. progress-updated event;
+3. quest-ready event;
+4. lifecycle changes status to `READY` and removes progress.
+
+Consumers of `QuestReadyEvent` must not assume that the tracker will remain available after the event chain returns. Presentation that needs the last amounts should use the milestone/progress payload or render before relying on the removed tracker.
+
+## Operational constraints
+
+- A process crash can lose changes made after the last successful save. This is the accepted trade-off of cache-first progress.
+- `deleteProgress` performs an immediate DAO delete. It is safe for consistency but should remain a low-frequency lifecycle operation because it may run on the posting thread.
+- Event producers outside Bukkit must deliberately choose their execution context. The event bus itself provides no main-thread guarantee.
+- Quest definitions must be synchronized before progress persistence. Missing and deprecated definitions are intentionally skipped rather than producing invalid foreign-key data.

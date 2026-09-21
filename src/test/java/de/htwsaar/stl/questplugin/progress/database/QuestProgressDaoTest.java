@@ -2,45 +2,109 @@ package de.htwsaar.stl.questplugin.progress.database;
 
 import de.htwsaar.stl.questplugin.TestConfig;
 import de.htwsaar.stl.questplugin.progress.milestone.QuestProgressMileStone;
+import de.htwsaar.stl.questplugin.progress.model.ProgressSnapshot;
 import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
+import de.htwsaar.stl.questplugin.quest.definition.QuestDefinitionSynchronizer;
+import de.htwsaar.stl.questplugin.testsupport.DatabaseIntegrationTest;
+import de.htwsaar.stl.testconfig.DaoIntegrationQuestTestConfig;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(SpringExtension.class)
-@ContextConfiguration(classes = {TestConfig.class})
-public class QuestProgressDaoTest {
+@ContextConfiguration(classes = {
+        TestConfig.class,
+        DaoIntegrationQuestTestConfig.class
+})
+class QuestProgressDaoTest extends DatabaseIntegrationTest {
 
     @Autowired
     QuestProgressDao questProgressDao;
 
-    @Test
-    public void savingQuestProgress_ThatIsNotEmpty_ShouldSave() {
-        UUID player = UUID.randomUUID();
-        QuestProgress questProgress = new QuestProgress(Map.of(
-                "Kill Archer", 5
-        ), Map.of(
-                "Kill Archer", QuestProgressMileStone.NONE
-        )
-        );
+    @Autowired
+    QuestDefinitionSynchronizer synchronizer;
 
-        questProgressDao.saveQuestProgress(player, "Quest-2", questProgress);
-        assertThat(questProgressDao.getQuestProgress(player, "Quest-2")).isPresent();
+    @BeforeEach
+    void setup() {
+        // Database integration test cleans quest_definitions after every run
+        synchronizer.synchronize();
     }
 
     @Test
-    public void savingQuestProgress_ThatIsEmpty_ShouldNotSave() {
+    void shouldSaveProgress_WhenQuestDefinition_IsValid() {
+        // Arrange
         UUID player = UUID.randomUUID();
-        QuestProgress questProgress = new QuestProgress(Map.of(), Map.of());
+        ProgressSnapshot snapshot = progressWithAmount(5).snapshot();
 
-        questProgressDao.saveQuestProgress(player, "Quest-1", questProgress);
-        assertThat(questProgressDao.getQuestProgress(player, "Quest-1")).isNotPresent();
+        // Act
+        questProgressDao.saveQuestProgress(player, DaoIntegrationQuestTestConfig.DEFEND_WATCH_QUEST_ID, snapshot);
+
+        // Assert
+        assertThat(questProgressDao.getQuestProgress(player, DaoIntegrationQuestTestConfig.DEFEND_WATCH_QUEST_ID))
+                .as("saving valid quest progress should create row in database")
+                .isPresent();
+    }
+
+    @Test
+    void shouldNotSaveProgress_WhenQuestDefinition_IsDeprecated() {
+        // Arrange
+        UUID player = UUID.randomUUID();
+        ProgressSnapshot snapshot = progressWithAmount(10).snapshot();
+
+        // Act
+        questProgressDao.saveQuestProgress(player, DaoIntegrationQuestTestConfig.RETIRED_ERRAND_QUEST_ID, snapshot);
+
+        // Assert
+        assertThat(dsl.fetchCount(dsl.selectFrom("players")))
+                .as("rejecting deprecated quest progress should not create an orphaned player row")
+                .isZero();
+    }
+
+    @Test
+    void shouldNotLoadProgress_WhenQuestDefinition_IsDeprecated() {
+        // Arrange
+        UUID player = UUID.randomUUID();
+        ProgressSnapshot snapshot = progressWithAmount(10).snapshot();
+
+        questProgressDao.saveQuestProgress(player, DaoIntegrationQuestTestConfig.RETIRED_ERRAND_QUEST_ID, snapshot);
+
+        // Act
+        questProgressDao.getActiveQuestProgress(player);
+
+        // Assert
+        assertThat(questProgressDao.getQuestProgress(player, DaoIntegrationQuestTestConfig.RETIRED_ERRAND_QUEST_ID))
+                .as("progress shouldn't load when quest is deprecated")
+                .isEmpty();
+    }
+
+    @Test
+    void savingQuestProgress_WhenQuestDefinitionIsMissing_ShouldNotCreateData() {
+        // Arrange
+        UUID player = UUID.randomUUID();
+        QuestProgress progress = progressWithAmount(4);
+
+        // Act
+        questProgressDao.saveQuestProgress(player, "unknown-quest", progress.snapshot());
+
+        // Assert
+        assertThat(questProgressDao.getQuestProgress(player, "unknown-quest"))
+                .as("progress without a matching quest definition must not be persisted")
+                .isEmpty();
+
+        assertThat(dsl.fetchCount(dsl.selectFrom("players")))
+                .as("rejecting unknown quest progress should not create an orphaned player row")
+                .isZero();
+    }
+
+    private QuestProgress progressWithAmount(int amount) {
+        return new QuestProgress(
+                Map.of("collect_wheat", amount),
+                Map.of("collect_wheat", QuestProgressMileStone.NONE)
+        );
     }
 }

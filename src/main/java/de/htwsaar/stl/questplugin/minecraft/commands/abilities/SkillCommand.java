@@ -42,6 +42,7 @@ public class SkillCommand implements CommandHolder {
     @Override
     // supports: /skill <player> and /skill <player> <skillType> <level>
     public LiteralCommandNode<CommandSourceStack> createCommand() {
+        // currently: /skill <player> <skillType> <level>
         return Commands.literal("skill")
                 .then(
                         Commands.argument(
@@ -53,10 +54,11 @@ public class SkillCommand implements CommandHolder {
                                         vaultHook.hasPermission()
                                                 && vaultHook.getPermission().has(
                                                 cmd.getSender(),
-                                                "myplugin.skill.get"
+                                                "adventara.skill.get"
                                         )
                                 )
                                 .executes(this::getStats)
+                                // now: /skill <player> <skillType> <level>
                                 .then(
                                         Commands.argument(
                                                         "skillType",
@@ -67,7 +69,7 @@ public class SkillCommand implements CommandHolder {
                                                         vaultHook.hasPermission()
                                                                 && vaultHook.getPermission().has(
                                                                 cmd.getSender(),
-                                                                "myplugin.skill.set"
+                                                                "adventara.skill.set"
                                                         )
                                                 )
                                                 .then(

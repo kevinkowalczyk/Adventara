@@ -1,0 +1,80 @@
+# Definitions and Repository Indexes
+
+> Part of the [Campaign System documentation](index.md).
+
+## YAML model
+
+Each YAML file describes one `Campaign`:
+
+```yaml
+id: ashwood_alarm
+name: "The Ashwood Alarm"
+description: "Prepare Ashwood for an approaching warband."
+
+requirements: []
+
+quests:
+  - timber_for_the_barricades
+  - defend_ashwood
+
+completion:
+  final-quest: defend_ashwood
+
+next-campaigns:
+  - broken_banner
+```
+
+The model contains:
+
+| Field                    | Purpose                                                   |
+|--------------------------|-----------------------------------------------------------|
+| `id`                     | Stable campaign identifier used by persistence and events |
+| `name`                   | Player-facing display name                                |
+| `description`            | Player-facing summary                                     |
+| `requirements`           | Conditions for moving from `LOCKED` to `AVAILABLE`        |
+| `quests`                 | Ordered quest keys belonging to the campaign              |
+| `completion.final-quest` | Quest whose completion completes the campaign             |
+| `next-campaigns`         | Declarative relationship to conceptual successors         |
+
+The currently supported requirement type is `CAMPAIGN_COMPLETED`.
+
+`next-campaigns` is currently metadata only. Runtime unlocking does not traverse this list; it evaluates the requirements of every locked campaign. Consequently, campaign prerequisites are the authoritative transition rule.
+
+## Parser and loader
+
+`YamlCampaignParserImpl` uses SnakeYAML and maps kebab-case properties such as `final-quest` to Java bean properties such as `finalQuest`. It has no Bukkit dependency, so parser behavior can be tested without a Minecraft server.
+
+`YamlCampaignLoaderImpl`:
+
+- reads configured files from the plugin data folder's `campaigns` directory;
+- accepts `.yml` and `.yaml` files;
+- sorts resource names for deterministic loading;
+- logs and skips malformed campaign definitions;
+- propagates file I/O failures.
+
+Skipping one malformed definition allows unrelated campaigns to remain usable. The trade-off is that a server can start with an incomplete campaign catalogue, so parse errors must remain prominent in logs.
+
+## Repository indexes
+
+`YamlCampaignRepositoryImpl` loads definitions once and builds immutable indexes:
+
+```text
+campaign id ─────────► Campaign
+campaign id ─────────► ordered quest keys
+quest key ───────────► owning campaign id
+playable quest keys ─► minus assigned keys ─► standalone quest keys
+```
+
+The reverse quest index enforces that a quest belongs to at most one campaign. Duplicate campaign IDs and blank campaign or quest keys fail repository construction.
+
+Standalone quests are derived rather than explicitly configured: every playable quest not present in the quest-to-campaign index is standalone.
+
+**Why use indexes:** campaign and GUI queries become direct lookups, and the ownership invariant is checked once during startup.
+
+**Trade-off:** the repository is an immutable startup snapshot. Changes to YAML files require rebuilding the application context or restarting the plugin.
+
+## Stable keys
+
+Campaign and quest keys cross YAML, cache, events, and database boundaries. Display names are not identifiers. Renaming a display name is harmless; changing an ID changes identity and can leave previous player rows unrelated to the new definition.
+
+The repository does not store per-player state. This boundary prevents accidental mutation of shared campaign definitions when one player's status changes.

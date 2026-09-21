@@ -1,0 +1,18 @@
+id: broken_banner
+name: "The Broken Banner"
+description: "Pursue the retreating raiders, dismantle their camp, and end the threat to Ashwood."
+
+requirements:
+  - type: CAMPAIGN_COMPLETED
+    campaign: ashwood_alarm
+
+quests:
+  - rebuild_the_arsenal
+  - scouts_on_the_road
+  - storm_the_raider_camp
+  - last_stand_at_dawn
+
+completion:
+  final-quest: last_stand_at_dawn
+
+next-campaigns: []

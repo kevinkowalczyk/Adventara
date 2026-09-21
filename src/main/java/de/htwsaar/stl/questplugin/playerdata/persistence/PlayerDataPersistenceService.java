@@ -1,0 +1,93 @@
+package de.htwsaar.stl.questplugin.playerdata.persistence;
+
+import de.htwsaar.stl.questplugin.playerdata.lifecycle.PlayerDataLoadResult;
+
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+
+/**
+ * Service responsible for managing the complete persistence lifecycle of
+ * player data.
+ *
+ * <p>Player data is distributed across multiple persistence services and
+ * maintained in their respective in-memory caches while the player is active.
+ * This service coordinates loading, saving and removal of all player data
+ * across those services.</p>
+ *
+ * <p>Player data can be loaded asynchronously when a player joins, dirty
+ * players can be saved collectively, and player data can be saved and removed
+ * when a player leaves.</p>
+ */
+public interface PlayerDataPersistenceService {
+
+    /**
+     * Loads all persistent player data into the corresponding in-memory
+     * caches.
+     *
+     * <p>The data is loaded asynchronously across the individual persistence
+     * services. The returned future completes when all player data has been
+     * loaded successfully. A superseded login completes with a result whose
+     * data was not applied.</p>
+     *
+     * @param player the UUID of the player whose data should be loaded
+     * @return a future containing the load generation and whether its prepared
+     *         data was applied
+     */
+    CompletableFuture<PlayerDataLoadResult> load(UUID player);
+
+    /**
+     * Queues post-load work behind the player's load and executes it only
+     * while that load still belongs to the active session.
+     */
+    CompletableFuture<Void> continueLoad(PlayerDataLoadResult loadResult, Runnable action);
+
+    /** Returns whether the load still belongs to the active player session. */
+    boolean isCurrent(PlayerDataLoadResult loadResult);
+
+    /**
+     * Saves all players that are currently marked as dirty.
+     *
+     * <p>Only players with pending changes are persisted. Players are marked
+     * as clean after their data has been saved successfully. The returned
+     * future completes after all scheduled saves have finished.</p>
+     */
+    CompletableFuture<Void> saveDirtyPlayers();
+
+    /**
+     * Saves all cached data of the given player to persistent storage.
+     *
+     * <p>If the save succeeds, the player is marked as clean. If any part of
+     * the save operation fails, the player remains dirty and the method
+     * returns {@code false}.</p>
+     *
+     * @param player the UUID of the player whose data should be saved
+     * @return a future containing {@code true} if all player data was saved
+     *         successfully, otherwise {@code false}
+     */
+    CompletableFuture<Boolean> save(UUID player);
+
+    /**
+     * Removes all cached data of the given player.
+     *
+     * <p>This method does not persist the player's data before removing it.
+     * The caller is therefore responsible for ensuring that any pending
+     * changes have been saved beforehand.</p>
+     *
+     * @param player the UUID of the player whose data should be removed
+     */
+    void remove(UUID player);
+
+    /**
+     * Saves the player's data if necessary and removes it from all in-memory
+     * caches.
+     *
+     * <p>If the player is not marked as dirty, their cached data is removed
+     * immediately. If the player is dirty, their data is saved first and
+     * removed only if the save succeeds.</p>
+     *
+     * @param player the UUID of the player whose data should be saved and
+     *               removed
+     */
+    CompletableFuture<Void> saveAndRemove(UUID player);
+
+}

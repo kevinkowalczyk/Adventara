@@ -1,16 +1,25 @@
 package de.htwsaar.stl.questplugin.status.cache.persistence;
 
+import de.htwsaar.stl.questplugin.playerdata.persistence.PreparedPlayerDataLoad;
 import de.htwsaar.stl.questplugin.status.cache.QuestStatusCache;
 import de.htwsaar.stl.questplugin.status.database.QuestStatusDao;
 import de.htwsaar.stl.questplugin.status.database.model.QuestStatusSqlRecord;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.jooq.exception.DataAccessException;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class QuestStatusPersistenceServiceImpl implements QuestStatusPersistenceService {
@@ -18,22 +27,44 @@ public class QuestStatusPersistenceServiceImpl implements QuestStatusPersistence
     private final QuestStatusCache statusCache;
     private final QuestStatusDao statusDao;
 
-    @Override
-    public void loadPlayer(UUID player) {
-        Map<String, QuestStatus> statuses = statusDao.getQuestStatuses(player)
-                .stream()
-                .collect(Collectors.toMap(
-                        QuestStatusSqlRecord::questName,
-                        QuestStatusSqlRecord::questStatus
-                ));
+    @Qualifier("statusExecutor")
+    private final Executor dbExecutor;
 
-        statusCache.putAll(player, statuses);
+    @Override
+    public CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player) {
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                Map<String, QuestStatus> statuses = statusDao.getQuestStatuses(player)
+                        .stream()
+                        .collect(Collectors.toMap(
+                                QuestStatusSqlRecord::questKey,
+                                QuestStatusSqlRecord::questStatus
+                        ));
+
+                return () -> statusCache.putAll(player, statuses);
+            } catch (DataAccessException e) {
+                log.error(
+                        "Failed to load quest statuses for player {}",
+                        player,
+                        e);
+                throw e;
+            }
+        }, dbExecutor);
     }
 
     @Override
     public void savePlayer(UUID player) {
-        Map<String, QuestStatus> statusMap = statusCache.getAll(player);
-        statusDao.savePlayer(player, statusMap);
+        try {
+            Map<String, QuestStatus> statusMap = statusCache.getAll(player);
+            statusDao.savePlayer(player, statusMap);
+        } catch (DataAccessException e) {
+            log.error(
+                    "Failed to save quest status for player {}",
+                    player,
+                    e
+            );
+            throw e;
+        }
     }
 
     @Override
@@ -44,11 +75,36 @@ public class QuestStatusPersistenceServiceImpl implements QuestStatusPersistence
             return;
         }
 
-        statusMap.forEach(statusDao::savePlayer);
+        List<Exception> failures = new ArrayList<>();
+        statusMap.forEach((player, statuses) -> {
+            try {
+                statusDao.savePlayer(player, statuses);
+            } catch (Exception ex) {
+                log.error(
+                        "Failed to save quest status for player {}",
+                        player,
+                        ex
+                );
+                failures.add(ex);
+            }
+        });
+
+        throwIfAnySaveFailed(failures);
     }
 
     @Override
     public void unloadPlayer(UUID player) {
         statusCache.remove(player);
+    }
+
+    private void throwIfAnySaveFailed(List<Exception> failures) {
+        if (failures.isEmpty()) {
+            return;
+        }
+
+        IllegalStateException aggregate =
+                new IllegalStateException("Failed to save quest statuses for one or more players");
+        failures.forEach(aggregate::addSuppressed);
+        throw aggregate;
     }
 }

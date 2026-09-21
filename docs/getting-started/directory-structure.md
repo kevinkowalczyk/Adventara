@@ -1,0 +1,40 @@
+# Dateien und Ordner
+
+Die folgenden Dateien und Ordner liegen im Adventara-Datenordner des Servers:
+
+```text
+plugins/QuestPlugin/
+├── config.yml
+├── messages.yml
+├── abilities.yml
+├── achievements.yml
+├── npcs.yml
+├── xpcurve.yml
+├── quests/
+│   └── eigene_quest.yml
+└── campaigns/
+    └── eigene_kampagne.yml
+```
+
+Der Ordnername folgt derzeit dem technischen Plugin-Namen `QuestPlugin` aus
+`plugin.yml`; die sichtbare Produktbezeichnung ist Adventara.
+
+| Pfad | Aufgabe |
+| --- | --- |
+| `config.yml` | allgemeine Einstellungen und Umgang mit Questdefinitionen |
+| `messages.yml` | Titel, Untertitel und Sounds für Benachrichtigungen |
+| `abilities.yml` | Stärke von Fähigkeiten auf bestimmten Skill-Leveln |
+| `achievements.yml` | Definition der Achievements |
+| `npcs.yml` | IDs, Namen und Positionen der NPCs |
+| `xpcurve.yml` | benötigte Erfahrung pro Skill-Level |
+| `quests/` | eine YAML-Datei pro Quest |
+| `campaigns/` | eine YAML-Datei pro Kampagne |
+
+Dateinamen erleichtern die Orientierung. Intern referenziert Adventara Quests,
+Kampagnen und NPCs jedoch über ihre jeweilige `id`.
+
+::: warning IDs nach Veröffentlichung nicht leichtfertig ändern
+Eine neue ID wird als neuer Inhalt behandelt. Bereits gespeicherter
+Spielerfortschritt kann dann nicht mehr der ursprünglichen Definition
+zugeordnet werden.
+:::

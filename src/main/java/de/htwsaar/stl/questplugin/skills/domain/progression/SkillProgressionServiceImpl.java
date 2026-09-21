@@ -1,6 +1,10 @@
 package de.htwsaar.stl.questplugin.skills.domain.progression;
 
 import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.questplugin.playerdata.cache.PlayerDataCache;
+import de.htwsaar.stl.questplugin.events.abilities.AbilityUpgradeEvent;
+import de.htwsaar.stl.questplugin.skills.domain.ability.AbilityRegistry;
+import de.htwsaar.stl.questplugin.skills.domain.ability.model.AbilityType;
 import de.htwsaar.stl.questplugin.skills.infrastructure.cache.SkillCache;
 import de.htwsaar.stl.questplugin.skills.domain.model.LevelUpResult;
 import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
@@ -19,6 +23,7 @@ import java.util.*;
 @RequiredArgsConstructor
 public class SkillProgressionServiceImpl implements SkillProgressionService {
 
+    private final AbilityRegistry abilityRegistry;
     private final ExperienceCurve experienceCurve;
     private final AbilityService abilityService;
     private final SkillCache skillCache;
@@ -28,42 +33,78 @@ public class SkillProgressionServiceImpl implements SkillProgressionService {
     @Override
     public void addExperience(UUID player, int amount, SkillType skillType, XpSource source) {
 
-        double multiplier = abilityService.getXpMultiplier(
-                skillType,
-                getLevel(player, skillType)
-        );
+        int finalAmount = getFinalAmount(player, amount, skillType);
 
-        if (multiplier < 1.0) {
-            multiplier = 1.0;
-        }
-
-        int finalAmount = (int) Math.round(
-                amount * multiplier
-        );
-
-
-        Skill skill = skillCache.getSkill(player, skillType)
-                .orElseGet(() -> {
-                    // if skill doesn't exist yet, create it and save it to cache
-                    Skill newSkill = new Skill(skillType);
-                    skillCache.saveSkill(player, newSkill);
-                    return newSkill;
-                });
+        Skill skill = getOrCreateSkill(player, skillType);
 
         LevelUpResult result = skill.addExperience(finalAmount, experienceCurve);
+
+        skillCache.markDirty(player);
 
         eventBus.post(
                 new ExperienceGainEvent(player, finalAmount , skillType, source, result)
         );
 
         if (result.leveledUp()) {
-            eventBus.post(new LevelUpEvent(
-                    player,
-                    skillType,
-                    result.newLevel() - result.levelsGained(),
-                    result.newLevel())
-            );
+            handleLevelUp(player, skillType, result);
         }
+    }
+
+    private void handleLevelUp(UUID player, SkillType skillType, LevelUpResult result) {
+        int oldLevel = result.newLevel() - result.levelsGained();
+        int newLevel = result.newLevel();
+
+        eventBus.post(
+                new LevelUpEvent(
+                        player,
+                        skillType,
+                        oldLevel,
+                        newLevel
+                )
+        );
+
+        postAbilityUpgrades(
+                player,
+                skillType,
+                oldLevel,
+                newLevel
+        );
+    }
+
+    private void postAbilityUpgrades(UUID player, SkillType skillType, int oldLevel, int newLevel) {
+        for (AbilityType abilityType : abilityRegistry.abilityTypesFor(skillType)) {
+            abilityService
+                    .getUpgrade(skillType, abilityType, oldLevel, newLevel)
+                    .ifPresent(upgrade ->
+                            eventBus.post(
+                                    new AbilityUpgradeEvent(
+                                            player, upgrade.abilityType(), upgrade.before(), upgrade.after()
+                                    )
+                            )
+                    );
+        }
+    }
+
+    private Skill getOrCreateSkill(UUID player, SkillType skillType) {
+        return skillCache.getSkill(player, skillType)
+                .orElseGet(() -> {
+                    // if skill doesn't exist yet, create it and save it to cache
+                    Skill newSkill = new Skill(skillType);
+                    skillCache.saveSkill(player, newSkill);
+                    return newSkill;
+                });
+    }
+
+    private int getFinalAmount(UUID player, int amount, SkillType skillType) {
+        double multiplier = Math.max(
+                1.0,
+                abilityService.getXpMultiplier(
+                        skillType,
+                        getLevel(player, skillType)
+                )
+        );
+
+        return (int) Math.round(amount * multiplier);
     }
 
     @Override

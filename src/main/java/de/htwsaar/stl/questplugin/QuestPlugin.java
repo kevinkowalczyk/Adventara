@@ -1,6 +1,9 @@
 package de.htwsaar.stl.questplugin;
 
 import de.htwsaar.stl.questplugin.minecraft.commands.CommandHolder;
+import de.htwsaar.stl.questplugin.minecraft.tracker.block.PluginInitializer;
+import de.htwsaar.stl.questplugin.quest.definition.QuestDefinitionCleanupMode;
+import de.htwsaar.stl.questplugin.quest.definition.QuestDefinitionSynchronizer;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import org.bukkit.Bukkit;
 import org.bukkit.event.Listener;
@@ -38,17 +41,34 @@ public final class QuestPlugin extends JavaPlugin {
 
             ctx.setClassLoader(combinedLoader);
             ctx.scan("de.htwsaar.stl.questplugin");
+
+            // Configuration must be available while Spring creates the
+            // definition catalogue during context refresh.
+            saveDefaultConfig();
             ctx.refresh();
 
+            // 0 - Migrate Database
             Flyway flyway = ctx.getBean(Flyway.class);
             flyway.migrate();
 
             getLogger().info("Database migration completed");
 
-            // 1 - Load all Listeners
+            // Register YAML quest keys before player data can reference them.
+            String configuredMode = this.getConfig()
+                    .getString("orphaned-quest-data.mode", "KEEP");
+
+            QuestDefinitionCleanupMode mode =
+                    QuestDefinitionCleanupMode.fromConfigValue(configuredMode);
+
+            ctx.getBean(QuestDefinitionSynchronizer.class).synchronize(mode);
+
+            // 1 - Register Plugin, see PluginInitializer doc for more info
+            ctx.getBean(PluginInitializer.class).initialize();
+
+            // 2 - Load all Listeners
             registerListener();
 
-            // 2 - Load all Commands
+            // 3 - Load all Commands
             registerCommands();
 
         } catch (Exception e) {
@@ -112,5 +132,4 @@ public final class QuestPlugin extends JavaPlugin {
         };
         return combinedLoader;
     }
-
 }

@@ -5,34 +5,55 @@ import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.model.Requirement;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
-import java.util.logging.Logger;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class QuestServiceImpl implements QuestService {
 
     private final QuestsDao questsDao;
-    private final Logger logger;
 
     @PostConstruct
     private void postConstruct() {
-        logger.info("QuestService registered, loaded " + questsDao.getQuests().size() + " quests");
+        log.info(
+                "QuestService registered, loaded a total of {} quests and {} playable quests.",
+                questsDao.getQuests().size(),
+                questsDao.playableQuests().size()
+        );
     }
 
+    @Override
     public Map<String, Quest> getAllQuests() {
         return questsDao.getQuests();
     }
 
     @Override
-    public Quest getQuest(String name) {
-        return questsDao.getQuest(name).orElse(null);
+    public Map<String, Quest> getPlayableQuests() {
+        return questsDao.playableQuests();
     }
 
-    public Collection<Requirement> getRequirements(String questName) {
-        return questsDao.getRequirements(questName);
+    @Override
+    public Quest getQuest(String key) {
+        return questsDao.getQuest(key).orElse(null);
+    }
+
+    @Override
+    public Map<String, Quest> getDeprecatedQuests() {
+        return questsDao.deprecatedQuests();
+    }
+
+    public Collection<Requirement> getRequirements(String key) {
+        return questsDao.getRequirements(key);
+    }
+
+    @Override
+    public List<Quest> getEligibleOffers(String npcId) {
+        return npcId == null ? List.of() : questsDao.getQuestsForNpc(npcId);
     }
 }

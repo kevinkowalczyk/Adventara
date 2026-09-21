@@ -1,112 +1,62 @@
-# Skill Progress Events
+# Events and Cross-Feature Integration
 
-> Part of the [Skill Progress System](README.md). See also: [core.md](core.md), [minecraft-integration.md](minecraft-integration.md).
+> Part of the [Skills System documentation](index.md).
 
-## 1. Consumed Events
+## Execution model
 
-The Skill System consumes progression-related core events through the `EventBus`.
+Skill events use Guava `EventBus`, which invokes subscribers synchronously on the posting thread. It separates features but does not switch execution contexts.
 
-### `BlockBrokenEvent`
+Gameplay events normally originate on the Bukkit main thread. `SkillFeedbackListener` still schedules its Bukkit UI work through the Paper scheduler, making its thread requirement explicit.
 
-Used to award skill XP originating from block breaking.
+## Consumed gameplay events
 
-```
-BlockBrokenEvent
-    │
-    └── AbilityGain
-          ├── SkillType
-          └── XP
-```
+`SkillsListener` consumes:
 
-### `EntityKillEvent`
+- `BlockBrokenEvent`, using an optional mapped skill/XP gain and source `BLOCK_BREAK`;
+- `EntityKillEvent`, using an optional mapped skill/XP gain and source `ENTITY_KILL`.
 
-Used to award combat-related skill XP.
+Events without an ability gain are ignored. Raw Bukkit materials and entity types are mapped before reaching the skills package.
 
-Both events are published by the Minecraft integration layer — see [minecraft-integration.md § Publishing BlockBrokenEvent](minecraft-integration.md#5-publishing-blockbrokenevent) for the publishing side of `BlockBrokenEvent`.
+The same events are independently consumed by the [Quest Progress system](../progress/events.md). One normalized gameplay fact can therefore advance both systems without direct coupling.
 
----
-
-## 2. Published Events
+## Published progression events
 
 ### `ExperienceGainEvent`
 
-Published whenever experience is successfully processed.
-
-Contains information about:
-
-* player,
-* final XP amount,
-* skill type,
-* XP source,
-* resulting progression state.
-
-```
-SkillProgressionService
-        │
-        ▼
-ExperienceGainEvent
-```
+Published after every processed `addExperience` call. It carries player, final XP amount, skill type, source, and `LevelUpResult`. The boss-bar presentation uses the result as a complete post-update projection.
 
 ### `LevelUpEvent`
 
-Published when adding experience results in one or more level-ups.
+Published when one award increases the level by one or more. It contains the old and final level rather than one event per intermediate level.
 
-```
-SkillProgressionService
-        │
-        ├── LevelUpResult
-        │
-        └── levelsGained > 0
-                  │
-                  ▼
-             LevelUpEvent
-```
+Direct consumers include:
 
-The event contains the previous and new level.
+- quest lifecycle, which re-evaluates skill requirements;
+- passive Bukkit effects, which apply the highest current ability values;
+- notifications and skill feedback.
 
-Both events are posted as part of the experience flow described in [core.md § Experience Flow](core.md#13-experience-flow).
+### `AbilityUpgradeEvent`
 
----
+Published for each configured ability whose applicable value improves across a level-up. It includes the ability type and before/after values for presentation.
 
-## 3. Skill/Quest Decoupling
+## Event order
 
-`BlockBrokenEvent` and `EntityKillEvent` are core events consumed independently by both the Skill System and the Quest (Progress) System.
+For an XP award that levels up, publication order is:
 
-```
-EventBus
-        │
-        ├───────────────┐
-        ▼               ▼
- Skill System       Quest System
-```
+1. `ExperienceGainEvent`;
+2. `LevelUpEvent`;
+3. zero or more `AbilityUpgradeEvent` instances.
 
-Neither system calls the other directly. The Minecraft layer publishes one shared core event; each subsystem reacts to it on its own terms. See [minecraft-integration.md § Publishing BlockBrokenEvent](minecraft-integration.md#5-publishing-blockbrokenevent) for the publishing side, and the [Progress System's events documentation](../progress/events.md) for how the Quest side consumes the same events.
+Because dispatch is synchronous, quest requirement evaluation triggered by `LevelUpEvent` completes before ability-upgrade publication continues.
 
----
+## Quest integration
 
-## 4. Event Flow Summary
+The skill subsystem does not know quest definitions. `LevelUpListener` reacts to level changes and asks `QuestLifecycleService` to re-evaluate currently playable locked quests.
 
-```
-Minecraft Event
-      │
-      ▼
-Minecraft Mapper
-      │
-      ▼
-Core Event
-      │
-      ├───────────────┐
-      ▼               ▼
-Skill System      Quest System
-      │
-      ▼
-SkillProgressionService
-      │
-      ├── AbilityService
-      ├── SkillCache
-      ├── ExperienceCurve
-      └── EventBus
-             │
-             ├── ExperienceGainEvent
-             └── LevelUpEvent
-```
+Quest rewards can feed back into progression through `XpSource.QUEST_REWARD`, but the progression service treats those awards like any other source.
+
+This event boundary prevents a circular compile-time dependency between skill calculations and quest requirement implementations.
+
+## Debug integration
+
+Experience, level-up, and ability-upgrade events implement `DebuggableEvent`. They expose stable, compact descriptions to the player debug logger while keeping console formatting outside the domain.

@@ -1,0 +1,19 @@
+id: rebuild_the_arsenal
+name: Rebuild the Arsenal
+description: The raiders escaped, but Ashwood's weapons are badly damaged. Mine fresh ore so the smith can prepare a pursuit.
+questType: FARMING
+deprecated: false
+objectives:
+  - key: mine_fuel
+    title: Mine Fuel for the Forge
+    target: COAL
+    amount: 18
+  - key: mine_iron
+    title: Mine Iron for New Blades
+    target: IRON
+    amount: 12
+rewards:
+  - name: IRON_INGOT
+    amount: 6
+  - name: SKILL_XP_MINING
+    amount: 65

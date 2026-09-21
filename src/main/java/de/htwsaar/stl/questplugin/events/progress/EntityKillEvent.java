@@ -1,5 +1,7 @@
 package de.htwsaar.stl.questplugin.events.progress;
 
+import de.htwsaar.stl.questplugin.debug.DebuggableEvent;
+import de.htwsaar.stl.questplugin.events.PlayerEvent;
 import de.htwsaar.stl.questplugin.minecraft.mapper.records.EntityKillMapping;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
 import lombok.Getter;
@@ -10,8 +12,13 @@ import java.util.UUID;
 
 @Getter
 @RequiredArgsConstructor
-public class EntityKillEvent {
+public class EntityKillEvent implements PlayerEvent, DebuggableEvent {
     private final UUID player;
     private final Optional<QuestTargetType> targetType;
     private final Optional<EntityKillMapping.AbilityGain> abilityGain;
+
+    @Override
+    public String debugDescription() {
+        return "target=%s, abilitygain=%s".formatted(targetType.orElse(null), abilityGain.orElse(null));
+    }
 }

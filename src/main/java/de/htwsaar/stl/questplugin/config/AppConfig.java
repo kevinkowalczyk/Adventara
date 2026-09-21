@@ -2,6 +2,7 @@ package de.htwsaar.stl.questplugin.config;
 
 import com.google.common.eventbus.EventBus;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -9,16 +10,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.logging.Logger;
 import java.util.stream.Stream;
 
 @Configuration
 public class AppConfig {
-
-    @Bean
-    public Logger logger() {
-        return Logger.getLogger("QuestPlugin");
-    }
 
     @Bean
     @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
@@ -32,21 +27,65 @@ public class AppConfig {
     }
 
     @Bean
-    public List<String> questResourceNames(Path dataFolderPath) throws IOException {
-        Path questsDir  = dataFolderPath.resolve("quests");
+    @Qualifier("questResourceNames")
+    public List<String> questResourceNames(
+            Path dataFolderPath,
+            DefaultDefinitionConfig defaultDefinitionConfig
+    ) throws IOException {
+        defaultDefinitionConfig.saveDefaultQuests(dataFolderPath);
+        return filterBundledDefinitions(
+                yamlResourceNames(dataFolderPath.resolve("quests")),
+                defaultDefinitionConfig,
+                true
+        );
+    }
 
-        if (!Files.exists(questsDir)) {
-            Files.createDirectories(questsDir);
-            return List.of();
-        }
+    @Bean
+    @Qualifier("campaignResourceNames")
+    public List<String> campaignResourceNames(
+            Path dataFolderPath,
+            DefaultDefinitionConfig defaultDefinitionConfig
+    ) throws IOException {
+        defaultDefinitionConfig.saveDefaultCampaigns(dataFolderPath);
+        return filterBundledDefinitions(
+                yamlResourceNames(dataFolderPath.resolve("campaigns")),
+                defaultDefinitionConfig,
+                false
+        );
+    }
 
-        try (Stream<Path> files = Files.list(questsDir)) {
+    @Bean
+    public DefaultDefinitionConfig defaultDefinitionConfig(JavaPlugin plugin) {
+        return new DefaultDefinitionConfig(plugin);
+    }
+
+    private List<String> yamlResourceNames(Path directory) throws IOException {
+        Files.createDirectories(directory);
+
+        try (Stream<Path> files = Files.list(directory)) {
             return files
                     .filter(p -> !Files.isDirectory(p))
                     .map(p -> p.getFileName().toString())
                     .filter(name -> name.endsWith(".yml") || name.endsWith(".yaml"))
+                    .sorted()
                     .toList();
         }
+    }
+
+    private List<String> filterBundledDefinitions(
+            List<String> resourceNames,
+            DefaultDefinitionConfig defaultDefinitionConfig,
+            boolean quests
+    ) {
+        if (defaultDefinitionConfig.isEnabled()) {
+            return resourceNames;
+        }
+
+        return resourceNames.stream()
+                .filter(name -> quests
+                        ? !defaultDefinitionConfig.isBundledQuest(name)
+                        : !defaultDefinitionConfig.isBundledCampaign(name))
+                .toList();
     }
 
     @Bean

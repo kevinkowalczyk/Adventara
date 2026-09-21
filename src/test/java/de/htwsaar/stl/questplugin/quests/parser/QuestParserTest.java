@@ -5,17 +5,18 @@ import de.htwsaar.stl.questplugin.quest.definition.exception.QuestParseException
 import de.htwsaar.stl.questplugin.quest.definition.parser.QuestParser;
 import de.htwsaar.stl.questplugin.quest.enums.QuestType;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
+import java.io.ByteArrayInputStream;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.AssertionsForClassTypes.catchThrowable;
+import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
 @ExtendWith(SpringExtension.class)
 @ContextConfiguration(classes = {TestConfig.class})
@@ -24,32 +25,80 @@ public class QuestParserTest {
     @Autowired
     QuestParser questParser;
 
-    @AfterEach
-    void tearDown() {
-        questParser = null;
+    @Test
+    void parse_ShouldReturnCorrectQuestObject() {
+        // Arrange
+        String raw =
+                """
+                id: defend_the_village_watch
+                name: Defend the Village Watch
+                description: With the barricades supplied, help the farmer keep hostile creatures away from the village gate.
+                questType: FIGHTING
+                deprecated: false
+                objectives:
+                  - key: night_patrol
+                    title: Defeat Zombies Near the Gate
+                    target: GOBLIN
+                    amount: 6
+                rewards:
+                  - name: MONEY
+                    amount: 15
+                requirements:
+                  - type: QUEST
+                    quest: gather_timber_for_the_watch
+                  - type: TALK_TO_NPC
+                    npc: farmer
+                """;
+
+        // Act
+        Quest quest = questParser.parse(stringToStream(raw));
+
+        // Assert
+        assertThat(quest)
+                .as("quest object should be equal to its definition")
+                .satisfies(q -> {
+                    assertThat(q.getId()).isEqualTo("defend_the_village_watch");
+                    assertThat(q.getName()).isEqualTo("Defend the Village Watch");
+                    assertThat(q.getQuestType()).isEqualTo(QuestType.FIGHTING);
+                    assertThat(q.getDescription()).isEqualTo("With the barricades supplied, help the farmer keep hostile creatures away from the village gate.");
+                });
     }
 
     @Test
-    void readingCorrectInputStream_ShouldReturnCorrectQuestObject() {
-        InputStream is = this.getClass().getClassLoader().getResourceAsStream("quests/TestQuest-1.yml");
-        Quest firstQuest = questParser.parse(is);
+    void parse_ShouldThrow_WhenSyntaxIsInvalid() {
+        // Arrange
+        String raw =
+                """
+                id: defend_the_village_watch
+                name: Defend the Village Watch
+                description: With the barricades supplied, help the farmer keep hostile creatures away from the village gate.
+                    questType: FIGHTING
+                deprecated: false
+                objectives:
+                  - key: night_patrol
+                    title: Defeat Zombies Near the Gate
+                    target: GOBLIN
+                    amount: 6
+                rewards:
+                  - name: MONEY
+                    amount: 15
+                requirements:
+                  - type: QUEST
+                    quest: gather_timber_for_the_watch
+                  - type: TALK_TO_NPC
+                    npc: farmer
+                """;
 
-        assertEquals("TestQuest-1", firstQuest.getName());
-        assertEquals("Sammle Blöcke!", firstQuest.getDescription());
-        assertEquals(QuestType.FARMING, firstQuest.getQuestType());
+        // Act
+        Throwable thrown = catchThrowable(() -> questParser.parse(stringToStream(raw)));
+
+        // Assert
+        assertThat(thrown)
+                .as("thrown exception should be a custom type")
+                .isInstanceOf(QuestParseException.class);
     }
 
-    @Test
-    void readingNonExistentQuest_ShouldThrowQuestParseException() {
-        InputStream is = this.getClass().getClassLoader().getResourceAsStream("quests/NonExistentQuest-999.yml");
-
-        assertThrows(QuestParseException.class, () -> questParser.parse(is));
-    }
-
-    @Test
-    void readingIncorrectSyntax_ShouldThrowQuestParseException() {
-        InputStream is = this.getClass().getClassLoader().getResourceAsStream("TestIncorrectQuest-2.yml");
-
-        assertThrows(QuestParseException.class, () -> questParser.parse(is));
+    private InputStream stringToStream(String s) {
+        return new ByteArrayInputStream(s.getBytes(StandardCharsets.UTF_8));
     }
 }

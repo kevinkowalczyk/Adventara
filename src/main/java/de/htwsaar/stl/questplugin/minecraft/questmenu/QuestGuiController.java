@@ -40,24 +40,34 @@ public class QuestGuiController {
 
     public void handleRightClick(UUID player, QuestGuiMenu menu, int slot) {
 
+        if (menu.isScopeFilterButton(slot)) {
+            menu.backwardScopeFilter();
+            renderGuiMenu(player);
+            return;
+        }
+
         if (menu.isFilterButton(slot)) {
             menu.backwardFilter();
             renderGuiMenu(player);
             return;
         }
 
-        String questName = menu.getQuestForSlot(slot);
+        String questKey = menu.getQuestForSlot(slot);
 
-        if (questName == null) {
+        if (questKey == null) {
             return;
         }
 
-        Quest quest = service.getQuest(questName);
-
-        trackerService.toggle(player, quest);
+        trackerService.toggle(player, questKey);
     }
 
     public void handleLeftClick(UUID player, QuestGuiMenu menu, int slot) {
+
+        if (menu.isScopeFilterButton(slot)) {
+            menu.forwardScopeFilter();
+            renderGuiMenu(player);
+            return;
+        }
 
         if (menu.isFilterButton(slot)) {
             menu.forwardFilter();
@@ -71,13 +81,13 @@ public class QuestGuiController {
             return;
         }
 
-        String questName = menu.getQuestForSlot(slot);
+        String questKey = menu.getQuestForSlot(slot);
 
-        if (questName == null) {
+        if (questKey == null) {
             return;
         }
 
-        eventBus.post(new QuestInteractionEvent(player, questName));
+        eventBus.post(new QuestInteractionEvent(player, questKey));
         renderGuiMenu(player);
     }
 

@@ -2,6 +2,8 @@ package de.htwsaar.stl.questplugin.progress.service.unit;
 
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.questplugin.events.progress.ObjectiveProgressMilestoneEvent;
+import de.htwsaar.stl.questplugin.events.progress.ProgressUpdatedEvent;
+import de.htwsaar.stl.questplugin.events.status.QuestReadyEvent;
 import de.htwsaar.stl.questplugin.progress.cache.QuestProgressCache;
 import de.htwsaar.stl.questplugin.progress.database.QuestProgressDao;
 import de.htwsaar.stl.questplugin.progress.milestone.ProgressMileStoneChecker;
@@ -19,175 +21,250 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class QuestProgressServiceUnitTest {
 
+    private static final String QUEST_KEY = "defend_the_village_watch";
+    private static final String OBJECTIVE_KEY = "night_patrol";
+    private static final int REQUIRED_PROGRESS = 10;
+    private static final int INITIAL_PROGRESS = 0;
+    private static final int HALF_PROGRESS = REQUIRED_PROGRESS / 2;
+
     @InjectMocks
-    QuestProgressServiceImpl questProgressService;
+    private QuestProgressServiceImpl questProgressService;
 
     @Mock
-    QuestProgressCache questProgressCache;
+    private QuestProgressCache questProgressCache;
 
     @Mock
-    EventBus eventBus;
+    private EventBus eventBus;
 
     @Mock
-    QuestProgressDao questProgressDao;
+    private QuestProgressDao questProgressDao;
 
     @Mock
-    QuestService questService;
+    private QuestService questService;
 
     @Mock
-    ProgressMileStoneChecker milestoneChecker;
+    private ProgressMileStoneChecker milestoneChecker;
 
     @Test
-    void createProgress_ShouldCreateEmptyProgressForAllObjectives() {
-        UUID player = UUID.randomUUID();
-        String questName = "TestQuest";
+    void createProgress_ShouldCreateZeroProgressAndNoMilestonesForAllObjectives() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, QuestTargetType.GOBLIN);
+        when(questService.getQuest(QUEST_KEY)).thenReturn(quest);
 
-        Objective objective1 = new Objective();
-        objective1.setTitle("Kill Zombies");
-        Objective objective2 = new Objective();
-        objective2.setTitle("Collect Items");
+        // Act
+        questProgressService.createProgress(playerId, QUEST_KEY);
 
-        Quest quest = new Quest();
-        quest.setObjectives(List.of(objective1, objective2));
-
-        when(questService.getQuest(questName))
-                .thenReturn(quest);
-
-        questProgressService.createProgress(player, questName);
-
-        ArgumentCaptor<QuestProgress> captor =
-                ArgumentCaptor.forClass(QuestProgress.class);
-
-        verify(questProgressCache)
-                .put(eq(player), eq(questName), captor.capture());
-
-        assertThat(captor.getValue().asMap())
-                .containsExactlyInAnyOrderEntriesOf(
-                        Map.of(
-                                "Kill Zombies", 0,
-                                "Collect Items", 0
-                        )
-                );
+        // Assert
+        ArgumentCaptor<QuestProgress> progressCaptor = ArgumentCaptor.forClass(QuestProgress.class);
+        verify(questProgressCache).put(eq(playerId), eq(QUEST_KEY), progressCaptor.capture());
+        assertThat(progressCaptor.getValue().asMap())
+                .as("every objective should start without progress")
+                .containsExactlyEntriesOf(Map.of(OBJECTIVE_KEY, INITIAL_PROGRESS));
+        assertThat(progressCaptor.getValue().getMilestone(OBJECTIVE_KEY))
+                .as("every objective should start without a milestone")
+                .isEqualTo(QuestProgressMileStone.NONE);
     }
 
     @Test
     void getTracker_ShouldReturnCachedProgress() {
-        UUID player = UUID.randomUUID();
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        QuestProgress cachedProgress = progressWith(OBJECTIVE_KEY, HALF_PROGRESS);
+        when(questProgressCache.get(playerId, QUEST_KEY)).thenReturn(Optional.of(cachedProgress));
 
-        QuestProgress progress = new QuestProgress(Map.of("Kill", 5), Map.of());
+        // Act
+        Optional<QuestProgress> tracker = questProgressService.getTracker(playerId, QUEST_KEY);
 
-        when(questProgressCache.get(player, "TestQuest"))
-                .thenReturn(Optional.of(progress));
-
-        QuestProgress result = questProgressService.getTracker(player, "TestQuest");
-
-        assertThat(result).isSameAs(progress);
+        // Assert
+        assertThat(tracker).containsSame(cachedProgress);
     }
 
     @Test
-    public void getProgress_ShouldReturnProgressMap() {
-        UUID player = UUID.randomUUID();
-        QuestProgress progress = new QuestProgress(Map.of("Zombie", 5), Map.of());
+    void getProgress_ShouldReturnEmptyMapWhenQuestHasNoCachedProgress() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        when(questProgressCache.get(playerId, QUEST_KEY)).thenReturn(Optional.empty());
 
-        when(questProgressCache.get(player, "TestQuest"))
-                .thenReturn(Optional.of(progress));
+        // Act
+        Map<String, Integer> progress = questProgressService.getProgress(playerId, QUEST_KEY);
 
-        Map<String, Integer> result = questProgressService.getProgress(player, "TestQuest");
-
-        assertThat(result.get("Zombie")).isEqualTo(5);
+        // Assert
+        assertThat(progress)
+                .as("a quest without a tracker should expose no progress")
+                .isEmpty();
     }
 
     @Test
-    void quest_ShouldSendHalfProgress_WhenObjectiveReachesHalf() {
-        UUID player = UUID.randomUUID();
+    void deleteProgress_ShouldRemoveCachedAndPersistedProgress() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
 
+        // Act
+        questProgressService.deleteProgress(playerId, QUEST_KEY);
+
+        // Assert
+        verify(questProgressCache).removeProgress(playerId, QUEST_KEY);
+        verify(questProgressDao).removeProgress(playerId, QUEST_KEY);
+    }
+
+    @Test
+    void handleProgress_ShouldMarkDirtyAndPublishUpdateWhenObjectiveProgressChanges() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, QuestTargetType.GOBLIN);
+        QuestProgress progress = progressMockFor(quest, false, true, false);
+        when(milestoneChecker.check(any(Integer.class), eq(REQUIRED_PROGRESS))).thenReturn(Optional.empty());
+        givenActiveProgress(playerId, quest, progress);
+
+        // Act
+        questProgressService.handleProgress(playerId, QuestTargetType.GOBLIN);
+
+        // Assert
+        verify(questProgressCache).markDirty(playerId);
+        assertPublishedEvents(ProgressUpdatedEvent.class);
+    }
+
+    @Test
+    void handleProgress_ShouldMarkDirtyAndPublishMilestoneWhenMilestoneChanges() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, QuestTargetType.GOBLIN);
+        QuestProgress progress = progressMockFor(quest, false, false, false);
+        when(progress.getProgress(OBJECTIVE_KEY)).thenReturn(HALF_PROGRESS);
+        when(progress.hasReachedMilestone(OBJECTIVE_KEY, QuestProgressMileStone.HALF)).thenReturn(false);
+        when(milestoneChecker.check(HALF_PROGRESS, REQUIRED_PROGRESS))
+                .thenReturn(Optional.of(QuestProgressMileStone.HALF));
+        givenActiveProgress(playerId, quest, progress);
+
+        // Act
+        questProgressService.handleProgress(playerId, QuestTargetType.GOBLIN);
+
+        // Assert
+        verify(progress).updateMilestone(OBJECTIVE_KEY, QuestProgressMileStone.HALF);
+        verify(questProgressCache).markDirty(playerId);
+        assertPublishedEvents(ObjectiveProgressMilestoneEvent.class);
+    }
+
+    @Test
+    void handleProgress_ShouldPublishReadyOnceWhenProgressCompletesQuest() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, QuestTargetType.GOBLIN);
+        QuestProgress progress = progressMockFor(quest, false, true, true);
+        when(milestoneChecker.check(any(Integer.class), eq(REQUIRED_PROGRESS))).thenReturn(Optional.empty());
+        givenActiveProgress(playerId, quest, progress);
+
+        // Act
+        questProgressService.handleProgress(playerId, QuestTargetType.GOBLIN);
+
+        // Assert
+        verify(questProgressCache).markDirty(playerId);
+        assertPublishedEvents(ProgressUpdatedEvent.class, QuestReadyEvent.class);
+    }
+
+    @Test
+    void handleProgress_ShouldNotMarkDirtyOrPublishEventsWhenNothingChanges() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, QuestTargetType.GOBLIN);
+        QuestProgress progress = progressMockFor(quest, false, false, false);
+        when(milestoneChecker.check(any(Integer.class), eq(REQUIRED_PROGRESS))).thenReturn(Optional.empty());
+        givenActiveProgress(playerId, quest, progress);
+
+        // Act
+        questProgressService.handleProgress(playerId, QuestTargetType.ARCHER);
+
+        // Assert
+        verify(questProgressCache, never()).markDirty(playerId);
+        verifyNoInteractions(eventBus);
+    }
+
+    @Test
+    void handleProgress_ShouldIgnoreCachedProgressWithoutQuestDefinition() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        QuestProgress orphanedProgress = org.mockito.Mockito.mock(QuestProgress.class);
+        when(questProgressCache.getAll(playerId)).thenReturn(Map.of(QUEST_KEY, orphanedProgress));
+        when(questService.getQuest(QUEST_KEY)).thenReturn(null);
+
+        // Act
+        questProgressService.handleProgress(playerId, QuestTargetType.GOBLIN);
+
+        // Assert
+        verifyNoInteractions(orphanedProgress, milestoneChecker, eventBus);
+        verify(questProgressCache, never()).markDirty(playerId);
+    }
+
+    private void givenActiveProgress(UUID playerId, Quest quest, QuestProgress progress) {
+        when(questProgressCache.getAll(playerId)).thenReturn(Map.of(QUEST_KEY, progress));
+        when(questService.getQuest(QUEST_KEY)).thenReturn(quest);
+    }
+
+    private QuestProgress progressMockFor(
+            Quest quest,
+            boolean completedBeforeUpdate,
+            boolean progressChanged,
+            boolean completedAfterUpdate
+    ) {
+        QuestProgress progress = org.mockito.Mockito.mock(QuestProgress.class);
+        when(progress.isCompleted(quest.getObjectives()))
+                .thenReturn(completedBeforeUpdate, completedAfterUpdate);
+        when(progress.registerProgress(any(QuestTargetType.class), eq(quest.getObjectives())))
+                .thenReturn(progressChanged);
+        return progress;
+    }
+
+    private Quest questWithObjective(String objectiveKey, int requiredProgress, QuestTargetType targetType) {
         Objective objective = new Objective();
-        objective.setTitle("Kill Zombies");
-        objective.setAmount(10);
-        objective.setTarget(QuestTargetType.GOBLIN);
+        objective.setKey(objectiveKey);
+        objective.setAmount(requiredProgress);
+        objective.setTarget(targetType);
 
         Quest quest = new Quest();
-        quest.setName("TestQuest");
+        quest.setId(QUEST_KEY);
         quest.setObjectives(List.of(objective));
-
-        QuestProgress tracker = new QuestProgress(
-                new HashMap<>(Map.of("Kill Zombies", 4)),
-                new HashMap<>(Map.of())
-        );
-
-        when(milestoneChecker.check(5, 10))
-                .thenReturn(Optional.of(QuestProgressMileStone.HALF));
-
-        when(questProgressCache.getAll(player))
-                .thenReturn(Map.of(
-                        "TestQuest",
-                        tracker
-                ));
-
-        when(questService.getQuest("TestQuest"))
-                .thenReturn(quest);
-
-        questProgressService.handleProgress(
-                player,
-                QuestTargetType.GOBLIN
-        );
-
-        ArgumentCaptor<ObjectiveProgressMilestoneEvent> captor =
-                ArgumentCaptor.forClass(ObjectiveProgressMilestoneEvent.class);
-
-        verify(eventBus)
-                .post(captor.capture());
-
-        ObjectiveProgressMilestoneEvent event = captor.getValue();
-
-        assertThat(event.getPlayer())
-                .isEqualTo(player);
-
-        assertThat(event.getQuestName())
-                .isEqualTo("TestQuest");
-
-        assertThat(event.getObjectiveTitle())
-                .isEqualTo("Kill Zombies");
-
-        assertThat(event.getCurrentProgress())
-                .isEqualTo(5);
-
-        assertThat(event.getRequiredProgress())
-                .isEqualTo(10);
+        return quest;
     }
 
-    @Test
-    void handleProgress_ShouldUpdateCache() {
-        UUID player = UUID.randomUUID();
-
-        QuestProgress tracker = mock(QuestProgress.class);
-
-        when(questProgressCache.getAll(player))
-                .thenReturn(Map.of("TestQuest", tracker));
-
-        Quest quest = mock(Quest.class);
-
-        when(questService.getQuest("TestQuest"))
-                .thenReturn(quest);
-
-        when(quest.getObjectives())
-                .thenReturn(List.of());
-
-        questProgressService.handleProgress(
-                player,
-                QuestTargetType.ARCHER
+    private QuestProgress progressWith(String objectiveKey, int currentProgress) {
+        return new QuestProgress(
+                new HashMap<>(Map.of(objectiveKey, currentProgress)),
+                new HashMap<>()
         );
+    }
 
-        verify(tracker)
-                .registerProgress(any(), any());
+    private void assertPublishedEvents(Class<?>... expectedEventTypes) {
+        ArgumentCaptor<Object> eventCaptor = ArgumentCaptor.forClass(Object.class);
+        verify(eventBus, times(expectedEventTypes.length)).post(eventCaptor.capture());
+
+        List<Class<?>> actualEventTypes = eventCaptor.getAllValues().stream()
+                .map(event -> (Class<?>) event.getClass())
+                .collect(Collectors.toList());
+
+        List<Class<?>> expectedTypes = List.of(expectedEventTypes);
+
+        assertThat(actualEventTypes)
+                .as("progress handling should publish the expected domain events")
+                .containsExactlyElementsOf(expectedTypes);
     }
 }

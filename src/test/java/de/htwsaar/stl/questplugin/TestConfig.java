@@ -7,6 +7,9 @@ import de.htwsaar.stl.questplugin.achievement.model.AchievementType;
 import de.htwsaar.stl.questplugin.config.AppConfig;
 import de.htwsaar.stl.questplugin.config.ExecutorsConfig;
 import de.htwsaar.stl.questplugin.config.ScheduledExecutorConfig;
+import de.htwsaar.stl.questplugin.npc.NpcDefinition;
+import de.htwsaar.stl.questplugin.npc.loader.NpcLoader;
+import de.htwsaar.stl.questplugin.quest.definition.QuestDefinitionSynchronizer;
 import de.htwsaar.stl.questplugin.skills.domain.ability.definition.AbilityConfigLoader;
 import de.htwsaar.stl.questplugin.skills.domain.ability.definition.AbilityDefinition;
 import de.htwsaar.stl.questplugin.skills.domain.progression.experience.ExperienceCurve;
@@ -17,6 +20,8 @@ import org.jooq.DSLContext;
 import org.jooq.SQLDialect;
 import org.jooq.impl.DSL;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.SmartInitializingSingleton;
+import org.springframework.context.annotation.DependsOn;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
@@ -46,6 +51,10 @@ import java.util.stream.Stream;
                 @ComponentScan.Filter(
                         type = FilterType.REGEX,
                         pattern = "de\\.htwsaar\\.stl\\.questplugin\\.minecraft\\..*"
+                ),
+                @ComponentScan.Filter(
+                        type = FilterType.REGEX,
+                        pattern = ".*\\.bukkit(\\..*)?"
                 )
         }
 )
@@ -72,6 +81,11 @@ public class TestConfig {
     }
 
     @Bean
+    public List<NpcDefinition> getNpcs(NpcLoader loader) {
+            return loader.loadAllNpcs();
+    }
+
+    @Bean
     public ExperienceCurve experienceCurve(ExperienceCurveConfigLoader loader) throws IOException {
         try (InputStream input = getClass().getResourceAsStream("/xpcurve.yml")) {
             if (input == null) {
@@ -85,7 +99,7 @@ public class TestConfig {
     public DataSource dataSource() {
         SingleConnectionDataSource dataSource = new SingleConnectionDataSource();
         dataSource.setDriverClassName("org.sqlite.JDBC");
-        dataSource.setUrl("jdbc:sqlite::memory:");
+        dataSource.setUrl("jdbc:sqlite::memory:?foreign_keys=on");
         dataSource.setSuppressClose(true);
         return dataSource;
     }
@@ -110,6 +124,15 @@ public class TestConfig {
         return flyway;
     }
 
+    /** Mirrors plugin startup: quest definitions exist before player data is loaded. */
+    @Bean
+    @DependsOn("flyway")
+    public SmartInitializingSingleton synchronizeQuestDefinitions(
+            QuestDefinitionSynchronizer synchronizer
+    ) {
+        return synchronizer::synchronize;
+    }
+
     @Bean
     @Qualifier("progressExecutor")
     public Executor progressExecutor() {
@@ -125,6 +148,18 @@ public class TestConfig {
     @Bean
     @Qualifier("skillExecutor")
     public Executor skillExecutor() {
+        return Runnable::run;
+    }
+
+    @Bean
+    @Qualifier("playerDataExecutor")
+    public Executor playerDataExecutor() {
+        return Runnable::run;
+    }
+
+    @Bean
+    @Qualifier("discoveryExecutor")
+    public Executor playerDiscoveryExecutor() {
         return Runnable::run;
     }
 
@@ -148,17 +183,33 @@ public class TestConfig {
     }
 
     @Bean
+    @Qualifier("questResourceNames")
     public List<String> questResourceNames(Path dataFolderPath) throws IOException {
-        Path questsDir = dataFolderPath.resolve("quests");
+        return yamlResourceNames(dataFolderPath.resolve("quests"));
+    }
 
-        if (!Files.exists(questsDir)) {
+    @Bean
+    @Qualifier("campaignExecutor")
+    public Executor campaignExecutor() {
+        return Runnable::run;
+    }
+
+    @Bean
+    @Qualifier("campaignResourceNames")
+    public List<String> campaignResourceNames(Path dataFolderPath) throws IOException {
+        return yamlResourceNames(dataFolderPath.resolve("campaigns"));
+    }
+
+    private List<String> yamlResourceNames(Path directory) throws IOException {
+        if (!Files.exists(directory)) {
             return List.of();
         }
 
-        try (Stream<Path> stream = Files.list(questsDir)) {
+        try (Stream<Path> stream = Files.list(directory)) {
             return stream.filter(p -> !Files.isDirectory(p))
                     .map(p -> p.getFileName().toString())
                     .filter(n -> n.endsWith(".yml") || n.endsWith(".yaml"))
+                    .sorted()
                     .toList();
         }
     }

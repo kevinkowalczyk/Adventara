@@ -1,54 +1,79 @@
 package de.htwsaar.stl.questplugin.status.database;
 
+import de.htwsaar.stl.questplugin.playerdata.persistence.PlayerRepository;
+import de.htwsaar.stl.questplugin.quest.database.QuestDefinitionRepository;
+import de.htwsaar.stl.questplugin.quest.enums.QuestType;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.status.database.model.QuestStatusSqlRecord;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import lombok.RequiredArgsConstructor;
-import org.jooq.*;
-import org.jooq.Record;
+import org.jooq.DSLContext;
+import org.jooq.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static org.jooq.impl.DSL.field;
-import static org.jooq.impl.DSL.table;
+import static de.htwsaar.stl.questplugin.jooq.generated.tables.QuestDefinitions.QUEST_DEFINITIONS;
+import static de.htwsaar.stl.questplugin.jooq.generated.tables.QuestStatus.QUEST_STATUS;
 
-@RequiredArgsConstructor
 @Repository
+@RequiredArgsConstructor
 public class QuestStatusDaoJooqImpl implements QuestStatusDao {
 
-    private static final Table<Record> QUEST_STATUS = table("questStatus");
-    private static final Field<UUID> USER_ID = field("user_id", String.class).convert(UUID.class, UUID::fromString, UUID::toString);
-    private static final Field<String> NAME = field("quest_name", String.class);
-    private static final Field<String> STATUS = field("quest_status", String.class);
-    private static final Field<String> TARGET_TYPE = field("quest_type", String.class);
-
     private final DSLContext dsl;
+    private final PlayerRepository playerRepository;
+    private final QuestDefinitionRepository questDefinitionRepository;
 
     @Override
     public void savePlayer(UUID player, Map<String, QuestStatus> statuses) {
-        dsl.batch(
-                statuses.entrySet().stream()
-                        .map(e ->
-                                dsl.update(QUEST_STATUS)
-                                        .set(STATUS, e.getValue().toString())
-                                        .where(USER_ID.eq(player))
-                                        .and(NAME.eq(e.getKey()))
-                        )
-                        .toList()
-        ).execute();
+        OptionalLong playerId = playerRepository.findId(player);
+
+        if (playerId.isEmpty() || statuses.isEmpty()) {
+            return;
+        }
+
+        List<Query> queries = new ArrayList<>();
+
+        for (Map.Entry<String, QuestStatus> entry : statuses.entrySet()) {
+            OptionalLong questDefinitionId =
+                    questDefinitionRepository.findIdByKey(entry.getKey());
+
+            if (questDefinitionId.isEmpty()) {
+                continue;
+            }
+
+            queries.add(
+                    dsl.update(QUEST_STATUS)
+                            .set(QUEST_STATUS.QUEST_STATUS_, entry.getValue().name())
+                            .where(QUEST_STATUS.PLAYER_ID.eq(playerId.getAsLong()))
+                            .and(QUEST_STATUS.QUEST_DEFINITION_ID.eq(questDefinitionId.getAsLong()))
+            );
+        }
+
+        if (!queries.isEmpty()) {
+            dsl.batch(queries).execute();
+        }
     }
 
     @Override
-    public Set<String> getMissingQuestNames(UUID player, Set<String> questNames) {
-        Set<String> playerQuestNames = dsl.select(NAME)
-                .from(QUEST_STATUS)
-                .where(USER_ID.eq(player))
-                .fetchSet(NAME);
+    public Set<String> getMissingQuestKeys(UUID player, Set<String> questKeys) {
+        OptionalLong playerId = playerRepository.findId(player);
 
-        return questNames.stream()
-                .filter(q -> !playerQuestNames.contains(q)) // get all quests that are NOT in database
+        if (playerId.isEmpty()) {
+            return new HashSet<>(questKeys);
+        }
+
+        Set<String> existingQuestKeys = dsl
+                .select(QUEST_DEFINITIONS.QUEST_KEY)
+                .from(QUEST_STATUS)
+                .join(QUEST_DEFINITIONS)
+                .on(QUEST_STATUS.QUEST_DEFINITION_ID.eq(QUEST_DEFINITIONS.ID))
+                .where(QUEST_STATUS.PLAYER_ID.eq(playerId.getAsLong()))
+                .fetchSet(QUEST_DEFINITIONS.QUEST_KEY);
+
+        return questKeys.stream()
+                .filter(questKey -> !existingQuestKeys.contains(questKey))
                 .collect(Collectors.toSet());
     }
 
@@ -58,58 +83,136 @@ public class QuestStatusDaoJooqImpl implements QuestStatusDao {
             return;
         }
 
+        long playerId = playerRepository.getOrCreate(player);
+
         List<Query> queries = new ArrayList<>();
+
         for (Quest quest : quests) {
-            Query query = dsl.insertInto(QUEST_STATUS,
-                            USER_ID,
-                            NAME,
-                            STATUS,
-                            TARGET_TYPE)
-                    .values(player, quest.getName(), QuestStatus.LOCKED.toString(), quest.getQuestType().toString());
+            OptionalLong questDefinitionId =
+                    questDefinitionRepository.findIdByKey(quest.getId());
+
+            if (questDefinitionId.isEmpty()) {
+                continue;
+            }
+
+            Query query = dsl.insertInto(
+                            QUEST_STATUS,
+                            QUEST_STATUS.PLAYER_ID,
+                            QUEST_STATUS.QUEST_DEFINITION_ID,
+                            QUEST_STATUS.QUEST_STATUS_
+                    )
+                    .values(
+                            playerId,
+                            questDefinitionId.getAsLong(),
+                            QuestStatus.LOCKED.toString()
+                    );
+
             queries.add(query);
         }
 
-        dsl.batch(queries).execute();
+        if (!queries.isEmpty()) {
+            dsl.batch(queries).execute();
+        }
     }
 
     @Override
-    public void setQuestStatus(UUID player, String questName, QuestStatus questStatus) {
+    public void setQuestStatus(
+            UUID player,
+            String questKey,
+            QuestStatus questStatus
+    ) {
+        OptionalLong playerId = playerRepository.findId(player);
+
+        if (playerId.isEmpty()) {
+            return;
+        }
+
+        OptionalLong questDefinitionId =
+                questDefinitionRepository.findIdByKey(questKey);
+
+        if (questDefinitionId.isEmpty()) {
+            return;
+        }
+
         dsl.update(QUEST_STATUS)
-                .set(STATUS, questStatus.toString())
-                .where(USER_ID.eq(player))
-                .and(NAME.eq(questName))
+                .set(QUEST_STATUS.QUEST_STATUS_, questStatus.name())
+                .where(QUEST_STATUS.PLAYER_ID.eq(playerId.getAsLong()))
+                .and(QUEST_STATUS.QUEST_DEFINITION_ID.eq(questDefinitionId.getAsLong()))
                 .execute();
     }
 
     @Override
     public Set<QuestStatusSqlRecord> getQuestStatuses(UUID player) {
-        return new HashSet<>(dsl.select()
+        OptionalLong playerId = playerRepository.findId(player);
+
+        if (playerId.isEmpty()) {
+            return Set.of();
+        }
+
+        return new HashSet<>(dsl.select(
+                        QUEST_DEFINITIONS.QUEST_KEY,
+                        QUEST_STATUS.QUEST_STATUS_,
+                        QUEST_DEFINITIONS.QUEST_TYPE
+                )
                 .from(QUEST_STATUS)
-                .where(USER_ID.eq(player))
-                .fetchInto(QuestStatusSqlRecord.class));
+                .join(QUEST_DEFINITIONS)
+                .on(QUEST_STATUS.QUEST_DEFINITION_ID.eq(QUEST_DEFINITIONS.ID))
+                .where(QUEST_STATUS.PLAYER_ID.eq(playerId.getAsLong()))
+                .fetch(record -> new QuestStatusSqlRecord(
+                        player,
+                        record.get(QUEST_DEFINITIONS.QUEST_KEY),
+                        QuestStatus.valueOf(record.get(QUEST_STATUS.QUEST_STATUS_)),
+                        QuestType.valueOf(record.get(QUEST_DEFINITIONS.QUEST_TYPE))
+                )));
     }
 
     @Override
-    public Set<String> getQuestWithStatus(UUID player, QuestStatus questStatus) {
-        return dsl.select(NAME)
+    public Set<String> getQuestWithStatus(
+            UUID player,
+            QuestStatus questStatus
+    ) {
+        OptionalLong playerId = playerRepository.findId(player);
+
+        if (playerId.isEmpty()) {
+            return Set.of();
+        }
+
+        return dsl.select(QUEST_DEFINITIONS.QUEST_KEY)
                 .from(QUEST_STATUS)
-                .where(USER_ID.eq(player))
-                .and(STATUS.eq(questStatus.toString()))
-                .fetchSet(NAME);
+                .join(QUEST_DEFINITIONS)
+                .on(QUEST_STATUS.QUEST_DEFINITION_ID.eq(QUEST_DEFINITIONS.ID))
+                .where(QUEST_STATUS.PLAYER_ID.eq(playerId.getAsLong()))
+                .and(QUEST_STATUS.QUEST_STATUS_.eq(questStatus.name()))
+                .fetchSet(QUEST_DEFINITIONS.QUEST_KEY);
     }
 
     @Override
-    public QuestStatus getQuestStatus(UUID player, String questName) {
-        QuestStatusSqlRecord record = dsl.select()
-                .from(QUEST_STATUS)
-                .where(USER_ID.eq(player))
-                .and(NAME.eq(questName))
-                .fetchOneInto(QuestStatusSqlRecord.class);
+    public QuestStatus getQuestStatus(
+            UUID player,
+            String questKey
+    ) {
+        OptionalLong playerId = playerRepository.findId(player);
 
-        if (record == null) {
+        if (playerId.isEmpty()) {
             return null;
         }
-        return record.questStatus();
+
+        OptionalLong questDefinitionId =
+                questDefinitionRepository.findIdByKey(questKey);
+
+        if (questDefinitionId.isEmpty()) {
+            return null;
+        }
+
+        String status = dsl.select(QUEST_STATUS.QUEST_STATUS_)
+                .from(QUEST_STATUS)
+                .where(QUEST_STATUS.PLAYER_ID.eq(playerId.getAsLong()))
+                .and(QUEST_STATUS.QUEST_DEFINITION_ID.eq(questDefinitionId.getAsLong()))
+                .fetchOne(QUEST_STATUS.QUEST_STATUS_);
+
+        return status == null
+                ? null
+                : QuestStatus.valueOf(status);
     }
 
     @Override

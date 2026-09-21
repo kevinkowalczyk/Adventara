@@ -1,0 +1,22 @@
+id: scouts_on_the_road
+name: Scouts on the Road
+description: Follow the warband's trail and defeat the scouts guarding the road to their camp.
+questType: FIGHTING
+deprecated: false
+objectives:
+  - key: goblin_kills
+    title: Defeat Roadside Goblins
+    target: GOBLIN
+    amount: 10
+  - key: archer_kills
+    title: Defeat Raider Archers
+    target: ARCHER
+    amount: 8
+rewards:
+  - name: EMERALD
+    amount: 3
+  - name: SKILL_XP_COMBAT
+    amount: 70
+requirements:
+  - type: QUEST
+    quest: rebuild_the_arsenal

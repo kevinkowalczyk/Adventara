@@ -10,18 +10,17 @@ import java.util.*;
 @RequiredArgsConstructor
 public class QuestProgress {
 
-    // Objective Title mapped to its current Progress.
+    // Objective Key -> current Progress.
     private final Map<String, Integer> progress;
 
-    // Objective Title -> Milestone
+    // Objective Key -> Milestone
     private final Map<String, QuestProgressMileStone> milestones;
 
-    // Gets current Progress for objective title.
-    public int getProgress(String objectiveTitle) {
-        return progress.getOrDefault(objectiveTitle, 0);
+    public synchronized int getProgress(String objectiveKey) {
+        return progress.getOrDefault(objectiveKey, 0);
     }
 
-    public boolean registerProgress(QuestTargetType target, List<Objective> objectives) {
+    public synchronized boolean registerProgress(QuestTargetType target, List<Objective> objectives) {
         boolean changed = false;
 
         for (Objective objective : objectives) {
@@ -30,11 +29,11 @@ public class QuestProgress {
                 continue;
             }
 
-            if (getProgress(objective.getTitle()) >= objective.getAmount()) {
+            if (getProgress(objective.getKey()) >= objective.getAmount()) {
                 continue;
             }
 
-            progress.merge(objective.getTitle(), 1, Integer::sum);
+            progress.merge(objective.getKey(), 1, Integer::sum);
             changed = true;
         }
 
@@ -45,29 +44,40 @@ public class QuestProgress {
         return Map.copyOf(progress);
     }
 
-    public boolean isCompleted(List<Objective> objectives) {
+    public synchronized boolean isCompleted(List<Objective> objectives) {
         return objectives.stream()
-                .allMatch(o -> getProgress(o.getTitle()) >= o.getAmount());
+                .allMatch(o -> getProgress(o.getKey()) >= o.getAmount());
     }
 
-    public boolean isDone(Objective objective) {
-        return getProgress(objective.getTitle()) >= objective.getAmount();
+    public synchronized boolean isDone(Objective objective) {
+        return getProgress(objective.getKey()) >= objective.getAmount();
     }
 
-    public void updateMilestone(String objectiveTitle,  QuestProgressMileStone milestone) {
+    public synchronized void updateMilestone(String objectiveKey,  QuestProgressMileStone milestone) {
         QuestProgressMileStone current = milestones.
-                getOrDefault(objectiveTitle, QuestProgressMileStone.NONE);
+                getOrDefault(objectiveKey, QuestProgressMileStone.NONE);
 
         if (milestone.getPercentage() > current.getPercentage()) {
-            milestones.put(objectiveTitle, milestone);
+            milestones.put(objectiveKey, milestone);
         }
     }
 
-    public QuestProgressMileStone getMilestone(String objectiveTitle) {
-        return milestones.getOrDefault(objectiveTitle,  QuestProgressMileStone.NONE);
+    public synchronized QuestProgressMileStone getMilestone(String objectiveKey) {
+        return milestones.getOrDefault(objectiveKey,  QuestProgressMileStone.NONE);
     }
 
-    public boolean hasReachedMilestone(String objectiveTitle, QuestProgressMileStone milestone) {
-        return getMilestone(objectiveTitle).getPercentage() >= milestone.getPercentage();
+    public synchronized boolean hasReachedMilestone(String objectiveKey, QuestProgressMileStone milestone) {
+        return getMilestone(objectiveKey).getPercentage() >= milestone.getPercentage();
+    }
+
+    public synchronized ProgressSnapshot snapshot() {
+        return new ProgressSnapshot(
+                Map.copyOf(progress),
+                Map.copyOf(milestones)
+        );
+    }
+
+    public static Map<String, Integer> asMapOrEmpty(QuestProgress progress) {
+        return progress != null ? progress.asMap() : Collections.emptyMap();
     }
 }

@@ -1,6 +1,8 @@
 package de.htwsaar.stl.questplugin.progress.cache;
 
+import de.htwsaar.stl.questplugin.playerdata.cache.PlayerDataCache;
 import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.Collections;
@@ -10,14 +12,19 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Component
+@RequiredArgsConstructor
 public class QuestProgressCacheImpl implements QuestProgressCache {
 
     private final Map<UUID, Map<String, QuestProgress>> cache = new ConcurrentHashMap<>();
+
+    private final PlayerDataCache playerDataCache;
 
     @Override
     public void put(UUID player, String questName, QuestProgress progress) {
         cache.computeIfAbsent(player, p -> new ConcurrentHashMap<>())
                 .put(questName, progress);
+
+        playerDataCache.markDirty(player);
     }
 
     @Override
@@ -56,6 +63,14 @@ public class QuestProgressCacheImpl implements QuestProgressCache {
 
     @Override
     public void removeProgress(UUID player, String questName) {
-        cache.getOrDefault(player, Map.of()).remove(questName);
+        Map<String, QuestProgress> progresses = cache.get(player);
+        if (progresses != null) {
+            progresses.remove(questName);
+        }
+    }
+
+    @Override
+    public void markDirty(UUID player) {
+        playerDataCache.markDirty(player);
     }
 }

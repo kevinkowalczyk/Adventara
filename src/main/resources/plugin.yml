@@ -9,10 +9,18 @@ depend:
   - Vault
 
 permissions:
-  myplugin.skill.set:
+  adventara.debug.set:
+    description: Allows changing debug options.
+    default: false
+
+  adventara.skill.set:
     description: Allows changing Skill-Levels of specific Players.
     default: false
 
-  myplugin.skill.get:
+  adventara.skill.get:
     description: Allows reading Skill-Levels of specific Players.
+    default: false
+
+  adventara.npc.create:
+    description: Allows creating Adventara NPCs.
     default: false

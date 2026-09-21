@@ -1,0 +1,16 @@
+id: gather_timber_for_the_watch
+name: Gather Timber for the Watch
+description: The village watch needs fresh logs before nightfall. Speak with the miner and collect timber for the barricades.
+questType: FARMING
+deprecated: false
+objectives:
+  - key: oak_logs
+    title: Gather Oak Logs
+    target: WOOD
+    amount: 12
+rewards:
+  - name: MONEY
+    amount: 8
+requirements:
+  - type: TALK_TO_NPC
+    npc: miner

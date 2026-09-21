@@ -14,13 +14,16 @@ import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class QuestProgressServiceImpl implements QuestProgressService {
 
@@ -31,34 +34,34 @@ public class QuestProgressServiceImpl implements QuestProgressService {
     private final ProgressMileStoneChecker milestoneChecker;
 
     @Override
-    public void deleteProgress(UUID player, String questName) {
-        cache.removeProgress(player, questName);
-        questProgressDao.removeProgress(player, questName);
+    public void deleteProgress(UUID player, String questKey) {
+        cache.removeProgress(player, questKey);
+        questProgressDao.removeProgress(player, questKey);
     }
 
     @Override
-    public void createProgress(final UUID player, final String questName) {
-        Quest quest = questService.getQuest(questName);
+    public void createProgress(final UUID player, final String questKey) {
+        Quest quest = questService.getQuest(questKey);
 
         Map<String, Integer> progress = new HashMap<>();
         Map<String, QuestProgressMileStone> milestones = new HashMap<>();
 
         for (Objective objective : quest.getObjectives()) {
-            progress.put(objective.getTitle(), 0);
-            milestones.put(objective.getTitle(), QuestProgressMileStone.NONE);
+            progress.put(objective.getKey(), 0);
+            milestones.put(objective.getKey(), QuestProgressMileStone.NONE);
         }
 
-        cache.put(player, questName, new QuestProgress(progress, milestones));
+        cache.put(player, questKey, new QuestProgress(progress, milestones));
     }
 
     @Override
-    public QuestProgress getTracker(final UUID player, final String questName) {
-        return cache.get(player, questName).orElse(null);
+    public Optional<QuestProgress> getTracker(final UUID player, final String questKey) {
+        return cache.get(player, questKey);
     }
 
     @Override
-    public Map<String, Integer> getProgress(final UUID player, final String questName) {
-        return cache.get(player, questName)
+    public Map<String, Integer> getProgress(final UUID player, final String questKey) {
+        return cache.get(player, questKey)
                 .map(QuestProgress::asMap)
                 .orElse(Map.of());
     }
@@ -70,58 +73,64 @@ public class QuestProgressServiceImpl implements QuestProgressService {
 
     @Override
     public void handleProgress(final UUID player, final QuestTargetType target) {
+        cache.getAll(player).forEach((questName, progress) ->
+                updateQuestProgress(player, questName, progress, target)
+        );
+    }
 
-        cache.getAll(player)
-                .forEach(((questName, progress) -> {
-                    Quest quest = questService.getQuest(questName);
+    private void updateQuestProgress(UUID player, String questKey, QuestProgress progress, QuestTargetType target) {
+        Quest quest = questService.getQuest(questKey);
 
-                    boolean wasCompleted = progress.isCompleted(quest.getObjectives());
+        if (quest == null) {
+            log.warn(
+                    "Skipping progress for player {} because quest definition '{}' no longer exists",
+                    player,
+                    questKey
+            );
+            return;
+        }
 
-                    boolean changed = progress.registerProgress(target, quest.getObjectives());
+        boolean wasCompleted = progress.isCompleted(quest.getObjectives());
+        boolean changed = progress.registerProgress(target, quest.getObjectives());
+        boolean isCompleted = progress.isCompleted(quest.getObjectives());
 
-                    boolean isCompleted = progress.isCompleted(quest.getObjectives());
+        boolean milestoneChanged = checkMilestones(player, quest, progress);
 
-                    for (Objective objective : quest.getObjectives()) {
-                        int currentProgress = progress.getProgress(objective.getTitle());
-                        int requiredProgress = objective.getAmount();
+        if (changed || milestoneChanged) {
+            cache.markDirty(player);
+        }
 
-                        milestoneChecker.check(currentProgress, requiredProgress)
-                                .ifPresent(milestone -> {
+        if (changed) {
+            eventBus.post(new ProgressUpdatedEvent(player, questKey));
+        }
 
-                                    if (!progress.hasReachedMilestone(objective.getTitle(), milestone)) {
-                                        progress.updateMilestone(
-                                                objective.getTitle(),
-                                                milestone
-                                        );
+        if (!wasCompleted && isCompleted) {
+            eventBus.post(new QuestReadyEvent(player, questKey));
+        }
+    }
 
-                                        eventBus.post(
-                                                new ObjectiveProgressMilestoneEvent(
-                                                        player,
-                                                        quest.getName(),
-                                                        objective.getTitle(),
-                                                        currentProgress,
-                                                        requiredProgress,
-                                                        milestone
-                                                )
-                                        );
-                                    }
-                                });
-                    }
+    private boolean checkMilestones(UUID player, Quest quest, QuestProgress progress) {
+        boolean changed = false;
 
-                    if (changed) {
-                        eventBus.post(new ProgressUpdatedEvent(
-                                player,
-                                questName
-                        ));
-                    }
+        for (Objective objective : quest.getObjectives()) {
+            int currentProgress = progress.getProgress(objective.getKey());
+            int requiredProgress = objective.getAmount();
 
-                    if (!wasCompleted && isCompleted) {
-                        eventBus.post(new QuestReadyEvent(
-                                        player,
-                                        questName
-                                )
-                        );
-                    }
-                }));
+            Optional<QuestProgressMileStone> milestone = milestoneChecker.check(currentProgress, requiredProgress);
+
+            if (milestone.isEmpty() || progress.hasReachedMilestone(objective.getKey(), milestone.get())) {
+                continue;
+            }
+
+            progress.updateMilestone(objective.getKey(), milestone.get());
+            changed = true;
+
+            eventBus.post(new ObjectiveProgressMilestoneEvent(
+                    player, quest.getId(), objective.getKey(),
+                    currentProgress, requiredProgress, milestone.get()
+            ));
+        }
+
+        return changed;
     }
 }

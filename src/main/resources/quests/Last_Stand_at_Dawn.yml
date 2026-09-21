@@ -1,0 +1,24 @@
+id: last_stand_at_dawn
+name: Last Stand at Dawn
+description: The war chief launches one final assault. Defeat the remaining pillagers and their beast of war to end the threat.
+questType: FIGHTING
+deprecated: false
+objectives:
+  - key: war_chief
+    title: Defeat the War Chief's Guard
+    target: BANDIT
+    amount: 12
+  - key: war_beast
+    title: Bring Down the War Beast
+    target: BEAST_OF_WAR
+    amount: 1
+rewards:
+  - name: EXCALIBUR
+    amount: 1
+  - name: EMERALD
+    amount: 8
+  - name: SKILL_XP_COMBAT
+    amount: 150
+requirements:
+  - type: QUEST
+    quest: storm_the_raider_camp
