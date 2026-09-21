@@ -1,154 +1,87 @@
-# Minecraft Integration/Presentation
+# Minecraft Integration
 
-> Part of the [Skill Progress System](README.md). See also: [backend.md](backend.md), [abilities.md](abilities.md), [events.md](events.md).
+> Part of the [Skills System documentation](README.md).
 
-## 1. Responsibility
+Minecraft adapters translate Paper objects and events into domain inputs and apply resolved ability values back to the game.
 
-The Minecraft layer translates Bukkit events and Minecraft objects into framework-independent core events.
+## Block and entity XP
 
-It is responsible for:
+The general Minecraft listeners publish normalized `BlockBrokenEvent` and `EntityKillEvent` values. Their optional gain records already contain skill type and XP amount. `SkillsListener` converts them into progression calls without depending on Bukkit classes.
 
-* listening to Bukkit events,
-* resolving Minecraft blocks/entities,
-* mapping them to skill-related information,
-* invoking concrete Minecraft handlers,
-* publishing core events.
+This mapping boundary centralizes decisions such as which block grants Mining XP and prevents the core from importing `Material`, `EntityType`, or Paper event classes.
 
-The backend system never receives `Block`, `Player`, `Material` or other Bukkit objects.
+## Block ability registries
 
----
+`BlockBreakHandlerRegistry` runs every `BlockBreakHandler` supporting a mapped block:
 
-## 2. Block Break Flow
+- `MiningBlockHandler` rolls `DOUBLE_DROP_CHANCE` for Mining;
+- `WoodcuttingBlockHandler` rolls the same ability for Woodcutting and invokes Tree Feller while its effect is active.
 
-The complete block-break flow is:
+Double drops are implemented by asking the block for its natural drops with the player's current tool and spawning an additional copy.
 
-```
-Player breaks block
-        │
-        ▼
-BlockBreakListener
-        │
-        ├── BlockTrackerService
-        │       │
-        │       └── Was block generated/placed by system?
-        │
-        ├── Yes → ignore
-        │
-        └── No
-             │
-             ▼
-        BlockMapper
-             │
-             ├── Resolve Material
-             ├── SkillType
-             ├── QuestTargetType
-             └── Base XP
-             │
-             ▼
-        BlockBreakMapping
-             │
-             ├───────────────┐
-             ▼               ▼
-     HandlerRegistry    BlockBreakEventPublisher
-             │               │
-             ▼               ▼
-      Ability logic     BlockBrokenEvent
-```
+`BlockDamageHandlerRegistry` handles special block-damage behavior. `SuperBreakerHandler` recognizes mapped Mining blocks while the effect is active, republishes the synthetic break through `BlockBreakEventPublisher`, and breaks the block naturally.
 
-The `BlockBreakListener` is therefore an adapter and coordinator. It does not contain the skill progression logic itself.
+Republishing is important: automatically broken blocks still enter the standard tracking, XP, and quest-progress pipeline instead of bypassing it.
 
----
+## Tree Feller
 
-## 3. `BlockMapper`
+`TreeFellingService` performs a breadth-first search through connected logs:
 
-### 3.1 Responsibility
+- explores loaded neighboring blocks only;
+- searches sideways and upward in a 3×2×3 neighborhood;
+- skips player-placed blocks using `BlockTrackerService`;
+- caps automatic breaking at 50 blocks;
+- republishes every synthetic break before breaking it naturally.
 
-`BlockMapper` converts Minecraft `Material` values into domain-relevant block-break information.
+The safety limit bounds one activation's tick cost. The trade-off is that unusually large trees may be only partially felled.
 
-Example:
+## Combat pipeline
 
-```
-Material.STONE
-      │
-      ▼
-BlockBreakMapping
-      │
-      ├── SkillType → MINING
-      ├── QuestTargetType → STONE
-      └── XP → 1
+`EntityDamageHandlerRegistry` separates calculation from post-damage effects:
+
+```text
+base damage
+    │
+    ▼
+DamageModifier list
+    └─ CriticalStrikeHandler
+           ├─ roll critical chance
+           └─ multiply damage
+    │
+    ▼
+final DamageContext
+    │
+    ▼
+DamageEffect list
+    └─ LifestealEffect
+           ├─ roll lifesteal chance
+           ├─ heal 20% of dealt damage
+           └─ clamp to maximum health
 ```
 
-For explicitly configured materials, a predefined mapping is used.
+`DamageFeedbackService` renders floating Kyori text, sounds, and particles for damage, critical hits, and healing. Temporary text displays are removed one second later.
 
-For generic log blocks, the mapper can additionally use the Bukkit `Tag.LOGS` tag.
+## Permanent passive effects
 
-Unknown materials result in:
+`AbilityApplier` reacts to `LevelUpEvent`, resolves every applicable configured ability value, and delegates supported Bukkit effects through `AbilityEffectRegistry`.
 
-```
-Optional.empty()
-```
+Current permanent effects are:
 
-This prevents unsupported blocks from entering the skill/quest progression pipeline.
+- maximum health, applied as base health multiplied by the configured value;
+- attack damage, applied as base damage multiplied by the configured value.
 
----
+Configuration may contain other abilities without a permanent `AbilityEffect`; those are simply handled elsewhere or ignored by this registry.
 
-## 4. Block Handlers
+## XP feedback
 
-The `BlockBreakHandlerRegistry` selects the appropriate handler based on the mapped skill.
+`SkillFeedbackListener` schedules presentation on the Bukkit scheduler. It shows a level-up message and sound when appropriate and delegates XP display to `BossBarTracker`.
 
-Conceptually:
+One boss bar per player is reused across skill types. Its color, name, level, and progress are refreshed for each event. The previous hide task is cancelled and replaced, so rapid XP gains keep the bar visible until three seconds after the latest update.
 
-```
-BlockBreakMapping
-       │
-       ▼
-BlockBreakHandlerRegistry
-       │
-       ├── MINING
-       │      └── MiningBlockHandler
-       │             └── Double Drop Roll
-       │
-       └── WOODCUTTING
-              └── WoodcuttingBlockHandler
-                     └── Tree Feller
-```
+Player-leave events remove cached boss-bar state and cancel pending hide tasks.
 
-The handler can therefore apply skill-specific Minecraft behavior (e.g. `rollDoubleDrop(...)`, `fellWholeTree(...)` 
-from [abilities.md § Ability System](abilities.md#1-ability-system)) before the generic `BlockBrokenEvent` is published.
+## Active ability command boundary
 
----
+`TriggerAbilityCommand` invokes `AbilityActivationService` and translates `ActivationResult` into player feedback. Unlock, cooldown, and activation policy remains in the domain service rather than the command.
 
-## 5. Publishing `BlockBrokenEvent`
-
-After the Minecraft-specific block handling has completed, the integration layer publishes a core `BlockBrokenEvent`.
-
-```
-BlockBreakEventPublisher
-        │
-        ▼
-    EventBus
-        │
-        ├───────────────┐
-        ▼               ▼
- Skill System       Quest System
-```
-
-This is an important architectural boundary.
-
-The Minecraft layer does not directly call:
-
-```
-SkillProgressionService
-```
-
-or:
-
-```
-QuestProgressService
-```
-
-Instead, both systems react to the same core event.
-
-This keeps the systems decoupled. See [events.md § Skill/Quest Decoupling](events.md#3-skillquest-decoupling) for how 
-this boundary is consumed on the Skill side, and the [Progress System's events documentation](../progress/events.md) for
-how it is consumed on the Quest side.
+This keeps alternative triggers—items, keybind integrations, or menus—able to reuse the same rules.

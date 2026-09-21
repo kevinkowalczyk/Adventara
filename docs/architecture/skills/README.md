@@ -1,132 +1,90 @@
-# Skill Progress System
+# Skills System
 
-## 1. Responsibility
+The skills system turns gameplay activity and quest rewards into persistent player progression. It owns skill levels, experience curves, configurable ability values, active ability state, and the events used by Minecraft presentation and quest requirements.
 
-The Skill Progress System manages player skill progression independently of Minecraft.
+The domain is independent of Bukkit. Minecraft-specific listeners and effects live under `minecraft.skills` and consume the domain API.
 
-It is responsible for:
+## Responsibilities
 
-* tracking skill levels and experience,
-* calculating experience requirements,
-* applying skill-based ability modifiers,
-* resolving abilities based on the player's skill level,
-* handling active abilities, cooldowns and temporary effects,
-* publishing progression events,
-* and providing the Minecraft integration layer with a framework-independent API.
+The system owns:
 
-The core skill system has no dependency on **Bukkit or Minecraft classes**.
+- progression for `MINING`, `WOODCUTTING`, `COMBAT`, and `FARMING`;
+- linear or exponential XP requirements;
+- level-up and ability-upgrade detection;
+- configured passive and active ability values;
+- active-effect and cooldown state;
+- cached skill persistence through the shared player-data lifecycle.
 
-Minecraft-specific events and objects are translated into core events by the Minecraft integration layer.
+It does not own:
 
----
+- mapping raw blocks or entities to XP values;
+- quest progress;
+- Bukkit attributes, drops, particles, or boss bars;
+- player login/logout scheduling.
 
-## 2. Architecture Overview
+## Package map
 
-The system is split into three layers:
+```text
+skills/
+├── domain/
+│   ├── model/          Skill state and immutable snapshots
+│   ├── progression/    XP calculation and experience curves
+│   └── ability/        Definitions, registry, rolls, activation, cooldowns
+└── infrastructure/
+    ├── listener/       EventBus adapters
+    ├── cache/          Runtime player skills
+    └── database/       Synchronous and asynchronous DAO APIs
 
-```
-┌─────────────────────────────────────────────┐
-│              Minecraft Layer               │
-│                                             │
-│  Bukkit Events / Player / Block / Material  │
-│                    │                        │
-│                    ▼                        │
-│            Event / Mapping Layer            │
-└────────────────────┬────────────────────────┘
-                     │
-                     │ Core Events
-                     ▼
-┌─────────────────────────────────────────────┐
-│                 Core Layer                 │
-│                                             │
-│  Skill Progression                          │
-│  Ability System                             │
-│  Experience Curves                          │
-│  Events                                     │
-│                                             │
-│              no Bukkit dependency           │
-└────────────────────┬────────────────────────┘
-                     │
-                     ▼
-┌─────────────────────────────────────────────┐
-│              Persistence Layer              │
-│                                             │
-│              Skill Cache / DAO              │
-└─────────────────────────────────────────────┘
+minecraft/skills/
+├── passive/            Bukkit attribute effects
+├── progressbar/        XP feedback
+└── registries/         Block, mining, woodcutting, and combat behavior
 ```
 
-The Minecraft layer is therefore a presentation/integration layer around the core system rather than part of the skill domain itself.
+## Main progression flow
 
-See [backend.md](backend.md) and [abilities.md](abilities.md) for the full core-layer breakdown, [minecraft-integration.md](minecraft-integration.md) for the Minecraft layer, and [persistence.md](persistence.md) for the persistence layer.
-
----
-
-## 3. Architectural Boundaries
-
-The following boundaries define what crosses into and out of the Skill Progress System.
-
-| Boundary           | What crosses it                                                                                                                                                       | Direction       |
-|--------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------|
-| Minecraft → Core   | `BlockBrokenEvent`, `EntityKillEvent` (core events, framework-independent)                                                                                            | Inbound         |
-| Core → Persistence | Skill load/save via `SkillCache` → DAO → JOOQ → SQLite                                                                                                                | Outbound        |
-| Core → Consumers   | `ExperienceGainEvent`, `LevelUpEvent`                                                                                                                                 | Outbound        |
-| Skill ↔ Quest      | Both systems consume the same core gameplay events (`BlockBrokenEvent`, `EntityKillEvent`) independently, via the shared `EventBus`; neither calls the other directly | Shared boundary |
-
-The key architectural rule is:
-
-> The core skill system (`SkillProgressionService`, `Skill`, `ExperienceCurve`, the Ability System) never receives 
-> Bukkit types (`Block`, `Player`, `Material`, ...). All Minecraft-specific data is resolved and mapped to domain 
-> concepts before it reaches the core layer.
-
-This mirrors the Progress System's own boundary with the same shared gameplay events — see the 
-[Progress System's events documentation](../progress/events.md) for how `BlockBrokenEvent`/`EntityKillEvent` are 
-consumed on that side.
-
----
-
-## 4. Documentation
-
-This documentation set is split into the following documents:
-
-* [backend.md](backend.md) — `SkillProgressionService`, the `Skill` domain entity, and `ExperienceCurve` implementations
-* [abilities.md](abilities.md) — Ability System, Ability Registry, active abilities, active effects, and cooldowns
-* [minecraft-integration.md](minecraft-integration.md) — Minecraft layer, block-break flow, `BlockMapper`, block handlers
-* [persistence.md](persistence.md) — `SkillCache` and the persistence layer
-* [events.md](events.md) — consumed/published core events and the Skill/Quest decoupling boundary
-* [concurrency.md](concurrency.md) — execution contexts, confirmed cross-thread races, and recommended fixes
-
----
-
-## 5. Overall Architecture Summary
-
-The Skill Progress System follows an event-driven architecture with a strict separation between Minecraft integration and framework-independent game logic.
-
-The typical flow is:
-
-```
-Minecraft Event
-      │
-      ▼
-Minecraft Mapper
-      │
-      ▼
-Core Event
-      │
-      ├───────────────┐
-      ▼               ▼
-Skill System      Quest System
-      │
-      ▼
-SkillProgressionService
-      │
-      ├── AbilityService
-      ├── SkillCache
-      ├── ExperienceCurve
-      └── EventBus
-             │
-             ├── ExperienceGainEvent
-             └── LevelUpEvent
+```text
+Bukkit gameplay event
+        │
+        ▼
+normalized BlockBrokenEvent / EntityKillEvent
+        │
+        ▼
+SkillsListener
+        │
+        ▼
+SkillProgressionService.addExperience
+    ├─ resolve XP multiplier
+    ├─ create or obtain Skill
+    ├─ mutate level and XP atomically
+    ├─ mark PlayerData dirty
+    ├─ publish ExperienceGainEvent
+    └─ publish level/ability events when applicable
 ```
 
-This separation keeps the core progression rules independent of Minecraft, allows Skill and Quest to evolve 
-independently, and makes the system easier to test and extend.
+## Design decisions
+
+### Mutable gameplay aggregate, immutable persistence snapshot
+
+`Skill` is a small mutable domain entity optimized for frequent XP additions. Persistence receives `SkillSnapshot` values created under the same synchronization boundary as mutation.
+
+This avoids replacing cache entries for every block or kill while still giving asynchronous persistence a coherent level/XP pair. The trade-off is that every mutation path must continue using the entity's synchronization contract.
+
+### Sparse ability configuration
+
+Ability values are configured only at levels where they change. The registry resolves the greatest configured level less than or equal to the player's level.
+
+This keeps YAML concise, but every ability needs a level-one baseline so lookups have a defined value from the start.
+
+### Shared gameplay events
+
+Skills and quest progress independently consume normalized block and entity events. Neither feature calls the other. This prevents progression mechanics from coupling quest logic to the skill model.
+
+## Documentation map
+
+- [Progression domain](backend.md)
+- [Ability system](abilities.md)
+- [Events and cross-feature integration](events.md)
+- [Persistence and player-data lifecycle](persistence.md)
+- [Concurrency and runtime state](concurrency.md)
+- [Minecraft integration](minecraft-integration.md)

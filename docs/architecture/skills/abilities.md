@@ -1,241 +1,86 @@
 # Ability System
 
-> Part of the [Skill Progress System](README.md). See also: [backend.md](backend.md), [minecraft-integration.md](minecraft-integration.md).
+> Part of the [Skills System documentation](README.md).
 
-## 1. Ability System
+## Configuration and registry
 
-### 1.1 Responsibility
+`AbilityConfigLoader` parses a hierarchy of skill, ability, and level values. It validates enum names, numeric values, levels of at least one, non-empty level maps, and a level-one baseline.
 
-The Ability System resolves and executes abilities associated with skills.
+`AbilityRegistry` stores definitions as:
 
-Abilities are defined independently of the skill progression logic.
-
-The main components are:
-
-```
-AbilityService
-│
-└── AbilityRegistry
-       │
-       └── Ability definitions
+```text
+SkillType -> AbilityType -> sorted level -> AbilityValue
 ```
 
-The `AbilityService` provides the high-level API used by other core components.
+A lookup uses `floorEntry(playerLevel)`, returning the highest configured threshold the player has reached. Sparse configuration is therefore inherited until the next threshold.
 
-Examples include:
+The loader's reported line counter is approximate when YAML comments occupy their own lines; configuration paths remain the reliable part of an error message.
 
-```
-getXpMultiplier(...)
-rollDoubleDrop(...)
-fellWholeTree(...)
-getAbilityValue(...)
-```
+## Ability values
 
-`getXpMultiplier(...)` is consumed by `SkillProgressionService` during XP calculation — 
-see [backend.md § XP Calculation](backend.md#14-xp-calculation). `rollDoubleDrop(...)` and `fellWholeTree(...)` are 
-consumed by the Minecraft-side block handlers — see [minecraft-integration.md § Block Handlers](minecraft-integration.md#4-block-handlers).
+`AbilityType` associates each ability with a display format and an improvement direction. Current capabilities include:
 
----
+- double-drop and XP chances/multipliers;
+- maximum health and attack damage;
+- Tree Feller and Super Breaker cooldowns;
+- critical chance and damage;
+- lifesteal;
+- auto-plant chance configuration.
 
-## 2. Ability Registry
+Not every configured type has a Minecraft effect implementation. The registry describes values; concrete handlers decide which values affect gameplay.
 
-### 2.1 Responsibility
+## Passive resolution
 
-`AbilityRegistry` stores the configured ability values indexed by:
+`AbilityService` provides domain-level queries:
 
-```
-SkillType
-    │
-    └── AbilityType
-            │
-            └── Skill Level → AbilityValue
-```
+- percentage chance rolls;
+- XP multiplier;
+- critical chance and multiplier;
+- lifesteal roll;
+- raw applicable value;
+- upgrade comparison.
 
-Conceptually:
+Chance rolls compare `Random.nextDouble()` with the configured decimal probability. `rollChance` rejects ability types whose format is not `CHANCE_PERCENT`.
 
-```
-MINING
-│
-├── XP_MULTIPLIER
-│   ├── Level 1 → 1.0
-│   ├── Level 5 → 1.1
-│   └── Level 10 → 1.2
-│
-└── DOUBLE_DROP_CHANCE
-    ├── Level 1 → 0.0
-    ├── Level 5 → 0.1
-    └── Level 10 → 0.2
-```
+## Active abilities
 
-When an ability is requested, the registry resolves the **highest configured level that is applicable to the player's current level**.
+`SkillAbility` describes an executable ability's skill, type, unlock rule, active duration, cooldown, and activation behavior.
 
-For example:
+The current active abilities are:
 
-```
-Configured:
-Level 1  → 1.0
-Level 5  → 1.1
-Level 10 → 1.2
+| Ability | Skill | Active duration | Configured value represents |
+|---|---|---:|---|
+| Tree Feller | Woodcutting | 15 seconds | cooldown seconds |
+| Super Breaker | Mining | 15 seconds | cooldown seconds |
 
-Player Level: 7
+An ability is unlocked when its applicable configured value is greater than zero.
 
-Resolved value:
-Level 5 → 1.1
+## Activation pipeline
+
+`AbilityActivationService` returns an explicit result:
+
+```text
+find ability
+  └─ missing -> ABILITY_NOT_FOUND
+read player skill level
+  └─ locked -> LOCKED
+check cooldown
+  └─ unavailable -> ON_COOLDOWN
+activate effect
+trigger cooldown
+  └─ ACTIVATED
 ```
 
-This allows sparse ability configurations without requiring a value for every individual level.
+Registration uses one implementation per `AbilityType`; duplicate active ability beans fail map construction rather than choosing arbitrarily.
 
-### 2.2 Ability Configuration
+## Temporary state
 
-`AbilityConfigLoader` converts the YAML representation into `AbilityDefinition` objects.
+`InMemoryActiveEffectServiceImpl` and `InMemoryCooldownServiceImpl` store timestamps and durations per player and ability in concurrent maps. Expiration is calculated lazily from `Instant.now()`.
 
-```
-YAML
- │
- ▼
-AbilityConfigLoader
- │
- ├── Parse SkillType
- ├── Parse AbilityType
- ├── Parse level/value mappings
- ├── Validate levels
- └── Validate baseline level
- │
- ▼
-AbilityDefinition
- │
- ▼
-AbilityRegistry
-```
+This design is simple and avoids scheduler-per-effect overhead. Its trade-offs are:
 
-Every configured ability currently requires a baseline value for level `1`.
+- state does not survive restart;
+- expired entries are not currently removed periodically;
+- wall-clock time is consulted on every query.
 
-Invalid configuration is rejected during loading.
-
-Examples of invalid configuration include:
-
-* unknown skill types,
-* unknown ability types,
-* missing ability levels,
-* invalid levels below `1`,
-* non-numeric ability values,
-* missing level `1`,
-* unsupported values/types.
-
----
-
-## 3. Active Abilities
-
-Some abilities are not passive modifiers but temporary effects.
-
-Examples include:
-
-```
-SuperBreaker
-TreeFeller
-```
-
-The `SkillAbility` abstraction represents such executable abilities.
-
-An ability defines:
-
-```
-SkillAbility
-├── skillType()
-├── abilityType()
-├── getCooldown()
-├── getActiveDuration()
-├── isUnlocked(level)
-└── activate(player)
-```
-
-The activation process is handled separately by `AbilityActivationService`.
-
-### 3.1 Ability Activation Process
-
-```
-activate(player, abilityType)
-│
-▼
-Find SkillAbility
-│
-├── Not found → ABILITY_NOT_FOUND
-│
-▼
-Get player's skill level
-│
-▼
-Is ability unlocked?
-│
-├── No → LOCKED
-│
-▼
-Is cooldown available?
-│
-├── No → ON_COOLDOWN
-│
-▼
-Ability.activate(player)
-│
-▼
-Trigger cooldown
-│
-▼
-ACTIVATED
-```
-
-`AbilityActivationService` therefore coordinates the activation process but does not implement the concrete ability behavior itself.
-
----
-
-## 4. Active Effects
-
-`ActiveEffectService` tracks temporary effects independently of the concrete ability.
-
-The current implementation uses an in-memory store:
-
-```
-InMemoryActiveEffectServiceImpl
-│
-└── Player
-│
-└── AbilityType
-│
-├── activatedAt
-└── duration
-```
-
-An effect is considered active while:
-
-```
-current time < activatedAt + duration
-```
-
-This allows concrete abilities such as `SuperBreakerAbility` to simply activate an effect without managing expiration themselves.
-
----
-
-## 5. Cooldowns
-
-Cooldown handling follows the same separation principle as active effects.
-
-```
-CooldownService
-│
-▼
-InMemoryCooldownServiceImpl
-│
-└── Player
-│
-└── AbilityType
-│
-├── activatedAt
-└── duration
-```
-
-The activation service only asks:
-
-* Is the ability available?
-* Trigger the cooldown.
-
-It does not need to know how cooldown state is stored.
+That is appropriate for short gameplay effects, but long-lived or restart-persistent abilities would need another implementation behind the same interfaces.
