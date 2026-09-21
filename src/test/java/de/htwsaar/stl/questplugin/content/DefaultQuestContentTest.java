@@ -20,6 +20,7 @@ import de.htwsaar.stl.questplugin.quest.definition.validator.rules.requirement.R
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.requirement.UniqueNpcRequirementRule;
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.rewards.RewardsRule;
 import de.htwsaar.stl.questplugin.quest.enums.QuestType;
+import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,12 +35,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Fixture for the bundled content: two four-quest campaign chapters connected
- * in sequence plus two standalone quests, allowing validation of both story
+ * in sequence plus three standalone quests, allowing validation of both story
  * ownership and globally available side content.
  */
 class DefaultQuestContentTest {
 
-    private static final int EXPECTED_STANDALONE_QUESTS = 2;
+    private static final int EXPECTED_STANDALONE_QUESTS = 3;
+    private static final String VILLAGE_EXPLORATION_QUEST_ID = "villages_beyond_ashwood";
 
     private YamlQuestParserImpl questParser;
     private YamlCampaignParserImpl campaignParser;
@@ -83,9 +85,30 @@ class DefaultQuestContentTest {
                 .as("bundled quest requirements should not contain a dependency cycle")
                 .isTrue();
         assertThat(quests)
-                .as("default content should not use exploration before it is implemented")
+                .as("default content should exercise the implemented exploration quest type")
                 .extracting(Quest::getQuestType)
-                .doesNotContain(QuestType.EXPLORATION);
+                .contains(QuestType.EXPLORATION);
+    }
+
+    @Test
+    void bundledQuests_ShouldIncludeVillageExplorationStory() {
+        // Act
+        Quest villageQuest = loadQuests().stream()
+                .filter(quest -> VILLAGE_EXPLORATION_QUEST_ID.equals(quest.getId()))
+                .findFirst()
+                .orElseThrow();
+
+        // Assert
+        assertThat(villageQuest.getQuestType())
+                .as("the Ashwood settlement quest should be categorized as exploration")
+                .isEqualTo(QuestType.EXPLORATION);
+        assertThat(villageQuest.getObjectives())
+                .as("the quest should advance only when the player discovers villages")
+                .singleElement()
+                .satisfies(objective -> {
+                    assertThat(objective.getTarget()).isEqualTo(QuestTargetType.VILLAGE);
+                    assertThat(objective.getAmount()).isEqualTo(2);
+                });
     }
 
     @Test
@@ -117,7 +140,7 @@ class DefaultQuestContentTest {
                 .allSatisfy(campaign -> campaign.getNextCampaigns().forEach(nextCampaign ->
                         assertThat(campaignIds).contains(nextCampaign)));
         assertThat(questKeys.size() - assignedQuestNames.size())
-                .as("the default catalogue should retain two standalone side quests")
+                .as("the default catalogue should retain three standalone side quests")
                 .isEqualTo(EXPECTED_STANDALONE_QUESTS);
     }
 
