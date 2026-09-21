@@ -8,8 +8,8 @@ default-content:
 ```
 
 Bei `true` stellt Adventara die mitgelieferten Quests und Kampagnen bereit. Bei
-`false` werden diese Standardinhalte ignoriert; eigene Definitionen im
-Plugin-Datenordner werden weiterhin geladen.
+`false` werden diese Standardinhalte ignoriert. Eigene Definitionen im
+Plugin-Datenordner werden trotzdem geladen.
 
 ## Verwaiste Questdaten
 
@@ -30,5 +30,5 @@ Erstelle vorher ein Datenbank-Backup und prüfe, ob alle erwarteten Questdateien
 beim Start tatsächlich geladen werden.
 :::
 
-Für eine geplante Ablösung ist `deprecated: true` meist besser als das sofortige
-Entfernen der Datei. So bleibt die Absicht explizit und kontrollierbar.
+Für eine geplante Ablösung ist `deprecated: true` meist besser, als die Datei
+sofort zu entfernen. So bleibt die Absicht explizit und kontrollierbar.

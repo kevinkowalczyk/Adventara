@@ -1,7 +1,7 @@
 # Achievements
 
-Achievements werden in `achievements.yml` unter einem eindeutigen Schlüssel
-definiert:
+In `achievements.yml` definierst du Achievements unter einem eindeutigen
+Schlüssel:
 
 ```yaml
 achievements:
@@ -25,4 +25,4 @@ achievements:
 - `WOOD_QUEST_COMPLETED` – abgeschlossene holzbezogene Quests
 
 `amount` bestimmt die erforderliche Anzahl. Der Schlüssel unter `achievements`
-sollte nach Veröffentlichung stabil bleiben.
+sollte nach der Veröffentlichung stabil bleiben.

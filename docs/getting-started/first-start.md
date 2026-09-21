@@ -3,14 +3,13 @@
 ## 1. Startprotokoll prüfen
 
 Nach dem ersten Start sollte Adventara ohne Fehler geladen werden. Fehlerhafte
-YAML-Syntax, unbekannte IDs oder ungültige Verweise werden in der
-Serverkonsole gemeldet. Behebe solche Meldungen, bevor Spieler den Server
-betreten.
+YAML-Syntax, unbekannte IDs und ungültige Verweise meldet Adventara in der
+Serverkonsole. Behebe solche Meldungen, bevor Spieler den Server betreten.
 
 ## 2. Standardinhalte auswählen
 
-Adventara kann Beispielquests und Beispielkampagnen in den Datenordner kopieren.
-Das lässt sich in `config.yml` steuern:
+Adventara kann Beispielquests und -kampagnen in den Datenordner kopieren. Dieses
+Verhalten steuerst du in `config.yml`:
 
 ```yaml
 default-content:
@@ -26,10 +25,10 @@ werden weiterhin geladen.
 - `/quests` öffnet das Questmenü.
 - `/skills` öffnet das Skillmenü.
 
-Die mitgelieferte Kampagne „The Ashwood Alarm“ dient als zusammenhängendes
-Beispiel für Ziele, Voraussetzungen und Belohnungen.
+Die mitgelieferte Kampagne „The Ashwood Alarm“ zeigt beispielhaft, wie Ziele,
+Voraussetzungen und Belohnungen zusammenspielen.
 
 ## 4. Änderungen übernehmen
 
-Bearbeite die Dateien nur bei gestopptem Server und starte ihn danach neu. So
-ist eindeutig, welche Definitionen beim Start geladen und validiert wurden.
+Bearbeite die Dateien nur bei gestopptem Server und starte ihn anschließend neu.
+So ist eindeutig, welche Definitionen beim Start geladen und validiert wurden.

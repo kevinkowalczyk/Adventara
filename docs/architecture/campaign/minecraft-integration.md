@@ -1,6 +1,6 @@
 # Minecraft Menu Integration
 
-> Part of the [Campaign System documentation](README.md).
+> Part of the [Campaign System documentation](index.md).
 
 ## Command and controller
 
@@ -83,4 +83,3 @@ The tracked campaign receives an enchantment glint. Lore contains description, s
 The menu never calls lifecycle transitions directly. It publishes a semantic interaction event, and the listener applies status-aware rules. This keeps Paper inventory code replaceable and ensures the same lifecycle validation protects interactions from future UIs or commands.
 
 The trade-off is an additional event hop, but synchronous dispatch keeps refresh behavior deterministic.
-

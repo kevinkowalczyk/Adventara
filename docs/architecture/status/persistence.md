@@ -1,6 +1,6 @@
 # Persistence and Player-Data Coordination
 
-> Part of the [Quest Status documentation](README.md).
+> Part of the [Quest Status documentation](index.md).
 
 ## Database schema
 
@@ -64,4 +64,3 @@ The shared `PlayerDataCache` uses dirty versions. A save captures the current ve
 Logout save/remove is serialized with earlier per-player work. Cache removal occurs only after success and only if the captured session is still inactive. Failed saves retain status data for retry, and rejoining prevents an older unload from deleting current state.
 
 The cache-first model avoids database work during lifecycle transitions. Its trade-off is that an abrupt process failure can lose state newer than the last successful save.
-

@@ -1,6 +1,6 @@
 # Events and Subsystem Integration
 
-> Part of the [Campaign System documentation](README.md).
+> Part of the [Campaign System documentation](index.md).
 
 ## Event execution
 
@@ -81,4 +81,3 @@ This keeps lifecycle events stable and language-neutral. Display names and forma
 Campaign lifecycle should not depend directly on menus, notification queues, or debug output. Events allow those consumers to react without entering the transition service.
 
 The trade-off is synchronous subscriber cost and implicit call chains. Subscribers should remain small, and any future asynchronous publisher must explicitly manage thread affinity.
-

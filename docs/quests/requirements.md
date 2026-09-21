@@ -1,7 +1,7 @@
 # Voraussetzungen
 
 Requirements bestimmen, ob eine Quest für einen Spieler freigeschaltet werden
-kann. Mehrere Einträge müssen gemeinsam erfüllt sein.
+kann. Mehrere Einträge müssen gleichzeitig erfüllt sein.
 
 ## Abgeschlossene Quest
 
@@ -32,8 +32,8 @@ requirements:
     npc: farmer
 ```
 
-`npc` verweist auf eine ID aus `npcs.yml`. Dieses Requirement ist
-interaktionsbezogen: Die Quest wird im Kontext des passenden NPCs angeboten.
+`npc` verweist auf eine ID aus `npcs.yml`. Dieses Requirement ist an eine
+Interaktion gebunden: Die Quest wird im Kontext des passenden NPCs angeboten.
 
 ## Keine Voraussetzungen
 
@@ -41,5 +41,5 @@ interaktionsbezogen: Die Quest wird im Kontext des passenden NPCs angeboten.
 requirements: []
 ```
 
-Verwende eine leere Liste ausdrücklich. Dadurch ist sofort erkennbar, dass das
-Fehlen von Requirements beabsichtigt ist.
+Verwende eine leere Liste ausdrücklich. So ist sofort erkennbar, dass die Quest
+bewusst keine Requirements hat.

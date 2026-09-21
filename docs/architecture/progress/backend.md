@@ -1,6 +1,6 @@
 # Backend and Domain Model
 
-> Part of the [Quest Progress documentation](README.md).
+> Part of the [Quest Progress documentation](index.md).
 
 ## `QuestProgress`
 

@@ -1,6 +1,6 @@
 # Definitions and Repository Indexes
 
-> Part of the [Campaign System documentation](README.md).
+> Part of the [Campaign System documentation](index.md).
 
 ## YAML model
 
@@ -78,4 +78,3 @@ Standalone quests are derived rather than explicitly configured: every playable 
 Campaign and quest keys cross YAML, cache, events, and database boundaries. Display names are not identifiers. Renaming a display name is harmless; changing an ID changes identity and can leave previous player rows unrelated to the new definition.
 
 The repository does not store per-player state. This boundary prevents accidental mutation of shared campaign definitions when one player's status changes.
-

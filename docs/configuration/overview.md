@@ -1,8 +1,7 @@
 # Konfiguration
 
-Adventara trennt Inhalte nach Verantwortlichkeit. Dadurch kann beispielsweise
-eine Quest geändert werden, ohne die allgemeine Serverkonfiguration zu
-berühren.
+Adventara trennt die Inhalte nach ihrem Zweck. So kannst du beispielsweise eine
+Quest ändern, ohne die allgemeine Serverkonfiguration anzupassen.
 
 | Datei oder Ordner | Inhalt |
 | --- | --- |
@@ -23,5 +22,5 @@ berühren.
 - Texte mit Sonderzeichen können sicherheitshalber in Anführungszeichen stehen.
 - IDs müssen exakt mit ihren Referenzen übereinstimmen.
 
-Nach Änderungen sollte der Server neu gestartet und die Konsole auf
-Validierungsfehler geprüft werden.
+Starte den Server nach Änderungen neu und prüfe die Konsole auf
+Validierungsfehler.

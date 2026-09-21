@@ -1,6 +1,6 @@
 # Presentation Integration
 
-> Part of the [Quest Progress documentation](README.md).
+> Part of the [Quest Progress documentation](index.md).
 
 The progress subsystem supplies objective state and events. Minecraft-facing components decide where and how that state appears.
 

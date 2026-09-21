@@ -1,6 +1,6 @@
 # Persistence and Player-Data Lifecycle
 
-> Part of the [Skills System documentation](README.md). See [concurrency.md](concurrency.md) for snapshot guarantees.
+> Part of the [Skills System documentation](index.md). See [concurrency.md](concurrency.md) for snapshot guarantees.
 
 ## Database schema
 

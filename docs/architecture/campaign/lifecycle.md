@@ -1,6 +1,6 @@
 # Lifecycle, Tracking, and Quest Scopes
 
-> Part of the [Campaign System documentation](README.md).
+> Part of the [Campaign System documentation](index.md).
 
 ## Status transitions
 
@@ -77,4 +77,3 @@ This separates gameplay eligibility from display focus. A menu can stay concise 
 After persisted player data loads, `PlayerDataLoader` compares cached campaign IDs with the current repository. Missing campaign definitions are inserted with `LOCKED` status, then eligibility is evaluated on the main thread.
 
 This supports adding campaigns between server versions without resetting existing player progress. Existing statuses are preserved because cache initialization uses put-if-absent semantics and database inserts use conflict-do-nothing semantics.
-

@@ -1,9 +1,9 @@
 # Exploration Discovery and Event Flow
 
-> Part of the [Exploration System](README.md). See also:
+> Part of the [Exploration System](index.md). See also:
 > [minecraft-integration.md](minecraft-integration.md),
 > [persistence.md](persistence.md), and the
-> [Progress System](../progress/README.md).
+> [Progress System](../progress/index.md).
 
 ## 1. Responsibility
 

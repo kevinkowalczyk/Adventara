@@ -1,6 +1,6 @@
 # Service, Cache, and Lifecycle Boundary
 
-> Part of the [Quest Status documentation](README.md).
+> Part of the [Quest Status documentation](index.md).
 
 ## `QuestStatus`
 
@@ -70,4 +70,3 @@ UUID -> quest key -> QuestStatus
 - interaction completes `READY -> COMPLETED` only when campaign scope permits it.
 
 The status subsystem records those decisions and exposes them to other features. It does not replicate the rules, which prevents lifecycle policy from diverging between cache and database code.
-

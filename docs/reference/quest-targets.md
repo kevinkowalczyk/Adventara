@@ -8,8 +8,8 @@ Alle Werte werden in YAML exakt in Großbuchstaben geschrieben.
 - `FIGHTING`
 - `EXPLORATION`
 
-Der Quest-Typ klassifiziert die Quest. Welche Aktion Fortschritt erzeugt,
-bestimmt der `target` des Objectives.
+Der Quest-Typ klassifiziert die Quest. Welche Aktion Fortschritt erzeugt, legt
+der `target` des jeweiligen Objectives fest.
 
 ## Gegner
 
@@ -20,9 +20,9 @@ bestimmt der `target` des Objectives.
 `SPRITE`, `CULTIST`, `WARLOCK`, `BANDIT`, `BEAST_OF_WAR`, `SWARM_BUG`,
 `ANCIENT_HORROR`, `DEMON_LORD`, `DRAGON`
 
-Einige Namen bilden Minecraft-Entities auf eine erzählerische Bezeichnung ab,
-beispielsweise `GOBLIN` auf Zombie. Beim Erstellen neuer Inhalte sollte deshalb
-die implementierte Adventara-Bezeichnung verwendet werden.
+Einige Namen bilden Minecraft-Entities auf eine erzählerische Bezeichnung ab;
+beispielsweise steht `GOBLIN` für einen Zombie. Verwende beim Erstellen neuer
+Inhalte deshalb die von Adventara implementierte Bezeichnung.
 
 ## Passive und neutrale Kreaturen
 
@@ -46,7 +46,7 @@ Questfortschritt.
 `CACTUS`, `MUSHROOM`, `NETHER_WART`
 
 Bei Pflanzen mit Wachstumsstadien zählt nur eine vollständig ausgewachsene
-Pflanze.
+Pflanze als Fortschritt.
 
 ## Exploration
 
@@ -54,5 +54,5 @@ Pflanze.
 - `VILLAGE`
 
 Exploration zählt konkrete Strukturen, nicht bloß Chunk-Besuche. Eine bereits
-entdeckte Struktur löst für denselben Spieler kein zweites Discovery-Ereignis
+entdeckte Struktur löst für denselben Spieler kein weiteres Discovery-Ereignis
 aus.

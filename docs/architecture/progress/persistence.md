@@ -1,6 +1,6 @@
 # Persistence and Player-Data Lifecycle
 
-> Part of the [Quest Progress documentation](README.md). Concurrency guarantees are detailed in [concurrency.md](concurrency.md).
+> Part of the [Quest Progress documentation](index.md). Concurrency guarantees are detailed in [concurrency.md](concurrency.md).
 
 ## Database model
 

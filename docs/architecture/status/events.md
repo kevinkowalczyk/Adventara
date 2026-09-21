@@ -1,6 +1,6 @@
 # Status and Lifecycle Events
 
-> Part of the [Quest Status documentation](README.md).
+> Part of the [Quest Status documentation](index.md).
 
 The `events.status` package contains both input events and lifecycle notifications. Guava `EventBus` dispatches them synchronously on the posting thread.
 
@@ -66,4 +66,3 @@ Consumers that need business meaning should prefer semantic events. A generic st
 The event bus does not move work to the Bukkit main thread. Normal quest interaction and progress events already originate there. Login post-processing explicitly uses `MainThreadExecutor` before publishing unlock-related events.
 
 Any future asynchronous producer must perform the same transfer before invoking lifecycle paths whose subscribers use Bukkit APIs.
-

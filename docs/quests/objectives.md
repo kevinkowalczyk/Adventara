@@ -1,7 +1,7 @@
 # Objectives und Ziele
 
 Objectives legen fest, was ein Spieler tun muss. Eine Quest kann mehrere
-Objectives enthalten; jedes wird unabhängig gespeichert.
+Objectives enthalten, die jeweils unabhängig gespeichert werden.
 
 ```yaml
 objectives:
@@ -32,14 +32,14 @@ objectives:
     amount: 10
 ```
 
-Die Quest wird erst `READY`, wenn alle Objectives erfüllt sind.
+Die Quest wechselt erst zu `READY`, wenn alle Objectives erfüllt sind.
 
 ## Kategorien
 
 - **Gegner und Tiere:** Fortschritt durch passende Entity-Ereignisse
 - **Blöcke und Ressourcen:** Fortschritt durch abgebaute natürliche Blöcke
 - **Pflanzen:** nur vollständig ausgewachsene Pflanzen zählen
-- **Exploration:** eine konkrete Struktur wird pro Spieler nur einmal entdeckt
+- **Exploration:** Eine konkrete Struktur wird pro Spieler nur einmal entdeckt.
 
 Die vollständige Liste findest du unter
 [Quest-Typen und Ziele](../reference/quest-targets.md).

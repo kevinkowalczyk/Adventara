@@ -1,8 +1,8 @@
 # Skills und Fähigkeiten
 
 Adventara unterstützt die Skills `MINING`, `WOODCUTTING`, `COMBAT` und
-`FARMING`. Die benötigte Erfahrung wird in `xpcurve.yml` definiert, die Wirkung
-von Fähigkeiten in `abilities.yml`.
+`FARMING`. Die benötigte Erfahrung legst du in `xpcurve.yml` fest, die Wirkung
+der Fähigkeiten in `abilities.yml`.
 
 ## Erfahrungskurve
 
@@ -39,13 +39,13 @@ skills:
       10: 0.15
 ```
 
-Die Zahl links ist das Level, ab dem der Wert rechts gilt. Jede konfigurierte
-Ability benötigt einen Ausgangswert für Level 1.
+Die Zahl links bezeichnet das Level, ab dem der Wert rechts gilt. Jede
+konfigurierte Ability benötigt einen Ausgangswert für Level 1.
 
 Unterstützte Ability-Typen sind `DOUBLE_DROP_CHANCE`, `XP_MULTIPLIER`,
 `MAX_HEALTH`, `ATTACK_DAMAGE`, `TREE_FELLER`, `AUTO_PLANT_SAPLING`,
 `SUPER_BREAKER`, `CRITICAL_DAMAGE`, `LIFE_STEAL` und `CRITICAL_CHANCE`.
 
-Werte zwischen `0.0` und `1.0` werden bei Chancen als Anteil interpretiert:
-`0.05` entspricht fünf Prozent. Multiplikatoren wie `1.2` entsprechen 120 %
-des Basiswerts.
+Bei Wahrscheinlichkeiten werden Werte zwischen `0.0` und `1.0` als Anteil
+interpretiert: `0.05` entspricht fünf Prozent. Ein Multiplikator wie `1.2`
+entspricht 120 % des Basiswerts.

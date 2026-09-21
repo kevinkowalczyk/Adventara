@@ -1,7 +1,7 @@
 # Kampagnen
 
-Kampagnen verbinden Quests zu einer Geschichte. Sie verwalten keine Kopien der
-Quests, sondern referenzieren deren IDs.
+Kampagnen verbinden Quests zu einer zusammenhängenden Geschichte. Sie verwalten
+keine Kopien der Quests, sondern referenzieren deren IDs.
 
 ## Status einer Kampagne
 
@@ -10,10 +10,10 @@ Quests, sondern referenzieren deren IDs.
 - `IN_PROGRESS` – die Kampagne läuft.
 - `COMPLETED` – die Abschlussbedingung wurde erfüllt.
 
-Der Status wird pro Spieler gespeichert. Mehrere Kampagnen können laufen, aber
-ein Spieler verfolgt höchstens eine davon. Die verfolgte Kampagne steuert vor
-allem, welche Questreihe in der Oberfläche hervorgehoben wird; andere laufende
-Kampagnen verlieren dadurch weder Status noch Fortschritt.
+Der Status wird pro Spieler gespeichert. Mehrere Kampagnen können gleichzeitig
+laufen, aber ein Spieler verfolgt höchstens eine davon. Die verfolgte Kampagne
+bestimmt vor allem, welche Questreihe in der Oberfläche hervorgehoben wird;
+andere laufende Kampagnen verlieren dadurch weder Status noch Fortschritt.
 
 ## Questzuordnung
 
@@ -23,8 +23,8 @@ Quest-IDs. Das hat zwei Vorteile:
 - Eine Questdefinition bleibt unabhängig von ihrer Präsentation in einer Story.
 - Standalone-Quests sind automatisch jene Quests, die keine Kampagne referenziert.
 
-Der Nachteil ist, dass die Kampagnenvalidierung unbekannte oder doppelt
-zugeordnete Quest-IDs zuverlässig erkennen muss.
+Dadurch muss die Kampagnenvalidierung allerdings unbekannte oder doppelt
+zugeordnete Quest-IDs zuverlässig erkennen.
 
 ## Abschluss
 

@@ -1,7 +1,7 @@
 # Quest mit NPC
 
 Eine Quest kann erst verfügbar werden, nachdem ein Spieler mit einem bestimmten
-NPC gesprochen hat.
+NPC gesprochen hat. Dafür wird die NPC-ID als Voraussetzung hinterlegt.
 
 ## NPC definieren
 
@@ -18,7 +18,7 @@ npcs:
     yaw: 90.0
 ```
 
-## Requirement ergänzen
+## Voraussetzung ergänzen
 
 Füge der Quest folgende Voraussetzung hinzu:
 
@@ -32,5 +32,5 @@ Der Wert bei `npc` verweist auf die `id`, nicht auf `displayName`. Das ist
 wichtig, weil sich der sichtbare Name später ändern darf, ohne Verweise zu
 brechen.
 
-Nach einem Neustart kann die Quest über die Interaktion mit dem NPC angeboten
-werden. Weitere NPC-Felder beschreibt der [NPC-Überblick](../npcs/overview.md).
+Nach einem Neustart wird die Quest bei der Interaktion mit dem NPC angeboten.
+Weitere NPC-Felder beschreibt der [NPC-Überblick](../npcs/overview.md).

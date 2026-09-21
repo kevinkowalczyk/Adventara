@@ -82,12 +82,12 @@ cache and [persistence.md](persistence.md) for the player cache.
 
 ## 4. Architectural Boundaries
 
-| Boundary | Data crossing the boundary | Direction |
-|---|---|---|
-| Paper → Exploration domain | `GeneratedStructure` mapped to `StructureLocation` | Inbound |
-| Exploration → Quest Progress | `StructureDiscoveredEvent` | Outbound |
-| Exploration → PlayerData | dirty marker and prepared persistence load | Bidirectional lifecycle |
-| Exploration → Database | `StructureDiscovery` snapshots | Outbound |
+| Boundary                     | Data crossing the boundary                         | Direction               |
+|------------------------------|----------------------------------------------------|-------------------------|
+| Paper → Exploration domain   | `GeneratedStructure` mapped to `StructureLocation` | Inbound                 |
+| Exploration → Quest Progress | `StructureDiscoveredEvent`                         | Outbound                |
+| Exploration → PlayerData     | dirty marker and prepared persistence load         | Bidirectional lifecycle |
+| Exploration → Database       | `StructureDiscovery` snapshots                     | Outbound                |
 
 The key rule is:
 

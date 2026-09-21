@@ -1,6 +1,6 @@
 # Benachrichtigungen
 
-`messages.yml` konfiguriert Titel und Sounds für wichtige Zustandsänderungen:
+In `messages.yml` legst du Titel und Sounds für wichtige Zustandsänderungen fest:
 
 ```yaml
 notifications:
@@ -13,8 +13,8 @@ notifications:
       pitch: 1.0
 ```
 
-Texte verwenden MiniMessage-Tags wie `<gold>`. Platzhalter wie `<quest>` oder
-`<campaign>` werden von Adventara durch den sichtbaren Namen ersetzt.
+Texte verwenden MiniMessage-Tags wie `<gold>`. Platzhalter wie `<quest>` und
+`<campaign>` ersetzt Adventara durch den jeweils sichtbaren Namen.
 
 Ein Sound besteht aus:
 
@@ -28,6 +28,7 @@ Wenn eine Benachrichtigung keinen Sound abspielen soll, verwende:
 sound: null
 ```
 
-Die vorhandenen Abschnitte `campaign-available`, `campaign-activated`,
+Benenne die vorhandenen Abschnitte `campaign-available`, `campaign-activated`,
 `campaign-completed`, `quest-unlocked`, `quest-activate`, `quest-ready` und
-`quest-completed` sollten nicht umbenannt werden.
+`quest-completed` nicht um. Adventara erkennt diese Schlüssel anhand ihres
+festgelegten Namens.

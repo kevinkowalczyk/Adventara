@@ -1,6 +1,6 @@
 # Exploration Minecraft Integration
 
-> Part of the [Exploration System](README.md). See also:
+> Part of the [Exploration System](index.md). See also:
 > [domain-model.md](domain-model.md) and
 > [discovery-flow.md](discovery-flow.md).
 

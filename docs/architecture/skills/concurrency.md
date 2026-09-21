@@ -1,6 +1,6 @@
 # Concurrency and Runtime State
 
-> Part of the [Skills System documentation](README.md).
+> Part of the [Skills System documentation](index.md).
 
 ## Execution contexts
 

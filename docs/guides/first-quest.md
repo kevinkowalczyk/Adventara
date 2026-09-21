@@ -1,7 +1,7 @@
 # Erste eigene Quest
 
-In dieser Anleitung entsteht eine eigenständige Quest, bei der ein Spieler
-acht Weizen erntet und anschließend Brot erhält.
+In dieser Anleitung erstellst du eine eigenständige Quest: Der Spieler erntet
+acht Weizen und erhält anschließend Brot.
 
 ## 1. Datei anlegen
 
@@ -34,14 +34,14 @@ requirements: []
 - `questType` ordnet die Quest fachlich ein.
 - `deprecated: false` aktiviert die Definition.
 - `objectives` enthält hier genau ein Fortschrittsziel.
-- `rewards` wird nach Abschluss vergeben.
+- `rewards` wird nach dem Abschluss vergeben.
 - `requirements: []` bedeutet, dass keine weitere Voraussetzung besteht.
 
 ## 3. Quest testen
 
 Starte den Server neu, öffne `/quests` und suche die Quest. Aktiviere sie und
 ernte vollständig ausgewachsenen Weizen. Nach acht passenden Ereignissen ist
-die Quest bereit zum Abschluss.
+die Quest bereit für den Abschluss.
 
 Wenn sie nicht erscheint, prüfe zuerst die Serverkonsole und anschließend die
 [Fehlerbehebung](../troubleshooting/index.md).

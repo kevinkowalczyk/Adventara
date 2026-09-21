@@ -1,6 +1,6 @@
 # Presentation and Feature Integrations
 
-> Part of the [Quest Status documentation](README.md).
+> Part of the [Quest Status documentation](index.md).
 
 ## Quest menus
 
@@ -37,11 +37,16 @@ The providers resolve quest definitions when classification is required and skip
 
 Because the status cache can contain persisted deprecated definitions, consumers that require “currently playable only” semantics should explicitly intersect with `QuestService.getPlayableQuests()` rather than assuming the status service applies that filter.
 
-## Administrative command
+## Status mutation boundary
 
-The current quest-status command parses a `QuestStatus` and calls `updateStatus` directly. It intentionally bypasses lifecycle transition checks and does not create/remove progress or publish semantic activation/completion events.
+`QuestStatusService.updateStatus` writes a status directly to the cache, marks
+player data dirty, and publishes `QuestStatusUpdatedEvent`. It does not perform
+the lifecycle transition checks or side effects for activating and completing a
+quest.
 
-This makes it useful as a low-level debugging tool but unsuitable as a normal gameplay transition API. Administrative callers are responsible for maintaining cross-feature consistency.
+Callers that need normal quest behavior should therefore use
+`QuestLifecycleService` instead of writing statuses directly. This keeps
+progress handling and semantic lifecycle events consistent.
 
 ## Read model guidance
 

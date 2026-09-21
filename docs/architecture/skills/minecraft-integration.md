@@ -1,6 +1,6 @@
 # Minecraft Integration
 
-> Part of the [Skills System documentation](README.md).
+> Part of the [Skills System documentation](index.md).
 
 Minecraft adapters translate Paper objects and events into domain inputs and apply resolved ability values back to the game.
 

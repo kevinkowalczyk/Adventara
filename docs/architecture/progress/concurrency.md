@@ -1,6 +1,6 @@
 # Concurrency and Consistency
 
-> Part of the [Quest Progress documentation](README.md).
+> Part of the [Quest Progress documentation](index.md).
 
 ## Execution contexts
 

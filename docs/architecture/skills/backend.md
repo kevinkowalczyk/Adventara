@@ -1,6 +1,6 @@
 # Progression Domain
 
-> Part of the [Skills System documentation](README.md).
+> Part of the [Skills System documentation](index.md).
 
 ## `Skill`
 

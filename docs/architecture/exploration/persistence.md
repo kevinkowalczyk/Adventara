@@ -1,6 +1,6 @@
 # Exploration Persistence
 
-> Part of the [Exploration System](README.md). See also:
+> Part of the [Exploration System](index.md). See also:
 > [discovery-flow.md](discovery-flow.md) and
 > [concurrency-performance.md](concurrency-performance.md).
 
@@ -12,13 +12,13 @@ state.
 
 The persistence path consists of:
 
-| Component | Responsibility |
-|---|---|
-| `PlayerDiscoveryCache` | Runtime player discovery state |
-| `PlayerDiscoveryPersistenceService` | Load, snapshot save, save-all, and unload coordination |
-| `ExplorationDao` | Synchronous discovery database operations |
-| `ExplorationDaoJooqImpl` | jOOQ/SQLite implementation |
-| `PlayerDataPersistenceService` | Coordinates Exploration with all other player-data areas |
+| Component                           | Responsibility                                           |
+|-------------------------------------|----------------------------------------------------------|
+| `PlayerDiscoveryCache`              | Runtime player discovery state                           |
+| `PlayerDiscoveryPersistenceService` | Load, snapshot save, save-all, and unload coordination   |
+| `ExplorationDao`                    | Synchronous discovery database operations                |
+| `ExplorationDaoJooqImpl`            | jOOQ/SQLite implementation                               |
+| `PlayerDataPersistenceService`      | Coordinates Exploration with all other player-data areas |
 
 ---
 
@@ -27,13 +27,13 @@ The persistence path consists of:
 Migration `V8__exploration.sql` creates
 `player_discovered_structures`:
 
-| Column | Meaning |
-|---|---|
-| `player_id` | Internal foreign key into `players` |
-| `world_id` | Internal foreign key into `worlds` |
-| `structure_type` | Name of the domain `StructureType` |
-| `origin_key` | Packed X/Z structure origin |
-| `discovered_at` | SQLite `CURRENT_TIMESTAMP` at first insertion |
+| Column           | Meaning                                       |
+|------------------|-----------------------------------------------|
+| `player_id`      | Internal foreign key into `players`           |
+| `world_id`       | Internal foreign key into `worlds`            |
+| `structure_type` | Name of the domain `StructureType`            |
+| `origin_key`     | Packed X/Z structure origin                   |
+| `discovered_at`  | SQLite `CURRENT_TIMESTAMP` at first insertion |
 
 The composite primary key is:
 

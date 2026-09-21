@@ -1,7 +1,8 @@
 # Erste Kampagne
 
-Eine Kampagne gruppiert vorhandene Quests. Die Questdateien selbst enthalten
-keine Kampagnen-ID; die Zuordnung erfolgt ausschließlich in der Kampagnendatei.
+Eine Kampagne fasst vorhandene Quests zu einer Reihe zusammen. Die Questdateien
+selbst enthalten keine Kampagnen-ID; die Zuordnung erfolgt ausschließlich in der
+Kampagnendatei.
 
 ## Kampagne definieren
 
@@ -24,13 +25,12 @@ next-campaigns: []
 ```
 
 Jeder Eintrag unter `quests` muss der `id` einer geladenen Quest entsprechen.
-`final-quest` legt fest, welche Quest die Kampagne abschließt. Dadurch muss
-nicht zwangsläufig jede enthaltene Quest abgeschlossen sein.
+`final-quest` legt fest, welche Quest die Kampagne abschließt. Deshalb müssen
+nicht zwangsläufig alle enthaltenen Quests abgeschlossen sein.
 
 Nach einem Neustart erscheint die Kampagne im Kampagnenmenü. Eine verfügbare
-Kampagne kann gestartet und anschließend verfolgt werden. Welche Kampagne
-verfolgt wird, beeinflusst die Anzeige, nicht die Fortschrittsberechnung einer
-laufenden Kampagne.
+Kampagne kann gestartet und anschließend verfolgt werden. Die Auswahl
+beeinflusst die Anzeige, nicht die Fortschrittsberechnung laufender Kampagnen.
 
 Weitere Felder und Folgekampagnen stehen in der
 [Kampagnen-Referenz](../campaigns/definition.md).

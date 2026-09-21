@@ -1,7 +1,7 @@
 # NPCs
 
 NPCs werden zentral in `npcs.yml` konfiguriert. Quests referenzieren sie über
-eine stabile ID.
+eine stabile, technische ID.
 
 ```yaml
 npcs:
@@ -30,5 +30,5 @@ requirements:
     npc: farmer
 ```
 
-Verwende dabei immer `id`, niemals `displayName`. Stelle außerdem sicher, dass
-die konfigurierte Welt beim Laden des Plugins existiert.
+Verwende in Questdefinitionen immer `id`, niemals `displayName`. Stelle außerdem
+sicher, dass die konfigurierte Welt beim Laden des Plugins existiert.

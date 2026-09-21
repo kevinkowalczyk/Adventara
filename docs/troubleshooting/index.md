@@ -2,7 +2,7 @@
 
 ## Eine Definition wird nicht geladen
 
-1. Prüfe die Serverkonsole direkt nach dem Start.
+1. Prüfe die Serverkonsole direkt nach dem Start auf Fehlermeldungen.
 2. Prüfe YAML-Einrückungen und verwende keine Tabulatoren.
 3. Vergleiche Enum-Werte mit der jeweiligen Referenz.
 4. Prüfe, ob referenzierte Quest-, Kampagnen- und NPC-IDs existieren.
@@ -32,13 +32,13 @@ tatsächlich den Status `COMPLETED` erreicht hat.
 
 ## Änderungen scheinen ignoriert zu werden
 
-Stoppe den Server vollständig, bearbeite die Datei und starte neu. Vermeide es,
-technische IDs zu ändern. Prüfe bei Standarddateien außerdem
+Stoppe den Server vollständig, bearbeite die Datei und starte ihn neu. Vermeide
+es, technische IDs zu ändern. Prüfe bei Standarddateien außerdem
 `default-content.enabled` und kontrolliere, ob du die Datei im tatsächlichen
 Plugin-Datenordner bearbeitet hast.
 
 ## Datenbereinigung
 
 Nutze `DELETE_DEPRECATED` oder `DELETE_MISSING` erst nach einem Backup. Eine
-vorübergehend fehlerhaft geladene oder umbenannte Definition könnte andernfalls
-wie absichtlich entfernter Inhalt behandelt werden.
+vorübergehend fehlerhaft geladene oder umbenannte Definition könnte sonst wie
+absichtlich entfernter Inhalt behandelt werden.

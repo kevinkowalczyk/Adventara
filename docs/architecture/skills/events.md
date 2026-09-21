@@ -1,6 +1,6 @@
 # Events and Cross-Feature Integration
 
-> Part of the [Skills System documentation](README.md).
+> Part of the [Skills System documentation](index.md).
 
 ## Execution model
 

@@ -1,6 +1,6 @@
 # Aufbau einer Kampagnendatei
 
-Jede Datei im Ordner `campaigns/` definiert eine Kampagne:
+Jede YAML-Datei im Ordner `campaigns/` definiert eine Kampagne:
 
 ```yaml
 id: broken_banner
@@ -45,8 +45,8 @@ requirements:
     campaign: ashwood_alarm
 ```
 
-Nach Abschluss können Definitionen aus `next-campaigns` geprüft und verfügbar
-werden. Die Gegenreferenz als Requirement macht dabei ausdrücklich sichtbar,
+Nach dem Abschluss können die Definitionen aus `next-campaigns` geprüft und
+verfügbar werden. Die Gegenreferenz als Requirement macht ausdrücklich sichtbar,
 warum eine Kampagne gesperrt ist.
 
 ## Wichtige Konsistenzregeln

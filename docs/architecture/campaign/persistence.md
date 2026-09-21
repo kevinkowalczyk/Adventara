@@ -1,6 +1,6 @@
 # Persistence and Concurrency
 
-> Part of the [Campaign System documentation](README.md).
+> Part of the [Campaign System documentation](index.md).
 
 ## Runtime cache
 
@@ -76,4 +76,3 @@ Per-player queues order autosave and logout work. Cache removal occurs only afte
 Cache-first status reads keep menus and lifecycle operations free of database access. The cost is the usual durability window between a mutation and the next successful save.
 
 Missing definitions are added during login rather than lazily during arbitrary reads. This gives every configured campaign a concrete status and keeps `Optional.empty()` reserved for genuinely unloaded or unknown state.
-

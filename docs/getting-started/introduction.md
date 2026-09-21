@@ -1,7 +1,7 @@
 # Einführung
 
-Adventara ergänzt einen Paper-Server um Quests, Kampagnen, NPCs und ein
-Skillsystem. Als Serverbetreiber beschreibst du die Inhalte in YAML-Dateien.
+Adventara erweitert deinen Paper-Server um Quests, Kampagnen, NPCs und ein
+Skill-System. Als Serverbetreiber beschreibst du die Inhalte in YAML-Dateien;
 Programmierkenntnisse sind dafür nicht erforderlich.
 
 ## Die wichtigsten Begriffe
@@ -11,7 +11,7 @@ Eine Aufgabe mit einem oder mehreren Zielen, optionalen Voraussetzungen und
 Belohnungen. Eine Quest kann allein stehen oder Teil einer Kampagne sein.
 
 **Objective**  
-Ein messbares Ziel innerhalb einer Quest, beispielsweise 16 Weizen ernten,
+Ein messbares Ziel innerhalb einer Quest – zum Beispiel 16 Weizen ernten,
 10 Gegner besiegen oder zwei Dörfer entdecken.
 
 **Kampagne**  
@@ -23,8 +23,8 @@ Eine in `npcs.yml` konfigurierte Figur. Eine Quest kann verlangen, dass der
 Spieler mit einem bestimmten NPC spricht.
 
 **Skill und Ability**  
-Spieler sammeln Erfahrung in verschiedenen Skills. Abhängig vom Level können
-konfigurierte Fähigkeiten stärker werden.
+Spieler sammeln in verschiedenen Skills Erfahrung. Abhängig vom Level können
+konfigurierte Fähigkeiten dadurch stärker werden.
 
 ## Empfohlener Einstieg
 

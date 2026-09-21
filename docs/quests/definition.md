@@ -1,6 +1,7 @@
 # Aufbau einer Questdatei
 
-Jede YAML-Datei im Ordner `quests/` definiert genau eine Quest.
+Jede YAML-Datei im Ordner `quests/` definiert genau eine Quest. Die technischen
+Schlüssel sollten nach der Veröffentlichung stabil bleiben.
 
 ```yaml
 id: supplies_for_the_watch
@@ -41,9 +42,9 @@ requirements:
 
 ## Regeln für IDs und Keys
 
-Verwende für IDs am besten kleine ASCII-Zeichen, Ziffern und Unterstriche, zum
-Beispiel `supplies_for_the_watch`. Objective-Keys sollten innerhalb einer Quest
-eindeutig und dauerhaft stabil sein.
+Verwende für IDs am besten kleingeschriebene ASCII-Zeichen, Ziffern und
+Unterstriche, zum Beispiel `supplies_for_the_watch`. Objective-Keys sollten
+innerhalb einer Quest eindeutig und dauerhaft stabil sein.
 
 Ändere veröffentlichte IDs oder Objective-Keys nicht nur aus optischen Gründen:
 Gespeicherter Status und Fortschritt referenzieren diese technischen Schlüssel.
@@ -52,7 +53,7 @@ Den sichtbaren `name` oder `title` kannst du dagegen anpassen.
 ## Veraltete Quests
 
 Mit `deprecated: true` bleibt die Questdefinition für Historie und Datenabgleich
-bekannt, wird aber nicht mehr wie eine aktive Quest behandelt. Das ist sicherer
+bekannt, wird aber nicht mehr wie eine aktive Quest behandelt. Das ist sicherer,
 als eine Definition kommentarlos zu entfernen. Wie Daten veralteter oder
-fehlender Definitionen behandelt werden, steuert `orphaned-quest-data.mode` in
-`config.yml`.
+fehlender Definitionen behandelt werden, steuerst du über
+`orphaned-quest-data.mode` in `config.yml`.

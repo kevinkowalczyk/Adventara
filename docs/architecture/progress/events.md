@@ -1,6 +1,6 @@
 # Events and Lifecycle Integration
 
-> Part of the [Quest Progress documentation](README.md).
+> Part of the [Quest Progress documentation](index.md).
 
 ## Event execution model
 

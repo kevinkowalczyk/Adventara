@@ -1,6 +1,6 @@
 # Dateien und Ordner
 
-Die folgenden Dateien liegen im Adventara-Datenordner des Servers:
+Die folgenden Dateien und Ordner liegen im Adventara-Datenordner des Servers:
 
 ```text
 plugins/QuestPlugin/
@@ -30,10 +30,11 @@ Der Ordnername folgt derzeit dem technischen Plugin-Namen `QuestPlugin` aus
 | `quests/` | eine YAML-Datei pro Quest |
 | `campaigns/` | eine YAML-Datei pro Kampagne |
 
-Dateinamen helfen Menschen bei der Orientierung. Intern werden Quests,
-Kampagnen und NPCs jedoch über ihre jeweilige `id` referenziert.
+Dateinamen erleichtern die Orientierung. Intern referenziert Adventara Quests,
+Kampagnen und NPCs jedoch über ihre jeweilige `id`.
 
 ::: warning IDs nach Veröffentlichung nicht leichtfertig ändern
-Eine neue ID wird als neuer Inhalt betrachtet. Bereits gespeicherter
-Spielerfortschritt kann dadurch nicht mehr zur Definition passen.
+Eine neue ID wird als neuer Inhalt behandelt. Bereits gespeicherter
+Spielerfortschritt kann dann nicht mehr der ursprünglichen Definition
+zugeordnet werden.
 :::

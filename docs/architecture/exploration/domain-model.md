@@ -1,6 +1,6 @@
 # Exploration Domain Model
 
-> Part of the [Exploration System](README.md). See also:
+> Part of the [Exploration System](index.md). See also:
 > [minecraft-integration.md](minecraft-integration.md) and
 > [persistence.md](persistence.md).
 
