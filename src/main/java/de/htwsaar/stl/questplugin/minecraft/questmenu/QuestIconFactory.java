@@ -7,6 +7,8 @@ import de.htwsaar.stl.questplugin.quest.model.Quest;
 import org.bukkit.Material;
 import org.springframework.stereotype.Component;
 
+import java.util.Objects;
+
 /** Selects a stable vanilla icon from a quest's first configured objective. */
 @Component
 public class QuestIconFactory {
@@ -14,7 +16,7 @@ public class QuestIconFactory {
     public Material iconFor(Quest quest) {
         return quest.getObjectives().stream()
                 .map(Objective::getTarget)
-                .filter(java.util.Objects::nonNull)
+                .filter(Objects::nonNull)
                 .findFirst()
                 .map(this::iconFor)
                 .orElseGet(() -> fallbackFor(quest.getQuestType()));
@@ -101,6 +103,7 @@ public class QuestIconFactory {
             case CACTUS -> Material.CACTUS;
             case MUSHROOM -> Material.BROWN_MUSHROOM;
             case NETHER_WART -> Material.NETHER_WART;
+            case ANCIENT_CITY, VILLAGE -> Material.MAP;
         };
     }
 

@@ -88,4 +88,8 @@ public enum QuestTargetType {
     CACTUS,
     MUSHROOM,
     NETHER_WART,
+
+    // ==================== Exploration ====================
+    ANCIENT_CITY,
+    VILLAGE
 }

@@ -1,0 +1,13 @@
+id: discover_ancient_echoes
+name: Discover Ancient Echoes
+description: Locate two forgotten ancient cities beneath the overworld.
+questType: EXPLORATION
+deprecated: false
+objectives:
+  - key: ancient_city_sites
+    title: Discover Ancient Cities
+    target: VILLAGE
+    amount: 2
+rewards:
+  - name: MONEY
+    amount: 25
