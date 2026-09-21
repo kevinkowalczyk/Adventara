@@ -2,6 +2,8 @@ package de.htwsaar.stl.questplugin.testsupport;
 
 import de.htwsaar.stl.questplugin.campaign.infrastructure.cache.CampaignCacheImpl;
 import de.htwsaar.stl.questplugin.campaign.infrastructure.cache.persistence.CampaignPersistenceServiceImpl;
+import de.htwsaar.stl.questplugin.exploration.infrastructure.cache.PlayerDiscoveryCacheImpl;
+import de.htwsaar.stl.questplugin.exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceServiceImpl;
 import de.htwsaar.stl.questplugin.playerdata.cache.PlayerDataCacheImpl;
 import de.htwsaar.stl.questplugin.playerdata.lifecycle.PlayerLoadCoordinator;
 import de.htwsaar.stl.questplugin.playerdata.persistence.PlayerDataPersistenceServiceImpl;
@@ -27,10 +29,12 @@ import java.util.concurrent.Executor;
         QuestProgressCacheImpl.class,
         QuestStatusCacheImpl.class,
         CampaignCacheImpl.class,
+        PlayerDiscoveryCacheImpl.class,
         SkillPersistenceServiceImpl.class,
         QuestProgressPersistenceServiceImpl.class,
         QuestStatusPersistenceServiceImpl.class,
         CampaignPersistenceServiceImpl.class,
+        PlayerDiscoveryPersistenceServiceImpl.class,
         PlayerDataPersistenceServiceImpl.class
 })
 public class PlayerDataIntegrationTestConfig {
@@ -62,6 +66,12 @@ public class PlayerDataIntegrationTestConfig {
     @Bean
     @Qualifier("campaignExecutor")
     public Executor campaignExecutor() {
+        return Runnable::run;
+    }
+
+    @Bean
+    @Qualifier("discoveryExecutor")
+    public Executor playerDiscoveryExecutor() {
         return Runnable::run;
     }
 }

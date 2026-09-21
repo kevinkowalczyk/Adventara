@@ -1,5 +1,7 @@
 package de.htwsaar.stl.questplugin;
 
+import de.htwsaar.stl.questplugin.campaign.infrastructure.cache.persistence.CampaignPersistenceService;
+import de.htwsaar.stl.questplugin.exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceService;
 import de.htwsaar.stl.questplugin.progress.cache.persistence.QuestProgressPersistenceService;
 import de.htwsaar.stl.questplugin.skills.infrastructure.cache.persistence.SkillPersistenceService;
 import de.htwsaar.stl.questplugin.status.cache.persistence.QuestStatusPersistenceService;
@@ -18,6 +20,8 @@ public class PluginShutdown {
     private final QuestProgressPersistenceService progressPersistenceService;
     private final QuestStatusPersistenceService statusPersistenceService;
     private final SkillPersistenceService skillPersistenceService;
+    private final CampaignPersistenceService campaignPersistenceService;
+    private final PlayerDiscoveryPersistenceService discoveryPersistenceService;
 
     @PreDestroy
     public void preDestroy() {
@@ -26,10 +30,8 @@ public class PluginShutdown {
 
         try {
             statusPersistenceService.saveAll();
-        } catch (Exception ex) {
-            log.error("Failed to save quest statuses during plugin shutdown",
-                    ex
-            );
+        } catch (Exception e) {
+            log.error("Failed to save quest statuses during plugin shutdown", e);
         }
 
         try {
@@ -42,6 +44,18 @@ public class PluginShutdown {
             skillPersistenceService.saveAll();
         } catch (Exception e) {
             log.error("Failed to save skills during plugin shutdown.", e);
+        }
+
+        try {
+            campaignPersistenceService.saveAll();
+        } catch (Exception e) {
+            log.error("Failed to save campaigns during plugin shutdown.", e);
+        }
+
+        try {
+            discoveryPersistenceService.saveAll();
+        } catch (Exception e) {
+            log.error("Failed to save exploration discoveries during plugin shutdown.", e);
         }
 
         log.info("Player data saving finished.");

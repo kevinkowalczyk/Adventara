@@ -8,7 +8,7 @@ import java.util.UUID;
 
 /**
  * Stores the structures discovered by currently loaded players, grouped by
- * world. Loading existing discoveries through {@link #addAll(UUID, UUID, Set)}
+ * world. Loading existing discoveries through {@link #replaceAll(UUID, Map)}
  * does not mark player data dirty; that responsibility belongs to the service
  * handling a new discovery.
  */
@@ -16,6 +16,12 @@ public interface PlayerDiscoveryCache {
 
     /** Adds discoveries loaded from persistent storage. */
     void addAll(UUID player, UUID worldId, Set<StructureDiscovery> structures);
+
+    /**
+     * Atomically replaces a player's complete cached state with data loaded
+     * from persistent storage. Both the world map and its sets are copied.
+     */
+    void replaceAll(UUID player, Map<UUID, Set<StructureDiscovery>> discoveriesByWorld);
 
     /**
      * Adds one discovery.
@@ -30,5 +36,8 @@ public interface PlayerDiscoveryCache {
 
     /** Removes and returns an immutable snapshot of the player's discoveries. */
     Map<UUID, Set<StructureDiscovery>> remove(UUID player);
+
+    /** Returns deep immutable snapshots for every cached player. */
+    Map<UUID, Map<UUID, Set<StructureDiscovery>>> getAllCached();
 
 }

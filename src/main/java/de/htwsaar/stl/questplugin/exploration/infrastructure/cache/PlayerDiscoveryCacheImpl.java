@@ -32,6 +32,27 @@ public class PlayerDiscoveryCacheImpl implements PlayerDiscoveryCache {
     }
 
     @Override
+    public void replaceAll(
+            UUID player,
+            Map<UUID, Set<StructureDiscovery>> discoveriesByWorld
+    ) {
+        Objects.requireNonNull(player, "player");
+        Objects.requireNonNull(discoveriesByWorld, "discoveriesByWorld");
+
+        Map<UUID, Set<StructureDiscovery>> loaded = new ConcurrentHashMap<>();
+        discoveriesByWorld.forEach((worldId, worldDiscoveries) -> {
+            Objects.requireNonNull(worldId, "worldId");
+            Objects.requireNonNull(worldDiscoveries, "worldDiscoveries");
+
+            Set<StructureDiscovery> copied = ConcurrentHashMap.newKeySet();
+            copied.addAll(Set.copyOf(worldDiscoveries));
+            loaded.put(worldId, copied);
+        });
+
+        discoveries.put(player, loaded);
+    }
+
+    @Override
     public boolean add(
             UUID player,
             UUID worldId,
@@ -55,6 +76,15 @@ public class PlayerDiscoveryCacheImpl implements PlayerDiscoveryCache {
     @Override
     public Map<UUID, Set<StructureDiscovery>> remove(UUID player) {
         return snapshot(discoveries.remove(player));
+    }
+
+    @Override
+    public Map<UUID, Map<UUID, Set<StructureDiscovery>>> getAllCached() {
+        return discoveries.entrySet().stream()
+                .collect(Collectors.toUnmodifiableMap(
+                        Map.Entry::getKey,
+                        entry -> snapshot(entry.getValue())
+                ));
     }
 
     private Map<UUID, Set<StructureDiscovery>> snapshot(

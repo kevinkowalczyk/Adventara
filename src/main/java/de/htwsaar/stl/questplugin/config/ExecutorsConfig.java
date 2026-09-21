@@ -60,4 +60,14 @@ public class ExecutorsConfig {
             return t;
         });
     }
+
+    @Bean
+    @Qualifier("discoveryExecutor")
+    public Executor discoveryExecutor() {
+        return newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "QuestPlugin--Discovery-DB");
+            t.setDaemon(true);
+            return t;
+        });
+    }
 }

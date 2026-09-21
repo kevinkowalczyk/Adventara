@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -86,6 +87,47 @@ class PlayerDiscoveryCacheTest {
                 .isInstanceOf(UnsupportedOperationException.class);
         assertThatThrownBy(() -> snapshot.get(WORLD_ID).clear())
                 .as("discovery set snapshot should be immutable")
+                .isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void replaceAll_ShouldReplaceStaleDiscoveriesAndCopyInput() {
+        // Arrange
+        StructureDiscovery village = new StructureDiscovery(StructureType.VILLAGE, STRUCTURE_KEY + 1);
+        cache.add(PLAYER_ID, WORLD_ID, ANCIENT_CITY);
+        Set<StructureDiscovery> loadedDiscoveries = new HashSet<>(Set.of(village));
+        Map<UUID, Set<StructureDiscovery>> loadedByWorld = new HashMap<>();
+        loadedByWorld.put(OTHER_WORLD_ID, loadedDiscoveries);
+
+        // Act
+        cache.replaceAll(PLAYER_ID, loadedByWorld);
+        loadedDiscoveries.clear();
+        loadedByWorld.clear();
+
+        // Assert
+        assertThat(cache.getAll(PLAYER_ID))
+                .as("database load should replace stale cache data without retaining mutable input")
+                .containsOnlyKeys(OTHER_WORLD_ID)
+                .containsEntry(OTHER_WORLD_ID, Set.of(village));
+    }
+
+    @Test
+    void getAllCached_ShouldReturnDeepImmutableSnapshot() {
+        // Arrange
+        cache.add(PLAYER_ID, WORLD_ID, ANCIENT_CITY);
+
+        // Act
+        Map<UUID, Map<UUID, Set<StructureDiscovery>>> snapshot = cache.getAllCached();
+
+        // Assert
+        assertThatThrownBy(() -> snapshot.put(OTHER_PLAYER_ID, Map.of()))
+                .as("player map snapshot should be immutable")
+                .isInstanceOf(UnsupportedOperationException.class);
+        assertThatThrownBy(() -> snapshot.get(PLAYER_ID).put(OTHER_WORLD_ID, Set.of()))
+                .as("world map snapshot should be immutable")
+                .isInstanceOf(UnsupportedOperationException.class);
+        assertThatThrownBy(() -> snapshot.get(PLAYER_ID).get(WORLD_ID).clear())
+                .as("nested discovery set snapshot should be immutable")
                 .isInstanceOf(UnsupportedOperationException.class);
     }
 
