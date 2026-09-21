@@ -15,6 +15,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class DefaultDefinitionConfig {
 
+    private static final String DEFAULT_CONTENT_ENABLED_PATH = "default-content.enabled";
+
     public static final List<String> QUEST_FILES = List.of(
             "A_Lumberjacks_Day.yml",
             "Creatures_at_the_Treeline.yml",
@@ -25,7 +27,8 @@ public class DefaultDefinitionConfig {
             "Storm_the_Raider_Camp.yml",
             "Supplies_for_the_Watch.yml",
             "The_Old_Farmers_Request.yml",
-            "Timber_for_the_Barricades.yml"
+            "Timber_for_the_Barricades.yml",
+            "Villages_Beyond_Ashwood.yml"
     );
 
     public static final List<String> CAMPAIGN_FILES = List.of(
@@ -35,13 +38,37 @@ public class DefaultDefinitionConfig {
 
     private final JavaPlugin plugin;
 
+    /**
+     * Returns whether definitions shipped inside the plugin should be installed
+     * and included in the active definition catalogue.
+     */
+    public boolean isEnabled() {
+        return plugin.getConfig().getBoolean(DEFAULT_CONTENT_ENABLED_PATH, true);
+    }
+
+    /** Returns whether the given quest file belongs to the bundled catalogue. */
+    public boolean isBundledQuest(String fileName) {
+        return QUEST_FILES.contains(fileName);
+    }
+
+    /** Returns whether the given campaign file belongs to the bundled catalogue. */
+    public boolean isBundledCampaign(String fileName) {
+        return CAMPAIGN_FILES.contains(fileName);
+    }
+
     /** Copies every missing bundled quest definition into {@code quests/}. */
     public void saveDefaultQuests(Path dataFolderPath) {
+        if (!isEnabled()) {
+            return;
+        }
         saveMissingResources(dataFolderPath, "quests", QUEST_FILES);
     }
 
     /** Copies every missing bundled campaign definition into {@code campaigns/}. */
     public void saveDefaultCampaigns(Path dataFolderPath) {
+        if (!isEnabled()) {
+            return;
+        }
         saveMissingResources(dataFolderPath, "campaigns", CAMPAIGN_FILES);
     }
 

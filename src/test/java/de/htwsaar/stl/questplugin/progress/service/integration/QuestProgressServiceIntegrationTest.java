@@ -11,6 +11,8 @@ import de.htwsaar.stl.questplugin.events.progress.ProgressUpdatedEvent;
 import de.htwsaar.stl.questplugin.events.status.NpcInteractionEvent;
 import de.htwsaar.stl.questplugin.events.status.QuestInteractionEvent;
 import de.htwsaar.stl.questplugin.events.status.QuestReadyEvent;
+import de.htwsaar.stl.questplugin.exploration.domain.model.StructureType;
+import de.htwsaar.stl.questplugin.exploration.infrastructure.events.StructureDiscoveredEvent;
 import de.htwsaar.stl.questplugin.progress.milestone.QuestProgressMileStone;
 import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
@@ -36,7 +38,10 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @ExtendWith(SpringExtension.class)
-@ContextConfiguration(classes = {TestConfig.class, DaoIntegrationQuestTestConfig.class})
+@ContextConfiguration(classes = {
+        TestConfig.class,
+        DaoIntegrationQuestTestConfig.class
+})
 class QuestProgressServiceIntegrationTest {
 
     private static final String GATHER_TIMBER_QUEST_ID =
@@ -45,8 +50,12 @@ class QuestProgressServiceIntegrationTest {
     private static final String DEFEND_WATCH_QUEST_ID =
             DaoIntegrationQuestTestConfig.DEFEND_WATCH_QUEST_ID;
 
+    private static final String DISCOVER_ANCIENT_CITY_QUEST_ID =
+            DaoIntegrationQuestTestConfig.DISCOVER_ANCIENT_CITY_QUEST_ID;
+
     private static final String OAK_LOGS_OBJECTIVE_KEY = "oak_logs";
     private static final String NIGHT_PATROL_OBJECTIVE_KEY = "night_patrol";
+    private static final String ANCIENT_CITY_OBJECTIVE_KEY = "ancient_city_sites";
     private static final String MINER_NPC_ID = "miner";
 
     private static final int INITIAL_PROGRESS = 0;
@@ -55,6 +64,13 @@ class QuestProgressServiceIntegrationTest {
     private static final int REQUIRED_TIMBER_PROGRESS = 12;
     private static final int PARTIAL_PATROL_PROGRESS = 4;
     private static final int UPDATED_PATROL_PROGRESS = 2;
+    private static final int FIRST_DISCOVERY_PROGRESS = 1;
+
+    private static final UUID OVERWORLD_ID =
+            UUID.fromString("4e5169ed-9f2b-4f55-a4ae-2cad4c0cb256");
+
+    private static final long FIRST_STRUCTURE_KEY = 11L;
+    private static final long SECOND_STRUCTURE_KEY = 22L;
 
     @Autowired
     private QuestProgressService progressService;
@@ -175,6 +191,39 @@ class QuestProgressServiceIntegrationTest {
         assertThat(eventListener.getReadyEvents()).isEmpty();
     }
 
+    @Test
+    void structureDiscovery_ShouldProgressRealExplorationQuestForMatchingTargetOnly() {
+        // Arrange
+        statusService.updateStatus(player, DISCOVER_ANCIENT_CITY_QUEST_ID, QuestStatus.ACTIVE);
+        progressService.createProgress(player, DISCOVER_ANCIENT_CITY_QUEST_ID);
+
+        // Act
+        postDiscovery(StructureType.ANCIENT_CITY, FIRST_STRUCTURE_KEY);
+        postDiscovery(StructureType.VILLAGE, SECOND_STRUCTURE_KEY);
+
+        // Assert
+        assertThat(progressService.getProgress(player, DISCOVER_ANCIENT_CITY_QUEST_ID))
+                .as("only the matching structure type should advance the YAML exploration quest")
+                .containsExactlyEntriesOf(Map.of(
+                        ANCIENT_CITY_OBJECTIVE_KEY,
+                        FIRST_DISCOVERY_PROGRESS
+                ));
+        assertThat(statusService.getQuestStatus(player, DISCOVER_ANCIENT_CITY_QUEST_ID))
+                .as("one of two required ancient cities should leave the quest active")
+                .isEqualTo(QuestStatus.ACTIVE);
+
+        // Act
+        postDiscovery(StructureType.ANCIENT_CITY, SECOND_STRUCTURE_KEY);
+
+        // Assert
+        assertThat(statusService.getQuestStatus(player, DISCOVER_ANCIENT_CITY_QUEST_ID))
+                .as("the second matching discovery should make the exploration quest ready")
+                .isEqualTo(QuestStatus.READY);
+        assertThat(eventListener.getReadyEvents())
+                .extracting(QuestReadyEvent::getQuestKey)
+                .contains(DISCOVER_ANCIENT_CITY_QUEST_ID);
+    }
+
     private void activateTimberQuest() {
         eventBus.post(new NpcInteractionEvent(
                 player,
@@ -208,6 +257,15 @@ class QuestProgressServiceIntegrationTest {
         for (int progress = INITIAL_PROGRESS; progress < amount; progress++) {
             eventBus.post(new BlockBrokenEvent(player, Optional.of(type), Optional.empty()));
         }
+    }
+
+    private void postDiscovery(StructureType type, long structureKey) {
+        eventBus.post(new StructureDiscoveredEvent(
+                player,
+                OVERWORLD_ID,
+                type,
+                structureKey
+        ));
     }
 
     @Getter

@@ -27,6 +27,9 @@ class QuestServiceIntegrationTest {
     private static final String RETIRED_ERRAND_QUEST_ID =
             DaoIntegrationQuestTestConfig.RETIRED_ERRAND_QUEST_ID;
 
+    public static final String ANCIENT_CITY_QUEST_ID =
+            DaoIntegrationQuestTestConfig.DISCOVER_ANCIENT_CITY_QUEST_ID;
+
     private static final String MINER_NPC_ID = "miner";
     private static final String FARMER_NPC_ID = "farmer";
     private static final String UNKNOWN_QUEST_ID = "unknown_quest";
@@ -41,7 +44,8 @@ class QuestServiceIntegrationTest {
                 .containsOnlyKeys(
                         GATHER_TIMBER_QUEST_ID,
                         DEFEND_WATCH_QUEST_ID,
-                        RETIRED_ERRAND_QUEST_ID
+                        RETIRED_ERRAND_QUEST_ID,
+                        ANCIENT_CITY_QUEST_ID
                 );
     }
 
@@ -50,7 +54,8 @@ class QuestServiceIntegrationTest {
         assertThat(questService.getPlayableQuests())
                 .containsOnlyKeys(
                         GATHER_TIMBER_QUEST_ID,
-                        DEFEND_WATCH_QUEST_ID
+                        DEFEND_WATCH_QUEST_ID,
+                        ANCIENT_CITY_QUEST_ID
                 );
     }
 

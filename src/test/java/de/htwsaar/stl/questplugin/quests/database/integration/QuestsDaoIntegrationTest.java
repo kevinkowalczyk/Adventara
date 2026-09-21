@@ -38,7 +38,8 @@ class QuestsDaoIntegrationTest {
                 .containsOnlyKeys(
                         DaoIntegrationQuestTestConfig.GATHER_TIMBER_QUEST_ID,
                         DaoIntegrationQuestTestConfig.DEFEND_WATCH_QUEST_ID,
-                        DaoIntegrationQuestTestConfig.RETIRED_ERRAND_QUEST_ID
+                        DaoIntegrationQuestTestConfig.RETIRED_ERRAND_QUEST_ID,
+                        DaoIntegrationQuestTestConfig.DISCOVER_ANCIENT_CITY_QUEST_ID
                 )
                 .extractingByKey(DaoIntegrationQuestTestConfig.DEFEND_WATCH_QUEST_ID)
                 .extracting(Quest::getName)
@@ -51,7 +52,8 @@ class QuestsDaoIntegrationTest {
         assertThat(questsDao.playableQuests())
                 .containsOnlyKeys(
                         DaoIntegrationQuestTestConfig.GATHER_TIMBER_QUEST_ID,
-                        DaoIntegrationQuestTestConfig.DEFEND_WATCH_QUEST_ID
+                        DaoIntegrationQuestTestConfig.DEFEND_WATCH_QUEST_ID,
+                        DaoIntegrationQuestTestConfig.DISCOVER_ANCIENT_CITY_QUEST_ID
                 );
     }
 

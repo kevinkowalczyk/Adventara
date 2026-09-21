@@ -33,7 +33,11 @@ public class AppConfig {
             DefaultDefinitionConfig defaultDefinitionConfig
     ) throws IOException {
         defaultDefinitionConfig.saveDefaultQuests(dataFolderPath);
-        return yamlResourceNames(dataFolderPath.resolve("quests"));
+        return filterBundledDefinitions(
+                yamlResourceNames(dataFolderPath.resolve("quests")),
+                defaultDefinitionConfig,
+                true
+        );
     }
 
     @Bean
@@ -43,7 +47,11 @@ public class AppConfig {
             DefaultDefinitionConfig defaultDefinitionConfig
     ) throws IOException {
         defaultDefinitionConfig.saveDefaultCampaigns(dataFolderPath);
-        return yamlResourceNames(dataFolderPath.resolve("campaigns"));
+        return filterBundledDefinitions(
+                yamlResourceNames(dataFolderPath.resolve("campaigns")),
+                defaultDefinitionConfig,
+                false
+        );
     }
 
     @Bean
@@ -62,6 +70,22 @@ public class AppConfig {
                     .sorted()
                     .toList();
         }
+    }
+
+    private List<String> filterBundledDefinitions(
+            List<String> resourceNames,
+            DefaultDefinitionConfig defaultDefinitionConfig,
+            boolean quests
+    ) {
+        if (defaultDefinitionConfig.isEnabled()) {
+            return resourceNames;
+        }
+
+        return resourceNames.stream()
+                .filter(name -> quests
+                        ? !defaultDefinitionConfig.isBundledQuest(name)
+                        : !defaultDefinitionConfig.isBundledCampaign(name))
+                .toList();
     }
 
     @Bean

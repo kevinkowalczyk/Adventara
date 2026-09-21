@@ -1,6 +1,8 @@
 package de.htwsaar.stl.questplugin.testsupport;
 
 import de.htwsaar.stl.questplugin.campaign.infrastructure.database.CampaignDaoJooqImpl;
+import de.htwsaar.stl.questplugin.exploration.infrastructure.database.ExplorationDaoJooqImpl;
+import de.htwsaar.stl.questplugin.minecraft.tracker.block.database.WorldRepositoryJooqImpl;
 import de.htwsaar.stl.questplugin.npc.YamlNpcRepositoryImpl;
 import de.htwsaar.stl.questplugin.playerdata.persistence.PlayerRepositoryJooqImpl;
 import de.htwsaar.stl.questplugin.progress.database.QuestProgressDaoJooqImpl;
@@ -26,7 +28,9 @@ import javax.sql.DataSource;
         CampaignDaoJooqImpl.class,
         QuestStatusDaoJooqImpl.class,
         QuestProgressDaoJooqImpl.class,
-        SkillsDaoJooqImpl.class
+        SkillsDaoJooqImpl.class,
+        WorldRepositoryJooqImpl.class,
+        ExplorationDaoJooqImpl.class
 })
 public class DatabaseIntegrationTestConfig {
 

@@ -41,6 +41,10 @@ public final class QuestPlugin extends JavaPlugin {
 
             ctx.setClassLoader(combinedLoader);
             ctx.scan("de.htwsaar.stl.questplugin");
+
+            // Configuration must be available while Spring creates the
+            // definition catalogue during context refresh.
+            saveDefaultConfig();
             ctx.refresh();
 
             // 0 - Migrate Database
@@ -50,8 +54,6 @@ public final class QuestPlugin extends JavaPlugin {
             getLogger().info("Database migration completed");
 
             // Register YAML quest keys before player data can reference them.
-            saveDefaultConfig();
-
             String configuredMode = this.getConfig()
                     .getString("orphaned-quest-data.mode", "KEEP");
 

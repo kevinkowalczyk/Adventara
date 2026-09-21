@@ -7,6 +7,7 @@ import org.jooq.Record;
 import org.jooq.Table;
 import org.springframework.stereotype.Repository;
 
+import java.util.OptionalInt;
 import java.util.UUID;
 
 import static org.jooq.impl.DSL.field;
@@ -23,6 +24,16 @@ public class WorldRepositoryJooqImpl implements WorldRepository {
     private final DSLContext dsl;
 
     @Override
+    public OptionalInt findId(UUID worldId) {
+        Integer id = dsl.select(ID)
+                .from(WORLDS)
+                .where(UUID_FIELD.eq(worldId))
+                .fetchOne(ID);
+
+        return id == null ? OptionalInt.empty() : OptionalInt.of(id);
+    }
+
+    @Override
     public synchronized int getOrCreate(UUID worldId) {
         dsl.insertInto(WORLDS)
                 .set(UUID_FIELD, worldId)
@@ -30,17 +41,7 @@ public class WorldRepositoryJooqImpl implements WorldRepository {
                 .doNothing()
                 .execute();
 
-        Integer id = dsl.select(ID)
-                .from(WORLDS)
-                .where(UUID_FIELD.eq(worldId))
-                .fetchOne(ID);
-
-        if (id == null) {
-            throw new IllegalStateException(
-                    "World exists but could not retrieve ID: " + worldId
-            );
-        }
-
-        return id;
+        return findId(worldId).orElseThrow(() ->
+                new IllegalStateException("World exists but could not retrieve ID: " + worldId));
     }
 }
