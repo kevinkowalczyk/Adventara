@@ -1,0 +1,79 @@
+# Persistence and Concurrency
+
+> Part of the [Campaign System documentation](README.md).
+
+## Runtime cache
+
+`CampaignCacheImpl` keeps two concurrent maps:
+
+```text
+UUID -> campaign id -> CampaignStatus
+UUID -> tracked campaign id
+```
+
+Status and tracking are separate because several campaigns may be in progress while only one may be selected for presentation.
+
+Gameplay changes mark the aggregate `PlayerDataCache` dirty. Load methods do not:
+
+- `put` changes one status and marks dirty;
+- `setTrackedCampaign` marks dirty only when the selection changes;
+- `clearTrackedCampaign` marks dirty only when a selection existed;
+- `putAll` and `loadTrackedCampaign` restore state without marking dirty;
+- `remove` unloads both statuses and tracking.
+
+Reads return immutable copies or optionals. `getAllCached` also copies nested status maps so persistence does not iterate live map structures.
+
+## Database schema
+
+`player_campaigns` stores one row for each player/campaign pair with a checked status value. Its primary key is `(player_id, campaign_id)`.
+
+`player_tracked_campaign` stores at most one campaign per player. Its composite foreign key references the corresponding row in `player_campaigns`, so a tracked campaign cannot exist without player status. Player deletion cascades through both tables.
+
+Campaign IDs remain text because definitions are configuration-owned and no campaign-definition table currently exists. Player UUIDs are resolved to compact numeric IDs through `PlayerRepository`.
+
+## DAO behavior
+
+`CampaignDaoJooqImpl`:
+
+- inserts new campaign rows as `LOCKED` with conflict-do-nothing semantics;
+- batch-updates cached statuses during save;
+- reads status maps without creating unknown players;
+- upserts or deletes the tracked selection independently;
+- exposes focused status and missing-ID queries used by services and tests.
+
+Status saving updates existing rows rather than inserting them. New rows are created explicitly by `addMissingCampaigns`, which guarantees a defined initial state.
+
+## Player-data lifecycle
+
+`CampaignPersistenceServiceImpl` participates in the shared `PlayerDataPersistenceService`.
+
+### Load
+
+`prepareLoad` reads statuses and the tracked campaign on `campaignExecutor`, then returns one deferred cache action. The player-data coordinator applies that action only if its login-session generation is still current.
+
+After all player data is present, the loader:
+
+1. inserts definitions missing from the player's status map;
+2. evaluates campaign availability;
+3. evaluates quest unlocks.
+
+Eligibility and quest events run on the main thread.
+
+### Save
+
+The persistence adapter snapshots cached status maps and saves the tracked selection. The shared coordinator captures the player's dirty version before saving every feature. It marks that version clean only when all feature saves succeed.
+
+A concurrent status or tracking change receives a newer dirty version and remains scheduled for the next save. A database failure also leaves the player dirty.
+
+### Logout, rejoin, and shutdown
+
+Per-player queues order autosave and logout work. Cache removal occurs only after a successful save and only while the exact session remains inactive. A rejoin therefore prevents an older logout operation from deleting new cache state.
+
+`saveAll` attempts every cached player and aggregates failures after all attempts. Plugin shutdown similarly isolates component failures so another feature still gets a save attempt.
+
+## Design trade-offs
+
+Cache-first status reads keep menus and lifecycle operations free of database access. The cost is the usual durability window between a mutation and the next successful save.
+
+Missing definitions are added during login rather than lazily during arbitrary reads. This gives every configured campaign a concrete status and keeps `Optional.empty()` reserved for genuinely unloaded or unknown state.
+
