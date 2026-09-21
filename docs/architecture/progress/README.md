@@ -1,201 +1,98 @@
-# Progress System
+# Quest Progress
 
-## 1. Responsibility
+The progress subsystem tracks the objective counters of active quests. It converts normalized gameplay events into progress updates, emits lifecycle and presentation events, and participates in the shared player-data persistence lifecycle.
 
-The **Progress System** is one independent subsystem of the larger Quest System.
+It deliberately does not decide which quests are available, active, visible, or completable. Those decisions belong to quest lifecycle, campaign scope, and presentation components.
 
-Its single responsibility is to track how far a player has progressed through the objectives of an **active quest**, and to make that progress state available to:
+## Responsibilities
 
-* persistence,
-* the sidebar presentation,
-* the quest GUI,
-* milestone notifications.
+The subsystem owns:
 
-Concretely, the Progress System:
+- one `QuestProgress` tracker per player and active quest;
+- one counter and one notification milestone per objective key;
+- matching normalized `QuestTargetType` values to quest objectives;
+- progress, milestone, and ready events;
+- loading, snapshotting, saving, and removing progress data.
 
-* holds per-player, per-quest objective counters in memory as its primary runtime state,
-* mutates those counters only from gameplay events (`BlockBrokenEvent`, `EntityKillEvent`),
-* computes milestone transitions (`NONE → QUARTER → HALF → THREE_QUARTERS → DONE`),
-* persists durable snapshots on autosave and player leave,
-* deletes progress rows when a quest leaves the active state,
-* publishes domain events consumed by presentation and status components.
+It does not own:
 
-The Progress System does **not** own:
+- quest definitions or validation;
+- quest status transitions;
+- campaign membership or the tracked campaign;
+- rewards;
+- raw Bukkit event interpretation;
+- menu or sidebar layout.
 
-* the quest state machine,
-* quest status caching,
-* sidebar pinning decisions,
-* rewards,
-* skills,
-* UI elements unrelated to objective progress.
+## Package map
 
-Those are external subsystems or shared components that interact with Progress at defined boundaries.
-
----
-
-## 2. Scope and Non-Goals
-
-This documentation set describes the **Progress System** only.
-
-It covers:
-
-* the backend/domain/persistence side of Progress,
-* the Minecraft presentation/integration layer through which Progress is exposed to players,
-* direct dependencies and integration boundaries,
-* relevant interactions with other Quest subsystems.
-
-It does **not** document unrelated Quest functionality in detail.
-
-For shared components, this documentation describes only the Progress-relevant responsibility and explicitly identifies ownership boundaries where a component belongs primarily to another subsystem.
-
----
-
-## 3. Architecture Overview
-
-The Progress System is split into two main layers:
-
-```
-┌─────────────────────────────────────────────┐
-│           Minecraft Integration Layer       │
-│                                             │
-│  Shared gameplay listeners                  │
-│  Sidebar tracker                            │
-│  Quest GUI objective lore                   │
-│  Milestone notifications                     │
-│                                             │
-│  BlockBrokenEvent / EntityKillEvent         │
-│                    │                        │
-│                    ▼                        │
-└────────────────────┬────────────────────────┘
-                     │
-                     │ Progress events + cache reads
-                     ▼
-┌─────────────────────────────────────────────┐
-│              Progress Backend               │
-│                                             │
-│  QuestProgressListener                      │
-│  QuestProgressService                       │
-│  QuestProgressCache                         │
-│  PersistenceService                         │
-│  DAO / jOOQ                                 │
-│                                             │
-│  Primary runtime state:                     │
-│  per-player, per-quest objective counters   │
-└────────────────────┬────────────────────────┘
-                     │
-                     ▼
-┌─────────────────────────────────────────────┐
-│              Persistence Layer              │
-│                                             │
-│              Database                       │
-└─────────────────────────────────────────────┘
+```text
+progress/
+├── model/          Mutable runtime tracker and immutable persistence snapshot
+├── milestone/      Milestone policy and milestone values
+├── service/        Progress use cases and event publication
+├── cache/          Per-player runtime state and persistence adapter
+├── database/       jOOQ-backed durable storage
+├── listener/       EventBus adapters for gameplay and exploration events
+└── mapper/         Exploration structure-to-target translation
 ```
 
-The backend package `de.htwsaar.stl.questplugin.progress` contains the domain, cache, and persistence components.
+## End-to-end flow
 
-Minecraft-facing code is a presentation/integration layer around that backend. 
-Some Minecraft components are shared with other subsystems; 
-they do not belong to Progress merely because they display or react to progress data.
-
-See [backend.md](backend.md) and [persistence.md](persistence.md) for the full component breakdown of these layers.
-
----
-
-## 4. Architectural Boundaries
-
-The following boundaries define what crosses into and out of the Progress System.
-
-| Boundary | What crosses it                                                                                                                          | Direction |
-|---|------------------------------------------------------------------------------------------------------------------------------------------|---|
-| Gameplay → Progress | `BlockBrokenEvent`, `EntityKillEvent`                                                                                                    | Progress receives gameplay events synchronously on the posting thread |
-| Progress → Persistence | Load / upsert / delete via DAO                                                                                                           | Asynchronous / scheduler-driven |
-| Progress → Presentation | `ProgressUpdatedEvent`, `ObjectiveProgressMilestoneEvent`; progress data requested by the UI                                             | Progress provides updates and data to presentation |
-| Lifecycle ↔ Progress | `createProgress` on activation, `deleteProgress` when quest becomes ready; `QuestReadyEvent` posted by Progress on completion transition | Bidirectional |
-| Status ↔ Sidebar | Pinning/unpinning is status-driven; only per-objective lines inside a pinned quest are Progress-owned                                    | Shared boundary |
-
-The key architectural rule is:
-
-> Progress owns objective progress state and its presentation data, but it does not own which quests are visible, active, ready, rewarded, or skill-gated.
-
-Details on these boundaries:
-
-* Lifecycle ↔ Progress and event contracts → [events.md](events.md)
-* External subsystem interactions (lifecycle, status, skills, rewards) → [events.md § External Subsystem Boundaries](events.md#3-external-subsystem-boundaries)
-* Sidebar/GUI/notification ownership splits → [presentation.md](presentation.md)
-
----
-
-## 5. Documentation
-
-This documentation set is split into the following documents:
-
-* [backend.md](backend.md) — domain components, `QuestProgressService`, `QuestProgressCache`, activation/deletion flow
-* [persistence.md](persistence.md) — DAO, schema-level semantics, join/leave/autosave persistence flows
-* [presentation.md](presentation.md) — sidebar, quest GUI, and notification integration
-* [events.md](events.md) — consumed/published domain events, event flow, external subsystem boundaries
-* [concurrency.md](concurrency.md) — execution contexts, known races, and concurrency limitations
-
----
-
-## 6. Overall Architecture Summary
-
-The Progress System is an event-driven, cache-first subsystem that tracks active quest objective progress and exposes that state through persistence, sidebar rendering, GUI lore, and milestone notifications.
-
-Its core flow is:
-
-```
-Gameplay events
-        │
-        ▼
-QuestProgressListener
-        │
-        ▼
-QuestProgressService.handleProgress
-        │
-        ├── Mutate QuestProgressCache
-        │
-        ├── Recompute milestone
-        │
-        └── Publish progress/milestone/ready events
-                │
-                ├───────────────┐
-                ▼               ▼
-         Presentation      Persistence boundaries
+```text
+Bukkit listener / exploration service
+             │
+             ▼
+     normalized domain event
+             │
+             ▼
+   progress EventBus listener
+             │
+             ▼
+ QuestProgressService.handleProgress
+       │          │          │
+       │          │          └─ QuestReadyEvent ──► quest lifecycle
+       │          └─ milestone event ─────────────► notification UI
+       └─ progress event ─────────────────────────► sidebar UI
+             │
+             ▼
+       cache marked dirty
+             │
+             ▼
+ shared PlayerData autosave/logout pipeline
 ```
 
-Its persistence model is:
+Only cached trackers are considered by `handleProgress`. A tracker is created when the lifecycle activates a quest and removed when the quest becomes ready. This makes the set of cached trackers the runtime boundary for active quest progress.
 
-```
-QuestProgressCache
-        │
-        ├── Autosave (periodic)
-        │
-        ├── Leave save/unload
-        │
-        └── Lifecycle deletion on READY
-                │
-                ▼
-             Database
-```
+## Important design decisions
 
-Its presentation model is:
+### Cache-first gameplay updates
 
-```
-Progress state
-        │
-        ├── Sidebar objective lines
-        │
-        ├── GUI objective lore
-        │
-        └── Milestone notifications
-```
+Gameplay increments do not write to the database. They mutate the in-memory tracker and mark the player's aggregate `PlayerData` dirty.
 
-The defining architectural property of the Progress System is separation from other Quest subsystems:
+**Why:** block, combat, and movement events can be frequent. Keeping database access out of this path protects the server tick.
 
-* it owns **objective progress**,
-* it does not own quest lifecycle,
-* it does not own status visibility,
-* it does not own rewards or skills.
+**Trade-off:** progress since the last successful save can be lost after an abrupt process failure. Autosave and logout persistence reduce, but cannot eliminate, that window.
 
-This keeps Progress independently testable and extensible while preserving clear integration boundaries with the rest of
-the Quest System.
+### Stable keys at subsystem boundaries
+
+The runtime and events use quest and objective keys. The DAO resolves them to numeric database identifiers.
+
+**Why:** YAML definitions and user-facing integrations remain independent of database-generated IDs, while relational storage keeps compact foreign keys.
+
+**Trade-off:** definition synchronization must run before progress is persisted, and renamed objective keys are data migrations rather than cosmetic edits.
+
+### Synchronous domain-event reactions
+
+Guava `EventBus` invokes subscribers on the posting thread. A progress update can therefore immediately make a quest ready, and the lifecycle can remove its tracker before the original call returns.
+
+**Why:** the transition is deterministic and ordering is simple.
+
+**Trade-off:** subscribers must be fast and thread-aware; publishing an event from an asynchronous source also runs its subscribers asynchronously.
+
+## Documentation map
+
+- [Backend and domain model](backend.md)
+- [Event contracts and lifecycle flow](events.md)
+- [Persistence and player-data lifecycle](persistence.md)
+- [Concurrency and consistency](concurrency.md)
+- [Menus, sidebar, and notifications](presentation.md)

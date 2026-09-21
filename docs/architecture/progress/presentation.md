@@ -1,244 +1,59 @@
-# Progress Presentation
+# Presentation Integration
 
-> Part of the [Progress System](README.md). See also: [backend.md](backend.md), [events.md](events.md).
+> Part of the [Quest Progress documentation](README.md).
 
-## 1. Responsibility
+The progress subsystem supplies objective state and events. Minecraft-facing components decide where and how that state appears.
 
-The presentation layer is where Progress state becomes visible to the player.
+## Quest menu
 
-Ownership in this layer is split:
+`QuestGuiService` combines four sources:
 
-* some components are Progress-owned because they render objective progress,
-* other components merely interact with Progress while owning status, UI elements, skills, or rewards.
+- campaign scope determines which quest keys are visible;
+- quest status supplies lifecycle state;
+- quest definitions supply names, objectives, and requirements;
+- progress supplies counters for active quests.
 
-This document covers the sidebar, quest GUI, and notification integration, and explicitly marks the ownership boundary in each case.
+It passes this combined view to `QuestGuiMenu`. Progress therefore does not decide whether the menu shows current, current-campaign, all-active, or standalone quests.
 
----
+This split is useful because filtering is a campaign/UI concern, while objective counters are reusable data. The trade-off is that the GUI service must compose several subsystems before rendering.
 
-## 2. Gameplay Input Flow (Shared Boundary)
+## NPC quest menu
 
-The shared gameplay listeners translate Minecraft actions into core events consumed by both Progress and Skills.
+`NpcQuestGuiService` restricts NPC offers to the player's current quest scope and builds a `QuestView` for each offer. It reads the relevant `QuestProgress` tracker and converts an absent tracker to an empty objective map.
 
-```
-Player breaks block / kills entity
-        │
-        ▼
-Shared Minecraft listeners
-        │
-        ├── BlockBreakListener
-        │
-        └── PlayerKillListener
-                │
-                ▼
-        Publish core gameplay events
-                │
-                ├───────────────┐
-                ▼               ▼
-         Progress System    Skill System
-```
+NPC requirements and display names remain NPC/quest concerns. Progress contributes only current objective amounts.
 
-These listeners are shared boundaries. They do not belong to Progress merely because they publish progress-relevant events.
+## Sidebar tracker
 
-From the Progress perspective, their responsibility is limited to publishing:
+`QuestSidebarListener` reacts to progress-domain events:
 
-* `BlockBrokenEvent`,
-* `EntityKillEvent`.
+- `ProgressUpdatedEvent` redraws the affected quest;
+- `QuestReadyEvent` removes the quest from the active sidebar.
 
-They may also feed skill XP handlers and other gameplay subsystems. That behavior is outside the Progress ownership boundary.
+The listener resolves the quest definition by stable key and delegates rendering to `QuestTrackerService`. The progress service remains independent of Paper scoreboard APIs.
 
----
+## Milestone and ready notifications
 
-## 3. Sidebar
+`NotificationListener` consumes `ObjectiveProgressMilestoneEvent` and `QuestReadyEvent`. It resolves quest and objective keys to display names and delegates Kyori component construction and delivery to the notification subsystem.
 
-The sidebar displays pinned quests. Pinning decisions are status-driven, not Progress-owned.
+Milestone thresholds are selected by the progress domain, but wording, colors, titles, and queueing are presentation responsibilities.
 
-Progress owns only the per-objective lines inside a pinned quest.
+## Why events and pull-based reads are both used
 
-### 3.1 Ownership Split
+Presentation uses two complementary integration styles:
 
-| Aspect | Owner |
-|---|---|
-| Which quests appear in the sidebar | Status/lifecycle boundary |
-| Pinning and unpinning behavior | Status-driven components |
-| Objective progress lines for a pinned quest | Progress System |
+- events tell live components that something changed;
+- service reads provide the complete current state needed to render a menu.
 
-### 3.2 `PlayerQuestTracker`
+Events alone would force every UI to maintain a duplicate projection. Pulling on every gameplay event would tightly couple the service to UI code. Combining both keeps transient updates responsive while menus can always rebuild from authoritative cached state.
 
-The component responsible for rendering objective lines is `PlayerQuestTracker`, limited to its progress-related responsibility.
+## Extension guidance
 
-At render time it reads:
+When adding another presentation:
 
-```
-progressCache.get(player, questName)
-```
-
-and renders:
-
-* icon state,
-* objective title,
-* current/max counter.
-
-This is the only presentation component confirmed to read progress directly from the cache at render time.
-
-```
-Sidebar rendering
-        │
-        ▼
-PlayerQuestTracker (objective lines only)
-        │
-        ▼
-Read QuestProgressCache
-        │
-        ▼
-Render objective line
-```
-
-### 3.3 Shared Sidebar Components
-
-Components: `QuestSidebarListener`, `QuestTrackerService`.
-
-**Progress relevance:** render per-objective progress lines inside pinned quests.
-
-**Non-Progress responsibilities:**
-
-* sidebar routing,
-* pinning/unpinning decisions,
-* status-driven visibility rules.
-
-Pinning is driven by quest status and lifecycle events, not by Progress state alone.
-
-The sidebar routing and pinning logic belongs to status/tracker components, not Progress.
-
----
-
-## 4. Quest GUI
-
-The quest GUI displays multiple kinds of information:
-
-* quest status,
-* filters,
-* pagination,
-* skill requirements,
-* rewards,
-* objective progress lore.
-
-Only the objective-progress aspect is owned by Progress.
-
-### 4.1 Progress-Owned GUI Aspect
-
-Objective progress lore is rendered through:
-
-```
-QuestItemFactory
-        │
-        ▼
-QuestView.progress()
-        │
-        ▼
-Render per-objective current/required line
-```
-
-The rendering uses color coding based on completion percentage:
-
-* green for fully completed objectives,
-* yellow for partially completed objectives at or above the midpoint threshold,
-* red for lower progress.
-
-This is a presentation rule owned by Progress because it represents objective progress state.
-
-### 4.2 Non-Progress GUI Aspects
-
-The following are **not** Progress-owned:
-
-* menu chrome,
-* status colors,
-* filters,
-* pagination,
-* skill requirement display,
-* reward display.
-
-These belong to the broader Quest GUI and related subsystems.
-
-```
-Quest GUI
-        │
-        ├── Status / chrome ───── external
-        ├── Skills / requirements ─ external
-        ├── Rewards ──────────── external
-        │
-        └── Objective progress lore ─ Progress-owned
-```
-
-The GUI may pull full progress state through the service facade (`QuestProgressService.getQuestProgress`, see [backend.md § getQuestProgress](backend.md#34-getquestprogressplayer)), but the architectural boundary remains: only objective-progress data and rendering belong to Progress.
-
-### 4.3 Shared Quest GUI Components
-
-Components: `OpenQuestsMenuCommand`, `QuestGuiController`, `QuestGuiService.renderMenu()`, `QuestGuiMenu.render()`, non-progress fields of `QuestView`.
-
-**Progress relevance:** objective progress data and lore rendering.
-
-**Non-Progress responsibilities:** GUI chrome, status display, filters, pagination, skill requirements, reward presentation.
-
----
-
-## 5. Notifications
-
-Milestone notifications are part of the Progress presentation layer because they communicate objective milestone transitions.
-
-However, the notification infrastructure itself is shared.
-
-### 5.1 Progress-Owned Notification Path
-
-The Progress-owned path includes:
-
-* `NotificationListener.onMilestoneReached()`,
-* `NotificationFactory.milestoneReached()`,
-* chat notification rendering for progress bars and milestone text.
-
-This path builds notifications from the event payload alone (`ObjectiveProgressMilestoneEvent`, see [events.md](events.md)).
-
-It does **not** read the progress cache during notification construction.
-
-```
-ObjectiveProgressMilestoneEvent
-        │
-        ▼
-NotificationListener.onMilestoneReached
-        │
-        ▼
-NotificationFactory.milestoneReached
-        │
-        ▼
-ChatNotification.send / progressBar
-```
-
-Example representation:
-
-```
-[████░░░░░░] 3/10
-milestone text
-```
-
-### 5.2 Shared Notification Infrastructure
-
-Components: `NotificationManager`, generic notification infrastructure.
-
-**Progress relevance:** milestone notification path.
-
-**Non-Progress responsibilities:** level-ups, status changes, rewards, other gameplay notifications, general notification dispatch.
-
-Only the milestone path is Progress-owned.
-
----
-
-## 6. Presentation Model Summary
-
-```
-Progress state
-        │
-        ├── Sidebar objective lines
-        │
-        ├── GUI objective lore
-        │
-        └── Milestone notifications
-```
+1. obtain visible quest keys from the appropriate scope/lifecycle service;
+2. obtain objective state from `QuestProgressService`;
+3. treat missing progress as an empty map;
+4. resolve stable keys to display text outside the progress package;
+5. subscribe to progress events only when live refresh is required;
+6. never mutate `QuestProgress` from presentation code.

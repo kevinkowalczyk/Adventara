@@ -1,126 +1,90 @@
-# Progress Events
+# Events and Lifecycle Integration
 
-> Part of the [Progress System](README.md). See also: [backend.md](backend.md), [presentation.md](presentation.md), [concurrency.md](concurrency.md).
+> Part of the [Quest Progress documentation](README.md).
 
-Events are the interface between the Progress System and its neighboring subsystems (gameplay, lifecycle, status, presentation).
+## Event execution model
 
-## 1. Consumed Events
+The project uses Guava `EventBus`. Calls to `post` are synchronous: subscribers run on the thread that posts the event. The bus is a decoupling mechanism, not a thread switch.
 
-Progress consumes gameplay events published by shared Minecraft listeners:
+Most Bukkit gameplay events enter on the main thread. `StructureDiscoveredEvent` is also currently produced from the player movement path. If a future producer posts from another thread, its progress listener will run there unless the producer explicitly transfers execution to the main thread.
 
-| Event | Purpose |
-|---|---|
-| `BlockBrokenEvent` | Provides block-break progress input for quest objectives. |
-| `EntityKillEvent` | Provides entity-kill progress input for quest objectives. |
+## Consumed events
 
-These events are not owned by Progress. They are published at the gameplay boundary (`BlockBreakListener`, `PlayerKillListener` — see [presentation.md § Gameplay Input Flow](presentation.md#2-gameplay-input-flow-shared-boundary)) and also feed other subsystems such as skills.
+### Block and combat
 
-```
-Shared Minecraft listeners
-        │
-        ├── BlockBrokenEvent
-        │
-        └── EntityKillEvent
-                │
-                ▼
-         QuestProgressListener
-```
+`QuestProgressListener` consumes:
 
-The consuming component is `QuestProgressListener`, documented in [backend.md § QuestProgressListener](backend.md#2-questprogresslistener). It forwards these events synchronously, on the posting thread, into `QuestProgressService.handleProgress`.
+- `BlockBrokenEvent`;
+- `EntityKillEvent`.
 
----
+Both events carry an optional normalized quest target. Empty targets are ignored. This keeps material/entity mapping in the Minecraft integration layer and prevents the progress domain from depending on Bukkit types.
 
-## 2. Published Events
+One event can be consumed by several independent features. For example, a block event may update both skill experience and quest progress without either subsystem calling the other.
 
-Progress publishes domain events consumed by presentation and status components:
+### Exploration
 
-| Event | Purpose |
-|---|---|
-| `ProgressUpdatedEvent` | Indicates that progress state has changed. |
-| `ObjectiveProgressMilestoneEvent` | Carries milestone information sufficient for notification rendering. |
-| `QuestReadyEvent` | Posted on completion transition to trigger ready-state handling in the lifecycle/status boundary. |
+`ExplorationQuestProgressListener` consumes `StructureDiscoveredEvent`. `ExplorationMapper` translates supported structures as follows:
 
-The milestone event is designed so that notification components can render from the event payload alone without reading the progress cache (see [presentation.md § Notifications](presentation.md#5-notifications)).
+| Structure type | Quest target   |
+|----------------|----------------|
+| `ANCIENT_CITY` | `ANCIENT_CITY` |
+| `VILLAGE`      | `VILLAGE`      |
 
-```
-handleProgress
-        │
-        ├── Post ProgressUpdatedEvent
-        │
-        └── Post ObjectiveProgressMilestoneEvent
+Unknown mappings produce `Optional.empty()` and no progress update. This explicit adapter lets exploration evolve its own structure model without leaking it into the generic progress service.
 
-Completion transition:
-        │
-        ▼
-Post QuestReadyEvent
-```
+## Published events
 
-All three events are posted from `QuestProgressService.handleProgress` (see [backend.md § handleProgress](backend.md#33-handleprogress)).
+### `ProgressUpdatedEvent`
 
----
+Published once per quest when at least one matching objective counter changes. The sidebar listener uses it to redraw the affected quest.
 
-## 3. External Subsystem Boundaries
+The event contains player and quest key rather than a copied counter map. Consumers retrieve current state through the service, ensuring they see the completed mutation.
 
-The following subsystems interact with Progress but are outside its ownership boundary.
+### `ObjectiveProgressMilestoneEvent`
 
-| External subsystem | Interaction with Progress |
-|---|---|
-| Quest lifecycle | Calls `createProgress` on activation and `deleteProgress` when a quest leaves active state; consumes `QuestReadyEvent`. |
-| Quest status | Drives sidebar pinning/unpinning based on status events, not directly on progress counters. |
-| Skills | Shares gameplay listeners with Progress but owns XP handling, ability resolution, level-ups, and skill requirements. |
-| Rewards | Grants rewards on quest completion; does not own objective progress state. |
+Published for every newly reached milestone. It includes player, quest key, objective key, current amount, required amount, and milestone. The notification layer resolves stable keys to display names before showing a title or message.
 
-### 3.1 Lifecycle Boundary
+### `QuestReadyEvent`
 
-The lifecycle boundary is especially important, since it is bidirectional:
+Published only when a quest changes from incomplete to complete during the current update. It is not emitted again for an already-complete tracker.
 
-```
-QuestLifecycleService
-        │
-        ├── createProgress on activation ───────► Progress
-        │
-        ├── deleteProgress when READY ──────────► Progress
-        │
-        ◄──────────── QuestReadyEvent from Progress
-```
+`QuestLifecycleServiceImpl` consumes the event synchronously:
 
-This keeps the state machine outside the Progress System while still allowing Progress to signal completion transitions:
-
-* Lifecycle calls **into** Progress (`createProgress`, `deleteProgress`) to drive Progress's cache/DB state (see [backend.md § Activation and Deletion Flow](backend.md#5-activation-and-deletion-flow)).
-* Progress calls **out to** Lifecycle by posting `QuestReadyEvent` when an objective set reaches completion, without itself deciding what "ready" means for the quest state machine.
-
-### 3.2 Status Boundary
-
-Sidebar pinning/unpinning is driven by quest status events, not by Progress state. Progress only owns the per-objective lines rendered *inside* an already-pinned quest. See [presentation.md § Sidebar](presentation.md#3-sidebar) for the full ownership split.
-
-### 3.3 Skills Boundary
-
-Skills and Progress share the same gameplay listeners (`BlockBreakListener`, `PlayerKillListener`) and the same underlying events (`BlockBrokenEvent`, `EntityKillEvent`), but Skills owns XP handling, ability resolution, level-ups, and skill requirement display independently of Progress. See [presentation.md § Gameplay Input Flow](presentation.md#2-gameplay-input-flow-shared-boundary).
-
-### 3.4 Rewards Boundary
-
-Rewards are granted in response to QuestCompletedEvent. Progress only signals that a quest is ready by publishing QuestReadyEvent; the lifecycle system handles the subsequent player interaction and emits QuestCompletedEvent. Rewards does not own or read objective progress state directly.
-
----
-
-## 4. Event Flow Summary
-
-```
-Gameplay events
+```text
+last objective increment
         │
         ▼
-QuestProgressListener
+QuestReadyEvent
         │
         ▼
-QuestProgressService.handleProgress
+status ACTIVE -> READY
         │
-        ├── Mutate QuestProgressCache
-        │
-        ├── Recompute milestone
-        │
-        └── Publish progress/milestone/ready events
-                │
-                ├───────────────┐
-                ▼               ▼
-         Presentation      Persistence boundaries
+        └─ remove cached and persisted progress
 ```
+
+The event means “all objectives are complete,” not “the quest reward has been claimed.” Completion still requires the normal quest interaction and campaign playability checks.
+
+## Lifecycle ownership
+
+The quest lifecycle and progress subsystem cooperate in both directions:
+
+| Transition           | Owner                          | Progress action                    |
+|----------------------|--------------------------------|------------------------------------|
+| `UNLOCKED -> ACTIVE` | quest lifecycle                | `createProgress`                   |
+| objective increment  | progress                       | mutate tracker and publish updates |
+| `ACTIVE -> READY`    | lifecycle reacting to progress | `deleteProgress`                   |
+| `READY -> COMPLETED` | quest lifecycle                | no progress tracker exists         |
+
+This boundary avoids duplicating quest-state rules in the progress service. A tracker represents runtime work for an active quest, while `QuestStatus` remains the authoritative lifecycle state.
+
+## Adding a new progress source
+
+A new source should:
+
+1. publish a domain-level event containing a normalized semantic value;
+2. add a small listener or mapper when its source type differs from `QuestTargetType`;
+3. call `handleProgress(player, target)`;
+4. keep Bukkit objects out of the progress service and model;
+5. add listener mapping tests and an integration test using a real quest definition.
+
+This pattern keeps source-specific filtering close to the source while reusing the same completion, dirty tracking, milestone, and lifecycle behavior.

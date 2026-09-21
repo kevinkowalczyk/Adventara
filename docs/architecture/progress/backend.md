@@ -1,199 +1,100 @@
-# Progress Backend
+# Backend and Domain Model
 
-> Part of the [Progress System](README.md). See also: [persistence.md](persistence.md), [events.md](events.md), [concurrency.md](concurrency.md).
+> Part of the [Quest Progress documentation](README.md).
 
-## 1. Component Responsibilities
+## `QuestProgress`
 
-All components in this document belong to the backend/domain side of the Progress System.
+`QuestProgress` is the mutable runtime state of one quest for one player. It contains two maps keyed by objective key:
 
-| Component | Responsibility |
-|---|---|
-| `QuestProgressListener` | Subscribes to gameplay events and forwards them into the progress service. |
-| `QuestProgressServiceImpl` / `QuestProgressService` | Facade used by production consumers for creating, deleting, updating, and reading quest progress. |
-| `QuestProgressCache` | Primary in-memory runtime state holding per-player, per-quest objective counters. |
-
-Persistence-facing components (`PersistenceService`, `QuestProgressDaoJooqImpl`, `QuestProgressCacheLoader`, `QuestProgressUnloader`, `QuestProgressAutosaveTask`) are documented in [persistence.md](persistence.md).
-
----
-
-## 2. `QuestProgressListener`
-
-The listener is the only gameplay entry point into the Progress System.
-
-It subscribes to:
-
-* `BlockBrokenEvent`,
-* `EntityKillEvent`.
-
-For each relevant event, it calls the progress service with the player and target information.
-
-```
-Gameplay event
-        │
-        ▼
-QuestProgressListener
-        │
-        ▼
-QuestProgressService.handleProgress(...)
+```text
+QuestProgress
+├── progress:   objective key -> current amount
+└── milestones: objective key -> highest announced milestone
 ```
 
-This call is synchronous on the posting thread.
+The tracker owns mutable maps assembled by its service or DAO. Callers receive scalar values, immutable map copies, or immutable persistence snapshots rather than direct structural access to those maps.
 
-The listener does not interpret quest state, rewards, skills, or presentation rules. It only forwards gameplay progress input into the Progress backend.
+Mutation, scalar reads, completion checks, and snapshot creation are synchronized. This matters because gameplay normally updates the object on the Bukkit main thread while persistence may snapshot it on a database executor. A save consequently observes a coherent pair of progress and milestone maps rather than a partially updated `HashMap`. `asMap()` is intended for main-thread presentation reads; asynchronous persistence uses `snapshot()`.
 
----
+`registerProgress(target, objectives)` increments every matching, incomplete objective by one. It never exceeds the configured required amount. Matching uses `QuestTargetType`, not raw Bukkit materials, entities, or structure identifiers; translation happens before the service boundary.
 
-## 3. `QuestProgressService`
+## `ProgressSnapshot`
 
-The service is the single production entry point for Progress operations.
+`ProgressSnapshot` is an immutable record containing copied progress and milestone maps. Persistence accepts this value instead of the mutable tracker.
 
-It exposes:
+This separation is intentional:
 
-```
-createProgress(...)
-deleteProgress(...)
-handleProgress(player, target)
-getQuestProgress(player)
-```
+- the cache keeps an efficient mutable aggregate during gameplay;
+- asynchronous code receives a stable value;
+- DAO code cannot mutate live gameplay state.
 
-All three production consumer groups use this facade rather than accessing cache or persistence components directly.
+The cost is one small allocation and two map copies per tracker during a save. Quest objective lists are small, so this is preferable to holding a lock during database work.
 
-### 3.1 `createProgress`
+## Milestone policy
 
-Creates a fresh in-memory progress state for an active quest.
+`ProgressMileStoneChecker` maps an objective percentage to the highest relevant milestone:
 
-Initial state:
+| Milestone        | Threshold | Minimum objective size |
+|------------------|----------:|-----------------------:|
+| `QUARTER`        |       25% |                     20 |
+| `HALF`           |       50% |                      8 |
+| `THREE_QUARTERS` |       75% |                     20 |
+| `DONE`           |      100% |         any valid size |
 
-* objective counters at zero,
-* milestone set to `NONE`.
+Small objectives intentionally skip intermediate notifications. A three-step objective should not announce several percentage milestones in rapid succession. The stored milestone prevents the same or an older threshold from being published repeatedly.
 
-This operation is cache-only. The first durable persistence occurs later through autosave or player leave.
+Quest validation is expected to reject non-positive required amounts; the milestone calculation assumes that invariant.
 
-It is called by the quest lifecycle when a quest becomes active.
+## `QuestProgressService`
 
-### 3.2 `deleteProgress`
+The service is the public use-case boundary.
 
-Removes progress state from the cache and deletes corresponding database rows for that quest.
+### Creating progress
 
-It is called by the quest lifecycle when a quest transitions to ready/completed state.
+`createProgress(player, questKey)` retrieves the quest definition and creates zero-valued counters with `NONE` milestones for all objectives. `QuestLifecycleServiceImpl` calls it after changing an `UNLOCKED` quest to `ACTIVE`.
 
-```
-Quest leaves ACTIVE
-        │
-        ▼
-Lifecycle calls deleteProgress
-        │
-        ├── Remove from QuestProgressCache
-        │
-        └── Delete DB rows for that quest
-```
+The cache insertion marks aggregate player data dirty. The new tracker is saved by the next autosave or logout save.
 
-### 3.3 `handleProgress`
+### Handling progress
 
-Handles gameplay progress input.
+`handleProgress(player, target)` iterates over the player's cached trackers. For each tracker it:
 
-The operation:
+1. resolves the current quest definition;
+2. records whether the quest was already complete;
+3. increments matching objectives;
+4. evaluates milestones for every objective;
+5. marks player data dirty if a counter or milestone changed;
+6. publishes `ProgressUpdatedEvent` when a counter changed;
+7. publishes `QuestReadyEvent` only on the incomplete-to-complete transition.
 
-1. mutates the cached `QuestProgress`,
-2. recomputes the milestone,
-3. posts progress-related events.
+If a cached tracker references a definition that no longer exists, it is skipped and logged. This defensive check prevents stale data from crashing unrelated gameplay. Definition cleanup and deprecation policy remain the responsibility of quest-definition synchronization.
 
-On completion transition it also posts a ready event.
+### Reading progress
 
-Importantly, this path is **cache-only**. It does not perform a direct database write during normal gameplay updates. See [persistence.md § No Direct DB Write During Normal Progress Updates](persistence.md#no-direct-db-write-during-normal-progress-updates) for the consequences of this.
+- `getTracker` returns an optional tracker for one quest.
+- `getProgress` returns an immutable objective map, or an empty map when no tracker exists.
+- `getQuestProgress` returns an immutable quest-to-tracker map, or an empty map for an uncached player.
 
-```
-BlockBrokenEvent / EntityKillEvent
-        │
-        ▼
-QuestProgressListener
-        │
-        ▼
-QuestProgressService.handleProgress
-        │
-        ├── Mutate QuestProgressCache
-        │
-        ├── Recompute milestone
-        │
-        ├── Post ObjectiveProgressMilestoneEvent
-        │
-        └── Post ProgressUpdatedEvent
+An absent tracker is therefore a defined state, not `null`.
 
-Completion transition:
-        │
-        ▼
-Post QuestReadyEvent
+### Deleting progress
+
+`deleteProgress` removes the tracker from the cache and deletes its database rows. The lifecycle invokes it when an active quest becomes `READY`.
+
+The immediate delete prevents a later load from restoring obsolete active progress. Unlike ordinary increments, this path performs database work directly and must therefore remain infrequent. It is a lifecycle operation, not a hot gameplay operation.
+
+## Cache design
+
+`QuestProgressCacheImpl` uses concurrent maps at both player and quest level:
+
+```text
+UUID -> quest key -> QuestProgress
 ```
 
-For the full contract of the published events, see [events.md](events.md).
+- `put` is a gameplay change and marks the player dirty.
+- `putAll` replaces one player's state without marking it dirty; it is the load path.
+- `remove` unloads all progress for one player.
+- `removeProgress` removes one lifecycle-owned tracker.
+- collection reads return unmodifiable map copies.
 
-### 3.4 `getQuestProgress(player)`
-
-Returns the full quest-to-progress map for a player by reading from the cache.
-
-This is used as a pull path, especially for GUI rendering (see [presentation.md](presentation.md)).
-
-The source analysis notes an uncertainty about behavior when progress state is missing or absent. This documentation does not assume a specific fallback beyond the confirmed cache-read behavior. See [persistence.md § Missing Progress State Behavior](persistence.md#missing-progress-state-behavior).
-
----
-
-## 4. Runtime State: `QuestProgressCache`
-
-The `QuestProgressCache` is the primary runtime representation of Progress state.
-
-Conceptually it stores:
-
-```
-Player
- │
- └── QuestName
-      │
-      └── QuestProgress
-           ├── objective counters
-           └── milestone
-```
-
-It uses a concurrent map structure with per-player inner maps.
-
-During normal Bukkit execution, the cache is:
-
-* mutated by gameplay event handlers on the Bukkit main thread,
-* read by sidebar rendering on the Bukkit main thread,
-* read by GUI interactions on the Bukkit main thread.
-
-Persistence may operate asynchronously or through scheduled tasks and therefore forms the primary execution-context boundary around the cache.
-
-The confirmed architecture does not require synchronization between normal gameplay, sidebar, and GUI access because these operations execute on the Bukkit main thread. Asynchronous persistence operations must not directly mutate live cache state from an asynchronous context.
-
-See [concurrency.md](concurrency.md) for the remaining concurrency and lifecycle considerations.
-
----
-
-## 5. Activation and Deletion Flow
-
-Progress state is tied to active quests through lifecycle calls:
-
-```
-Quest becomes ACTIVE
-        │
-        ▼
-Lifecycle calls createProgress
-        │
-        ▼
-Fresh in-memory progress created
-
-...
-
-Quest leaves ACTIVE / becomes READY
-        │
-        ▼
-Lifecycle calls deleteProgress
-        │
-        ├── Remove cache state
-        │
-        └── Delete DB rows for that quest
-```
-
-This means Progress does not independently decide when a quest is active or ready. It reacts to lifecycle-driven 
-create/delete operations. See [events.md § External Subsystem Boundaries](events.md#3-external-subsystem-boundaries) 
-for the full lifecycle seam.
+The cache delegates dirty tracking to the shared `PlayerDataCache`. Progress does not maintain an independent dirty-player set, which avoids conflicting save decisions across status, skills, campaigns, and exploration.

@@ -1,177 +1,96 @@
-# Progress Persistence
+# Persistence and Player-Data Lifecycle
 
-> Part of the [Progress System](README.md). See also: [backend.md](backend.md), [events.md](events.md), [concurrency.md](concurrency.md).
+> Part of the [Quest Progress documentation](README.md). Concurrency guarantees are detailed in [concurrency.md](concurrency.md).
 
-## 1. Responsibility
+## Database model
 
-Progress persistence is separate from gameplay mutation.
+`quest_progress` stores one row per player, quest definition, and objective:
 
-The normal update path does not write directly to the database. Instead, progress state is persisted through explicit lifecycle points:
+| Column                | Meaning                                       |
+|-----------------------|-----------------------------------------------|
+| `player_id`           | Numeric foreign key to `players.id`           |
+| `quest_definition_id` | Numeric foreign key to `quest_definitions.id` |
+| `objective_key`       | Stable objective identifier from YAML         |
+| `current_progress`    | Non-negative counter                          |
+| `milestone`           | Highest stored milestone                      |
 
-* player join load,
-* periodic autosave,
-* player leave save/unload,
-* deletion when a quest leaves active state.
+The composite primary key is `(player_id, quest_definition_id, objective_key)`. Both foreign keys use `ON DELETE CASCADE`.
 
-## 2. Persistence Components
+Numeric foreign keys keep repeated rows smaller than UUID and quest-key text. The public service still uses UUIDs and stable quest keys; repositories resolve those values at the database boundary.
 
-| Component | Responsibility |
-|---|---|
-| `PersistenceService` | Coordinates cache-to-DAO operations. Bridges the cache and DAO layer; handles load, save, batch autosave, and unload operations. |
-| `QuestProgressDaoJooqImpl` | jOOQ implementation for reading, upserting, and deleting progress rows. |
-| `QuestProgressCacheLoader` | Loads persisted progress into the cache when a player joins. |
-| `QuestProgressUnloader` | Saves and unloads progress state when a player leaves. |
-| `QuestProgressAutosaveTask` | Periodically persists all cached progress state. |
+## DAO behavior
 
-## 3. `QuestProgressDao` Responsibilities
+`QuestProgressDaoJooqImpl` provides three persistence operations.
 
-The jOOQ DAO provides:
+### Loading
 
-* active quest progress retrieval for a player,
-* upsert of current progress and milestone,
-* deletion of progress rows,
-* test-only single-quest getter usage in production contexts.
+`getActiveQuestProgress(player)` joins progress rows with quest definitions and groups rows into one `QuestProgress` per quest key. Deprecated definitions are filtered out.
 
-### 3.1 Upsert Semantics
+Missing players and missing rows return empty maps or optionals. They are normal absence states.
 
-The upsert operation is valid because the persistence model supports unique identification of progress rows through the confirmed composite primary key and redundant unique index.
+### Saving
 
-Conceptually:
+`saveQuestProgress` accepts a `ProgressSnapshot` and performs batched upserts for all objectives. It resolves the quest through `findPlayableIdByKey`; missing or deprecated definitions are not written. The player row is created only after a playable quest has been resolved, preventing orphan players for rejected data.
 
-```
-QuestProgressCache
+Upserts make autosave idempotent: saving the same snapshot twice has the same durable result.
+
+### Deleting
+
+`removeProgress` deliberately resolves any definition, including a deprecated one, and deletes all rows for the player/quest pair. Cleanup must remain possible after a quest stops being playable.
+
+## Component persistence adapter
+
+`QuestProgressPersistenceServiceImpl` translates between the cache and DAO:
+
+- `prepareLoad` fetches progress asynchronously and returns a deferred cache mutation;
+- `savePlayer` snapshots every cached tracker and sends it to the DAO;
+- `saveAll` attempts every cached player and reports an aggregate failure afterwards;
+- `unloadPlayer` removes the player's progress cache.
+
+The deferred load is important. Database work can finish after a player has left or rejoined. Returning `PreparedPlayerDataLoad` lets the shared coordinator decide whether the result still belongs to the current login session before it touches the cache.
+
+## Shared `PlayerData` lifecycle
+
+Progress does not have an independent login, logout, or autosave lifecycle. `PlayerDataPersistenceServiceImpl` coordinates progress with quest status, skills, campaigns, and discovered structures.
+
+### Login
+
+```text
+begin player session generation
         │
-        ▼
-PersistenceService
-        │
-        ▼
-QuestProgressDaoJooqImpl
-        │
-        ├── getActiveQuestProgress(player)
-        ├── upsert(current_progress, milestone)
-        └── removeProgress(...)
-        │
-        ▼
-Database
-```
-
-### 3.2 Delete Semantics
-
-Deletion of progress rows happens via `QuestProgressDaoJooqImpl.removeProgress(...)`, invoked from `QuestProgressService.deleteProgress` when a quest leaves the active state (see [backend.md § deleteProgress](backend.md#32-deleteprogress)).
-
-```
-Quest leaves ACTIVE
-        │
-        ▼
-Lifecycle calls deleteProgress
-        │
-        ├── Remove from QuestProgressCache
-        │
-        └── Delete DB rows for that quest
-```
-
-## 4. Load on Join
-
-When a player joins:
-
-```
-PlayerJoinedEvent
-        │
-        ▼
-QuestProgressCacheLoader
-        │
-        ├── Load progress from DAO asynchronously
-        │
-        └── Put loaded state into QuestProgressCache
-```
-
-This load is asynchronous on the `progressExecutor`.
-
-Because loading occurs after join, there is a window in which runtime cache state may not yet reflect persisted state. See [concurrency.md § Join Race](concurrency.md#2-join-race).
-
-## 5. Save on Leave
-
-When a player leaves:
-
-```
-PlayerLeftEvent
-        │
-        ▼
-QuestProgressUnloader
-        │
-        ├── Save cached progress asynchronously
-        │
-        └── Unload state from cache
-```
-
-This path provides partial recovery for updates that were not captured by autosave.
-
-It is asynchronous on the `progressExecutor`.
-
-## 6. Autosave
-
-A scheduled task periodically persists all cached progress:
-
-```
-QuestProgressAutosaveTask
-        │
-        ▼ fixedRate = 5 minutes
-PersistenceService.saveAll
-        │
-        ▼
-DAO batch upsert
-        │
-        ▼
-Database
-```
-
-The autosave runs on the quest scheduler thread pool, not on the `progressExecutor`.
-
-## 7. Executors
-
-Persistence-related operations run on two distinct execution contexts:
-
-| Operation | Execution context |
-|---|---|
-| Join-time load | `progressExecutor` (async) |
-| Leave-time save/unload | `progressExecutor` (async) |
-| Autosave | Quest scheduler thread pool (periodic, fixed rate = 5 minutes) |
-
-See [concurrency.md](concurrency.md) for the full execution-context table, including the synchronous gameplay-mutation path.
-
-## 8. Persistence Lifecycle Summary
-
-```
-QuestProgressCache
-        │
-        ├── Autosave (periodic)
-        │
-        ├── Leave save/unload
-        │
-        └── Lifecycle deletion on READY
+        ├─ prepare status load
+        ├─ prepare skill load
+        ├─ prepare progress load
+        ├─ prepare campaign load
+        └─ prepare discovery load
                 │
                 ▼
-             Database
+     wait for all database reads
+                │
+        generation still current?
+          │ yes             │ no
+          ▼                 ▼
+ apply all prepared data   discard results
 ```
 
-## 9. Known Limitations and Uncertainties
+Applying `putAll` does not mark the player dirty because loading existing durable state is not a gameplay change.
 
-### No Direct DB Write During Normal Progress Updates
+### Autosave
 
-Confirmed architectural behavior:
+The fixed-delay autosave asks the shared service to save dirty players. Per-player saves are queued on the player-data executor. Progress contributes immutable snapshots; it does not independently mark the player clean.
 
-* `handleProgress` mutates cache state only,
-* persistence occurs through autosave, leave, or lifecycle deletion paths.
+Only after every feature save succeeds does the coordinator mark the captured dirty version clean. A failure leaves the player dirty for a later retry, and one player's failure does not prevent attempts for the remaining players.
 
-This means recent progress updates may exist only in memory until one of those persistence boundaries executes.
+### Logout and rejoin
 
-### Missing Progress State Behavior
+Logout queues save-before-remove behind earlier work for the same player. Caches are removed only after a successful save and only if the session is still inactive. A quick rejoin invalidates the old removal request, so the new session cannot be erased by an older logout task.
 
-The behavior when progress state is absent during reads is not fully established by the source.
+### Shutdown
 
-This documentation does not assume or define a fallback behavior. The confirmed behavior is:
+Shutdown invokes component-wide saves and isolates failures so one component does not prevent the remaining components from attempting persistence. `saveAll` itself also attempts all cached progress players before throwing an aggregate exception.
 
-* GUI/sidebar paths read progress state from the cache,
-* progress state is created and deleted through lifecycle operations.
+## Why progress rows are deleted at `READY`
 
-Any fallback behavior for missing progress state remains an implementation detail to be verified.
+Durable progress is working state, not quest history. Quest status records that the quest is ready or completed; retaining objective rows would duplicate state and could restore an obsolete tracker on a later login.
+
+The benefit is a smaller, unambiguous table. The trade-off is that completed objective detail is not available for analytics. Such history would require a separate audit or completion table rather than keeping live progress rows.

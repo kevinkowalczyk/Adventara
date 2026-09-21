@@ -29,7 +29,7 @@ For example:
 4. `SkillProgressionService` attempts to update the player's cached skill state.
 5. The cache may not contain the player's skills yet.
 
-The current implementation does not provide a dedicated loading state or event queue for this window. Progress has the same architectural issue; see [progress/concurrency.md § 2](../progress/concurrency.md#2-join-race).
+The shared player-data lifecycle now prepares database results off-thread and applies them only when the corresponding login-session generation is still current. Per-player operation queues also order load, autosave, and unload work; see the [Progress concurrency documentation](../progress/concurrency.md#login-and-logout-ordering) for the shared coordination model.
 
 This should be addressed separately from the autosave concurrency issue.
 

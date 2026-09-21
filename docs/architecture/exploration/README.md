@@ -29,7 +29,7 @@ The feature is split into four cooperating areas:
 │                    Paper integration                      │
 │                                                           │
 │  ChunkLoadEvent ──► StructureMapper ──► StructureCache    │
-│  ChunkUnloadEvent ─────────────────────► cache cleanup     │
+│  ChunkUnloadEvent ─────────────────────► cache cleanup    │
 │  PlayerMoveEvent ──► piece containment check              │
 └─────────────────────────────┬─────────────────────────────┘
                               │ StructureLocation

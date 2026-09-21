@@ -1,74 +1,76 @@
-# Progress Concurrency
+# Concurrency and Consistency
 
-> Part of the [Progress System](README.md). See also: [backend.md](backend.md), [persistence.md](persistence.md).
+> Part of the [Quest Progress documentation](README.md).
 
-## 1. Execution Contexts
+## Execution contexts
 
-The Progress System has several asynchronous boundaries:
+Normal quest progress is driven by Bukkit gameplay on the main thread. Database loads and saves run on configured executors. Guava `EventBus` does not change threads: every subscriber executes on its publisher's thread.
 
-| Operation | Execution context | Notes |
-|---|---|---|
-| Gameplay progress mutation | Posting thread via listener | Synchronous cache mutation |
-| Join-time load | `progressExecutor` | Async; introduces join race window |
-| Leave-time save/unload | `progressExecutor` | Async; partial recovery path |
-| Autosave | Quest scheduler pool | Periodic batch persistence |
+The architecture therefore protects the boundary between main-thread mutation and asynchronous persistence rather than treating every domain method as freely concurrent.
 
-The confirmed concurrency model is:
+## Tracker-level consistency
 
-* gameplay updates mutate the cache synchronously (see [backend.md § handleProgress](backend.md#33-handleprogress)),
-* persistence operations are asynchronous or scheduler-driven (see [persistence.md](persistence.md)),
-* presentation reads are performed synchronously on the Bukkit main thread (see [presentation.md](presentation.md)).
+`QuestProgress` synchronizes scalar counter reads, mutations, milestone updates, completion checks, and snapshot creation. Persistence obtains immutable `ProgressSnapshot` values before performing database work. The convenience `asMap()` copy is used by main-thread presentation; asynchronous persistence does not use it.
 
-Because of this, the architecture relies on:
+This prevents:
 
-* cache as primary runtime state,
-* autosave for periodic durability,
-* leave-time save for final recovery,
-* lifecycle deletion to remove stale progress rows.
+- iterating a `HashMap` while a gameplay update mutates it;
+- saving a counter from one logical moment and a milestone map from another;
+- holding a tracker lock throughout database I/O.
 
----
+The outer cache and each player's quest map are `ConcurrentHashMap` instances. Collection reads return unmodifiable copies, so callers cannot structurally mutate the cache without using its API.
 
-## 2. Join Race
+## Dirty-version protocol
 
-Because join-time loading is asynchronous:
+A boolean dirty flag is insufficient:
 
-```
-Player joins
-        │
-        ├── Gameplay events may arrive immediately
-        │
-        └── Cache load from DAO completes later
+```text
+save captures state A
+player produces state B
+save A finishes and clears dirty
+state B is now unscheduled
 ```
 
-there is a window in which runtime state and persisted state are not yet aligned.
+The shared `PlayerDataCache` assigns monotonically increasing dirty versions. A save captures the current version and calls `markClean(player, capturedVersion)` only after all feature saves succeed. The clean operation removes the dirty entry only when its version is unchanged.
 
-This is described from the persistence side in [persistence.md § Load on Join](persistence.md#4-load-on-join).
+```text
+capture version 10
+        │
+        ├─ save snapshots
+        │
+gameplay marks version 11
+        │
+markClean(10) does not remove version 11
+```
 
----
+This guarantees that a change concurrent with autosave remains eligible for the next save.
 
-## 3. Cache Mutation vs Autosave
+## Login and logout ordering
 
-Gameplay mutation (`handleProgress`) happens synchronously on the posting thread and writes only to the in-memory `QuestProgressCache`. Autosave runs independently on the quest scheduler pool, on a fixed 5-minute interval, and persists whatever is currently in the cache at that moment.
+`PlayerLoadCoordinator` assigns a generation to each login session and serializes queued work per player.
 
-This means:
+- A prepared load is applied only when its generation is still current.
+- A stale load cannot overwrite a newer session.
+- Logout save/remove runs after already queued saves.
+- Cache removal is skipped when the player has rejoined.
+- A failed logout save keeps the cache and dirty state for retry.
 
-* recent progress updates may exist only in memory until the next autosave tick, a leave event, or a lifecycle deletion occurs (see [persistence.md § No Direct DB Write During Normal Progress Updates](persistence.md#no-direct-db-write-during-normal-progress-updates)),
-* there is no confirmed formal synchronization tying a specific gameplay mutation to a specific autosave cycle.
+These are current guarantees of the shared player-data lifecycle, not open race conditions.
 
----
+## Event ordering
 
-## 4. QuestReady / Delete Race
+When the final objective increments, the service publishes events synchronously. The typical order is:
 
-`QuestReadyEvent` is posted by Progress from within `handleProgress` on a completion transition (posting thread), and is consumed by the lifecycle boundary, which may in turn call `deleteProgress` (see [events.md § Lifecycle Boundary](events.md#31-lifecycle-boundary)).
+1. milestone event, if a new milestone is reached;
+2. progress-updated event;
+3. quest-ready event;
+4. lifecycle changes status to `READY` and removes progress.
 
-`deleteProgress` removes cache state and deletes DB rows for that quest. Because event publication and the resulting lifecycle-driven deletion are not confirmed to be strictly synchronous with respect to other cache accesses (e.g. concurrent GUI/sidebar reads, or a concurrent autosave batch), this handoff is a potential source of races between "progress just completed" reads/writes and "progress being deleted" operations. The source analysis does not confirm additional synchronization beyond the sequence described in [backend.md § deleteProgress](backend.md#32-deleteprogress).
+Consumers of `QuestReadyEvent` must not assume that the tracker will remain available after the event chain returns. Presentation that needs the last amounts should use the milestone/progress payload or render before relying on the removed tracker.
 
----
+## Operational constraints
 
-## 5. Known Concurrency Risks
-
-* **Asynchronous persistence boundary.** Progress state is mutated and read synchronously on the Bukkit main thread, while persistence operations may execute asynchronously or through scheduled tasks. Persistence must therefore not expose partially updated state or mutate the live cache from an asynchronous context (see [backend.md § Runtime State](backend.md#4-runtime-state-questprogresscache) and [persistence.md](persistence.md)).
-* **Join-time race**, as described above. A player may trigger progress-relevant gameplay before their persisted progress state has finished loading. Such events must not be interpreted as an empty progress state.
-* **Possible loss of recent in-memory updates** if autosave or leave persistence does not occur before state is discarded (e.g. process crash between mutation and the next persistence boundary).
-
-These are architectural constraints identified by the source analysis rather than implementation defects to be assumed without verification.
+- A process crash can lose changes made after the last successful save. This is the accepted trade-off of cache-first progress.
+- `deleteProgress` performs an immediate DAO delete. It is safe for consistency but should remain a low-frequency lifecycle operation because it may run on the posting thread.
+- Event producers outside Bukkit must deliberately choose their execution context. The event bus itself provides no main-thread guarantee.
+- Quest definitions must be synchronized before progress persistence. Missing and deprecated definitions are intentionally skipped rather than producing invalid foreign-key data.
