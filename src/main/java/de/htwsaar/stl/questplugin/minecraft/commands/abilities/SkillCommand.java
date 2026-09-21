@@ -54,7 +54,7 @@ public class SkillCommand implements CommandHolder {
                                         vaultHook.hasPermission()
                                                 && vaultHook.getPermission().has(
                                                 cmd.getSender(),
-                                                "myplugin.skill.get"
+                                                "adventara.skill.get"
                                         )
                                 )
                                 .executes(this::getStats)
@@ -69,7 +69,7 @@ public class SkillCommand implements CommandHolder {
                                                         vaultHook.hasPermission()
                                                                 && vaultHook.getPermission().has(
                                                                 cmd.getSender(),
-                                                                "myplugin.skill.set"
+                                                                "adventara.skill.set"
                                                         )
                                                 )
                                                 .then(

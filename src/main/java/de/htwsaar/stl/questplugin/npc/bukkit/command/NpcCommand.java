@@ -1,9 +1,10 @@
-package de.htwsaar.stl.questplugin.minecraft.commands;
+package de.htwsaar.stl.questplugin.npc.bukkit.command;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
+import de.htwsaar.stl.questplugin.minecraft.commands.CommandHolder;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import org.bukkit.entity.EntityType;
@@ -17,6 +18,7 @@ public class NpcCommand implements CommandHolder {
     @Override
     public LiteralCommandNode<CommandSourceStack> createCommand() {
         return Commands.literal("npc")
+                .requires(source -> source.getSender().hasPermission("adventara.npc.create"))
                 .then(Commands.literal("create")
                                 .then(Commands.argument("name", StringArgumentType.word())
                                                 .executes(this::spawnNpc)
@@ -26,7 +28,11 @@ public class NpcCommand implements CommandHolder {
     }
 
     private int spawnNpc(CommandContext<CommandSourceStack> ctx) {
-        Player player = (Player) ctx.getSource().getSender();
+        if (!(ctx.getSource().getSender() instanceof Player player)) {
+            ctx.getSource().getSender().sendRichMessage("<red>Only players can create NPCs.");
+            return 0;
+        }
+
         String name = ctx.getArgument("name", String.class);
 
         Villager npc = (Villager) player.getWorld()

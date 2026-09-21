@@ -6,6 +6,7 @@ import com.mojang.brigadier.context.CommandContext;
 
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import de.htwsaar.stl.questplugin.debug.PlayerDebugLogger;
 import de.htwsaar.stl.questplugin.debug.PlayerLoggingMode;
@@ -40,43 +41,29 @@ public class DebugCommand implements CommandHolder {
                         vaultHook.hasPermission()
                                 && vaultHook.getPermission().has(
                                 cmd.getSender(),
-                                "myplugin.debug.set"
+                                "adventara.debug.set"
                         )
-                ).then(
-                        Commands.argument("mode", StringArgumentType.word())
-                                .suggests(this::getSuggestionsForMode)
-                                .executes(this::setDebugMode)
-                                .then(
-                                        Commands.argument("player", StringArgumentType.word())
-                                                .suggests(this::getSuggestionsForPlayers)
-                                                .executes(this::interactWithPlayer)
-                                )
                 )
+                .then(Commands.literal(PlayerLoggingMode.OFF.name())
+                        .executes(ctx -> setDebugMode(ctx, PlayerLoggingMode.OFF)))
+                .then(Commands.literal(PlayerLoggingMode.ALL.name())
+                        .executes(ctx -> setDebugMode(ctx, PlayerLoggingMode.ALL)))
+                .then(Commands.literal(PlayerLoggingMode.SELECTED.name())
+                        .executes(ctx -> setDebugMode(ctx, PlayerLoggingMode.SELECTED)))
+                .then(playerSelectionCommand("add", true))
+                .then(playerSelectionCommand("remove", false))
                 .build();
     }
 
-    private CompletableFuture<Suggestions> getSuggestionsForMode(
-            CommandContext<CommandSourceStack> context
-            , SuggestionsBuilder builder
+    private LiteralArgumentBuilder<CommandSourceStack> playerSelectionCommand(
+            String action,
+            boolean enable
     ) {
-        List<String> matches = new ArrayList<>();
-        List<String> suggestions = List.of(
-                PlayerLoggingMode.OFF.name(),
-                PlayerLoggingMode.ALL.name(),
-                PlayerLoggingMode.SELECTED.name(),
-                "add",
-                "remove"
-        );
-
-        StringUtil.copyPartialMatches(
-                builder.getRemaining(),
-                suggestions,
-                matches
-        );
-
-        matches.forEach(builder::suggest);
-
-        return builder.buildFuture();
+        return Commands.literal(action)
+                .then(Commands.argument("player", StringArgumentType.word())
+                        .suggests(this::getSuggestionsForPlayers)
+                        .executes(ctx -> updatePlayerSelection(ctx, enable))
+                );
     }
 
     private CompletableFuture<Suggestions> getSuggestionsForPlayers(
@@ -97,56 +84,58 @@ public class DebugCommand implements CommandHolder {
         return builder.buildFuture();
     }
 
-    private int setDebugMode(CommandContext<CommandSourceStack> ctx) {
+    private int setDebugMode(
+            CommandContext<CommandSourceStack> ctx,
+            PlayerLoggingMode mode
+    ) {
         CommandSender sender = ctx.getSource().getSender();
 
-        String mode = StringArgumentType.getString(ctx, "mode");
-
-        PlayerLoggingMode logMode;
-
-        try {
-            logMode = PlayerLoggingMode.valueOf(mode.toUpperCase());
-        } catch (IllegalArgumentException e) {
-            sender.sendMessage(Component.text("Invalid Mode: " + mode, NamedTextColor.RED));
-            return 0;
-        }
-
-        playerDebugLogger.setMode(logMode);
-
-        sender.sendMessage(
-                Component.text("Successfully set logging to: " + mode, NamedTextColor.GREEN)
-        );
+        playerDebugLogger.setMode(mode);
+        sender.sendMessage(successMessageFor(mode));
 
         return Command.SINGLE_SUCCESS;
     }
 
-    private int interactWithPlayer(CommandContext<CommandSourceStack> ctx) {
+    private Component successMessageFor(PlayerLoggingMode mode) {
+        String message = switch (mode) {
+            case OFF -> "Player debug logging is now disabled.";
+            case ALL -> "Player debug logging is now enabled for all players.";
+            case SELECTED -> "Player debug logging is now limited to selected players.";
+        };
+
+        return Component.text(message, NamedTextColor.GREEN);
+    }
+
+    private int updatePlayerSelection(
+            CommandContext<CommandSourceStack> ctx,
+            boolean enable
+    ) {
         CommandSender sender = ctx.getSource().getSender();
 
-        String mode = StringArgumentType.getString(ctx, "mode");
         String playerName = StringArgumentType.getString(ctx, "player");
 
         Player player = Bukkit.getPlayer(playerName);
 
         if (player == null) {
-            sender.sendMessage(Component.text("Player Not Found: " + playerName, NamedTextColor.RED));
+            sender.sendMessage(Component.text(
+                    "Player '" + playerName + "' is not online. Only online players can be selected.",
+                    NamedTextColor.RED
+            ));
             return 0;
         }
 
-        if (mode.equalsIgnoreCase("add")) {
+        if (enable) {
             playerDebugLogger.enable(player.getUniqueId());
-            sender.sendMessage(
-                    Component.text("Successfully enabled logging for " + playerName + "!", NamedTextColor.GREEN)
-            );
-            return Command.SINGLE_SUCCESS;
-        } else if (mode.equalsIgnoreCase("remove")) {
+        } else {
             playerDebugLogger.disable(player.getUniqueId());
-            sender.sendMessage(
-                    Component.text("Successfully disabled logging for " + playerName + "!", NamedTextColor.GREEN)
-            );
-            return Command.SINGLE_SUCCESS;
         }
 
-        return 0;
+        String action = enable ? "enabled" : "disabled";
+        sender.sendMessage(Component.text(
+                "Player debug logging " + action + " for " + player.getName() + ".",
+                NamedTextColor.GREEN
+        ));
+
+        return Command.SINGLE_SUCCESS;
     }
 }
