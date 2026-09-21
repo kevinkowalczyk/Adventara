@@ -1,6 +1,6 @@
 package de.htwsaar.stl.questplugin.exploration.infrastructure.cache;
 
-import de.htwsaar.stl.questplugin.exploration.domain.StructureLocation;
+import de.htwsaar.stl.questplugin.exploration.domain.model.StructureLocation;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import org.springframework.stereotype.Component;

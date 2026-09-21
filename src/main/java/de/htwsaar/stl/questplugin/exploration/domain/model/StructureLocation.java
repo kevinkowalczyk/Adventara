@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.exploration.domain;
+package de.htwsaar.stl.questplugin.exploration.domain.model;
 
 /**
  * Identifies one generated structure inside a world.

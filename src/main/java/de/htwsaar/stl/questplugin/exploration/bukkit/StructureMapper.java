@@ -1,8 +1,8 @@
 package de.htwsaar.stl.questplugin.exploration.bukkit;
 
 import de.htwsaar.stl.questplugin.exploration.domain.StructureKeys;
-import de.htwsaar.stl.questplugin.exploration.domain.StructureLocation;
-import de.htwsaar.stl.questplugin.exploration.domain.StructureType;
+import de.htwsaar.stl.questplugin.exploration.domain.model.StructureLocation;
+import de.htwsaar.stl.questplugin.exploration.domain.model.StructureType;
 import org.bukkit.generator.structure.GeneratedStructure;
 import org.bukkit.generator.structure.Structure;
 import org.bukkit.util.BoundingBox;

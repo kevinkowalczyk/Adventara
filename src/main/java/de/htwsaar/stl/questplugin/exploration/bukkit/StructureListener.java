@@ -1,13 +1,13 @@
 package de.htwsaar.stl.questplugin.exploration.bukkit;
 
-import de.htwsaar.stl.questplugin.exploration.domain.StructureLocation;
+import de.htwsaar.stl.questplugin.exploration.domain.model.StructureLocation;
 import de.htwsaar.stl.questplugin.exploration.infrastructure.cache.StructureCache;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.bukkit.Chunk;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.world.ChunkLoadEvent;
+import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.generator.structure.GeneratedStructure;
 import org.springframework.stereotype.Component;
 
@@ -16,10 +16,9 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-@Slf4j
 @Component
 @RequiredArgsConstructor
-public class ChunkLoadListener implements Listener {
+public class StructureListener implements Listener {
 
     private final StructureCache structureCache;
     private final StructureMapper structureMapper;
@@ -28,9 +27,9 @@ public class ChunkLoadListener implements Listener {
     public void onChunkLoad(ChunkLoadEvent event) {
         Chunk chunk = event.getChunk();
 
-        Collection<GeneratedStructure> structures = chunk.getStructures();
-
         UUID worldId = chunk.getWorld().getUID();
+
+        Collection<GeneratedStructure> structures = chunk.getStructures();
 
         Set<StructureLocation> structureLocations = structures.stream()
                 .map(structureMapper::map)
@@ -44,4 +43,14 @@ public class ChunkLoadListener implements Listener {
                 structureLocations
         );
     }
+
+    @EventHandler
+    public void onChunkUnload(ChunkUnloadEvent event) {
+        Chunk chunk = event.getChunk();
+
+        UUID worldId = chunk.getWorld().getUID();
+
+        structureCache.removeChunk(worldId, chunk.getX(), chunk.getZ());
+    }
+
 }

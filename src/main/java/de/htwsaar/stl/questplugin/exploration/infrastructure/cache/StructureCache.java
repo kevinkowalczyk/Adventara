@@ -1,6 +1,6 @@
 package de.htwsaar.stl.questplugin.exploration.infrastructure.cache;
 
-import de.htwsaar.stl.questplugin.exploration.domain.StructureLocation;
+import de.htwsaar.stl.questplugin.exploration.domain.model.StructureLocation;
 
 import java.util.Set;
 import java.util.UUID;

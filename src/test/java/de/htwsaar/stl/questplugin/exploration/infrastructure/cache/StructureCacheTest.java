@@ -1,7 +1,7 @@
 package de.htwsaar.stl.questplugin.exploration.infrastructure.cache;
 
-import de.htwsaar.stl.questplugin.exploration.domain.StructureLocation;
-import de.htwsaar.stl.questplugin.exploration.domain.StructureType;
+import de.htwsaar.stl.questplugin.exploration.domain.model.StructureLocation;
+import de.htwsaar.stl.questplugin.exploration.domain.model.StructureType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
