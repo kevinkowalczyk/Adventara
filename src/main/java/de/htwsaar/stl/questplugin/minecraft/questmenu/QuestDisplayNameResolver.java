@@ -1,9 +1,12 @@
 package de.htwsaar.stl.questplugin.minecraft.questmenu;
 
 import de.htwsaar.stl.questplugin.GuiTextFormat;
-import de.htwsaar.stl.questplugin.quest.model.Objective;
+import de.htwsaar.stl.questplugin.quest.model.objective.Objective;
+import de.htwsaar.stl.questplugin.quest.model.requirement.CompletedQuestRequirement;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
-import de.htwsaar.stl.questplugin.quest.model.Requirement;
+import de.htwsaar.stl.questplugin.quest.model.requirement.Requirement;
+import de.htwsaar.stl.questplugin.quest.model.requirement.SkillLevelRequirement;
+import de.htwsaar.stl.questplugin.quest.model.requirement.TalkToNpcRequirement;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -18,11 +21,11 @@ public class QuestDisplayNameResolver {
     private final QuestService questService;
 
     public String resolveRequirement(Requirement requirement) {
-        return switch (requirement.getType()) {
-            case QUEST -> "Quest: " + resolveKey(requirement.getQuest());
-            case SKILL -> GuiTextFormat.formatEnumName(requirement.getSkill().name())
-                    + " Level: " + requirement.getLevel();
-            case TALK_TO_NPC -> requirement.getNpc();
+        return switch (requirement) {
+            case CompletedQuestRequirement completedQuest -> "Quest: " + resolveKey(completedQuest.quest());
+            case SkillLevelRequirement skillLevel -> GuiTextFormat.formatEnumName(skillLevel.skill().name())
+                    + " Level: " + skillLevel.level();
+            case TalkToNpcRequirement talkToNpc -> talkToNpc.npc();
         };
     }
 

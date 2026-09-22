@@ -1,9 +1,10 @@
 package de.htwsaar.stl.questplugin.quest.model;
 
 import de.htwsaar.stl.questplugin.quest.enums.QuestType;
+import de.htwsaar.stl.questplugin.quest.model.objective.Objective;
+import de.htwsaar.stl.questplugin.quest.model.requirement.Requirement;
 import lombok.Getter;
 import lombok.Setter;
-import lombok.ToString;
 
 import java.util.List;
 

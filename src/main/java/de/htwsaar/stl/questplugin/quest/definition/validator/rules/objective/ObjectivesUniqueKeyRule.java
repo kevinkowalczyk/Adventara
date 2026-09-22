@@ -3,8 +3,8 @@ package de.htwsaar.stl.questplugin.quest.definition.validator.rules.objective;
 import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidationContext;
 import de.htwsaar.stl.questplugin.quest.definition.validator.ValidationResult;
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.QuestValidationRule;
-import de.htwsaar.stl.questplugin.quest.model.Objective;
-import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.definition.config.ObjectiveConfig;
+import de.htwsaar.stl.questplugin.quest.definition.config.QuestConfig;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
@@ -28,8 +28,8 @@ public class ObjectivesUniqueKeyRule implements QuestValidationRule {
     public List<ValidationResult> validate(
             final QuestValidationContext context) {
 
-        final Quest quest = context.quest();
-        final List<Objective> objectives = quest.getObjectives();
+        final QuestConfig quest = context.quest();
+        final List<ObjectiveConfig> objectives = quest.getObjectives();
 
         if (CollectionUtils.isEmpty(objectives)) {
             return List.of();
@@ -38,14 +38,14 @@ public class ObjectivesUniqueKeyRule implements QuestValidationRule {
         final List<ValidationResult> errors = new ArrayList<>();
 
         final Map<String, Long> occurrences = objectives.stream()
-                .map(Objective::getKey)
+                .map(ObjectiveConfig::getKey)
                 .filter(StringUtils::isNotEmpty)
                 .collect(Collectors.groupingBy(
                         Function.identity(),
                         Collectors.counting()
                 ));
 
-        for (Objective objective : objectives) {
+        for (ObjectiveConfig objective : objectives) {
             final String key = objective.getKey();
 
             if (StringUtils.isEmpty(key)) {
@@ -66,7 +66,7 @@ public class ObjectivesUniqueKeyRule implements QuestValidationRule {
     private void check(
             final List<ValidationResult> errors,
             final boolean invalid,
-            final Quest quest,
+            final QuestConfig quest,
             final String message) {
 
         if (invalid) {

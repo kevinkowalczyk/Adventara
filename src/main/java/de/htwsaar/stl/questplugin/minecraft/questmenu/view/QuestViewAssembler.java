@@ -4,12 +4,10 @@ import de.htwsaar.stl.questplugin.npc.NpcDefinition;
 import de.htwsaar.stl.questplugin.npc.NpcRepository;
 import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
-import de.htwsaar.stl.questplugin.quest.model.Objective;
-import de.htwsaar.stl.questplugin.quest.model.ObjectiveType;
+import de.htwsaar.stl.questplugin.quest.model.objective.DeliveryObjective;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
-import de.htwsaar.stl.questplugin.quest.model.Requirement;
-import de.htwsaar.stl.questplugin.quest.model.RequirementContext;
-import de.htwsaar.stl.questplugin.quest.model.RequirementType;
+import de.htwsaar.stl.questplugin.quest.model.requirement.TalkToNpcRequirement;
+import de.htwsaar.stl.questplugin.quest.model.requirement.RequirementContext;
 import de.htwsaar.stl.questplugin.skills.domain.progression.SkillProgressionService;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import lombok.RequiredArgsConstructor;
@@ -67,11 +65,13 @@ public final class QuestViewAssembler {
 
     private Map<String, String> npcDisplayNames(Quest quest, Map<String, String> resolvedNames) {
         Stream<String> requirements = quest.getRequirements().stream()
-                .filter(requirement -> requirement.getType() == RequirementType.TALK_TO_NPC)
-                .map(Requirement::getNpc);
+                .filter(TalkToNpcRequirement.class::isInstance)
+                .map(TalkToNpcRequirement.class::cast)
+                .map(TalkToNpcRequirement::npc);
         Stream<String> deliveries = quest.getObjectives().stream()
-                .filter(objective -> objective.getType() == ObjectiveType.DELIVERY)
-                .map(Objective::getNpc);
+                .filter(DeliveryObjective.class::isInstance)
+                .map(DeliveryObjective.class::cast)
+                .map(DeliveryObjective::npc);
 
         return Stream.concat(requirements, deliveries)
                 .filter(Objects::nonNull)

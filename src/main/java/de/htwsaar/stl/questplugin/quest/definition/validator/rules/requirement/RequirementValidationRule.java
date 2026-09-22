@@ -3,7 +3,7 @@ package de.htwsaar.stl.questplugin.quest.definition.validator.rules.requirement;
 import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidationContext;
 import de.htwsaar.stl.questplugin.quest.definition.validator.ValidationResult;
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.QuestValidationRule;
-import de.htwsaar.stl.questplugin.quest.model.Requirement;
+import de.htwsaar.stl.questplugin.quest.definition.config.RequirementConfig;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
@@ -27,7 +27,7 @@ public class RequirementValidationRule implements QuestValidationRule {
     public List<ValidationResult> validate(
             final QuestValidationContext context) {
 
-        final List<Requirement> requirements =
+        final List<RequirementConfig> requirements =
                 context.quest().getRequirements();
 
         if (CollectionUtils.isEmpty(requirements)) {
@@ -36,13 +36,13 @@ public class RequirementValidationRule implements QuestValidationRule {
 
         final List<ValidationResult> errors = new ArrayList<>();
 
-        for (Requirement requirement : requirements) {
+        for (RequirementConfig requirement : requirements) {
             if (requirement.getType() == null) {
                 continue;
             }
 
             switch (requirement.getType()) {
-                case QUEST -> validateQuestRequirement(
+                case QUEST -> validateRequirementConfig(
                         requirement,
                         context,
                         errors
@@ -70,8 +70,8 @@ public class RequirementValidationRule implements QuestValidationRule {
      *
      * <p>The quest key must be present and reference an existing quest.</p>
      */
-    private void validateQuestRequirement(
-            final Requirement requirement,
+    private void validateRequirementConfig(
+            final RequirementConfig requirement,
             final QuestValidationContext context,
             final List<ValidationResult> errors) {
 
@@ -101,7 +101,7 @@ public class RequirementValidationRule implements QuestValidationRule {
      * than zero.</p>
      */
     private void validateSkillRequirement(
-            final Requirement requirement,
+            final RequirementConfig requirement,
             final QuestValidationContext context,
             final List<ValidationResult> errors) {
 
@@ -128,7 +128,7 @@ public class RequirementValidationRule implements QuestValidationRule {
      * <p>The NPC ID must be present and reference an existing NPC.</p>
      */
     private void validateNpcRequirement(
-            final Requirement requirement,
+            final RequirementConfig requirement,
             final QuestValidationContext context,
             final List<ValidationResult> errors) {
 

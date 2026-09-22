@@ -4,6 +4,7 @@ import de.htwsaar.stl.questplugin.achievement.model.AchievementRequirement;
 import de.htwsaar.stl.questplugin.achievement.model.AchievementRequirementType;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.model.objective.ProgressObjective;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import de.htwsaar.stl.questplugin.status.service.QuestStatusService;
@@ -34,7 +35,8 @@ public class CompletedWoodQuestsProvider implements AchievementRequirementProvid
 
                 boolean hasWoodObjective = quest.getObjectives()
                         .stream()
-                        .anyMatch(objective-> objective.getTarget() == QuestTargetType.WOOD);
+                        .anyMatch(objective -> objective instanceof ProgressObjective progress
+                                && progress.target() == QuestTargetType.WOOD);
 
                 if(hasWoodObjective) {
                     count++;

@@ -3,8 +3,7 @@ package de.htwsaar.stl.questplugin.npc.bukkit.menu;
 import de.htwsaar.stl.questplugin.minecraft.questmenu.view.QuestView;
 import de.htwsaar.stl.questplugin.minecraft.questmenu.view.QuestViewAssembler;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
-import de.htwsaar.stl.questplugin.quest.model.Objective;
-import de.htwsaar.stl.questplugin.quest.model.ObjectiveType;
+import de.htwsaar.stl.questplugin.quest.model.objective.DeliveryObjective;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import de.htwsaar.stl.questplugin.campaign.infrastructure.service.PlayerQuestScopeService;
 import de.htwsaar.stl.questplugin.status.cache.QuestStatusCache;
@@ -63,12 +62,13 @@ public class NpcQuestGuiService {
         }
 
         List<String> objectiveKeys = quest.getObjectives().stream()
-                .filter(objective -> objective.getType() == ObjectiveType.DELIVERY)
-                .filter(objective -> npcId.equals(objective.getNpc()))
+                .filter(DeliveryObjective.class::isInstance)
+                .map(DeliveryObjective.class::cast)
+                .filter(objective -> npcId.equals(objective.npc()))
                 .filter(objective -> view.progress().getOrDefault(
                         objective.getKey(), 0
                 ) < objective.getAmount())
-                .map(Objective::getKey)
+                .map(DeliveryObjective::getKey)
                 .toList();
 
         if (objectiveKeys.isEmpty()) {

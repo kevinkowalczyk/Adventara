@@ -1,7 +1,7 @@
 package de.htwsaar.stl.questplugin.quest.definition.parser;
 
 import de.htwsaar.stl.questplugin.quest.definition.exception.QuestParseException;
-import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.definition.config.QuestConfig;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Primary;
@@ -19,11 +19,11 @@ import java.io.InputStream;
 public class YamlQuestParserImpl implements QuestParser {
 
     private final Yaml yaml = new Yaml(
-            new Constructor(Quest.class, new LoaderOptions())
+            new Constructor(QuestConfig.class, new LoaderOptions())
     );
 
     @Override
-    public Quest parse(final InputStream inputStream) throws QuestParseException {
+    public QuestConfig parse(final InputStream inputStream) throws QuestParseException {
         if (inputStream == null) {
             log.error(
                     "Quest couldn't be parsed: input stream was null."
@@ -32,7 +32,7 @@ public class YamlQuestParserImpl implements QuestParser {
         }
 
         try {
-            return yaml.loadAs(inputStream, Quest.class);
+            return yaml.loadAs(inputStream, QuestConfig.class);
         } catch (YAMLException e) {
             log.error(
                     "Quest couldn't be parsed: invalid YAML syntax. ",

@@ -3,7 +3,7 @@ package de.htwsaar.stl.questplugin.quest.definition.validator.rules.name;
 import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidationContext;
 import de.htwsaar.stl.questplugin.quest.definition.validator.ValidationResult;
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.QuestValidationRule;
-import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.definition.config.QuestConfig;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
@@ -22,7 +22,7 @@ public class SimpleFieldsRule implements QuestValidationRule {
     public List<ValidationResult> validate(
             final QuestValidationContext context) {
 
-        final Quest quest = context.quest();
+        final QuestConfig quest = context.quest();
         final List<ValidationResult> errors = new ArrayList<>();
 
         check(errors,
@@ -55,7 +55,7 @@ public class SimpleFieldsRule implements QuestValidationRule {
     private void check(
             final List<ValidationResult> errors,
             final boolean invalid,
-            final Quest quest,
+            final QuestConfig quest,
             final String message) {
 
         if (invalid) {

@@ -1,17 +1,17 @@
 package de.htwsaar.stl.questplugin.quest.definition.loader;
 
-import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.definition.config.QuestConfig;
 
 import java.io.IOException;
 import java.util.List;
 
 public interface QuestLoader {
 
-    /** Loads a quest without validating it.
+    /** Loads quest configurations without validating them.
      *
-     * @return List of Quests.
+     * @return configurations read from YAML
      * @throws IOException if resource isn't available
      */
-    List<Quest> loadAll(List<String> resourceNames) throws IOException;
+    List<QuestConfig> loadAll(List<String> resourceNames) throws IOException;
 
 }

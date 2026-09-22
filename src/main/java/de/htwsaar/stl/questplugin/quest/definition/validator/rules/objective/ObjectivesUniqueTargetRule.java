@@ -4,8 +4,9 @@ import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidationCont
 import de.htwsaar.stl.questplugin.quest.definition.validator.ValidationResult;
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.QuestValidationRule;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
-import de.htwsaar.stl.questplugin.quest.model.Objective;
-import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.definition.config.ObjectiveConfig;
+import de.htwsaar.stl.questplugin.quest.model.objective.ObjectiveType;
+import de.htwsaar.stl.questplugin.quest.definition.config.QuestConfig;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
 
@@ -29,8 +30,8 @@ public class ObjectivesUniqueTargetRule implements QuestValidationRule {
     public List<ValidationResult> validate(
             final QuestValidationContext context) {
 
-        final Quest quest = context.quest();
-        final List<Objective> objectives = quest.getObjectives();
+        final QuestConfig quest = context.quest();
+        final List<ObjectiveConfig> objectives = quest.getObjectives();
 
         if (CollectionUtils.isEmpty(objectives)) {
             return List.of();
@@ -39,14 +40,18 @@ public class ObjectivesUniqueTargetRule implements QuestValidationRule {
         final List<ValidationResult> errors = new ArrayList<>();
 
         final Map<QuestTargetType, Long> occurrences = objectives.stream()
-                .map(Objective::getTarget)
+                .filter(objective -> objective.getType() != ObjectiveType.DELIVERY)
+                .map(ObjectiveConfig::getTarget)
                 .filter(Objects::nonNull)
                 .collect(Collectors.groupingBy(
                         Function.identity(),
                         Collectors.counting()
                 ));
 
-        for (Objective objective : objectives) {
+        for (ObjectiveConfig objective : objectives) {
+            if (objective.getType() == ObjectiveType.DELIVERY) {
+                continue;
+            }
             final QuestTargetType target = objective.getTarget();
 
             if (target == null) {
@@ -69,7 +74,7 @@ public class ObjectivesUniqueTargetRule implements QuestValidationRule {
     private void check(
             final List<ValidationResult> errors,
             final boolean invalid,
-            final Quest quest,
+            final QuestConfig quest,
             final String message) {
 
         if (invalid) {

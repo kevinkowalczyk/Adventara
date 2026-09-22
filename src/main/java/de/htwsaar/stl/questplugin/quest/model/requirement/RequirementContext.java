@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.quest.model;
+package de.htwsaar.stl.questplugin.quest.model.requirement;
 
 import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
 

@@ -2,7 +2,7 @@ package de.htwsaar.stl.questplugin.quest.service;
 
 import de.htwsaar.stl.questplugin.quest.database.QuestsDao;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
-import de.htwsaar.stl.questplugin.quest.model.Requirement;
+import de.htwsaar.stl.questplugin.quest.model.requirement.Requirement;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

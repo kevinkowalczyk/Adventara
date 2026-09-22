@@ -2,6 +2,8 @@ package de.htwsaar.stl.questplugin.quest.service;
 
 import de.htwsaar.stl.questplugin.quest.database.QuestsDao;
 import de.htwsaar.stl.questplugin.quest.model.*;
+import de.htwsaar.stl.questplugin.quest.model.objective.DeliveryObjective;
+import de.htwsaar.stl.questplugin.quest.model.requirement.TalkToNpcRequirement;
 import org.springframework.stereotype.Service;
 
 import java.util.AbstractMap;
@@ -28,12 +30,16 @@ public class NpcQuestIndexImpl implements NpcQuestIndex {
 
     @Override
     public List<Quest> getEligibleOffers(String npcId) {
-        return npcId == null ? List.of() : offersByNpc.getOrDefault(npcId, List.of());
+        return npcId == null
+                ? List.of()
+                : offersByNpc.getOrDefault(npcId, List.of());
     }
 
     @Override
     public List<Quest> getDeliveryQuests(String npcId) {
-        return npcId == null ? List.of() : deliveriesByNpc.getOrDefault(npcId, List.of());
+        return npcId == null
+                ? List.of()
+                : deliveriesByNpc.getOrDefault(npcId, List.of());
     }
 
     private Map<String, List<Quest>> indexByNpc(
@@ -58,13 +64,15 @@ public class NpcQuestIndexImpl implements NpcQuestIndex {
 
     private Stream<String> offerNpcIds(Quest quest) {
         return quest.getRequirements().stream()
-                .filter(requirement -> requirement.getType() == RequirementType.TALK_TO_NPC)
-                .map(Requirement::getNpc);
+                .filter(TalkToNpcRequirement.class::isInstance)
+                .map(TalkToNpcRequirement.class::cast)
+                .map(TalkToNpcRequirement::npc);
     }
 
     private Stream<String> deliveryNpcIds(Quest quest) {
         return quest.getObjectives().stream()
-                .filter(objective -> objective.getType() == ObjectiveType.DELIVERY)
-                .map(Objective::getNpc);
+                .filter(DeliveryObjective.class::isInstance)
+                .map(DeliveryObjective.class::cast)
+                .map(DeliveryObjective::npc);
     }
 }

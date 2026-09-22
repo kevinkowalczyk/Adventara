@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.quest.model;
+package de.htwsaar.stl.questplugin.quest.model.requirement;
 
 public enum RequirementType {
     QUEST,

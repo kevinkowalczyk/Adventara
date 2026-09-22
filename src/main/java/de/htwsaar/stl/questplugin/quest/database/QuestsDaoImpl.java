@@ -1,9 +1,9 @@
 package de.htwsaar.stl.questplugin.quest.database;
 
 import de.htwsaar.stl.questplugin.quest.definition.registry.QuestRegistry;
-import de.htwsaar.stl.questplugin.quest.model.Objective;
+import de.htwsaar.stl.questplugin.quest.model.objective.Objective;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
-import de.htwsaar.stl.questplugin.quest.model.Requirement;
+import de.htwsaar.stl.questplugin.quest.model.requirement.Requirement;
 import org.springframework.stereotype.Repository;
 
 import java.util.*;
@@ -47,7 +47,7 @@ public class QuestsDaoImpl implements QuestsDao {
 
     @Override
     public Map<String, Quest> getQuests() {
-        return quests;
+        return Map.copyOf(quests);
     }
 
     @Override

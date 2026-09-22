@@ -1,12 +1,13 @@
-package de.htwsaar.stl.questplugin.quest.model;
+package de.htwsaar.stl.questplugin.quest.definition.config;
 
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
+import de.htwsaar.stl.questplugin.quest.model.objective.ObjectiveType;
 import lombok.Getter;
 import lombok.Setter;
 
+/** Raw objective fields read from YAML; invalid combinations are validated before mapping. */
 @Getter @Setter
-public class Objective {
-
+public class ObjectiveConfig {
     private String key;
     private String title;
     private ObjectiveType type;
@@ -14,5 +15,4 @@ public class Objective {
     private String npc;
     private String item;
     private int amount = 1;
-
 }

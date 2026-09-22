@@ -2,8 +2,8 @@ package de.htwsaar.stl.questplugin.progress.model;
 
 import de.htwsaar.stl.questplugin.progress.milestone.QuestProgressMileStone;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
-import de.htwsaar.stl.questplugin.quest.model.Objective;
-import de.htwsaar.stl.questplugin.quest.model.ObjectiveType;
+import de.htwsaar.stl.questplugin.quest.model.objective.Objective;
+import de.htwsaar.stl.questplugin.quest.model.objective.ProgressObjective;
 import lombok.RequiredArgsConstructor;
 
 import java.util.*;
@@ -26,11 +26,11 @@ public class QuestProgress {
 
         for (Objective objective : objectives) {
 
-            if (objective.getType() == ObjectiveType.DELIVERY) {
+            if (!(objective instanceof ProgressObjective progressObjective)) {
                 continue;
             }
 
-            if (objective.getTarget() != target) {
+            if (progressObjective.target() != target) {
                 continue;
             }
 

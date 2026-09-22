@@ -4,7 +4,8 @@ import de.htwsaar.stl.questplugin.delivery.domain.DeliveryResult;
 import de.htwsaar.stl.questplugin.delivery.domain.ItemKey;
 import de.htwsaar.stl.questplugin.delivery.domain.RemovalResult;
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
-import de.htwsaar.stl.questplugin.quest.model.Objective;
+import de.htwsaar.stl.questplugin.quest.model.objective.Objective;
+import de.htwsaar.stl.questplugin.quest.model.objective.DeliveryObjective;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import de.htwsaar.stl.questplugin.status.service.QuestStatusService;
@@ -45,11 +46,11 @@ public class QuestDeliveryServiceImpl implements QuestDeliveryService {
                 .findFirst()
                 .orElse(null);
 
-        if (objective == null) {
+        if (!(objective instanceof DeliveryObjective delivery)) {
             return DeliveryResult.OBJECTIVE_NOT_FOUND;
         }
 
-        if (!objective.getNpc().equals(npcId)) {
+        if (!delivery.npc().equals(npcId)) {
             return DeliveryResult.WRONG_NPC;
         }
 
@@ -61,12 +62,12 @@ public class QuestDeliveryServiceImpl implements QuestDeliveryService {
             return DeliveryResult.ALREADY_COMPLETED;
         }
 
-        ItemKey key = ItemKey.parse(objective.getItem());
+        ItemKey key = ItemKey.parse(delivery.item());
 
         RemovalResult removal = itemGateway.remove(
                 playerId,
                 key,
-                objective.getAmount()
+                delivery.amount()
         );
 
         if (removal != RemovalResult.REMOVED) {

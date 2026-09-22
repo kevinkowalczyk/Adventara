@@ -1,6 +1,6 @@
 package de.htwsaar.stl.questplugin.quest.definition.validator.rules.requirement;
 
-import de.htwsaar.stl.questplugin.quest.model.RequirementType;
+import de.htwsaar.stl.questplugin.quest.model.requirement.RequirementType;
 
 /**
  * Contains all validation messages used for quest requirements.

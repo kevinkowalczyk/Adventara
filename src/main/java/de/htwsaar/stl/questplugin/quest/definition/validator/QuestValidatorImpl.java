@@ -2,7 +2,7 @@ package de.htwsaar.stl.questplugin.quest.definition.validator;
 
 import de.htwsaar.stl.questplugin.npc.NpcDefinition;
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.QuestValidationRule;
-import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.definition.config.QuestConfig;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -18,13 +18,13 @@ public class QuestValidatorImpl implements QuestValidator {
 
     @Override
     public List<ValidationResult> validateAll(
-            final List<Quest> quests,
+            final List<QuestConfig> quests,
             final List<NpcDefinition> npcs) {
 
-        final List<Quest> immutableQuests = List.copyOf(quests);
+        final List<QuestConfig> immutableQuests = List.copyOf(quests);
 
         final Set<String> questKeys = immutableQuests.stream()
-                .map(Quest::getId)
+                .map(QuestConfig::getId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toUnmodifiableSet());
 
@@ -35,7 +35,7 @@ public class QuestValidatorImpl implements QuestValidator {
 
         final Set<ValidationResult> errors = new LinkedHashSet<>();
 
-        for (Quest quest : immutableQuests) {
+        for (QuestConfig quest : immutableQuests) {
             final QuestValidationContext context = new QuestValidationContext(
                     quest,
                     immutableQuests,

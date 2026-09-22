@@ -3,9 +3,9 @@ package de.htwsaar.stl.questplugin.quest.definition.validator.rules.requirement;
 import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidationContext;
 import de.htwsaar.stl.questplugin.quest.definition.validator.ValidationResult;
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.QuestValidationRule;
-import de.htwsaar.stl.questplugin.quest.model.Quest;
-import de.htwsaar.stl.questplugin.quest.model.Requirement;
-import de.htwsaar.stl.questplugin.quest.model.RequirementType;
+import de.htwsaar.stl.questplugin.quest.definition.config.QuestConfig;
+import de.htwsaar.stl.questplugin.quest.definition.config.RequirementConfig;
+import de.htwsaar.stl.questplugin.quest.model.requirement.RequirementType;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
 
@@ -30,8 +30,8 @@ public class RequirementTypeRule implements QuestValidationRule {
     @Override
     public List<ValidationResult> validate(final QuestValidationContext context) {
 
-        final Quest quest = context.quest();
-        final List<Requirement> requirements = quest.getRequirements();
+        final QuestConfig quest = context.quest();
+        final List<RequirementConfig> requirements = quest.getRequirements();
 
         if (CollectionUtils.isEmpty(requirements)) {
             return List.of();
@@ -39,7 +39,7 @@ public class RequirementTypeRule implements QuestValidationRule {
 
         final List<ValidationResult> errors = new ArrayList<>();
 
-        for (Requirement requirement : requirements) {
+        for (RequirementConfig requirement : requirements) {
             validateRequirement(requirement, quest.getName(), errors);
         }
 
@@ -47,7 +47,7 @@ public class RequirementTypeRule implements QuestValidationRule {
     }
 
     private void validateRequirement(
-            final Requirement requirement,
+            final RequirementConfig requirement,
             final String questName,
             final List<ValidationResult> errors) {
 
@@ -60,7 +60,7 @@ public class RequirementTypeRule implements QuestValidationRule {
         }
 
         switch (requirement.getType()) {
-            case QUEST -> validateQuestRequirement(
+            case QUEST -> validateRequirementConfig(
                     requirement,
                     questName,
                     errors
@@ -80,8 +80,8 @@ public class RequirementTypeRule implements QuestValidationRule {
         }
     }
 
-    private void validateQuestRequirement(
-            final Requirement requirement,
+    private void validateRequirementConfig(
+            final RequirementConfig requirement,
             final String questName,
             final List<ValidationResult> errors) {
 
@@ -108,7 +108,7 @@ public class RequirementTypeRule implements QuestValidationRule {
     }
 
     private void validateSkillRequirement(
-            final Requirement requirement,
+            final RequirementConfig requirement,
             final String questName,
             final List<ValidationResult> errors) {
 
@@ -142,7 +142,7 @@ public class RequirementTypeRule implements QuestValidationRule {
     }
 
     private void validateNpcRequirement(
-            final Requirement requirement,
+            final RequirementConfig requirement,
             final String questName,
             final List<ValidationResult> errors) {
 

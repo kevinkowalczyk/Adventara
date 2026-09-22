@@ -3,8 +3,8 @@ package de.htwsaar.stl.questplugin.quest.definition.validator.rules.rewards;
 import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidationContext;
 import de.htwsaar.stl.questplugin.quest.definition.validator.ValidationResult;
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.QuestValidationRule;
-import de.htwsaar.stl.questplugin.quest.model.Quest;
-import de.htwsaar.stl.questplugin.quest.model.Reward;
+import de.htwsaar.stl.questplugin.quest.definition.config.QuestConfig;
+import de.htwsaar.stl.questplugin.quest.definition.config.RewardConfig;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
 
@@ -24,8 +24,8 @@ public class RewardsRule implements QuestValidationRule {
     public List<ValidationResult> validate(
             final QuestValidationContext context) {
 
-        final Quest quest = context.quest();
-        final List<Reward> rewards = quest.getRewards();
+        final QuestConfig quest = context.quest();
+        final List<RewardConfig> rewards = quest.getRewards();
 
         final List<ValidationResult> errors = new ArrayList<>();
 
@@ -39,7 +39,7 @@ public class RewardsRule implements QuestValidationRule {
             return errors;
         }
 
-        for (Reward reward : rewards) {
+        for (RewardConfig reward : rewards) {
             check(errors,
                     reward.getName() == null,
                     quest,
@@ -65,7 +65,7 @@ public class RewardsRule implements QuestValidationRule {
     private void check(
             final List<ValidationResult> errors,
             final boolean invalid,
-            final Quest quest,
+            final QuestConfig quest,
             final String message) {
 
         if (invalid) {

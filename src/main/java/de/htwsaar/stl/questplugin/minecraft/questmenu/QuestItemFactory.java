@@ -5,6 +5,12 @@ import de.htwsaar.stl.questplugin.minecraft.questmenu.filter.QuestStatusFilter;
 import de.htwsaar.stl.questplugin.minecraft.questmenu.filter.QuestScopeFilter;
 import de.htwsaar.stl.questplugin.minecraft.questmenu.view.QuestView;
 import de.htwsaar.stl.questplugin.quest.model.*;
+import de.htwsaar.stl.questplugin.quest.model.objective.DeliveryObjective;
+import de.htwsaar.stl.questplugin.quest.model.objective.Objective;
+import de.htwsaar.stl.questplugin.quest.model.objective.ProgressObjective;
+import de.htwsaar.stl.questplugin.quest.model.requirement.Requirement;
+import de.htwsaar.stl.questplugin.quest.model.requirement.RequirementContext;
+import de.htwsaar.stl.questplugin.quest.model.requirement.TalkToNpcRequirement;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import lombok.RequiredArgsConstructor;
 import net.kyori.adventure.text.Component;
@@ -242,10 +248,10 @@ public class QuestItemFactory {
 
             addObjectiveHeader(objectives, o, current);
 
-            if (o.getType() == ObjectiveType.DELIVERY) {
-                addDeliveryObjectiveText(objectives, questViewNpcName(questView, o), o);
-            } else {
-                addProgressObjectiveText(objectives, o);
+            if (o instanceof DeliveryObjective delivery) {
+                addDeliveryObjectiveText(objectives, questViewNpcName(questView, delivery), delivery);
+            } else if (o instanceof ProgressObjective progressObjective) {
+                addProgressObjectiveText(objectives, progressObjective);
             }
 
             objectives.add(progressText(current, o.getAmount()));
@@ -263,10 +269,8 @@ public class QuestItemFactory {
         );
     }
 
-    private void addProgressObjectiveText(List<Component> objectives, Objective objective) {
-        String target = objective.getTarget() == null
-                ? "Unknown"
-                : GuiTextFormat.formatEnumName(objective.getTarget().toString());
+    private void addProgressObjectiveText(List<Component> objectives, ProgressObjective objective) {
+        String target = GuiTextFormat.formatEnumName(objective.target().toString());
 
         objectives.add(Component.text("  Target: ", NamedTextColor.GOLD)
                 .append(Component.text(target, NamedTextColor.GRAY)));
@@ -275,11 +279,9 @@ public class QuestItemFactory {
     private void addDeliveryObjectiveText(
             List<Component> objectives,
             String npcName,
-            Objective objective
+            DeliveryObjective objective
     ) {
-        String itemName = objective.getItem() == null
-                ? "Unknown Item"
-                : GuiTextFormat.formatEnumName(objective.getItem());
+        String itemName = GuiTextFormat.formatEnumName(objective.item());
 
         objectives.add(Component.text("  Item: ", NamedTextColor.GOLD)
                 .append(Component.text(itemName, NamedTextColor.GRAY)));
@@ -303,11 +305,8 @@ public class QuestItemFactory {
                 .append(Component.text(current + "/" + required, color));
     }
 
-    private String questViewNpcName(QuestView view, Objective objective) {
-        String npcId = objective.getNpc();
-        if (npcId == null) {
-            return "Unknown NPC";
-        }
+    private String questViewNpcName(QuestView view, DeliveryObjective objective) {
+        String npcId = objective.npc();
 
         return GuiTextFormat.formatEnumName(
                 view.npcDisplayNames().getOrDefault(npcId, npcId)
@@ -351,7 +350,7 @@ public class QuestItemFactory {
 
         for (Requirement requirement : quest.getRequirements()) {
 
-            if (requirement.getType() == RequirementType.TALK_TO_NPC) {
+            if (requirement instanceof TalkToNpcRequirement) {
                 continue;
             }
 
@@ -370,10 +369,11 @@ public class QuestItemFactory {
 
         // TALK_TO_NPC always at the bottom!
         quest.getRequirements().stream()
-                .filter(requirement -> requirement.getType() == RequirementType.TALK_TO_NPC)
+                .filter(TalkToNpcRequirement.class::isInstance)
+                .map(TalkToNpcRequirement.class::cast)
                 .findFirst()
                 .ifPresent(requirement -> {
-                    String npcName = view.npcDisplayNames().getOrDefault(requirement.getNpc(), requirement.getNpc());
+                    String npcName = view.npcDisplayNames().getOrDefault(requirement.npc(), requirement.npc());
 
                     requirements.add(
                             Component.text("✦ ", NamedTextColor.GOLD)
