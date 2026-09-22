@@ -12,6 +12,7 @@ import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressServiceImpl;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
 import de.htwsaar.stl.questplugin.quest.model.Objective;
+import de.htwsaar.stl.questplugin.quest.model.ObjectiveType;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import org.junit.jupiter.api.Test;
@@ -213,6 +214,75 @@ class QuestProgressServiceUnitTest {
         // Assert
         verifyNoInteractions(orphanedProgress, milestoneChecker, eventBus);
         verify(questProgressCache, never()).markDirty(playerId);
+    }
+
+    @Test
+    void completeObjective_ShouldCompleteObjectiveAndPublishProgressAndReadyEvents() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, null);
+        quest.getObjectives().getFirst().setType(ObjectiveType.DELIVERY);
+        QuestProgress progress = progressWith(OBJECTIVE_KEY, INITIAL_PROGRESS);
+
+        when(questService.getQuest(QUEST_KEY)).thenReturn(quest);
+        when(questProgressCache.get(playerId, QUEST_KEY)).thenReturn(Optional.of(progress));
+        when(milestoneChecker.check(REQUIRED_PROGRESS, REQUIRED_PROGRESS))
+                .thenReturn(Optional.of(QuestProgressMileStone.DONE));
+
+        // Act
+        questProgressService.completeObjective(playerId, QUEST_KEY, OBJECTIVE_KEY);
+
+        // Assert
+        assertThat(progress.getProgress(OBJECTIVE_KEY))
+                .as("delivery should complete the selected objective in one operation")
+                .isEqualTo(REQUIRED_PROGRESS);
+        assertThat(progress.getMilestone(OBJECTIVE_KEY))
+                .isEqualTo(QuestProgressMileStone.DONE);
+        verify(questProgressCache).markDirty(playerId);
+        assertPublishedEvents(
+                ObjectiveProgressMilestoneEvent.class,
+                ProgressUpdatedEvent.class,
+                QuestReadyEvent.class
+        );
+    }
+
+    @Test
+    void completeObjective_ShouldDoNothingWhenObjectiveIsAlreadyComplete() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, null);
+        quest.getObjectives().getFirst().setType(ObjectiveType.DELIVERY);
+        QuestProgress progress = progressWith(OBJECTIVE_KEY, REQUIRED_PROGRESS);
+
+        when(questService.getQuest(QUEST_KEY)).thenReturn(quest);
+        when(questProgressCache.get(playerId, QUEST_KEY)).thenReturn(Optional.of(progress));
+
+        // Act
+        questProgressService.completeObjective(playerId, QUEST_KEY, OBJECTIVE_KEY);
+
+        // Assert
+        verify(questProgressCache, never()).markDirty(playerId);
+        verifyNoInteractions(eventBus);
+    }
+
+    @Test
+    void handleProgress_ShouldNotIncreaseDeliveryObjective() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, QuestTargetType.WOOD);
+        quest.getObjectives().getFirst().setType(ObjectiveType.DELIVERY);
+        QuestProgress progress = progressWith(OBJECTIVE_KEY, INITIAL_PROGRESS);
+
+        when(milestoneChecker.check(INITIAL_PROGRESS, REQUIRED_PROGRESS)).thenReturn(Optional.empty());
+        givenActiveProgress(playerId, quest, progress);
+
+        // Act
+        questProgressService.handleProgress(playerId, QuestTargetType.WOOD);
+
+        // Assert
+        assertThat(progress.getProgress(OBJECTIVE_KEY)).isEqualTo(INITIAL_PROGRESS);
+        verify(questProgressCache, never()).markDirty(playerId);
+        verifyNoInteractions(eventBus);
     }
 
     private void givenActiveProgress(UUID playerId, Quest quest, QuestProgress progress) {

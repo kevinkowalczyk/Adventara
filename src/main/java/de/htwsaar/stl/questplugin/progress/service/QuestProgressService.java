@@ -46,6 +46,19 @@ public interface QuestProgressService {
     Map<String, QuestProgress> getQuestProgress(UUID player);
 
     /**
+     *  Returns {@code true} if the specified objective of the quest is completed,
+     *  {@code false} otherwise.
+     */
+    boolean isCompleted(UUID player, String questKey, String objectiveKey);
+
+    /**
+     * Completes one objective immediately and publishes the same progress,
+     * milestone and quest-ready events as regular incremental progress.
+     * Missing quests, objectives or progress trackers are ignored.
+     */
+    void completeObjective(UUID player, String questKey, String objectiveKey);
+
+    /**
      * Updates the progress for matching quests.
      *
      * @param player to update

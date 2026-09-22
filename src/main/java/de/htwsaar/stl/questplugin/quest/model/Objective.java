@@ -9,6 +9,10 @@ public class Objective {
 
     private String key;
     private String title;
+    private ObjectiveType type;
     private QuestTargetType target;
+    private String npc;
+    private String item;
     private int amount = 1;
+
 }

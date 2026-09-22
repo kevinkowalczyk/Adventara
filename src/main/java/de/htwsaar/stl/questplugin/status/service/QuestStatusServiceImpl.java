@@ -31,6 +31,14 @@ public class QuestStatusServiceImpl implements QuestStatusService {
     }
 
     @Override
+    public boolean isActive(UUID player, String questKey) {
+        return questStatusCache
+                .get(player, questKey)
+                .map(s -> s == QuestStatus.ACTIVE)
+                .orElse(false);
+    }
+
+    @Override
     public QuestStatus getQuestStatus(UUID player, String questKey) {
         return questStatusCache
                 .get(player, questKey)

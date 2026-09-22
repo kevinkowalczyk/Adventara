@@ -3,6 +3,7 @@ package de.htwsaar.stl.questplugin.progress.model;
 import de.htwsaar.stl.questplugin.progress.milestone.QuestProgressMileStone;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
 import de.htwsaar.stl.questplugin.quest.model.Objective;
+import de.htwsaar.stl.questplugin.quest.model.ObjectiveType;
 import lombok.RequiredArgsConstructor;
 
 import java.util.*;
@@ -25,6 +26,10 @@ public class QuestProgress {
 
         for (Objective objective : objectives) {
 
+            if (objective.getType() == ObjectiveType.DELIVERY) {
+                continue;
+            }
+
             if (objective.getTarget() != target) {
                 continue;
             }
@@ -38,6 +43,20 @@ public class QuestProgress {
         }
 
         return changed;
+    }
+
+    /**
+     * Sets one objective to its required amount.
+     *
+     * @return {@code true} when the objective progress changed
+     */
+    public synchronized boolean completeObjective(Objective objective) {
+        if (isDone(objective)) {
+            return false;
+        }
+
+        progress.put(objective.getKey(), objective.getAmount());
+        return true;
     }
 
     public Map<String, Integer> asMap() {

@@ -9,6 +9,8 @@ import java.util.UUID;
 
 public interface QuestStatusService {
 
+    boolean isActive(UUID player, String questKey);
+
     /** Get Quest status
      *
      * @param player player to look for
