@@ -36,6 +36,8 @@ class NpcQuestGuiServiceTest {
     private static final String VISIBLE_QUEST_NAME = "Supplies for the Watch";
     private static final String OTHER_CAMPAIGN_QUEST = "foreign_campaign_supplies";
     private static final String OTHER_CAMPAIGN_QUEST_NAME = "Foreign Campaign Supplies";
+    private static final String DELIVERY_QUEST = "deliver_barricade_supplies";
+    private static final String DELIVERY_QUEST_NAME = "Deliver Barricade Supplies";
 
     @Mock
     private QuestProgressService progressService;
@@ -97,6 +99,31 @@ class NpcQuestGuiServiceTest {
                 .isEqualTo(QuestStatus.UNLOCKED);
     }
 
+    @Test
+    void renderMenu_ShouldShowActiveDeliveryQuestWithoutTalkRequirement() {
+        Quest deliveryQuest = questWithoutRequirements(DELIVERY_QUEST, DELIVERY_QUEST_NAME);
+        when(menu.getNpcId()).thenReturn(NPC_ID);
+        when(statusCache.getAll(PLAYER_ID)).thenReturn(Map.of(
+                DELIVERY_QUEST, QuestStatus.ACTIVE
+        ));
+        when(skillService.getSkills(PLAYER_ID)).thenReturn(List.of());
+        when(progressService.getQuestProgress(PLAYER_ID)).thenReturn(Map.of());
+        when(questScopeService.getCurrentQuestNames(PLAYER_ID)).thenReturn(Set.of(DELIVERY_QUEST));
+        when(questService.getEligibleOffers(NPC_ID)).thenReturn(List.of());
+        when(questService.getDeliveryQuests(NPC_ID)).thenReturn(List.of(deliveryQuest));
+
+        guiService.renderMenu(menu, PLAYER_ID);
+
+        ArgumentCaptor<List<QuestView>> offersCaptor = listCaptor();
+        verify(menu).render(offersCaptor.capture());
+        assertThat(offersCaptor.getValue())
+                .singleElement()
+                .satisfies(view -> {
+                    assertThat(view.quest().getId()).isEqualTo(DELIVERY_QUEST);
+                    assertThat(view.status()).isEqualTo(QuestStatus.ACTIVE);
+                });
+    }
+
     private Quest quest(String questKey, String questName) {
         Requirement npcRequirement = new Requirement();
         npcRequirement.setType(RequirementType.TALK_TO_NPC);
@@ -106,6 +133,14 @@ class NpcQuestGuiServiceTest {
         quest.setId(questKey);
         quest.setName(questName);
         quest.setRequirements(List.of(npcRequirement));
+        return quest;
+    }
+
+    private Quest questWithoutRequirements(String questKey, String questName) {
+        Quest quest = new Quest();
+        quest.setId(questKey);
+        quest.setName(questName);
+        quest.setRequirements(List.of());
         return quest;
     }
 
