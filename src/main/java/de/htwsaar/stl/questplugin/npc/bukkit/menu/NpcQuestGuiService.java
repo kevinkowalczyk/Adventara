@@ -6,6 +6,8 @@ import de.htwsaar.stl.questplugin.npc.NpcRepository;
 import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.model.Objective;
+import de.htwsaar.stl.questplugin.quest.model.ObjectiveType;
 import de.htwsaar.stl.questplugin.quest.model.Requirement;
 import de.htwsaar.stl.questplugin.quest.model.RequirementContext;
 import de.htwsaar.stl.questplugin.quest.model.RequirementType;
@@ -21,6 +23,7 @@ import org.springframework.stereotype.Service;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
@@ -64,29 +67,69 @@ public class NpcQuestGuiService {
                 })
                 .forEach(quest -> npcQuests.putIfAbsent(quest.getId(), quest));
 
-        List<QuestView> offers = npcQuests.values().stream()
+        List<NpcQuestMenuEntry> entries = npcQuests.values().stream()
                 .filter(quest -> visibleQuestKeys.contains(quest.getId()))
                 .map(quest -> {
                     String questKey = quest.getId();
                     QuestProgress tracker = progress.get(questKey);
                     Map<String, Integer> progressMap = QuestProgress.asMapOrEmpty(tracker);
 
-                    return buildNpcView(
+                    QuestStatus status = statuses.getOrDefault(questKey, QuestStatus.LOCKED);
+                    QuestView view = buildNpcView(
                             quest,
-                            statuses.getOrDefault(questKey, QuestStatus.LOCKED),
+                            status,
                             progressMap,
                             context
+                    );
+
+                    return new NpcQuestMenuEntry(
+                            view,
+                            actionFor(player, npcId, quest, status)
                     );
                 })
                 .toList();
 
-        menu.render(offers);
+        menu.render(entries);
+    }
+
+    private NpcMenuAction actionFor(
+            UUID player,
+            String npcId,
+            Quest quest,
+            QuestStatus status
+    ) {
+        if (status != QuestStatus.ACTIVE) {
+            return new NpcMenuAction.QuestInteraction(quest.getId());
+        }
+
+        List<String> objectiveKeys = quest.getObjectives().stream()
+                .filter(objective -> objective.getType() == ObjectiveType.DELIVERY)
+                .filter(objective -> npcId.equals(objective.getNpc()))
+                .filter(objective -> !progressService.isCompleted(
+                        player,
+                        quest.getId(),
+                        objective.getKey()
+                ))
+                .map(Objective::getKey)
+                .toList();
+
+        if (objectiveKeys.isEmpty()) {
+            return new NpcMenuAction.QuestInteraction(quest.getId());
+        }
+
+        return new NpcMenuAction.ItemDelivery(quest.getId(), objectiveKeys);
     }
 
     private QuestView buildNpcView(Quest quest, QuestStatus status, Map<String, Integer> progress, RequirementContext context) {
-        Map<String, String> npcNames = quest.getRequirements().stream()
-                .filter(r -> r.getType() == RequirementType.TALK_TO_NPC)
-                .map(Requirement::getNpc)
+        Stream<String> requirementNpcIds = quest.getRequirements().stream()
+                .filter(requirement -> requirement.getType() == RequirementType.TALK_TO_NPC)
+                .map(Requirement::getNpc);
+        Stream<String> deliveryNpcIds = quest.getObjectives().stream()
+                .filter(objective -> objective.getType() == ObjectiveType.DELIVERY)
+                .map(Objective::getNpc);
+
+        Map<String, String> npcNames = Stream.concat(requirementNpcIds, deliveryNpcIds)
+                .filter(Objects::nonNull)
                 .distinct()
                 .collect(Collectors.toMap(
                         Function.identity(),

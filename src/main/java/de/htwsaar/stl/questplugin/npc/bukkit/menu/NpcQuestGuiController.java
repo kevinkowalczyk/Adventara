@@ -1,6 +1,7 @@
 package de.htwsaar.stl.questplugin.npc.bukkit.menu;
 
 import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.questplugin.delivery.infrastructure.QuestDeliveryService;
 import de.htwsaar.stl.questplugin.events.status.NpcInteractionEvent;
 import de.htwsaar.stl.questplugin.minecraft.tracker.QuestTrackerService;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +19,7 @@ public class NpcQuestGuiController {
     private final NpcQuestGuiManager manager;
     private final NpcQuestGuiService service;
     private final QuestTrackerService trackerService;
+    private final QuestDeliveryService deliveryService;
 
     public void openMenu(UUID player, String npcId, Component title) {
         Player targetPlayer = Bukkit.getPlayer(player);
@@ -37,13 +39,9 @@ public class NpcQuestGuiController {
     }
 
     public void handleRightClick(UUID player, NpcQuestGuiMenu menu, int slot) {
-        String questKey = menu.getQuestForSlot(slot);
-
-        if (questKey == null) {
-            return;
-        }
-
-        trackerService.toggle(player, questKey);
+        menu.getActionForSlot(slot)
+                .map(NpcMenuAction::questKey)
+                .ifPresent(questKey -> trackerService.toggle(player, questKey));
     }
 
     public void handleLeftClick(UUID player, NpcQuestGuiMenu menu, int slot) {
@@ -53,14 +51,31 @@ public class NpcQuestGuiController {
             return;
         }
 
-        String questKey = menu.getQuestForSlot(slot);
-
-        if (questKey == null) {
-            return;
-        }
-
-        eventBus.post(new NpcInteractionEvent(player, questKey, menu.getNpcId()));
+        menu.getActionForSlot(slot).ifPresent(action ->
+                handleAction(player, menu.getNpcId(), action)
+        );
 
         manager.get(player).ifPresent(m -> service.renderMenu(m, player));
+    }
+
+    private void handleAction(UUID player, String npcId, NpcMenuAction action) {
+        switch (action) {
+            case NpcMenuAction.QuestInteraction interaction ->
+                    eventBus.post(new NpcInteractionEvent(
+                            player,
+                            interaction.questKey(),
+                            npcId
+                    ));
+
+            case NpcMenuAction.ItemDelivery delivery ->
+                    delivery.objectiveKeys().forEach(objectiveKey ->
+                            deliveryService.deliver(
+                                    player,
+                                    npcId,
+                                    delivery.questKey(),
+                                    objectiveKey
+                            )
+                    );
+        }
     }
 }

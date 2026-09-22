@@ -84,9 +84,6 @@ public class QuestDeliveryServiceImpl implements QuestDeliveryService {
 
     private DeliveryResult mapRemovalFailure(RemovalResult removal) {
         switch (removal) {
-            case NOT_ENOUGH_ITEMS ->  {
-                return DeliveryResult.NOT_ENOUGH_ITEMS;
-            }
 
             case PLAYER_NOT_AVAILABLE -> {
                 return DeliveryResult.PLAYER_NOT_AVAILABLE;

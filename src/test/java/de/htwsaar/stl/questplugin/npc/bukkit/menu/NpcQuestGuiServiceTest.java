@@ -1,9 +1,10 @@
 package de.htwsaar.stl.questplugin.npc.bukkit.menu;
 
-import de.htwsaar.stl.questplugin.minecraft.questmenu.view.QuestView;
 import de.htwsaar.stl.questplugin.npc.NpcRepository;
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.model.Objective;
+import de.htwsaar.stl.questplugin.quest.model.ObjectiveType;
 import de.htwsaar.stl.questplugin.quest.model.Requirement;
 import de.htwsaar.stl.questplugin.quest.model.RequirementType;
 import de.htwsaar.stl.questplugin.campaign.infrastructure.service.PlayerQuestScopeService;
@@ -38,6 +39,8 @@ class NpcQuestGuiServiceTest {
     private static final String OTHER_CAMPAIGN_QUEST_NAME = "Foreign Campaign Supplies";
     private static final String DELIVERY_QUEST = "deliver_barricade_supplies";
     private static final String DELIVERY_QUEST_NAME = "Deliver Barricade Supplies";
+    private static final String FIRST_DELIVERY_OBJECTIVE = "deliver_oak_logs";
+    private static final String SECOND_DELIVERY_OBJECTIVE = "deliver_stone";
 
     @Mock
     private QuestProgressService progressService;
@@ -88,15 +91,17 @@ class NpcQuestGuiServiceTest {
         guiService.renderMenu(menu, PLAYER_ID);
 
         // Assert
-        ArgumentCaptor<List<QuestView>> offersCaptor = listCaptor();
+        ArgumentCaptor<List<NpcQuestMenuEntry>> offersCaptor = listCaptor();
         verify(menu).render(offersCaptor.capture());
         assertThat(offersCaptor.getValue())
                 .as("NPC menu should intersect NPC assignments with the current campaign scope")
-                .extracting(view -> view.quest().getName())
+                .extracting(entry -> entry.view().quest().getName())
                 .containsExactly(VISIBLE_QUEST_NAME);
-        assertThat(offersCaptor.getValue().getFirst().status())
+        assertThat(offersCaptor.getValue().getFirst().view().status())
                 .as("status should be resolved by the stable quest key")
                 .isEqualTo(QuestStatus.UNLOCKED);
+        assertThat(offersCaptor.getValue().getFirst().action())
+                .isEqualTo(new NpcMenuAction.QuestInteraction(VISIBLE_QUEST));
     }
 
     @Test
@@ -111,16 +116,26 @@ class NpcQuestGuiServiceTest {
         when(questScopeService.getCurrentQuestNames(PLAYER_ID)).thenReturn(Set.of(DELIVERY_QUEST));
         when(questService.getEligibleOffers(NPC_ID)).thenReturn(List.of());
         when(questService.getDeliveryQuests(NPC_ID)).thenReturn(List.of(deliveryQuest));
+        when(progressService.isCompleted(PLAYER_ID, DELIVERY_QUEST, FIRST_DELIVERY_OBJECTIVE))
+                .thenReturn(false);
+        when(progressService.isCompleted(PLAYER_ID, DELIVERY_QUEST, SECOND_DELIVERY_OBJECTIVE))
+                .thenReturn(false);
 
         guiService.renderMenu(menu, PLAYER_ID);
 
-        ArgumentCaptor<List<QuestView>> offersCaptor = listCaptor();
+        ArgumentCaptor<List<NpcQuestMenuEntry>> offersCaptor = listCaptor();
         verify(menu).render(offersCaptor.capture());
         assertThat(offersCaptor.getValue())
                 .singleElement()
-                .satisfies(view -> {
-                    assertThat(view.quest().getId()).isEqualTo(DELIVERY_QUEST);
-                    assertThat(view.status()).isEqualTo(QuestStatus.ACTIVE);
+                .satisfies(entry -> {
+                    assertThat(entry.view().quest().getId()).isEqualTo(DELIVERY_QUEST);
+                    assertThat(entry.view().status()).isEqualTo(QuestStatus.ACTIVE);
+                    assertThat(entry.action()).isEqualTo(
+                            new NpcMenuAction.ItemDelivery(
+                                    DELIVERY_QUEST,
+                                    List.of(FIRST_DELIVERY_OBJECTIVE, SECOND_DELIVERY_OBJECTIVE)
+                            )
+                    );
                 });
     }
 
@@ -141,11 +156,23 @@ class NpcQuestGuiServiceTest {
         quest.setId(questKey);
         quest.setName(questName);
         quest.setRequirements(List.of());
+        quest.setObjectives(List.of(
+                deliveryObjective(FIRST_DELIVERY_OBJECTIVE),
+                deliveryObjective(SECOND_DELIVERY_OBJECTIVE)
+        ));
         return quest;
     }
 
+    private Objective deliveryObjective(String objectiveKey) {
+        Objective objective = new Objective();
+        objective.setKey(objectiveKey);
+        objective.setType(ObjectiveType.DELIVERY);
+        objective.setNpc(NPC_ID);
+        return objective;
+    }
+
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private ArgumentCaptor<List<QuestView>> listCaptor() {
+    private ArgumentCaptor<List<NpcQuestMenuEntry>> listCaptor() {
         return (ArgumentCaptor) ArgumentCaptor.forClass(List.class);
     }
 }
