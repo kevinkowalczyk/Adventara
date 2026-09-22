@@ -280,5 +280,10 @@ class QuestDefinitionSynchronizerTest {
         public List<Quest> getEligibleOffers(String npcId) {
             return List.of();
         }
+
+        @Override
+        public List<Quest> getDeliveryQuests(String npcId) {
+            return List.of();
+        }
     }
 }

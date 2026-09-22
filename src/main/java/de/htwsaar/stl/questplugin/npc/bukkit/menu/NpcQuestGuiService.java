@@ -54,7 +54,17 @@ public class NpcQuestGuiService {
         Map<String, QuestProgress> progress = progressService.getQuestProgress(player);
         Set<String> visibleQuestKeys = questScopeService.getCurrentQuestNames(player);
 
-        List<QuestView> offers = questService.getEligibleOffers(npcId).stream()
+        Map<String, Quest> npcQuests = new LinkedHashMap<>();
+        questService.getEligibleOffers(npcId)
+                .forEach(quest -> npcQuests.put(quest.getId(), quest));
+        questService.getDeliveryQuests(npcId).stream()
+                .filter(quest -> {
+                    QuestStatus status = statuses.getOrDefault(quest.getId(), QuestStatus.LOCKED);
+                    return status == QuestStatus.ACTIVE || status == QuestStatus.READY;
+                })
+                .forEach(quest -> npcQuests.putIfAbsent(quest.getId(), quest));
+
+        List<QuestView> offers = npcQuests.values().stream()
                 .filter(quest -> visibleQuestKeys.contains(quest.getId()))
                 .map(quest -> {
                     String questKey = quest.getId();

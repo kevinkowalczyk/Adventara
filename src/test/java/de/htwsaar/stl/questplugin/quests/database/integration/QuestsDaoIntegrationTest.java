@@ -2,6 +2,8 @@ package de.htwsaar.stl.questplugin.quests.database.integration;
 
 import de.htwsaar.stl.questplugin.TestConfig;
 import de.htwsaar.stl.questplugin.quest.database.QuestsDao;
+import de.htwsaar.stl.questplugin.quest.model.Objective;
+import de.htwsaar.stl.questplugin.quest.model.ObjectiveType;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.testconfig.DaoIntegrationQuestTestConfig;
 import org.junit.jupiter.api.Test;
@@ -24,9 +26,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 })
 class QuestsDaoIntegrationTest {
 
-    private static final String MINER_NPC_ID = "miner";
-    private static final String FARMER_NPC_ID = "farmer";
-    private static final String UNKNOWN_NPC_ID = "unknown_npc";
+    private static final String DELIVERY_OBJECTIVE_KEY = "barricade_supplies";
+    private static final String DELIVERY_NPC_ID = "miner";
+    private static final String DELIVERY_ITEM = "oak_log";
 
     @Autowired
     private QuestsDao questsDao;
@@ -39,7 +41,8 @@ class QuestsDaoIntegrationTest {
                         DaoIntegrationQuestTestConfig.GATHER_TIMBER_QUEST_ID,
                         DaoIntegrationQuestTestConfig.DEFEND_WATCH_QUEST_ID,
                         DaoIntegrationQuestTestConfig.RETIRED_ERRAND_QUEST_ID,
-                        DaoIntegrationQuestTestConfig.DISCOVER_ANCIENT_CITY_QUEST_ID
+                        DaoIntegrationQuestTestConfig.DISCOVER_ANCIENT_CITY_QUEST_ID,
+                        DaoIntegrationQuestTestConfig.DELIVER_BARRICADE_SUPPLIES_QUEST_ID
                 )
                 .extractingByKey(DaoIntegrationQuestTestConfig.DEFEND_WATCH_QUEST_ID)
                 .extracting(Quest::getName)
@@ -53,7 +56,8 @@ class QuestsDaoIntegrationTest {
                 .containsOnlyKeys(
                         DaoIntegrationQuestTestConfig.GATHER_TIMBER_QUEST_ID,
                         DaoIntegrationQuestTestConfig.DEFEND_WATCH_QUEST_ID,
-                        DaoIntegrationQuestTestConfig.DISCOVER_ANCIENT_CITY_QUEST_ID
+                        DaoIntegrationQuestTestConfig.DISCOVER_ANCIENT_CITY_QUEST_ID,
+                        DaoIntegrationQuestTestConfig.DELIVER_BARRICADE_SUPPLIES_QUEST_ID
                 );
     }
 
@@ -68,17 +72,17 @@ class QuestsDaoIntegrationTest {
     }
 
     @Test
-    void getQuestsForNpc_ShouldUseRequirementsFromYamlDefinitions() {
-        // Assert
-        assertThat(questsDao.getQuestsForNpc(MINER_NPC_ID))
-                .extracting(Quest::getId)
-                .containsExactly(DaoIntegrationQuestTestConfig.GATHER_TIMBER_QUEST_ID);
-
-        assertThat(questsDao.getQuestsForNpc(FARMER_NPC_ID))
-                .extracting(Quest::getId)
-                .containsExactly(DaoIntegrationQuestTestConfig.DEFEND_WATCH_QUEST_ID);
-
-        assertThat(questsDao.getQuestsForNpc(UNKNOWN_NPC_ID)).isEmpty();
+    void getObjectives_ShouldExposeDeliveryMetadataFromYamlDefinitions() {
+        assertThat(questsDao.getObjectives(DaoIntegrationQuestTestConfig.DELIVER_BARRICADE_SUPPLIES_QUEST_ID))
+                .filteredOn(objective -> DELIVERY_OBJECTIVE_KEY.equals(objective.getKey()))
+                .singleElement()
+                .extracting(
+                        Objective::getType,
+                        Objective::getNpc,
+                        Objective::getItem,
+                        Objective::getAmount
+                )
+                .containsExactly(ObjectiveType.DELIVERY, DELIVERY_NPC_ID, DELIVERY_ITEM, 12);
     }
 
 }

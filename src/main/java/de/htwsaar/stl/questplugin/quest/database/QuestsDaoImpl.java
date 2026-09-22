@@ -4,7 +4,6 @@ import de.htwsaar.stl.questplugin.quest.definition.registry.QuestRegistry;
 import de.htwsaar.stl.questplugin.quest.model.Objective;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.model.Requirement;
-import de.htwsaar.stl.questplugin.quest.model.RequirementType;
 import org.springframework.stereotype.Repository;
 
 import java.util.*;
@@ -15,7 +14,6 @@ import java.util.stream.Collectors;
 public class QuestsDaoImpl implements QuestsDao {
 
     private final Map<String, Quest> quests;
-    private final Map<String, List<Quest>> questsByNpcId;
     private final Map<String, Quest> deprecatedQuests;
     private final Map<String, Quest> playableQuests;
 
@@ -40,27 +38,6 @@ public class QuestsDaoImpl implements QuestsDao {
                 .collect(Collectors.toUnmodifiableMap(
                         Quest::getId, Function.identity()
                 ));
-
-        // Inverted Index for more efficient search
-        // TODO: make sure theres only ONE npc per Quest (add Rule to validator)
-        questsByNpcId = quests.values()
-                .stream()
-                .filter(quest ->
-                        requirementsOf(quest).stream().anyMatch(this::npcRequirement))
-                .collect(Collectors.groupingBy(
-                        // key: npc name
-                        quest -> requirementsOf(quest).stream()
-                                .filter(this::npcRequirement)
-                                .findFirst()
-                                .orElseThrow()
-                                .getNpc(),
-                        Collectors.toList()
-                ));
-    }
-
-    @Override
-    public List<Quest> getQuestsForNpc(String npcId) {
-        return questsByNpcId.getOrDefault(npcId, List.of());
     }
 
     @Override
@@ -95,13 +72,5 @@ public class QuestsDaoImpl implements QuestsDao {
     @Override
     public Map<String, Quest> deprecatedQuests() {
         return Map.copyOf(deprecatedQuests);
-    }
-
-    private boolean npcRequirement(Requirement requirement) {
-        return requirement.getType() == RequirementType.TALK_TO_NPC && requirement.getNpc() != null;
-    }
-
-    private List<Requirement> requirementsOf(Quest quest) {
-        return Optional.ofNullable(quest.getRequirements()).orElse(List.of());
     }
 }

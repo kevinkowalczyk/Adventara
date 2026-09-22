@@ -35,4 +35,6 @@ public interface QuestService {
 
     List<Quest> getEligibleOffers(String npcId);
 
+    List<Quest> getDeliveryQuests(String npcId);
+
 }

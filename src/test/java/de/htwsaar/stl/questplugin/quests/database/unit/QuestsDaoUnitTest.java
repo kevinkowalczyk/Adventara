@@ -7,7 +7,6 @@ import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.model.Requirement;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
 import de.htwsaar.stl.questplugin.quest.enums.QuestType;
-import de.htwsaar.stl.questplugin.quest.model.RequirementType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,8 +25,6 @@ class QuestsDaoUnitTest {
     private static final String FIRST_QUEST_ID = "first_quest";
     private static final String SECOND_QUEST_ID = "second_quest";
     private static final String THIRD_QUEST_ID = "third_quest";
-    private static final String FARMER_NPC_ID = "farmer";
-    private static final String GUARD_NPC_ID = "guard";
     private static final String UNKNOWN_QUEST_ID = "unknown_quest";
 
     @Mock
@@ -47,14 +44,14 @@ class QuestsDaoUnitTest {
                         FIRST_QUEST_ID,
                         "Gather Supplies",
                         List.of(objective("Collect wheat")),
-                        List.of(npcRequirement(FARMER_NPC_ID)),
+                        List.of(),
                         false
                 ),
                 quest(
                         SECOND_QUEST_ID,
                         "Guard Duty",
                         List.of(objective("Defeat zombies")),
-                        List.of(npcRequirement(GUARD_NPC_ID)),
+                        List.of(),
                         false
                 ),
                 quest(
@@ -107,17 +104,6 @@ class QuestsDaoUnitTest {
     }
 
     @Test
-    void getQuestsForNpc_ShouldUseNpcInvertedIndex() {
-        assertThat(questsDao.getQuestsForNpc(FARMER_NPC_ID))
-                .extracting(Quest::getId)
-                .containsExactly(FIRST_QUEST_ID);
-        assertThat(questsDao.getQuestsForNpc(GUARD_NPC_ID))
-                .extracting(Quest::getId)
-                .containsExactly(SECOND_QUEST_ID);
-        assertThat(questsDao.getQuestsForNpc("unknown_npc")).isEmpty();
-    }
-
-    @Test
     void questViews_ShouldBeUnmodifiable() {
         assertThatThrownBy(() -> questsDao.getQuests().clear())
                 .isInstanceOf(UnsupportedOperationException.class);
@@ -153,10 +139,4 @@ class QuestsDaoUnitTest {
         return objective;
     }
 
-    private Requirement npcRequirement(String npcId) {
-        Requirement requirement = new Requirement();
-        requirement.setType(RequirementType.TALK_TO_NPC);
-        requirement.setNpc(npcId);
-        return requirement;
-    }
 }

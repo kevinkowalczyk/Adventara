@@ -18,6 +18,7 @@ import java.util.Map;
 public class QuestServiceImpl implements QuestService {
 
     private final QuestsDao questsDao;
+    private final NpcQuestIndex npcQuestIndex;
 
     @PostConstruct
     private void postConstruct() {
@@ -54,6 +55,11 @@ public class QuestServiceImpl implements QuestService {
 
     @Override
     public List<Quest> getEligibleOffers(String npcId) {
-        return npcId == null ? List.of() : questsDao.getQuestsForNpc(npcId);
+        return npcQuestIndex.getEligibleOffers(npcId);
+    }
+
+    @Override
+    public List<Quest> getDeliveryQuests(String npcId) {
+        return npcQuestIndex.getDeliveryQuests(npcId);
     }
 }

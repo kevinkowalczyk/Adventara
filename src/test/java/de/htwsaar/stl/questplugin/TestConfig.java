@@ -7,6 +7,9 @@ import de.htwsaar.stl.questplugin.achievement.model.AchievementType;
 import de.htwsaar.stl.questplugin.config.AppConfig;
 import de.htwsaar.stl.questplugin.config.ExecutorsConfig;
 import de.htwsaar.stl.questplugin.config.ScheduledExecutorConfig;
+import de.htwsaar.stl.questplugin.delivery.domain.ItemKey;
+import de.htwsaar.stl.questplugin.delivery.domain.RemovalResult;
+import de.htwsaar.stl.questplugin.delivery.infrastructure.PlayerItemGateway;
 import de.htwsaar.stl.questplugin.npc.NpcDefinition;
 import de.htwsaar.stl.questplugin.npc.loader.NpcLoader;
 import de.htwsaar.stl.questplugin.quest.definition.QuestDefinitionSynchronizer;
@@ -36,6 +39,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.logging.Logger;
 import java.util.stream.Stream;
@@ -63,6 +67,21 @@ public class TestConfig {
     @Bean
     public MainThreadExecutor mainThreadExecutor() {
         return new TestMainThreadExecutor();
+    }
+
+    @Bean
+    public PlayerItemGateway playerItemGateway() {
+        return new PlayerItemGateway() {
+            @Override
+            public int count(UUID player, ItemKey item) {
+                return 0;
+            }
+
+            @Override
+            public RemovalResult remove(UUID player, ItemKey item, int amount) {
+                return RemovalResult.PLAYER_NOT_AVAILABLE;
+            }
+        };
     }
 
     @Bean
