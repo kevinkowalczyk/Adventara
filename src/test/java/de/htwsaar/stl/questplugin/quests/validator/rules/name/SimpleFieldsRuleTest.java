@@ -5,7 +5,7 @@ import de.htwsaar.stl.questplugin.quest.definition.validator.ValidationResult;
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.name.QuestValidationMessages;
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.name.SimpleFieldsRule;
 import de.htwsaar.stl.questplugin.quest.enums.QuestType;
-import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.definition.config.QuestConfig;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -23,11 +23,11 @@ class SimpleFieldsRuleTest {
 
     private final SimpleFieldsRule rule = new SimpleFieldsRule();
 
-    private Quest quest;
+    private QuestConfig quest;
 
     @BeforeEach
     void setUp() {
-        quest = new Quest();
+        quest = new QuestConfig();
         quest.setId(QUEST_KEY);
         quest.setName(QUEST_NAME);
         quest.setDescription(QUEST_DESCRIPTION);

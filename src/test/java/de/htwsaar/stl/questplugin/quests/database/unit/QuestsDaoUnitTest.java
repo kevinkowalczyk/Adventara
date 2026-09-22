@@ -2,9 +2,10 @@ package de.htwsaar.stl.questplugin.quests.database.unit;
 
 import de.htwsaar.stl.questplugin.quest.database.QuestsDaoImpl;
 import de.htwsaar.stl.questplugin.quest.definition.registry.QuestRegistry;
-import de.htwsaar.stl.questplugin.quest.model.Objective;
+import de.htwsaar.stl.questplugin.quest.model.objective.Objective;
+import de.htwsaar.stl.questplugin.quest.model.objective.ProgressObjective;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
-import de.htwsaar.stl.questplugin.quest.model.Requirement;
+import de.htwsaar.stl.questplugin.quest.model.requirement.Requirement;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
 import de.htwsaar.stl.questplugin.quest.enums.QuestType;
 import org.junit.jupiter.api.BeforeEach;
@@ -116,8 +117,8 @@ class QuestsDaoUnitTest {
     private Quest quest(
             String key,
             String name,
-            List<Objective> objectives,
-            List<Requirement> requirements,
+            List<? extends Objective> objectives,
+            List<? extends Requirement> requirements,
             boolean deprecated
     ) {
         Quest quest = new Quest();
@@ -125,18 +126,14 @@ class QuestsDaoUnitTest {
         quest.setName(name);
         quest.setDescription("Test quest: " + name);
         quest.setQuestType(QuestType.FARMING);
-        quest.setObjectives(objectives);
-        quest.setRequirements(requirements);
+        quest.setObjectives(new java.util.ArrayList<Objective>(objectives));
+        quest.setRequirements(new java.util.ArrayList<Requirement>(requirements));
         quest.setDeprecated(deprecated);
         return quest;
     }
 
     private Objective objective(String title) {
-        Objective objective = new Objective();
-        objective.setTitle(title);
-        objective.setTarget(QuestTargetType.WOOD);
-        objective.setAmount(1);
-        return objective;
+        return new ProgressObjective(title, title, QuestTargetType.WOOD, 1);
     }
 
 }

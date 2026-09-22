@@ -6,8 +6,9 @@ import de.htwsaar.stl.questplugin.quest.definition.validator.rules.objective.Obj
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.objective.ObjectivesRule;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
 import de.htwsaar.stl.questplugin.quest.enums.QuestType;
-import de.htwsaar.stl.questplugin.quest.model.Objective;
-import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.definition.config.ObjectiveConfig;
+import de.htwsaar.stl.questplugin.quest.model.objective.ObjectiveType;
+import de.htwsaar.stl.questplugin.quest.definition.config.QuestConfig;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -23,18 +24,18 @@ class ObjectivesRuleTest {
 
     private final ObjectivesRule rule = new ObjectivesRule();
 
-    private Quest quest;
-    private Objective testObjective;
+    private QuestConfig quest;
+    private ObjectiveConfig testObjective;
 
     @BeforeEach
     void setUp() {
-        quest = new Quest();
+        quest = new QuestConfig();
         quest.setId(QUEST_NAME);
         quest.setName(QUEST_NAME);
         quest.setDescription(QUEST_DESCRIPTION);
         quest.setQuestType(QuestType.FARMING);
 
-        testObjective = new Objective();
+        testObjective = new ObjectiveConfig();
         testObjective.setKey("key");
         testObjective.setTitle("Objective_1: Kill 10 spiders");
         testObjective.setTarget(QuestTargetType.SPIDER);
@@ -49,6 +50,38 @@ class ObjectivesRuleTest {
 
         assertThat(errors)
                 .isEmpty();
+    }
+
+    @Test
+    void validate_deliveryWithoutTargetShouldBeValid() {
+        testObjective.setType(ObjectiveType.DELIVERY);
+        testObjective.setTarget(null);
+        testObjective.setNpc("watchman");
+        testObjective.setItem("oak_log");
+
+        assertThat(validate()).isEmpty();
+    }
+
+    @Test
+    void validate_deliveryWithoutNpcShouldReportNpc() {
+        testObjective.setType(ObjectiveType.DELIVERY);
+        testObjective.setTarget(null);
+        testObjective.setItem("oak_log");
+
+        assertThat(validate())
+                .extracting(ValidationResult::message)
+                .containsExactly(ObjectiveValidationMessages.deliveryHasNoNpc(testObjective.getKey()));
+    }
+
+    @Test
+    void validate_deliveryWithoutItemShouldReportItem() {
+        testObjective.setType(ObjectiveType.DELIVERY);
+        testObjective.setTarget(null);
+        testObjective.setNpc("watchman");
+
+        assertThat(validate())
+                .extracting(ValidationResult::message)
+                .containsExactly(ObjectiveValidationMessages.deliveryHasNoItem(testObjective.getKey()));
     }
 
     @Test
@@ -183,7 +216,7 @@ class ObjectivesRuleTest {
 
     @Test
     void validate_multipleValidObjectivesShouldReturnNoErrors() {
-        Objective secondObjective = new Objective();
+        ObjectiveConfig secondObjective = new ObjectiveConfig();
         secondObjective.setKey("key2");
         secondObjective.setTitle("Objective_2: Kill 5 wolves");
         secondObjective.setTarget(QuestTargetType.WOLF);
@@ -202,7 +235,7 @@ class ObjectivesRuleTest {
 
     @Test
     void validate_multipleObjectivesShouldReturnErrorsForEachInvalidObjective() {
-        Objective secondObjective = new Objective();
+        ObjectiveConfig secondObjective = new ObjectiveConfig();
         secondObjective.setKey("key2");
         secondObjective.setTitle("");
         secondObjective.setTarget(null);

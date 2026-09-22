@@ -4,7 +4,7 @@ import de.htwsaar.stl.questplugin.quest.definition.loader.QuestLoader;
 import de.htwsaar.stl.questplugin.quest.definition.loader.YamlQuestLoaderImpl;
 import de.htwsaar.stl.questplugin.quest.definition.parser.QuestParser;
 import de.htwsaar.stl.questplugin.quest.definition.parser.YamlQuestParserImpl;
-import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.definition.config.QuestConfig;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -35,7 +35,7 @@ class QuestLoaderImplTest {
     @Test
     void loadAllShouldOnlyLoadYamlQuestFiles() throws IOException {
         // Assert
-        List<Quest> expected = List.of(
+        List<QuestConfig> expected = List.of(
                 questParser.parse(stringToInputStream(
                         """
                                 id: a_lumberjacks_day
@@ -88,7 +88,7 @@ class QuestLoaderImplTest {
         );
 
         // Act
-        List<Quest> actual = questLoader.loadAll(resourceNames);
+        List<QuestConfig> actual = questLoader.loadAll(resourceNames);
 
         // Assert
         assertThat(actual)

@@ -5,8 +5,8 @@ import de.htwsaar.stl.questplugin.quest.definition.validator.ValidationResult;
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.objective.ObjectiveValidationMessages;
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.objective.ObjectivesUniqueKeyRule;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
-import de.htwsaar.stl.questplugin.quest.model.Objective;
-import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.definition.config.ObjectiveConfig;
+import de.htwsaar.stl.questplugin.quest.definition.config.QuestConfig;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -24,11 +24,11 @@ class ObjectivesUniqueKeyRuleTest {
     private final ObjectivesUniqueKeyRule rule =
             new ObjectivesUniqueKeyRule();
 
-    private Quest quest;
+    private QuestConfig quest;
 
     @BeforeEach
     void setUp() {
-        quest = new Quest();
+        quest = new QuestConfig();
         quest.setName(QUEST_NAME);
         quest.setObjectives(new ArrayList<>());
     }
@@ -157,8 +157,8 @@ class ObjectivesUniqueKeyRuleTest {
                 );
     }
 
-    private Objective objective(String title) {
-        Objective objective = new Objective();
+    private ObjectiveConfig objective(String title) {
+        ObjectiveConfig objective = new ObjectiveConfig();
         objective.setKey(title);
         objective.setTitle(title);
         objective.setTarget(QuestTargetType.SPIDER);

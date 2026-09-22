@@ -2,8 +2,7 @@ package de.htwsaar.stl.questplugin.quests.database.integration;
 
 import de.htwsaar.stl.questplugin.TestConfig;
 import de.htwsaar.stl.questplugin.quest.database.QuestsDao;
-import de.htwsaar.stl.questplugin.quest.model.Objective;
-import de.htwsaar.stl.questplugin.quest.model.ObjectiveType;
+import de.htwsaar.stl.questplugin.quest.model.objective.DeliveryObjective;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.testconfig.DaoIntegrationQuestTestConfig;
 import org.junit.jupiter.api.Test;
@@ -76,13 +75,13 @@ class QuestsDaoIntegrationTest {
         assertThat(questsDao.getObjectives(DaoIntegrationQuestTestConfig.DELIVER_BARRICADE_SUPPLIES_QUEST_ID))
                 .filteredOn(objective -> DELIVERY_OBJECTIVE_KEY.equals(objective.getKey()))
                 .singleElement()
-                .extracting(
-                        Objective::getType,
-                        Objective::getNpc,
-                        Objective::getItem,
-                        Objective::getAmount
-                )
-                .containsExactly(ObjectiveType.DELIVERY, DELIVERY_NPC_ID, DELIVERY_ITEM, 12);
+                .isInstanceOf(DeliveryObjective.class)
+                .satisfies(objective -> {
+                    DeliveryObjective delivery = (DeliveryObjective) objective;
+                    assertThat(delivery.npc()).isEqualTo(DELIVERY_NPC_ID);
+                    assertThat(delivery.item()).isEqualTo(DELIVERY_ITEM);
+                    assertThat(delivery.amount()).isEqualTo(12);
+                });
     }
 
 }

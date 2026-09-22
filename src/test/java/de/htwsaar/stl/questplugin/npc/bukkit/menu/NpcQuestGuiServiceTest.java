@@ -4,10 +4,10 @@ import de.htwsaar.stl.questplugin.npc.NpcRepository;
 import de.htwsaar.stl.questplugin.minecraft.questmenu.view.QuestViewAssembler;
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
-import de.htwsaar.stl.questplugin.quest.model.Objective;
-import de.htwsaar.stl.questplugin.quest.model.ObjectiveType;
-import de.htwsaar.stl.questplugin.quest.model.Requirement;
-import de.htwsaar.stl.questplugin.quest.model.RequirementType;
+import de.htwsaar.stl.questplugin.quest.model.objective.Objective;
+import de.htwsaar.stl.questplugin.quest.model.objective.DeliveryObjective;
+import de.htwsaar.stl.questplugin.quest.model.requirement.Requirement;
+import de.htwsaar.stl.questplugin.quest.model.requirement.TalkToNpcRequirement;
 import de.htwsaar.stl.questplugin.campaign.infrastructure.service.PlayerQuestScopeService;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import de.htwsaar.stl.questplugin.skills.domain.progression.SkillProgressionService;
@@ -135,9 +135,7 @@ class NpcQuestGuiServiceTest {
     }
 
     private Quest quest(String questKey, String questName) {
-        Requirement npcRequirement = new Requirement();
-        npcRequirement.setType(RequirementType.TALK_TO_NPC);
-        npcRequirement.setNpc(NPC_ID);
+        Requirement npcRequirement = new TalkToNpcRequirement(NPC_ID);
 
         Quest quest = new Quest();
         quest.setId(questKey);
@@ -159,11 +157,7 @@ class NpcQuestGuiServiceTest {
     }
 
     private Objective deliveryObjective(String objectiveKey) {
-        Objective objective = new Objective();
-        objective.setKey(objectiveKey);
-        objective.setType(ObjectiveType.DELIVERY);
-        objective.setNpc(NPC_ID);
-        return objective;
+        return new DeliveryObjective(objectiveKey, "Deliver items", NPC_ID, "oak_log", 1);
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})

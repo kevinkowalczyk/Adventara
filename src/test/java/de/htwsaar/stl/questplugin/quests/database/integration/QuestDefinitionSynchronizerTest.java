@@ -8,7 +8,7 @@ import de.htwsaar.stl.questplugin.quest.definition.QuestDefinitionCleanupMode;
 import de.htwsaar.stl.questplugin.quest.definition.registry.QuestRegistry;
 import de.htwsaar.stl.questplugin.quest.enums.QuestType;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
-import de.htwsaar.stl.questplugin.quest.model.Requirement;
+import de.htwsaar.stl.questplugin.quest.model.requirement.Requirement;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import de.htwsaar.stl.testconfig.DaoIntegrationQuestTestConfig;
 import org.junit.jupiter.api.AfterEach;

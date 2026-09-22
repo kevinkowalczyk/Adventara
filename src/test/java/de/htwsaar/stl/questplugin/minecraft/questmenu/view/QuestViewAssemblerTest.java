@@ -4,11 +4,11 @@ import de.htwsaar.stl.questplugin.npc.NpcDefinition;
 import de.htwsaar.stl.questplugin.npc.NpcRepository;
 import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
-import de.htwsaar.stl.questplugin.quest.model.Objective;
-import de.htwsaar.stl.questplugin.quest.model.ObjectiveType;
+import de.htwsaar.stl.questplugin.quest.model.objective.Objective;
+import de.htwsaar.stl.questplugin.quest.model.objective.DeliveryObjective;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
-import de.htwsaar.stl.questplugin.quest.model.Requirement;
-import de.htwsaar.stl.questplugin.quest.model.RequirementType;
+import de.htwsaar.stl.questplugin.quest.model.requirement.Requirement;
+import de.htwsaar.stl.questplugin.quest.model.requirement.TalkToNpcRequirement;
 import de.htwsaar.stl.questplugin.skills.domain.progression.SkillProgressionService;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import org.junit.jupiter.api.Test;
@@ -93,14 +93,9 @@ class QuestViewAssemblerTest {
     }
 
     private Quest deliveryQuest() {
-        Requirement requirement = new Requirement();
-        requirement.setType(RequirementType.TALK_TO_NPC);
-        requirement.setNpc(NPC_ID);
+        Requirement requirement = new TalkToNpcRequirement(NPC_ID);
 
-        Objective objective = new Objective();
-        objective.setKey(OBJECTIVE_KEY);
-        objective.setType(ObjectiveType.DELIVERY);
-        objective.setNpc(NPC_ID);
+        Objective objective = new DeliveryObjective(OBJECTIVE_KEY, "Deliver items", NPC_ID, "oak_log", 1);
 
         Quest quest = new Quest();
         quest.setId(QUEST_KEY);

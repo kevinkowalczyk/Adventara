@@ -1,7 +1,7 @@
 package de.htwsaar.stl.questplugin.testsupport;
 
 import de.htwsaar.stl.questplugin.quest.model.Quest;
-import de.htwsaar.stl.questplugin.quest.model.Requirement;
+import de.htwsaar.stl.questplugin.quest.model.requirement.Requirement;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 
 import java.util.Collection;

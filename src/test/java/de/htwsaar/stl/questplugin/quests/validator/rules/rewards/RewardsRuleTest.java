@@ -6,8 +6,8 @@ import de.htwsaar.stl.questplugin.quest.definition.validator.rules.rewards.Rewar
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.rewards.RewardsRule;
 import de.htwsaar.stl.questplugin.quest.enums.QuestType;
 import de.htwsaar.stl.questplugin.quest.enums.RewardType;
-import de.htwsaar.stl.questplugin.quest.model.Quest;
-import de.htwsaar.stl.questplugin.quest.model.Reward;
+import de.htwsaar.stl.questplugin.quest.definition.config.QuestConfig;
+import de.htwsaar.stl.questplugin.quest.definition.config.RewardConfig;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -24,18 +24,18 @@ class RewardsRuleTest {
 
     private final RewardsRule rule = new RewardsRule();
 
-    private Quest quest;
-    private Reward testReward;
+    private QuestConfig quest;
+    private RewardConfig testReward;
 
     @BeforeEach
     void setUp() {
-        quest = new Quest();
+        quest = new QuestConfig();
         quest.setId(QUEST_KEY);
         quest.setName(QUEST_NAME);
         quest.setDescription("Break 10 wood");
         quest.setQuestType(QuestType.FARMING);
 
-        testReward = new Reward();
+        testReward = new RewardConfig();
         testReward.setName(RewardType.MONEY);
         testReward.setAmount(10);
 
@@ -199,7 +199,7 @@ class RewardsRuleTest {
 
     @Test
     void validate_multipleValidRewardsShouldReturnNoErrors() {
-        Reward secondReward = new Reward();
+        RewardConfig secondReward = new RewardConfig();
         secondReward.setName(RewardType.SKILL_XP_FARMING);
         secondReward.setAmount(100);
 
@@ -216,7 +216,7 @@ class RewardsRuleTest {
 
     @Test
     void validate_multipleRewardsShouldReturnErrorsForEachInvalidReward() {
-        Reward invalidReward = new Reward();
+        RewardConfig invalidReward = new RewardConfig();
         invalidReward.setName(null);
         invalidReward.setAmount(0);
 

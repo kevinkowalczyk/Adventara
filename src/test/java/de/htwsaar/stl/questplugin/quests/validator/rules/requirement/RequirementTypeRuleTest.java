@@ -4,9 +4,9 @@ import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidationCont
 import de.htwsaar.stl.questplugin.quest.definition.validator.ValidationResult;
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.requirement.RequirementTypeRule;
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.requirement.RequirementValidationMessages;
-import de.htwsaar.stl.questplugin.quest.model.Quest;
-import de.htwsaar.stl.questplugin.quest.model.Requirement;
-import de.htwsaar.stl.questplugin.quest.model.RequirementType;
+import de.htwsaar.stl.questplugin.quest.definition.config.QuestConfig;
+import de.htwsaar.stl.questplugin.quest.definition.config.RequirementConfig;
+import de.htwsaar.stl.questplugin.quest.model.requirement.RequirementType;
 import de.htwsaar.stl.questplugin.skills.domain.model.SkillType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,11 +24,11 @@ class RequirementTypeRuleTest {
     private final RequirementTypeRule rule =
             new RequirementTypeRule();
 
-    private Quest questA;
+    private QuestConfig questA;
 
     @BeforeEach
     void setUp() {
-        questA = new Quest();
+        questA = new QuestConfig();
         questA.setName(QUEST_A);
     }
 
@@ -54,7 +54,7 @@ class RequirementTypeRuleTest {
 
     @Test
     void validate_requirementWithoutTypeShouldReturnValidationError() {
-        Requirement requirement = new Requirement();
+        RequirementConfig requirement = new RequirementConfig();
 
         questA.setRequirements(List.of(requirement));
 
@@ -75,8 +75,8 @@ class RequirementTypeRuleTest {
     }
 
     @Test
-    void validate_validQuestRequirementShouldReturnNoErrors() {
-        Requirement requirement = new Requirement();
+    void validate_validRequirementConfigShouldReturnNoErrors() {
+        RequirementConfig requirement = new RequirementConfig();
         requirement.setType(RequirementType.QUEST);
         requirement.setQuest(QUEST_B);
 
@@ -90,7 +90,7 @@ class RequirementTypeRuleTest {
 
     @Test
     void validate_questRequirementWithSkillShouldReturnValidationError() {
-        Requirement requirement = new Requirement();
+        RequirementConfig requirement = new RequirementConfig();
         requirement.setType(RequirementType.QUEST);
 
         requirement.setQuest(QUEST_B);
@@ -118,7 +118,7 @@ class RequirementTypeRuleTest {
 
     @Test
     void validate_questRequirementWithNpcShouldReturnValidationError() {
-        Requirement requirement = new Requirement();
+        RequirementConfig requirement = new RequirementConfig();
         requirement.setType(RequirementType.QUEST);
         requirement.setQuest(QUEST_B);
         requirement.setNpc(NPC_ID);
@@ -145,7 +145,7 @@ class RequirementTypeRuleTest {
 
     @Test
     void validate_questRequirementWithLevelShouldReturnValidationError() {
-        Requirement requirement = new Requirement();
+        RequirementConfig requirement = new RequirementConfig();
         requirement.setType(RequirementType.QUEST);
         requirement.setQuest(QUEST_B);
         requirement.setLevel(5);
@@ -172,7 +172,7 @@ class RequirementTypeRuleTest {
 
     @Test
     void validate_validSkillRequirementShouldReturnNoErrors() {
-        Requirement requirement = new Requirement();
+        RequirementConfig requirement = new RequirementConfig();
         requirement.setType(RequirementType.SKILL);
         requirement.setSkill(SkillType.COMBAT);
         requirement.setLevel(5);
@@ -187,7 +187,7 @@ class RequirementTypeRuleTest {
 
     @Test
     void validate_skillRequirementWithoutSkillShouldReturnValidationError() {
-        Requirement requirement = new Requirement();
+        RequirementConfig requirement = new RequirementConfig();
         requirement.setType(RequirementType.SKILL);
         requirement.setLevel(5);
 
@@ -211,7 +211,7 @@ class RequirementTypeRuleTest {
 
     @Test
     void validate_skillRequirementWithoutLevelShouldReturnValidationError() {
-        Requirement requirement = new Requirement();
+        RequirementConfig requirement = new RequirementConfig();
         requirement.setType(RequirementType.SKILL);
         requirement.setSkill(SkillType.COMBAT);
 
@@ -235,7 +235,7 @@ class RequirementTypeRuleTest {
 
     @Test
     void validate_skillRequirementWithQuestShouldReturnValidationError() {
-        Requirement requirement = new Requirement();
+        RequirementConfig requirement = new RequirementConfig();
         requirement.setType(RequirementType.SKILL);
         requirement.setQuest(QUEST_B);
         requirement.setSkill(SkillType.COMBAT);
@@ -263,7 +263,7 @@ class RequirementTypeRuleTest {
 
     @Test
     void validate_skillRequirementWithNpcShouldReturnValidationError() {
-        Requirement requirement = new Requirement();
+        RequirementConfig requirement = new RequirementConfig();
         requirement.setType(RequirementType.SKILL);
         requirement.setSkill(SkillType.COMBAT);
         requirement.setLevel(5);
@@ -291,7 +291,7 @@ class RequirementTypeRuleTest {
 
     @Test
     void validate_validNpcRequirementShouldReturnNoErrors() {
-        Requirement requirement = new Requirement();
+        RequirementConfig requirement = new RequirementConfig();
         requirement.setType(RequirementType.TALK_TO_NPC);
         requirement.setNpc(NPC_ID);
 
@@ -305,7 +305,7 @@ class RequirementTypeRuleTest {
 
     @Test
     void validate_npcRequirementWithQuestShouldReturnValidationError() {
-        Requirement requirement = new Requirement();
+        RequirementConfig requirement = new RequirementConfig();
         requirement.setType(RequirementType.TALK_TO_NPC);
         requirement.setNpc(NPC_ID);
         requirement.setQuest(QUEST_B);
@@ -332,7 +332,7 @@ class RequirementTypeRuleTest {
 
     @Test
     void validate_npcRequirementWithSkillShouldReturnValidationError() {
-        Requirement requirement = new Requirement();
+        RequirementConfig requirement = new RequirementConfig();
         requirement.setType(RequirementType.TALK_TO_NPC);
         requirement.setNpc(NPC_ID);
         requirement.setSkill(SkillType.COMBAT);
@@ -359,7 +359,7 @@ class RequirementTypeRuleTest {
 
     @Test
     void validate_npcRequirementWithLevelShouldReturnValidationError() {
-        Requirement requirement = new Requirement();
+        RequirementConfig requirement = new RequirementConfig();
         requirement.setType(RequirementType.TALK_TO_NPC);
         requirement.setNpc(NPC_ID);
         requirement.setLevel(5);
@@ -386,7 +386,7 @@ class RequirementTypeRuleTest {
 
     @Test
     void validate_multipleInvalidFieldsShouldReturnAllValidationErrors() {
-        Requirement requirement = new Requirement();
+        RequirementConfig requirement = new RequirementConfig();
         requirement.setType(RequirementType.QUEST);
         requirement.setQuest(QUEST_B);
         requirement.setSkill(SkillType.COMBAT);
@@ -424,11 +424,11 @@ class RequirementTypeRuleTest {
 
     @Test
     void validate_multipleRequirementsWithOneInvalidRequirementShouldReturnOnlyItsErrors() {
-        Requirement validRequirement = new Requirement();
+        RequirementConfig validRequirement = new RequirementConfig();
         validRequirement.setType(RequirementType.QUEST);
         validRequirement.setQuest(QUEST_B);
 
-        Requirement invalidRequirement = new Requirement();
+        RequirementConfig invalidRequirement = new RequirementConfig();
         invalidRequirement.setType(RequirementType.QUEST);
         invalidRequirement.setQuest(QUEST_B);
         invalidRequirement.setSkill(SkillType.COMBAT);

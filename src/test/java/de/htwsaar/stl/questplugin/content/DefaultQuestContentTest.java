@@ -21,7 +21,7 @@ import de.htwsaar.stl.questplugin.quest.definition.validator.rules.requirement.U
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.rewards.RewardsRule;
 import de.htwsaar.stl.questplugin.quest.enums.QuestType;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
-import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.definition.config.QuestConfig;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -69,7 +69,7 @@ class DefaultQuestContentTest {
     @Test
     void bundledQuests_ShouldBeValidAcyclicAndUseImplementedQuestTypes() {
         // Arrange
-        List<Quest> quests = loadQuests();
+        List<QuestConfig> quests = loadQuests();
         List<NpcDefinition> npcs = loadNpcs();
 
         // Act
@@ -86,14 +86,14 @@ class DefaultQuestContentTest {
                 .isTrue();
         assertThat(quests)
                 .as("default content should exercise the implemented exploration quest type")
-                .extracting(Quest::getQuestType)
+                .extracting(QuestConfig::getQuestType)
                 .contains(QuestType.EXPLORATION);
     }
 
     @Test
     void bundledQuests_ShouldIncludeVillageExplorationStory() {
         // Act
-        Quest villageQuest = loadQuests().stream()
+        QuestConfig villageQuest = loadQuests().stream()
                 .filter(quest -> VILLAGE_EXPLORATION_QUEST_ID.equals(quest.getId()))
                 .findFirst()
                 .orElseThrow();
@@ -114,9 +114,9 @@ class DefaultQuestContentTest {
     @Test
     void bundledCampaigns_ShouldReferenceExistingQuestsAndCampaigns() {
         // Arrange
-        List<Quest> quests = loadQuests();
+        List<QuestConfig> quests = loadQuests();
         List<Campaign> campaigns = loadCampaigns();
-        Set<String> questKeys = quests.stream().map(Quest::getId).collect(java.util.stream.Collectors.toSet());
+        Set<String> questKeys = quests.stream().map(QuestConfig::getId).collect(java.util.stream.Collectors.toSet());
         Set<String> campaignIds = campaigns.stream().map(Campaign::getId).collect(java.util.stream.Collectors.toSet());
 
         // Act
@@ -144,7 +144,7 @@ class DefaultQuestContentTest {
                 .isEqualTo(EXPECTED_STANDALONE_QUESTS);
     }
 
-    private List<Quest> loadQuests() {
+    private List<QuestConfig> loadQuests() {
         return DefaultDefinitionConfig.QUEST_FILES.stream().map(this::parseQuest).toList();
     }
 
@@ -152,7 +152,7 @@ class DefaultQuestContentTest {
         return DefaultDefinitionConfig.CAMPAIGN_FILES.stream().map(this::parseCampaign).toList();
     }
 
-    private Quest parseQuest(String resourceName) {
+    private QuestConfig parseQuest(String resourceName) {
         try (InputStream input = resource("quests/" + resourceName)) {
             return questParser.parse(input);
         } catch (Exception exception) {

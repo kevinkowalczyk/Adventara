@@ -2,6 +2,7 @@ package de.htwsaar.stl.testconfig;
 
 import de.htwsaar.stl.questplugin.npc.NpcRepository;
 import de.htwsaar.stl.questplugin.quest.definition.loader.QuestLoader;
+import de.htwsaar.stl.questplugin.quest.definition.parser.QuestMapper;
 import de.htwsaar.stl.questplugin.quest.definition.registry.QuestRegistry;
 import de.htwsaar.stl.questplugin.quest.definition.registry.QuestRegistryImpl;
 import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidator;
@@ -40,14 +41,16 @@ public class DaoIntegrationQuestTestConfig {
             NpcRepository npcRepository,
             QuestLoader questLoader,
             QuestValidator questValidator,
-            CyclicDependencyValidator cyclicDependencyValidator
+            CyclicDependencyValidator cyclicDependencyValidator,
+            QuestMapper questMapper
     ) {
         return new QuestRegistryImpl(
                 npcRepository,
                 questLoader,
                 questValidator,
                 FIXTURE_RESOURCE_NAMES,
-                cyclicDependencyValidator
+                cyclicDependencyValidator,
+                questMapper
         );
     }
 }

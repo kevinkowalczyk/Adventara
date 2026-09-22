@@ -2,8 +2,8 @@ package de.htwsaar.stl.questplugin.quests.service;
 
 import de.htwsaar.stl.questplugin.TestConfig;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
-import de.htwsaar.stl.questplugin.quest.model.Requirement;
-import de.htwsaar.stl.questplugin.quest.model.RequirementType;
+import de.htwsaar.stl.questplugin.quest.model.requirement.CompletedQuestRequirement;
+import de.htwsaar.stl.questplugin.quest.model.requirement.TalkToNpcRequirement;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import de.htwsaar.stl.testconfig.DaoIntegrationQuestTestConfig;
 import org.junit.jupiter.api.Test;
@@ -85,8 +85,8 @@ class QuestServiceIntegrationTest {
     @Test
     void getRequirements_ShouldExposeRequirementsAndReturnEmptyForUnknownQuest() {
         assertThat(questService.getRequirements(DEFEND_WATCH_QUEST_ID))
-                .extracting(Requirement::getType)
-                .containsExactly(RequirementType.QUEST, RequirementType.TALK_TO_NPC);
+                .extracting(Object::getClass)
+                .containsExactly(CompletedQuestRequirement.class, TalkToNpcRequirement.class);
 
         assertThat(questService.getRequirements(UNKNOWN_QUEST_ID)).isEmpty();
     }

@@ -11,8 +11,9 @@ import de.htwsaar.stl.questplugin.progress.milestone.QuestProgressMileStone;
 import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressServiceImpl;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
-import de.htwsaar.stl.questplugin.quest.model.Objective;
-import de.htwsaar.stl.questplugin.quest.model.ObjectiveType;
+import de.htwsaar.stl.questplugin.quest.model.objective.Objective;
+import de.htwsaar.stl.questplugin.quest.model.objective.ProgressObjective;
+import de.htwsaar.stl.questplugin.quest.model.objective.DeliveryObjective;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import org.junit.jupiter.api.Test;
@@ -220,8 +221,7 @@ class QuestProgressServiceUnitTest {
     void completeObjective_ShouldCompleteObjectiveAndPublishProgressAndReadyEvents() {
         // Arrange
         UUID playerId = UUID.randomUUID();
-        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, null);
-        quest.getObjectives().getFirst().setType(ObjectiveType.DELIVERY);
+        Quest quest = questWithDeliveryObjective();
         QuestProgress progress = progressWith(OBJECTIVE_KEY, INITIAL_PROGRESS);
 
         when(questService.getQuest(QUEST_KEY)).thenReturn(quest);
@@ -250,8 +250,7 @@ class QuestProgressServiceUnitTest {
     void completeObjective_ShouldDoNothingWhenObjectiveIsAlreadyComplete() {
         // Arrange
         UUID playerId = UUID.randomUUID();
-        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, null);
-        quest.getObjectives().getFirst().setType(ObjectiveType.DELIVERY);
+        Quest quest = questWithDeliveryObjective();
         QuestProgress progress = progressWith(OBJECTIVE_KEY, REQUIRED_PROGRESS);
 
         when(questService.getQuest(QUEST_KEY)).thenReturn(quest);
@@ -269,8 +268,7 @@ class QuestProgressServiceUnitTest {
     void handleProgress_ShouldNotIncreaseDeliveryObjective() {
         // Arrange
         UUID playerId = UUID.randomUUID();
-        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, QuestTargetType.WOOD);
-        quest.getObjectives().getFirst().setType(ObjectiveType.DELIVERY);
+        Quest quest = questWithDeliveryObjective();
         QuestProgress progress = progressWith(OBJECTIVE_KEY, INITIAL_PROGRESS);
 
         when(milestoneChecker.check(INITIAL_PROGRESS, REQUIRED_PROGRESS)).thenReturn(Optional.empty());
@@ -305,14 +303,19 @@ class QuestProgressServiceUnitTest {
     }
 
     private Quest questWithObjective(String objectiveKey, int requiredProgress, QuestTargetType targetType) {
-        Objective objective = new Objective();
-        objective.setKey(objectiveKey);
-        objective.setAmount(requiredProgress);
-        objective.setTarget(targetType);
+        Objective objective = new ProgressObjective(objectiveKey, "Test objective", targetType, requiredProgress);
 
         Quest quest = new Quest();
         quest.setId(QUEST_KEY);
         quest.setObjectives(List.of(objective));
+        return quest;
+    }
+
+    private Quest questWithDeliveryObjective() {
+        Quest quest = new Quest();
+        quest.setId(QUEST_KEY);
+        quest.setObjectives(List.of(new DeliveryObjective(
+                OBJECTIVE_KEY, "Deliver items", "test_npc", "oak_log", REQUIRED_PROGRESS)));
         return quest;
     }
 
