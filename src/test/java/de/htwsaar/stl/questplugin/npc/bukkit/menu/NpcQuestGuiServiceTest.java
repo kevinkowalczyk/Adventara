@@ -1,6 +1,7 @@
 package de.htwsaar.stl.questplugin.npc.bukkit.menu;
 
 import de.htwsaar.stl.questplugin.npc.NpcRepository;
+import de.htwsaar.stl.questplugin.minecraft.questmenu.view.QuestViewAssembler;
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.model.Objective;
@@ -62,12 +63,10 @@ class NpcQuestGuiServiceTest {
     @BeforeEach
     void setUp() {
         guiService = new NpcQuestGuiService(
-                progressService,
-                npcRepository,
+                new QuestViewAssembler(progressService, skillService, npcRepository),
                 statusCache,
                 questService,
-                questScopeService,
-                skillService
+                questScopeService
         );
     }
 
@@ -116,10 +115,6 @@ class NpcQuestGuiServiceTest {
         when(questScopeService.getCurrentQuestNames(PLAYER_ID)).thenReturn(Set.of(DELIVERY_QUEST));
         when(questService.getEligibleOffers(NPC_ID)).thenReturn(List.of());
         when(questService.getDeliveryQuests(NPC_ID)).thenReturn(List.of(deliveryQuest));
-        when(progressService.isCompleted(PLAYER_ID, DELIVERY_QUEST, FIRST_DELIVERY_OBJECTIVE))
-                .thenReturn(false);
-        when(progressService.isCompleted(PLAYER_ID, DELIVERY_QUEST, SECOND_DELIVERY_OBJECTIVE))
-                .thenReturn(false);
 
         guiService.renderMenu(menu, PLAYER_ID);
 
