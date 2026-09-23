@@ -38,7 +38,7 @@ public class DatabaseConfig {
 
         hikariConfig.setMaximumPoolSize(3);
         hikariConfig.setMinimumIdle(1);
-        hikariConfig.setPoolName("quest-sqlite-pool");
+        hikariConfig.setPoolName("adventara-sqlite-pool");
 
         return new HikariDataSource(hikariConfig);
     }
