@@ -41,7 +41,8 @@ requirements: []
 
 Starte den Server neu, öffne `/quests` und suche die Quest. Aktiviere sie und
 ernte vollständig ausgewachsenen Weizen. Nach acht passenden Ereignissen ist
-die Quest bereit für den Abschluss.
+die Quest bereit für den Abschluss. Öffne `/quests` und interagiere erneut mit
+der Quest, um sie abzuschließen und die Belohnung zu erhalten.
 
 Wenn sie nicht erscheint, prüfe zuerst die Serverkonsole und anschließend die
 [Fehlerbehebung](../troubleshooting/index.md).
@@ -49,5 +50,6 @@ Wenn sie nicht erscheint, prüfe zuerst die Serverkonsole und anschließend die
 ## Nächste Schritte
 
 - weitere [Objectives](../quests/objectives.md) hinzufügen
+- eine [Teilabgabe an einen NPC](./delivery-quest.md) erstellen
 - eine [Voraussetzung](../quests/requirements.md) definieren
 - die Quest in eine [Kampagne](./first-campaign.md) aufnehmen

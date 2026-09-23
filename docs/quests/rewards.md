@@ -1,6 +1,7 @@
 # Belohnungen
 
-Belohnungen werden vergeben, sobald eine Quest abgeschlossen ist.
+Eine Quest benötigt mindestens eine Belohnung. Belohnungen werden vergeben,
+sobald der Spieler eine `READY`-Quest abschließt.
 
 ```yaml
 rewards:
@@ -10,17 +11,17 @@ rewards:
     amount: 25
 ```
 
-| Feld | Bedeutung |
-| --- | --- |
-| `name` | unterstützter Reward-Typ |
-| `amount` | Anzahl, Geldmenge oder Skill-XP – abhängig vom Typ |
+| Feld     | Bedeutung                                                                     |
+|----------|-------------------------------------------------------------------------------|
+| `name`   | unterstützter Reward-Typ                                                      |
+| `amount` | Anzahl, Geldmenge oder Skill-XP – abhängig vom Typ; muss größer als null sein |
 
 ## Unterstützte Rewards
 
-| Kategorie | Werte |
-| --- | --- |
-| Gegenstände | `BREAD`, `FISH`, `STEAK`, `IRON_INGOT`, `EMERALD`, `DIAMOND`, `EXCALIBUR` |
-| Wirtschaft | `MONEY` |
+| Kategorie       | Werte                                                                            |
+|-----------------|----------------------------------------------------------------------------------|
+| Gegenstände     | `BREAD`, `FISH`, `STEAK`, `IRON_INGOT`, `EMERALD`, `DIAMOND`, `EXCALIBUR`        |
+| Wirtschaft      | `MONEY`                                                                          |
 | Skill-Erfahrung | `SKILL_XP_MINING`, `SKILL_XP_WOODCUTTING`, `SKILL_XP_COMBAT`, `SKILL_XP_FARMING` |
 
 `MONEY` benötigt eine über Vault angebundene Economy. Bei Skill-XP bezeichnet

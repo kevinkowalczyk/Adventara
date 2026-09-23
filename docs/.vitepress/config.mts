@@ -30,7 +30,8 @@ export default defineConfig({
         items: [
           { text: 'Erste Quest', link: '/guides/first-quest' },
           { text: 'Erste Kampagne', link: '/guides/first-campaign' },
-          { text: 'Quest mit NPC', link: '/guides/npc-quest' }
+          { text: 'Quest mit NPC', link: '/guides/npc-quest' },
+          { text: 'Quest mit Teilabgabe', link: '/guides/delivery-quest' }
         ]
       },
       {
@@ -77,6 +78,7 @@ export default defineConfig({
           { text: 'Architektur', link: '/architecture/' },
           { text: 'Campaign', link: '/architecture/campaign/' },
           { text: 'Exploration', link: '/architecture/exploration/' },
+          { text: 'Quest definitions and delivery', link: '/architecture/quests/' },
           { text: 'Progress', link: '/architecture/progress/' },
           { text: 'Skills', link: '/architecture/skills/' },
           { text: 'Status', link: '/architecture/status/' }

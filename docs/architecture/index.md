@@ -1,14 +1,17 @@
-# Technische Architektur
+# Technical Architecture
 
-Dieser Bereich richtet sich an Entwickler, die Adventara erweitern oder seine
-internen Abläufe nachvollziehen möchten. Die Dokumente sind auf Englisch und
-nach fachlichen Features gegliedert.
+This section is for developers extending Adventara or learning how its internal
+systems work. Pages describe the implementation and its design trade-offs.
 
-- [Campaign](./campaign/index.md)
+## Feature guides
+
+- [Campaigns](./campaign/index.md)
 - [Exploration](./exploration/index.md)
 - [Progress](./progress/index.md)
+- [Quest definitions and delivery objectives](./quests/index.md)
 - [Skills](./skills/index.md)
-- [Status](./status/index.md)
+- [Quest status](./status/index.md)
 
-Serverbetreiber und Content-Ersteller beginnen stattdessen bei den
-[ersten Schritten](../getting-started/introduction.md).
+Server operators and content authors should start with the
+[user documentation](../getting-started/introduction.md), which explains YAML
+configuration and in-game behavior in German.

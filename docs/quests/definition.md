@@ -1,44 +1,59 @@
 # Aufbau einer Questdatei
 
-Jede YAML-Datei im Ordner `quests/` definiert genau eine Quest. Die technischen
+Jede YAML-Datei im Ordner `quests/` definiert genau eine Quest. Adventara lädt
+`.yml`- und `.yaml`-Dateien beim Serverstart und prüft die Felder und Verweise.
+Eine gültige Definition wird anschließend für das Spiel geladen. Die technischen
 Schlüssel sollten nach der Veröffentlichung stabil bleiben.
 
 ```yaml
 id: supplies_for_the_watch
 name: Supplies for the Watch
-description: Harvest enough food to supply the night watch.
+description: Bring eight oak logs to the miner for Ashwood's watch posts.
 questType: FARMING
 deprecated: false
 
 objectives:
-  - key: harvest-wheat
-    title: Harvest Wheat
-    target: WHEAT
-    amount: 16
+  - key: deliver_oak_logs
+    title: Deliver Oak Logs to the Miner
+    type: DELIVERY
+    npc: miner
+    item: oak_log
+    amount: 8
 
 rewards:
-  - name: STEAK
+  - name: BREAD
     amount: 4
-  - name: SKILL_XP_FARMING
-    amount: 45
+  - name: MONEY
+    amount: 12
 
 requirements:
   - type: QUEST
     quest: timber_for_the_barricades
+  - type: TALK_TO_NPC
+    npc: miner
 ```
 
 ## Felder
 
-| Feld | Pflicht | Bedeutung |
-| --- | --- | --- |
-| `id` | ja | eindeutiger, stabiler technischer Schlüssel |
-| `name` | ja | sichtbarer Name der Quest |
-| `description` | ja | sichtbare Beschreibung |
-| `questType` | ja | `FARMING`, `FIGHTING` oder `EXPLORATION` |
-| `deprecated` | ja | deaktiviert eine alte Definition kontrolliert |
-| `objectives` | ja | Liste der messbaren Ziele |
-| `rewards` | ja | Liste der Belohnungen; darf je nach Inhalt leer sein |
-| `requirements` | ja | Liste der Voraussetzungen; `[]` bedeutet keine |
+| Feld           | Pflicht | Bedeutung                                           |
+|----------------|---------|-----------------------------------------------------|
+| `id`           | ja      | eindeutiger, stabiler technischer Schlüssel         |
+| `name`         | ja      | sichtbarer Name der Quest                           |
+| `description`  | ja      | sichtbare Beschreibung                              |
+| `questType`    | ja      | `FARMING`, `FIGHTING` oder `EXPLORATION`            |
+| `deprecated`   | nein    | markiert eine alte Definition; Standard ist `false` |
+| `objectives`   | ja      | Liste der messbaren Ziele                           |
+| `rewards`      | ja      | mindestens eine Belohnung                           |
+| `requirements` | nein    | Voraussetzungen; weglassen oder `[]` bedeutet keine |
+
+`questType` ist eine grobe Kategorie für die Anzeige (`FARMING`, `FIGHTING`
+oder `EXPLORATION`). Welche Aktion tatsächlich Fortschritt auslöst, bestimmt
+jedes einzelne Objective über seinen Objective-Typ und gegebenenfalls `target`.
+Die beiden Objective-Typen sind [PROGRESS und DELIVERY](./objectives.md).
+
+Mehrere Requirements gelten gemeinsam: Die Quest wird erst freigeschaltet,
+wenn **alle** erfüllt sind. Zum Beispiel kann eine Quest sowohl den Abschluss
+einer vorherigen Quest als auch ein Gespräch mit einem NPC verlangen.
 
 ## Regeln für IDs und Keys
 
@@ -53,7 +68,14 @@ Den sichtbaren `name` oder `title` kannst du dagegen anpassen.
 ## Veraltete Quests
 
 Mit `deprecated: true` bleibt die Questdefinition für Historie und Datenabgleich
-bekannt, wird aber nicht mehr wie eine aktive Quest behandelt. Das ist sicherer,
-als eine Definition kommentarlos zu entfernen. Wie Daten veralteter oder
-fehlender Definitionen behandelt werden, steuerst du über
-`orphaned-quest-data.mode` in `config.yml`.
+bekannt, wird aber nicht mehr für neue Spieler geladen. Wie gespeicherte Daten
+veralteter oder fehlender Definitionen behandelt werden, steuerst du über
+`orphaned-quest-data.mode` in `config.yml`. `KEEP` ist der sichere Standard;
+Löschmodi können gespeicherten Fortschritt dauerhaft entfernen.
+
+## Änderungen testen
+
+Lege die Datei im Datenordner `plugins/QuestPlugin/quests/` ab und starte den
+Server neu. Werden IDs, Objective-Keys oder NPC-IDs nicht gefunden, nennt die
+Serverkonsole die fehlerhafte Definition. Das Plugin lädt ungültige
+Questdefinitionen nicht als spielbare Quests.

@@ -8,8 +8,10 @@ Serverkonsole. Behebe solche Meldungen, bevor Spieler den Server betreten.
 
 ## 2. Standardinhalte auswählen
 
-Adventara kann Beispielquests und -kampagnen in den Datenordner kopieren. Dieses
-Verhalten steuerst du in `config.yml`:
+Beim ersten Start kopiert Adventara die mitgelieferten Quests und Kampagnen in
+den Plugin-Datenordner. Vorhandene Dateien bleiben bei späteren Starts erhalten,
+damit eigene Änderungen nicht überschrieben werden. Ob die Standardinhalte
+geladen werden, steuerst du in `config.yml`:
 
 ```yaml
 default-content:
