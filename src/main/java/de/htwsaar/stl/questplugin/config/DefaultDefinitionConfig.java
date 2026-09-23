@@ -23,12 +23,13 @@ public class DefaultDefinitionConfig {
             "Defend_Ashwood.yml",
             "Last_Stand_at_Dawn.yml",
             "Rebuild_the_Arsenal.yml",
+            "Routes_for_the_Watch.yml",
             "Scouts_on_the_Road.yml",
             "Storm_the_Raider_Camp.yml",
             "Supplies_for_the_Watch.yml",
             "The_Old_Farmers_Request.yml",
-            "Timber_for_the_Barricades.yml",
-            "Villages_Beyond_Ashwood.yml"
+            "The_Miners_Spare_Tools.yml",
+            "Timber_for_the_Barricades.yml"
     );
 
     public static final List<String> CAMPAIGN_FILES = List.of(

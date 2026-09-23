@@ -1,18 +1,30 @@
 package de.htwsaar.stl.questplugin.npc.bukkit.menu;
 
 import com.google.common.eventbus.EventBus;
-import de.htwsaar.stl.questplugin.delivery.infrastructure.QuestDeliveryService;
+import de.htwsaar.stl.questplugin.delivery.domain.DeliveryResult;
+import de.htwsaar.stl.questplugin.delivery.infrastructure.service.QuestDeliveryService;
 import de.htwsaar.stl.questplugin.minecraft.tracker.QuestTrackerService;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
 
 import java.util.UUID;
 import java.util.List;
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -77,11 +89,47 @@ class NpcQuestGuiControllerTest {
         when(menu.isPageButton(QUEST_SLOT)).thenReturn(false);
         when(menu.getNpcId()).thenReturn(NPC_ID);
         when(menu.getActionForSlot(QUEST_SLOT)).thenReturn(Optional.of(action));
+        when(deliveryService.deliver(PLAYER_ID, NPC_ID, QUEST_KEY, WOOD_OBJECTIVE))
+                .thenReturn(DeliveryResult.SUCCESS);
+        when(deliveryService.deliver(PLAYER_ID, NPC_ID, QUEST_KEY, STONE_OBJECTIVE))
+                .thenReturn(DeliveryResult.NOT_ENOUGH_ITEMS);
+        Player player = mock(Player.class);
 
-        controller.handleLeftClick(PLAYER_ID, menu, QUEST_SLOT);
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getPlayer(PLAYER_ID)).thenReturn(player);
+            controller.handleLeftClick(PLAYER_ID, menu, QUEST_SLOT);
+        }
 
         verify(deliveryService).deliver(PLAYER_ID, NPC_ID, QUEST_KEY, WOOD_OBJECTIVE);
         verify(deliveryService).deliver(PLAYER_ID, NPC_ID, QUEST_KEY, STONE_OBJECTIVE);
+        ArgumentCaptor<Component> message = ArgumentCaptor.forClass(Component.class);
+        verify(player).sendMessage(message.capture());
+        assertThat(PlainTextComponentSerializer.plainText().serialize(message.getValue()))
+                .contains("Items delivered", "You have no matching items to deliver");
         verifyNoInteractions(eventBus, trackerService);
+    }
+
+    @ParameterizedTest
+    @EnumSource(DeliveryResult.class)
+    void handleLeftClick_ShouldExplainEveryDeliveryResult(DeliveryResult result) {
+        NpcMenuAction.ItemDelivery action = new NpcMenuAction.ItemDelivery(
+                QUEST_KEY, List.of(WOOD_OBJECTIVE));
+        when(menu.getActionForSlot(QUEST_SLOT)).thenReturn(Optional.of(action));
+        when(menu.getNpcId()).thenReturn(NPC_ID);
+        when(deliveryService.deliver(PLAYER_ID, NPC_ID, QUEST_KEY, WOOD_OBJECTIVE))
+                .thenReturn(result);
+        Player player = mock(Player.class);
+
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getPlayer(PLAYER_ID)).thenReturn(player);
+            controller.handleLeftClick(PLAYER_ID, menu, QUEST_SLOT);
+        }
+
+        ArgumentCaptor<Component> message = ArgumentCaptor.forClass(Component.class);
+        verify(player).sendMessage(message.capture());
+        assertThat(PlainTextComponentSerializer.plainText().serialize(message.getValue()))
+                .as("every delivery outcome needs an English player-facing message")
+                .startsWith("Delivery: ")
+                .doesNotContain(result.name());
     }
 }
