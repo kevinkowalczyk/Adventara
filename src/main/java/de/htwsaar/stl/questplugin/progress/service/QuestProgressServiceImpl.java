@@ -35,6 +35,45 @@ public class QuestProgressServiceImpl implements QuestProgressService {
     private final ProgressMileStoneChecker milestoneChecker;
 
     @Override
+    public int currentProgress(UUID player, String questKey, String objectiveKey) {
+        return cache.get(player, questKey)
+                .map(progress -> progress.getProgress(objectiveKey))
+                .orElse(0);
+    }
+
+    @Override
+    public void addObjectiveProgress(
+            UUID player,
+            String questKey,
+            String objectiveKey,
+            int amount
+    ) {
+        Quest quest = questService.getQuest(questKey);
+
+        if (quest == null) {
+            return;
+        }
+
+        Optional<Objective> objective = quest.getObjectives().stream()
+                .filter(candidate -> candidate.getKey().equals(objectiveKey))
+                .findFirst();
+
+        if (objective.isEmpty()) {
+            return;
+        }
+
+        cache.get(player, questKey).ifPresent(progress ->
+            applyProgressChange(
+                    player,
+                    questKey,
+                    quest,
+                    progress,
+                    () -> progress.increaseProgress(objective.get(), amount)
+            )
+        );
+    }
+
+    @Override
     public void deleteProgress(UUID player, String questKey) {
         cache.removeProgress(player, questKey);
         questProgressDao.removeProgress(player, questKey);

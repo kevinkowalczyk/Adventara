@@ -265,6 +265,50 @@ class QuestProgressServiceUnitTest {
     }
 
     @Test
+    void addObjectiveProgress_ShouldAccumulatePartialDeliveriesAndCapAtRequiredAmount() {
+        UUID playerId = UUID.randomUUID();
+        Quest quest = questWithDeliveryObjective();
+        QuestProgress progress = progressWith(OBJECTIVE_KEY, INITIAL_PROGRESS);
+        when(questService.getQuest(QUEST_KEY)).thenReturn(quest);
+        when(questProgressCache.get(playerId, QUEST_KEY)).thenReturn(Optional.of(progress));
+        when(milestoneChecker.check(any(Integer.class), eq(REQUIRED_PROGRESS)))
+                .thenReturn(Optional.empty());
+
+        questProgressService.addObjectiveProgress(playerId, QUEST_KEY, OBJECTIVE_KEY, HALF_PROGRESS);
+        assertThat(progress.getProgress(OBJECTIVE_KEY)).isEqualTo(HALF_PROGRESS);
+
+        questProgressService.addObjectiveProgress(playerId, QUEST_KEY, OBJECTIVE_KEY, REQUIRED_PROGRESS);
+        assertThat(progress.getProgress(OBJECTIVE_KEY)).isEqualTo(REQUIRED_PROGRESS);
+        verify(questProgressCache, times(2)).markDirty(playerId);
+        assertPublishedEvents(
+                ProgressUpdatedEvent.class,
+                ProgressUpdatedEvent.class,
+                QuestReadyEvent.class
+        );
+    }
+
+    @Test
+    void addObjectiveProgress_ShouldIgnoreUnknownObjectiveWithoutCreatingProgress() {
+        UUID playerId = UUID.randomUUID();
+        when(questService.getQuest(QUEST_KEY)).thenReturn(questWithDeliveryObjective());
+
+        questProgressService.addObjectiveProgress(playerId, QUEST_KEY, "missing_objective", HALF_PROGRESS);
+
+        verify(questProgressCache, never()).markDirty(playerId);
+        verifyNoInteractions(eventBus);
+    }
+
+    @Test
+    void currentProgress_ShouldReturnZeroForMissingObjective() {
+        UUID playerId = UUID.randomUUID();
+        when(questProgressCache.get(playerId, QUEST_KEY))
+                .thenReturn(Optional.of(progressWith(OBJECTIVE_KEY, HALF_PROGRESS)));
+
+        assertThat(questProgressService.currentProgress(playerId, QUEST_KEY, "missing_objective"))
+                .isZero();
+    }
+
+    @Test
     void handleProgress_ShouldNotIncreaseDeliveryObjective() {
         // Arrange
         UUID playerId = UUID.randomUUID();

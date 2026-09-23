@@ -1,8 +1,9 @@
-package de.htwsaar.stl.questplugin.delivery.infrastructure;
+package de.htwsaar.stl.questplugin.delivery.infrastructure.service;
 
 import de.htwsaar.stl.questplugin.delivery.domain.DeliveryResult;
 import de.htwsaar.stl.questplugin.delivery.domain.ItemKey;
 import de.htwsaar.stl.questplugin.delivery.domain.RemovalResult;
+import de.htwsaar.stl.questplugin.delivery.infrastructure.PlayerItemGateway;
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
 import de.htwsaar.stl.questplugin.quest.model.objective.Objective;
 import de.htwsaar.stl.questplugin.quest.model.objective.DeliveryObjective;
@@ -54,38 +55,45 @@ public class QuestDeliveryServiceImpl implements QuestDeliveryService {
             return DeliveryResult.WRONG_NPC;
         }
 
-        if (progressService.isCompleted(
-                playerId,
-                questKey,
-                objectiveKey
-        )) {
+        if (progressService.getTracker(playerId, questKey)
+                .filter(tracker -> tracker.asMap().containsKey(objectiveKey))
+                .isEmpty()) {
+            return DeliveryResult.QUEST_NOT_ACTIVE;
+        }
+
+        int current = progressService.currentProgress(playerId, questKey, objectiveKey);
+        int remaining = delivery.amount() - current;
+
+        if (remaining <= 0) {
             return DeliveryResult.ALREADY_COMPLETED;
         }
 
         ItemKey key = ItemKey.parse(delivery.item());
 
+        int available = itemGateway.count(playerId, key);
+        int toDeliver = Math.min(remaining, available);
+
+        if (toDeliver <= 0) {
+            return DeliveryResult.NOT_ENOUGH_ITEMS;
+        }
+
         RemovalResult removal = itemGateway.remove(
                 playerId,
                 key,
-                delivery.amount()
+                toDeliver
         );
 
         if (removal != RemovalResult.REMOVED) {
             return mapRemovalFailure(removal);
         }
 
-        progressService.completeObjective(
-                playerId,
-                questKey,
-                objectiveKey
-        );
+        progressService.addObjectiveProgress(playerId, questKey, objectiveKey, toDeliver);
 
         return DeliveryResult.SUCCESS;
     }
 
     private DeliveryResult mapRemovalFailure(RemovalResult removal) {
         switch (removal) {
-
             case PLAYER_NOT_AVAILABLE -> {
                 return DeliveryResult.PLAYER_NOT_AVAILABLE;
             }

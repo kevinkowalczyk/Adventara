@@ -13,7 +13,6 @@ public sealed interface NpcMenuAction {
         public ItemDelivery {
             objectiveKeys = List.copyOf(objectiveKeys);
         }
-
     }
 
 }

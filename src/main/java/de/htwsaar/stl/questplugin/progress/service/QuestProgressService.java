@@ -9,6 +9,10 @@ import java.util.UUID;
 
 public interface QuestProgressService {
 
+    int currentProgress(UUID player, String questKey, String objectiveKey);
+
+    void addObjectiveProgress(UUID player, String questKey, String objectiveKey, int amount);
+
     void deleteProgress(UUID player, String questKey);
 
     /**

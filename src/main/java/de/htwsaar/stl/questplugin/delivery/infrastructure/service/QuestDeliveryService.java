@@ -1,4 +1,4 @@
-package de.htwsaar.stl.questplugin.delivery.infrastructure;
+package de.htwsaar.stl.questplugin.delivery.infrastructure.service;
 
 import de.htwsaar.stl.questplugin.delivery.domain.DeliveryResult;
 

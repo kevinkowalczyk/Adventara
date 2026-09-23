@@ -21,6 +21,22 @@ public class QuestProgress {
         return progress.getOrDefault(objectiveKey, 0);
     }
 
+    public synchronized boolean increaseProgress(Objective objective, int amount) {
+        if (amount <= 0 || !progress.containsKey(objective.getKey())) {
+            return false;
+        }
+
+        int current = getProgress(objective.getKey());
+        int added = Math.min(amount, objective.getAmount() - current);
+
+        if (added <= 0) {
+            return false;
+        }
+
+        progress.put(objective.getKey(), current + added);
+        return true;
+    }
+
     public synchronized boolean registerProgress(QuestTargetType target, List<Objective> objectives) {
         boolean changed = false;
 
@@ -97,6 +113,8 @@ public class QuestProgress {
     }
 
     public static Map<String, Integer> asMapOrEmpty(QuestProgress progress) {
-        return progress != null ? progress.asMap() : Collections.emptyMap();
+        return progress != null
+                ? progress.asMap()
+                : Collections.emptyMap();
     }
 }
