@@ -2,8 +2,8 @@ package de.htwsaar.stl.questplugin.quests.service;
 
 import de.htwsaar.stl.questplugin.TestConfig;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
-import de.htwsaar.stl.questplugin.quest.model.Requirement;
-import de.htwsaar.stl.questplugin.quest.model.RequirementType;
+import de.htwsaar.stl.questplugin.quest.model.requirement.CompletedQuestRequirement;
+import de.htwsaar.stl.questplugin.quest.model.requirement.TalkToNpcRequirement;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import de.htwsaar.stl.testconfig.DaoIntegrationQuestTestConfig;
 import org.junit.jupiter.api.Test;
@@ -30,6 +30,9 @@ class QuestServiceIntegrationTest {
     public static final String ANCIENT_CITY_QUEST_ID =
             DaoIntegrationQuestTestConfig.DISCOVER_ANCIENT_CITY_QUEST_ID;
 
+    private static final String DELIVERY_QUEST_ID =
+            DaoIntegrationQuestTestConfig.DELIVER_BARRICADE_SUPPLIES_QUEST_ID;
+
     private static final String MINER_NPC_ID = "miner";
     private static final String FARMER_NPC_ID = "farmer";
     private static final String UNKNOWN_QUEST_ID = "unknown_quest";
@@ -45,7 +48,8 @@ class QuestServiceIntegrationTest {
                         GATHER_TIMBER_QUEST_ID,
                         DEFEND_WATCH_QUEST_ID,
                         RETIRED_ERRAND_QUEST_ID,
-                        ANCIENT_CITY_QUEST_ID
+                        ANCIENT_CITY_QUEST_ID,
+                        DELIVERY_QUEST_ID
                 );
     }
 
@@ -55,7 +59,8 @@ class QuestServiceIntegrationTest {
                 .containsOnlyKeys(
                         GATHER_TIMBER_QUEST_ID,
                         DEFEND_WATCH_QUEST_ID,
-                        ANCIENT_CITY_QUEST_ID
+                        ANCIENT_CITY_QUEST_ID,
+                        DELIVERY_QUEST_ID
                 );
     }
 
@@ -80,8 +85,8 @@ class QuestServiceIntegrationTest {
     @Test
     void getRequirements_ShouldExposeRequirementsAndReturnEmptyForUnknownQuest() {
         assertThat(questService.getRequirements(DEFEND_WATCH_QUEST_ID))
-                .extracting(Requirement::getType)
-                .containsExactly(RequirementType.QUEST, RequirementType.TALK_TO_NPC);
+                .extracting(Object::getClass)
+                .containsExactly(CompletedQuestRequirement.class, TalkToNpcRequirement.class);
 
         assertThat(questService.getRequirements(UNKNOWN_QUEST_ID)).isEmpty();
     }
@@ -98,6 +103,17 @@ class QuestServiceIntegrationTest {
 
         assertThat(questService.getEligibleOffers(UNKNOWN_NPC_ID)).isEmpty();
         assertThat(questService.getEligibleOffers(null)).isEmpty();
+    }
+
+    @Test
+    void getDeliveryQuests_ShouldReturnQuestsWithDeliveryObjectivesForNpc() {
+        assertThat(questService.getDeliveryQuests(MINER_NPC_ID))
+                .extracting(Quest::getId)
+                .containsExactly(DELIVERY_QUEST_ID);
+
+        assertThat(questService.getDeliveryQuests(FARMER_NPC_ID)).isEmpty();
+        assertThat(questService.getDeliveryQuests(UNKNOWN_NPC_ID)).isEmpty();
+        assertThat(questService.getDeliveryQuests(null)).isEmpty();
     }
 
 }

@@ -4,7 +4,6 @@ import de.htwsaar.stl.questplugin.minecraft.gui.Page;
 import de.htwsaar.stl.questplugin.minecraft.gui.PaginatedMenu;
 import de.htwsaar.stl.questplugin.minecraft.gui.Pagination;
 import de.htwsaar.stl.questplugin.minecraft.questmenu.QuestItemFactory;
-import de.htwsaar.stl.questplugin.minecraft.questmenu.view.QuestView;
 import lombok.Getter;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -14,6 +13,7 @@ import org.bukkit.inventory.InventoryHolder;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public class NpcQuestGuiMenu implements InventoryHolder, PaginatedMenu {
 
@@ -22,10 +22,10 @@ public class NpcQuestGuiMenu implements InventoryHolder, PaginatedMenu {
     private static final int PAGE_INFO_SLOT = 22;
     private static final int NEXT_PAGE_SLOT = 26;
 
-    private final Pagination<QuestView> pagination = new Pagination<>();
+    private final Pagination<NpcQuestMenuEntry> pagination = new Pagination<>();
     private final Inventory inventory;
     private final QuestItemFactory itemFactory;
-    private final Map<Integer, String> slotToQuest = new HashMap<>();
+    private final Map<Integer, NpcMenuAction> slotActions = new HashMap<>();
 
     @Getter
     private final String npcId;
@@ -38,17 +38,17 @@ public class NpcQuestGuiMenu implements InventoryHolder, PaginatedMenu {
         this.inventory = Bukkit.createInventory(this, 27, title);
     }
 
-    public void render(List<QuestView> offers) {
+    public void render(List<NpcQuestMenuEntry> entries) {
         inventory.clear();
-        slotToQuest.clear();
+        slotActions.clear();
 
-        Page<QuestView> page = pagination.page(offers, currentPage, QUESTS_PER_PAGE);
+        Page<NpcQuestMenuEntry> page = pagination.page(entries, currentPage, QUESTS_PER_PAGE);
         currentPage = page.currentPage();
 
         int slot = 0;
-        for (QuestView view : page.entries()) {
-            inventory.setItem(slot, itemFactory.createQuestItem(view));
-            slotToQuest.put(slot, view.quest().getId());
+        for (NpcQuestMenuEntry entry : page.entries()) {
+            inventory.setItem(slot, itemFactory.createQuestItem(entry.view()));
+            slotActions.put(slot, entry.action());
             slot++;
         }
 
@@ -69,7 +69,7 @@ public class NpcQuestGuiMenu implements InventoryHolder, PaginatedMenu {
         }
     }
 
-    private void renderNavigation(Page<QuestView> page) {
+    private void renderNavigation(Page<NpcQuestMenuEntry> page) {
         if (page.hasPreviousPage()) {
             inventory.setItem(PREVIOUS_PAGE_SLOT, itemFactory.createPreviousPageItem());
         }
@@ -82,8 +82,8 @@ public class NpcQuestGuiMenu implements InventoryHolder, PaginatedMenu {
         );
     }
 
-    public String getQuestForSlot(int slot) {
-        return slotToQuest.get(slot);
+    public Optional<NpcMenuAction> getActionForSlot(int slot) {
+        return Optional.ofNullable(slotActions.get(slot));
     }
 
     @Override

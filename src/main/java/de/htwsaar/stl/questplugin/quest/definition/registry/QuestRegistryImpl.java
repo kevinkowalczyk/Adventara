@@ -3,6 +3,8 @@ package de.htwsaar.stl.questplugin.quest.definition.registry;
 import de.htwsaar.stl.questplugin.npc.NpcDefinition;
 import de.htwsaar.stl.questplugin.npc.NpcRepository;
 import de.htwsaar.stl.questplugin.quest.definition.exception.QuestValidateException;
+import de.htwsaar.stl.questplugin.quest.definition.config.QuestConfig;
+import de.htwsaar.stl.questplugin.quest.definition.parser.QuestMapper;
 import de.htwsaar.stl.questplugin.quest.definition.loader.QuestLoader;
 import de.htwsaar.stl.questplugin.quest.definition.validator.cyclic.CyclicDependencyValidator;
 import de.htwsaar.stl.questplugin.quest.definition.validator.ValidationResult;
@@ -27,14 +29,15 @@ public class QuestRegistryImpl implements QuestRegistry {
     @Qualifier("questResourceNames")
     private final List<String> resourceNames;
     private final CyclicDependencyValidator cyclicDependencyValidator;
+    private final QuestMapper questMapper;
 
     @Override
     public List<Quest> loadValidatedQuests() {
 
         try {
             List<NpcDefinition> npcs = npcRepository.findAll();
-            List<Quest> quests = loader.loadAll(resourceNames);
-            List<ValidationResult> errors = validator.validateAll(quests, npcs);
+            List<QuestConfig> configs = loader.loadAll(resourceNames);
+            List<ValidationResult> errors = validator.validateAll(configs, npcs);
 
             if (!errors.isEmpty()) {
                 log.error(
@@ -49,7 +52,7 @@ public class QuestRegistryImpl implements QuestRegistry {
                 );
             }
 
-            boolean cycleFree = cyclicDependencyValidator.validateNoCyclicDependencies(quests);
+            boolean cycleFree = cyclicDependencyValidator.validateNoCyclicDependencies(configs);
 
             if (!cycleFree) {
                 log.error(
@@ -58,7 +61,7 @@ public class QuestRegistryImpl implements QuestRegistry {
                 throw new QuestValidateException("Validation failed! Quests contain cyclic dependencies.");
             }
 
-            return quests;
+            return configs.stream().map(questMapper::map).toList();
         } catch (IOException e) {
             log.error(
                     "Failed to load quests."

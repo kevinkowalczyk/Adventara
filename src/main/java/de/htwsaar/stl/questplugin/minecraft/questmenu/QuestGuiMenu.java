@@ -6,9 +6,6 @@ import de.htwsaar.stl.questplugin.minecraft.gui.Pagination;
 import de.htwsaar.stl.questplugin.minecraft.questmenu.filter.QuestStatusFilter;
 import de.htwsaar.stl.questplugin.minecraft.questmenu.filter.QuestScopeFilter;
 import de.htwsaar.stl.questplugin.minecraft.questmenu.view.QuestView;
-import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
-import de.htwsaar.stl.questplugin.quest.model.Quest;
-import de.htwsaar.stl.questplugin.quest.model.RequirementContext;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -43,34 +40,13 @@ public class QuestGuiMenu implements InventoryHolder, PaginatedMenu {
                 Component.text("Quest Menu"));
         this.itemFactory = questItemFactory;
     }
-    public void render(
-            Map<String, Quest> quests,
-            Map<String, QuestStatus> statuses,
-            Map<String, QuestProgress> progressTrackers,
-            RequirementContext requirementContext
-    ) {
+    public void render(List<QuestView> views) {
         inventory.clear();
         slotToQuest.clear();
 
         Predicate<QuestStatus> predicate = statusFilter.predicate();
 
-        List<QuestView> filtered = quests.values().stream()
-                .map(quest -> {
-                    String questKey = quest.getId();
-                    QuestStatus status = statuses.get(questKey);
-
-                    QuestProgress tracker = progressTrackers.get(questKey);
-                    Map<String, Integer> progress =
-                            QuestProgress.asMapOrEmpty(tracker);
-
-                    return new QuestView(
-                            quest,
-                            status,
-                            progress,
-                            requirementContext,
-                            Map.of()
-                    );
-                })
+        List<QuestView> filtered = views.stream()
                 .filter(view -> predicate.test(view.status()))
                 .sorted(Comparator.comparing(view -> view.quest().getName()))
                 .toList();

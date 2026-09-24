@@ -3,8 +3,8 @@ package de.htwsaar.stl.questplugin.quest.definition.validator.rules.requirement;
 import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidationContext;
 import de.htwsaar.stl.questplugin.quest.definition.validator.ValidationResult;
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.QuestValidationRule;
-import de.htwsaar.stl.questplugin.quest.model.Quest;
-import de.htwsaar.stl.questplugin.quest.model.Requirement;
+import de.htwsaar.stl.questplugin.quest.definition.config.QuestConfig;
+import de.htwsaar.stl.questplugin.quest.definition.config.RequirementConfig;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
 
@@ -22,8 +22,8 @@ public class UniqueNpcRequirementRule implements QuestValidationRule {
     @Override
     public List<ValidationResult> validate(final QuestValidationContext context) {
 
-        final Quest quest = context.quest();
-        final List<Requirement> requirements = quest.getRequirements();
+        final QuestConfig quest = context.quest();
+        final List<RequirementConfig> requirements = quest.getRequirements();
 
         if (CollectionUtils.isEmpty(requirements)) {
             return List.of();

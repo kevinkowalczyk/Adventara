@@ -1,7 +1,7 @@
 package de.htwsaar.stl.questplugin.quest.service;
 
 import de.htwsaar.stl.questplugin.quest.model.Quest;
-import de.htwsaar.stl.questplugin.quest.model.Requirement;
+import de.htwsaar.stl.questplugin.quest.model.requirement.Requirement;
 
 import java.util.Collection;
 import java.util.List;
@@ -34,5 +34,7 @@ public interface QuestService {
     Collection<Requirement> getRequirements(String key);
 
     List<Quest> getEligibleOffers(String npcId);
+
+    List<Quest> getDeliveryQuests(String npcId);
 
 }

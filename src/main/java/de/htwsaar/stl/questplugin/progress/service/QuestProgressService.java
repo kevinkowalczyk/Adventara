@@ -9,6 +9,10 @@ import java.util.UUID;
 
 public interface QuestProgressService {
 
+    int currentProgress(UUID player, String questKey, String objectiveKey);
+
+    void addObjectiveProgress(UUID player, String questKey, String objectiveKey, int amount);
+
     void deleteProgress(UUID player, String questKey);
 
     /**
@@ -44,6 +48,19 @@ public interface QuestProgressService {
      * @return map with all quest progress trackers
      */
     Map<String, QuestProgress> getQuestProgress(UUID player);
+
+    /**
+     *  Returns {@code true} if the specified objective of the quest is completed,
+     *  {@code false} otherwise.
+     */
+    boolean isCompleted(UUID player, String questKey, String objectiveKey);
+
+    /**
+     * Completes one objective immediately and publishes the same progress,
+     * milestone and quest-ready events as regular incremental progress.
+     * Missing quests, objectives or progress trackers are ignored.
+     */
+    void completeObjective(UUID player, String questKey, String objectiveKey);
 
     /**
      * Updates the progress for matching quests.

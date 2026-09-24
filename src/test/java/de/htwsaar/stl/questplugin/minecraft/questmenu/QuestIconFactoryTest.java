@@ -1,8 +1,8 @@
 package de.htwsaar.stl.questplugin.minecraft.questmenu;
 
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
-import de.htwsaar.stl.questplugin.quest.enums.QuestType;
-import de.htwsaar.stl.questplugin.quest.model.Objective;
+import de.htwsaar.stl.questplugin.quest.model.objective.Objective;
+import de.htwsaar.stl.questplugin.quest.model.objective.ProgressObjective;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import org.bukkit.Material;
 import org.junit.jupiter.api.BeforeEach;
@@ -64,9 +64,7 @@ class QuestIconFactoryTest {
     }
 
     private Objective objective(QuestTargetType target) {
-        Objective objective = new Objective();
-        objective.setTarget(target);
-        return objective;
+        return new ProgressObjective("test_objective", "Test objective", target, 1);
     }
 
     private static Stream<Arguments> representativeTargetIcons() {

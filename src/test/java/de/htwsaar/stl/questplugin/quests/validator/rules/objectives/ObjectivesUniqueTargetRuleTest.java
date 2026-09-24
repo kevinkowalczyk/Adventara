@@ -5,8 +5,8 @@ import de.htwsaar.stl.questplugin.quest.definition.validator.ValidationResult;
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.objective.ObjectiveValidationMessages;
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.objective.ObjectivesUniqueTargetRule;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
-import de.htwsaar.stl.questplugin.quest.model.Objective;
-import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.definition.config.ObjectiveConfig;
+import de.htwsaar.stl.questplugin.quest.definition.config.QuestConfig;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -23,11 +23,11 @@ class ObjectivesUniqueTargetRuleTest {
     private final ObjectivesUniqueTargetRule rule =
             new ObjectivesUniqueTargetRule();
 
-    private Quest quest;
+    private QuestConfig quest;
 
     @BeforeEach
     void setUp() {
-        quest = new Quest();
+        quest = new QuestConfig();
         quest.setName(QUEST_NAME);
         quest.setObjectives(new ArrayList<>());
     }
@@ -145,11 +145,11 @@ class ObjectivesUniqueTargetRuleTest {
                 );
     }
 
-    private Objective objective(
+    private ObjectiveConfig objective(
             String title,
             QuestTargetType target) {
 
-        Objective objective = new Objective();
+        ObjectiveConfig objective = new ObjectiveConfig();
         objective.setTitle(title);
         objective.setTarget(target);
         objective.setAmount(1);

@@ -2,7 +2,7 @@ package de.htwsaar.stl.questplugin.quest.service;
 
 import de.htwsaar.stl.questplugin.quest.database.QuestsDao;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
-import de.htwsaar.stl.questplugin.quest.model.Requirement;
+import de.htwsaar.stl.questplugin.quest.model.requirement.Requirement;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,6 +18,7 @@ import java.util.Map;
 public class QuestServiceImpl implements QuestService {
 
     private final QuestsDao questsDao;
+    private final NpcQuestIndex npcQuestIndex;
 
     @PostConstruct
     private void postConstruct() {
@@ -54,6 +55,11 @@ public class QuestServiceImpl implements QuestService {
 
     @Override
     public List<Quest> getEligibleOffers(String npcId) {
-        return npcId == null ? List.of() : questsDao.getQuestsForNpc(npcId);
+        return npcQuestIndex.getEligibleOffers(npcId);
+    }
+
+    @Override
+    public List<Quest> getDeliveryQuests(String npcId) {
+        return npcQuestIndex.getDeliveryQuests(npcId);
     }
 }

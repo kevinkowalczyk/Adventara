@@ -1,12 +1,12 @@
 package de.htwsaar.stl.questplugin.quest.definition.validator;
 
-import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.definition.config.QuestConfig;
 
 import java.util.List;
 import java.util.Set;
 
 /**
- * Provides the quest and shared data required by quest validation rules.
+ * Provides the raw quest configuration and shared data required by validation rules.
  *
  * @param quest      the quest currently being validated
  * @param allQuests  all quests available for cross-quest validation
@@ -14,8 +14,8 @@ import java.util.Set;
  * @param npcIds     the IDs of all known NPCs
  */
 public record QuestValidationContext(
-        Quest quest,
-        List<Quest> allQuests,
+        QuestConfig quest,
+        List<QuestConfig> allQuests,
         Set<String> questKeys,
         Set<String> npcIds
 ) {

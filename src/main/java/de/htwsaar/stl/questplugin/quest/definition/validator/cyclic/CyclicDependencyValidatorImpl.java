@@ -3,9 +3,9 @@ package de.htwsaar.stl.questplugin.quest.definition.validator.cyclic;
 import com.google.common.graph.GraphBuilder;
 import com.google.common.graph.Graphs;
 import com.google.common.graph.MutableGraph;
-import de.htwsaar.stl.questplugin.quest.model.Quest;
-import de.htwsaar.stl.questplugin.quest.model.Requirement;
-import de.htwsaar.stl.questplugin.quest.model.RequirementType;
+import de.htwsaar.stl.questplugin.quest.definition.config.QuestConfig;
+import de.htwsaar.stl.questplugin.quest.definition.config.RequirementConfig;
+import de.htwsaar.stl.questplugin.quest.model.requirement.RequirementType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
@@ -19,18 +19,18 @@ import java.util.Optional;
 public class CyclicDependencyValidatorImpl implements CyclicDependencyValidator {
 
     @Override
-    public boolean validateNoCyclicDependencies(List<Quest> quests) {
+    public boolean validateNoCyclicDependencies(List<QuestConfig> quests) {
         MutableGraph<String> graph = createGraph(quests);
         return !(Graphs.hasCycle(graph));
     }
 
-    private MutableGraph<String> createGraph(List<Quest> quests) {
+    private MutableGraph<String> createGraph(List<QuestConfig> quests) {
         MutableGraph<String> graph = GraphBuilder.directed().allowsSelfLoops(true).build();
-        for (Quest quest : quests) {
+        for (QuestConfig quest : quests) {
             graph.addNode(quest.getId());
         }
-        for (Quest quest : quests) {
-            for (Requirement requirement : Optional.ofNullable(quest.getRequirements()).orElse(List.of())) {
+        for (QuestConfig quest : quests) {
+            for (RequirementConfig requirement : Optional.ofNullable(quest.getRequirements()).orElse(List.of())) {
                 if (requirement.getType() == RequirementType.QUEST) {
                     graph.putEdge(quest.getId(), requirement.getQuest());
                 }

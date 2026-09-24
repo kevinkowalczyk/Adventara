@@ -19,4 +19,4 @@ rewards:
     amount: 55
 requirements:
   - type: QUEST
-    quest: supplies_for_the_watch
+    quest: routes_for_the_watch

@@ -2,6 +2,7 @@ package de.htwsaar.stl.testconfig;
 
 import de.htwsaar.stl.questplugin.npc.NpcRepository;
 import de.htwsaar.stl.questplugin.quest.definition.loader.QuestLoader;
+import de.htwsaar.stl.questplugin.quest.definition.parser.QuestMapper;
 import de.htwsaar.stl.questplugin.quest.definition.registry.QuestRegistry;
 import de.htwsaar.stl.questplugin.quest.definition.registry.QuestRegistryImpl;
 import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidator;
@@ -24,12 +25,14 @@ public class DaoIntegrationQuestTestConfig {
     public static final String DEFEND_WATCH_QUEST_ID = "defend_the_village_watch";
     public static final String RETIRED_ERRAND_QUEST_ID = "retired_millers_errand";
     public static final String DISCOVER_ANCIENT_CITY_QUEST_ID = "discover_ancient_echoes";
+    public static final String DELIVER_BARRICADE_SUPPLIES_QUEST_ID = "deliver_barricade_supplies";
 
     private static final List<String> FIXTURE_RESOURCE_NAMES = List.of(
             "dao-integration/gather_timber_for_the_watch.yml",
             "dao-integration/defend_the_village_watch.yml",
             "dao-integration/retired_millers_errand.yml",
-            "dao-integration/discover_ancient_echoes.yml"
+            "dao-integration/discover_ancient_echoes.yml",
+            "dao-integration/deliver_barricade_supplies.yml"
     );
 
     @Bean
@@ -38,14 +41,16 @@ public class DaoIntegrationQuestTestConfig {
             NpcRepository npcRepository,
             QuestLoader questLoader,
             QuestValidator questValidator,
-            CyclicDependencyValidator cyclicDependencyValidator
+            CyclicDependencyValidator cyclicDependencyValidator,
+            QuestMapper questMapper
     ) {
         return new QuestRegistryImpl(
                 npcRepository,
                 questLoader,
                 questValidator,
                 FIXTURE_RESOURCE_NAMES,
-                cyclicDependencyValidator
+                cyclicDependencyValidator,
+                questMapper
         );
     }
 }

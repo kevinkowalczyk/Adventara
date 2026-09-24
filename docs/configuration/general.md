@@ -7,9 +7,10 @@ default-content:
   enabled: true
 ```
 
-Bei `true` stellt Adventara die mitgelieferten Quests und Kampagnen bereit. Bei
-`false` werden diese Standardinhalte ignoriert. Eigene Definitionen im
-Plugin-Datenordner werden trotzdem geladen.
+Bei `true` kopiert Adventara fehlende mitgelieferte Quest- und Kampagnendateien
+beim Start in den Plugin-Datenordner und lädt sie. Vorhandene Dateien werden
+nicht überschrieben. Bei `false` werden die Standarddateien ignoriert; eigene
+Definitionen im Plugin-Datenordner werden weiterhin geladen.
 
 ## Verwaiste Questdaten
 
@@ -18,11 +19,11 @@ orphaned-quest-data:
   mode: KEEP
 ```
 
-| Modus | Verhalten |
-| --- | --- |
-| `KEEP` | Daten werden nicht automatisch entfernt. Sicherster Standard. |
+| Modus               | Verhalten                                                          |
+|---------------------|--------------------------------------------------------------------|
+| `KEEP`              | Daten werden nicht automatisch entfernt. Sicherster Standard.      |
 | `DELETE_DEPRECATED` | Daten ausdrücklich als veraltet markierter Quests werden entfernt. |
-| `DELETE_MISSING` | Daten von Quest-IDs ohne geladene Definition werden entfernt. |
+| `DELETE_MISSING`    | Daten von Quest-IDs ohne geladene Definition werden entfernt.      |
 
 ::: danger Löschmodi bewusst einsetzen
 Automatisches Löschen kann gespeicherten Spielerfortschritt dauerhaft entfernen.

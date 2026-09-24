@@ -1,7 +1,7 @@
 package de.htwsaar.stl.questplugin.quest.definition.validator;
 
 import de.htwsaar.stl.questplugin.npc.NpcDefinition;
-import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.definition.config.QuestConfig;
 
 import java.util.List;
 
@@ -19,6 +19,6 @@ public interface QuestValidator {
      * @param quests List of all loaded Quests.
      * @return List of Errors.
      */
-    List<ValidationResult> validateAll(final List<Quest> quests, final List<NpcDefinition> npcs);
+    List<ValidationResult> validateAll(final List<QuestConfig> quests, final List<NpcDefinition> npcs);
 
 }

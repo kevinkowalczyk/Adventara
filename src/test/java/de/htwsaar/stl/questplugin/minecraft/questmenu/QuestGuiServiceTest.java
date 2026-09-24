@@ -1,10 +1,11 @@
 package de.htwsaar.stl.questplugin.minecraft.questmenu;
 
 import de.htwsaar.stl.questplugin.minecraft.questmenu.filter.QuestScopeFilter;
-import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
+import de.htwsaar.stl.questplugin.minecraft.questmenu.view.QuestView;
+import de.htwsaar.stl.questplugin.minecraft.questmenu.view.QuestViewAssembler;
+import de.htwsaar.stl.questplugin.npc.NpcRepository;
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
-import de.htwsaar.stl.questplugin.quest.model.RequirementContext;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import de.htwsaar.stl.questplugin.campaign.infrastructure.service.PlayerQuestScopeService;
 import de.htwsaar.stl.questplugin.skills.domain.progression.SkillProgressionService;
@@ -22,8 +23,6 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -46,6 +45,8 @@ class QuestGuiServiceTest {
     @Mock
     private SkillProgressionService skillService;
     @Mock
+    private NpcRepository npcRepository;
+    @Mock
     private QuestGuiMenu menu;
 
     private QuestGuiService guiService;
@@ -56,8 +57,7 @@ class QuestGuiServiceTest {
                 questScopeService,
                 statusCache,
                 questService,
-                progressService,
-                skillService
+                new QuestViewAssembler(progressService, skillService, npcRepository)
         );
         when(statusCache.getAll(PLAYER_ID)).thenReturn(Map.of());
         when(progressService.getQuestProgress(PLAYER_ID)).thenReturn(Map.of());
@@ -166,13 +166,11 @@ class QuestGuiServiceTest {
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     private Set<String> renderedQuestNames() {
-        ArgumentCaptor<Map> questsCaptor = ArgumentCaptor.forClass(Map.class);
-        verify(menu).render(
-                questsCaptor.capture(),
-                eq(Map.<String, QuestStatus>of()),
-                eq(Map.<String, QuestProgress>of()),
-                any(RequirementContext.class)
-        );
-        return ((Map<String, Quest>) questsCaptor.getValue()).keySet();
+        ArgumentCaptor<java.util.List<QuestView>> viewsCaptor =
+                (ArgumentCaptor) ArgumentCaptor.forClass(java.util.List.class);
+        verify(menu).render(viewsCaptor.capture());
+        return viewsCaptor.getValue().stream()
+                .map(view -> view.quest().getId())
+                .collect(java.util.stream.Collectors.toSet());
     }
 }

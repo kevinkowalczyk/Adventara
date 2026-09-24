@@ -1,7 +1,8 @@
 # Voraussetzungen
 
 Requirements bestimmen, ob eine Quest für einen Spieler freigeschaltet werden
-kann. Mehrere Einträge müssen gleichzeitig erfüllt sein.
+kann. Mehrere Einträge müssen gleichzeitig erfüllt sein (UND-Verknüpfung). Eine
+Quest mit Quest- und NPC-Requirement braucht also beides.
 
 ## Abgeschlossene Quest
 
@@ -11,7 +12,8 @@ requirements:
     quest: timber_for_the_barricades
 ```
 
-`quest` ist die ID der vorausgesetzten Quest.
+`quest` ist die ID einer anderen Quest. Diese muss den Status `COMPLETED` haben;
+es reicht nicht, sie nur zu aktivieren oder auf `READY` zu bringen.
 
 ## Skill-Level
 
@@ -23,6 +25,7 @@ requirements:
 ```
 
 Unterstützte Skills sind `MINING`, `WOODCUTTING`, `COMBAT` und `FARMING`.
+Der Spieler muss mindestens das angegebene Level besitzen.
 
 ## NPC-Interaktion
 
@@ -33,7 +36,11 @@ requirements:
 ```
 
 `npc` verweist auf eine ID aus `npcs.yml`. Dieses Requirement ist an eine
-Interaktion gebunden: Die Quest wird im Kontext des passenden NPCs angeboten.
+Interaktion gebunden: Die Quest wird beim passenden NPC angeboten. Der erste
+Klick kann die Quest freischalten; danach kann der Spieler sie dort aktivieren.
+Eine Voraussetzung `TALK_TO_NPC` entnimmt noch keine Gegenstände. Für eine
+Abgabe verwendest du zusätzlich oder stattdessen ein Objective vom Typ
+[`DELIVERY`](./objectives.md#delivery-gegenstaende-bei-einem-npc-abgeben).
 
 ## Keine Voraussetzungen
 

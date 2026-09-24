@@ -2,12 +2,11 @@ package de.htwsaar.stl.questplugin.minecraft.questmenu;
 
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
 import de.htwsaar.stl.questplugin.quest.enums.QuestType;
-import de.htwsaar.stl.questplugin.quest.model.Objective;
+import de.htwsaar.stl.questplugin.quest.model.objective.ProgressObjective;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import org.bukkit.Material;
 import org.springframework.stereotype.Component;
 
-import java.util.Objects;
 
 /** Selects a stable vanilla icon from a quest's first configured objective. */
 @Component
@@ -15,8 +14,9 @@ public class QuestIconFactory {
 
     public Material iconFor(Quest quest) {
         return quest.getObjectives().stream()
-                .map(Objective::getTarget)
-                .filter(Objects::nonNull)
+                .filter(ProgressObjective.class::isInstance)
+                .map(ProgressObjective.class::cast)
+                .map(ProgressObjective::target)
                 .findFirst()
                 .map(this::iconFor)
                 .orElseGet(() -> fallbackFor(quest.getQuestType()));

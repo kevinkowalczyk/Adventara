@@ -4,7 +4,7 @@ import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidationCont
 import de.htwsaar.stl.questplugin.quest.definition.validator.ValidationResult;
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.name.QuestValidationMessages;
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.name.UniqueNameRule;
-import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.definition.config.QuestConfig;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -22,8 +22,8 @@ class UniqueNameRuleTest {
 
     private final UniqueNameRule rule = new UniqueNameRule();
 
-    private Quest quest;
-    private List<Quest> allQuests;
+    private QuestConfig quest;
+    private List<QuestConfig> allQuests;
 
     @BeforeEach
     void setUp() {
@@ -41,7 +41,7 @@ class UniqueNameRuleTest {
 
     @Test
     void validate_duplicateQuestNameShouldReturnValidationError() {
-        Quest duplicateQuest = createQuest(QUEST_NAME);
+        QuestConfig duplicateQuest = createQuest(QUEST_NAME);
 
         allQuests = List.of(
                 quest,
@@ -66,8 +66,8 @@ class UniqueNameRuleTest {
 
     @Test
     void validate_threeQuestsWithSameNameShouldReturnValidationError() {
-        Quest duplicateQuest = createQuest(QUEST_NAME);
-        Quest anotherDuplicateQuest = createQuest(QUEST_NAME);
+        QuestConfig duplicateQuest = createQuest(QUEST_NAME);
+        QuestConfig anotherDuplicateQuest = createQuest(QUEST_NAME);
 
         allQuests = List.of(
                 quest,
@@ -123,7 +123,7 @@ class UniqueNameRuleTest {
 
     @Test
     void validate_sameNameWithDifferentCaseShouldReturnNoErrors() {
-        Quest otherQuest = createQuest("testquest");
+        QuestConfig otherQuest = createQuest("testquest");
 
         allQuests = List.of(
                 quest,
@@ -138,7 +138,7 @@ class UniqueNameRuleTest {
 
     @Test
     void validate_differentQuestNameShouldNotCauseValidationError() {
-        Quest otherQuest = createQuest(OTHER_QUEST_NAME);
+        QuestConfig otherQuest = createQuest(OTHER_QUEST_NAME);
 
         allQuests = List.of(
                 quest,
@@ -153,8 +153,8 @@ class UniqueNameRuleTest {
 
     @Test
     void validate_duplicateNameShouldOnlyReturnErrorForValidatedQuest() {
-        Quest duplicateQuest = createQuest(QUEST_NAME);
-        Quest otherQuest = createQuest(OTHER_QUEST_NAME);
+        QuestConfig duplicateQuest = createQuest(QUEST_NAME);
+        QuestConfig otherQuest = createQuest(OTHER_QUEST_NAME);
 
         allQuests = List.of(
                 quest,
@@ -180,8 +180,8 @@ class UniqueNameRuleTest {
 
     @Test
     void validate_nameUniqueAmongMultipleQuestsShouldReturnNoErrors() {
-        Quest questB = createQuest("QuestB");
-        Quest questC = createQuest("QuestC");
+        QuestConfig questB = createQuest("QuestB");
+        QuestConfig questC = createQuest("QuestC");
 
         allQuests = List.of(
                 quest,
@@ -201,7 +201,7 @@ class UniqueNameRuleTest {
 
     private QuestValidationContext createContext() {
         Set<String> questNames = allQuests.stream()
-                .map(Quest::getName)
+                .map(QuestConfig::getName)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
@@ -213,8 +213,8 @@ class UniqueNameRuleTest {
         );
     }
 
-    private Quest createQuest(final String name) {
-        Quest quest = new Quest();
+    private QuestConfig createQuest(final String name) {
+        QuestConfig quest = new QuestConfig();
         quest.setName(name);
         return quest;
     }

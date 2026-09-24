@@ -5,6 +5,12 @@ import de.htwsaar.stl.questplugin.minecraft.questmenu.filter.QuestStatusFilter;
 import de.htwsaar.stl.questplugin.minecraft.questmenu.filter.QuestScopeFilter;
 import de.htwsaar.stl.questplugin.minecraft.questmenu.view.QuestView;
 import de.htwsaar.stl.questplugin.quest.model.*;
+import de.htwsaar.stl.questplugin.quest.model.objective.DeliveryObjective;
+import de.htwsaar.stl.questplugin.quest.model.objective.Objective;
+import de.htwsaar.stl.questplugin.quest.model.objective.ProgressObjective;
+import de.htwsaar.stl.questplugin.quest.model.requirement.Requirement;
+import de.htwsaar.stl.questplugin.quest.model.requirement.RequirementContext;
+import de.htwsaar.stl.questplugin.quest.model.requirement.TalkToNpcRequirement;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
 import lombok.RequiredArgsConstructor;
 import net.kyori.adventure.text.Component;
@@ -158,7 +164,6 @@ public class QuestItemFactory {
     private List<Component> setDescription(QuestView questView) {
         QuestStatus status = questView.status();
         Quest quest = questView.quest();
-        Map<String, Integer> progress = questView.progress();
 
         List<Component> lore = new ArrayList<>();
 
@@ -173,7 +178,7 @@ public class QuestItemFactory {
 
         lore.add(Component.empty());
 
-        lore.addAll(getObjectivesText(quest, status, progress));
+        lore.addAll(getObjectivesText(questView));
 
         lore.add(Component.empty());
 
@@ -226,52 +231,86 @@ public class QuestItemFactory {
         return description;
     }
 
-    private List<Component> getObjectivesText(Quest quest, QuestStatus status, Map<String, Integer> progress) {
+    private List<Component> getObjectivesText(QuestView questView) {
+        Quest quest = questView.quest();
+        QuestStatus status = questView.status();
+        Map<String, Integer> progress = questView.progress();
         List<Component> objectives = new ArrayList<>();
 
         objectives.add(Component.text("Objectives:", NamedTextColor.GOLD));
 
         for (Objective o : quest.getObjectives()) {
-
             int current = progress.getOrDefault(o.getKey(), 0);
 
             if (status == QuestStatus.COMPLETED || status == QuestStatus.READY) {
                 current = o.getAmount();
             }
 
-            float percent = (float) current / o.getAmount();
+            addObjectiveHeader(objectives, o, current);
 
-            NamedTextColor progressColor;
-
-            if (percent >= 1.0f) {
-                progressColor = NamedTextColor.GREEN;
-            } else if (percent >= 0.5f) {
-                progressColor = NamedTextColor.YELLOW;
-            } else {
-                progressColor = NamedTextColor.RED;
+            if (o instanceof DeliveryObjective delivery) {
+                addDeliveryObjectiveText(objectives, questViewNpcName(questView, delivery), delivery);
+            } else if (o instanceof ProgressObjective progressObjective) {
+                addProgressObjectiveText(objectives, progressObjective);
             }
 
-            // Objective is done when: COMPLETED or READY or currentProgress >= requiredProgress
-            boolean objectiveCompleted = status == QuestStatus.COMPLETED || status == QuestStatus.READY || current >= o.getAmount();
-
-            objectives.add(Component.text(
-                            objectiveCompleted ? "✔ " : "➜ ",
-                            objectiveCompleted ? NamedTextColor.GREEN : NamedTextColor.YELLOW
-                    ).append(Component.text(o.getTitle(), NamedTextColor.WHITE))
-            );
-
-            objectives.add(Component.text("  Target: ", NamedTextColor.GOLD)
-                    .append(Component.text(
-                            GuiTextFormat.formatEnumName(o.getTarget().toString()),
-                            NamedTextColor.GRAY)));
-
-            objectives.add(Component.text("  Progress: ", NamedTextColor.GOLD)
-                    .append(Component.text(
-                            current + "/" + o.getAmount(),
-                            progressColor)));
+            objectives.add(progressText(current, o.getAmount()));
         }
 
         return objectives;
+    }
+
+    private void addObjectiveHeader(List<Component> objectives, Objective objective, int current) {
+        boolean completed = current >= objective.getAmount();
+        objectives.add(Component.text(
+                        completed ? "✔ " : "➜ ",
+                        completed ? NamedTextColor.GREEN : NamedTextColor.YELLOW
+                ).append(Component.text(objective.getTitle(), NamedTextColor.WHITE))
+        );
+    }
+
+    private void addProgressObjectiveText(List<Component> objectives, ProgressObjective objective) {
+        String target = GuiTextFormat.formatEnumName(objective.target().toString());
+
+        objectives.add(Component.text("  Target: ", NamedTextColor.GOLD)
+                .append(Component.text(target, NamedTextColor.GRAY)));
+    }
+
+    private void addDeliveryObjectiveText(
+            List<Component> objectives,
+            String npcName,
+            DeliveryObjective objective
+    ) {
+        String itemName = GuiTextFormat.formatEnumName(objective.item());
+
+        objectives.add(Component.text("  Item: ", NamedTextColor.GOLD)
+                .append(Component.text(itemName, NamedTextColor.GRAY)));
+        objectives.add(Component.text("  Deliver to: ", NamedTextColor.GOLD)
+                .append(Component.text(npcName, NamedTextColor.YELLOW)));
+    }
+
+    private Component progressText(int current, int required) {
+        float percent = (float) current / required;
+        NamedTextColor color;
+
+        if (percent >= 1.0f) {
+            color = NamedTextColor.GREEN;
+        } else if (percent >= 0.5f) {
+            color = NamedTextColor.YELLOW;
+        } else {
+            color = NamedTextColor.RED;
+        }
+
+        return Component.text("  Progress: ", NamedTextColor.GOLD)
+                .append(Component.text(current + "/" + required, color));
+    }
+
+    private String questViewNpcName(QuestView view, DeliveryObjective objective) {
+        String npcId = objective.npc();
+
+        return GuiTextFormat.formatEnumName(
+                view.npcDisplayNames().getOrDefault(npcId, npcId)
+        );
     }
 
     private List<Component> getRewardsText(QuestView view) {
@@ -311,7 +350,7 @@ public class QuestItemFactory {
 
         for (Requirement requirement : quest.getRequirements()) {
 
-            if (requirement.getType() == RequirementType.TALK_TO_NPC) {
+            if (requirement instanceof TalkToNpcRequirement) {
                 continue;
             }
 
@@ -330,10 +369,11 @@ public class QuestItemFactory {
 
         // TALK_TO_NPC always at the bottom!
         quest.getRequirements().stream()
-                .filter(requirement -> requirement.getType() == RequirementType.TALK_TO_NPC)
+                .filter(TalkToNpcRequirement.class::isInstance)
+                .map(TalkToNpcRequirement.class::cast)
                 .findFirst()
                 .ifPresent(requirement -> {
-                    String npcName = view.npcDisplayNames().getOrDefault(requirement.getNpc(), requirement.getNpc());
+                    String npcName = view.npcDisplayNames().getOrDefault(requirement.npc(), requirement.npc());
 
                     requirements.add(
                             Component.text("✦ ", NamedTextColor.GOLD)

@@ -24,6 +24,18 @@ public final class ObjectiveValidationMessages {
         return "Objective \"" + key + "\" has no target";
     }
 
+    public static String deliveryHasNoNpc(final String key) {
+        return "Delivery objective \"" + key + "\" has no NPC";
+    }
+
+    public static String deliveryHasNoItem(final String key) {
+        return "Delivery objective \"" + key + "\" has no item";
+    }
+
+    public static String objectiveHasUnexpectedField(final String key, final String field) {
+        return "Objective \"" + key + "\" must not define " + field;
+    }
+
     public static String objectiveAmountMustBeGreaterThanZero(
             final String key) {
 

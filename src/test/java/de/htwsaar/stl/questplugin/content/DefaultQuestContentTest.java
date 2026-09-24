@@ -21,7 +21,9 @@ import de.htwsaar.stl.questplugin.quest.definition.validator.rules.requirement.U
 import de.htwsaar.stl.questplugin.quest.definition.validator.rules.rewards.RewardsRule;
 import de.htwsaar.stl.questplugin.quest.enums.QuestType;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
-import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.definition.config.QuestConfig;
+import de.htwsaar.stl.questplugin.quest.model.objective.ObjectiveType;
+import de.htwsaar.stl.questplugin.quest.model.requirement.RequirementType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -34,14 +36,18 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Fixture for the bundled content: two four-quest campaign chapters connected
+ * Fixture for the bundled content: two campaign chapters connected
  * in sequence plus three standalone quests, allowing validation of both story
  * ownership and globally available side content.
  */
 class DefaultQuestContentTest {
 
     private static final int EXPECTED_STANDALONE_QUESTS = 3;
-    private static final String VILLAGE_EXPLORATION_QUEST_ID = "villages_beyond_ashwood";
+    private static final String VILLAGE_EXPLORATION_QUEST_ID = "routes_for_the_watch";
+    private static final String TIMBER_QUEST_ID = "timber_for_the_barricades";
+    private static final String DELIVERY_QUEST_ID = "supplies_for_the_watch";
+    private static final String FARMER_SIDE_QUEST_ID = "the_old_farmers_request";
+    private static final String MINER_SIDE_QUEST_ID = "the_miners_spare_tools";
 
     private YamlQuestParserImpl questParser;
     private YamlCampaignParserImpl campaignParser;
@@ -69,7 +75,7 @@ class DefaultQuestContentTest {
     @Test
     void bundledQuests_ShouldBeValidAcyclicAndUseImplementedQuestTypes() {
         // Arrange
-        List<Quest> quests = loadQuests();
+        List<QuestConfig> quests = loadQuests();
         List<NpcDefinition> npcs = loadNpcs();
 
         // Act
@@ -86,14 +92,14 @@ class DefaultQuestContentTest {
                 .isTrue();
         assertThat(quests)
                 .as("default content should exercise the implemented exploration quest type")
-                .extracting(Quest::getQuestType)
+                .extracting(QuestConfig::getQuestType)
                 .contains(QuestType.EXPLORATION);
     }
 
     @Test
     void bundledQuests_ShouldIncludeVillageExplorationStory() {
         // Act
-        Quest villageQuest = loadQuests().stream()
+        QuestConfig villageQuest = loadQuests().stream()
                 .filter(quest -> VILLAGE_EXPLORATION_QUEST_ID.equals(quest.getId()))
                 .findFirst()
                 .orElseThrow();
@@ -112,11 +118,65 @@ class DefaultQuestContentTest {
     }
 
     @Test
+    void bundledQuests_ShouldConnectNpcTimberDeliveryAndVillageExploration() {
+        List<QuestConfig> quests = loadQuests();
+        QuestConfig timber = questById(quests, TIMBER_QUEST_ID);
+        QuestConfig delivery = questById(quests, DELIVERY_QUEST_ID);
+        QuestConfig exploration = questById(quests, VILLAGE_EXPLORATION_QUEST_ID);
+
+        assertThat(timber.getRequirements())
+                .anySatisfy(requirement -> {
+                    assertThat(requirement.getType()).isEqualTo(RequirementType.TALK_TO_NPC);
+                    assertThat(requirement.getNpc()).isEqualTo("farmer");
+                });
+        assertThat(timber.getObjectives())
+                .anySatisfy(objective -> assertThat(objective.getTarget()).isEqualTo(QuestTargetType.WOOD));
+        assertThat(delivery.getRequirements())
+                .anySatisfy(requirement -> {
+                    assertThat(requirement.getType()).isEqualTo(RequirementType.QUEST);
+                    assertThat(requirement.getQuest()).isEqualTo(TIMBER_QUEST_ID);
+                });
+        assertThat(delivery.getObjectives())
+                .singleElement()
+                .satisfies(objective -> {
+                    assertThat(objective.getType()).isEqualTo(ObjectiveType.DELIVERY);
+                    assertThat(objective.getNpc()).isEqualTo("miner");
+                    assertThat(objective.getItem()).isEqualTo("oak_log");
+                    assertThat(objective.getAmount()).isEqualTo(8);
+                });
+        assertThat(exploration.getRequirements())
+                .anySatisfy(requirement -> {
+                    assertThat(requirement.getType()).isEqualTo(RequirementType.QUEST);
+                    assertThat(requirement.getQuest()).isEqualTo(DELIVERY_QUEST_ID);
+                });
+    }
+
+    @Test
+    void bundledQuests_ShouldOfferStandaloneQuestAtFarmerAndMiner() {
+        List<QuestConfig> quests = loadQuests();
+        Set<String> campaignQuestIds = new HashSet<>();
+        loadCampaigns().forEach(campaign -> campaignQuestIds.addAll(campaign.getQuests()));
+
+        assertThat(List.of(FARMER_SIDE_QUEST_ID, MINER_SIDE_QUEST_ID))
+                .noneMatch(campaignQuestIds::contains);
+        assertThat(questById(quests, FARMER_SIDE_QUEST_ID).getRequirements())
+                .anySatisfy(requirement -> {
+                    assertThat(requirement.getType()).isEqualTo(RequirementType.TALK_TO_NPC);
+                    assertThat(requirement.getNpc()).isEqualTo("farmer");
+                });
+        assertThat(questById(quests, MINER_SIDE_QUEST_ID).getRequirements())
+                .anySatisfy(requirement -> {
+                    assertThat(requirement.getType()).isEqualTo(RequirementType.TALK_TO_NPC);
+                    assertThat(requirement.getNpc()).isEqualTo("miner");
+                });
+    }
+
+    @Test
     void bundledCampaigns_ShouldReferenceExistingQuestsAndCampaigns() {
         // Arrange
-        List<Quest> quests = loadQuests();
+        List<QuestConfig> quests = loadQuests();
         List<Campaign> campaigns = loadCampaigns();
-        Set<String> questKeys = quests.stream().map(Quest::getId).collect(java.util.stream.Collectors.toSet());
+        Set<String> questKeys = quests.stream().map(QuestConfig::getId).collect(java.util.stream.Collectors.toSet());
         Set<String> campaignIds = campaigns.stream().map(Campaign::getId).collect(java.util.stream.Collectors.toSet());
 
         // Act
@@ -144,15 +204,19 @@ class DefaultQuestContentTest {
                 .isEqualTo(EXPECTED_STANDALONE_QUESTS);
     }
 
-    private List<Quest> loadQuests() {
+    private List<QuestConfig> loadQuests() {
         return DefaultDefinitionConfig.QUEST_FILES.stream().map(this::parseQuest).toList();
+    }
+
+    private QuestConfig questById(List<QuestConfig> quests, String id) {
+        return quests.stream().filter(quest -> id.equals(quest.getId())).findFirst().orElseThrow();
     }
 
     private List<Campaign> loadCampaigns() {
         return DefaultDefinitionConfig.CAMPAIGN_FILES.stream().map(this::parseCampaign).toList();
     }
 
-    private Quest parseQuest(String resourceName) {
+    private QuestConfig parseQuest(String resourceName) {
         try (InputStream input = resource("quests/" + resourceName)) {
             return questParser.parse(input);
         } catch (Exception exception) {

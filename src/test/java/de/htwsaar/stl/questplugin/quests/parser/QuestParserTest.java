@@ -4,7 +4,7 @@ import de.htwsaar.stl.questplugin.TestConfig;
 import de.htwsaar.stl.questplugin.quest.definition.exception.QuestParseException;
 import de.htwsaar.stl.questplugin.quest.definition.parser.QuestParser;
 import de.htwsaar.stl.questplugin.quest.enums.QuestType;
-import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.definition.config.QuestConfig;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,7 +51,7 @@ public class QuestParserTest {
                 """;
 
         // Act
-        Quest quest = questParser.parse(stringToStream(raw));
+        QuestConfig quest = questParser.parse(stringToStream(raw));
 
         // Assert
         assertThat(quest)

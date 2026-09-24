@@ -9,7 +9,7 @@ import de.htwsaar.stl.questplugin.progress.database.QuestProgressDao;
 import de.htwsaar.stl.questplugin.progress.milestone.ProgressMileStoneChecker;
 import de.htwsaar.stl.questplugin.progress.milestone.QuestProgressMileStone;
 import de.htwsaar.stl.questplugin.progress.model.QuestProgress;
-import de.htwsaar.stl.questplugin.quest.model.Objective;
+import de.htwsaar.stl.questplugin.quest.model.objective.Objective;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
@@ -21,6 +21,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 
 @Service
 @Slf4j
@@ -32,6 +33,45 @@ public class QuestProgressServiceImpl implements QuestProgressService {
     private final QuestService questService;
     private final EventBus eventBus;
     private final ProgressMileStoneChecker milestoneChecker;
+
+    @Override
+    public int currentProgress(UUID player, String questKey, String objectiveKey) {
+        return cache.get(player, questKey)
+                .map(progress -> progress.getProgress(objectiveKey))
+                .orElse(0);
+    }
+
+    @Override
+    public void addObjectiveProgress(
+            UUID player,
+            String questKey,
+            String objectiveKey,
+            int amount
+    ) {
+        Quest quest = questService.getQuest(questKey);
+
+        if (quest == null) {
+            return;
+        }
+
+        Optional<Objective> objective = quest.getObjectives().stream()
+                .filter(candidate -> candidate.getKey().equals(objectiveKey))
+                .findFirst();
+
+        if (objective.isEmpty()) {
+            return;
+        }
+
+        cache.get(player, questKey).ifPresent(progress ->
+            applyProgressChange(
+                    player,
+                    questKey,
+                    quest,
+                    progress,
+                    () -> progress.increaseProgress(objective.get(), amount)
+            )
+        );
+    }
 
     @Override
     public void deleteProgress(UUID player, String questKey) {
@@ -72,6 +112,71 @@ public class QuestProgressServiceImpl implements QuestProgressService {
     }
 
     @Override
+    public boolean isCompleted(UUID player, String questKey, String objectiveKey) {
+        Map<String, QuestProgress> allProgress = getQuestProgress(player);
+
+        QuestProgress progress = allProgress.get(questKey);
+
+        if (progress == null) {
+            return false;
+        }
+
+        Quest quest = questService.getQuest(questKey);
+
+        if (quest == null) {
+            return false;
+        }
+
+        Optional<Objective> objective = quest.getObjectives().stream()
+                .filter(o -> o.getKey().equals(objectiveKey))
+                .findFirst();
+
+        return objective.filter(progress::isDone).isPresent();
+    }
+
+    @Override
+    public void completeObjective(UUID player, String questKey, String objectiveKey) {
+        Quest quest = questService.getQuest(questKey);
+
+        if (quest == null) {
+            log.warn(
+                    "Skipping objective completion for player {} because quest definition '{}' no longer exists",
+                    player,
+                    questKey
+            );
+            return;
+        }
+
+        Optional<Objective> objective = quest.getObjectives().stream()
+                .filter(candidate -> candidate.getKey().equals(objectiveKey))
+                .findFirst();
+
+        if (objective.isEmpty()) {
+            log.warn(
+                    "Skipping objective completion for player {} because objective '{}' does not exist in quest '{}'",
+                    player,
+                    objectiveKey,
+                    questKey
+            );
+            return;
+        }
+
+        Optional<QuestProgress> progress = cache.get(player, questKey);
+
+        if (progress.isEmpty() || progress.get().isDone(objective.get())) {
+            return;
+        }
+
+        applyProgressChange(
+                player,
+                questKey,
+                quest,
+                progress.get(),
+                () -> progress.get().completeObjective(objective.get())
+        );
+    }
+
+    @Override
     public void handleProgress(final UUID player, final QuestTargetType target) {
         cache.getAll(player).forEach((questName, progress) ->
                 updateQuestProgress(player, questName, progress, target)
@@ -90,8 +195,24 @@ public class QuestProgressServiceImpl implements QuestProgressService {
             return;
         }
 
+        applyProgressChange(
+                player,
+                questKey,
+                quest,
+                progress,
+                () -> progress.registerProgress(target, quest.getObjectives())
+        );
+    }
+
+    private void applyProgressChange(
+            UUID player,
+            String questKey,
+            Quest quest,
+            QuestProgress progress,
+            BooleanSupplier update
+    ) {
         boolean wasCompleted = progress.isCompleted(quest.getObjectives());
-        boolean changed = progress.registerProgress(target, quest.getObjectives());
+        boolean changed = update.getAsBoolean();
         boolean isCompleted = progress.isCompleted(quest.getObjectives());
 
         boolean milestoneChanged = checkMilestones(player, quest, progress);

@@ -22,7 +22,8 @@ import de.htwsaar.stl.questplugin.lifecycle.QuestLifecycleService;
 import de.htwsaar.stl.questplugin.playerdata.persistence.PlayerDataPersistenceService;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
 import de.htwsaar.stl.questplugin.quest.enums.QuestType;
-import de.htwsaar.stl.questplugin.quest.model.Objective;
+import de.htwsaar.stl.questplugin.quest.model.objective.Objective;
+import de.htwsaar.stl.questplugin.quest.model.objective.ProgressObjective;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
@@ -297,10 +298,9 @@ class CampaignEndToEndTest {
                 String objectiveTitle,
                 QuestTargetType targetType
         ) {
-            Objective objective = new Objective();
-            objective.setTitle(objectiveTitle);
-            objective.setTarget(targetType);
-            objective.setAmount(REQUIRED_BLOCKS);
+            Objective objective = new ProgressObjective(objectiveTitle, objectiveTitle,
+                    targetType, REQUIRED_BLOCKS);
+
 
             Quest quest = new Quest();
             quest.setId(questName);

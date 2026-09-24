@@ -22,7 +22,7 @@ public class DatabaseConfig {
     @Bean
     public DataSource dataSource(Path dataFolderPath) throws IOException {
         Files.createDirectories(dataFolderPath);
-        Path dbPath = dataFolderPath.resolve("quests.sqlite");
+        Path dbPath = dataFolderPath.resolve("adventara.sqlite");
 
         SQLiteConfig config = new SQLiteConfig();
         config.setJournalMode(SQLiteConfig.JournalMode.WAL);
@@ -38,7 +38,7 @@ public class DatabaseConfig {
 
         hikariConfig.setMaximumPoolSize(3);
         hikariConfig.setMinimumIdle(1);
-        hikariConfig.setPoolName("quest-sqlite-pool");
+        hikariConfig.setPoolName("adventara-sqlite-pool");
 
         return new HikariDataSource(hikariConfig);
     }

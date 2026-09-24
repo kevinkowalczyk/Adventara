@@ -1,25 +1,23 @@
 id: supplies_for_the_watch
 name: Supplies for the Watch
-description: The guards cannot defend Ashwood on empty stomachs. Harvest enough food to supply the night watch.
+description: The miner can turn your oak logs into sturdy supports for Ashwood's watch posts. Bring him eight oak logs.
 questType: FARMING
 deprecated: false
 objectives:
-  - key: harvest-wheat
-    title: Harvest Wheat
-    target: WHEAT
-    amount: 16
-  - key: harvest-carrots
-    title: Harvest Carrots
-    target: CARROT
-    amount: 10
+  - key: deliver_oak_logs
+    title: Deliver Oak Logs to the Miner
+    type: DELIVERY
+    npc: miner
+    item: oak_log
+    amount: 8
 rewards:
-  - name: STEAK
+  - name: BREAD
     amount: 4
-  - name: SKILL_XP_FARMING
-    amount: 45
+  - name: MONEY
+    amount: 12
 requirements:
   - type: QUEST
     quest: timber_for_the_barricades
 
   - type: TALK_TO_NPC
-    npc: farmer
+    npc: miner

@@ -2,7 +2,8 @@ package de.htwsaar.stl.questplugin.progress.model;
 
 import de.htwsaar.stl.questplugin.progress.milestone.QuestProgressMileStone;
 import de.htwsaar.stl.questplugin.quest.enums.QuestTargetType;
-import de.htwsaar.stl.questplugin.quest.model.Objective;
+import de.htwsaar.stl.questplugin.quest.model.objective.Objective;
+import de.htwsaar.stl.questplugin.quest.model.objective.ProgressObjective;
 import lombok.RequiredArgsConstructor;
 
 import java.util.*;
@@ -20,12 +21,32 @@ public class QuestProgress {
         return progress.getOrDefault(objectiveKey, 0);
     }
 
+    public synchronized boolean increaseProgress(Objective objective, int amount) {
+        if (amount <= 0 || !progress.containsKey(objective.getKey())) {
+            return false;
+        }
+
+        int current = getProgress(objective.getKey());
+        int added = Math.min(amount, objective.getAmount() - current);
+
+        if (added <= 0) {
+            return false;
+        }
+
+        progress.put(objective.getKey(), current + added);
+        return true;
+    }
+
     public synchronized boolean registerProgress(QuestTargetType target, List<Objective> objectives) {
         boolean changed = false;
 
         for (Objective objective : objectives) {
 
-            if (objective.getTarget() != target) {
+            if (!(objective instanceof ProgressObjective progressObjective)) {
+                continue;
+            }
+
+            if (progressObjective.target() != target) {
                 continue;
             }
 
@@ -38,6 +59,20 @@ public class QuestProgress {
         }
 
         return changed;
+    }
+
+    /**
+     * Sets one objective to its required amount.
+     *
+     * @return {@code true} when the objective progress changed
+     */
+    public synchronized boolean completeObjective(Objective objective) {
+        if (isDone(objective)) {
+            return false;
+        }
+
+        progress.put(objective.getKey(), objective.getAmount());
+        return true;
     }
 
     public Map<String, Integer> asMap() {
@@ -78,6 +113,8 @@ public class QuestProgress {
     }
 
     public static Map<String, Integer> asMapOrEmpty(QuestProgress progress) {
-        return progress != null ? progress.asMap() : Collections.emptyMap();
+        return progress != null
+                ? progress.asMap()
+                : Collections.emptyMap();
     }
 }

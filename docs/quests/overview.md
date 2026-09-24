@@ -4,6 +4,16 @@ Eine Quest beschreibt eine Aufgabe für einen Spieler. Sie besteht aus
 sichtbaren Texten, einem Typ, mindestens einem Ziel sowie optionalen
 Voraussetzungen und Belohnungen.
 
+Ein Objective hat einen der folgenden Typen:
+
+- `PROGRESS`: wird durch ein passendes Ereignis im Spiel erhöht, zum Beispiel
+  beim Ernten, Abbauen, Besiegen oder Entdecken.
+- `DELIVERY`: wird erhöht, wenn der Spieler passende Gegenstände bei einem
+  festgelegten NPC abgibt. Auch Teilabgaben zählen.
+
+Beispiele und die Felder beider Typen stehen unter
+[Objectives und Ziele](./objectives.md).
+
 ## Standalone oder Kampagnenquest
 
 Eine Quest ist **Standalone**, wenn ihre ID in keiner Kampagne aufgeführt ist.

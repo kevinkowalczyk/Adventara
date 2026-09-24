@@ -1,7 +1,7 @@
 package de.htwsaar.stl.questplugin.testsupport;
 
 import de.htwsaar.stl.questplugin.quest.model.Quest;
-import de.htwsaar.stl.questplugin.quest.model.Requirement;
+import de.htwsaar.stl.questplugin.quest.model.requirement.Requirement;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 
 import java.util.Collection;
@@ -59,6 +59,11 @@ public final class InMemoryQuestService implements QuestService {
 
     @Override
     public List<Quest> getEligibleOffers(String npcId) {
+        return List.of();
+    }
+
+    @Override
+    public List<Quest> getDeliveryQuests(String npcId) {
         return List.of();
     }
 }

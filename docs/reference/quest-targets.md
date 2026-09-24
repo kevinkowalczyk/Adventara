@@ -9,7 +9,9 @@ Alle Werte werden in YAML exakt in Großbuchstaben geschrieben.
 - `EXPLORATION`
 
 Der Quest-Typ klassifiziert die Quest. Welche Aktion Fortschritt erzeugt, legt
-der `target` des jeweiligen Objectives fest.
+der `type` und bei `PROGRESS` das `target` des jeweiligen Objectives fest.
+`DELIVERY`-Objectives verwenden stattdessen einen NPC und einen Materialnamen;
+sie haben kein `target` (siehe [Objectives](../quests/objectives.md)).
 
 ## Gegner
 
@@ -23,6 +25,14 @@ der `target` des jeweiligen Objectives fest.
 Einige Namen bilden Minecraft-Entities auf eine erzählerische Bezeichnung ab;
 beispielsweise steht `GOBLIN` für einen Zombie. Verwende beim Erstellen neuer
 Inhalte deshalb die von Adventara implementierte Bezeichnung.
+
+Beispiele:
+
+| Target   | Zählt             |
+|----------|-------------------|
+| `GOBLIN` | getötete Zombies  |
+| `BANDIT` | getötete Pillager |
+| `ARCHER` | getötete Skelette |
 
 ## Passive und neutrale Kreaturen
 
@@ -40,6 +50,14 @@ Vom Spieler platzierte Blöcke werden nicht als natürlich abgebaute Ressourcen
 gezählt. Das verhindert einfaches Platzieren und erneutes Abbauen zum Farmen von
 Questfortschritt.
 
+Beispiele:
+
+| Target  | Zählt                                        |
+|---------|----------------------------------------------|
+| `WOOD`  | abgebaute Holzstämme verschiedener Baumarten |
+| `STONE` | Stein, Bruchstein und Tiefenschiefer         |
+| `COAL`  | Kohleerz und Tiefenschiefer-Kohleerz         |
+
 ## Pflanzen
 
 `WHEAT`, `CARROT`, `POTATO`, `BEETROOT`, `PUMPKIN`, `MELON`, `SUGAR_CANE`,
@@ -47,6 +65,9 @@ Questfortschritt.
 
 Bei Pflanzen mit Wachstumsstadien zählt nur eine vollständig ausgewachsene
 Pflanze als Fortschritt.
+
+Beispiele: `WHEAT` zählt ausgewachsenen Weizen, `CARROT` ausgewachsene Karotten
+und `POTATO` ausgewachsene Kartoffeln.
 
 ## Exploration
 
