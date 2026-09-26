@@ -1,0 +1,15 @@
+package de.htwsaar.stl.questplugin.dialogue.domain.model;
+
+import lombok.Getter;
+import lombok.Setter;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@Getter @Setter
+public class DialogueNode {
+
+    private String text;
+    private List<DialogueChoice> choices = new ArrayList<>();
+
+}
