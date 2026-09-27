@@ -65,9 +65,6 @@ public class DialogueInputListener implements Listener {
 
         Location previous = event.getFrom().clone();
         Location requested = event.getTo();
-        if (requested == null) {
-            return;
-        }
 
         previous.setYaw(requested.getYaw());
         previous.setPitch(requested.getPitch());
