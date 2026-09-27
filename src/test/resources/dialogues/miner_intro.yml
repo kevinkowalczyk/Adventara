@@ -1,0 +1,21 @@
+id: miner_intro
+start: greeting
+
+nodes:
+  greeting:
+    text: "Die Mine ist eingestürzt. Kannst du helfen?"
+    choices:
+      - text: "Was ist passiert?"
+        next: explanation
+      - text: "Ich möchte meine Quests ansehen."
+        action: OPEN_QUESTS
+      - text: "Nicht jetzt."
+        action: CLOSE
+
+  explanation:
+    text: "Ein Teil des Stollens ist nach dem letzten Sturm eingestürzt."
+    choices:
+      - text: "Ich helfe."
+        action: OPEN_QUESTS
+      - text: "Später."
+        action: CLOSE

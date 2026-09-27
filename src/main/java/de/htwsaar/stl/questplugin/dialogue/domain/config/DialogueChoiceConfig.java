@@ -7,6 +7,7 @@ import lombok.Setter;
 public class DialogueChoiceConfig {
 
     private String text;
+    private String next;
     private DialogueAction action;
 
 }

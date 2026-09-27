@@ -2,7 +2,6 @@ package de.htwsaar.stl.questplugin.dialogue.domain.parser;
 
 import de.htwsaar.stl.questplugin.dialogue.domain.config.DialogueConfig;
 import de.htwsaar.stl.questplugin.dialogue.domain.exception.DialogueParseException;
-import de.htwsaar.stl.questplugin.quest.definition.config.QuestConfig;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -19,7 +18,7 @@ import java.io.InputStream;
 public class DialogueParserYamlImpl implements DialogueParser {
 
     private final Yaml yaml = new Yaml(
-            new Constructor(QuestConfig.class, new LoaderOptions())
+            new Constructor(DialogueConfig.class, new LoaderOptions())
     );
 
     @Override

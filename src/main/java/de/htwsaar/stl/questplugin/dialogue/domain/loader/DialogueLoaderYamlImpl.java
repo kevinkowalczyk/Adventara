@@ -2,7 +2,6 @@ package de.htwsaar.stl.questplugin.dialogue.domain.loader;
 
 import de.htwsaar.stl.questplugin.dialogue.domain.config.DialogueConfig;
 import de.htwsaar.stl.questplugin.dialogue.domain.exception.DialogueParseException;
-import de.htwsaar.stl.questplugin.dialogue.domain.model.DialogueChoice;
 import de.htwsaar.stl.questplugin.dialogue.domain.parser.DialogueParser;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,18 +27,18 @@ public class DialogueLoaderYamlImpl implements DialogueLoader {
         List<DialogueConfig> dialogueConfigs = new ArrayList<>();
 
         for (String dialogueName : dialogueNames) {
-            if (!dialogueName.endsWith(".yml") || !dialogueName.endsWith(".yaml")) {
+            if (!dialogueName.endsWith(".yml") && !dialogueName.endsWith(".yaml")) {
                 continue;
             }
 
-            Path file =  dialogueDirectory.resolve("dialogues").resolve(dialogueName);
+            Path file = dialogueDirectory.resolve("dialogues").resolve(dialogueName);
 
             try (InputStream inputStream = Files.newInputStream(file)) {
                 DialogueConfig config = dialogueParser.parse(inputStream);
                 dialogueConfigs.add(config);
             } catch (DialogueParseException e) {
                 log.error(
-                        "Failed to parse quest from {}",
+                        "Failed to parse dialogue from {}",
                         dialogueName,
                         e
                 );

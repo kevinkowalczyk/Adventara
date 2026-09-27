@@ -11,6 +11,7 @@ import java.util.List;
 public class DialogueChoice {
 
     private String text;
+    private String next;
     private List<DialogueChoice> choices = new ArrayList<>();
 
 }
