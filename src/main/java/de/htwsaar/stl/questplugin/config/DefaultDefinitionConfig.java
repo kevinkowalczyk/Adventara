@@ -37,6 +37,10 @@ public class DefaultDefinitionConfig {
             "broken_banner.yml"
     );
 
+    public static final List<String> DIALOGUE_FILES = List.of(
+            "miner_intro.yml"
+    );
+
     private final JavaPlugin plugin;
 
     /**
@@ -57,6 +61,10 @@ public class DefaultDefinitionConfig {
         return CAMPAIGN_FILES.contains(fileName);
     }
 
+    public boolean isBundledDialogue(String fileName) {
+        return DIALOGUE_FILES.contains(fileName);
+    }
+
     /** Copies every missing bundled quest definition into {@code quests/}. */
     public void saveDefaultQuests(Path dataFolderPath) {
         if (!isEnabled()) {
@@ -71,6 +79,13 @@ public class DefaultDefinitionConfig {
             return;
         }
         saveMissingResources(dataFolderPath, "campaigns", CAMPAIGN_FILES);
+    }
+
+    public void saveDefaultDialogues(Path dataFolderPath) {
+        if (!isEnabled()) {
+            return;
+        }
+        saveMissingResources(dataFolderPath, "dialogues", DIALOGUE_FILES);
     }
 
     private void saveMissingResources(

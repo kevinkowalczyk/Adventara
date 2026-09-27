@@ -214,6 +214,12 @@ public class TestConfig {
     }
 
     @Bean
+    @Qualifier("dialogueResourceNames")
+    public List<String> dialogueResourceNames(Path dataFolderPath) throws IOException {
+        return yamlResourceNames(dataFolderPath.resolve("dialogues"));
+    }
+
+    @Bean
     @Qualifier("campaignResourceNames")
     public List<String> campaignResourceNames(Path dataFolderPath) throws IOException {
         return yamlResourceNames(dataFolderPath.resolve("campaigns"));

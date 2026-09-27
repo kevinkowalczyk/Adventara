@@ -36,7 +36,22 @@ public class AppConfig {
         return filterBundledDefinitions(
                 yamlResourceNames(dataFolderPath.resolve("quests")),
                 defaultDefinitionConfig,
-                true
+                Type.QUEST
+        );
+    }
+
+    @Bean
+    @Qualifier("dialogueResourceNames")
+    public List<String> dialogueResourceNames(
+            Path dataFolderPath,
+            DefaultDefinitionConfig defaultDefinitionConfig
+    ) throws IOException {
+        defaultDefinitionConfig.saveDefaultDialogues(dataFolderPath);
+
+        return filterBundledDefinitions(
+                yamlResourceNames(dataFolderPath.resolve("dialogues")),
+                defaultDefinitionConfig,
+                Type.DIALOGUE
         );
     }
 
@@ -50,7 +65,7 @@ public class AppConfig {
         return filterBundledDefinitions(
                 yamlResourceNames(dataFolderPath.resolve("campaigns")),
                 defaultDefinitionConfig,
-                false
+                Type.CAMPAIGN
         );
     }
 
@@ -75,16 +90,18 @@ public class AppConfig {
     private List<String> filterBundledDefinitions(
             List<String> resourceNames,
             DefaultDefinitionConfig defaultDefinitionConfig,
-            boolean quests
+            Type type
     ) {
         if (defaultDefinitionConfig.isEnabled()) {
             return resourceNames;
         }
 
         return resourceNames.stream()
-                .filter(name -> quests
-                        ? !defaultDefinitionConfig.isBundledQuest(name)
-                        : !defaultDefinitionConfig.isBundledCampaign(name))
+                .filter(name -> switch (type) {
+                    case QUEST -> !defaultDefinitionConfig.isBundledQuest(name);
+                    case DIALOGUE -> !defaultDefinitionConfig.isBundledDialogue(name);
+                    case CAMPAIGN -> !defaultDefinitionConfig.isBundledCampaign(name);
+                })
                 .toList();
     }
 
@@ -92,4 +109,9 @@ public class AppConfig {
     public EventBus eventBus() {
         return new EventBus();
     }
+
+    private enum Type {
+        QUEST, DIALOGUE, CAMPAIGN
+    }
+
 }

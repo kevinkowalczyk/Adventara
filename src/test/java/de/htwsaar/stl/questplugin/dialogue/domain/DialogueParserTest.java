@@ -109,7 +109,8 @@ class DialogueParserTest {
         DialogueConfig dialogue = parser.parse(dialogueYaml);
 
         // Assert
-        assertThat(dialogue.getStart()).as("missing start should be left to validation")
+        assertThat(dialogue.getStart())
+                .as("missing start should be left to validation")
                 .isNull();
         assertThat(dialogue.getNodes().get("greeting").getText())
                 .as("missing node text should be left to validation")

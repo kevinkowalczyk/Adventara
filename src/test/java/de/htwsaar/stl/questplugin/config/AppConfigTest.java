@@ -19,6 +19,8 @@ class AppConfigTest {
     private static final String CUSTOM_QUEST = "custom_adventure.yml";
     private static final String BUNDLED_CAMPAIGN = "ashwood_alarm.yml";
     private static final String CUSTOM_CAMPAIGN = "custom_story.yml";
+    private static final String BUNDLED_DIALOGUE = "miner_intro.yml";
+    private static final String CUSTOM_DIALOGUE = "custom_dialogue.yml";
 
     @TempDir
     private Path dataFolderPath;
@@ -41,6 +43,24 @@ class AppConfigTest {
                 .as("disabled bundled content should not hide custom quest definitions")
                 .containsExactly(CUSTOM_QUEST);
         verify(definitions).saveDefaultQuests(dataFolderPath);
+    }
+
+    @Test
+    void dialogueResourceNames_ShouldLoadOnlyCustomCampaignsWhenDefaultContextIsDisabled()
+            throws IOException {
+        // Arrange
+        DefaultDefinitionConfig definitions = disabledDefaultDefinitions();
+        createDefinition("dialogues", BUNDLED_DIALOGUE);
+        createDefinition("dialogues", CUSTOM_DIALOGUE);
+
+        // ACt
+        List<String> resourceNames = appConfig.dialogueResourceNames(dataFolderPath, definitions);
+
+        // Assert
+        assertThat(resourceNames)
+                .as("disabled bundled content should not hide custom dialogue definitions")
+                .containsExactly(CUSTOM_DIALOGUE);
+        verify(definitions).saveDefaultDialogues(dataFolderPath);
     }
 
     @Test
@@ -84,6 +104,7 @@ class AppConfigTest {
         when(definitions.isEnabled()).thenReturn(false);
         when(definitions.isBundledQuest(BUNDLED_QUEST)).thenReturn(true);
         when(definitions.isBundledCampaign(BUNDLED_CAMPAIGN)).thenReturn(true);
+        when(definitions.isBundledDialogue(BUNDLED_DIALOGUE)).thenReturn(true);
         return definitions;
     }
 
