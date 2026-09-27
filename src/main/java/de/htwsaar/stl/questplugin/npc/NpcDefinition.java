@@ -8,6 +8,7 @@ public class NpcDefinition {
 
     private String id;
     private String displayName;
+    private String dialogue;
     private String world;
     private double x;
     private double y;
