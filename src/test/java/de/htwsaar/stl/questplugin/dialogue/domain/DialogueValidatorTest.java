@@ -25,8 +25,8 @@ class DialogueValidatorTest {
     void validateAll_ShouldAcceptValidBranchAndActions() {
         // Arrange
         DialogueConfig dialogue = validDialogue("miner_intro");
-        dialogue.getNodes().put("greeting", node("Hallo.", nextChoice("Weiter", "details")));
-        dialogue.getNodes().put("details", node("Mehr Informationen.", actionChoice("Ende", DialogueAction.CLOSE)));
+        dialogue.getNodes().put("greeting", node("Hello.", nextChoice("Continue", "details")));
+        dialogue.getNodes().put("details", node("More information.", actionChoice("Finish", DialogueAction.CLOSE)));
 
         // Act
         List<DialogueValidationResult> errors = validator.validateAll(List.of(dialogue));
@@ -90,9 +90,9 @@ class DialogueValidatorTest {
     void validateAll_ShouldRejectChoiceWithBothOutcomes() {
         // Arrange
         DialogueConfig dialogue = validDialogue("miner_intro");
-        var choice = nextChoice("Weiter", "greeting");
+        var choice = nextChoice("Continue", "greeting");
         choice.setAction(DialogueAction.CLOSE);
-        dialogue.getNodes().put("greeting", node("Hallo.", choice));
+        dialogue.getNodes().put("greeting", node("Hello.", choice));
 
         // Act
         List<DialogueValidationResult> errors = validator.validateAll(List.of(dialogue));
@@ -107,9 +107,9 @@ class DialogueValidatorTest {
     void validateAll_ShouldRejectBlankNextEvenWhenActionExists() {
         // Arrange
         DialogueConfig dialogue = validDialogue("miner_intro");
-        var choice = actionChoice("Schließen", DialogueAction.CLOSE);
+        var choice = actionChoice("Close", DialogueAction.CLOSE);
         choice.setNext(" ");
-        dialogue.getNodes().put("greeting", node("Hallo.", choice));
+        dialogue.getNodes().put("greeting", node("Hello.", choice));
 
         // Act
         List<DialogueValidationResult> errors = validator.validateAll(List.of(dialogue));

@@ -108,7 +108,7 @@ class DialogueLoaderTest {
                 start: greeting
                 nodes:
                   greeting:
-                    text: "Hallo."
+                    text: "Hello."
                     choices: []
                 """.formatted(dialogueId));
     }

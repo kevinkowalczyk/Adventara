@@ -27,16 +27,16 @@ class DialogueParserTest {
                 start: greeting
                 nodes:
                   greeting:
-                    text: "Die Mine ist eingestürzt. Kannst du helfen?"
+                    text: "The mine collapsed. Can you help?"
                     choices:
-                      - text: "Was ist passiert?"
+                      - text: "What happened?"
                         next: explanation
-                      - text: "Quests ansehen"
+                      - text: "View quests"
                         action: OPEN_QUESTS
-                      - text: "Nicht jetzt"
+                      - text: "Not now"
                         action: CLOSE
                   explanation:
-                    text: "Ein Teil des Stollens ist eingestürzt."
+                    text: "Part of the tunnel collapsed."
                     choices: []
                 """);
 
@@ -55,11 +55,11 @@ class DialogueParserTest {
                 .containsOnlyKeys("greeting", "explanation");
         assertThat(dialogue.getNodes().get("greeting").getText())
                 .as("greeting should retain its text")
-                .isEqualTo("Die Mine ist eingestürzt. Kannst du helfen?");
+                .isEqualTo("The mine collapsed. Can you help?");
         assertThat(dialogue.getNodes().get("greeting").getChoices())
                 .as("choices should retain their YAML order")
                 .extracting(DialogueChoiceConfig::getText)
-                .containsExactly("Was ist passiert?", "Quests ansehen", "Nicht jetzt");
+                .containsExactly("What happened?", "View quests", "Not now");
         assertThat(dialogue.getNodes().get("greeting").getChoices().get(0).getNext())
                 .as("branch choice should point to its next node")
                 .isEqualTo("explanation");
@@ -82,7 +82,7 @@ class DialogueParserTest {
                 start: greeting
                 nodes:
                   greeting:
-                    text: "Hallo."
+                    text: "Hello."
                 """);
 
         // Act
@@ -102,7 +102,7 @@ class DialogueParserTest {
                 nodes:
                   greeting:
                     choices:
-                      - text: "Weiter"
+                      - text: "Continue"
                 """);
 
         // Act
@@ -142,9 +142,9 @@ class DialogueParserTest {
                 start: greeting
                 nodes:
                   greeting:
-                    text: "Hallo."
+                    text: "Hello."
                     choices:
-                      - text: "Weiter"
+                      - text: "Continue"
                         action: TELEPORT
                 """);
 
@@ -165,9 +165,9 @@ class DialogueParserTest {
                 start: greeting
                 nodes:
                   greeting:
-                    text: "Erste Version"
+                    text: "First version"
                   greeting:
-                    text: "Zweite Version"
+                    text: "Second version"
                 """);
 
         // Act

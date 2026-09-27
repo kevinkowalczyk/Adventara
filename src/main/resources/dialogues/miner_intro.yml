@@ -3,19 +3,19 @@ start: greeting
 
 nodes:
   greeting:
-    text: "Die Mine ist eingestürzt. Kannst du helfen?"
+    text: "The mine collapsed. Can you help?"
     choices:
-      - text: "Was ist passiert?"
+      - text: "What happened?"
         next: explanation
-      - text: "Ich möchte meine Quests ansehen."
+      - text: "I'd like to see my quests."
         action: OPEN_QUESTS
-      - text: "Nicht jetzt."
+      - text: "Not now."
         action: CLOSE
 
   explanation:
-    text: "Ein Teil des Stollens ist nach dem letzten Sturm eingestürzt."
+    text: "Part of the tunnel collapsed after the last storm."
     choices:
-      - text: "Ich helfe."
+      - text: "I'll help."
         action: OPEN_QUESTS
-      - text: "Später."
+      - text: "Maybe later."
         action: CLOSE

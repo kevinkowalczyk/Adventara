@@ -18,7 +18,7 @@ public final class DialogueTestData {
         dialogue.setId(id);
         dialogue.setStart("greeting");
         dialogue.setNodes(new LinkedHashMap<>());
-        dialogue.getNodes().put("greeting", node("Hallo.", actionChoice("Quests", DialogueAction.OPEN_QUESTS)));
+        dialogue.getNodes().put("greeting", node("Hello.", actionChoice("Quests", DialogueAction.OPEN_QUESTS)));
         return dialogue;
     }
 
