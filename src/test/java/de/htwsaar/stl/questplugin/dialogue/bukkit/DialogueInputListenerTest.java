@@ -1,0 +1,116 @@
+package de.htwsaar.stl.questplugin.dialogue.bukkit;
+
+import com.destroystokyo.paper.event.player.PlayerJumpEvent;
+import org.bukkit.Input;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerInputEvent;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class DialogueInputListenerTest {
+
+    private final UUID playerId = UUID.randomUUID();
+
+    @Mock private DialogueSessionService sessions;
+    @Mock private DialogueFreezeManager freezeManager;
+    @Mock private Player player;
+    @Mock private PlayerMoveEvent moveEvent;
+    @Mock private PlayerInputEvent inputEvent;
+    @Mock private PlayerJumpEvent jumpEvent;
+    @Mock private Input input;
+    @Mock private World world;
+
+    @Test
+    void positionalMovementIsCancelledAtDialogueAnchorWithoutLockingView() {
+        // Arrange
+        Location anchor = new Location(world, 1.5, 64, 2.5);
+        Location requested = new Location(world, 2.0, 64, 2.5, 90, 15);
+        when(moveEvent.hasChangedPosition()).thenReturn(true);
+        when(moveEvent.getPlayer()).thenReturn(player);
+        when(moveEvent.getTo()).thenReturn(requested);
+        when(player.getUniqueId()).thenReturn(playerId);
+        when(freezeManager.lockedLocation(playerId)).thenReturn(anchor);
+        DialogueInputListener listener = new DialogueInputListener(sessions, freezeManager);
+        ArgumentCaptor<Location> correctedPosition = ArgumentCaptor.forClass(Location.class);
+
+        // Act
+        listener.onMove(moveEvent);
+
+        // Assert
+        verify(moveEvent).setTo(correctedPosition.capture());
+        verify(moveEvent).setCancelled(true);
+        assertThat(correctedPosition.getValue().getX()).as("walking should stay at the dialogue anchor").isEqualTo(1.5);
+        assertThat(correctedPosition.getValue().getYaw()).as("the player should still be able to turn their view")
+                .isEqualTo(90);
+        assertThat(correctedPosition.getValue().getPitch()).as("the player should still be able to look up and down")
+                .isEqualTo(15);
+    }
+
+    @Test
+    void turningInPlaceDoesNotTriggerPositionCorrection() {
+        // Arrange
+        DialogueInputListener listener = new DialogueInputListener(sessions, freezeManager);
+
+        // Act
+        listener.onMove(moveEvent);
+
+        // Assert
+        verify(moveEvent, never()).setCancelled(true);
+        verify(freezeManager, never()).lockedLocation(playerId);
+    }
+
+    @Test
+    void confirmingFinalChoiceCancelsItsJumpAfterDialogueEnds() {
+        // Arrange
+        DialogueInputListener listener = new DialogueInputListener(sessions, freezeManager);
+        when(inputEvent.getPlayer()).thenReturn(player);
+        when(inputEvent.getInput()).thenReturn(input);
+        when(input.isJump()).thenReturn(true);
+        when(player.getUniqueId()).thenReturn(playerId);
+        when(sessions.isActive(playerId)).thenReturn(true);
+        when(jumpEvent.getPlayer()).thenReturn(player);
+
+        // Act
+        listener.onInput(inputEvent);
+        listener.onJump(jumpEvent);
+
+        // Assert
+        verify(sessions).handleInput(playerId, false, false, true, false);
+        verify(jumpEvent).setCancelled(true);
+    }
+
+    @Test
+    void releasingDialogueJumpDoesNotCancelTheNextOrdinaryJump() {
+        // Arrange
+        DialogueInputListener listener = new DialogueInputListener(sessions, freezeManager);
+        when(inputEvent.getPlayer()).thenReturn(player);
+        when(inputEvent.getInput()).thenReturn(input);
+        when(input.isJump()).thenReturn(true);
+        when(player.getUniqueId()).thenReturn(playerId);
+        when(sessions.isActive(playerId)).thenReturn(true);
+        when(jumpEvent.getPlayer()).thenReturn(player);
+
+        // Act
+        listener.onInput(inputEvent);
+        when(input.isJump()).thenReturn(false);
+        listener.onInput(inputEvent);
+        listener.onJump(jumpEvent);
+
+        // Assert
+        verify(jumpEvent, never()).setCancelled(true);
+    }
+}

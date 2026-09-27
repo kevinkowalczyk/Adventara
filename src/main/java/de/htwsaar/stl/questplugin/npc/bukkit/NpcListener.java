@@ -1,5 +1,6 @@
 package de.htwsaar.stl.questplugin.npc.bukkit;
 
+import de.htwsaar.stl.questplugin.dialogue.bukkit.DialogueSessionService;
 import de.htwsaar.stl.questplugin.npc.bukkit.menu.NpcQuestGuiController;
 import de.htwsaar.stl.questplugin.npc.NpcRepository;
 import net.kyori.adventure.text.Component;
@@ -8,6 +9,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -16,11 +18,14 @@ public class NpcListener implements Listener {
 
     private final NpcQuestGuiController controller;
     private final NpcRepository npcRepository;
+    private final DialogueSessionService dialogueSessions;
     private final NamespacedKey npcIdKey;
 
-    public NpcListener(JavaPlugin plugin, NpcQuestGuiController controller, NpcRepository npcRepository) {
+    public NpcListener(JavaPlugin plugin, NpcQuestGuiController controller, NpcRepository npcRepository,
+                       DialogueSessionService dialogueSessions) {
         this.controller = controller;
         this.npcRepository = npcRepository;
+        this.dialogueSessions = dialogueSessions;
         this.npcIdKey = NpcKeys.npcId(plugin);
     }
 
@@ -37,6 +42,18 @@ public class NpcListener implements Listener {
 
         npcRepository.find(npcId).ifPresent(def -> {
             event.setCancelled(true);
+
+            if (dialogueSessions.isActive(event.getPlayer().getUniqueId())) {
+                return;
+            }
+
+            if (event.getHand() != EquipmentSlot.HAND) {
+                return;
+            }
+
+            if (dialogueSessions.start(event.getPlayer().getUniqueId(), def.getId())) {
+                return;
+            }
 
             controller.openMenu(event.getPlayer().getUniqueId(),
                     def.getId(),

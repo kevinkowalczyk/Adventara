@@ -6,6 +6,7 @@ npcs:
     y: 64.0
     z: -340.5
     yaw: 90.0
+    dialogue: miner_intro
 
   - id: farmer
     displayName: "Farmer"

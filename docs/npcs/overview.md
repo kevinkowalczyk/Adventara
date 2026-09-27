@@ -5,13 +5,14 @@ eine stabile, technische ID.
 
 ```yaml
 npcs:
-  - id: farmer
-    displayName: "Farmer"
+  - id: miner
+    displayName: "Miner"
     world: world
     x: 122.0
     y: 64.0
     z: -340.5
     yaw: 90.0
+    dialogue: miner_intro
 ```
 
 | Feld          | Bedeutung                                           |
@@ -21,17 +22,31 @@ npcs:
 | `world`       | exakter Name der Minecraft-Welt                     |
 | `x`, `y`, `z` | Position in dieser Welt                             |
 | `yaw`         | horizontale Blickrichtung                           |
+| `dialogue`    | optionale ID eines Dialogs aus `dialogues/`         |
 
 Eine Quest bindet einen NPC so ein:
 
 ```yaml
 requirements:
   - type: TALK_TO_NPC
-    npc: farmer
+    npc: miner
 ```
 
 Verwende in Questdefinitionen immer `id`, niemals `displayName`. Stelle außerdem
 sicher, dass die konfigurierte Welt beim Laden des Plugins existiert.
+
+Wenn `dialogue` gesetzt ist, öffnet der Rechtsklick zuerst diesen Dialog.
+Die Antwort `OPEN_QUESTS` öffnet anschließend das bisherige NPC-Quest-Menü.
+Ohne Dialogverweis öffnet der Rechtsklick direkt das Quest-Menü. Eine Datei
+`dialogues/miner_intro.yml` muss für den obigen Verweis vorhanden sein.
+
+Während des Gesprächs bleibt der Spieler stehend an seiner Position und
+kann sich nicht fortbewegen. Die Antworten erscheinen im Chat. W markiert die
+vorherige, S die nächste Antwort; die Markierung erscheint zusätzlich in der
+Aktionsleiste. Die Sprungtaste (standardmäßig Leertaste) bestätigt die Antwort.
+Mit der Schleichtaste kann der Spieler das Gespräch jederzeit beenden. Beim
+Ende des Dialogs sowie beim Verlassen, Tod oder Teleportieren wird die
+Bewegungssperre entfernt.
 
 ## Questgespräch und Gegenstandsabgabe
 
