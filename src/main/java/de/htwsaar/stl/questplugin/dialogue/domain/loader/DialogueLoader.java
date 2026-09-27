@@ -1,11 +1,12 @@
 package de.htwsaar.stl.questplugin.dialogue.domain.loader;
 
-import de.htwsaar.stl.questplugin.dialogue.domain.model.DialogueChoice;
+import de.htwsaar.stl.questplugin.dialogue.domain.config.DialogueConfig;
 
+import java.io.IOException;
 import java.util.List;
 
 public interface DialogueLoader {
 
-    List<DialogueChoice> loadAll(List<String> dialogueNames);
+    List<DialogueConfig> loadAll(List<String> dialogueNames) throws IOException;
 
 }
