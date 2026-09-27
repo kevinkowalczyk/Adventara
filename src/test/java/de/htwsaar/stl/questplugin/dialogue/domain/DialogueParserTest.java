@@ -157,6 +157,28 @@ class DialogueParserTest {
                 .isInstanceOf(DialogueParseException.class);
     }
 
+    @Test
+    void parse_ShouldRejectDuplicateNodeKeysBeforeValidation() {
+        // Arrange
+        InputStream dialogueYaml = yaml("""
+                id: duplicate_node
+                start: greeting
+                nodes:
+                  greeting:
+                    text: "Erste Version"
+                  greeting:
+                    text: "Zweite Version"
+                """);
+
+        // Act
+        Throwable thrown = catchThrowable(() -> parser.parse(dialogueYaml));
+
+        // Assert
+        assertThat(thrown)
+                .as("duplicate node keys must not silently overwrite earlier dialogue content")
+                .isInstanceOf(DialogueParseException.class);
+    }
+
     private InputStream yaml(String content) {
         return new ByteArrayInputStream(content.getBytes(StandardCharsets.UTF_8));
     }

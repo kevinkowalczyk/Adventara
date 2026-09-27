@@ -1,18 +1,12 @@
 package de.htwsaar.stl.questplugin.dialogue.domain.model;
 
-import lombok.Getter;
-import lombok.Setter;
-
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-@Getter @Setter
-public class Dialogue {
+public record Dialogue(String id, String start, Map<String, DialogueNode> nodes) {
 
-    private String id;
-    private String start;
-
-    private Map<String, DialogueChoice> nodes = new LinkedHashMap<>();
-
-
+    public Dialogue {
+        nodes = Collections.unmodifiableMap(new LinkedHashMap<>(nodes));
+    }
 }

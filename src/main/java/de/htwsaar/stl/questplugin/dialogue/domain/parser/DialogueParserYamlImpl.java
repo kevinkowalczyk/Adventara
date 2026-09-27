@@ -17,9 +17,13 @@ import java.io.InputStream;
 @RequiredArgsConstructor
 public class DialogueParserYamlImpl implements DialogueParser {
 
-    private final Yaml yaml = new Yaml(
-            new Constructor(DialogueConfig.class, new LoaderOptions())
-    );
+    private final Yaml yaml = createYaml();
+
+    private static Yaml createYaml() {
+        LoaderOptions options = new LoaderOptions();
+        options.setAllowDuplicateKeys(false);
+        return new Yaml(new Constructor(DialogueConfig.class, options));
+    }
 
     @Override
     public DialogueConfig parse(InputStream is) {
