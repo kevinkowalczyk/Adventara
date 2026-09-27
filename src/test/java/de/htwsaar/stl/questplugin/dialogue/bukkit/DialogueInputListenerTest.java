@@ -41,9 +41,10 @@ class DialogueInputListenerTest {
         Location requested = new Location(world, 2.0, 64, 2.5, 90, 15);
         when(moveEvent.hasChangedPosition()).thenReturn(true);
         when(moveEvent.getPlayer()).thenReturn(player);
+        when(moveEvent.getFrom()).thenReturn(anchor);
         when(moveEvent.getTo()).thenReturn(requested);
         when(player.getUniqueId()).thenReturn(playerId);
-        when(freezeManager.lockedLocation(playerId)).thenReturn(anchor);
+        when(freezeManager.isFrozen(playerId)).thenReturn(true);
         DialogueInputListener listener = new DialogueInputListener(sessions, freezeManager);
         ArgumentCaptor<Location> correctedPosition = ArgumentCaptor.forClass(Location.class);
 
@@ -51,8 +52,9 @@ class DialogueInputListenerTest {
         listener.onMove(moveEvent);
 
         // Assert
-        verify(moveEvent).setTo(correctedPosition.capture());
+        verify(moveEvent).setFrom(correctedPosition.capture());
         verify(moveEvent).setCancelled(true);
+        verify(moveEvent, never()).setTo(org.mockito.ArgumentMatchers.any(Location.class));
         assertThat(correctedPosition.getValue().getX()).as("walking should stay at the dialogue anchor").isEqualTo(1.5);
         assertThat(correctedPosition.getValue().getYaw()).as("the player should still be able to turn their view")
                 .isEqualTo(90);
@@ -70,7 +72,7 @@ class DialogueInputListenerTest {
 
         // Assert
         verify(moveEvent, never()).setCancelled(true);
-        verify(freezeManager, never()).lockedLocation(playerId);
+        verify(freezeManager, never()).isFrozen(playerId);
     }
 
     @Test
@@ -83,6 +85,8 @@ class DialogueInputListenerTest {
         when(player.getUniqueId()).thenReturn(playerId);
         when(sessions.isActive(playerId)).thenReturn(true);
         when(jumpEvent.getPlayer()).thenReturn(player);
+        when(jumpEvent.getFrom()).thenReturn(new Location(world, 1, 64, 2, 10, 0));
+        when(jumpEvent.getTo()).thenReturn(new Location(world, 1, 65, 2, 95, 20));
 
         // Act
         listener.onInput(inputEvent);
@@ -91,6 +95,11 @@ class DialogueInputListenerTest {
         // Assert
         verify(sessions).handleInput(playerId, false, false, true, false);
         verify(jumpEvent).setCancelled(true);
+        ArgumentCaptor<Location> correctedJump = ArgumentCaptor.forClass(Location.class);
+        verify(jumpEvent).setFrom(correctedJump.capture());
+        assertThat(correctedJump.getValue().getY()).as("the jump should return to the previous height").isEqualTo(64);
+        assertThat(correctedJump.getValue().getYaw()).as("canceling the jump should retain the new view direction")
+                .isEqualTo(95);
     }
 
     @Test

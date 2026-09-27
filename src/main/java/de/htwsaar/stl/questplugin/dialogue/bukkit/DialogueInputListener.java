@@ -1,6 +1,7 @@
 package de.htwsaar.stl.questplugin.dialogue.bukkit;
 
 import com.destroystokyo.paper.event.player.PlayerJumpEvent;
+import io.papermc.paper.event.player.AsyncChatEvent;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -9,13 +10,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockDamageEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
-import org.bukkit.event.player.PlayerInteractEntityEvent;
-import org.bukkit.event.player.PlayerInteractEvent;
-import org.bukkit.event.player.PlayerInputEvent;
-import org.bukkit.event.player.PlayerMoveEvent;
-import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.event.player.PlayerTeleportEvent;
-import org.bukkit.event.player.PlayerToggleSneakEvent;
+import org.bukkit.event.player.*;
 import org.springframework.stereotype.Component;
 
 import java.util.HashSet;
@@ -64,16 +59,19 @@ public class DialogueInputListener implements Listener {
             return;
         }
 
-        Location locked = freezeManager.lockedLocation(event.getPlayer().getUniqueId());
-        Location requested = event.getTo();
-        if (locked == null || requested == null) {
+        if (!freezeManager.isFrozen(event.getPlayer().getUniqueId())) {
             return;
         }
 
-        locked.setYaw(requested.getYaw());
-        locked.setPitch(requested.getPitch());
-        event.setFrom(locked.clone());
-        event.setTo(locked);
+        Location previous = event.getFrom().clone();
+        Location requested = event.getTo();
+        if (requested == null) {
+            return;
+        }
+
+        previous.setYaw(requested.getYaw());
+        previous.setPitch(requested.getPitch());
+        event.setFrom(previous);
         event.setCancelled(true);
     }
 
@@ -83,8 +81,21 @@ public class DialogueInputListener implements Listener {
         boolean dialogueJump = dialogueJumpPressed.remove(playerId);
 
         if (freezeManager.isFrozen(playerId) || dialogueJump) {
+            Location previous = event.getFrom().clone();
+            Location requested = event.getTo();
+            previous.setYaw(requested.getYaw());
+            previous.setPitch(requested.getPitch());
+            event.setFrom(previous);
             event.setCancelled(true);
         }
+    }
+
+    // Player should not receive other Chat messages, since it would disturb the dialogue
+    @EventHandler
+    public void onPlayerChat(AsyncChatEvent event) {
+        event.viewers().removeIf(viewer ->
+                viewer instanceof Player player && sessions.isActive(player.getUniqueId())
+        );
     }
 
     @EventHandler
