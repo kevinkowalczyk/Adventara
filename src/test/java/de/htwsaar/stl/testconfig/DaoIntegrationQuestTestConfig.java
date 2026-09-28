@@ -1,12 +1,12 @@
 package de.htwsaar.stl.testconfig;
 
-import de.htwsaar.stl.questplugin.npc.NpcRepository;
-import de.htwsaar.stl.questplugin.quest.definition.loader.QuestLoader;
-import de.htwsaar.stl.questplugin.quest.definition.parser.QuestMapper;
-import de.htwsaar.stl.questplugin.quest.definition.registry.QuestRegistry;
-import de.htwsaar.stl.questplugin.quest.definition.registry.QuestRegistryImpl;
-import de.htwsaar.stl.questplugin.quest.definition.validator.QuestValidator;
-import de.htwsaar.stl.questplugin.quest.definition.validator.cyclic.CyclicDependencyValidator;
+import de.htwsaar.stl.adventara.npc.domain.repository.NpcRepository;
+import de.htwsaar.stl.adventara.quest.domain.definition.registry.QuestRegistry;
+import de.htwsaar.stl.adventara.quest.infrastructure.definition.loader.QuestLoader;
+import de.htwsaar.stl.adventara.quest.infrastructure.definition.parser.QuestMapper;
+import de.htwsaar.stl.adventara.quest.infrastructure.definition.registry.QuestRegistryImpl;
+import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.QuestValidator;
+import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.cyclic.CyclicDependencyValidator;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;

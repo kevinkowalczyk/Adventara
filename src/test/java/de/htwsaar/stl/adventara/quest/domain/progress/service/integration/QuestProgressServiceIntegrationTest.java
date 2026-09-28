@@ -1,0 +1,289 @@
+package de.htwsaar.stl.adventara.quest.domain.progress.service.integration;
+
+import com.google.common.eventbus.EventBus;
+import com.google.common.eventbus.Subscribe;
+import de.htwsaar.stl.adventara.TestConfig;
+import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
+import de.htwsaar.stl.adventara.exploration.infrastructure.events.StructureDiscoveredEvent;
+import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerJoinedEvent;
+import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.quest.domain.events.progress.BlockBrokenEvent;
+import de.htwsaar.stl.adventara.quest.domain.events.progress.EntityKillEvent;
+import de.htwsaar.stl.adventara.quest.domain.events.progress.ObjectiveProgressMilestoneEvent;
+import de.htwsaar.stl.adventara.quest.domain.events.progress.ProgressUpdatedEvent;
+import de.htwsaar.stl.adventara.quest.domain.events.status.NpcInteractionEvent;
+import de.htwsaar.stl.adventara.quest.domain.events.status.QuestInteractionEvent;
+import de.htwsaar.stl.adventara.quest.domain.events.status.QuestReadyEvent;
+import de.htwsaar.stl.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
+import de.htwsaar.stl.adventara.quest.domain.progress.model.QuestProgress;
+import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
+import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
+import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.testconfig.DaoIntegrationQuestTestConfig;
+import lombok.Getter;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
+
+import java.util.*;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@ExtendWith(SpringExtension.class)
+@ContextConfiguration(classes = {
+        TestConfig.class,
+        DaoIntegrationQuestTestConfig.class
+})
+class QuestProgressServiceIntegrationTest {
+
+    private static final String GATHER_TIMBER_QUEST_ID =
+            DaoIntegrationQuestTestConfig.GATHER_TIMBER_QUEST_ID;
+
+    private static final String DEFEND_WATCH_QUEST_ID =
+            DaoIntegrationQuestTestConfig.DEFEND_WATCH_QUEST_ID;
+
+    private static final String DISCOVER_ANCIENT_CITY_QUEST_ID =
+            DaoIntegrationQuestTestConfig.DISCOVER_ANCIENT_CITY_QUEST_ID;
+
+    private static final String OAK_LOGS_OBJECTIVE_KEY = "oak_logs";
+    private static final String NIGHT_PATROL_OBJECTIVE_KEY = "night_patrol";
+    private static final String ANCIENT_CITY_OBJECTIVE_KEY = "ancient_city_sites";
+    private static final String MINER_NPC_ID = "miner";
+
+    private static final int INITIAL_PROGRESS = 0;
+    private static final int PARTIAL_TIMBER_PROGRESS = 4;
+    private static final int HALF_TIMBER_PROGRESS = 6;
+    private static final int REQUIRED_TIMBER_PROGRESS = 12;
+    private static final int PARTIAL_PATROL_PROGRESS = 4;
+    private static final int UPDATED_PATROL_PROGRESS = 2;
+    private static final int FIRST_DISCOVERY_PROGRESS = 1;
+
+    private static final UUID OVERWORLD_ID =
+            UUID.fromString("4e5169ed-9f2b-4f55-a4ae-2cad4c0cb256");
+
+    private static final long FIRST_STRUCTURE_KEY = 11L;
+    private static final long SECOND_STRUCTURE_KEY = 22L;
+
+    @Autowired
+    private QuestProgressService progressService;
+
+    @Autowired
+    private QuestStatusService statusService;
+
+    @Autowired
+    private EventBus eventBus;
+
+    private UUID player;
+    private ProgressEventListener eventListener;
+
+    @BeforeEach
+    void setUp() {
+        player = UUID.randomUUID();
+        eventBus.post(new PlayerJoinedEvent(player));
+
+        eventListener = new ProgressEventListener();
+        eventBus.register(eventListener);
+    }
+
+    @AfterEach
+    void tearDown() {
+        eventBus.unregister(eventListener);
+    }
+
+    @Test
+    void createProgress_ShouldCreateProgressWithZeroProgress() {
+        progressService.createProgress(player, DEFEND_WATCH_QUEST_ID);
+
+        assertThat(progressService.getProgress(player, DEFEND_WATCH_QUEST_ID))
+                .as("progress should have been created with zero progress")
+                .containsExactlyInAnyOrderEntriesOf(Map.of(
+                        NIGHT_PATROL_OBJECTIVE_KEY, INITIAL_PROGRESS
+                ));
+    }
+
+    @Test
+    void questInteraction_ShouldActivateQuestAndCreateProgress() {
+        activateTimberQuest();
+
+        assertThat(progressService.getProgress(player, GATHER_TIMBER_QUEST_ID))
+                .containsExactlyInAnyOrderEntriesOf(Map.of(
+                        OAK_LOGS_OBJECTIVE_KEY, INITIAL_PROGRESS
+                ));
+    }
+
+    @Test
+    void entityKill_ShouldIncreaseProgressForMatchingObjective() {
+        prepareActiveDefendQuest();
+
+        entityProgress(QuestTargetType.GOBLIN, UPDATED_PATROL_PROGRESS);
+
+        assertThat(progressService.getProgress(player, DEFEND_WATCH_QUEST_ID))
+                .containsExactlyInAnyOrderEntriesOf(Map.of(
+                        NIGHT_PATROL_OBJECTIVE_KEY, UPDATED_PATROL_PROGRESS
+                ));
+
+        assertThat(eventListener.getProgressUpdatedEvents())
+                .extracting(ProgressUpdatedEvent::getQuestKey)
+                .containsExactly(DEFEND_WATCH_QUEST_ID, DEFEND_WATCH_QUEST_ID);
+    }
+
+    @Test
+    void completedQuest_ShouldBecomeReadyAndRemoveProgress() {
+        activateTimberQuest();
+
+        blockProgress(QuestTargetType.WOOD, REQUIRED_TIMBER_PROGRESS);
+
+        assertThat(progressService.getProgress(player, GATHER_TIMBER_QUEST_ID)).isEmpty();
+        assertThat(statusService.getQuestStatus(player, GATHER_TIMBER_QUEST_ID))
+                .isEqualTo(QuestStatus.READY);
+        assertThat(eventListener.getReadyEvents())
+                .extracting(QuestReadyEvent::getQuestKey)
+                .containsExactly(GATHER_TIMBER_QUEST_ID);
+    }
+
+    @Test
+    void progressAtHalf_ShouldStoreMilestoneAndPublishEvent() {
+        activateTimberQuest();
+
+        blockProgress(QuestTargetType.WOOD, HALF_TIMBER_PROGRESS);
+
+        QuestProgress questProgress = progressService
+                .getTracker(player, GATHER_TIMBER_QUEST_ID)
+                .orElseThrow();
+
+        assertThat(questProgress.hasReachedMilestone(
+                OAK_LOGS_OBJECTIVE_KEY,
+                QuestProgressMileStone.HALF
+        )).isTrue();
+
+        assertThat(eventListener.getMilestoneEvents())
+                .extracting(ObjectiveProgressMilestoneEvent::getQuestProgressMileStone)
+                .containsExactly(QuestProgressMileStone.HALF);
+    }
+
+    @Test
+    void incompleteQuest_ShouldRemainActiveAndKeepProgress() {
+        prepareActiveDefendQuest();
+
+        entityProgress(QuestTargetType.GOBLIN, PARTIAL_PATROL_PROGRESS);
+
+        assertThat(statusService.getQuestStatus(player, DEFEND_WATCH_QUEST_ID))
+                .isEqualTo(QuestStatus.ACTIVE);
+        assertThat(progressService.getProgress(player, DEFEND_WATCH_QUEST_ID))
+                .containsEntry(NIGHT_PATROL_OBJECTIVE_KEY, PARTIAL_PATROL_PROGRESS);
+        assertThat(eventListener.getReadyEvents()).isEmpty();
+    }
+
+    @Test
+    void progressEvent_ShouldNotCreateProgressForQuestThatIsNotActive() {
+        blockProgress(QuestTargetType.WOOD, PARTIAL_TIMBER_PROGRESS);
+
+        assertThat(progressService.getProgress(player, GATHER_TIMBER_QUEST_ID)).isEmpty();
+        assertThat(eventListener.getProgressUpdatedEvents()).isEmpty();
+        assertThat(eventListener.getReadyEvents()).isEmpty();
+    }
+
+    @Test
+    void structureDiscovery_ShouldProgressRealExplorationQuestForMatchingTargetOnly() {
+        // Arrange
+        statusService.updateStatus(player, DISCOVER_ANCIENT_CITY_QUEST_ID, QuestStatus.ACTIVE);
+        progressService.createProgress(player, DISCOVER_ANCIENT_CITY_QUEST_ID);
+
+        // Act
+        postDiscovery(StructureType.ANCIENT_CITY, FIRST_STRUCTURE_KEY);
+        postDiscovery(StructureType.VILLAGE, SECOND_STRUCTURE_KEY);
+
+        // Assert
+        assertThat(progressService.getProgress(player, DISCOVER_ANCIENT_CITY_QUEST_ID))
+                .as("only the matching structure type should advance the YAML exploration quest")
+                .containsExactlyEntriesOf(Map.of(
+                        ANCIENT_CITY_OBJECTIVE_KEY,
+                        FIRST_DISCOVERY_PROGRESS
+                ));
+        assertThat(statusService.getQuestStatus(player, DISCOVER_ANCIENT_CITY_QUEST_ID))
+                .as("one of two required ancient cities should leave the quest active")
+                .isEqualTo(QuestStatus.ACTIVE);
+
+        // Act
+        postDiscovery(StructureType.ANCIENT_CITY, SECOND_STRUCTURE_KEY);
+
+        // Assert
+        assertThat(statusService.getQuestStatus(player, DISCOVER_ANCIENT_CITY_QUEST_ID))
+                .as("the second matching discovery should make the exploration quest ready")
+                .isEqualTo(QuestStatus.READY);
+        assertThat(eventListener.getReadyEvents())
+                .extracting(QuestReadyEvent::getQuestKey)
+                .contains(DISCOVER_ANCIENT_CITY_QUEST_ID);
+    }
+
+    private void activateTimberQuest() {
+        eventBus.post(new NpcInteractionEvent(
+                player,
+                GATHER_TIMBER_QUEST_ID,
+                MINER_NPC_ID
+        ));
+
+        assertThat(statusService.getQuestStatus(player, GATHER_TIMBER_QUEST_ID))
+                .as("the miner should unlock the timber quest")
+                .isEqualTo(QuestStatus.UNLOCKED);
+
+        eventBus.post(new QuestInteractionEvent(player, GATHER_TIMBER_QUEST_ID));
+
+        assertThat(statusService.getQuestStatus(player, GATHER_TIMBER_QUEST_ID))
+                .as("the available timber quest should become active")
+                .isEqualTo(QuestStatus.ACTIVE);
+    }
+
+    private void prepareActiveDefendQuest() {
+        statusService.updateStatus(player, DEFEND_WATCH_QUEST_ID, QuestStatus.ACTIVE);
+        progressService.createProgress(player, DEFEND_WATCH_QUEST_ID);
+    }
+
+    private void entityProgress(QuestTargetType type, int amount) {
+        for (int progress = INITIAL_PROGRESS; progress < amount; progress++) {
+            eventBus.post(new EntityKillEvent(player, Optional.of(type), Optional.empty()));
+        }
+    }
+
+    private void blockProgress(QuestTargetType type, int amount) {
+        for (int progress = INITIAL_PROGRESS; progress < amount; progress++) {
+            eventBus.post(new BlockBrokenEvent(player, Optional.of(type), Optional.empty()));
+        }
+    }
+
+    private void postDiscovery(StructureType type, long structureKey) {
+        eventBus.post(new StructureDiscoveredEvent(
+                player,
+                OVERWORLD_ID,
+                type,
+                structureKey
+        ));
+    }
+
+    @Getter
+    private static final class ProgressEventListener {
+
+        private final List<QuestReadyEvent> readyEvents = new ArrayList<>();
+        private final List<ProgressUpdatedEvent> progressUpdatedEvents = new ArrayList<>();
+        private final List<ObjectiveProgressMilestoneEvent> milestoneEvents = new ArrayList<>();
+
+        @Subscribe
+        public void onProgressUpdated(ProgressUpdatedEvent event) {
+            progressUpdatedEvents.add(event);
+        }
+
+        @Subscribe
+        public void onMilestone(ObjectiveProgressMilestoneEvent event) {
+            milestoneEvents.add(event);
+        }
+
+        @Subscribe
+        public void onQuestReady(QuestReadyEvent event) {
+            readyEvents.add(event);
+        }
+    }
+}

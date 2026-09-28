@@ -5,11 +5,11 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>de.htwsaar.stl</groupId>
-    <artifactId>questplugin</artifactId>
+    <artifactId>Adventara</artifactId>
     <version>1.0-SNAPSHOT</version>
     <packaging>jar</packaging>
 
-    <name>questplugin</name>
+    <name>adventara</name>
 
     <properties>
         <java.version>25</java.version>
@@ -112,7 +112,7 @@
                             <pojos>false</pojos>
                         </generate>
                         <target>
-                            <packageName>de.htwsaar.stl.questplugin.jooq.generated</packageName>
+                            <packageName>de.htwsaar.stl.adventara.jooq.generated</packageName>
                             <directory>${project.build.directory}/generated-sources/jooq</directory>
                         </target>
                     </generator>
