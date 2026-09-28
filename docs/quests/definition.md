@@ -75,7 +75,7 @@ Löschmodi können gespeicherten Fortschritt dauerhaft entfernen.
 
 ## Änderungen testen
 
-Lege die Datei im Datenordner `plugins/QuestPlugin/quests/` ab und starte den
+Lege die Datei im Datenordner `plugins/Adventara/quests/` ab und starte den
 Server neu. Werden IDs, Objective-Keys oder NPC-IDs nicht gefunden, nennt die
 Serverkonsole die fehlerhafte Definition. Das Plugin lädt ungültige
 Questdefinitionen nicht als spielbare Quests.

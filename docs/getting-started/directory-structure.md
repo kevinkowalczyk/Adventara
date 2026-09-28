@@ -3,7 +3,7 @@
 Die folgenden Dateien und Ordner liegen im Adventara-Datenordner des Servers:
 
 ```text
-plugins/QuestPlugin/
+plugins/Adventara/
 ├── config.yml
 ├── messages.yml
 ├── abilities.yml
@@ -16,7 +16,7 @@ plugins/QuestPlugin/
     └── eigene_kampagne.yml
 ```
 
-Der Ordnername folgt derzeit dem technischen Plugin-Namen `QuestPlugin` aus
+Der Ordnername folgt derzeit dem technischen Plugin-Namen `Adventara` aus
 `plugin.yml`; die sichtbare Produktbezeichnung ist Adventara.
 
 | Pfad | Aufgabe |
