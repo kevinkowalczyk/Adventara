@@ -65,13 +65,13 @@ public class DialogueSessionService {
 
         String speakerName = npcRepository.find(npcId)
                 .map(NpcDefinition::getDisplayName)
-                .filter(name -> name != null && !name.isBlank())
+                .filter(name -> !name.isBlank())
                 .orElse(npcId);
 
         Input heldInput = player.getCurrentInput();
         Session session = new Session(UUID.randomUUID(), npcId, speakerName, dialogue, dialogue.start(), 0, 0,
-                heldInput != null && heldInput.isForward(), heldInput != null && heldInput.isBackward(),
-                heldInput != null && heldInput.isJump(), heldInput != null && heldInput.isSneak());
+                heldInput.isForward(), heldInput.isBackward(),
+                heldInput.isJump(), heldInput.isSneak());
         sessions.put(playerId, session);
         show(playerId, session);
         return true;
