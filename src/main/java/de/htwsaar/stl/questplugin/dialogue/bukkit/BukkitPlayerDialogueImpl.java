@@ -11,7 +11,7 @@ import java.util.UUID;
 @org.springframework.stereotype.Component
 public class BukkitPlayerDialogueImpl implements PlayerDialogue {
 
-    private static final int CHAT_PADDING_LINES = 80;
+    private static final int CHAT_PADDING_LINES = 20;
     private static final Component CHAT_PADDING = Component.text(" \n".repeat(CHAT_PADDING_LINES));
 
     @Override
@@ -45,12 +45,12 @@ public class BukkitPlayerDialogueImpl implements PlayerDialogue {
     @Override
     public void close(UUID playerId, UUID sessionId) {
         // Chat messages cannot be removed from the player's history.
-        Player bukkitPlayer = Bukkit.getPlayer(playerId);
-
-        if (bukkitPlayer == null) {
-            return;
-        }
-
-        bukkitPlayer.sendMessage(CHAT_PADDING);
+//        Player bukkitPlayer = Bukkit.getPlayer(playerId);
+//
+//        if (bukkitPlayer == null) {
+//            return;
+//        }
+//
+//        bukkitPlayer.sendMessage(CHAT_PADDING);
     }
 }

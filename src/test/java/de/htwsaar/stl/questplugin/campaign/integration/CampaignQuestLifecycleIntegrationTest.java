@@ -18,6 +18,7 @@ import de.htwsaar.stl.questplugin.lifecycle.QuestLifecycleServiceImpl;
 import de.htwsaar.stl.questplugin.playerdata.cache.PlayerDataCache;
 import de.htwsaar.stl.questplugin.playerdata.cache.PlayerDataCacheImpl;
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
+import de.htwsaar.stl.questplugin.quest.model.Availability;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import de.htwsaar.stl.questplugin.skills.domain.progression.SkillProgressionService;
@@ -222,6 +223,7 @@ class CampaignQuestLifecycleIntegrationTest {
                 null
         );
         stubCampaigns(activeCampaign, inactiveCampaign, completedCampaign);
+        stubQuestDefinitions(ACTIVE_CAMPAIGN_QUEST, STANDALONE_QUEST);
         when(campaignRepository.getStandaloneQuestNames()).thenReturn(Set.of(STANDALONE_QUEST));
         when(questService.getRequirements(anyString())).thenReturn(List.of());
         campaignCache.putAll(PLAYER_ID, Map.of(
@@ -262,6 +264,7 @@ class CampaignQuestLifecycleIntegrationTest {
         Campaign selectedCampaign = campaign(ACTIVE_CAMPAIGN_ID, ACTIVE_CAMPAIGN_QUEST, null);
         Campaign otherCampaign = campaign(INACTIVE_CAMPAIGN_ID, INACTIVE_CAMPAIGN_QUEST, null);
         stubCampaigns(selectedCampaign, otherCampaign);
+        stubQuestDefinitions(ACTIVE_CAMPAIGN_QUEST);
         when(questService.getRequirements(ACTIVE_CAMPAIGN_QUEST)).thenReturn(List.of());
         campaignCache.putAll(PLAYER_ID, Map.of(
                 ACTIVE_CAMPAIGN_ID, CampaignStatus.AVAILABLE,
@@ -304,6 +307,13 @@ class CampaignQuestLifecycleIntegrationTest {
         }
     }
 
+    /** Supplies real definitions for candidates the automatic unlock path is allowed to inspect. */
+    private void stubQuestDefinitions(String... questKeys) {
+        for (String questKey : questKeys) {
+            doReturn(quest(questKey)).when(questService).getQuest(questKey);
+        }
+    }
+
     private Campaign campaign(String id, String questName, String finalQuest) {
         Campaign campaign = new Campaign();
         campaign.setId(id);
@@ -320,6 +330,7 @@ class CampaignQuestLifecycleIntegrationTest {
         Quest quest = new Quest();
         quest.setId(questName);
         quest.setName(questName);
+        quest.setMethod(Availability.DEFAULT);
         return quest;
     }
 }

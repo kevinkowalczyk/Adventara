@@ -5,6 +5,7 @@ import de.htwsaar.stl.questplugin.dialogue.domain.model.Dialogue;
 import de.htwsaar.stl.questplugin.dialogue.domain.model.DialogueChoice;
 import de.htwsaar.stl.questplugin.dialogue.domain.model.DialogueNode;
 import de.htwsaar.stl.questplugin.dialogue.infrastructure.repository.DialogueRepository;
+import de.htwsaar.stl.questplugin.lifecycle.QuestLifecycleService;
 import de.htwsaar.stl.questplugin.npc.NpcRepository;
 import de.htwsaar.stl.questplugin.npc.bukkit.menu.NpcQuestGuiController;
 import org.bukkit.Bukkit;
@@ -42,12 +43,13 @@ class DialogueSessionServiceTest {
     @Mock private NpcQuestGuiController questMenu;
     @Mock private Player player;
     @Mock private Input heldInput;
+    @Mock private QuestLifecycleService questLifecycleService;
 
     private DialogueSessionService sessions;
 
     @BeforeEach
     void setUp() {
-        sessions = new DialogueSessionService(dialogueRepository, npcRepository, display, freezeManager, questMenu);
+        sessions = new DialogueSessionService(questLifecycleService, dialogueRepository, npcRepository, display, freezeManager, questMenu);
     }
 
     @Test

@@ -14,6 +14,7 @@ import de.htwsaar.stl.questplugin.campaign.infrastructure.service.CampaignQuestV
 import de.htwsaar.stl.questplugin.campaign.infrastructure.service.CampaignService;
 import de.htwsaar.stl.questplugin.lifecycle.QuestLifecycleService;
 import de.htwsaar.stl.questplugin.playerdata.persistence.PlayerDataPersistenceService;
+import de.htwsaar.stl.questplugin.quest.model.Availability;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.enums.QuestType;
 import de.htwsaar.stl.questplugin.quest.definition.QuestDefinitionSynchronizer;
@@ -451,6 +452,7 @@ class CampaignLifecycleIntegrationTest {
             Quest quest = new Quest();
             quest.setId(name);
             quest.setName(name);
+            quest.setMethod(Availability.DEFAULT);
             quest.setQuestType(QuestType.FARMING);
             quest.setRequirements(List.of());
             quest.setObjectives(List.of());

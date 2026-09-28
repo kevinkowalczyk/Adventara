@@ -1,5 +1,7 @@
 package de.htwsaar.stl.questplugin.lifecycle;
 
+import de.htwsaar.stl.questplugin.dialogue.domain.AcceptanceResult;
+
 import java.util.Collection;
 import java.util.UUID;
 
@@ -11,11 +13,13 @@ public interface QuestLifecycleService {
      * UNLOCKED -> ACTIVE
      *
      * @param player the player
-     * @param questName the name of the quest
+     * @param questKey the name of the quest
      */
-    void activateQuest(UUID player, String questName);
+    void activateQuest(UUID player, String questKey);
 
-    /**
+    AcceptanceResult acceptQuestFromDialogue(UUID player, String questKey);
+
+                                             /**
      * Marks an active quest as ready for submission after all objectives
      * have been completed.
      * <p>
@@ -37,8 +41,8 @@ public interface QuestLifecycleService {
     void completeQuest(UUID player, String questKey);
 
     /**
-     * Checks all locked quests and unlocks those whose requirements
-     * are fulfilled by the player's current state.
+     * Checks locked quests and unlocks those whose requirements are fulfilled
+     * by the player's current state. Dialogue quests require explicit unlocking.
      * <p>
      * LOCKED -> UNLOCKED
      *
@@ -47,7 +51,18 @@ public interface QuestLifecycleService {
     void unlockQuests(UUID player);
 
     /**
+     * Unlocks the quest for the specified player
+     * <p>
+     * LOCKED -> UNLOCKED
+     *
+     * @param player the player
+     * @param questKey quest that may be unlocked
+     */
+    void unlockQuest(UUID player, String questKey);
+
+    /**
      * Checks only the supplied quests and unlocks eligible locked quests.
+     * Dialogue quests are excluded from automatic unlocking.
      * This is used when a campaign becomes active so quests of other campaigns
      * remain untouched.
      *

@@ -5,6 +5,7 @@ import de.htwsaar.stl.questplugin.dialogue.domain.model.Dialogue;
 import de.htwsaar.stl.questplugin.dialogue.domain.model.DialogueChoice;
 import de.htwsaar.stl.questplugin.dialogue.domain.model.DialogueNode;
 import de.htwsaar.stl.questplugin.dialogue.infrastructure.repository.DialogueRepository;
+import de.htwsaar.stl.questplugin.lifecycle.QuestLifecycleService;
 import de.htwsaar.stl.questplugin.npc.NpcDefinition;
 import de.htwsaar.stl.questplugin.npc.NpcRepository;
 import de.htwsaar.stl.questplugin.npc.bukkit.menu.NpcQuestGuiController;
@@ -23,6 +24,7 @@ import java.util.UUID;
 @Service
 public class DialogueSessionService {
 
+    private final QuestLifecycleService questLifecycleService;
     private final DialogueRepository dialogueRepository;
     private final NpcRepository npcRepository;
     private final PlayerDialogue display;
@@ -31,12 +33,14 @@ public class DialogueSessionService {
     private final Map<UUID, Session> sessions = new HashMap<>();
 
     public DialogueSessionService(
+            QuestLifecycleService questLifecycleService,
             DialogueRepository dialogueRepository,
             NpcRepository npcRepository,
             PlayerDialogue display,
             DialogueFreezeManager freezeManager,
             NpcQuestGuiController questMenu
     ) {
+        this.questLifecycleService = questLifecycleService;
         this.dialogueRepository = dialogueRepository;
         this.npcRepository = npcRepository;
         this.display = display;
@@ -69,9 +73,19 @@ public class DialogueSessionService {
                 .orElse(npcId);
 
         Input heldInput = player.getCurrentInput();
-        Session session = new Session(UUID.randomUUID(), npcId, speakerName, dialogue, dialogue.start(), 0, 0,
-                heldInput.isForward(), heldInput.isBackward(),
-                heldInput.isJump(), heldInput.isSneak());
+        Session session = new Session(
+                UUID.randomUUID(),
+                npcId,
+                speakerName,
+                dialogue,
+                dialogue.start(),
+                0,
+                0,
+                heldInput.isForward(),
+                heldInput.isBackward(),
+                heldInput.isJump(),
+                heldInput.isSneak()
+        );
         sessions.put(playerId, session);
         show(playerId, session);
         return true;
@@ -92,10 +106,19 @@ public class DialogueSessionService {
         DialogueChoice choice = node.choices().get(choiceIndex);
 
         if (choice.next() != null) {
-            Session next = new Session(session.id(), session.npcId(), session.speakerName(),
-                    session.dialogue(), choice.next(), revision + 1, 0,
-                    session.forwardPressed(), session.backwardPressed(), session.jumpPressed(),
-                    session.sneakPressed());
+            Session next = new Session(
+                    session.id(),
+                    session.npcId(),
+                    session.speakerName(),
+                    session.dialogue(),
+                    choice.next(),
+                    revision + 1,
+                    0,
+                    session.forwardPressed(),
+                    session.backwardPressed(),
+                    session.jumpPressed(),
+                    session.sneakPressed()
+            );
             sessions.put(playerId, next);
             show(playerId, next);
             return;
@@ -108,6 +131,11 @@ public class DialogueSessionService {
         if (choice.action() == DialogueAction.OPEN_QUESTS) {
             questMenu.openMenu(playerId, session.npcId(),
                     Component.text(session.speakerName() + " Menu"));
+        }
+
+        if (choice.action() == DialogueAction.ACCEPT_QUEST) {
+            questLifecycleService.unlockQuest(playerId, choice.quest());
+            questLifecycleService.activateQuest(playerId, choice.quest());
         }
     }
 
@@ -132,8 +160,13 @@ public class DialogueSessionService {
         return sessions.containsKey(playerId);
     }
 
-    public void handleInput(UUID playerId, boolean forward, boolean backward,
-                            boolean jump, boolean sneak) {
+    public void handleInput(
+            UUID playerId, 
+            boolean forward, 
+            boolean backward,
+            boolean jump, 
+            boolean sneak
+    ) {
         Session session = sessions.get(playerId);
         if (session == null || !freezeManager.isFrozen(playerId)) {
             return;
@@ -143,9 +176,22 @@ public class DialogueSessionService {
         boolean moveDown = backward && !session.backwardPressed();
         boolean confirm = jump && !session.jumpPressed();
         boolean leave = sneak && !session.sneakPressed();
-        sessions.put(playerId, new Session(session.id(), session.npcId(), session.speakerName(),
-                session.dialogue(), session.nodeKey(), session.revision(), session.selectedIndex(),
-                forward, backward, jump, sneak));
+        sessions.put(
+                playerId, 
+                new Session(
+                        session.id(), 
+                        session.npcId(), 
+                        session.speakerName(), 
+                        session.dialogue(), 
+                        session.nodeKey(), 
+                        session.revision(), 
+                        session.selectedIndex(), 
+                        forward, 
+                        backward, 
+                        jump, 
+                        sneak
+                )
+        );
 
         if (leave) {
             endCurrent(playerId);
@@ -163,9 +209,11 @@ public class DialogueSessionService {
 
     private void confirmCurrent(UUID playerId) {
         Session session = sessions.get(playerId);
+        
         if (session == null) {
             return;
         }
+        
         DialogueNode node = session.dialogue().nodes().get(session.nodeKey());
 
         if (node == null || node.choices().isEmpty()) {
@@ -190,17 +238,31 @@ public class DialogueSessionService {
         }
 
         int selectedIndex = Math.floorMod(session.selectedIndex() + direction, node.choices().size());
-        Session updated = new Session(session.id(), session.npcId(), session.speakerName(),
-                session.dialogue(), session.nodeKey(), session.revision(), selectedIndex,
-                session.forwardPressed(), session.backwardPressed(), session.jumpPressed(),
-                session.sneakPressed());
+        Session updated = new Session(
+                session.id(),
+                session.npcId(),
+                session.speakerName(),
+                session.dialogue(),
+                session.nodeKey(),
+                session.revision(),
+                selectedIndex,
+                session.forwardPressed(),
+                session.backwardPressed(),
+                session.jumpPressed(),
+                session.sneakPressed()
+        );
         sessions.put(playerId, updated);
         show(playerId, updated);
     }
 
     private void show(UUID playerId, Session session) {
         DialogueNode node = session.dialogue().nodes().get(session.nodeKey());
-        display.showNode(playerId, session.speakerName(), node, session.selectedIndex());
+        display.showNode(
+                playerId,
+                session.speakerName(),
+                node,
+                session.selectedIndex()
+        );
     }
 
     private boolean matches(Session session, UUID sessionId) {

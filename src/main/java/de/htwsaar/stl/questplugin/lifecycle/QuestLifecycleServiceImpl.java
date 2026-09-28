@@ -3,8 +3,11 @@ package de.htwsaar.stl.questplugin.lifecycle;
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.questplugin.campaign.infrastructure.service.CampaignService;
+import de.htwsaar.stl.questplugin.dialogue.domain.AcceptanceResult;
 import de.htwsaar.stl.questplugin.events.status.*;
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
+import de.htwsaar.stl.questplugin.quest.model.Availability;
+import de.htwsaar.stl.questplugin.quest.model.Quest;
 import de.htwsaar.stl.questplugin.quest.model.requirement.RequirementContext;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import de.htwsaar.stl.questplugin.skills.domain.model.Skill;
@@ -76,21 +79,59 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
             return;
         }
 
-        statusService.updateStatus(player,
+        statusService.updateStatus(
+                player,
                 questKey,
                 QuestStatus.ACTIVE
         );
 
-        progressService.createProgress(player,
-                questKey
+        progressService.createProgress(
+                player, questKey
         );
 
-        eventBus.post(new QuestActivatedEvent(player, questKey));
+        eventBus.post(
+                new QuestActivatedEvent(
+                        player, questKey
+                )
+        );
+    }
+
+    @Override
+    public AcceptanceResult acceptQuestFromDialogue(UUID player, String questKey) {
+        QuestStatus current = statusService.getQuestStatus(player, questKey);
+
+        if (current == null) {
+            return AcceptanceResult.QUEST_NOT_FOUND;
+        }
+
+        switch (current) {
+            case UNLOCKED -> {
+                return AcceptanceResult.UNLOCKED;
+            }
+            case ACTIVE -> {
+                return AcceptanceResult.ALREADY_ACTIVE;
+            }
+            case READY -> {
+                return AcceptanceResult.ALREADY_READY;
+            }
+            case COMPLETED -> {
+                return AcceptanceResult.ALREADY_COMPLETED;
+            }
+        }
+
+        completeQuest(player, questKey);
+        activateQuest(player, questKey);
+
+        return AcceptanceResult.UNLOCKED;
     }
 
     @Override
     public void readyQuest(UUID player, String questKey) {
         QuestStatus current = statusService.getQuestStatus(player, questKey);
+
+        if (current == null) {
+            return;
+        }
 
         if (current != QuestStatus.ACTIVE) {
             return;
@@ -108,14 +149,19 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
 
         QuestStatus current = statusService.getQuestStatus(player, questKey);
 
+        if (current == null) {
+            return;
+        }
+
         if (current != QuestStatus.READY) {
             return;
         }
 
         statusService.updateStatus(player, questKey, QuestStatus.COMPLETED);
 
-        eventBus.post(new QuestCompletedEvent(
-                player, questService.getQuest(questKey)
+        eventBus.post(
+                new QuestCompletedEvent(
+                        player, questService.getQuest(questKey)
         ));
 
         unlockQuests(player);
@@ -143,6 +189,10 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
         questKeys.stream()
                 .distinct()
                 .filter(lockedQuests::contains)
+                .filter(questKey -> {
+                    Quest quest = questService.getQuest(questKey);
+                    return quest != null && quest.getMethod() != Availability.DIALOGUE;
+                })
                 .filter(q ->
                         questService.getRequirements(q)
                                 .stream()
@@ -155,14 +205,39 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
                             q,
                             QuestStatus.UNLOCKED
                     );
-
-                    eventBus.post(new QuestUnlockedEvent(player, q));
+                    eventBus.post(
+                            new QuestUnlockedEvent(player, q)
+                    );
                 });
+    }
+
+    @Override
+    public void unlockQuest(UUID player, String questKey) {
+        QuestStatus current = statusService.getQuestStatus(player, questKey);
+
+        if (current == null) {
+            return;
+        }
+
+        if (current != QuestStatus.LOCKED) {
+            return;
+        }
+
+        statusService.updateStatus(player, questKey, QuestStatus.UNLOCKED);
+        eventBus.post(
+                new QuestUnlockedEvent(
+                        player, questKey
+                )
+        );
     }
 
     @Override
     public void unlockQuestFromNpc(UUID player, String questKey, String npcId) {
         QuestStatus current = statusService.getQuestStatus(player, questKey);
+
+        if (current == null) {
+            return;
+        }
 
         if (current == QuestStatus.READY) {
             completeQuest(player, questKey);

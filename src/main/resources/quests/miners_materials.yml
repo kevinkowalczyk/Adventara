@@ -1,6 +1,7 @@
 id: miners_materials
 name: Miners Materials
 description: The mine collapsed. Help the Miner gather new Materials.
+method: DIALOGUE
 questType: FARMING
 deprecated: false
 objectives:
