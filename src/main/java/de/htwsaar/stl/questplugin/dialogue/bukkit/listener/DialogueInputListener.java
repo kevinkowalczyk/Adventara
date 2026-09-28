@@ -1,6 +1,8 @@
-package de.htwsaar.stl.questplugin.dialogue.bukkit;
+package de.htwsaar.stl.questplugin.dialogue.bukkit.listener;
 
 import com.destroystokyo.paper.event.player.PlayerJumpEvent;
+import de.htwsaar.stl.questplugin.dialogue.bukkit.DialogueFreezeManager;
+import de.htwsaar.stl.questplugin.dialogue.bukkit.DialogueSessionService;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;

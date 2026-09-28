@@ -1,5 +1,6 @@
-package de.htwsaar.stl.questplugin.dialogue.bukkit;
+package de.htwsaar.stl.questplugin.dialogue.bukkit.listener;
 
+import de.htwsaar.stl.questplugin.dialogue.bukkit.DialogueSessionService;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;

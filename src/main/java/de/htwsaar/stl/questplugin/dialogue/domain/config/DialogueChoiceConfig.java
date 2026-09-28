@@ -8,6 +8,7 @@ public class DialogueChoiceConfig {
 
     private String text;
     private String next;
+    private String quest;
     private DialogueAction action;
 
 }
