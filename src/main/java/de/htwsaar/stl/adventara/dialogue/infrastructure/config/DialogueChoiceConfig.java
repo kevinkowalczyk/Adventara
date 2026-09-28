@@ -10,5 +10,6 @@ public class DialogueChoiceConfig {
     private String next;
     private String quest;
     private DialogueAction action;
+    private DialogueConditionConfig condition;
 
 }

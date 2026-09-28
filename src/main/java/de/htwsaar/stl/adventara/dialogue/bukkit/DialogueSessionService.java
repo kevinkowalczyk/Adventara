@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.dialogue.bukkit;
 
+import de.htwsaar.stl.adventara.dialogue.domain.AcceptanceResult;
 import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueChoice;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueNode;
@@ -134,8 +135,7 @@ public class DialogueSessionService {
         }
 
         if (choice.action() == DialogueAction.ACCEPT_QUEST) {
-            questLifecycleService.unlockQuest(playerId, choice.quest());
-            questLifecycleService.activateQuest(playerId, choice.quest());
+            questLifecycleService.acceptQuestFromDialogue(playerId, choice.quest());
         }
     }
 

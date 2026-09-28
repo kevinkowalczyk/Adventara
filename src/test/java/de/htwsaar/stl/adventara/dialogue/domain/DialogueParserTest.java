@@ -1,16 +1,22 @@
 package de.htwsaar.stl.adventara.dialogue.domain;
 
+import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueChoice;
+import de.htwsaar.stl.adventara.dialogue.domain.model.condition.ConditionContext;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueAction;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueChoiceConfig;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueConfig;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.exception.DialogueParseException;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.mapper.DialogueMapper;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.parser.DialogueParser;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.parser.DialogueParserYamlImpl;
+import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
+import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
@@ -18,6 +24,60 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 class DialogueParserTest {
 
     private final DialogueParser parser = new DialogueParserYamlImpl();
+
+    @Test
+    void parse_ShouldMapMultipleConditionsAndRequireAllOfThem() {
+        // Arrange
+        InputStream dialogueYaml = yaml("""
+                id: miner_intro
+                start: greeting
+                nodes:
+                  greeting:
+                    text: "Can you help?"
+                    choices:
+                      - text: "I'll help."
+                        action: CLOSE
+                        condition:
+                          quests:
+                            - id: miners_materials
+                              status: LOCKED
+                            - id: earlier_quest
+                              status: COMPLETED
+                          skills:
+                            - type: COMBAT
+                              level: 3
+                      - text: "Not now."
+                        action: CLOSE
+                """);
+
+        // Act
+        DialogueConfig config = parser.parse(dialogueYaml);
+        var choices = new DialogueMapper().apply(config).nodes().get("greeting").choices();
+        DialogueChoice conditional = choices.getFirst();
+        ConditionContext eligible = new ConditionContext(
+                Map.of("earlier_quest", QuestStatus.COMPLETED), Map.of(SkillType.COMBAT, 3));
+        ConditionContext insufficientSkill = new ConditionContext(
+                Map.of("earlier_quest", QuestStatus.COMPLETED), Map.of(SkillType.COMBAT, 2));
+        ConditionContext wrongQuestStatus = new ConditionContext(
+                Map.of("earlier_quest", QuestStatus.ACTIVE), Map.of(SkillType.COMBAT, 3));
+
+        // Assert
+        assertThat(conditional.conditions())
+                .as("both quest requirements and the skill requirement should be mapped")
+                .hasSize(3);
+        assertThat(conditional.isAvailable(eligible))
+                .as("an absent quest status should count as LOCKED and all requirements should pass")
+                .isTrue();
+        assertThat(conditional.isAvailable(insufficientSkill))
+                .as("a skill below the required level should hide the choice")
+                .isFalse();
+        assertThat(conditional.isAvailable(wrongQuestStatus))
+                .as("a mismatched quest status should hide the choice")
+                .isFalse();
+        assertThat(choices.get(1).isAvailable(insufficientSkill))
+                .as("a choice without conditions should remain available")
+                .isTrue();
+    }
 
     @Test
     void parse_ShouldMapNamedNodesAndBothChoiceOutcomes() {

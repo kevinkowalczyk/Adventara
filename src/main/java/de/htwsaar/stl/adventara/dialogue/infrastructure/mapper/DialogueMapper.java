@@ -3,12 +3,18 @@ package de.htwsaar.stl.adventara.dialogue.infrastructure.mapper;
 import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueChoice;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueNode;
+import de.htwsaar.stl.adventara.dialogue.domain.model.condition.Condition;
+import de.htwsaar.stl.adventara.dialogue.domain.model.condition.QuestCondition;
+import de.htwsaar.stl.adventara.dialogue.domain.model.condition.SkillCondition;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueChoiceConfig;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueConditionConfig;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueConfig;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueNodeConfig;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
@@ -25,12 +31,36 @@ public class DialogueMapper implements Function<DialogueConfig, Dialogue> {
         return new Dialogue(config.getId(), config.getStart(), nodes);
     }
 
+    private List<Condition> mapConditions(DialogueConditionConfig config) {
+        if (config == null) {
+            return List.of();
+        }
+
+        List<Condition> conditions = new ArrayList<>();
+        if (config.getQuests() != null) {
+            config.getQuests().forEach(quest ->
+                    conditions.add(new QuestCondition(quest.getId(), quest.getStatus())));
+        }
+        if (config.getSkills() != null) {
+            config.getSkills().forEach(skill ->
+                    conditions.add(new SkillCondition(skill.getType(), skill.getLevel())));
+        }
+        return List.copyOf(conditions);
+    }
+
     private DialogueNode mapNode(DialogueNodeConfig config) {
         return new DialogueNode(config.getText(),
                 config.getChoices().stream().map(this::mapChoice).toList());
     }
 
     private DialogueChoice mapChoice(DialogueChoiceConfig config) {
-        return new DialogueChoice(config.getText(), config.getNext(), config.getQuest(), config.getAction());
+        return new DialogueChoice(
+                config.getText(),
+                config.getNext(),
+                config.getQuest(),
+                config.getAction(),
+                mapConditions(config.getCondition()
+                )
+        );
     }
 }

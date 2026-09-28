@@ -5,20 +5,43 @@ nodes:
   greeting:
     text: "The mine collapsed. Can you help?"
     choices:
-      - text: "What happened?"
-        next: explanation
-      - text: "I'd like to see my quests."
-        action: OPEN_QUESTS
+      - text: "I'd like to help."
+        action: ACCEPT_QUEST
+        quest: miners_materials
+        condition:
+          quests:
+            - id: miners_materials
+              status: LOCKED
+
+          skills:
+            - type: COMBAT
+              level: 3
+
+      - text: "How is the work going?"
+        next: progress
+        condition:
+          quests:
+            - id: miners_materials
+              status: ACTIVE
+
+      - text: "We did it!"
+        next: completed
+        condition:
+          quests:
+            - id: miners_materials
+              status: COMPLETED
+
       - text: "Not now."
         action: CLOSE
 
-  explanation:
-    text: "Part of the tunnel collapsed after the last storm."
+  progress:
+    text: "We still need a few more materials."
     choices:
-      - text: "I'd like to see my quests."
-        action: OPEN_QUESTS
-      - text: "I'll help you gather some materials."
-        action: ACCEPT_QUEST
-        quest: miners_materials
-      - text: "Maybe later."
+      - text: "I'll be back."
+        action: CLOSE
+
+  completed:
+    text: "Thanks for your help!"
+    choices:
+      - text: "You're welcome."
         action: CLOSE
