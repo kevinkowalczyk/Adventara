@@ -42,7 +42,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class DefaultQuestContentTest {
 
-    private static final int EXPECTED_STANDALONE_QUESTS = 3;
+    private static final int EXPECTED_STANDALONE_QUESTS = 4;
     private static final String VILLAGE_EXPLORATION_QUEST_ID = "routes_for_the_watch";
     private static final String TIMBER_QUEST_ID = "timber_for_the_barricades";
     private static final String DELIVERY_QUEST_ID = "supplies_for_the_watch";

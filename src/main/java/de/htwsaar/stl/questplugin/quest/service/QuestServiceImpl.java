@@ -49,6 +49,7 @@ public class QuestServiceImpl implements QuestService {
         return questsDao.deprecatedQuests();
     }
 
+    @Override
     public Collection<Requirement> getRequirements(String key) {
         return questsDao.getRequirements(key);
     }

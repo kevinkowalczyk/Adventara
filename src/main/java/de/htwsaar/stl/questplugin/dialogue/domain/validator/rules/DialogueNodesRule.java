@@ -1,6 +1,7 @@
 package de.htwsaar.stl.questplugin.dialogue.domain.validator.rules;
 
 import de.htwsaar.stl.questplugin.dialogue.domain.config.DialogueChoiceConfig;
+import de.htwsaar.stl.questplugin.dialogue.domain.config.DialogueAction;
 import de.htwsaar.stl.questplugin.dialogue.domain.config.DialogueConfig;
 import de.htwsaar.stl.questplugin.dialogue.domain.config.DialogueNodeConfig;
 import de.htwsaar.stl.questplugin.dialogue.domain.validator.DialogueValidationResult;
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Component
 public class DialogueNodesRule implements DialogueValidationRule {
@@ -40,35 +42,63 @@ public class DialogueNodesRule implements DialogueValidationRule {
                 continue;
             }
             for (int index = 0; index < node.getChoices().size(); index++) {
-                validateChoice(dialogue, nodeKey, index + 1, node.getChoices().get(index), errors);
+                validateChoice(dialogue, nodeKey, index + 1, node.getChoices().get(index), errors, context.quests());
             }
         }
 
         return errors;
     }
 
-    private void validateChoice(DialogueConfig dialogue, String nodeKey, int index,
-                                DialogueChoiceConfig choice, List<DialogueValidationResult> errors) {
+    private void validateChoice(
+            DialogueConfig dialogue,
+            String nodeKey,
+            int index,
+            DialogueChoiceConfig choice,
+            List<DialogueValidationResult> errors,
+            Set<String> quests
+    ) {
         String location = "node " + nodeKey + ", choice " + index + ": ";
+
         if (choice == null) {
             errors.add(error(dialogue, location + "definition must not be null"));
             return;
         }
+
         if (StringUtils.isBlank(choice.getText())) {
             errors.add(error(dialogue, location + "text must not be blank"));
         }
 
         boolean hasNext = choice.getNext() != null;
         boolean hasAction = choice.getAction() != null;
+        boolean hasQuest = choice.getQuest() != null;
+
         if (hasNext && StringUtils.isBlank(choice.getNext())) {
             errors.add(error(dialogue, location + "next must not be blank"));
         }
+
         if (hasNext == hasAction) {
             errors.add(error(dialogue, location + "exactly one of next or action is required"));
         }
+
         if (hasNext && StringUtils.isNotBlank(choice.getNext())
                 && !dialogue.getNodes().containsKey(choice.getNext())) {
             errors.add(error(dialogue, location + "next node does not exist: " + choice.getNext()));
+        }
+
+        if (hasQuest && StringUtils.isBlank(choice.getQuest())) {
+            errors.add(error(dialogue, location + "quest must not be blank"));
+        }
+
+        if (hasQuest && StringUtils.isNotBlank(choice.getQuest()) && !quests.contains(choice.getQuest())) {
+            errors.add(error(dialogue, location + "quest does not exist: " + choice.getQuest()));
+        }
+
+        if (choice.getAction() == DialogueAction.ACCEPT_QUEST && !hasQuest) {
+            errors.add(error(dialogue, location + "quest is required for ACCEPT_QUEST"));
+        }
+
+        if (hasQuest && choice.getAction() != DialogueAction.ACCEPT_QUEST) {
+            errors.add(error(dialogue, location + "quest is only allowed for ACCEPT_QUEST"));
         }
     }
 

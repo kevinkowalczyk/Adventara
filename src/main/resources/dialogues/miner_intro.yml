@@ -15,7 +15,10 @@ nodes:
   explanation:
     text: "Part of the tunnel collapsed after the last storm."
     choices:
-      - text: "I'll help."
+      - text: "I'd like to see my quests."
         action: OPEN_QUESTS
+      - text: "I'll help you gather some materials."
+        action: ACCEPT_QUEST
+        quest: miners_materials
       - text: "Maybe later."
         action: CLOSE

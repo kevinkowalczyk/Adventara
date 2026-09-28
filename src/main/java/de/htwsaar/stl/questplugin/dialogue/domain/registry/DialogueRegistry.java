@@ -7,11 +7,13 @@ import de.htwsaar.stl.questplugin.dialogue.domain.mapper.DialogueMapper;
 import de.htwsaar.stl.questplugin.dialogue.domain.model.Dialogue;
 import de.htwsaar.stl.questplugin.dialogue.domain.validator.DialogueValidationResult;
 import de.htwsaar.stl.questplugin.dialogue.domain.validator.DialogueValidator;
+import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Component
@@ -21,23 +23,26 @@ public class DialogueRegistry {
     private final DialogueValidator validator;
     private final DialogueMapper mapper;
     private final List<String> dialogueNames;
+    private final QuestService questService;
 
     public DialogueRegistry(
             DialogueLoader loader,
             DialogueValidator validator, DialogueMapper mapper,
-            @Qualifier("dialogueResourceNames") List<String> dialogueNames
+            @Qualifier("dialogueResourceNames") List<String> dialogueNames, QuestService questService
     ) {
         this.loader = loader;
         this.validator = validator;
         this.mapper = mapper;
         this.dialogueNames = dialogueNames;
+        this.questService = questService;
     }
 
     public List<Dialogue> loadValidatedDialogues() {
 
         try {
             List<DialogueConfig> configs = loader.loadAll(dialogueNames);
-            List<DialogueValidationResult> errors = validator.validateAll(configs);
+            Set<String> quests = questService.getAllQuests().keySet();
+            List<DialogueValidationResult> errors = validator.validateAll(configs, quests);
 
             if (!errors.isEmpty()) {
                 String details = errors.stream()

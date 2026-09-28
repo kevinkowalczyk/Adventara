@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 @Component
 @RequiredArgsConstructor
@@ -16,7 +17,7 @@ public class DialogueValidatorImpl implements DialogueValidator {
     private final List<DialogueValidationRule> rules;
 
     @Override
-    public List<DialogueValidationResult> validateAll(List<DialogueConfig> dialogues) {
+    public List<DialogueValidationResult> validateAll(List<DialogueConfig> dialogues, Set<String> quests) {
         List<DialogueValidationResult> errors = new ArrayList<>();
 
         for (DialogueConfig dialogue : dialogues) {
@@ -25,7 +26,7 @@ public class DialogueValidatorImpl implements DialogueValidator {
                 continue;
             }
 
-            DialogueValidationContext context = new DialogueValidationContext(dialogue, dialogues);
+            DialogueValidationContext context = new DialogueValidationContext(dialogue, dialogues, Set.copyOf(quests));
             for (DialogueValidationRule rule : rules) {
                 errors.addAll(rule.validate(context));
             }

@@ -29,7 +29,8 @@ public class DefaultDefinitionConfig {
             "Supplies_for_the_Watch.yml",
             "The_Old_Farmers_Request.yml",
             "The_Miners_Spare_Tools.yml",
-            "Timber_for_the_Barricades.yml"
+            "Timber_for_the_Barricades.yml",
+            "miners_materials.yml"
     );
 
     public static final List<String> CAMPAIGN_FILES = List.of(

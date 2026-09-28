@@ -3,6 +3,7 @@ package de.htwsaar.stl.questplugin.dialogue.domain;
 import de.htwsaar.stl.questplugin.dialogue.domain.config.DialogueConfig;
 import de.htwsaar.stl.questplugin.dialogue.domain.config.DialogueAction;
 import de.htwsaar.stl.questplugin.dialogue.domain.config.DialogueChoiceConfig;
+import de.htwsaar.stl.questplugin.dialogue.domain.config.DialogueNodeConfig;
 import de.htwsaar.stl.questplugin.dialogue.domain.validator.DialogueValidationResult;
 import de.htwsaar.stl.questplugin.dialogue.domain.validator.DialogueValidator;
 import de.htwsaar.stl.questplugin.dialogue.domain.validator.DialogueValidatorImpl;
@@ -10,40 +11,115 @@ import de.htwsaar.stl.questplugin.dialogue.domain.validator.rules.DialogueIdenti
 import de.htwsaar.stl.questplugin.dialogue.domain.validator.rules.DialogueNodesRule;
 import org.junit.jupiter.api.Test;
 
-import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 
-import static de.htwsaar.stl.questplugin.dialogue.DialogueTestData.*;
+import static de.htwsaar.stl.questplugin.dialogue.DialogueConfigBuilder.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class DialogueValidatorTest {
 
-    private final DialogueValidator validator = new DialogueValidatorImpl(
-            List.of(new DialogueIdentityRule(), new DialogueNodesRule()));
+    private final DialogueValidator validator =
+            new DialogueValidatorImpl(List.of(
+                    new DialogueIdentityRule(),
+                    new DialogueNodesRule()
+            ));
+
+    @Test
+    void validateAll_ShouldAcceptValidQuestReference() {
+        // Arrange
+        DialogueConfig dialogue = dialogue("miner_intro")
+                .startingAt("greeting")
+                .node("greeting", "Hello.", acceptQuestChoice("I'll help", "miners_materials"))
+                .build();
+
+        // Act
+        List<DialogueValidationResult> errors = validator.validateAll(List.of(dialogue), Set.of("miners_materials"));
+
+        // Assert
+        assertThat(errors)
+                .as("a quest action should accept a known quest ID")
+                .isEmpty();
+    }
+
+    @Test
+    void validateAll_ShouldReportUnknownQuestReference() {
+        // Arrange
+        DialogueConfig dialogue = dialogue("miner_intro")
+                .startingAt("greeting")
+                .node("greeting", "Hello.", acceptQuestChoice("I'll help", "missing_quest"))
+                .build();
+
+        // Act
+        List<DialogueValidationResult> errors = validator.validateAll(List.of(dialogue), Set.of("miners_materials"));
+
+        // Assert
+        assertThat(messages(errors))
+                .as("an unknown quest ID should identify the invalid choice")
+                .containsExactly("node greeting, choice 1: quest does not exist: missing_quest");
+    }
+
+    @Test
+    void validateAll_ShouldRequireQuestForAcceptAction() {
+        // Arrange
+        DialogueConfig dialogue = dialogue("miner_intro")
+                .startingAt("greeting")
+                .node("greeting", "Hello.", actionChoice("I'll help", DialogueAction.ACCEPT_QUEST))
+                .build();
+
+        // Act
+        List<DialogueValidationResult> errors = validator.validateAll(List.of(dialogue), Set.of());
+
+        // Assert
+        assertThat(messages(errors))
+                .as("accepting a quest should require a quest ID")
+                .containsExactly("node greeting, choice 1: quest is required for ACCEPT_QUEST");
+    }
+
+    @Test
+    void validateAll_ShouldRejectQuestOnCloseAction() {
+        // Arrange
+        DialogueChoiceConfig choice = actionChoice("Goodbye", DialogueAction.CLOSE);
+        choice.setQuest("miners_materials");
+        DialogueConfig dialogue = dialogue("miner_intro")
+                .startingAt("greeting")
+                .node("greeting", "Hello.", choice)
+                .build();
+
+        // Act
+        List<DialogueValidationResult> errors = validator.validateAll(List.of(dialogue), Set.of("miners_materials"));
+
+        // Assert
+        assertThat(messages(errors))
+                .as("a close action should not carry a quest ID")
+                .containsExactly("node greeting, choice 1: quest is only allowed for ACCEPT_QUEST");
+    }
 
     @Test
     void validateAll_ShouldAcceptValidBranchAndActions() {
         // Arrange
-        DialogueConfig dialogue = validDialogue("miner_intro");
-        dialogue.getNodes().put("greeting", node("Hello.", nextChoice("Continue", "details")));
-        dialogue.getNodes().put("details", node("More information.", actionChoice("Finish", DialogueAction.CLOSE)));
+        DialogueConfig dialogue = dialogue("miner_intro")
+                .startingAt("greeting")
+                .node("greeting", "Hello.", nextChoice("Continue", "details"))
+                .node("details", "More information.", actionChoice("Finish", DialogueAction.CLOSE))
+                .build();
 
         // Act
-        List<DialogueValidationResult> errors = validator.validateAll(List.of(dialogue));
+        List<DialogueValidationResult> errors = validator.validateAll(List.of(dialogue), Set.of());
 
         // Assert
-        assertThat(errors).as("valid node links and actions should pass validation").isEmpty();
+        assertThat(errors)
+                .as("valid node links and actions should pass validation")
+                .isEmpty();
     }
 
     @Test
     void validateAll_ShouldReportBlankIdentityMissingStartAndEmptyNodes() {
         // Arrange
-        DialogueConfig dialogue = validDialogue(" ");
-        dialogue.setStart(" ");
-        dialogue.getNodes().clear();
+        DialogueConfig dialogue = dialogue(" ").startingAt(" ").build();
 
         // Act
-        List<DialogueValidationResult> errors = validator.validateAll(List.of(dialogue));
+        List<DialogueValidationResult> errors = validator.validateAll(List.of(dialogue), Set.of());
 
         // Assert
         assertThat(messages(errors))
@@ -54,12 +130,11 @@ class DialogueValidatorTest {
     @Test
     void validateAll_ShouldReportDuplicateIdsAndUnknownStart() {
         // Arrange
-        DialogueConfig first = validDialogue("miner_intro");
-        first.setStart("missing");
-        DialogueConfig second = validDialogue("miner_intro");
+        DialogueConfig first = validDialogue("miner_intro").startingAt("missing").build();
+        DialogueConfig second = validDialogue("miner_intro").build();
 
         // Act
-        List<DialogueValidationResult> errors = validator.validateAll(List.of(first, second));
+        List<DialogueValidationResult> errors = validator.validateAll(List.of(first, second), Set.of());
 
         // Assert
         assertThat(messages(errors))
@@ -70,12 +145,14 @@ class DialogueValidatorTest {
     @Test
     void validateAll_ShouldReportInvalidNodeAndChoiceFields() {
         // Arrange
-        DialogueConfig dialogue = validDialogue("miner_intro");
-        dialogue.getNodes().put("greeting", node(" ", nextChoice(" ", "missing"), nextChoice("Neither", null)));
-        dialogue.getNodes().put(" ", node("Unused"));
+        DialogueConfig dialogue = dialogue("miner_intro")
+                .startingAt("greeting")
+                .node("greeting", " ", nextChoice(" ", "missing"), nextChoice("Neither", null))
+                .node(" ", "Unused")
+                .build();
 
         // Act
-        List<DialogueValidationResult> errors = validator.validateAll(List.of(dialogue));
+        List<DialogueValidationResult> errors = validator.validateAll(List.of(dialogue), Set.of());
 
         // Assert
         assertThat(messages(errors))
@@ -89,13 +166,15 @@ class DialogueValidatorTest {
     @Test
     void validateAll_ShouldRejectChoiceWithBothOutcomes() {
         // Arrange
-        DialogueConfig dialogue = validDialogue("miner_intro");
-        var choice = nextChoice("Continue", "greeting");
+        DialogueChoiceConfig choice = nextChoice("Continue", "greeting");
         choice.setAction(DialogueAction.CLOSE);
-        dialogue.getNodes().put("greeting", node("Hello.", choice));
+        DialogueConfig dialogue = dialogue("miner_intro")
+                .startingAt("greeting")
+                .node("greeting", "Hello.", choice)
+                .build();
 
         // Act
-        List<DialogueValidationResult> errors = validator.validateAll(List.of(dialogue));
+        List<DialogueValidationResult> errors = validator.validateAll(List.of(dialogue), Set.of());
 
         // Assert
         assertThat(messages(errors))
@@ -106,13 +185,15 @@ class DialogueValidatorTest {
     @Test
     void validateAll_ShouldRejectBlankNextEvenWhenActionExists() {
         // Arrange
-        DialogueConfig dialogue = validDialogue("miner_intro");
-        var choice = actionChoice("Close", DialogueAction.CLOSE);
+        DialogueChoiceConfig choice = actionChoice("Close", DialogueAction.CLOSE);
         choice.setNext(" ");
-        dialogue.getNodes().put("greeting", node("Hello.", choice));
+        DialogueConfig dialogue = dialogue("miner_intro")
+                .startingAt("greeting")
+                .node("greeting", "Hello.", choice)
+                .build();
 
         // Act
-        List<DialogueValidationResult> errors = validator.validateAll(List.of(dialogue));
+        List<DialogueValidationResult> errors = validator.validateAll(List.of(dialogue), Set.of());
 
         // Assert
         assertThat(messages(errors))
@@ -123,12 +204,15 @@ class DialogueValidatorTest {
     @Test
     void validateAll_ShouldReportNullEntriesWithoutThrowing() {
         // Arrange
-        DialogueConfig dialogue = validDialogue("miner_intro");
-        dialogue.getNodes().put("broken", null);
-        dialogue.getNodes().get("greeting").setChoices(Arrays.asList((DialogueChoiceConfig) null));
+        DialogueConfig dialogue = dialogue("miner_intro")
+                .startingAt("greeting")
+                .node("greeting", "Hello.", (DialogueChoiceConfig) null)
+                .node("broken", (DialogueNodeConfig) null)
+                .build();
 
         // Act
-        List<DialogueValidationResult> errors = validator.validateAll(Arrays.asList(dialogue, null));
+        List<DialogueValidationResult> errors = validator.validateAll(
+                java.util.Arrays.asList(dialogue, null), Set.of());
 
         // Assert
         assertThat(messages(errors))

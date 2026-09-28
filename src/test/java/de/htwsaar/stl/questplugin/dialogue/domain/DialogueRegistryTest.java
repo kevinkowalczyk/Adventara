@@ -10,12 +10,13 @@ import de.htwsaar.stl.questplugin.dialogue.domain.registry.DialogueRegistry;
 import de.htwsaar.stl.questplugin.dialogue.domain.validator.DialogueValidatorImpl;
 import de.htwsaar.stl.questplugin.dialogue.domain.validator.rules.DialogueIdentityRule;
 import de.htwsaar.stl.questplugin.dialogue.domain.validator.rules.DialogueNodesRule;
+import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.util.List;
 
-import static de.htwsaar.stl.questplugin.dialogue.DialogueTestData.*;
+import static de.htwsaar.stl.questplugin.dialogue.DialogueConfigBuilder.validDialogue;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.Mockito.*;
@@ -24,14 +25,20 @@ class DialogueRegistryTest {
 
     private static final List<String> RESOURCE_NAMES = List.of("miner.yml");
     private final DialogueLoader loader = mock(DialogueLoader.class);
-    private final DialogueRegistry registry = new DialogueRegistry(loader,
+    private final QuestService questService = mock(QuestService.class);
+
+    private final DialogueRegistry registry = new DialogueRegistry(
+            loader,
             new DialogueValidatorImpl(List.of(new DialogueIdentityRule(), new DialogueNodesRule())),
-            new DialogueMapper(), RESOURCE_NAMES);
+            new DialogueMapper(),
+            RESOURCE_NAMES,
+            questService
+    );
 
     @Test
     void loadValidatedDialogues_ShouldMapValidDefinitions() throws IOException {
         // Arrange
-        DialogueConfig config = validDialogue("miner_intro");
+        DialogueConfig config = validDialogue("miner_intro").build();
         when(loader.loadAll(RESOURCE_NAMES)).thenReturn(List.of(config));
 
         // Act
@@ -58,8 +65,7 @@ class DialogueRegistryTest {
     @Test
     void loadValidatedDialogues_ShouldRejectInvalidDefinitionsBeforeMapping() throws IOException {
         // Arrange
-        DialogueConfig config = validDialogue("miner_intro");
-        config.setStart("missing");
+        DialogueConfig config = validDialogue("miner_intro").startingAt("missing").build();
         when(loader.loadAll(RESOURCE_NAMES)).thenReturn(List.of(config));
 
         // Act
