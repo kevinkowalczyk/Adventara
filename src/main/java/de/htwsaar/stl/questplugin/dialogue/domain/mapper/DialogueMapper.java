@@ -31,6 +31,6 @@ public class DialogueMapper implements Function<DialogueConfig, Dialogue> {
     }
 
     private DialogueChoice mapChoice(DialogueChoiceConfig config) {
-        return new DialogueChoice(config.getText(), config.getNext(), config.getAction());
+        return new DialogueChoice(config.getText(), config.getNext(), config.getQuest(), config.getAction());
     }
 }

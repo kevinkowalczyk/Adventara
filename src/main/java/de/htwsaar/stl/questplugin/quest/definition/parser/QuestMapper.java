@@ -46,6 +46,7 @@ public class QuestMapper {
         Quest quest = new Quest();
         quest.setId(config.getId());
         quest.setName(config.getName());
+        quest.setMethod(config.getMethod());
         quest.setDescription(config.getDescription());
         quest.setQuestType(config.getQuestType());
         quest.setDeprecated(config.isDeprecated());

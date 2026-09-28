@@ -59,15 +59,18 @@ class DialogueSessionServiceTest {
         boolean started = sessions.start(PLAYER_ID, NPC_ID);
 
         // Assert
-        assertThat(started).as("NPCs without dialogue should retain the quest menu fallback").isFalse();
+        assertThat(started)
+                .as("NPCs without dialogue should retain the quest menu fallback")
+                .isFalse();
+
         verify(freezeManager, never()).freeze(any());
     }
 
     @Test
     void navigationWrapsAroundChoicesAndReleasesSeatOnEnd() {
         // Arrange
-        DialogueChoice first = new DialogueChoice("Ask", null, DialogueAction.CLOSE);
-        DialogueChoice second = new DialogueChoice("Leave", null, DialogueAction.CLOSE);
+        DialogueChoice first = new DialogueChoice("Ask", null,null,  DialogueAction.CLOSE);
+        DialogueChoice second = new DialogueChoice("Leave", null, null, DialogueAction.CLOSE);
         givenDialogueIsReady(first, second);
         when(freezeManager.freeze(player)).thenReturn(true);
         when(freezeManager.isFrozen(PLAYER_ID)).thenReturn(true);
@@ -75,6 +78,7 @@ class DialogueSessionServiceTest {
 
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(() -> Bukkit.getPlayer(PLAYER_ID)).thenReturn(player);
+            bukkit.when(() ->  player.getCurrentInput()).thenReturn(heldInput);
 
             // Act
             boolean started = sessions.start(PLAYER_ID, NPC_ID);
@@ -83,12 +87,20 @@ class DialogueSessionServiceTest {
             sessions.endCurrent(PLAYER_ID);
 
             // Assert
-            assertThat(started).as("a configured dialogue should start after mounting succeeds").isTrue();
-            assertThat(sessions.isActive(PLAYER_ID)).as("ending the dialogue should remove its session").isFalse();
+            assertThat(started)
+                    .as("a configured dialogue should start after mounting succeeds")
+                    .isTrue();
+
+            assertThat(sessions.isActive(PLAYER_ID))
+                    .as("ending the dialogue should remove its session")
+                    .isFalse();
+
             verify(display).showNode(org.mockito.ArgumentMatchers.eq(PLAYER_ID),
                     org.mockito.ArgumentMatchers.eq(NPC_ID), any(), org.mockito.ArgumentMatchers.eq(1));
+
             verify(display, org.mockito.Mockito.times(2)).showNode(org.mockito.ArgumentMatchers.eq(PLAYER_ID),
                     org.mockito.ArgumentMatchers.eq(NPC_ID), any(), org.mockito.ArgumentMatchers.eq(0));
+
             verify(freezeManager).unfreeze(PLAYER_ID);
         }
     }
@@ -96,7 +108,7 @@ class DialogueSessionServiceTest {
     @Test
     void failedMountDoesNotCreateSession() {
         // Arrange
-        givenDialogueIsReady(new DialogueChoice("Leave", null, DialogueAction.CLOSE));
+        givenDialogueIsReady(new DialogueChoice("Leave", null, null, DialogueAction.CLOSE));
         when(freezeManager.freeze(player)).thenReturn(false);
 
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
@@ -106,8 +118,14 @@ class DialogueSessionServiceTest {
             boolean handled = sessions.start(PLAYER_ID, NPC_ID);
 
             // Assert
-            assertThat(handled).as("mount failure should not open the NPC quest menu").isTrue();
-            assertThat(sessions.isActive(PLAYER_ID)).as("mount failure should leave no active dialogue").isFalse();
+            assertThat(handled)
+                    .as("mount failure should not open the NPC quest menu")
+                    .isTrue();
+
+            assertThat(sessions.isActive(PLAYER_ID))
+                    .as("mount failure should leave no active dialogue")
+                    .isFalse();
+
             verify(display, never()).showNode(any(), any(), any(), org.mockito.ArgumentMatchers.anyInt());
         }
     }
@@ -115,8 +133,8 @@ class DialogueSessionServiceTest {
     @Test
     void movementHeldBeforeNpcClickDoesNotNavigateUntilReleasedAndPressedAgain() {
         // Arrange
-        DialogueChoice first = new DialogueChoice("Ask", null, DialogueAction.CLOSE);
-        DialogueChoice second = new DialogueChoice("Leave", null, DialogueAction.CLOSE);
+        DialogueChoice first = new DialogueChoice("Ask", null, null, DialogueAction.CLOSE);
+        DialogueChoice second = new DialogueChoice("Leave", null, null, DialogueAction.CLOSE);
         givenDialogueIsReady(first, second);
         when(freezeManager.freeze(player)).thenReturn(true);
         when(freezeManager.isFrozen(PLAYER_ID)).thenReturn(true);
