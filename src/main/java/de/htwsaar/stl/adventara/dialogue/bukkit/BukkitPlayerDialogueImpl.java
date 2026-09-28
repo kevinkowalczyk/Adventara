@@ -6,12 +6,14 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
+import java.util.Locale;
 import java.util.UUID;
 
 @org.springframework.stereotype.Component
 public class BukkitPlayerDialogueImpl implements PlayerDialogue {
 
     private static final int CHAT_PADDING_LINES = 20;
+    private static final int CHAT_TITLE_WIDTH = 32;
     private static final Component CHAT_PADDING = Component.text(" \n".repeat(CHAT_PADDING_LINES));
 
     @Override
@@ -23,8 +25,12 @@ public class BukkitPlayerDialogueImpl implements PlayerDialogue {
         }
 
         player.sendMessage(CHAT_PADDING);
-        player.sendMessage(Component.text(speakerName + ": ", NamedTextColor.GOLD)
-                .append(Component.text(node.text(), NamedTextColor.WHITE)));
+        int leftPadding = Math.max(0, (CHAT_TITLE_WIDTH - speakerName.length()) / 2);
+        player.sendMessage(Component.text(" ".repeat(leftPadding) + speakerName, NamedTextColor.GOLD));
+        player.sendMessage(Component.empty());
+        player.sendMessage(Component.empty());
+        player.sendMessage(Component.text(node.text(), NamedTextColor.WHITE));
+        player.sendMessage(Component.empty());
 
         for (int index = 0; index < node.choices().size(); index++) {
             boolean selected = index == selectedIndex;
