@@ -5,6 +5,7 @@ import de.htwsaar.stl.adventara.skills.domain.ability.cooldown.CooldownService;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
 import org.springframework.stereotype.Service;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
@@ -15,12 +16,14 @@ import java.util.concurrent.ConcurrentHashMap;
 public class InMemoryCooldownServiceImpl implements CooldownService {
 
     private record CooldownEntry(Instant activatedAt, Duration duration) {
-        boolean isExpired() {
-            return Duration.between(activatedAt, Instant.now()).compareTo(duration) >= 0;
-        }
     }
 
+    private final Clock clock;
     private final Map<UUID, Map<AbilityType, CooldownEntry>> activeCooldowns = new ConcurrentHashMap<>();
+
+    public InMemoryCooldownServiceImpl(Clock clock) {
+        this.clock = clock;
+    }
 
     @Override
     public boolean isAvailable(UUID player, AbilityType abilityType) {
@@ -35,7 +38,7 @@ public class InMemoryCooldownServiceImpl implements CooldownService {
             return Duration.ZERO;
         }
 
-        Duration elapsed = Duration.between(entry.activatedAt(), Instant.now());
+        Duration elapsed = Duration.between(entry.activatedAt(), clock.instant());
         Duration left = entry.duration().minus(elapsed);
 
         return left.isNegative() ? Duration.ZERO : left;
@@ -44,7 +47,7 @@ public class InMemoryCooldownServiceImpl implements CooldownService {
     @Override
     public void trigger(UUID player, AbilityType abilityType, Duration duration) {
         activeCooldowns.computeIfAbsent(player, k -> new ConcurrentHashMap<>())
-                .put(abilityType, new CooldownEntry(Instant.now(), duration));
+                .put(abilityType, new CooldownEntry(clock.instant(), duration));
     }
 
     // TODO: periodic cleanup of Cooldowns, so it doesnt grow infinitely

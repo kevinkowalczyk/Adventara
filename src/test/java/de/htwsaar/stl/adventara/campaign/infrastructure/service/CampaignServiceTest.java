@@ -203,6 +203,27 @@ class CampaignServiceTest {
                 .doesNotContain(LOCKED_CAMPAIGN_QUEST_NAME);
     }
 
+    @Test
+    void getCampaignsWithStatus_ShouldExcludeOtherStatuses() {
+        // Arrange
+        Campaign runningCampaign = campaign(STORY_CAMPAIGN_ID);
+        when(campaignCache.getAll(PLAYER_ID)).thenReturn(Map.of(
+                STORY_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS,
+                PLAYTEST_CAMPAIGN_ID, CampaignStatus.LOCKED
+        ));
+        when(campaignRepository.findById(STORY_CAMPAIGN_ID)).thenReturn(Optional.of(runningCampaign));
+
+        // Act
+        List<Campaign> running = campaignService.getCampaignsWithStatus(
+                PLAYER_ID, CampaignStatus.IN_PROGRESS);
+
+        // Assert
+        assertThat(running)
+                .as("only campaigns with the requested status should be returned")
+                .containsExactly(runningCampaign);
+        verify(campaignRepository, never()).findById(PLAYTEST_CAMPAIGN_ID);
+    }
+
     private Campaign campaign(String id) {
         Campaign campaign = new Campaign();
         campaign.setId(id);

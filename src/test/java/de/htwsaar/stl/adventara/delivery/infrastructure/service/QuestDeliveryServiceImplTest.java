@@ -119,6 +119,116 @@ class QuestDeliveryServiceImplTest {
         verifyNoInteractions(itemGateway);
     }
 
+    @Test
+    void deliver_ShouldSelectRequestedObjectiveAmongSeveral() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        String secondObjective = "deliver_stone";
+        ItemKey stone = ItemKey.parse("stone");
+        Quest quest = quest();
+        quest.setObjectives(List.of(
+                quest.getObjectives().getFirst(),
+                new DeliveryObjective(secondObjective, "Deliver stone", NPC, "stone", REQUIRED)
+        ));
+        when(statusService.isActive(playerId, QUEST)).thenReturn(true);
+        when(questService.getQuest(QUEST)).thenReturn(quest);
+        when(progressService.getTracker(playerId, QUEST)).thenReturn(Optional.of(tracker));
+        when(tracker.asMap()).thenReturn(Map.of(OBJECTIVE, 0, secondObjective, 0));
+        when(itemGateway.count(playerId, stone)).thenReturn(FIRST_DELIVERY);
+        when(itemGateway.remove(playerId, stone, FIRST_DELIVERY)).thenReturn(RemovalResult.REMOVED);
+
+        // Act
+        var result = deliveryService.deliver(playerId, NPC, QUEST, secondObjective);
+
+        // Assert
+        assertThat(result).as("the requested delivery objective should succeed").isEqualTo(SUCCESS);
+        verify(itemGateway).remove(playerId, stone, FIRST_DELIVERY);
+        verify(itemGateway, never()).remove(eq(playerId), eq(ITEM), anyInt());
+        verify(progressService).addObjectiveProgress(playerId, QUEST, secondObjective, FIRST_DELIVERY);
+    }
+
+    @Test
+    void deliver_ShouldRejectInactiveQuestBeforeLookingUpDefinition() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+
+        // Act
+        var result = deliveryService.deliver(playerId, NPC, QUEST, OBJECTIVE);
+
+        // Assert
+        assertThat(result).as("delivery requires an active quest")
+                .isEqualTo(QUEST_NOT_ACTIVE);
+        verifyNoInteractions(questService, progressService, itemGateway);
+    }
+
+    @Test
+    void deliver_ShouldRejectMissingQuestDefinition() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        when(statusService.isActive(playerId, QUEST)).thenReturn(true);
+
+        // Act
+        var result = deliveryService.deliver(playerId, NPC, QUEST, OBJECTIVE);
+
+        // Assert
+        assertThat(result).as("delivery cannot continue without a quest definition")
+                .isEqualTo(QUEST_NOT_FOUND);
+        verifyNoInteractions(progressService, itemGateway);
+    }
+
+    @Test
+    void deliver_ShouldRejectUnknownObjective() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        givenActiveQuest(playerId);
+
+        // Act
+        var result = deliveryService.deliver(playerId, NPC, QUEST, "missing_objective");
+
+        // Assert
+        assertThat(result).as("an unknown objective cannot receive deliveries")
+                .isEqualTo(OBJECTIVE_NOT_FOUND);
+        verifyNoInteractions(progressService, itemGateway);
+    }
+
+    @Test
+    void deliver_ShouldRejectWrongNpc() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        givenActiveQuest(playerId);
+
+        // Act
+        var result = deliveryService.deliver(playerId, "other_npc", QUEST, OBJECTIVE);
+
+        // Assert
+        assertThat(result).as("items must be delivered to the objective's NPC")
+                .isEqualTo(WRONG_NPC);
+        verifyNoInteractions(progressService, itemGateway);
+    }
+
+    @Test
+    void deliver_ShouldReportUnavailablePlayerWhenInventoryRemovalFails() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        givenActiveDelivery(playerId);
+        when(itemGateway.count(playerId, ITEM)).thenReturn(FIRST_DELIVERY);
+        when(itemGateway.remove(playerId, ITEM, FIRST_DELIVERY))
+                .thenReturn(RemovalResult.PLAYER_NOT_AVAILABLE);
+
+        // Act
+        var result = deliveryService.deliver(playerId, NPC, QUEST, OBJECTIVE);
+
+        // Assert
+        assertThat(result).as("an unavailable player should be reported to the caller")
+                .isEqualTo(PLAYER_NOT_AVAILABLE);
+        verify(progressService, never()).addObjectiveProgress(any(), any(), any(), anyInt());
+    }
+
+    private void givenActiveQuest(UUID playerId) {
+        when(statusService.isActive(playerId, QUEST)).thenReturn(true);
+        when(questService.getQuest(QUEST)).thenReturn(quest());
+    }
+
     private void givenActiveDelivery(UUID player) {
         givenActiveDelivery(player, Map.of(OBJECTIVE, 0));
     }

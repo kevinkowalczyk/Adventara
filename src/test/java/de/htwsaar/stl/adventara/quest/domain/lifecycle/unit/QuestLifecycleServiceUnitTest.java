@@ -2,6 +2,10 @@ package de.htwsaar.stl.adventara.quest.domain.lifecycle.unit;
 
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
+import de.htwsaar.stl.adventara.dialogue.domain.AcceptanceResult;
+import de.htwsaar.stl.adventara.quest.domain.events.status.QuestActivatedEvent;
+import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
+import de.htwsaar.stl.adventara.quest.domain.events.status.QuestUnlockedEvent;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.CompletedQuestRequirement;
@@ -16,14 +20,18 @@ import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.*;
 
 import static org.mockito.Mockito.*;
+import static org.assertj.core.api.Assertions.assertThat;
 
 @ExtendWith(MockitoExtension.class)
 class QuestLifecycleServiceUnitTest {
@@ -364,10 +372,235 @@ class QuestLifecycleServiceUnitTest {
         verify(questService, never()).getRequirements(dialogueQuest);
     }
 
+    @Test
+    void lifecycleCallbacks_ShouldRegisterAndUnregisterEventListener() {
+        // Act
+        ReflectionTestUtils.invokeMethod(questLifecycleService, "init");
+        ReflectionTestUtils.invokeMethod(questLifecycleService, "destroy");
+
+        // Assert
+        var order = inOrder(eventBus);
+        order.verify(eventBus).register(questLifecycleService);
+        order.verify(eventBus).unregister(questLifecycleService);
+    }
+
+    @Test
+    void activateQuest_ShouldPublishActivatedEvent() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        String questKey = "dialogue_quest";
+        when(statusService.getQuestStatus(playerId, questKey)).thenReturn(QuestStatus.UNLOCKED);
+
+        // Act
+        questLifecycleService.activateQuest(playerId, questKey);
+
+        // Assert
+        verify(statusService).updateStatus(playerId, questKey, QuestStatus.ACTIVE);
+        verify(progressService).createProgress(playerId, questKey);
+        var eventCaptor = org.mockito.ArgumentCaptor.forClass(QuestActivatedEvent.class);
+        verify(eventBus).post(eventCaptor.capture());
+        assertThat(eventCaptor.getValue().getPlayer()).as("activation event should identify the player")
+                .isEqualTo(playerId);
+        assertThat(eventCaptor.getValue().getQuestKey()).as("activation event should identify the quest")
+                .isEqualTo(questKey);
+    }
+
+    @Test
+    void acceptQuestFromDialogue_ShouldUnlockAndActivateLockedQuest() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        String questKey = "dialogue_quest";
+        when(statusService.getQuestStatus(playerId, questKey))
+                .thenReturn(QuestStatus.LOCKED, QuestStatus.LOCKED, QuestStatus.UNLOCKED);
+
+        // Act
+        AcceptanceResult result = questLifecycleService.acceptQuestFromDialogue(playerId, questKey);
+
+        // Assert
+        assertThat(result).as("dialogue acceptance should succeed for a locked quest")
+                .isEqualTo(AcceptanceResult.UNLOCKED);
+        var order = inOrder(statusService);
+        order.verify(statusService).updateStatus(playerId, questKey, QuestStatus.UNLOCKED);
+        order.verify(statusService).updateStatus(playerId, questKey, QuestStatus.ACTIVE);
+        verify(progressService).createProgress(playerId, questKey);
+        verify(eventBus).post(isA(QuestUnlockedEvent.class));
+        verify(eventBus).post(isA(QuestActivatedEvent.class));
+    }
+
+    @Test
+    void completeQuest_ShouldPublishCompletedEventForReadyQuest() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        String questKey = "ready_quest";
+        when(campaignService.getPlayableQuestNames(playerId)).thenReturn(Set.of(questKey));
+        when(statusService.getQuestStatus(playerId, questKey)).thenReturn(QuestStatus.READY);
+        when(statusService.getQuestsWithStatus(playerId, QuestStatus.COMPLETED)).thenReturn(Set.of());
+        when(statusService.getQuestsWithStatus(playerId, QuestStatus.LOCKED)).thenReturn(Set.of());
+        givenQuest(questKey, Availability.DEFAULT);
+
+        // Act
+        questLifecycleService.completeQuest(playerId, questKey);
+
+        // Assert
+        verify(statusService).updateStatus(playerId, questKey, QuestStatus.COMPLETED);
+        var eventCaptor = org.mockito.ArgumentCaptor.forClass(QuestCompletedEvent.class);
+        verify(eventBus).post(eventCaptor.capture());
+        assertThat(eventCaptor.getValue().getPlayer()).as("completion event should identify the player")
+                .isEqualTo(playerId);
+        assertThat(eventCaptor.getValue().getQuest()).as("completion event should contain the completed quest")
+                .isSameAs(questService.getQuest(questKey));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "UNLOCKED, UNLOCKED",
+            "ACTIVE, ALREADY_ACTIVE",
+            "READY, ALREADY_READY",
+            "COMPLETED, ALREADY_COMPLETED"
+    })
+    void acceptQuestFromDialogue_ShouldReportExistingStatusWithoutChangingIt(
+            QuestStatus status, AcceptanceResult expected) {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        String questKey = "dialogue_quest";
+        when(statusService.getQuestStatus(playerId, questKey)).thenReturn(status);
+
+        // Act
+        AcceptanceResult result = questLifecycleService.acceptQuestFromDialogue(playerId, questKey);
+
+        // Assert
+        assertThat(result).as("existing quest status should produce the corresponding acceptance result")
+                .isEqualTo(expected);
+        verify(statusService, never()).updateStatus(any(), any(), any());
+        verifyNoInteractions(progressService, eventBus);
+    }
+
+    @Test
+    void acceptQuestFromDialogue_ShouldReportUnknownQuest() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        String questKey = "missing_quest";
+
+        // Act
+        AcceptanceResult result = questLifecycleService.acceptQuestFromDialogue(playerId, questKey);
+
+        // Assert
+        assertThat(result).as("an unknown quest should not be accepted")
+                .isEqualTo(AcceptanceResult.QUEST_NOT_FOUND);
+        verifyNoInteractions(progressService, eventBus);
+    }
+
+    @Test
+    void unlockQuests_ShouldPublishUnlockedEventForEligibleQuest() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        String questKey = "eligible_quest";
+        when(statusService.getQuestsWithStatus(playerId, QuestStatus.COMPLETED)).thenReturn(Set.of());
+        when(statusService.getQuestsWithStatus(playerId, QuestStatus.LOCKED)).thenReturn(Set.of(questKey));
+        when(questService.getRequirements(questKey)).thenReturn(List.of());
+        givenQuest(questKey, Availability.DEFAULT);
+
+        // Act
+        questLifecycleService.unlockQuests(playerId, List.of(questKey));
+
+        // Assert
+        verify(statusService).updateStatus(playerId, questKey, QuestStatus.UNLOCKED);
+        var captor = org.mockito.ArgumentCaptor.forClass(QuestUnlockedEvent.class);
+        verify(eventBus).post(captor.capture());
+        assertThat(captor.getValue().getQuestKey())
+                .as("unlock event should identify the eligible quest")
+                .isEqualTo(questKey);
+    }
+
+    @Test
+    void unlockQuestFromNpc_ShouldKeepLockedQuestWhenRequirementFails() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        String questKey = "npc_quest";
+        givenLockedNpcQuest(playerId, questKey, Set.of());
+
+        // Act
+        questLifecycleService.unlockQuestFromNpc(playerId, questKey, "miner");
+
+        // Assert
+        verify(statusService, never()).updateStatus(any(), any(), any());
+        verifyNoInteractions(eventBus);
+    }
+
+    @Test
+    void unlockQuestFromNpc_ShouldPublishEventWhenRequirementPasses() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        String questKey = "npc_quest";
+        givenLockedNpcQuest(playerId, questKey, Set.of("prerequisite_quest"));
+
+        // Act
+        questLifecycleService.unlockQuestFromNpc(playerId, questKey, "miner");
+
+        // Assert
+        verify(statusService).updateStatus(playerId, questKey, QuestStatus.UNLOCKED);
+        var captor = org.mockito.ArgumentCaptor.forClass(QuestUnlockedEvent.class);
+        verify(eventBus).post(captor.capture());
+        assertThat(captor.getValue().getQuestKey())
+                .as("NPC unlock event should identify the matching quest")
+                .isEqualTo(questKey);
+    }
+
+    @Test
+    void unlockQuestFromNpc_ShouldCompleteReadyQuest() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        String questKey = "ready_npc_quest";
+        when(statusService.getQuestStatus(playerId, questKey)).thenReturn(QuestStatus.READY);
+        when(campaignService.getPlayableQuestNames(playerId))
+                .thenReturn(Set.of(questKey), Set.of());
+        givenQuest(questKey, Availability.DEFAULT);
+
+        // Act
+        questLifecycleService.unlockQuestFromNpc(playerId, questKey, "miner");
+
+        // Assert
+        verify(statusService).updateStatus(playerId, questKey, QuestStatus.COMPLETED);
+        var eventCaptor = org.mockito.ArgumentCaptor.forClass(QuestCompletedEvent.class);
+        verify(eventBus).post(eventCaptor.capture());
+        assertThat(eventCaptor.getValue().getQuest().getId())
+                .as("a ready NPC quest should publish its completion")
+                .isEqualTo(questKey);
+    }
+
+    @Test
+    void unlockQuestFromNpc_ShouldActivateAlreadyUnlockedQuest() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        String questKey = "unlocked_npc_quest";
+        when(statusService.getQuestStatus(playerId, questKey)).thenReturn(QuestStatus.UNLOCKED);
+
+        // Act
+        questLifecycleService.unlockQuestFromNpc(playerId, questKey, "miner");
+
+        // Assert
+        verify(statusService).updateStatus(playerId, questKey, QuestStatus.ACTIVE);
+        verify(progressService).createProgress(playerId, questKey);
+        var eventCaptor = org.mockito.ArgumentCaptor.forClass(QuestActivatedEvent.class);
+        verify(eventBus).post(eventCaptor.capture());
+        assertThat(eventCaptor.getValue().getQuestKey())
+                .as("an unlocked NPC quest should publish its activation")
+                .isEqualTo(questKey);
+    }
+
     private void givenQuest(String questKey, Availability availability) {
         Quest quest = new Quest();
         quest.setId(questKey);
         quest.setMethod(availability);
         doReturn(quest).when(questService).getQuest(questKey);
+    }
+
+    /** Provides a locked quest whose NPC requirement controls the unlock decision. */
+    private void givenLockedNpcQuest(UUID playerId, String questKey, Set<String> completedQuests) {
+        Quest quest = new Quest();
+        quest.setRequirements(List.of(new CompletedQuestRequirement("prerequisite_quest")));
+        when(questService.getQuest(questKey)).thenReturn(quest);
+        when(statusService.getQuestStatus(playerId, questKey)).thenReturn(QuestStatus.LOCKED);
+        when(statusService.getQuestsWithStatus(playerId, QuestStatus.COMPLETED)).thenReturn(completedQuests);
     }
 }

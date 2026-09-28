@@ -120,7 +120,7 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
             }
         }
 
-        completeQuest(player, questKey);
+        unlockQuest(player, questKey);
         activateQuest(player, questKey);
 
         return AcceptanceResult.UNLOCKED;

@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 @ContextConfiguration(classes = {
         TestConfig.class,
@@ -99,6 +100,47 @@ class QuestProgressDaoTest extends DatabaseIntegrationTest {
         assertThat(dsl.fetchCount(dsl.selectFrom("players")))
                 .as("rejecting unknown quest progress should not create an orphaned player row")
                 .isZero();
+    }
+
+    @Test
+    void removeProgress_ShouldDeleteExistingPlayerQuestProgress() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        String questKey = DaoIntegrationQuestTestConfig.DEFEND_WATCH_QUEST_ID;
+        questProgressDao.saveQuestProgress(playerId, questKey, progressWithAmount(5).snapshot());
+
+        // Act
+        questProgressDao.removeProgress(playerId, questKey);
+
+        // Assert
+        assertThat(questProgressDao.getQuestProgress(playerId, questKey))
+                .as("removing progress should delete the matching database row")
+                .isEmpty();
+    }
+
+    @Test
+    void removeProgress_ShouldIgnoreMissingPlayerOrQuestDefinition() {
+        // Arrange
+        UUID knownPlayerId = UUID.randomUUID();
+        String questKey = DaoIntegrationQuestTestConfig.DEFEND_WATCH_QUEST_ID;
+        questProgressDao.saveQuestProgress(knownPlayerId, questKey, progressWithAmount(5).snapshot());
+
+        // Act
+        Throwable missingPlayerError = catchThrowable(
+                () -> questProgressDao.removeProgress(UUID.randomUUID(), questKey));
+        Throwable missingQuestError = catchThrowable(
+                () -> questProgressDao.removeProgress(knownPlayerId, "unknown_quest"));
+
+        // Assert
+        assertThat(missingPlayerError)
+                .as("a missing player should not cause a database deletion error")
+                .isNull();
+        assertThat(missingQuestError)
+                .as("a missing quest definition should not cause a database deletion error")
+                .isNull();
+        assertThat(questProgressDao.getQuestProgress(knownPlayerId, questKey))
+                .as("invalid removal requests should leave existing progress intact")
+                .isPresent();
     }
 
     private QuestProgress progressWithAmount(int amount) {

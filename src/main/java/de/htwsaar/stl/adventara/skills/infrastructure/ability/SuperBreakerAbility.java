@@ -39,7 +39,7 @@ public class SuperBreakerAbility implements SkillAbility {
                         skillLevel)
                 .map(AbilityValue::value)
                 .filter(v -> v > 0.0)
-                .map(seconds -> Duration.ofSeconds(seconds.longValue()))
+                .map(seconds -> Duration.ofNanos(Math.round(seconds * 1_000_000_000D)))
                 .orElseThrow(() -> new IllegalArgumentException(
                         "SUPER_BREAKER has no valid Cooldown at level: " + skillLevel
                 ));

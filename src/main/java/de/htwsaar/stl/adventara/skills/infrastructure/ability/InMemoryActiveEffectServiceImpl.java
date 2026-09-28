@@ -5,6 +5,7 @@ import de.htwsaar.stl.adventara.skills.domain.ability.ActiveEffectService;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
 import org.springframework.stereotype.Service;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
@@ -15,22 +16,27 @@ import java.util.concurrent.ConcurrentHashMap;
 public class InMemoryActiveEffectServiceImpl implements ActiveEffectService {
 
     private record ActiveEntry(Instant activatedAt, Duration duration) {
-        boolean isExpired() {
-            return Duration.between(activatedAt, Instant.now()).compareTo(duration) >= 0;
+        boolean isExpired(Clock clock) {
+            return Duration.between(activatedAt, clock.instant()).compareTo(duration) >= 0;
         }
     }
 
+    private final Clock clock;
     private final Map<UUID, Map<AbilityType, ActiveEntry>> activeEffects = new ConcurrentHashMap<>();
+
+    public InMemoryActiveEffectServiceImpl(Clock clock) {
+        this.clock = clock;
+    }
 
     @Override
     public boolean isActive(UUID player, AbilityType abilityType) {
         ActiveEntry entry = activeEffects.getOrDefault(player, Map.of()).get(abilityType);
-        return entry != null && !entry.isExpired();
+        return entry != null && !entry.isExpired(clock);
     }
 
     @Override
     public void activate(UUID player, AbilityType abilityType, Duration duration) {
         activeEffects.computeIfAbsent(player, k -> new ConcurrentHashMap<>())
-                .put(abilityType, new ActiveEntry(Instant.now(), duration));
+                .put(abilityType, new ActiveEntry(clock.instant(), duration));
     }
 }

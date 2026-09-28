@@ -22,8 +22,7 @@ import java.util.UUID;
 import java.util.logging.Logger;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 public class QuestStatusServiceUnitTest {
@@ -141,5 +140,58 @@ public class QuestStatusServiceUnitTest {
 
         verify(questStatusCache)
                 .put(player, "Quest-2", QuestStatus.LOCKED);
+    }
+
+    @Test
+    void empty_ShouldClearDatabaseAndCache() {
+        // Act
+        questStatusService.empty();
+
+        // Assert
+        var order = inOrder(questStatusDao, questStatusCache);
+        order.verify(questStatusDao).clearAllQuestStatuses();
+        order.verify(questStatusCache).empty();
+    }
+
+    @Test
+    void isActive_ShouldDistinguishActiveFromOtherStatuses() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        when(questStatusCache.get(playerId, "active_quest"))
+                .thenReturn(Optional.of(QuestStatus.ACTIVE));
+        when(questStatusCache.get(playerId, "ready_quest"))
+                .thenReturn(Optional.of(QuestStatus.READY));
+
+        // Act
+        boolean active = questStatusService.isActive(playerId, "active_quest");
+        boolean ready = questStatusService.isActive(playerId, "ready_quest");
+        boolean unknown = questStatusService.isActive(playerId, "missing_quest");
+
+        // Assert
+        assertThat(active).as("an active quest should be recognized").isTrue();
+        assertThat(ready).as("a ready quest should no longer be active").isFalse();
+        assertThat(unknown).as("a missing quest should not be active").isFalse();
+    }
+
+    @Test
+    void findMissingQuests_ShouldReturnOnlyDefinitionsAbsentFromCache() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        Quest existingQuest = new Quest();
+        existingQuest.setId("existing_quest");
+        Quest missingQuest = new Quest();
+        missingQuest.setId("missing_quest");
+        when(questStatusCache.getAll(playerId))
+                .thenReturn(Map.of(existingQuest.getId(), QuestStatus.ACTIVE));
+        when(questService.getPlayableQuests())
+                .thenReturn(Map.of(existingQuest.getId(), existingQuest, missingQuest.getId(), missingQuest));
+
+        // Act
+        var missing = questStatusService.findMissingQuests(playerId);
+
+        // Assert
+        assertThat(missing)
+                .as("existing quest statuses should not be initialized again")
+                .containsExactly(missingQuest);
     }
 }

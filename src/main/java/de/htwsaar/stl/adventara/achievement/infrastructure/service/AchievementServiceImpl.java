@@ -7,21 +7,33 @@ import de.htwsaar.stl.adventara.achievement.domain.service.AchievementService;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCache;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.AchievementRequirementService;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
 
 @Service
-@RequiredArgsConstructor
 public class AchievementServiceImpl implements AchievementService {
 
     private final AchievementCache achievementCache;
     private final AchievementRegistry achievementRegistry;
     private final AchievementRequirementService achievementRequirementService;
+    private final Clock clock;
+
+    public AchievementServiceImpl(
+            AchievementCache achievementCache,
+            AchievementRegistry achievementRegistry,
+            AchievementRequirementService achievementRequirementService,
+            Clock clock
+    ) {
+        this.achievementCache = achievementCache;
+        this.achievementRegistry = achievementRegistry;
+        this.achievementRequirementService = achievementRequirementService;
+        this.clock = clock;
+    }
 
     @Override
     public Optional<PlayerAchievement> getPlayerAchievement(UUID player, AchievementType achievementType) {
@@ -38,8 +50,7 @@ public class AchievementServiceImpl implements AchievementService {
     @Override
     public boolean checkRequirementsForAchievement(UUID player, AchievementType achievementType) {
 
-        Achievement achievement = achievementRegistry.getAchievement(achievementType)
-                .orElseThrow(() -> new IllegalArgumentException("Achievement not found"));
+        Achievement achievement = requireAchievement(achievementType);
 
         return achievementRequirementService.isRequirementMet(player, achievement.getRequirement());
     }
@@ -57,7 +68,8 @@ public class AchievementServiceImpl implements AchievementService {
             throw new IllegalStateException("Achievement requirement not met");
         }
 
-        PlayerAchievement newPlayerAchievement = new PlayerAchievement(player, achievementType, LocalDateTime.now());
+        PlayerAchievement newPlayerAchievement = new PlayerAchievement(
+                player, achievementType, LocalDateTime.now(clock));
 
         achievementCache.saveAchievement(newPlayerAchievement);
 
@@ -79,10 +91,15 @@ public class AchievementServiceImpl implements AchievementService {
     @Override
     public int getProgress(UUID player, AchievementType achievementType) {
 
-        Achievement achievement = achievementRegistry.getAchievement(achievementType)
-                .orElseThrow(() -> new IllegalArgumentException("Achievement not found"));
+        Achievement achievement = requireAchievement(achievementType);
 
         return achievementRequirementService.getProgress(player, achievement.getRequirement());
+    }
+
+    private Achievement requireAchievement(AchievementType achievementType) {
+        return achievementRegistry.getAchievement(achievementType)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Achievement not found: " + achievementType));
     }
 }
 

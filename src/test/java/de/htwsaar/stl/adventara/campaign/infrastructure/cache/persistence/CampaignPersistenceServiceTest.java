@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.LinkedHashMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
@@ -124,5 +125,56 @@ class CampaignPersistenceServiceTest {
 
         // Assert
         verify(campaignCache).remove(PLAYER_ID);
+    }
+
+    @Test
+    void saveAll_ShouldPersistEveryCachedPlayer() {
+        // Arrange
+        UUID secondPlayerId = UUID.randomUUID();
+        Map<UUID, Map<String, CampaignStatus>> cached = new LinkedHashMap<>();
+        cached.put(PLAYER_ID, Map.of(CAMPAIGN_ID, CampaignStatus.COMPLETED));
+        cached.put(secondPlayerId, Map.of(CAMPAIGN_ID, CampaignStatus.IN_PROGRESS));
+        when(campaignCache.getAllCached()).thenReturn(cached);
+        when(campaignCache.getAll(PLAYER_ID)).thenReturn(cached.get(PLAYER_ID));
+        when(campaignCache.getAll(secondPlayerId)).thenReturn(cached.get(secondPlayerId));
+        when(campaignCache.getTrackedCampaign(PLAYER_ID)).thenReturn(Optional.empty());
+        when(campaignCache.getTrackedCampaign(secondPlayerId)).thenReturn(Optional.of(CAMPAIGN_ID));
+
+        // Act
+        persistenceService.saveAll();
+
+        // Assert
+        verify(campaignDao).savePlayer(PLAYER_ID, cached.get(PLAYER_ID));
+        verify(campaignDao).saveTrackedCampaign(PLAYER_ID, Optional.empty());
+        verify(campaignDao).savePlayer(secondPlayerId, cached.get(secondPlayerId));
+        verify(campaignDao).saveTrackedCampaign(secondPlayerId, Optional.of(CAMPAIGN_ID));
+    }
+
+    @Test
+    void saveAll_ShouldContinueAndAggregateFailures() {
+        // Arrange
+        UUID secondPlayerId = UUID.randomUUID();
+        Map<UUID, Map<String, CampaignStatus>> cached = new LinkedHashMap<>();
+        cached.put(PLAYER_ID, Map.of());
+        cached.put(secondPlayerId, Map.of());
+        when(campaignCache.getAllCached()).thenReturn(cached);
+        when(campaignCache.getAll(PLAYER_ID)).thenReturn(Map.of());
+        when(campaignCache.getAll(secondPlayerId)).thenReturn(Map.of());
+        DataAccessException firstFailure = new DataAccessException("first player failed");
+        DataAccessException secondFailure = new DataAccessException("second player failed");
+        doThrow(firstFailure).when(campaignDao).savePlayer(PLAYER_ID, Map.of());
+        doThrow(secondFailure).when(campaignDao).savePlayer(secondPlayerId, Map.of());
+
+        // Act
+        Throwable thrown = catchThrowable(persistenceService::saveAll);
+
+        // Assert
+        assertThat(thrown)
+                .as("saving all players should report collected failures")
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(thrown.getSuppressed())
+                .as("failures for both players should remain available")
+                .containsExactly(firstFailure, secondFailure);
+        verify(campaignDao).savePlayer(secondPlayerId, Map.of());
     }
 }

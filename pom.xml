@@ -52,6 +52,28 @@
                 <groupId>org.pitest</groupId>
                 <artifactId>pitest-maven</artifactId>
                 <version>1.30.0</version>
+                <configuration>
+                    <targetClasses>
+                        <param>de.htwsaar.stl.adventara.*.infrastructure.database.*</param>
+                        <param>de.htwsaar.stl.adventara.*.infrastructure.*.database.*</param>
+                        <param>de.htwsaar.stl.adventara.*.infrastructure.*ServiceImpl*</param>
+                        <param>de.htwsaar.stl.adventara.skills.infrastructure.ability.TreeFellerAbility</param>
+                        <param>de.htwsaar.stl.adventara.skills.infrastructure.ability.SuperBreakerAbility</param>
+                    </targetClasses>
+                    <targetTests>
+                        <param>de.htwsaar.stl.adventara.*.database.*</param>
+                        <param>de.htwsaar.stl.adventara.*.service.*</param>
+                        <param>de.htwsaar.stl.adventara.*.lifecycle.*</param>
+                        <param>de.htwsaar.stl.adventara.*.persistence.*</param>
+                        <param>de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleServiceTest</param>
+                    </targetTests>
+                    <excludedClasses>
+                        <param>de.htwsaar.stl.adventara.*.bukkit.*</param>
+                    </excludedClasses>
+                    <excludedTestClasses>
+                        <param>de.htwsaar.stl.adventara.*.bukkit.*</param>
+                    </excludedTestClasses>
+                </configuration>
                 <dependencies>
                     <dependency>
                         <groupId>org.pitest</groupId>

@@ -1,6 +1,7 @@
 package de.htwsaar.stl.adventara.skills.database;
 
 import de.htwsaar.stl.adventara.skills.domain.model.SkillSnapshot;
+import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.skills.infrastructure.database.AsyncSkillsDao;
 import de.htwsaar.stl.adventara.skills.infrastructure.database.AsyncSkillsDaoImpl;
@@ -74,6 +75,59 @@ class AsyncSkillsDaoImplTest {
         executor.runNext();
 
         assertThat(result).isCompletedExceptionally();
+        assertThatThrownBy(result::join).hasCause(failure);
+    }
+
+    @Test
+    void getSkills_ShouldReturnDaoResultAfterExecutorRuns() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        Skill combatSkill = new Skill(4, 90, SkillType.COMBAT);
+        Map<SkillType, Skill> skills = Map.of(SkillType.COMBAT, combatSkill);
+        when(skillsDao.getSkills(playerId)).thenReturn(skills);
+
+        // Act
+        CompletableFuture<Map<SkillType, Skill>> result = asyncSkillsDao.getSkills(playerId);
+        assertThat(result).as("database reads should wait for the configured executor").isNotDone();
+        executor.runNext();
+
+        // Assert
+        assertThat(result.join()).as("the asynchronous result should preserve DAO data")
+                .containsExactlyEntriesOf(skills);
+        verify(skillsDao).getSkills(playerId);
+    }
+
+    @Test
+    void getSkill_ShouldReturnRequestedSkill() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        Skill skill = new Skill(5, 120, SkillType.MINING);
+        when(skillsDao.getSkill(playerId, SkillType.MINING)).thenReturn(Optional.of(skill));
+
+        // Act
+        CompletableFuture<Optional<Skill>> result = asyncSkillsDao.getSkill(playerId, SkillType.MINING);
+        executor.runNext();
+
+        // Assert
+        assertThat(result.join()).as("the requested skill should be returned from the DAO")
+                .contains(skill);
+        verify(skillsDao).getSkill(playerId, SkillType.MINING);
+    }
+
+    @Test
+    void getSkills_ShouldPropagateDaoFailureThroughFuture() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        IllegalStateException failure = new IllegalStateException("database unavailable");
+        when(skillsDao.getSkills(playerId)).thenThrow(failure);
+
+        // Act
+        CompletableFuture<Map<SkillType, Skill>> result = asyncSkillsDao.getSkills(playerId);
+        executor.runNext();
+
+        // Assert
+        assertThat(result).as("a failed read should complete the future exceptionally")
+                .isCompletedExceptionally();
         assertThatThrownBy(result::join).hasCause(failure);
     }
 

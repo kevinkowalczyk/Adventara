@@ -123,6 +123,23 @@ class QuestStatusDaoTest extends DatabaseIntegrationTest {
     }
 
     @Test
+    void getMissingQuestKeys_ShouldReturnAllCandidatesForUnknownPlayer() {
+        // Arrange
+        Set<String> candidateQuestKeys = Set.of(quest.getId(), quest2.getId());
+
+        // Act
+        Set<String> missingQuestKeys = questStatusDao.getMissingQuestKeys(player, candidateQuestKeys);
+
+        // Assert
+        assertThat(missingQuestKeys)
+                .as("a player without saved statuses should be missing every candidate quest")
+                .containsExactlyInAnyOrderElementsOf(candidateQuestKeys);
+        assertThat(dsl.fetchCount(dsl.selectFrom("players")))
+                .as("checking missing quests should not create a player row")
+                .isZero();
+    }
+
+    @Test
     void readsForUnknownPlayer_ShouldNotCreatePlayerRow() {
         assertThat(questStatusDao.getQuestStatuses(player)).isEmpty();
         assertThat(questStatusDao.getQuestStatus(player, quest.getId())).isNull();

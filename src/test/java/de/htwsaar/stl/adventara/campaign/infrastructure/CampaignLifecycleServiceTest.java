@@ -320,6 +320,29 @@ class CampaignLifecycleServiceTest {
         verifyNoInteractions(eventBus);
     }
 
+    @Test
+    void unlockEligibleCampaigns_ShouldUnlockCampaignWithoutRequirements() {
+        // Arrange
+        Campaign campaignWithoutRequirements = campaign(CAMPAIGN_ID, List.of());
+        when(campaignService.getCampaignsWithStatus(PLAYER_ID, CampaignStatus.LOCKED))
+                .thenReturn(List.of(campaignWithoutRequirements));
+
+        // Act
+        lifecycleService.unlockEligibleCampaigns(PLAYER_ID);
+
+        // Assert
+        verify(campaignService).updateStatus(PLAYER_ID, CAMPAIGN_ID, CampaignStatus.AVAILABLE);
+        ArgumentCaptor<CampaignAvailableEvent> eventCaptor =
+                ArgumentCaptor.forClass(CampaignAvailableEvent.class);
+        verify(eventBus).post(eventCaptor.capture());
+        assertThat(eventCaptor.getValue().getCampaignId())
+                .as("a campaign without requirements should become available")
+                .isEqualTo(CAMPAIGN_ID);
+        assertThat(eventCaptor.getValue().getPlayer())
+                .as("the availability event should identify the affected player")
+                .isEqualTo(PLAYER_ID);
+    }
+
     private Campaign campaign(String id, List<String> quests) {
         Campaign campaign = new Campaign();
         campaign.setId(id);
