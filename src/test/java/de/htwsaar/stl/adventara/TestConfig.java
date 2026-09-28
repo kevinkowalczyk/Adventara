@@ -131,7 +131,7 @@ public class TestConfig {
 
     @Bean
     public Logger logger() {
-        return Logger.getLogger("QuestPlugin");
+        return Logger.getLogger("Adventara");
     }
 
     @Bean
