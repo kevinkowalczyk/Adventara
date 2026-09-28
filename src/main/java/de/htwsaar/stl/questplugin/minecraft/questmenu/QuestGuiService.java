@@ -3,6 +3,7 @@ package de.htwsaar.stl.questplugin.minecraft.questmenu;
 import de.htwsaar.stl.questplugin.minecraft.questmenu.filter.QuestScopeFilter;
 import de.htwsaar.stl.questplugin.minecraft.questmenu.view.QuestViewAssembler;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.model.Availability;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import de.htwsaar.stl.questplugin.campaign.infrastructure.service.PlayerQuestScopeService;
 import de.htwsaar.stl.questplugin.status.cache.QuestStatusCache;
@@ -26,7 +27,13 @@ public class QuestGuiService {
     public void renderMenu(QuestGuiMenu menu, UUID player) {
         Map<String, QuestStatus> statuses = statusCache.getAll(player);
         Map<String, Quest> quests = getAvailableQuests(player, menu.getScopeFilter());
-        menu.render(viewAssembler.assemble(player, quests.values(), statuses, Optional.empty()));
+        Set<String> visibleDialogueQuests = questScopeService.getDialogueQuestNames(player);
+
+        List<Quest> visibleQuests = quests.values().stream()
+                .filter(quest -> quest.getMethod() != Availability.DIALOGUE
+                        || visibleDialogueQuests.contains(quest.getId()))
+                .toList();
+        menu.render(viewAssembler.assemble(player, visibleQuests, statuses, Optional.empty()));
     }
 
     private Map<String, Quest> getAvailableQuests(UUID player, QuestScopeFilter scopeFilter) {

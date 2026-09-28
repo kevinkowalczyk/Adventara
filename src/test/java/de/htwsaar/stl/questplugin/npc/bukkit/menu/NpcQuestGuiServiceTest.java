@@ -4,6 +4,7 @@ import de.htwsaar.stl.questplugin.npc.NpcRepository;
 import de.htwsaar.stl.questplugin.minecraft.questmenu.view.QuestViewAssembler;
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.model.Availability;
 import de.htwsaar.stl.questplugin.quest.model.objective.Objective;
 import de.htwsaar.stl.questplugin.quest.model.objective.DeliveryObjective;
 import de.htwsaar.stl.questplugin.quest.model.requirement.Requirement;
@@ -105,6 +106,7 @@ class NpcQuestGuiServiceTest {
 
     @Test
     void renderMenu_ShouldShowActiveDeliveryQuestWithoutTalkRequirement() {
+        // Arrange
         Quest deliveryQuest = questWithoutRequirements(DELIVERY_QUEST, DELIVERY_QUEST_NAME);
         when(menu.getNpcId()).thenReturn(NPC_ID);
         when(statusCache.getAll(PLAYER_ID)).thenReturn(Map.of(
@@ -116,22 +118,63 @@ class NpcQuestGuiServiceTest {
         when(questService.getEligibleOffers(NPC_ID)).thenReturn(List.of());
         when(questService.getDeliveryQuests(NPC_ID)).thenReturn(List.of(deliveryQuest));
 
+        // Act
         guiService.renderMenu(menu, PLAYER_ID);
 
+        // Assert
         ArgumentCaptor<List<NpcQuestMenuEntry>> offersCaptor = listCaptor();
         verify(menu).render(offersCaptor.capture());
         assertThat(offersCaptor.getValue())
+                .as("an active delivery quest should be available in its NPC menu")
                 .singleElement()
                 .satisfies(entry -> {
-                    assertThat(entry.view().quest().getId()).isEqualTo(DELIVERY_QUEST);
-                    assertThat(entry.view().status()).isEqualTo(QuestStatus.ACTIVE);
-                    assertThat(entry.action()).isEqualTo(
+                    assertThat(entry.view().quest().getId())
+                            .as("delivery entry should reference the active quest")
+                            .isEqualTo(DELIVERY_QUEST);
+                    assertThat(entry.view().status())
+                            .as("delivery quest should retain its active status")
+                            .isEqualTo(QuestStatus.ACTIVE);
+                    assertThat(entry.action())
+                            .as("delivery objectives should remain actionable")
+                            .isEqualTo(
                             new NpcMenuAction.ItemDelivery(
                                     DELIVERY_QUEST,
                                     List.of(FIRST_DELIVERY_OBJECTIVE, SECOND_DELIVERY_OBJECTIVE)
                             )
                     );
                 });
+    }
+
+    @Test
+    void renderMenu_ShouldHideUnacceptedDialogueOfferAndShowAcceptedDelivery() {
+        // Arrange
+        Quest dialogueOffer = quest("hidden_dialogue", "Hidden Dialogue Quest");
+        dialogueOffer.setMethod(Availability.DIALOGUE);
+        Quest acceptedDelivery = questWithoutRequirements(DELIVERY_QUEST, DELIVERY_QUEST_NAME);
+        acceptedDelivery.setMethod(Availability.DIALOGUE);
+        when(menu.getNpcId()).thenReturn(NPC_ID);
+        when(statusCache.getAll(PLAYER_ID)).thenReturn(Map.of(
+                "hidden_dialogue", QuestStatus.UNLOCKED,
+                DELIVERY_QUEST, QuestStatus.ACTIVE));
+        when(skillService.getSkills(PLAYER_ID)).thenReturn(List.of());
+        when(progressService.getQuestProgress(PLAYER_ID)).thenReturn(Map.of());
+        when(questScopeService.getCurrentQuestNames(PLAYER_ID))
+                .thenReturn(Set.of("hidden_dialogue", DELIVERY_QUEST));
+        when(questScopeService.getDialogueQuestNames(PLAYER_ID))
+                .thenReturn(Set.of(DELIVERY_QUEST));
+        when(questService.getEligibleOffers(NPC_ID)).thenReturn(List.of(dialogueOffer));
+        when(questService.getDeliveryQuests(NPC_ID)).thenReturn(List.of(acceptedDelivery));
+
+        // Act
+        guiService.renderMenu(menu, PLAYER_ID);
+
+        // Assert
+        ArgumentCaptor<List<NpcQuestMenuEntry>> offersCaptor = listCaptor();
+        verify(menu).render(offersCaptor.capture());
+        assertThat(offersCaptor.getValue())
+                .as("NPC menu should hide dialogue offers until accepted while retaining deliveries")
+                .extracting(entry -> entry.view().quest().getId())
+                .containsExactly(DELIVERY_QUEST);
     }
 
     private Quest quest(String questKey, String questName) {

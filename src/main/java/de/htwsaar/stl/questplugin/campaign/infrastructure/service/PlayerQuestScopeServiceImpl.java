@@ -1,20 +1,28 @@
 package de.htwsaar.stl.questplugin.campaign.infrastructure.service;
 
 import de.htwsaar.stl.questplugin.campaign.domain.CampaignRepository;
+import de.htwsaar.stl.questplugin.quest.model.Availability;
+import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.service.QuestService;
+import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
+import de.htwsaar.stl.questplugin.status.service.QuestStatusService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /** Campaign-backed implementation of the player-facing quest scopes. */
 @Service
 @RequiredArgsConstructor
 public class PlayerQuestScopeServiceImpl implements PlayerQuestScopeService {
 
+    private final QuestStatusService statusService;
     private final CampaignService campaignService;
     private final CampaignRepository campaignRepository;
+    private final QuestService questService;
 
     @Override
     public Set<String> getCurrentQuestNames(UUID playerId) {
@@ -39,5 +47,19 @@ public class PlayerQuestScopeServiceImpl implements PlayerQuestScopeService {
     @Override
     public Set<String> getStandaloneQuestNames() {
         return campaignRepository.getStandaloneQuestNames();
+    }
+
+    @Override
+    public Set<String> getDialogueQuestNames(UUID playerId) {
+        Set<String> startedQuests = new LinkedHashSet<>(
+                statusService.getQuestsWithStatus(playerId, QuestStatus.ACTIVE));
+        startedQuests.addAll(statusService.getQuestsWithStatus(playerId, QuestStatus.READY));
+        startedQuests.addAll(statusService.getQuestsWithStatus(playerId, QuestStatus.COMPLETED));
+
+        return startedQuests.stream()
+                .map(questService::getQuest)
+                .filter(quest -> quest != null && quest.getMethod() == Availability.DIALOGUE)
+                .map(Quest::getId)
+                .collect(Collectors.toUnmodifiableSet());
     }
 }

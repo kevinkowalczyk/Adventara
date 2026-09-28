@@ -1,6 +1,11 @@
 package de.htwsaar.stl.questplugin.campaign.infrastructure.service;
 
 import de.htwsaar.stl.questplugin.campaign.domain.CampaignRepository;
+import de.htwsaar.stl.questplugin.quest.model.Availability;
+import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.service.QuestService;
+import de.htwsaar.stl.questplugin.status.enums.QuestStatus;
+import de.htwsaar.stl.questplugin.status.service.QuestStatusService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -22,13 +27,18 @@ class PlayerQuestScopeServiceImplTest {
 
     private CampaignService campaignService;
     private CampaignRepository campaignRepository;
+    private QuestStatusService statusService;
+    private QuestService questService;
     private PlayerQuestScopeServiceImpl scopeService;
 
     @BeforeEach
     void setUp() {
         campaignService = mock(CampaignService.class);
         campaignRepository = mock(CampaignRepository.class);
-        scopeService = new PlayerQuestScopeServiceImpl(campaignService, campaignRepository);
+        statusService = mock(QuestStatusService.class);
+        questService = mock(QuestService.class);
+        scopeService = new PlayerQuestScopeServiceImpl(
+                statusService, campaignService, campaignRepository, questService);
     }
 
     @Test
@@ -74,5 +84,36 @@ class PlayerQuestScopeServiceImplTest {
         assertThat(questNames)
                 .as("all-active scope should use the service's authoritative playable quests")
                 .isEqualTo(playableQuestNames);
+    }
+
+    @Test
+    void getDialogueQuestNames_ShouldReturnOnlyStartedDialogueQuests() {
+        // Arrange
+        givenQuest("active_dialogue", Availability.DIALOGUE);
+        givenQuest("ready_dialogue", Availability.DIALOGUE);
+        givenQuest("completed_dialogue", Availability.DIALOGUE);
+        givenQuest("active_default", Availability.DEFAULT);
+        when(statusService.getQuestsWithStatus(PLAYER_ID, QuestStatus.ACTIVE))
+                .thenReturn(Set.of("active_dialogue", "active_default"));
+        when(statusService.getQuestsWithStatus(PLAYER_ID, QuestStatus.READY))
+                .thenReturn(Set.of("ready_dialogue"));
+        when(statusService.getQuestsWithStatus(PLAYER_ID, QuestStatus.COMPLETED))
+                .thenReturn(Set.of("completed_dialogue"));
+
+        // Act
+        Set<String> questNames = scopeService.getDialogueQuestNames(PLAYER_ID);
+
+        // Assert
+        assertThat(questNames)
+                .as("dialogue quests should remain visible after acceptance and completion")
+                .containsExactlyInAnyOrder("active_dialogue", "ready_dialogue", "completed_dialogue")
+                .doesNotContain("active_default");
+    }
+
+    private void givenQuest(String questId, Availability availability) {
+        Quest quest = new Quest();
+        quest.setId(questId);
+        quest.setMethod(availability);
+        when(questService.getQuest(questId)).thenReturn(quest);
     }
 }

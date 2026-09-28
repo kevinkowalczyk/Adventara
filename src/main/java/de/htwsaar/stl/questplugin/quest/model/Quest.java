@@ -14,6 +14,7 @@ public class Quest {
     private String id;
     private String name;
     private String description;
+    private Availability method;
     private QuestType questType;
     private boolean deprecated;
 

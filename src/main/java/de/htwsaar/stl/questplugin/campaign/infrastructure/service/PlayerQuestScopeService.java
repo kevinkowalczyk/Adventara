@@ -17,4 +17,7 @@ public interface PlayerQuestScopeService {
 
     /** Returns every quest that is not assigned to a campaign. */
     Set<String> getStandaloneQuestNames();
+
+    /** Returns dialogue quests the player has started, readied, or completed. */
+    Set<String> getDialogueQuestNames(UUID playerId);
 }

@@ -3,6 +3,7 @@ package de.htwsaar.stl.questplugin.npc.bukkit.menu;
 import de.htwsaar.stl.questplugin.minecraft.questmenu.view.QuestView;
 import de.htwsaar.stl.questplugin.minecraft.questmenu.view.QuestViewAssembler;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.model.Availability;
 import de.htwsaar.stl.questplugin.quest.model.objective.DeliveryObjective;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import de.htwsaar.stl.questplugin.campaign.infrastructure.service.PlayerQuestScopeService;
@@ -28,6 +29,7 @@ public class NpcQuestGuiService {
         Map<String, QuestStatus> statuses = statusCache.getAll(player);
 
         Set<String> visibleQuestKeys = questScopeService.getCurrentQuestNames(player);
+        Set<String> visibleDialogueQuests = questScopeService.getDialogueQuestNames(player);
 
         Map<String, Quest> npcQuests = new LinkedHashMap<>();
 
@@ -43,6 +45,8 @@ public class NpcQuestGuiService {
 
         List<Quest> visibleQuests = npcQuests.values().stream()
                 .filter(quest -> visibleQuestKeys.contains(quest.getId()))
+                .filter(quest -> quest.getMethod() != Availability.DIALOGUE
+                        || visibleDialogueQuests.contains(quest.getId()))
                 .toList();
 
         List<NpcQuestMenuEntry> entries = viewAssembler.assemble(

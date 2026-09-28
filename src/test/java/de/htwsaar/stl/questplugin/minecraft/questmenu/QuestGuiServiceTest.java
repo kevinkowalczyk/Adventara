@@ -6,6 +6,7 @@ import de.htwsaar.stl.questplugin.minecraft.questmenu.view.QuestViewAssembler;
 import de.htwsaar.stl.questplugin.npc.NpcRepository;
 import de.htwsaar.stl.questplugin.progress.service.QuestProgressService;
 import de.htwsaar.stl.questplugin.quest.model.Quest;
+import de.htwsaar.stl.questplugin.quest.model.Availability;
 import de.htwsaar.stl.questplugin.quest.service.QuestService;
 import de.htwsaar.stl.questplugin.campaign.infrastructure.service.PlayerQuestScopeService;
 import de.htwsaar.stl.questplugin.skills.domain.progression.SkillProgressionService;
@@ -157,10 +158,40 @@ class QuestGuiServiceTest {
                 .containsExactly(STANDALONE_QUEST);
     }
 
+    @Test
+    void renderMenu_ShouldHideUnacceptedDialogueQuestAndShowAcceptedOne() {
+        // Arrange
+        when(menu.getScopeFilter()).thenReturn(QuestScopeFilter.CURRENT);
+        when(questScopeService.getCurrentQuestNames(PLAYER_ID))
+                .thenReturn(Set.of(STANDALONE_QUEST, "hidden_dialogue", "accepted_dialogue"));
+        when(questScopeService.getDialogueQuestNames(PLAYER_ID))
+                .thenReturn(Set.of("accepted_dialogue"));
+        givenQuest(STANDALONE_QUEST);
+        givenDialogueQuest("hidden_dialogue");
+        givenDialogueQuest("accepted_dialogue");
+
+        // Act
+        guiService.renderMenu(menu, PLAYER_ID);
+
+        // Assert
+        assertThat(renderedQuestNames())
+                .as("unaccepted dialogue quests should be absent from the quest menu")
+                .containsExactlyInAnyOrder(STANDALONE_QUEST, "accepted_dialogue")
+                .doesNotContain("hidden_dialogue");
+    }
+
     private void givenQuest(String questKey) {
         Quest quest = new Quest();
         quest.setId(questKey);
         quest.setName("Display name for " + questKey);
+        when(questService.getQuest(questKey)).thenReturn(quest);
+    }
+
+    private void givenDialogueQuest(String questKey) {
+        Quest quest = new Quest();
+        quest.setId(questKey);
+        quest.setName("Display name for " + questKey);
+        quest.setMethod(Availability.DIALOGUE);
         when(questService.getQuest(questKey)).thenReturn(quest);
     }
 

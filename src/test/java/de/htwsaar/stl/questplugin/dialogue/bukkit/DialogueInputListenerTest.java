@@ -1,6 +1,7 @@
 package de.htwsaar.stl.questplugin.dialogue.bukkit;
 
 import com.destroystokyo.paper.event.player.PlayerJumpEvent;
+import de.htwsaar.stl.questplugin.dialogue.bukkit.listener.DialogueInputListener;
 import org.bukkit.Input;
 import org.bukkit.Location;
 import org.bukkit.World;
