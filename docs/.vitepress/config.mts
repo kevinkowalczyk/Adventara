@@ -78,6 +78,7 @@ export default defineConfig({
         items: [
           { text: 'Architektur', link: '/architecture/' },
           { text: 'Campaign', link: '/architecture/campaign/' },
+          { text: 'Dialogues', link: '/architecture/dialogue/' },
           { text: 'Exploration', link: '/architecture/exploration/' },
           { text: 'Quest definitions and delivery', link: '/architecture/quests/' },
           { text: 'Progress', link: '/architecture/progress/' },
