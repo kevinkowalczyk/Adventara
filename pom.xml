@@ -66,6 +66,7 @@
                         <param>de.htwsaar.stl.adventara.*.lifecycle.*</param>
                         <param>de.htwsaar.stl.adventara.*.persistence.*</param>
                         <param>de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleServiceTest</param>
+                        <param>de.htwsaar.stl.adventara.dialogue.domain.DialogueServiceTest</param>
                     </targetTests>
                     <excludedClasses>
                         <param>de.htwsaar.stl.adventara.*.bukkit.*</param>

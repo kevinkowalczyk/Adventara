@@ -62,7 +62,7 @@ public final class DialogueConfigBuilder {
     public static DialogueChoiceConfig actionChoice(String text, DialogueAction action) {
         DialogueChoiceConfig choice = new DialogueChoiceConfig();
         choice.setText(text);
-        choice.setAction(action);
+        choice.setAction(action.name());
         return choice;
     }
 

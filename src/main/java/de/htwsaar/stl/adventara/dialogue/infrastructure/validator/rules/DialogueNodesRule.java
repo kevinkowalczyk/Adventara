@@ -2,6 +2,7 @@ package de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules;
 
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.*;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.DialogueValidationResult;
+import org.apache.commons.lang3.EnumUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
@@ -79,6 +80,12 @@ public class DialogueNodesRule implements DialogueValidationRule {
             errors.add(error(dialogue, location + "exactly one of next or action is required"));
         }
 
+        if (hasAction && StringUtils.isBlank(choice.getAction())) {
+            errors.add(error(dialogue, location + "action must not be blank"));
+        } else if (hasAction && !EnumUtils.isValidEnum(DialogueAction.class, choice.getAction())) {
+            errors.add(error(dialogue, location + "unknown action: " + choice.getAction()));
+        }
+
         if (hasNext && StringUtils.isNotBlank(choice.getNext())
                 && !dialogue.getNodes().containsKey(choice.getNext())) {
             errors.add(error(dialogue, location + "next node does not exist: " + choice.getNext()));
@@ -92,36 +99,12 @@ public class DialogueNodesRule implements DialogueValidationRule {
             errors.add(error(dialogue, location + "quest does not exist: " + choice.getQuest()));
         }
 
-        if (choice.getAction() == DialogueAction.ACCEPT_QUEST && !hasQuest) {
+        if (DialogueAction.ACCEPT_QUEST.name().equals(choice.getAction()) && !hasQuest) {
             errors.add(error(dialogue, location + "quest is required for ACCEPT_QUEST"));
         }
 
-        if (hasQuest && choice.getAction() != DialogueAction.ACCEPT_QUEST) {
+        if (hasQuest && !DialogueAction.ACCEPT_QUEST.name().equals(choice.getAction())) {
             errors.add(error(dialogue, location + "quest is only allowed for ACCEPT_QUEST"));
-        }
-
-        validateCondition(dialogue, choice.getCondition(), errors, quests);
-    }
-
-    private void validateCondition(
-            DialogueConfig dialogue,
-            DialogueConditionConfig config,
-            List<DialogueValidationResult> errors,
-            Set<String> questIds
-    ) {
-        if (config == null) {
-            return;
-        }
-
-        List<QuestStatusDefinitionConfig> quests = config.getQuests();
-        List<SkillStatusDefinitionConfig> skills = config.getSkills();
-
-        if (quests != null && !quests.isEmpty()) {
-            quests.forEach(def -> {
-                if (!questIds.contains(def.getId())) {
-                    errors.add(error(dialogue, "quest " + def.getId() + " does not exist"));
-                }
-            });
         }
     }
 

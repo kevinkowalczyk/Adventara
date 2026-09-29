@@ -127,10 +127,10 @@ class DialogueParserTest {
                 .isEqualTo("explanation");
         assertThat(dialogue.getNodes().get("greeting").getChoices().get(1).getAction())
                 .as("quest choice should map to OPEN_QUESTS")
-                .isEqualTo(DialogueAction.OPEN_QUESTS);
+                .isEqualTo(DialogueAction.OPEN_QUESTS.name());
         assertThat(dialogue.getNodes().get("greeting").getChoices().get(2).getAction())
                 .as("exit choice should map to CLOSE")
-                .isEqualTo(DialogueAction.CLOSE);
+                .isEqualTo(DialogueAction.CLOSE.name());
         assertThat(dialogue.getNodes().get("explanation").getChoices())
                 .as("an explicitly empty choice list should stay empty")
                 .isEmpty();
@@ -197,7 +197,7 @@ class DialogueParserTest {
     }
 
     @Test
-    void parse_ShouldThrowDialogueParseException_WhenActionIsUnknown() {
+    void parse_ShouldPreserveUnknownActionForValidation() {
         // Arrange
         InputStream dialogueYaml = yaml("""
                 id: invalid_action
@@ -211,12 +211,47 @@ class DialogueParserTest {
                 """);
 
         // Act
-        Throwable thrown = catchThrowable(() -> parser.parse(dialogueYaml));
+        DialogueConfig config = parser.parse(dialogueYaml);
 
         // Assert
-        assertThat(thrown)
-                .as("unknown actions should fail during enum binding")
-                .isInstanceOf(DialogueParseException.class);
+        assertThat(config.getNodes().get("greeting").getChoices().getFirst().getAction())
+                .as("unknown actions should remain available for a precise validation error")
+                .isEqualTo("TELEPORT");
+    }
+
+    @Test
+    void parse_ShouldPreserveUnknownConditionValuesForValidation() {
+        // Arrange
+        InputStream dialogueYaml = yaml("""
+                id: miner_intro
+                start: greeting
+                condition:
+                  quests:
+                    - id: miners_materials
+                      status: FINISHED
+                nodes:
+                  greeting:
+                    text: "Hello."
+                    choices:
+                      - text: "Help"
+                        action: CLOSE
+                        condition:
+                          skills:
+                            - type: MAGIC
+                              level: 3
+                """);
+
+        // Act
+        DialogueConfig config = parser.parse(dialogueYaml);
+
+        // Assert
+        assertThat(config.getCondition().getQuests().getFirst().getStatus())
+                .as("an unknown quest status should reach validation as its original YAML value")
+                .isEqualTo("FINISHED");
+        assertThat(config.getNodes().get("greeting").getChoices().getFirst()
+                .getCondition().getSkills().getFirst().getType())
+                .as("an unknown skill type should reach validation as its original YAML value")
+                .isEqualTo("MAGIC");
     }
 
     @Test

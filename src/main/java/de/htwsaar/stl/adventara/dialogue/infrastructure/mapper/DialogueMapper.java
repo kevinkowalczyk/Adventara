@@ -7,9 +7,12 @@ import de.htwsaar.stl.adventara.dialogue.domain.model.condition.Condition;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.QuestCondition;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.SkillCondition;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueChoiceConfig;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueAction;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueConditionConfig;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueConfig;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueNodeConfig;
+import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
+import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -40,11 +43,11 @@ public class DialogueMapper implements Function<DialogueConfig, Dialogue> {
         List<Condition> conditions = new ArrayList<>();
         if (config.getQuests() != null) {
             config.getQuests().forEach(quest ->
-                    conditions.add(new QuestCondition(quest.getId(), quest.getStatus())));
+                    conditions.add(new QuestCondition(quest.getId(), QuestStatus.valueOf(quest.getStatus()))));
         }
         if (config.getSkills() != null) {
             config.getSkills().forEach(skill ->
-                    conditions.add(new SkillCondition(skill.getType(), skill.getLevel())));
+                    conditions.add(new SkillCondition(SkillType.valueOf(skill.getType()), skill.getLevel())));
         }
         return List.copyOf(conditions);
     }
@@ -59,9 +62,10 @@ public class DialogueMapper implements Function<DialogueConfig, Dialogue> {
                 config.getText(),
                 config.getNext(),
                 config.getQuest(),
-                config.getAction(),
-                mapConditions(config.getCondition()
-                )
+                config.getAction() == null
+                        ? null
+                        : DialogueAction.valueOf(config.getAction()),
+                mapConditions(config.getCondition())
         );
     }
 }

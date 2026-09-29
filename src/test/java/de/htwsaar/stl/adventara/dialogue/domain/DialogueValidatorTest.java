@@ -4,15 +4,20 @@ import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueAction;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueChoiceConfig;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueConfig;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueNodeConfig;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueConditionConfig;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.config.QuestStatusDefinitionConfig;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.config.SkillStatusDefinitionConfig;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.DialogueValidationResult;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.DialogueValidator;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.DialogueValidatorImpl;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules.DialogueIdentityRule;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules.DialogueNodesRule;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules.DialogueConditionsRule;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Set;
+import java.util.Arrays;
 
 import static de.htwsaar.stl.adventara.dialogue.DialogueConfigBuilder.*;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -22,7 +27,8 @@ class DialogueValidatorTest {
     private final DialogueValidator validator =
             new DialogueValidatorImpl(List.of(
                     new DialogueIdentityRule(),
-                    new DialogueNodesRule()
+                    new DialogueNodesRule(),
+                    new DialogueConditionsRule()
             ));
 
     @Test
@@ -167,7 +173,7 @@ class DialogueValidatorTest {
     void validateAll_ShouldRejectChoiceWithBothOutcomes() {
         // Arrange
         DialogueChoiceConfig choice = nextChoice("Continue", "greeting");
-        choice.setAction(DialogueAction.CLOSE);
+        choice.setAction(DialogueAction.CLOSE.name());
         DialogueConfig dialogue = dialogue("miner_intro")
                 .startingAt("greeting")
                 .node("greeting", "Hello.", choice)
@@ -219,6 +225,161 @@ class DialogueValidatorTest {
                 .as("null YAML entries should produce validation errors")
                 .contains("node broken: definition must not be null", "node greeting, choice 1: definition must not be null",
                         "dialogue definition must not be null");
+    }
+
+    @Test
+    void validateAll_ShouldAcceptTopLevelAndChoiceConditions() {
+        // Arrange
+        DialogueChoiceConfig choice = actionChoice("Help", DialogueAction.CLOSE);
+        choice.setCondition(condition(List.of(questStatus("miners_materials", "LOCKED")),
+                List.of(skillLevel("COMBAT", 3))));
+        DialogueConfig dialogue = dialogue("miner_intro")
+                .startingAt("greeting")
+                .node("greeting", "Hello.", choice)
+                .build();
+        dialogue.setCondition(condition(List.of(questStatus("earlier_quest", "COMPLETED")), List.of()));
+
+        // Act
+        List<DialogueValidationResult> errors = validator.validateAll(List.of(dialogue),
+                Set.of("miners_materials", "earlier_quest"));
+
+        // Assert
+        assertThat(errors)
+                .as("known quests, statuses and skills should be valid at both condition levels")
+                .isEmpty();
+    }
+
+    @Test
+    void validateAll_ShouldIdentifyInvalidTopLevelConditionFields() {
+        // Arrange
+        DialogueConfig dialogue = validDialogue("miner_intro").build();
+        dialogue.setCondition(condition(List.of(questStatus("missing_quest", "FINISHED")),
+                List.of(skillLevel("MAGIC", 0))));
+
+        // Act
+        List<DialogueValidationResult> errors = validator.validateAll(List.of(dialogue), Set.of());
+
+        // Assert
+        assertThat(messages(errors))
+                .as("invalid dialogue conditions should identify their field and value")
+                .containsExactly(
+                        "condition.quests[1].id does not exist: missing_quest",
+                        "condition.quests[1].status is unknown: FINISHED",
+                        "condition.skills[1].type is unknown: MAGIC",
+                        "condition.skills[1].level must be positive");
+    }
+
+    @Test
+    void validateAll_ShouldIdentifyInvalidChoiceConditionFields() {
+        // Arrange
+        DialogueChoiceConfig choice = actionChoice("Help", DialogueAction.CLOSE);
+        choice.setCondition(condition(List.of(questStatus(" ", " ")),
+                List.of(skillLevel("", -1))));
+        DialogueConfig dialogue = dialogue("miner_intro")
+                .startingAt("greeting")
+                .node("greeting", "Hello.", choice)
+                .build();
+
+        // Act
+        List<DialogueValidationResult> errors = validator.validateAll(List.of(dialogue), Set.of());
+
+        // Assert
+        assertThat(messages(errors))
+                .as("a choice condition should report missing fields with its node and choice index")
+                .containsExactly(
+                        "node greeting, choice 1, condition.quests[1].id must not be blank",
+                        "node greeting, choice 1, condition.quests[1].status must not be blank",
+                        "node greeting, choice 1, condition.skills[1].type must not be blank",
+                        "node greeting, choice 1, condition.skills[1].level must be positive");
+    }
+
+    @Test
+    void validateAll_ShouldRejectEmptyDuplicateAndNullConditions() {
+        // Arrange
+        DialogueChoiceConfig choice = actionChoice("Help", DialogueAction.CLOSE);
+        choice.setCondition(new DialogueConditionConfig());
+        DialogueConfig dialogue = dialogue("miner_intro")
+                .startingAt("greeting")
+                .node("greeting", "Hello.", choice)
+                .build();
+        dialogue.setCondition(condition(
+                Arrays.asList(questStatus("miners_materials", "LOCKED"),
+                        questStatus("miners_materials", "ACTIVE"), null),
+                Arrays.asList(skillLevel("COMBAT", 3), skillLevel("COMBAT", 5), null)));
+
+        // Act
+        List<DialogueValidationResult> errors = validator.validateAll(List.of(dialogue),
+                Set.of("miners_materials"));
+
+        // Assert
+        assertThat(messages(errors))
+                .as("duplicate, null and empty condition definitions should be rejected before mapping")
+                .containsExactly(
+                        "condition.quests[2].id is duplicated: miners_materials",
+                        "condition.quests[3]: definition must not be null",
+                        "condition.skills[2].type is duplicated: COMBAT",
+                        "condition.skills[3]: definition must not be null",
+                        "node greeting, choice 1, condition: at least one quest or skill is required");
+    }
+
+    @Test
+    void validateAll_ShouldRejectUnknownActionWithChoiceLocation() {
+        // Arrange
+        DialogueChoiceConfig choice = actionChoice("Teleport", DialogueAction.CLOSE);
+        choice.setAction("TELEPORT");
+        DialogueConfig dialogue = dialogue("miner_intro")
+                .startingAt("greeting")
+                .node("greeting", "Hello.", choice)
+                .build();
+
+        // Act
+        List<DialogueValidationResult> errors = validator.validateAll(List.of(dialogue), Set.of());
+
+        // Assert
+        assertThat(messages(errors))
+                .as("an unknown action should be reported at the affected choice")
+                .containsExactly("node greeting, choice 1: unknown action: TELEPORT");
+    }
+
+    @Test
+    void validateAll_ShouldRejectBlankActionWithChoiceLocation() {
+        // Arrange
+        DialogueChoiceConfig choice = actionChoice("Leave", DialogueAction.CLOSE);
+        choice.setAction(" ");
+        DialogueConfig dialogue = dialogue("miner_intro")
+                .startingAt("greeting")
+                .node("greeting", "Hello.", choice)
+                .build();
+
+        // Act
+        List<DialogueValidationResult> errors = validator.validateAll(List.of(dialogue), Set.of());
+
+        // Assert
+        assertThat(messages(errors))
+                .as("a present but blank action should not pass as a valid outcome")
+                .containsExactly("node greeting, choice 1: action must not be blank");
+    }
+
+    private DialogueConditionConfig condition(List<QuestStatusDefinitionConfig> quests,
+                                              List<SkillStatusDefinitionConfig> skills) {
+        DialogueConditionConfig config = new DialogueConditionConfig();
+        config.setQuests(quests);
+        config.setSkills(skills);
+        return config;
+    }
+
+    private QuestStatusDefinitionConfig questStatus(String id, String status) {
+        QuestStatusDefinitionConfig config = new QuestStatusDefinitionConfig();
+        config.setId(id);
+        config.setStatus(status);
+        return config;
+    }
+
+    private SkillStatusDefinitionConfig skillLevel(String type, int level) {
+        SkillStatusDefinitionConfig config = new SkillStatusDefinitionConfig();
+        config.setType(type);
+        config.setLevel(level);
+        return config;
     }
 
     private List<String> messages(List<DialogueValidationResult> errors) {
