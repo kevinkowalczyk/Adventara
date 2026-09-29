@@ -3,6 +3,7 @@ package de.htwsaar.stl.adventara.dialogue.bukkit;
 import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueChoice;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueNode;
+import de.htwsaar.stl.adventara.dialogue.domain.service.DialogueService;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueAction;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.repository.DialogueRepository;
 import de.htwsaar.stl.adventara.npc.bukkit.menu.NpcQuestGuiController;
@@ -30,6 +31,7 @@ public class DialogueSessionService {
     private final PlayerDialogue display;
     private final DialogueFreezeManager freezeManager;
     private final NpcQuestGuiController questMenu;
+    private final DialogueService dialogueService;
     private final Map<UUID, Session> sessions = new HashMap<>();
 
     public DialogueSessionService(
@@ -38,7 +40,7 @@ public class DialogueSessionService {
             NpcRepository npcRepository,
             PlayerDialogue display,
             DialogueFreezeManager freezeManager,
-            NpcQuestGuiController questMenu
+            NpcQuestGuiController questMenu, DialogueService dialogueService
     ) {
         this.questLifecycleService = questLifecycleService;
         this.dialogueRepository = dialogueRepository;
@@ -46,6 +48,7 @@ public class DialogueSessionService {
         this.display = display;
         this.freezeManager = freezeManager;
         this.questMenu = questMenu;
+        this.dialogueService = dialogueService;
     }
 
     /** Returns false when this NPC has no dialogue, so the caller can open the quest menu. */
@@ -60,10 +63,13 @@ public class DialogueSessionService {
         endCurrent(playerId);
         Player player = Bukkit.getPlayer(playerId);
 
-        if (player == null || !freezeManager.freeze(player)) {
-            if (player != null) {
-                player.sendMessage(Component.text("Cannot start a dialogue right now.", NamedTextColor.RED));
-            }
+        if (player == null) {
+            return true;
+        }
+
+        DialogueNode visibleNode = availableNode(playerId, dialogue.nodes().get(dialogue.start()));
+        if (!freezeManager.freeze(player)) {
+            player.sendMessage(Component.text("Cannot start a dialogue right now.", NamedTextColor.RED));
             return true;
         }
 
@@ -79,6 +85,7 @@ public class DialogueSessionService {
                 speakerName,
                 dialogue,
                 dialogue.start(),
+                visibleNode,
                 0,
                 0,
                 heldInput.isForward(),
@@ -98,27 +105,26 @@ public class DialogueSessionService {
             return;
         }
 
-        DialogueNode node = session.dialogue().nodes().get(session.nodeKey());
-        if (node == null || choiceIndex < 0 || choiceIndex >= node.choices().size()) {
+        DialogueNode visibleNode = session.visibleNode();
+        if (choiceIndex < 0 || choiceIndex >= visibleNode.choices().size()) {
             return;
         }
 
-        DialogueChoice choice = node.choices().get(choiceIndex);
+        DialogueChoice choice = visibleNode.choices().get(choiceIndex);
+        DialogueNode currentNode = session.dialogue().nodes().get(session.nodeKey());
+        DialogueNode refreshedNode = availableNode(playerId, currentNode);
+
+        if (!refreshedNode.choices().contains(choice)) {
+            int selectedIndex = Math.clamp(refreshedNode.choices().size() - 1, 0, choiceIndex);
+            Session refreshed = session.withVisibleNode(refreshedNode, selectedIndex);
+            sessions.put(playerId, refreshed);
+            show(playerId, refreshed);
+            return;
+        }
 
         if (choice.next() != null) {
-            Session next = new Session(
-                    session.id(),
-                    session.npcId(),
-                    session.speakerName(),
-                    session.dialogue(),
-                    choice.next(),
-                    revision + 1,
-                    0,
-                    session.forwardPressed(),
-                    session.backwardPressed(),
-                    session.jumpPressed(),
-                    session.sneakPressed()
-            );
+            DialogueNode nextNode = availableNode(playerId, session.dialogue().nodes().get(choice.next()));
+            Session next = session.atNode(choice.next(), nextNode);
             sessions.put(playerId, next);
             show(playerId, next);
             return;
@@ -175,22 +181,8 @@ public class DialogueSessionService {
         boolean moveDown = backward && !session.backwardPressed();
         boolean confirm = jump && !session.jumpPressed();
         boolean leave = sneak && !session.sneakPressed();
-        sessions.put(
-                playerId, 
-                new Session(
-                        session.id(), 
-                        session.npcId(), 
-                        session.speakerName(), 
-                        session.dialogue(), 
-                        session.nodeKey(), 
-                        session.revision(), 
-                        session.selectedIndex(), 
-                        forward, 
-                        backward, 
-                        jump, 
-                        sneak
-                )
-        );
+
+        sessions.put(playerId, session.withInput(forward, backward, jump, sneak));
 
         if (leave) {
             endCurrent(playerId);
@@ -213,9 +205,7 @@ public class DialogueSessionService {
             return;
         }
         
-        DialogueNode node = session.dialogue().nodes().get(session.nodeKey());
-
-        if (node == null || node.choices().isEmpty()) {
+        if (session.visibleNode().choices().isEmpty()) {
             endCurrent(playerId);
             return;
         }
@@ -230,38 +220,29 @@ public class DialogueSessionService {
             return;
         }
 
-        DialogueNode node = session.dialogue().nodes().get(session.nodeKey());
+        DialogueNode visibleNode = session.visibleNode();
 
-        if (node == null || node.choices().isEmpty()) {
+        if (visibleNode.choices().isEmpty()) {
             return;
         }
 
-        int selectedIndex = Math.floorMod(session.selectedIndex() + direction, node.choices().size());
-        Session updated = new Session(
-                session.id(),
-                session.npcId(),
-                session.speakerName(),
-                session.dialogue(),
-                session.nodeKey(),
-                session.revision(),
-                selectedIndex,
-                session.forwardPressed(),
-                session.backwardPressed(),
-                session.jumpPressed(),
-                session.sneakPressed()
-        );
+        int selectedIndex = Math.floorMod(session.selectedIndex() + direction, visibleNode.choices().size());
+        Session updated = session.withSelection(selectedIndex);
         sessions.put(playerId, updated);
         show(playerId, updated);
     }
 
     private void show(UUID playerId, Session session) {
-        DialogueNode node = session.dialogue().nodes().get(session.nodeKey());
         display.showNode(
                 playerId,
                 session.speakerName(),
-                node,
+                session.visibleNode(),
                 session.selectedIndex()
         );
+    }
+
+    private DialogueNode availableNode(UUID playerId, DialogueNode node) {
+        return new DialogueNode(node.text(), dialogueService.getPlayerChoices(playerId, node));
     }
 
     private boolean matches(Session session, UUID sessionId) {
@@ -269,7 +250,29 @@ public class DialogueSessionService {
     }
 
     private record Session(UUID id, String npcId, String speakerName,
-                           Dialogue dialogue, String nodeKey, int revision, int selectedIndex,
+                           Dialogue dialogue, String nodeKey, DialogueNode visibleNode,
+                           int revision, int selectedIndex,
                            boolean forwardPressed, boolean backwardPressed,
-                           boolean jumpPressed, boolean sneakPressed) {}
+                           boolean jumpPressed, boolean sneakPressed) {
+
+        Session withInput(boolean forward, boolean backward, boolean jump, boolean sneak) {
+            return new Session(id, npcId, speakerName, dialogue, nodeKey, visibleNode,
+                    revision, selectedIndex, forward, backward, jump, sneak);
+        }
+
+        Session withSelection(int index) {
+            return new Session(id, npcId, speakerName, dialogue, nodeKey, visibleNode,
+                    revision, index, forwardPressed, backwardPressed, jumpPressed, sneakPressed);
+        }
+
+        Session withVisibleNode(DialogueNode node, int index) {
+            return new Session(id, npcId, speakerName, dialogue, nodeKey, node,
+                    revision, index, forwardPressed, backwardPressed, jumpPressed, sneakPressed);
+        }
+
+        Session atNode(String key, DialogueNode node) {
+            return new Session(id, npcId, speakerName, dialogue, key, node,
+                    revision + 1, 0, forwardPressed, backwardPressed, jumpPressed, sneakPressed);
+        }
+    }
 }

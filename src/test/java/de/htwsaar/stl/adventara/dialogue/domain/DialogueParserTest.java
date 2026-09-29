@@ -10,12 +10,14 @@ import de.htwsaar.stl.adventara.dialogue.infrastructure.mapper.DialogueMapper;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.parser.DialogueParser;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.parser.DialogueParserYamlImpl;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
+import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -55,11 +57,11 @@ class DialogueParserTest {
         var choices = new DialogueMapper().apply(config).nodes().get("greeting").choices();
         DialogueChoice conditional = choices.getFirst();
         ConditionContext eligible = new ConditionContext(
-                Map.of("earlier_quest", QuestStatus.COMPLETED), Map.of(SkillType.COMBAT, 3));
+                Map.of("earlier_quest", QuestStatus.COMPLETED), List.of(new Skill(3, 0, SkillType.COMBAT)));
         ConditionContext insufficientSkill = new ConditionContext(
-                Map.of("earlier_quest", QuestStatus.COMPLETED), Map.of(SkillType.COMBAT, 2));
+                Map.of("earlier_quest", QuestStatus.COMPLETED), List.of(new Skill(2, 0, SkillType.COMBAT)));
         ConditionContext wrongQuestStatus = new ConditionContext(
-                Map.of("earlier_quest", QuestStatus.ACTIVE), Map.of(SkillType.COMBAT, 3));
+                Map.of("earlier_quest", QuestStatus.ACTIVE), List.of(new Skill(3, 0, SkillType.COMBAT)));
 
         // Assert
         assertThat(conditional.conditions())

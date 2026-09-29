@@ -15,6 +15,7 @@ public record SkillCondition(SkillType skill, int level) implements Condition {
 
     @Override
     public boolean isMet(ConditionContext context) {
-        return context.skillLevels().getOrDefault(skill, 0) >= level;
+        return context.skills().stream().anyMatch(candidate ->
+                candidate.getSkillType() == this.skill && candidate.getAbilityLevel() >= this.level);
     }
 }

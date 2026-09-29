@@ -4,12 +4,15 @@ import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 
 import java.util.Collection;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
 public interface QuestStatusService {
 
     boolean isActive(UUID player, String questKey);
+
+    Map<String, QuestStatus> getAllFor(UUID playerId);
 
     /** Get Quest status
      *

@@ -39,6 +39,7 @@ public class BukkitPlayerDialogueImpl implements PlayerDialogue {
         }
 
         if (node.choices().isEmpty()) {
+            player.sendActionBar(Component.empty());
             player.sendMessage(Component.text("Jump: leave conversation", NamedTextColor.GRAY));
         } else {
             player.sendMessage(Component.text("W/S: move  |  Jump: choose  |  Sneak: leave",

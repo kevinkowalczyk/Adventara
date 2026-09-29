@@ -3,6 +3,7 @@ package de.htwsaar.stl.adventara.dialogue.bukkit;
 import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueChoice;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueNode;
+import de.htwsaar.stl.adventara.dialogue.domain.service.DialogueService;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueAction;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.repository.DialogueRepository;
 import de.htwsaar.stl.adventara.npc.bukkit.menu.NpcQuestGuiController;
@@ -16,10 +17,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
+import org.mockito.ArgumentCaptor;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -40,12 +43,14 @@ class DialogueSessionServiceTest {
     @Mock private Player player;
     @Mock private Input heldInput;
     @Mock private QuestLifecycleService questLifecycleService;
+    @Mock private DialogueService dialogueService;
 
     private DialogueSessionService sessions;
 
     @BeforeEach
     void setUp() {
-        sessions = new DialogueSessionService(questLifecycleService, dialogueRepository, npcRepository, display, freezeManager, questMenu);
+        sessions = new DialogueSessionService(questLifecycleService, dialogueRepository, npcRepository,
+                display, freezeManager, questMenu, dialogueService);
     }
 
     @Test
@@ -67,16 +72,15 @@ class DialogueSessionServiceTest {
     @Test
     void navigationWrapsAroundChoicesAndReleasesSeatOnEnd() {
         // Arrange
-        DialogueChoice first = new DialogueChoice("Ask", null,null,  DialogueAction.CLOSE);
+        DialogueChoice first = new DialogueChoice("Ask", null, null, DialogueAction.CLOSE);
         DialogueChoice second = new DialogueChoice("Leave", null, null, DialogueAction.CLOSE);
         givenDialogueIsReady(first, second);
-        when(freezeManager.freeze(player)).thenReturn(true);
+        givenPlayerCanStartDialogue();
+        givenAllChoicesAvailable();
         when(freezeManager.isFrozen(PLAYER_ID)).thenReturn(true);
-        when(npcRepository.find(NPC_ID)).thenReturn(java.util.Optional.empty());
 
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(() -> Bukkit.getPlayer(PLAYER_ID)).thenReturn(player);
-            bukkit.when(() ->  player.getCurrentInput()).thenReturn(heldInput);
 
             // Act
             boolean started = sessions.start(PLAYER_ID, NPC_ID);
@@ -107,6 +111,7 @@ class DialogueSessionServiceTest {
     void failedMountDoesNotCreateSession() {
         // Arrange
         givenDialogueIsReady(new DialogueChoice("Leave", null, null, DialogueAction.CLOSE));
+        givenAllChoicesAvailable();
         when(freezeManager.freeze(player)).thenReturn(false);
 
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
@@ -134,10 +139,9 @@ class DialogueSessionServiceTest {
         DialogueChoice first = new DialogueChoice("Ask", null, null, DialogueAction.CLOSE);
         DialogueChoice second = new DialogueChoice("Leave", null, null, DialogueAction.CLOSE);
         givenDialogueIsReady(first, second);
-        when(freezeManager.freeze(player)).thenReturn(true);
+        givenPlayerCanStartDialogue();
+        givenAllChoicesAvailable();
         when(freezeManager.isFrozen(PLAYER_ID)).thenReturn(true);
-        when(npcRepository.find(NPC_ID)).thenReturn(java.util.Optional.empty());
-        when(player.getCurrentInput()).thenReturn(heldInput);
         when(heldInput.isForward()).thenReturn(true);
 
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
@@ -163,10 +167,148 @@ class DialogueSessionServiceTest {
         }
     }
 
+    @Test
+    void filteredChoices_ShouldUseVisibleIndexForDisplayAndConfirmation() {
+        // Arrange
+        DialogueChoice hidden = new DialogueChoice("Hidden", null, "hidden_quest", DialogueAction.ACCEPT_QUEST);
+        DialogueChoice visible = new DialogueChoice("Accept", null, "visible_quest", DialogueAction.ACCEPT_QUEST);
+        givenDialogueIsReady(hidden, visible);
+        givenPlayerCanStartDialogue();
+        when(freezeManager.isFrozen(PLAYER_ID)).thenReturn(true);
+        when(dialogueService.getPlayerChoices(eq(PLAYER_ID), any(DialogueNode.class)))
+                .thenReturn(List.of(visible));
+
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getPlayer(PLAYER_ID)).thenReturn(player);
+
+            // Act
+            sessions.start(PLAYER_ID, NPC_ID);
+            sessions.handleInput(PLAYER_ID, false, false, true, false);
+
+            // Assert
+            ArgumentCaptor<DialogueNode> displayedNode = ArgumentCaptor.forClass(DialogueNode.class);
+            verify(display).showNode(eq(PLAYER_ID), eq(NPC_ID), displayedNode.capture(), eq(0));
+            assertThat(displayedNode.getValue().choices())
+                    .as("only eligible choices should be displayed")
+                    .containsExactly(visible);
+            verify(questLifecycleService).acceptQuestFromDialogue(PLAYER_ID, "visible_quest");
+            verify(questLifecycleService, never()).acceptQuestFromDialogue(PLAYER_ID, "hidden_quest");
+        }
+    }
+
+    @Test
+    void noVisibleChoices_ShouldAllowJumpToEndConversation() {
+        // Arrange
+        givenDialogueIsReady(new DialogueChoice("Hidden", null, null, DialogueAction.CLOSE));
+        givenPlayerCanStartDialogue();
+        when(freezeManager.isFrozen(PLAYER_ID)).thenReturn(true);
+        when(dialogueService.getPlayerChoices(eq(PLAYER_ID), any(DialogueNode.class)))
+                .thenReturn(List.of());
+
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getPlayer(PLAYER_ID)).thenReturn(player);
+
+            // Act
+            sessions.start(PLAYER_ID, NPC_ID);
+            sessions.handleInput(PLAYER_ID, false, false, true, false);
+
+            // Assert
+            ArgumentCaptor<DialogueNode> displayedNode = ArgumentCaptor.forClass(DialogueNode.class);
+            verify(display).showNode(eq(PLAYER_ID), eq(NPC_ID), displayedNode.capture(), eq(0));
+            assertThat(displayedNode.getValue().choices())
+                    .as("a node without eligible choices should display no options")
+                    .isEmpty();
+            assertThat(sessions.isActive(PLAYER_ID))
+                    .as("jump should end a conversation with no available choices")
+                    .isFalse();
+            verify(freezeManager).unfreeze(PLAYER_ID);
+        }
+    }
+
+    @Test
+    void choiceBecomesUnavailable_ShouldRefreshWithoutExecutingIt() {
+        // Arrange
+        DialogueChoice offer = new DialogueChoice("Accept", null, "quest", DialogueAction.ACCEPT_QUEST);
+        givenDialogueIsReady(offer);
+        givenPlayerCanStartDialogue();
+        when(freezeManager.isFrozen(PLAYER_ID)).thenReturn(true);
+        when(dialogueService.getPlayerChoices(eq(PLAYER_ID), any(DialogueNode.class)))
+                .thenReturn(List.of(offer), List.of());
+
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getPlayer(PLAYER_ID)).thenReturn(player);
+
+            // Act
+            sessions.start(PLAYER_ID, NPC_ID);
+            sessions.handleInput(PLAYER_ID, false, false, true, false);
+
+            // Assert
+            assertThat(sessions.isActive(PLAYER_ID))
+                    .as("the conversation should remain open after a stale choice is rejected")
+                    .isTrue();
+            verify(questLifecycleService, never()).acceptQuestFromDialogue(any(), any());
+            ArgumentCaptor<DialogueNode> displayedNodes = ArgumentCaptor.forClass(DialogueNode.class);
+            verify(display, times(2)).showNode(eq(PLAYER_ID), eq(NPC_ID), displayedNodes.capture(), eq(0));
+            assertThat(displayedNodes.getAllValues().getLast().choices())
+                    .as("the refreshed node should no longer show the stale choice")
+                    .isEmpty();
+        }
+    }
+
+    @Test
+    void nextNode_ShouldFilterItsChoicesBeforeDisplayingIt() {
+        // Arrange
+        DialogueChoice continueChoice = new DialogueChoice("Continue", "followup", null, null);
+        DialogueChoice hidden = new DialogueChoice("Hidden", null, null, DialogueAction.CLOSE);
+        DialogueChoice visible = new DialogueChoice("Visible", null, null, DialogueAction.CLOSE);
+        Dialogue dialogue = new Dialogue("miner_intro", "greeting", Map.of(
+                "greeting", new DialogueNode("Hello", List.of(continueChoice)),
+                "followup", new DialogueNode("Next", List.of(hidden, visible))));
+        when(dialogueRepository.findByNpcId(NPC_ID)).thenReturn(List.of(dialogue));
+        givenPlayerCanStartDialogue();
+        when(freezeManager.isFrozen(PLAYER_ID)).thenReturn(true);
+        when(dialogueService.getPlayerChoices(eq(PLAYER_ID), any(DialogueNode.class)))
+                .thenAnswer(invocation -> {
+                    DialogueNode node = invocation.getArgument(1, DialogueNode.class);
+                    return "Next".equals(node.text()) ? List.of(visible) : node.choices();
+                });
+
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getPlayer(PLAYER_ID)).thenReturn(player);
+
+            // Act
+            sessions.start(PLAYER_ID, NPC_ID);
+            sessions.handleInput(PLAYER_ID, false, false, true, false);
+
+            // Assert
+            ArgumentCaptor<DialogueNode> displayedNodes = ArgumentCaptor.forClass(DialogueNode.class);
+            verify(display, times(2)).showNode(eq(PLAYER_ID), eq(NPC_ID), displayedNodes.capture(), eq(0));
+            assertThat(displayedNodes.getAllValues().getLast().choices())
+                    .as("the next node should contain only its eligible choice")
+                    .containsExactly(visible);
+            assertThat(sessions.isActive(PLAYER_ID))
+                    .as("moving to the next node should keep the conversation active")
+                    .isTrue();
+        }
+    }
+
     /** Provides one greeting node so tests can focus on session and selection behavior. */
     private void givenDialogueIsReady(DialogueChoice... choices) {
         Dialogue dialogue = new Dialogue("miner_intro", "greeting",
                 Map.of("greeting", new DialogueNode("Hello", List.of(choices))));
         when(dialogueRepository.findByNpcId(NPC_ID)).thenReturn(List.of(dialogue));
+    }
+
+    /** Mounts an online player with an initial input snapshot for a dialogue session. */
+    private void givenPlayerCanStartDialogue() {
+        when(freezeManager.freeze(player)).thenReturn(true);
+        when(npcRepository.find(NPC_ID)).thenReturn(Optional.empty());
+        when(player.getCurrentInput()).thenReturn(heldInput);
+    }
+
+    /** Preserves every configured choice when exercising movement behavior. */
+    private void givenAllChoicesAvailable() {
+        when(dialogueService.getPlayerChoices(eq(PLAYER_ID), any(DialogueNode.class)))
+                .thenAnswer(invocation -> invocation.getArgument(1, DialogueNode.class).choices());
     }
 }

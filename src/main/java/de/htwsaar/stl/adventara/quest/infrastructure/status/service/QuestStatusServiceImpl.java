@@ -43,6 +43,11 @@ public class QuestStatusServiceImpl implements QuestStatusService {
     }
 
     @Override
+    public Map<String, QuestStatus> getAllFor(UUID playerId) {
+        return Map.copyOf(questStatusCache.getAll(playerId));
+    }
+
+    @Override
     public QuestStatus getQuestStatus(UUID player, String questKey) {
         return questStatusCache
                 .get(player, questKey)
