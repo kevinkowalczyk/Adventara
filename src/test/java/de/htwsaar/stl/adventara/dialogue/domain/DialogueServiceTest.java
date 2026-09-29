@@ -1,8 +1,9 @@
 package de.htwsaar.stl.adventara.dialogue.domain;
 
+import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueChoice;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueNode;
-import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
+import de.htwsaar.stl.adventara.dialogue.domain.model.condition.Condition;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.QuestCondition;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.SkillCondition;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueAction;
@@ -12,65 +13,201 @@ import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
-import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+@ExtendWith(MockitoExtension.class)
 class DialogueServiceTest {
 
-    @Test
-    void getPlayerDialogue_ShouldChooseHighestPriorityMatchingDialogue() {
-        // Arrange
-        UUID playerId = UUID.randomUUID();
-        SkillProgressionService skillService = mock(SkillProgressionService.class);
-        QuestStatusService statusService = mock(QuestStatusService.class);
-        DialogueServiceImpl dialogueService = new DialogueServiceImpl(skillService, statusService);
-        Dialogue fallback = new Dialogue("miner_intro", "greeting", Map.of());
-        Dialogue nextQuest = new Dialogue("miner_tools", "greeting", Map.of(),
-                List.of(new QuestCondition("miners_materials", QuestStatus.COMPLETED)), 10);
-        when(statusService.getAllFor(playerId)).thenReturn(Map.of("miners_materials", QuestStatus.COMPLETED));
-        when(skillService.getSkills(playerId)).thenReturn(List.of());
+    private static final UUID PLAYER_ID = UUID.fromString("20c5d22b-2f4c-42fa-97db-e8dd2eb22152");
+    private static final String MATERIALS_QUEST = "miners_materials";
+    private static final String TOOLS_QUEST = "the_miners_spare_tools";
 
-        // Act
-        Optional<Dialogue> selected = dialogueService.getPlayerDialogue(playerId, List.of(fallback, nextQuest));
+    @Mock private SkillProgressionService skillService;
+    @Mock private QuestStatusService statusService;
 
-        // Assert
-        assertThat(selected)
-                .as("the progression dialogue should take precedence over the unconditional fallback")
-                .contains(nextQuest);
+    private DialogueServiceImpl dialogueService;
+
+    @BeforeEach
+    void setUp() {
+        dialogueService = new DialogueServiceImpl(skillService, statusService);
     }
 
     @Test
-    void getPlayerChoices_ShouldKeepUnconditionalChoicesAndRequireEveryCondition() {
+    void getPlayerChoices_ShouldKeepUnconditionalAndEligibleChoicesInConfiguredOrder() {
         // Arrange
-        UUID playerId = UUID.randomUUID();
-        SkillProgressionService skillService = mock(SkillProgressionService.class);
-        QuestStatusService statusService = mock(QuestStatusService.class);
-        DialogueServiceImpl dialogueService = new DialogueServiceImpl(skillService, statusService);
-        DialogueChoice unconditional = new DialogueChoice("Leave", null, null, DialogueAction.CLOSE);
-        DialogueChoice eligible = new DialogueChoice("Help", null, null, DialogueAction.CLOSE,
-                List.of(new QuestCondition("miners_materials", QuestStatus.LOCKED),
-                        new SkillCondition(SkillType.COMBAT, 3)));
-        DialogueChoice wrongStatus = new DialogueChoice("Finished", null, null, DialogueAction.CLOSE,
-                List.of(new QuestCondition("miners_materials", QuestStatus.COMPLETED)));
-        DialogueNode node = new DialogueNode("Can you help?", List.of(unconditional, eligible, wrongStatus));
-        when(statusService.getAllFor(playerId)).thenReturn(Map.of("miners_materials", QuestStatus.LOCKED));
-        when(skillService.getSkills(playerId)).thenReturn(List.of(new Skill(3, 0, SkillType.COMBAT)));
+        DialogueChoice unconditional = choice("Leave");
+        DialogueChoice eligible = choice("Help",
+                questStatus(MATERIALS_QUEST, QuestStatus.LOCKED), skillLevel(SkillType.COMBAT, 3));
+        DialogueChoice wrongQuestStatus = choice("Finished",
+                questStatus(MATERIALS_QUEST, QuestStatus.COMPLETED));
+        DialogueNode node = node(unconditional, wrongQuestStatus, eligible);
+        givenPlayerProgress(Map.of(MATERIALS_QUEST, QuestStatus.LOCKED), skill(SkillType.COMBAT, 3));
 
         // Act
-        List<DialogueChoice> visibleChoices = dialogueService.getPlayerChoices(playerId, node);
+        List<DialogueChoice> visibleChoices = dialogueService.getPlayerChoices(PLAYER_ID, node);
 
         // Assert
         assertThat(visibleChoices)
-                .as("unconditional and fully eligible choices should appear once in YAML order")
+                .as("unconditional and fully eligible choices should remain in their configured order")
                 .containsExactly(unconditional, eligible);
+    }
+
+    @Test
+    void getPlayerChoices_ShouldTreatMissingQuestStatusAsLocked() {
+        // Arrange
+        DialogueChoice locked = choice("Accept", questStatus(MATERIALS_QUEST, QuestStatus.LOCKED));
+        DialogueChoice active = choice("Progress", questStatus(MATERIALS_QUEST, QuestStatus.ACTIVE));
+        givenPlayerProgress(Map.of());
+
+        // Act
+        List<DialogueChoice> visibleChoices = dialogueService.getPlayerChoices(PLAYER_ID, node(locked, active));
+
+        // Assert
+        assertThat(visibleChoices)
+                .as("an unrecorded quest should offer its locked choice, but not its active choice")
+                .containsExactly(locked);
+    }
+
+    @Test
+    void getPlayerChoices_ShouldRequireTheRightSkillAtTheMinimumLevel() {
+        // Arrange
+        DialogueChoice exactLevel = choice("Help", skillLevel(SkillType.COMBAT, 3));
+        DialogueChoice higherLevel = choice("Expert help", skillLevel(SkillType.COMBAT, 4));
+        DialogueChoice wrongSkill = choice("Mining help", skillLevel(SkillType.MINING, 3));
+        givenPlayerProgress(Map.of(), skill(SkillType.COMBAT, 3));
+
+        // Act
+        List<DialogueChoice> visibleChoices = dialogueService.getPlayerChoices(PLAYER_ID,
+                node(exactLevel, higherLevel, wrongSkill));
+
+        // Assert
+        assertThat(visibleChoices)
+                .as("the required skill should match and its level threshold should be inclusive")
+                .containsExactly(exactLevel);
+    }
+
+    @Test
+    void getPlayerChoices_ShouldHideChoiceWhenOneOfSeveralConditionsFails() {
+        // Arrange
+        DialogueChoice conditional = choice("Help",
+                questStatus(MATERIALS_QUEST, QuestStatus.LOCKED), skillLevel(SkillType.COMBAT, 3));
+        givenPlayerProgress(Map.of(MATERIALS_QUEST, QuestStatus.LOCKED), skill(SkillType.COMBAT, 2));
+
+        // Act
+        List<DialogueChoice> visibleChoices = dialogueService.getPlayerChoices(PLAYER_ID, node(conditional));
+
+        // Assert
+        assertThat(visibleChoices)
+                .as("a matching quest status should not bypass a failed skill requirement")
+                .isEmpty();
+    }
+
+    @Test
+    void getPlayerDialogue_ShouldChooseHighestPriorityAmongMatchingDialogues() {
+        // Arrange
+        Dialogue fallback = dialogue("miner_intro", 0);
+        Dialogue tools = dialogue("miner_tools", 10,
+                questStatus(MATERIALS_QUEST, QuestStatus.COMPLETED));
+        Dialogue unavailable = dialogue("miner_watch", 20,
+                questStatus(TOOLS_QUEST, QuestStatus.COMPLETED));
+        givenPlayerProgress(Map.of(MATERIALS_QUEST, QuestStatus.COMPLETED));
+
+        // Act
+        Optional<Dialogue> selected = dialogueService.getPlayerDialogue(PLAYER_ID,
+                List.of(fallback, unavailable, tools));
+
+        // Assert
+        assertThat(selected)
+                .as("the highest priority eligible dialogue should win even when a higher one is unavailable")
+                .contains(tools);
+    }
+
+    @Test
+    void getPlayerDialogue_ShouldUseFallbackWhenProgressionConditionIsUnmet() {
+        // Arrange
+        Dialogue fallback = dialogue("miner_intro", 0);
+        Dialogue tools = dialogue("miner_tools", 10,
+                questStatus(MATERIALS_QUEST, QuestStatus.COMPLETED));
+        givenPlayerProgress(Map.of(MATERIALS_QUEST, QuestStatus.ACTIVE));
+
+        // Act
+        Optional<Dialogue> selected = dialogueService.getPlayerDialogue(PLAYER_ID, List.of(tools, fallback));
+
+        // Assert
+        assertThat(selected)
+                .as("an unmet progression condition should leave the default dialogue available")
+                .contains(fallback);
+    }
+
+    @Test
+    void getPlayerDialogue_ShouldRequireEveryTopLevelCondition() {
+        // Arrange
+        Dialogue watch = dialogue("miner_watch", 20,
+                questStatus(TOOLS_QUEST, QuestStatus.COMPLETED),
+                skillLevel(SkillType.COMBAT, 3));
+        givenPlayerProgress(Map.of(TOOLS_QUEST, QuestStatus.COMPLETED), skill(SkillType.COMBAT, 2));
+
+        // Act
+        Optional<Dialogue> selected = dialogueService.getPlayerDialogue(PLAYER_ID, List.of(watch));
+
+        // Assert
+        assertThat(selected)
+                .as("the NPC should have no matching dialogue while its skill condition is unmet")
+                .isEmpty();
+    }
+
+    @Test
+    void getPlayerDialogue_ShouldReturnEmptyWhenNoCandidatesExist() {
+        // Arrange
+        givenPlayerProgress(Map.of());
+
+        // Act
+        Optional<Dialogue> selected = dialogueService.getPlayerDialogue(PLAYER_ID, List.of());
+
+        // Assert
+        assertThat(selected)
+                .as("an NPC without configured dialogues should have no selection")
+                .isEmpty();
+    }
+
+    private void givenPlayerProgress(Map<String, QuestStatus> questStatuses, Skill... skills) {
+        when(statusService.getAllFor(PLAYER_ID)).thenReturn(questStatuses);
+        when(skillService.getSkills(PLAYER_ID)).thenReturn(List.of(skills));
+    }
+
+    private static Dialogue dialogue(String id, int priority, Condition... conditions) {
+        return new Dialogue(id, "greeting", Map.of(), List.of(conditions), priority);
+    }
+
+    private static DialogueNode node(DialogueChoice... choices) {
+        return new DialogueNode("Can you help?", List.of(choices));
+    }
+
+    private static DialogueChoice choice(String text, Condition... conditions) {
+        return new DialogueChoice(text, null, null, DialogueAction.CLOSE, List.of(conditions));
+    }
+
+    private static QuestCondition questStatus(String questId, QuestStatus status) {
+        return new QuestCondition(questId, status);
+    }
+
+    private static SkillCondition skillLevel(SkillType skillType, int level) {
+        return new SkillCondition(skillType, level);
+    }
+
+    private static Skill skill(SkillType skillType, int level) {
+        return new Skill(level, 0, skillType);
     }
 }
