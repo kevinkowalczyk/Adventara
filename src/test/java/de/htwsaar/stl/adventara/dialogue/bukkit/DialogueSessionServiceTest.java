@@ -265,6 +265,8 @@ class DialogueSessionServiceTest {
                 "greeting", new DialogueNode("Hello", List.of(continueChoice)),
                 "followup", new DialogueNode("Next", List.of(hidden, visible))));
         when(dialogueRepository.findByNpcId(NPC_ID)).thenReturn(List.of(dialogue));
+        when(dialogueService.getPlayerDialogue(PLAYER_ID, List.of(dialogue)))
+                .thenReturn(Optional.of(dialogue));
         givenPlayerCanStartDialogue();
         when(freezeManager.isFrozen(PLAYER_ID)).thenReturn(true);
         when(dialogueService.getPlayerChoices(eq(PLAYER_ID), any(DialogueNode.class)))
@@ -297,6 +299,8 @@ class DialogueSessionServiceTest {
         Dialogue dialogue = new Dialogue("miner_intro", "greeting",
                 Map.of("greeting", new DialogueNode("Hello", List.of(choices))));
         when(dialogueRepository.findByNpcId(NPC_ID)).thenReturn(List.of(dialogue));
+        when(dialogueService.getPlayerDialogue(PLAYER_ID, List.of(dialogue)))
+                .thenReturn(Optional.of(dialogue));
     }
 
     /** Mounts an online player with an initial input snapshot for a dialogue session. */

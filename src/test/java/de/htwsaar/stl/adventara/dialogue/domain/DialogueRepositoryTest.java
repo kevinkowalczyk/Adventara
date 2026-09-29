@@ -95,7 +95,7 @@ class DialogueRepositoryTest {
     private NpcDefinition npc(String id, String dialogueId) {
         NpcDefinition npc = new NpcDefinition();
         npc.setId(id);
-        npc.setDialogue(dialogueId);
+        npc.setDialogues(dialogueId == null ? List.of() : List.of(dialogueId));
         return npc;
     }
 }

@@ -11,6 +11,8 @@ public class DialogueConfig {
 
     private String id;
     private String start;
+    private int priority;
+    private DialogueConditionConfig condition;
 
     private Map<String, DialogueNodeConfig> nodes = new LinkedHashMap<>();
 

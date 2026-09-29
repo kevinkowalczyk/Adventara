@@ -39,7 +39,9 @@ public class DefaultDefinitionConfig {
     );
 
     public static final List<String> DIALOGUE_FILES = List.of(
-            "miner_intro.yml"
+            "miner_intro.yml",
+            "miner_spare_tools.yml",
+            "miner_supplies_for_the_watch.yml"
     );
 
     private final JavaPlugin plugin;

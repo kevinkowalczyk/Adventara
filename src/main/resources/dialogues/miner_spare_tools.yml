@@ -1,0 +1,61 @@
+id: miner_spare_tools
+start: greeting
+priority: 10
+condition:
+  quests:
+    - id: miners_materials
+      status: COMPLETED
+
+nodes:
+  greeting:
+    text: "The forge is running again, but we're short on spare tools."
+    choices:
+      - text: "I'll gather coal and stone."
+        action: ACCEPT_QUEST
+        quest: the_miners_spare_tools
+        condition:
+          quests:
+            - id: the_miners_spare_tools
+              status: LOCKED
+      - text: "How are the repairs going?"
+        next: progress
+        condition:
+          quests:
+            - id: the_miners_spare_tools
+              status: ACTIVE
+      - text: "I brought everything you needed."
+        next: ready
+        condition:
+          quests:
+            - id: the_miners_spare_tools
+              status: READY
+      - text: "Are the tools helping?"
+        next: completed
+        condition:
+          quests:
+            - id: the_miners_spare_tools
+              status: COMPLETED
+      - text: "Show me my quests."
+        action: OPEN_QUESTS
+      - text: "I'll return later."
+        action: CLOSE
+
+  progress:
+    text: "The forge needs six coal and eight stone before I can finish the spare tools."
+    choices:
+      - text: "I'll check my progress."
+        action: OPEN_QUESTS
+      - text: "I'll be back."
+        action: CLOSE
+
+  ready:
+    text: "Excellent. These tools will keep the forge working."
+    choices:
+      - text: "Glad to help."
+        action: CLOSE
+
+  completed:
+    text: "The spare tools have made a real difference at the forge."
+    choices:
+      - text: "Good luck with them."
+        action: CLOSE

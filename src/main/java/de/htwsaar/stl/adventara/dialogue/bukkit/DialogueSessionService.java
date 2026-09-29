@@ -59,7 +59,12 @@ public class DialogueSessionService {
             return false;
         }
 
-        Dialogue dialogue = dialogues.getFirst();
+        Dialogue dialogue = dialogueService.getPlayerDialogue(playerId, dialogues).orElse(null);
+
+        if (dialogue == null) {
+            return false;
+        }
+
         endCurrent(playerId);
         Player player = Bukkit.getPlayer(playerId);
 

@@ -7,16 +7,13 @@ import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
 import de.htwsaar.stl.adventara.npc.domain.repository.NpcRepository;
 import org.springframework.stereotype.Repository;
 
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 @Repository
 public class YamlDialogueRepository implements DialogueRepository {
 
     private final Map<String, Dialogue> dialoguesById;
-    private final Map<String, Dialogue> dialoguesByNpcId;
+    private final Map<String, List<Dialogue>> dialoguesByNpcId;
 
     public YamlDialogueRepository(DialogueRegistry registry, NpcRepository npcRepository) {
         Map<String, Dialogue> byId = new LinkedHashMap<>();
@@ -29,22 +26,28 @@ public class YamlDialogueRepository implements DialogueRepository {
 
         dialoguesById = Map.copyOf(byId);
 
-        Map<String, Dialogue> byNpcId = new LinkedHashMap<>();
+        Map<String, List<Dialogue>> byNpcId = new LinkedHashMap<>();
         for (NpcDefinition npc : npcRepository.findAll()) {
-            String dialogueId = npc.getDialogue();
+            List<String> dialogueIds = npc.getDialogues();
 
-            if (dialogueId == null) {
+            if (dialogueIds == null) {
                 continue;
             }
 
-            Dialogue dialogue = dialoguesById.get(dialogueId);
+            List<Dialogue> dialogues = new ArrayList<>();
 
-            if (dialogue == null) {
-                throw new DialogueException("NPC " + npc.getId()
-                        + " references unknown dialogue " + dialogueId);
+            for (String dialogueId : dialogueIds) {
+                Dialogue dialogue = dialoguesById.get(dialogueId);
+
+                if (dialogue == null) {
+                    throw new DialogueException("NPC " + npc.getId()
+                            + " references unknown dialogue " + dialogueId);
+                }
+
+                dialogues.add(dialogue);
             }
 
-            byNpcId.put(npc.getId(), dialogue);
+            byNpcId.put(npc.getId(), dialogues);
         }
         dialoguesByNpcId = Map.copyOf(byNpcId);
     }
@@ -56,8 +59,8 @@ public class YamlDialogueRepository implements DialogueRepository {
             return List.of();
         }
 
-        Dialogue dialogue = dialoguesByNpcId.get(npcId);
-        return dialogue == null ? List.of() : List.of(dialogue);
+        List<Dialogue> dialogues = dialoguesByNpcId.get(npcId);
+        return dialogues == null ? List.of() : dialogues;
     }
 
     @Override

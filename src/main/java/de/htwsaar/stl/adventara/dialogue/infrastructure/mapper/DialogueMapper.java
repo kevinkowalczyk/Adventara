@@ -28,7 +28,8 @@ public class DialogueMapper implements Function<DialogueConfig, Dialogue> {
         config.getNodes()
                 .forEach((key, node) -> nodes.put(key, mapNode(node)));
 
-        return new Dialogue(config.getId(), config.getStart(), nodes);
+        return new Dialogue(config.getId(), config.getStart(), nodes,
+                mapConditions(config.getCondition()), config.getPriority());
     }
 
     private List<Condition> mapConditions(DialogueConditionConfig config) {

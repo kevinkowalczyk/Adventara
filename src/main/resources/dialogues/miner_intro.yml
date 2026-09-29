@@ -12,41 +12,48 @@ nodes:
           quests:
             - id: miners_materials
               status: LOCKED
-
           skills:
             - type: COMBAT
               level: 3
-
       - text: "How is the work going?"
         next: progress
         condition:
           quests:
             - id: miners_materials
               status: ACTIVE
-
+      - text: "The supplies are ready."
+        next: ready
+        condition:
+          quests:
+            - id: miners_materials
+              status: READY
       - text: "We did it!"
         next: completed
         condition:
           quests:
             - id: miners_materials
               status: COMPLETED
-
       - text: "I'd like to see my quests."
         action: OPEN_QUESTS
-
       - text: "Not now."
         action: CLOSE
 
   progress:
-    text: "We still need a few more materials."
+    text: "We still need oak logs and stone for the collapsed tunnel."
     choices:
       - text: "Let me deliver what I've collected."
         action: OPEN_QUESTS
       - text: "I'll be back."
         action: CLOSE
 
+  ready:
+    text: "That's everything we need. The mine is safe again."
+    choices:
+      - text: "Good to hear."
+        action: CLOSE
+
   completed:
-    text: "Thanks for your help!"
+    text: "Thanks for your help. I can keep the forge running again."
     choices:
       - text: "You're welcome."
         action: CLOSE
