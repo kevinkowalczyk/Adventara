@@ -1,0 +1,29 @@
+id: miners_materials
+name: Miners Materials
+description: The mine collapsed. Help the Miner gather new Materials.
+method: DIALOGUE
+questType: FARMING
+deprecated: false
+objectives:
+  - key: deliver_oak_logs
+    title: Deliver Oak Logs to the Miner
+    type: DELIVERY
+    npc: miner
+    item: oak_log
+    amount: 8
+  - key: deliver_stone
+    title: Deliver Stone to the Miner
+    type: DELIVERY
+    npc: miner
+    item: stone
+    amount: 16
+
+rewards:
+  - name: MONEY
+    amount: 12
+  - name: SKILL_XP_WOODCUTTING
+    amount: 60
+  - name: SKILL_XP_MINING
+    amount: 60
+
+requirements: []

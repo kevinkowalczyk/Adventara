@@ -1,0 +1,63 @@
+id: miner_supplies_for_the_watch
+start: greeting
+priority: 20
+condition:
+  quests:
+    - id: the_miners_spare_tools
+      status: COMPLETED
+    - id: timber_for_the_barricades
+      status: COMPLETED
+
+nodes:
+  greeting:
+    text: "The watch posts need sturdy supports. Can you bring me oak logs?"
+    choices:
+      - text: "I'll bring the logs."
+        action: ACCEPT_QUEST
+        quest: supplies_for_the_watch
+        condition:
+          quests:
+            - id: supplies_for_the_watch
+              status: LOCKED
+      - text: "Are the supports ready?"
+        next: progress
+        condition:
+          quests:
+            - id: supplies_for_the_watch
+              status: ACTIVE
+      - text: "The logs are delivered."
+        next: ready
+        condition:
+          quests:
+            - id: supplies_for_the_watch
+              status: READY
+      - text: "Did the watch get its supplies?"
+        next: completed
+        condition:
+          quests:
+            - id: supplies_for_the_watch
+              status: COMPLETED
+      - text: "Show me my quests."
+        action: OPEN_QUESTS
+      - text: "I'll return later."
+        action: CLOSE
+
+  progress:
+    text: "I still need eight oak logs to prepare the watch post supports."
+    choices:
+      - text: "I'll check my progress."
+        action: OPEN_QUESTS
+      - text: "I'll be back."
+        action: CLOSE
+
+  ready:
+    text: "Perfect. I'll get these supports to the watch right away."
+    choices:
+      - text: "Stay safe."
+        action: CLOSE
+
+  completed:
+    text: "The watch posts are reinforced, and the guards are grateful."
+    choices:
+      - text: "The village is safer now."
+        action: CLOSE

@@ -1,0 +1,284 @@
+package de.htwsaar.stl.adventara.quest.infrastructure.lifecycle;
+
+import com.google.common.eventbus.EventBus;
+import com.google.common.eventbus.Subscribe;
+import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
+import de.htwsaar.stl.adventara.quest.domain.lifecycle.AcceptanceResult;
+import de.htwsaar.stl.adventara.quest.domain.events.status.*;
+import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
+import de.htwsaar.stl.adventara.quest.domain.model.Availability;
+import de.htwsaar.stl.adventara.quest.domain.model.Quest;
+import de.htwsaar.stl.adventara.quest.domain.model.requirement.RequirementContext;
+import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
+import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
+import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.adventara.skills.domain.model.Skill;
+import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.util.*;
+
+@Service
+@RequiredArgsConstructor
+public class QuestLifecycleServiceImpl implements QuestLifecycleService {
+
+    private final SkillProgressionService skillService;
+    private final QuestStatusService statusService;
+    private final QuestProgressService progressService;
+    private final QuestService questService;
+    private final CampaignService campaignService;
+    private final EventBus eventBus;
+
+    @PostConstruct
+    private void init() {
+        eventBus.register(this);
+    }
+
+    @PreDestroy
+    private void destroy() {
+        eventBus.unregister(this);
+    }
+
+    @Subscribe
+    private void onQuestReadyEvent(QuestReadyEvent event) {
+        readyQuest(event.getPlayer(), event.getQuestKey());
+    }
+
+    @Subscribe
+    private void onQuestInteraction(QuestInteractionEvent event) {
+        UUID player = event.getPlayer();
+        String questKey = event.getQuestKey();
+
+        QuestStatus questStatus = statusService.getQuestStatus(player, questKey);
+
+        switch (questStatus) {
+            case UNLOCKED -> activateQuest(player, questKey);
+            case READY -> completeQuest(player, questKey);
+            default -> { /* do nothing */}
+        }
+    }
+
+    @Subscribe
+    private void onNpcInteraction(NpcInteractionEvent event) {
+        unlockQuestFromNpc(
+                event.getPlayer(),
+                event.getQuestKey(),
+                event.getNpcId()
+        );
+    }
+
+    @Override
+    public void activateQuest(UUID player, String questKey) {
+
+        QuestStatus current = statusService.getQuestStatus(player, questKey);
+
+        if (current != QuestStatus.UNLOCKED) {
+            return;
+        }
+
+        statusService.updateStatus(
+                player,
+                questKey,
+                QuestStatus.ACTIVE
+        );
+
+        progressService.createProgress(
+                player, questKey
+        );
+
+        eventBus.post(
+                new QuestActivatedEvent(
+                        player, questKey
+                )
+        );
+    }
+
+    @Override
+    public AcceptanceResult acceptQuestFromDialogue(UUID player, String questKey) {
+        QuestStatus current = statusService.getQuestStatus(player, questKey);
+
+        if (current == null) {
+            return AcceptanceResult.QUEST_NOT_FOUND;
+        }
+
+        switch (current) {
+            case UNLOCKED -> {
+                return AcceptanceResult.UNLOCKED;
+            }
+            case ACTIVE -> {
+                return AcceptanceResult.ALREADY_ACTIVE;
+            }
+            case READY -> {
+                return AcceptanceResult.ALREADY_READY;
+            }
+            case COMPLETED -> {
+                return AcceptanceResult.ALREADY_COMPLETED;
+            }
+        }
+
+        unlockQuest(player, questKey);
+        activateQuest(player, questKey);
+
+        return AcceptanceResult.UNLOCKED;
+    }
+
+    @Override
+    public void readyQuest(UUID player, String questKey) {
+        QuestStatus current = statusService.getQuestStatus(player, questKey);
+
+        if (current == null) {
+            return;
+        }
+
+        if (current != QuestStatus.ACTIVE) {
+            return;
+        }
+
+        statusService.updateStatus(player, questKey, QuestStatus.READY);
+        progressService.deleteProgress(player, questKey);
+    }
+
+    @Override
+    public void completeQuest(UUID player, String questKey) {
+        if (!campaignService.getPlayableQuestNames(player).contains(questKey)) {
+            return;
+        }
+
+        QuestStatus current = statusService.getQuestStatus(player, questKey);
+
+        if (current == null) {
+            return;
+        }
+
+        if (current != QuestStatus.READY) {
+            return;
+        }
+
+        statusService.updateStatus(player, questKey, QuestStatus.COMPLETED);
+
+        eventBus.post(
+                new QuestCompletedEvent(
+                        player, questService.getQuest(questKey)
+        ));
+
+        unlockQuests(player);
+    }
+
+    @Override
+    public void unlockQuests(UUID player) {
+        unlockQuests(player, campaignService.getPlayableQuestNames(player));
+    }
+
+    @Override
+    public void unlockQuests(UUID player, Collection<String> questKeys) {
+
+        Set<String> completed = statusService.getQuestsWithStatus(player, QuestStatus.COMPLETED);
+        List<Skill> skills = skillService.getSkills(player);
+
+        RequirementContext context = new RequirementContext(
+                completed,
+                skills,
+                Optional.empty()
+        );
+
+        Set<String> lockedQuests = statusService.getQuestsWithStatus(player, QuestStatus.LOCKED);
+
+        questKeys.stream()
+                .distinct()
+                .filter(lockedQuests::contains)
+                .filter(questKey -> {
+                    Quest quest = questService.getQuest(questKey);
+                    return quest != null && quest.getMethod() != Availability.DIALOGUE;
+                })
+                .filter(q ->
+                        questService.getRequirements(q)
+                                .stream()
+                                .allMatch(requirement -> requirement.isMet(context)
+                                )
+                )
+                .forEach(q -> {
+                    statusService.updateStatus(
+                            player,
+                            q,
+                            QuestStatus.UNLOCKED
+                    );
+                    eventBus.post(
+                            new QuestUnlockedEvent(player, q)
+                    );
+                });
+    }
+
+    @Override
+    public void unlockQuest(UUID player, String questKey) {
+        QuestStatus current = statusService.getQuestStatus(player, questKey);
+
+        if (current == null) {
+            return;
+        }
+
+        if (current != QuestStatus.LOCKED) {
+            return;
+        }
+
+        statusService.updateStatus(player, questKey, QuestStatus.UNLOCKED);
+        eventBus.post(
+                new QuestUnlockedEvent(
+                        player, questKey
+                )
+        );
+    }
+
+    @Override
+    public void unlockQuestFromNpc(UUID player, String questKey, String npcId) {
+        QuestStatus current = statusService.getQuestStatus(player, questKey);
+
+        if (current == null) {
+            return;
+        }
+
+        if (current == QuestStatus.READY) {
+            completeQuest(player, questKey);
+            return; // complete quest and don't do anything else.
+        }
+
+        if (current == QuestStatus.UNLOCKED) {
+            activateQuest(player, questKey);
+            return; // already unlocked, accept
+        }
+
+        if (current != QuestStatus.LOCKED) {
+            return; // its active, ready or completed -> do nothing
+        }
+
+        Set<String> completed =
+                statusService.getQuestsWithStatus(player, QuestStatus.COMPLETED);
+
+        List<Skill> skills = skillService.getSkills(player);
+
+        RequirementContext context = new RequirementContext(
+                completed,
+                skills,
+                Optional.of(npcId)
+        );
+
+        boolean met = questService.getQuest(questKey)
+                .getRequirements()
+                .stream()
+                .allMatch(requirement -> requirement.isMet(context));
+
+        if (!met) {
+            return;
+        }
+
+        statusService.updateStatus(player, questKey, QuestStatus.UNLOCKED);
+        eventBus.post(
+                new QuestUnlockedEvent(
+                        player, questKey
+                )
+        );
+    }
+}

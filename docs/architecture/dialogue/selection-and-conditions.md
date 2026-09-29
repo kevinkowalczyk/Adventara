@@ -1,0 +1,38 @@
+# Selection, Conditions, and Quest Integration
+
+> Part of the [NPC Dialogue System documentation](index.md).
+
+## Runtime model
+
+`Dialogue` contains a stable ID, a start node key, a node map, a priority, and optional conditions. Each `DialogueNode` contains text and ordered choices. A `DialogueChoice` contains its text, either a next node or an action, and optional conditions.
+
+The same condition model is used at two levels:
+
+- dialogue conditions decide which conversation may start for a player;
+- choice conditions decide which answers are visible inside the selected conversation.
+
+`DialogueServiceImpl` reads all quest statuses from `QuestStatusService` and skills from `SkillProgressionService` into a `ConditionContext` for each evaluation. This keeps player-owned progress out of shared dialogue definitions.
+
+## Why `Condition` is an interface
+
+The sealed `Condition` interface defines `isMet(ConditionContext)`. `QuestCondition` checks a specific `QuestStatus`; an absent status is treated as `LOCKED`. `SkillCondition` finds the matching skill and requires at least the configured level. Both a dialogue and a choice use `allMatch`, so multiple requirements have AND semantics; an empty condition list means unconditional availability.
+
+This behavior-oriented boundary keeps the selection service independent of a growing switch over YAML condition types. To add a condition kind, a developer must extend the sealed permits list, provide the needed data in `ConditionContext`, add YAML config and validation, and map the validated input into the new implementation. The sealed interface makes the supported set explicit.
+
+## Choosing a dialogue
+
+`DialogueService.getPlayerDialogue` filters an NPC's candidates by their top-level conditions and selects the eligible dialogue with the highest integer priority. An omitted priority is `0`. An unconditional dialogue can act as a fallback; a later story dialogue can have a higher priority once its prerequisites are met.
+
+If no dialogue is eligible, `DialogueSessionService.start` returns `false` and `NpcListener` opens the NPC quest menu. Equal priorities are not rejected during validation, so configurations whose conditions overlap should use distinct priorities instead of relying on tie behavior.
+
+`getPlayerChoices` filters a node's choices in their configured order. The session stores a visible node built from those choices. On a selection, it evaluates the original node again and refuses to apply a choice that has since become unavailable. A node transition also rebuilds the visible choices for the destination node. The top-level dialogue is selected once per conversation, not again after each node.
+
+## Quest lifecycle and menus
+
+`ACCEPT_QUEST` delegates to `QuestLifecycleService.acceptQuestFromDialogue`. For a `LOCKED` quest, that service unlocks and activates it; other current states return an `AcceptanceResult` without repeating the transition. The session closes and releases the player before invoking the action. It currently does not display the result of the acceptance call.
+
+`OPEN_QUESTS` delegates to `NpcQuestGuiController` after closing the session. This keeps item delivery and other NPC quest-menu actions in the existing quest and delivery subsystems rather than duplicating them in dialogue code.
+
+Quest definitions use `method: DEFAULT` when the field is omitted. `method: DIALOGUE` removes a locked dialogue quest from the ordinary global unlock path. The quest GUI and NPC quest GUI hide dialogue quests until their status is `ACTIVE`, `READY`, or `COMPLETED`; `PlayerQuestScopeService` provides that started-quest set. This lets a conversation introduce a quest while the existing menus continue to show its progress and delivery actions afterward.
+
+Dialogue conditions and quest requirements are distinct. A dialogue condition controls presentation, and `ACCEPT_QUEST` delegates status transitions to the quest lifecycle. In the current implementation, accepting a `LOCKED` quest through dialogue does not re-evaluate that quest's requirements; content authors must place the intended prerequisites on the dialogue or choice.

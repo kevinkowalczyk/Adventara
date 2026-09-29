@@ -1,7 +1,7 @@
-name: QuestPlugin
+name: Adventara
 version: '${version}'
 
-main: de.htwsaar.stl.questplugin.QuestPlugin
+main: de.htwsaar.stl.adventara.Adventara
 api-version: '26.2'
 load: POSTWORLD
 

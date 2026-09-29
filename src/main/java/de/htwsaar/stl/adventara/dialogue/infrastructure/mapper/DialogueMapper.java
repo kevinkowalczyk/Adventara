@@ -1,0 +1,71 @@
+package de.htwsaar.stl.adventara.dialogue.infrastructure.mapper;
+
+import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
+import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueChoice;
+import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueNode;
+import de.htwsaar.stl.adventara.dialogue.domain.model.condition.Condition;
+import de.htwsaar.stl.adventara.dialogue.domain.model.condition.QuestCondition;
+import de.htwsaar.stl.adventara.dialogue.domain.model.condition.SkillCondition;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueChoiceConfig;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueAction;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueConditionConfig;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueConfig;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueNodeConfig;
+import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
+import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+
+@Component
+public class DialogueMapper implements Function<DialogueConfig, Dialogue> {
+
+    @Override
+    public Dialogue apply(DialogueConfig config) {
+        Map<String, DialogueNode> nodes = new LinkedHashMap<>();
+
+        config.getNodes()
+                .forEach((key, node) -> nodes.put(key, mapNode(node)));
+
+        return new Dialogue(config.getId(), config.getStart(), nodes,
+                mapConditions(config.getCondition()), config.getPriority());
+    }
+
+    private List<Condition> mapConditions(DialogueConditionConfig config) {
+        if (config == null) {
+            return List.of();
+        }
+
+        List<Condition> conditions = new ArrayList<>();
+        if (config.getQuests() != null) {
+            config.getQuests().forEach(quest ->
+                    conditions.add(new QuestCondition(quest.getId(), QuestStatus.valueOf(quest.getStatus()))));
+        }
+        if (config.getSkills() != null) {
+            config.getSkills().forEach(skill ->
+                    conditions.add(new SkillCondition(SkillType.valueOf(skill.getType()), skill.getLevel())));
+        }
+        return List.copyOf(conditions);
+    }
+
+    private DialogueNode mapNode(DialogueNodeConfig config) {
+        return new DialogueNode(config.getText(),
+                config.getChoices().stream().map(this::mapChoice).toList());
+    }
+
+    private DialogueChoice mapChoice(DialogueChoiceConfig config) {
+        return new DialogueChoice(
+                config.getText(),
+                config.getNext(),
+                config.getQuest(),
+                config.getAction() == null
+                        ? null
+                        : DialogueAction.valueOf(config.getAction()),
+                mapConditions(config.getCondition())
+        );
+    }
+}

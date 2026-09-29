@@ -50,7 +50,8 @@ export default defineConfig({
         items: [
           { text: 'Kampagnen', link: '/campaigns/overview' },
           { text: 'Kampagnen-Datei', link: '/campaigns/definition' },
-          { text: 'NPCs', link: '/npcs/overview' }
+          { text: 'NPCs', link: '/npcs/overview' },
+          { text: 'Dialoge für NPCs', link: '/dialogues/overview' }
         ]
       },
       {
@@ -77,6 +78,7 @@ export default defineConfig({
         items: [
           { text: 'Architektur', link: '/architecture/' },
           { text: 'Campaign', link: '/architecture/campaign/' },
+          { text: 'Dialogues', link: '/architecture/dialogue/' },
           { text: 'Exploration', link: '/architecture/exploration/' },
           { text: 'Quest definitions and delivery', link: '/architecture/quests/' },
           { text: 'Progress', link: '/architecture/progress/' },

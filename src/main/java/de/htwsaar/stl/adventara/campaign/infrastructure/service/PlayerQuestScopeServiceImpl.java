@@ -1,0 +1,65 @@
+package de.htwsaar.stl.adventara.campaign.infrastructure.service;
+
+import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
+import de.htwsaar.stl.adventara.quest.domain.model.Availability;
+import de.htwsaar.stl.adventara.quest.domain.model.Quest;
+import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
+import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+/** Campaign-backed implementation of the player-facing quest scopes. */
+@Service
+@RequiredArgsConstructor
+public class PlayerQuestScopeServiceImpl implements PlayerQuestScopeService {
+
+    private final QuestStatusService statusService;
+    private final CampaignService campaignService;
+    private final CampaignRepository campaignRepository;
+    private final QuestService questService;
+
+    @Override
+    public Set<String> getCurrentQuestNames(UUID playerId) {
+        Set<String> questNames = new LinkedHashSet<>(getStandaloneQuestNames());
+        questNames.addAll(getTrackedCampaignQuestNames(playerId));
+        return Set.copyOf(questNames);
+    }
+
+    @Override
+    public Set<String> getTrackedCampaignQuestNames(UUID playerId) {
+        return campaignService.getTrackedCampaign(playerId)
+                .map(campaignRepository::getQuestKeys)
+                .map(Set::copyOf)
+                .orElseGet(Set::of);
+    }
+
+    @Override
+    public Set<String> getAllActiveQuestNames(UUID playerId) {
+        return campaignService.getPlayableQuestNames(playerId);
+    }
+
+    @Override
+    public Set<String> getStandaloneQuestNames() {
+        return campaignRepository.getStandaloneQuestNames();
+    }
+
+    @Override
+    public Set<String> getDialogueQuestNames(UUID playerId) {
+        Set<String> startedQuests = new LinkedHashSet<>(
+                statusService.getQuestsWithStatus(playerId, QuestStatus.ACTIVE));
+        startedQuests.addAll(statusService.getQuestsWithStatus(playerId, QuestStatus.READY));
+        startedQuests.addAll(statusService.getQuestsWithStatus(playerId, QuestStatus.COMPLETED));
+
+        return startedQuests.stream()
+                .map(questService::getQuest)
+                .filter(quest -> quest != null && quest.getMethod() == Availability.DIALOGUE)
+                .map(Quest::getId)
+                .collect(Collectors.toUnmodifiableSet());
+    }
+}

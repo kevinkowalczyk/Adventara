@@ -33,6 +33,7 @@ konfigurierte Fähigkeiten dadurch stärker werden.
 3. die mitgelieferten Beispielinhalte ausprobieren
 4. eine [erste eigene Quest](../guides/first-quest.md) erstellen
 5. Quests bei Bedarf zu einer [Kampagne](../guides/first-campaign.md) verbinden
+6. NPCs mit eigenen [Dialogen](../dialogues/overview.md) ausstatten
 
 ::: tip Änderungen sicher ausprobieren
 Lege vor größeren Änderungen eine Kopie deiner YAML-Dateien und der Datenbank

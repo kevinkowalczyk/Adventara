@@ -20,7 +20,7 @@ werden.
 
 ## Plugin installieren
 
-1. Baue Adventara mit `mvn clean package` im Ordner `QuestPlugin` oder verwende
+1. Baue Adventara mit `mvn clean package` im Ordner `Adventara` oder verwende
    eine bereits bereitgestellte JAR-Datei.
 2. Kopiere die JAR in den Ordner `plugins` deines Paper-Servers.
 3. Installiere Vault und einen kompatiblen Economy-Anbieter.
@@ -36,7 +36,7 @@ benötigten Standarddateien. Die genaue Struktur wird auf der Seite
 Für die Dokumentation benötigst du zusätzlich eine aktuelle Node.js-LTS-Version:
 
 ```bash
-cd QuestPlugin
+cd Adventara
 npm install
 npm run docs:dev
 ```

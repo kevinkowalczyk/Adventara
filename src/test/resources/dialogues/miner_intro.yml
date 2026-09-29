@@ -1,0 +1,21 @@
+id: miner_intro
+start: greeting
+
+nodes:
+  greeting:
+    text: "The mine collapsed. Can you help?"
+    choices:
+      - text: "What happened?"
+        next: explanation
+      - text: "I'd like to see my quests."
+        action: OPEN_QUESTS
+      - text: "Not now."
+        action: CLOSE
+
+  explanation:
+    text: "Part of the tunnel collapsed after the last storm."
+    choices:
+      - text: "I'll help."
+        action: OPEN_QUESTS
+      - text: "Maybe later."
+        action: CLOSE

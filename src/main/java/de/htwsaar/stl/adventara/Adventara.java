@@ -1,0 +1,135 @@
+package de.htwsaar.stl.adventara;
+
+import de.htwsaar.stl.adventara.blocktracker.bukkit.PluginInitializer;
+import de.htwsaar.stl.adventara.bukkit.commands.CommandHolder;
+import de.htwsaar.stl.adventara.quest.infrastructure.definition.QuestDefinitionCleanupMode;
+import de.htwsaar.stl.adventara.quest.infrastructure.definition.QuestDefinitionSynchronizer;
+import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
+import org.bukkit.Bukkit;
+import org.bukkit.event.Listener;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.flywaydb.core.Flyway;
+import org.jspecify.annotations.NonNull;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+
+import java.io.InputStream;
+import java.net.URL;
+
+public final class Adventara extends JavaPlugin {
+
+    private AnnotationConfigApplicationContext ctx;
+
+    @Override
+    public void onLoad() {
+        System.setProperty("org.jooq.no-logo", "true");
+        System.setProperty("org.jooq.no-tips", "true");
+    }
+
+    @Override
+    public void onEnable() {
+        // Plugin startup logic
+        ClassLoader originalContextLoader = Thread.currentThread().getContextClassLoader();
+        ClassLoader combinedLoader = getCombinedLoader();
+
+        try {
+            // set class loader to CombinedLoader for Spring initialization
+            Thread.currentThread().setContextClassLoader(combinedLoader);
+
+            ctx = new AnnotationConfigApplicationContext();
+
+            ctx.getBeanFactory().registerSingleton("javaPlugin", this);
+
+            ctx.setClassLoader(combinedLoader);
+            ctx.scan("de.htwsaar.stl.adventara");
+
+            // Configuration must be available while Spring creates the
+            // definition catalogue during context refresh.
+            saveDefaultConfig();
+            ctx.refresh();
+
+            // 0 - Migrate Database
+            Flyway flyway = ctx.getBean(Flyway.class);
+            flyway.migrate();
+
+            getLogger().info("Database migration completed");
+
+            // Register YAML quest keys before player data can reference them.
+            String configuredMode = this.getConfig()
+                    .getString("orphaned-quest-data.mode", "KEEP");
+
+            QuestDefinitionCleanupMode mode =
+                    QuestDefinitionCleanupMode.fromConfigValue(configuredMode);
+
+            ctx.getBean(QuestDefinitionSynchronizer.class).synchronize(mode);
+
+            // 1 - Register Plugin, see PluginInitializer doc for more info
+            ctx.getBean(PluginInitializer.class).initialize();
+
+            // 2 - Load all Listeners
+            registerListener();
+
+            // 3 - Load all Commands
+            registerCommands();
+
+        } catch (Exception e) {
+
+            getLogger().severe("Plugin couldn't be initialized: " + rootCauseMessage(e));
+
+            getServer().getPluginManager().disablePlugin(this);
+
+        } finally {
+            // change class loader back to original loader
+            Thread.currentThread().setContextClassLoader(originalContextLoader);
+        }
+    }
+
+    @Override
+    public void onDisable() {
+        // Plugin shutdown logic
+        if (ctx != null) {
+            ctx.close();
+        }
+    }
+
+    private String rootCauseMessage(Throwable t) {
+        Throwable cause = t;
+        while (cause.getCause() != null) {
+            cause = cause.getCause();
+        }
+        return cause.getMessage();
+    }
+
+    private void registerListener() {
+        ctx.getBeansOfType(Listener.class).values()
+                .forEach(listener -> Bukkit.getPluginManager().registerEvents(listener, this));
+    }
+
+    private void registerCommands() {
+        ctx.getBeansOfType(CommandHolder.class).values()
+                .forEach(cmd -> this.getLifecycleManager()
+                        .registerEventHandler(LifecycleEvents.COMMANDS, event -> {
+                            event.registrar().register(cmd.createCommand());
+                        })
+                );
+    }
+
+    private @NonNull ClassLoader getCombinedLoader() {
+        ClassLoader pluginClassLoader = this.getClassLoader();
+        ClassLoader serverClassLoader = JavaPlugin.class.getClassLoader();
+
+        ClassLoader combinedLoader = new ClassLoader(pluginClassLoader) {
+            @Override
+            public URL getResource(String name) {
+                URL url = super.getResource(name);
+                return (url != null) ? url : serverClassLoader.getResource(name);
+            }
+
+            @Override
+            public InputStream getResourceAsStream(String name) {
+                InputStream is = super.getResourceAsStream(name);
+                return (is != null) ? is : serverClassLoader.getResourceAsStream(name);
+            }
+        };
+        return combinedLoader;
+    }
+}

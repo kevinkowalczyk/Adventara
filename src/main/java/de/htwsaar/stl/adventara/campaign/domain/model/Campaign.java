@@ -1,0 +1,30 @@
+package de.htwsaar.stl.adventara.campaign.domain.model;
+
+import lombok.Getter;
+import lombok.Setter;
+
+import java.util.List;
+
+/**
+ * Static definition of a campaign loaded from configuration.
+ * The player's status and quest progress are stored separately.
+ */
+@Getter @Setter
+public class Campaign {
+
+    private String id;
+    private String name;
+    private String description;
+
+    private List<CampaignRequirement> requirements;
+
+    /** Defines when this campaign is considered complete. */
+    private Completion completion;
+
+    /** Names of quests that are part of this campaign. */
+    private List<String> quests;
+
+    /** Campaign ids that can conceptually follow this campaign. */
+    private List<String> nextCampaigns;
+
+}

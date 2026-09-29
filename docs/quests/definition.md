@@ -35,21 +35,29 @@ requirements:
 
 ## Felder
 
-| Feld           | Pflicht | Bedeutung                                           |
-|----------------|---------|-----------------------------------------------------|
-| `id`           | ja      | eindeutiger, stabiler technischer Schlüssel         |
-| `name`         | ja      | sichtbarer Name der Quest                           |
-| `description`  | ja      | sichtbare Beschreibung                              |
-| `questType`    | ja      | `FARMING`, `FIGHTING` oder `EXPLORATION`            |
-| `deprecated`   | nein    | markiert eine alte Definition; Standard ist `false` |
-| `objectives`   | ja      | Liste der messbaren Ziele                           |
-| `rewards`      | ja      | mindestens eine Belohnung                           |
-| `requirements` | nein    | Voraussetzungen; weglassen oder `[]` bedeutet keine |
+| Feld           | Pflicht | Bedeutung                                                      |
+|----------------|---------|----------------------------------------------------------------|
+| `id`           | ja      | eindeutiger, stabiler technischer Schlüssel                    |
+| `name`         | ja      | sichtbarer Name der Quest                                      |
+| `description`  | ja      | sichtbare Beschreibung                                         |
+| `method`       | nein    | Angebotsweg: `DEFAULT` oder `DIALOGUE`; Standard ist `DEFAULT` |
+| `questType`    | ja      | `FARMING`, `FIGHTING` oder `EXPLORATION`                       |
+| `deprecated`   | nein    | markiert eine alte Definition; Standard ist `false`            |
+| `objectives`   | ja      | Liste der messbaren Ziele                                      |
+| `rewards`      | ja      | mindestens eine Belohnung                                      |
+| `requirements` | nein    | Voraussetzungen; weglassen oder `[]` bedeutet keine            |
 
 `questType` ist eine grobe Kategorie für die Anzeige (`FARMING`, `FIGHTING`
 oder `EXPLORATION`). Welche Aktion tatsächlich Fortschritt auslöst, bestimmt
 jedes einzelne Objective über seinen Objective-Typ und gegebenenfalls `target`.
 Die beiden Objective-Typen sind [PROGRESS und DELIVERY](./objectives.md).
+
+`method` legt fest, wie eine Quest angeboten wird. Ohne Angabe gilt `DEFAULT`:
+Die Quest folgt dem normalen Freischaltungs- und Quest-Menü-Ablauf. Mit
+`DIALOGUE` wird sie über ein NPC-Gespräch angenommen. Solange sie noch nicht
+angenommen wurde, bleibt sie aus den Quest-Menüs ausgeblendet. Nach der Annahme
+ist sie dort für Fortschritt und Abgabe sichtbar. Eine Schritt-für-Schritt-
+Anleitung steht unter [Dialoge für NPCs](../dialogues/overview.md#quest-method).
 
 Mehrere Requirements gelten gemeinsam: Die Quest wird erst freigeschaltet,
 wenn **alle** erfüllt sind. Zum Beispiel kann eine Quest sowohl den Abschluss
@@ -75,7 +83,7 @@ Löschmodi können gespeicherten Fortschritt dauerhaft entfernen.
 
 ## Änderungen testen
 
-Lege die Datei im Datenordner `plugins/QuestPlugin/quests/` ab und starte den
+Lege die Datei im Datenordner `plugins/Adventara/quests/` ab und starte den
 Server neu. Werden IDs, Objective-Keys oder NPC-IDs nicht gefunden, nennt die
 Serverkonsole die fehlerhafte Definition. Das Plugin lädt ungültige
 Questdefinitionen nicht als spielbare Quests.

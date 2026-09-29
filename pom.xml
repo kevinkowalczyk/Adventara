@@ -5,11 +5,11 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>de.htwsaar.stl</groupId>
-    <artifactId>questplugin</artifactId>
+    <artifactId>Adventara</artifactId>
     <version>1.0-SNAPSHOT</version>
     <packaging>jar</packaging>
 
-    <name>questplugin</name>
+    <name>Adventara</name>
 
     <properties>
         <java.version>25</java.version>
@@ -47,6 +47,41 @@
                         </goals>
                     </execution>
                 </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.pitest</groupId>
+                <artifactId>pitest-maven</artifactId>
+                <version>1.30.0</version>
+                <configuration>
+                    <targetClasses>
+                        <param>de.htwsaar.stl.adventara.*.infrastructure.database.*</param>
+                        <param>de.htwsaar.stl.adventara.*.infrastructure.*.database.*</param>
+                        <param>de.htwsaar.stl.adventara.*.infrastructure.*ServiceImpl*</param>
+                        <param>de.htwsaar.stl.adventara.skills.infrastructure.ability.TreeFellerAbility</param>
+                        <param>de.htwsaar.stl.adventara.skills.infrastructure.ability.SuperBreakerAbility</param>
+                    </targetClasses>
+                    <targetTests>
+                        <param>de.htwsaar.stl.adventara.*.database.*</param>
+                        <param>de.htwsaar.stl.adventara.*.service.*</param>
+                        <param>de.htwsaar.stl.adventara.*.lifecycle.*</param>
+                        <param>de.htwsaar.stl.adventara.*.persistence.*</param>
+                        <param>de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleServiceTest</param>
+                        <param>de.htwsaar.stl.adventara.dialogue.domain.DialogueServiceTest</param>
+                    </targetTests>
+                    <excludedClasses>
+                        <param>de.htwsaar.stl.adventara.*.bukkit.*</param>
+                    </excludedClasses>
+                    <excludedTestClasses>
+                        <param>de.htwsaar.stl.adventara.*.bukkit.*</param>
+                    </excludedTestClasses>
+                </configuration>
+                <dependencies>
+                    <dependency>
+                        <groupId>org.pitest</groupId>
+                        <artifactId>pitest-junit5-plugin</artifactId>
+                        <version>1.2.3</version>
+                    </dependency>
+                </dependencies>
             </plugin>
             <plugin>
                 <groupId>org.jooq</groupId>
@@ -100,7 +135,7 @@
                             <pojos>false</pojos>
                         </generate>
                         <target>
-                            <packageName>de.htwsaar.stl.questplugin.jooq.generated</packageName>
+                            <packageName>de.htwsaar.stl.adventara.jooq.generated</packageName>
                             <directory>${project.build.directory}/generated-sources/jooq</directory>
                         </target>
                     </generator>
@@ -259,6 +294,16 @@
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter-params</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-engine</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.platform</groupId>
+            <artifactId>junit-platform-launcher</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>

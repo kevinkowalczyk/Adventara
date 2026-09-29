@@ -1,0 +1,462 @@
+package de.htwsaar.stl.adventara.campaign.infrastructure;
+
+import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.adventara.TestConfig;
+import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
+import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
+import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
+import de.htwsaar.stl.adventara.campaign.domain.model.CampaignRequirement;
+import de.htwsaar.stl.adventara.campaign.domain.model.CampaignType;
+import de.htwsaar.stl.adventara.campaign.domain.model.Completion;
+import de.htwsaar.stl.adventara.campaign.infrastructure.database.CampaignDao;
+import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignQuestView;
+import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignQuestViewService;
+import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
+import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
+import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
+import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
+import de.htwsaar.stl.adventara.quest.domain.model.Availability;
+import de.htwsaar.stl.adventara.quest.domain.model.Quest;
+import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
+import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.adventara.quest.infrastructure.definition.QuestDefinitionSynchronizer;
+import de.htwsaar.stl.adventara.quest.infrastructure.status.database.QuestStatusDao;
+import de.htwsaar.stl.adventara.testsupport.InMemoryCampaignRepository;
+import de.htwsaar.stl.adventara.testsupport.InMemoryQuestService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
+import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
+
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * Exercises the real SQLite DAOs, caches, lifecycle services and EventBus.
+ * Campaign and quest definitions are deterministic in-memory fixtures;
+ * loading YAML is covered independently by loader tests.
+ */
+@ExtendWith(SpringExtension.class)
+@ContextConfiguration(classes = {
+        TestConfig.class,
+        CampaignLifecycleIntegrationTest.FixtureConfig.class
+})
+class CampaignLifecycleIntegrationTest {
+
+    private static final String START_CAMPAIGN_ID = "starter_campaign";
+    private static final String SECOND_CAMPAIGN_ID = "second_campaign";
+    private static final String FOLLOW_UP_CAMPAIGN_ID = "follow_up_campaign";
+    private static final String START_QUEST = "Starter Quest";
+    private static final String SECOND_QUEST = "Second Quest";
+    private static final String FOLLOW_UP_QUEST = "Follow-up Quest";
+    private static final String STANDALONE_QUEST = "Standalone Quest";
+
+    @Autowired
+    private CampaignLifecycleService campaignLifecycleService;
+    @Autowired
+    private CampaignService campaignService;
+    @Autowired
+    private CampaignQuestViewService campaignQuestViewService;
+    @Autowired
+    private QuestLifecycleService questLifecycleService;
+    @Autowired
+    private QuestStatusService questStatusService;
+    @Autowired
+    private CampaignRepository campaignRepository;
+    @Autowired
+    private QuestService questService;
+    @Autowired
+    private PlayerDataPersistenceService playerDataPersistenceService;
+    @Autowired
+    private CampaignDao campaignDao;
+    @Autowired
+    private QuestStatusDao questStatusDao;
+    @Autowired
+    private EventBus eventBus;
+    @Autowired
+    private QuestDefinitionSynchronizer questDefinitionSynchronizer;
+
+    private UUID playerId;
+
+    @BeforeEach
+    void setUp() {
+        playerId = UUID.randomUUID();
+        questDefinitionSynchronizer.synchronize();
+    }
+
+    /**
+     * Creates the player's cached campaign and quest state, then applies the
+     * initial campaign and quest unlock rules without persisting the changes.
+     */
+    private void initializePlayerData() {
+        // could be replaced with eventBus.post(new PlayerJoinedEvent(playerId)); since it triggers this exact sequence
+        playerDataPersistenceService.load(playerId).join();
+        questStatusService.addMissingQuests(
+                playerId,
+                questService.getPlayableQuests().values()
+        );
+        campaignService.addMissingCampaigns(playerId, campaignRepository.findAll());
+
+        campaignLifecycleService.unlockEligibleCampaigns(playerId);
+        questLifecycleService.unlockQuests(playerId);
+    }
+
+    @Test
+    void activateCampaign_ShouldTrackNewestCampaignWithoutPausingPreviousCampaign() {
+        // Arrange
+        initializePlayerData();
+
+        // Act
+        campaignLifecycleService.activateCampaign(playerId, START_CAMPAIGN_ID);
+        campaignLifecycleService.activateCampaign(playerId, SECOND_CAMPAIGN_ID);
+
+        // Assert
+        assertThat(campaignService.getCampaignStatus(playerId, SECOND_CAMPAIGN_ID))
+                .as("second campaign should be in progress")
+                .contains(CampaignStatus.IN_PROGRESS);
+        assertThat(campaignService.getCampaignStatus(playerId, START_CAMPAIGN_ID))
+                .as("previous campaign should remain in progress")
+                .contains(CampaignStatus.IN_PROGRESS);
+        assertThat(campaignService.getTrackedCampaign(playerId))
+                .as("most recently activated campaign should be tracked")
+                .contains(SECOND_CAMPAIGN_ID);
+    }
+
+    @Test
+    void selectCampaign_ShouldTrackAnotherInProgressCampaignWithoutChangingStates() {
+        // Arrange
+        initializePlayerData();
+        campaignLifecycleService.activateCampaign(playerId, START_CAMPAIGN_ID);
+        campaignLifecycleService.activateCampaign(playerId, SECOND_CAMPAIGN_ID);
+        QuestStatus startQuestStatusBeforeSelection = questStatusService.getQuestStatus(
+                playerId,
+                START_QUEST
+        );
+        QuestStatus secondQuestStatusBeforeSelection = questStatusService.getQuestStatus(
+                playerId,
+                SECOND_QUEST
+        );
+
+        // Act
+        campaignLifecycleService.selectCampaign(playerId, START_CAMPAIGN_ID);
+
+        // Assert
+        assertThat(campaignService.getTrackedCampaign(playerId))
+                .as("selected in-progress campaign should be tracked")
+                .contains(START_CAMPAIGN_ID);
+        assertThat(campaignService.getCampaignStatus(playerId, START_CAMPAIGN_ID))
+                .as("newly tracked campaign should remain in progress")
+                .contains(CampaignStatus.IN_PROGRESS);
+        assertThat(campaignService.getCampaignStatus(playerId, SECOND_CAMPAIGN_ID))
+                .as("previously tracked campaign should remain in progress")
+                .contains(CampaignStatus.IN_PROGRESS);
+        assertThat(questStatusService.getQuestStatus(playerId, START_QUEST))
+                .as("tracking selection should not change start quest status")
+                .isEqualTo(startQuestStatusBeforeSelection);
+        assertThat(questStatusService.getQuestStatus(playerId, SECOND_QUEST))
+                .as("tracking selection should not change second quest status")
+                .isEqualTo(secondQuestStatusBeforeSelection);
+    }
+
+    @Test
+    void selectCampaign_ShouldRejectCampaignThatIsNotInProgress() {
+        // Arrange
+        initializePlayerData();
+        campaignLifecycleService.activateCampaign(playerId, START_CAMPAIGN_ID);
+
+        // Act
+        campaignLifecycleService.selectCampaign(playerId, FOLLOW_UP_CAMPAIGN_ID);
+
+        // Assert
+        assertThat(campaignService.getTrackedCampaign(playerId))
+                .as("invalid selection should preserve the currently tracked campaign")
+                .contains(START_CAMPAIGN_ID);
+        assertThat(campaignService.getCampaignStatus(playerId, FOLLOW_UP_CAMPAIGN_ID))
+                .as("follow up campaign should stay locked")
+                .contains(CampaignStatus.LOCKED);
+
+        assertThat(campaignService.getCampaignStatus(playerId, START_CAMPAIGN_ID))
+                .as("start campaign should still be in progress")
+                .contains(CampaignStatus.IN_PROGRESS);
+    }
+
+    @Test
+    void trackedCampaign_ShouldSurviveSaveUnloadAndReload() {
+        // Arrange
+        initializePlayerData();
+        campaignLifecycleService.activateCampaign(playerId, START_CAMPAIGN_ID);
+
+        // Act
+        playerDataPersistenceService.saveAndRemove(playerId).join();
+        playerDataPersistenceService.load(playerId).join();
+
+        // Assert
+        assertThat(campaignService.getTrackedCampaign(playerId))
+                .as("tracked campaign after reloading player data")
+                .contains(START_CAMPAIGN_ID);
+        assertThat(campaignService.getCampaignStatus(playerId, START_CAMPAIGN_ID))
+                .as("campaign status after reloading player data")
+                .contains(CampaignStatus.IN_PROGRESS);
+    }
+
+    @Test
+    void trackedCampaignQuestView_ShouldFollowSelectionAndExcludeUnrelatedQuests() {
+        // Arrange
+        initializePlayerData();
+        campaignLifecycleService.activateCampaign(playerId, START_CAMPAIGN_ID);
+        campaignLifecycleService.activateCampaign(playerId, SECOND_CAMPAIGN_ID);
+
+        // Act
+        List<CampaignQuestView> secondCampaignView =
+                campaignQuestViewService.getTrackedCampaignQuests(playerId);
+
+        // Assert
+        assertThat(secondCampaignView)
+                .as("quest view of the most recently tracked campaign")
+                .extracting(view -> view.quest().getName(), CampaignQuestView::status)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple(
+                        SECOND_QUEST,
+                        QuestStatus.UNLOCKED
+                ));
+
+        // Act
+        campaignLifecycleService.selectCampaign(playerId, START_CAMPAIGN_ID);
+        List<CampaignQuestView> startCampaignView =
+                campaignQuestViewService.getTrackedCampaignQuests(playerId);
+
+        // Assert
+        assertThat(startCampaignView)
+                .as("quest view after selecting another in-progress campaign")
+                .extracting(view -> view.quest().getName(), CampaignQuestView::status)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple(
+                        START_QUEST,
+                        QuestStatus.UNLOCKED
+                ));
+        assertThat(startCampaignView)
+                .as("campaign view should exclude standalone and other campaign quests")
+                .extracting(view -> view.quest().getName())
+                .doesNotContain(STANDALONE_QUEST, SECOND_QUEST, FOLLOW_UP_QUEST);
+    }
+
+    @Test
+    void initializePlayerData_ShouldUnlockOnlyRootCampaignAndStandaloneQuest() {
+        // Arrange
+
+        // Act
+        initializePlayerData();
+
+        // Assert
+        assertThat(campaignService.getCampaignStatus(playerId, START_CAMPAIGN_ID))
+                .as("root campaign should be unlocked on init")
+                .contains(CampaignStatus.AVAILABLE);
+        assertThat(campaignService.getCampaignStatus(playerId, FOLLOW_UP_CAMPAIGN_ID))
+                .as("dependent campaign should stay locked until its requirement is met")
+                .contains(CampaignStatus.LOCKED);
+        assertThat(questStatusService.getQuestStatus(playerId, STANDALONE_QUEST))
+                .as("standalone quest has no campaign gate, so it unlocks immediately")
+                .isEqualTo(QuestStatus.UNLOCKED);
+        assertThat(questStatusService.getQuestStatus(playerId, START_QUEST))
+                .as("campaign quest stays locked until its campaign is activated")
+                .isEqualTo(QuestStatus.LOCKED);
+        assertThat(questStatusService.getQuestStatus(playerId, FOLLOW_UP_QUEST))
+                .as("quest of a locked campaign should stay locked")
+                .isEqualTo(QuestStatus.LOCKED);
+
+        // Assert — DAO layer (persisted state) has not been touched yet,
+        // since nothing has been explicitly saved in this test
+        assertThat(campaignDao.getCampaignStatus(playerId, START_CAMPAIGN_ID))
+                .as("persisted status should still be the pre-unlock default")
+                .contains(CampaignStatus.LOCKED);
+        assertThat(campaignDao.getCampaignStatus(playerId, FOLLOW_UP_CAMPAIGN_ID))
+                .as("persisted status for dependent campaign before saving")
+                .contains(CampaignStatus.LOCKED);
+    }
+
+    @Test
+    void activateCampaign_ShouldUnlockOnlyItsQuestsAndPersistOnSave() {
+        // Arrange
+        initializePlayerData();
+
+        // Act
+        campaignLifecycleService.activateCampaign(playerId, START_CAMPAIGN_ID);
+
+        // Assert
+        assertThat(campaignService.getCampaignStatus(playerId, START_CAMPAIGN_ID))
+                .as("activated campaign status in the cache")
+                .contains(CampaignStatus.IN_PROGRESS);
+        assertThat(questStatusService.getQuestStatus(playerId, START_QUEST))
+                .as("start quest of the activated campaign")
+                .isEqualTo(QuestStatus.UNLOCKED);
+        assertThat(questStatusService.getQuestStatus(playerId, FOLLOW_UP_QUEST))
+                .as("unrelated campaign's quest should remain untouched")
+                .isEqualTo(QuestStatus.LOCKED);
+
+        // Act
+        boolean saved = playerDataPersistenceService.save(playerId).join();
+
+        // Assert
+        assertThat(saved)
+                .as("result of persisting activated campaign data")
+                .isTrue();
+        assertThat(campaignDao.getCampaignStatus(playerId, START_CAMPAIGN_ID))
+                .as("persisted status of the activated campaign")
+                .contains(CampaignStatus.IN_PROGRESS);
+        assertThat(questStatusDao.getQuestStatus(playerId, START_QUEST))
+                .as("persisted status of the unlocked start quest")
+                .isEqualTo(QuestStatus.UNLOCKED);
+    }
+
+    @Test
+    void completeFinalQuest_ShouldCompleteCampaignAndMakeDependentCampaignAvailable() {
+        // Arrange
+        initializePlayerData();
+        progressQuestToReady(START_CAMPAIGN_ID, START_QUEST);
+
+        // Act
+        questLifecycleService.completeQuest(playerId, START_QUEST);
+
+        // Assert
+        assertThat(questStatusService.getQuestStatus(playerId, START_QUEST))
+                .as("completed final quest status")
+                .isEqualTo(QuestStatus.COMPLETED);
+        assertThat(campaignService.getCampaignStatus(playerId, START_CAMPAIGN_ID))
+                .as("campaign should complete once its final quest is completed")
+                .contains(CampaignStatus.COMPLETED);
+        assertThat(campaignService.getCampaignStatus(playerId, FOLLOW_UP_CAMPAIGN_ID))
+                .as("dependent campaign should become available once its requirement is met")
+                .contains(CampaignStatus.AVAILABLE);
+    }
+
+    @Test
+    void completeQuest_ShouldRejectQuestFromCampaignThatIsNotInProgress() {
+        // Arrange
+        initializePlayerData();
+        questStatusService.updateStatus(playerId, START_QUEST, QuestStatus.READY);
+
+        // Act
+        questLifecycleService.completeQuest(playerId, START_QUEST);
+
+        // Assert
+        assertThat(questStatusService.getQuestStatus(playerId, START_QUEST))
+                .as("quest should not complete while its campaign is not in progress")
+                .isEqualTo(QuestStatus.READY);
+        assertThat(campaignService.getCampaignStatus(playerId, START_CAMPAIGN_ID))
+                .as("campaign status after rejected quest completion")
+                .contains(CampaignStatus.AVAILABLE);
+    }
+
+    @Test
+    void globalUnlock_ShouldConsiderStandaloneAndInProgressCampaignQuestsOnly() {
+        // Arrange
+        initializePlayerData();
+        campaignService.updateStatus(playerId, START_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS);
+
+        // Act
+        questLifecycleService.unlockQuests(playerId);
+
+        // Assert
+        assertThat(questStatusService.getQuestStatus(playerId, STANDALONE_QUEST))
+                .as("standalone quest after global unlock")
+                .isEqualTo(QuestStatus.UNLOCKED);
+        assertThat(questStatusService.getQuestStatus(playerId, START_QUEST))
+                .as("quest of the in-progress campaign should unlock")
+                .isEqualTo(QuestStatus.UNLOCKED);
+        assertThat(questStatusService.getQuestStatus(playerId, FOLLOW_UP_QUEST))
+                .as("quest of a campaign that is not in progress should stay locked")
+                .isEqualTo(QuestStatus.LOCKED);
+    }
+
+    /**
+     * Activates the given campaign, then activates and readies the given quest,
+     * so a test can jump straight to exercising quest completion.
+     */
+    private void progressQuestToReady(String campaignId, String questName) {
+        campaignLifecycleService.activateCampaign(playerId, campaignId);
+        questLifecycleService.activateQuest(playerId, questName);
+        questLifecycleService.readyQuest(playerId, questName);
+    }
+
+    /**
+     * Test fixture: one campaign chain (starter campaign -> follow-up campaign,
+     * gated by CAMPAIGN_COMPLETED) plus one standalone quest with no campaign,
+     * so tests can exercise both campaign-gated and ungated unlock paths.
+     */
+    static class FixtureConfig {
+
+        @Bean
+        @Primary
+        CampaignRepository campaignRepository() {
+            return new InMemoryCampaignRepository(
+                    List.of(startCampaign(), secondCampaign(), followUpCampaign()),
+                    Set.of(STANDALONE_QUEST)
+            );
+        }
+
+        @Bean
+        @Primary
+        QuestService questService() {
+            return new InMemoryQuestService(List.of(
+                    quest(START_QUEST),
+                    quest(SECOND_QUEST),
+                    quest(FOLLOW_UP_QUEST),
+                    quest(STANDALONE_QUEST)
+            ));
+        }
+
+        private static Campaign startCampaign() {
+            Completion completion = new Completion();
+            completion.setFinalQuest(START_QUEST);
+
+            Campaign campaign = new Campaign();
+            campaign.setId(START_CAMPAIGN_ID);
+            campaign.setName("Starter campaign");
+            campaign.setQuests(List.of(START_QUEST));
+            campaign.setCompletion(completion);
+            return campaign;
+        }
+
+        private static Campaign secondCampaign() {
+            Completion completion = new Completion();
+            completion.setFinalQuest(SECOND_QUEST);
+
+            Campaign campaign = new Campaign();
+            campaign.setId(SECOND_CAMPAIGN_ID);
+            campaign.setName("Second campaign");
+            campaign.setQuests(List.of(SECOND_QUEST));
+            campaign.setCompletion(completion);
+            return campaign;
+        }
+
+        private static Campaign followUpCampaign() {
+            CampaignRequirement requirement = new CampaignRequirement();
+            requirement.setType(CampaignType.CAMPAIGN_COMPLETED);
+            requirement.setCampaign(START_CAMPAIGN_ID);
+
+            Campaign campaign = new Campaign();
+            campaign.setId(FOLLOW_UP_CAMPAIGN_ID);
+            campaign.setName("Follow-up campaign");
+            campaign.setRequirements(List.of(requirement));
+            campaign.setQuests(List.of(FOLLOW_UP_QUEST));
+            return campaign;
+        }
+
+        private static Quest quest(String name) {
+            Quest quest = new Quest();
+            quest.setId(name);
+            quest.setName(name);
+            quest.setMethod(Availability.DEFAULT);
+            quest.setQuestType(QuestType.FARMING);
+            quest.setRequirements(List.of());
+            quest.setObjectives(List.of());
+            return quest;
+        }
+    }
+}

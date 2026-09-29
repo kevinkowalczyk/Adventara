@@ -1,0 +1,108 @@
+package de.htwsaar.stl.adventara.exploration.infrastructure.cache.persistence;
+
+import de.htwsaar.stl.adventara.exploration.domain.model.StructureDiscovery;
+import de.htwsaar.stl.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
+import de.htwsaar.stl.adventara.exploration.infrastructure.database.ExplorationDao;
+import de.htwsaar.stl.adventara.playerdata.persistence.PreparedPlayerDataLoad;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.jooq.exception.DataAccessException;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Service;
+
+import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
+
+/**
+ * Database-backed persistence for the player discovery cache. Queries execute
+ * on the dedicated discovery executor, while prepared loads are only applied
+ * by the player-data load coordinator after its generation check succeeds.
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class PlayerDiscoveryPersistenceServiceImpl implements PlayerDiscoveryPersistenceService {
+
+    private final PlayerDiscoveryCache discoveryCache;
+    private final ExplorationDao explorationDao;
+
+    @Qualifier("discoveryExecutor")
+    private final Executor dbExecutor;
+
+    @Override
+    public CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player) {
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                Map<UUID, Set<StructureDiscovery>> discoveries = explorationDao.getAll(player);
+                return () -> discoveryCache.replaceAll(player, discoveries);
+            } catch (Exception e) {
+                log.error(
+                        "Failed to load discoveries for player {}",
+                        player,
+                        e
+                );
+                throw e;
+            }
+        }, dbExecutor);
+    }
+
+    @Override
+    public void savePlayer(UUID player) {
+        Map<UUID, Set<StructureDiscovery>> discoveries = discoveryCache.getAll(player);
+
+        if (discoveries.isEmpty()) {
+            return;
+        }
+
+        try {
+            for (Map.Entry<UUID, Set<StructureDiscovery>> entry : discoveries.entrySet()) {
+                explorationDao.insertAll(player, entry.getKey(), entry.getValue());
+            }
+        } catch (DataAccessException e) {
+            log.error(
+                    "Failed to save discoveries for player {}",
+                    player,
+                    e
+            );
+            throw e;
+        }
+    }
+
+    @Override
+    public void saveAll() {
+        Map<UUID, Map<UUID, Set<StructureDiscovery>>> discoveries = discoveryCache.getAllCached();
+        List<Exception> failures = new ArrayList<>();
+
+        discoveries.forEach((player, ignored) -> {
+            try {
+                savePlayer(player);
+            } catch (Exception e) {
+                log.error(
+                        "Failed to save discoveries for player {}",
+                        player,
+                        e
+                );
+                failures.add(e);
+            }
+        });
+
+        throwIfAnySaveFailed(failures);
+    }
+
+    @Override
+    public void unloadPlayer(UUID player) {
+        discoveryCache.remove(player);
+    }
+
+    private void throwIfAnySaveFailed(List<Exception> failures) {
+        if (failures.isEmpty()) {
+            return;
+        }
+
+        IllegalStateException aggregate =
+                new IllegalStateException("Failed to save discoveries for one or more players");
+        failures.forEach(aggregate::addSuppressed);
+        throw aggregate;
+    }
+}
