@@ -1,7 +1,5 @@
 package de.htwsaar.stl.adventara.quest.domain.lifecycle;
 
-import de.htwsaar.stl.adventara.dialogue.domain.AcceptanceResult;
-
 import java.util.Collection;
 import java.util.UUID;
 

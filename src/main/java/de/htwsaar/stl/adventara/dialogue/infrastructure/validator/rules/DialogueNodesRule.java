@@ -1,9 +1,6 @@
 package de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules;
 
-import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueAction;
-import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueChoiceConfig;
-import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueConfig;
-import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueNodeConfig;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.config.*;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.DialogueValidationResult;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
@@ -20,6 +17,7 @@ public class DialogueNodesRule implements DialogueValidationRule {
     public List<DialogueValidationResult> validate(DialogueValidationContext context) {
         DialogueConfig dialogue = context.dialogue();
         List<DialogueValidationResult> errors = new ArrayList<>();
+
         if (dialogue.getNodes() == null) {
             return errors;
         }
@@ -27,6 +25,7 @@ public class DialogueNodesRule implements DialogueValidationRule {
         for (Map.Entry<String, DialogueNodeConfig> entry : dialogue.getNodes().entrySet()) {
             String nodeKey = entry.getKey();
             DialogueNodeConfig node = entry.getValue();
+
             if (StringUtils.isBlank(nodeKey)) {
                 errors.add(error(dialogue, "node key must not be blank"));
             }
@@ -99,6 +98,30 @@ public class DialogueNodesRule implements DialogueValidationRule {
 
         if (hasQuest && choice.getAction() != DialogueAction.ACCEPT_QUEST) {
             errors.add(error(dialogue, location + "quest is only allowed for ACCEPT_QUEST"));
+        }
+
+        validateCondition(dialogue, choice.getCondition(), errors, quests);
+    }
+
+    private void validateCondition(
+            DialogueConfig dialogue,
+            DialogueConditionConfig config,
+            List<DialogueValidationResult> errors,
+            Set<String> questIds
+    ) {
+        if (config == null) {
+            return;
+        }
+
+        List<QuestStatusDefinitionConfig> quests = config.getQuests();
+        List<SkillStatusDefinitionConfig> skills = config.getSkills();
+
+        if (quests != null && !quests.isEmpty()) {
+            quests.forEach(def -> {
+                if (!questIds.contains(def.getId())) {
+                    errors.add(error(dialogue, "quest " + def.getId() + " does not exist"));
+                }
+            });
         }
     }
 

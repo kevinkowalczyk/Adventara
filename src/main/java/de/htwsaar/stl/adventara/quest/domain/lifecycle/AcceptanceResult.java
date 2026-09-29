@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.dialogue.domain;
+package de.htwsaar.stl.adventara.quest.domain.lifecycle;
 
 public enum AcceptanceResult {
     UNLOCKED,

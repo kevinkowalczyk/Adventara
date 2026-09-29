@@ -2,7 +2,7 @@ package de.htwsaar.stl.adventara.quest.domain.lifecycle.unit;
 
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
-import de.htwsaar.stl.adventara.dialogue.domain.AcceptanceResult;
+import de.htwsaar.stl.adventara.quest.domain.lifecycle.AcceptanceResult;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestActivatedEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestUnlockedEvent;

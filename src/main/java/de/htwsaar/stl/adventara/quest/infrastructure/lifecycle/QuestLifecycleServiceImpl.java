@@ -3,7 +3,7 @@ package de.htwsaar.stl.adventara.quest.infrastructure.lifecycle;
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
-import de.htwsaar.stl.adventara.dialogue.domain.AcceptanceResult;
+import de.htwsaar.stl.adventara.quest.domain.lifecycle.AcceptanceResult;
 import de.htwsaar.stl.adventara.quest.domain.events.status.*;
 import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
