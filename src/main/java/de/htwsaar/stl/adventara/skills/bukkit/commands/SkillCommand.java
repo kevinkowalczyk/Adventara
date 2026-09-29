@@ -13,6 +13,7 @@ import de.htwsaar.stl.adventara.bukkit.commands.CommandHolder;
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.skills.domain.progression.experience.ExperienceCurve;
+import de.htwsaar.stl.adventara.skills.domain.experience.Experience;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import lombok.RequiredArgsConstructor;
@@ -217,7 +218,7 @@ public class SkillCommand implements CommandHolder {
                         + "<gray>Level:</gray> <white>" + skill.getAbilityLevel() + "</white>"
                         + " <dark_gray>│</dark_gray> "
                         + "<gray>XP:</gray> <white>"
-                        + currentXp + " / " + requiredXp
+                        + Experience.format(currentXp) + " / " + Experience.format(requiredXp)
                         + "</white> <dark_gray>(" + percentage + "%)</dark_gray>"
         );
     }

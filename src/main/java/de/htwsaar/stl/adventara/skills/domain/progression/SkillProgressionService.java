@@ -32,11 +32,11 @@ public interface SkillProgressionService {
      * a corresponding level-up event is published as well.</p>
      *
      * @param player the UUID of the player receiving the experience
-     * @param amount the base amount of experience to add
+     * @param amount the base amount in whole XP; the service converts it to stored units
      * @param skillType the type of skill receiving the experience
      * @param source the source of the experience gain
      */
-    void addExperience(UUID player, int amount, SkillType skillType, XpSource source);
+    void addExperience(UUID player, long amount, SkillType skillType, XpSource source);
 
     /**
      * Returns the current level of the specified skill for a player.

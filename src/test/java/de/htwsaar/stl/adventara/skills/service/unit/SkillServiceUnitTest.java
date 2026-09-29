@@ -52,12 +52,13 @@ public class SkillServiceUnitTest {
 
     @Test
     void addExperience_ShouldUseExistingSkill_WhenSkillExists() {
+        // Arrange
         UUID player = UUID.randomUUID();
         SkillType skillType = SkillType.MINING;
 
         Skill existingSkill = new Skill(skillType);
 
-        when(experienceCurve.xpRequiredForLevel(1)).thenReturn(100);
+        when(experienceCurve.xpRequiredForLevel(1)).thenReturn(10_000L);
 
         when(abilityService.getXpMultiplier(skillType, 1))
                 .thenReturn(1.0);
@@ -65,6 +66,7 @@ public class SkillServiceUnitTest {
         when(skillCache.getSkill(player, skillType))
                 .thenReturn(Optional.of(existingSkill));
 
+        // Act
         progressionService.addExperience(
                 player,
                 50,
@@ -72,6 +74,7 @@ public class SkillServiceUnitTest {
                 XpSource.BLOCK_BREAK
         );
 
+        // Assert
         verify(skillCache, never())
                 .saveSkill(any(), any());
 
@@ -80,9 +83,10 @@ public class SkillServiceUnitTest {
 
     @Test
     void addExperience_ShouldCreateSkill_WhenSkillDoesNotExist() {
+        // Arrange
         UUID player = UUID.randomUUID();
 
-        when(experienceCurve.xpRequiredForLevel(1)).thenReturn(100);
+        when(experienceCurve.xpRequiredForLevel(1)).thenReturn(10_000L);
 
         when(abilityService.getXpMultiplier(SkillType.MINING, 1))
                 .thenReturn(1.0);
@@ -91,8 +95,10 @@ public class SkillServiceUnitTest {
         when(skillCache.getSkill(player, SkillType.MINING))
                 .thenReturn(Optional.empty());
 
+        // Act
         progressionService.addExperience(player, 5, SkillType.MINING, XpSource.BLOCK_BREAK);
 
+        // Assert
         ArgumentCaptor<Skill> skillCaptor =
                 ArgumentCaptor.forClass(Skill.class);
 
@@ -104,16 +110,17 @@ public class SkillServiceUnitTest {
 
         Skill capturedSkill = skillCaptor.getValue();
 
-        assertThat(capturedSkill.getSkillType()).isEqualTo(SkillType.MINING);
-        assertThat(capturedSkill.getCurrentExperience()).isEqualTo(5);
-        assertThat(capturedSkill.getAbilityLevel()).isEqualTo(1);
+        assertThat(capturedSkill.getSkillType()).as("the new skill should be mining").isEqualTo(SkillType.MINING);
+        assertThat(capturedSkill.getCurrentExperience()).as("five XP should be stored as 500 units").isEqualTo(500L);
+        assertThat(capturedSkill.getAbilityLevel()).as("five XP should not cause a level-up").isEqualTo(1);
     }
 
     @Test
     void addExperience_ShouldPostExperienceGainEvent_WhenGainingExperience() {
+        // Arrange
         UUID player = UUID.randomUUID();
 
-        when(experienceCurve.xpRequiredForLevel(1)).thenReturn(100);
+        when(experienceCurve.xpRequiredForLevel(1)).thenReturn(10_000L);
 
         when(abilityService.getXpMultiplier(SkillType.MINING, 1))
                 .thenReturn(1.0);
@@ -121,8 +128,10 @@ public class SkillServiceUnitTest {
         when(skillCache.getSkill(player, SkillType.MINING))
                 .thenReturn(Optional.empty());
 
+        // Act
         progressionService.addExperience(player, 10, SkillType.MINING, XpSource.BLOCK_BREAK);
 
+        // Assert
         ArgumentCaptor<ExperienceGainEvent> eventCaptor =
                 ArgumentCaptor.forClass(ExperienceGainEvent.class);
 
@@ -131,18 +140,19 @@ public class SkillServiceUnitTest {
 
         ExperienceGainEvent capturedEvent = eventCaptor.getValue();
 
-        assertThat(capturedEvent.getAmount()).isEqualTo(10);
-        assertThat(capturedEvent.getPlayer()).isEqualTo(player);
-        assertThat(capturedEvent.getSkillType()).isEqualTo(SkillType.MINING);
-        assertThat(capturedEvent.getSource()).isEqualTo(XpSource.BLOCK_BREAK);
+        assertThat(capturedEvent.getScaledAmount()).as("events should publish awarded experience units").isEqualTo(1_000L);
+        assertThat(capturedEvent.getPlayer()).as("the gain should belong to its player").isEqualTo(player);
+        assertThat(capturedEvent.getSkillType()).as("the gain should identify its skill").isEqualTo(SkillType.MINING);
+        assertThat(capturedEvent.getSource()).as("the gain should retain its source").isEqualTo(XpSource.BLOCK_BREAK);
     }
 
     @Test
     void addExperience_ShouldPostLevelUpEvent_WhenSkillLevelsUp() {
+        // Arrange
         UUID player = UUID.randomUUID();
 
-        when(experienceCurve.xpRequiredForLevel(1)).thenReturn(100);
-        when(experienceCurve.xpRequiredForLevel(2)).thenReturn(150);
+        when(experienceCurve.xpRequiredForLevel(1)).thenReturn(10_000L);
+        when(experienceCurve.xpRequiredForLevel(2)).thenReturn(15_000L);
 
         when(abilityService.getXpMultiplier(SkillType.MINING, 1))
                 .thenReturn(1.0);
@@ -150,8 +160,10 @@ public class SkillServiceUnitTest {
         when(skillCache.getSkill(player, SkillType.MINING))
                 .thenReturn(Optional.empty());
 
+        // Act
         progressionService.addExperience(player, 100, SkillType.MINING, XpSource.BLOCK_BREAK);
 
+        // Assert
         ArgumentCaptor<LevelUpEvent> eventCaptor =
                 ArgumentCaptor.forClass(LevelUpEvent.class);
 
@@ -159,36 +171,55 @@ public class SkillServiceUnitTest {
 
         LevelUpEvent capturedEvent = eventCaptor.getValue();
 
-        assertThat(capturedEvent.getOldLevel()).isEqualTo(1);
-        assertThat(capturedEvent.getNewLevel()).isEqualTo(2);
-        assertThat(capturedEvent.getPlayer()).isEqualTo(player);
-        assertThat(capturedEvent.getSkillType()).isEqualTo(SkillType.MINING);
+        assertThat(capturedEvent.getOldLevel()).as("the previous level should be one").isEqualTo(1);
+        assertThat(capturedEvent.getNewLevel()).as("the player should reach level two").isEqualTo(2);
+        assertThat(capturedEvent.getPlayer()).as("the level-up should belong to its player").isEqualTo(player);
+        assertThat(capturedEvent.getSkillType()).as("the level-up should identify mining").isEqualTo(SkillType.MINING);
     }
 
     @Test
-    void addExperience_ShouldApplyMultiplierAndRoundFinalAmount() {
+    void addExperience_ShouldPreserveFractionalMultiplierGain() {
         // Arrange
         UUID playerId = UUID.randomUUID();
-        when(experienceCurve.xpRequiredForLevel(1)).thenReturn(100);
-        when(abilityService.getXpMultiplier(SkillType.MINING, 1)).thenReturn(1.25);
+        when(experienceCurve.xpRequiredForLevel(1)).thenReturn(10_000L);
+        when(abilityService.getXpMultiplier(SkillType.MINING, 1)).thenReturn(1.2);
         when(skillCache.getSkill(playerId, SkillType.MINING)).thenReturn(Optional.empty());
 
         // Act
-        progressionService.addExperience(playerId, 10, SkillType.MINING, XpSource.BLOCK_BREAK);
+        progressionService.addExperience(playerId, 1, SkillType.MINING, XpSource.BLOCK_BREAK);
 
         // Assert
         ArgumentCaptor<ExperienceGainEvent> eventCaptor = ArgumentCaptor.forClass(ExperienceGainEvent.class);
         verify(eventBus).post(eventCaptor.capture());
-        assertThat(eventCaptor.getValue().getAmount())
-                .as("the multiplied XP amount should be rounded before it is awarded")
-                .isEqualTo(13);
+        assertThat(eventCaptor.getValue().getScaledAmount())
+                .as("one XP at 1.2x should award exactly 1.2 XP")
+                .isEqualTo(120L);
+    }
+
+    @Test
+    void addExperience_ShouldAccumulateFractionalGainsAcrossAwards() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        Skill skill = new Skill(SkillType.MINING);
+        when(experienceCurve.xpRequiredForLevel(1)).thenReturn(10_000L);
+        when(abilityService.getXpMultiplier(SkillType.MINING, 1)).thenReturn(1.2);
+        when(skillCache.getSkill(playerId, SkillType.MINING)).thenReturn(Optional.of(skill));
+
+        // Act
+        progressionService.addExperience(playerId, 1, SkillType.MINING, XpSource.BLOCK_BREAK);
+        progressionService.addExperience(playerId, 1, SkillType.MINING, XpSource.BLOCK_BREAK);
+
+        // Assert
+        assertThat(skill.getCurrentExperience())
+                .as("two awards of 1.2 XP should retain both fractional parts")
+                .isEqualTo(240L);
     }
 
     @Test
     void addExperience_ShouldClampMultiplierBelowOne() {
         // Arrange
         UUID playerId = UUID.randomUUID();
-        when(experienceCurve.xpRequiredForLevel(1)).thenReturn(100);
+        when(experienceCurve.xpRequiredForLevel(1)).thenReturn(10_000L);
         when(abilityService.getXpMultiplier(SkillType.MINING, 1)).thenReturn(0.5);
         when(skillCache.getSkill(playerId, SkillType.MINING)).thenReturn(Optional.empty());
 
@@ -198,9 +229,9 @@ public class SkillServiceUnitTest {
         // Assert
         ArgumentCaptor<ExperienceGainEvent> eventCaptor = ArgumentCaptor.forClass(ExperienceGainEvent.class);
         verify(eventBus).post(eventCaptor.capture());
-        assertThat(eventCaptor.getValue().getAmount())
+        assertThat(eventCaptor.getValue().getScaledAmount())
                 .as("a multiplier below one should not reduce earned XP")
-                .isEqualTo(10);
+                .isEqualTo(1_000L);
     }
 
     @Test
@@ -209,8 +240,8 @@ public class SkillServiceUnitTest {
         UUID playerId = UUID.randomUUID();
         AbilityUpgrade upgrade = new AbilityUpgrade(AbilityType.XP_MULTIPLIER,
                 new AbilityValue(1.0), new AbilityValue(1.2));
-        when(experienceCurve.xpRequiredForLevel(1)).thenReturn(100);
-        when(experienceCurve.xpRequiredForLevel(2)).thenReturn(150);
+        when(experienceCurve.xpRequiredForLevel(1)).thenReturn(10_000L);
+        when(experienceCurve.xpRequiredForLevel(2)).thenReturn(15_000L);
         when(abilityService.getXpMultiplier(SkillType.MINING, 1)).thenReturn(1.0);
         when(skillCache.getSkill(playerId, SkillType.MINING)).thenReturn(Optional.empty());
         when(registry.abilityTypesFor(SkillType.MINING)).thenReturn(Set.of(AbilityType.XP_MULTIPLIER));

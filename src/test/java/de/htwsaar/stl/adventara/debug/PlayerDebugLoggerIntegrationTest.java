@@ -23,12 +23,12 @@ class PlayerDebugLoggerIntegrationTest {
 
     private static final UUID SELECTED_PLAYER_ID = UUID.fromString("a8b5f40f-4a5a-431d-bc70-ef6b4ed941c0");
     private static final UUID UNSELECTED_PLAYER_ID = UUID.fromString("bb9b5370-8b0c-485c-b217-2f7a5141843d");
-    private static final int SELECTED_PLAYER_XP = 10;
-    private static final int UNSELECTED_PLAYER_XP = 50;
+    private static final long SELECTED_PLAYER_XP = 1_000;
+    private static final long UNSELECTED_PLAYER_XP = 5_000;
     private static final int CURRENT_LEVEL = 1;
-    private static final int SELECTED_PLAYER_CURRENT_XP = 15;
-    private static final int UNSELECTED_PLAYER_CURRENT_XP = 65;
-    private static final int XP_FOR_NEXT_LEVEL = 100;
+    private static final long SELECTED_PLAYER_CURRENT_XP = 1_500;
+    private static final long UNSELECTED_PLAYER_CURRENT_XP = 6_500;
+    private static final long XP_FOR_NEXT_LEVEL = 10_000;
 
     private EventBus eventBus;
     private PlayerDebugLogger playerDebugLogger;
@@ -76,13 +76,13 @@ class PlayerDebugLoggerIntegrationTest {
                 .hasSize(1);
         assertThat(logEvents.getFirst().getFormattedMessage())
                 .as("the debug entry should identify the selected player and event details")
-                .contains(SELECTED_PLAYER_ID.toString(), ExperienceGainEvent.class.getSimpleName(), "skill=MINING", "amount=10");
+                .contains(SELECTED_PLAYER_ID.toString(), ExperienceGainEvent.class.getSimpleName(), "skill=MINING", "scaledAmount=1000");
         assertThat(logEvents.getFirst().getFormattedMessage())
                 .as("the debug entry must not contain data from an unselected player")
-                .doesNotContain(UNSELECTED_PLAYER_ID.toString(), "amount=50");
+                .doesNotContain(UNSELECTED_PLAYER_ID.toString(), "scaledAmount=5000");
     }
 
-    private ExperienceGainEvent experienceGainFor(UUID playerId, int amount, int currentXp) {
+    private ExperienceGainEvent experienceGainFor(UUID playerId, long amount, long currentXp) {
         return new ExperienceGainEvent(
                 playerId,
                 amount,

@@ -22,7 +22,7 @@ public class SkillsDaoJooqImpl implements SkillsDao {
     private static final Field<Long> PLAYER_ID = field("player_id", Long.class);
     private static final Field<String> SKILL_TYPE = field("skill_type", String.class);
     private static final Field<Integer> CURRENT_LEVEL = field("current_level", Integer.class);
-    private static final Field<Integer> CURRENT_EXPERIENCE = field("current_experience", Integer.class);
+    private static final Field<Long> CURRENT_EXPERIENCE = field("current_experience", Long.class);
 
     private final DSLContext dsl;
     private final PlayerRepository playerRepository;

@@ -97,8 +97,10 @@ public class SkillServiceIntegrationTest {
 
     @Test
     void addExperience_ShouldCreateAbility_WhenItDoesNotExist() {
+        // Arrange
         UUID player = UUID.randomUUID();
 
+        // Act
         skillProgressionService.addExperience(
                 player,
                 50,
@@ -106,20 +108,25 @@ public class SkillServiceIntegrationTest {
                 XpSource.BLOCK_BREAK
         );
 
+        // Assert
         assertThat(skillCache.getSkill(player, SkillType.MINING))
+                .as("the earned skill should be created")
                 .isPresent();
 
         assertThat(skillProgressionService.getSkills(player))
                 .anySatisfy(ability -> {
                     assertThat(ability.getSkillType())
+                            .as("the newly created skill should be mining")
                             .isEqualTo(SkillType.MINING);
                     assertThat(ability.getCurrentExperience())
-                            .isEqualTo(50);
+                            .as("50 XP should be stored in hundredths")
+                            .isEqualTo(5_000L);
                 });
     }
 
     @Test
     void addExperience_ShouldIncreaseExperience() {
+        // Arrange
         UUID player = UUID.randomUUID();
 
         skillCache.saveSkill(
@@ -127,6 +134,7 @@ public class SkillServiceIntegrationTest {
                 new Skill(1, 0, SkillType.MINING)
         );
 
+        // Act
         skillProgressionService.addExperience(
                 player,
                 50,
@@ -134,16 +142,19 @@ public class SkillServiceIntegrationTest {
                 XpSource.BLOCK_BREAK
         );
 
+        // Assert
         Skill skill1 = skillCache
                 .getSkill(player, SkillType.MINING)
                 .orElseThrow();
 
         assertThat(skill1.getCurrentExperience())
-                .isEqualTo(50);
+                .as("50 XP should increase progress by 5,000 units")
+                .isEqualTo(5_000L);
     }
 
     @Test
     void addExperience_ShouldApplyXpMultiplier() {
+        // Arrange
         UUID player = UUID.randomUUID();
 
         skillCache.saveSkill(
@@ -151,6 +162,7 @@ public class SkillServiceIntegrationTest {
                 new Skill(1, 0, SkillType.MINING)
         );
 
+        // Act
         skillProgressionService.addExperience(
                 player,
                 50,
@@ -158,11 +170,13 @@ public class SkillServiceIntegrationTest {
                 XpSource.BLOCK_BREAK
         );
 
+        // Assert
         Skill skill = skillCache
                 .getSkill(player, SkillType.MINING)
                 .orElseThrow();
 
         assertThat(skill.getCurrentExperience())
-                .isGreaterThanOrEqualTo(50);
+                .as("the multiplier should not reduce the scaled base XP")
+                .isGreaterThanOrEqualTo(5_000L);
     }
 }

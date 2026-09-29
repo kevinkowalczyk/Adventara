@@ -19,6 +19,7 @@ public class ExperienceCurveConfigLoaderTest {
 
     @Test
     void load_shouldParseLinearCurve_fromValidYaml() {
+        // Arrange
         String yaml = """
                 experienceCurve:
                   type: LINEAR
@@ -26,16 +27,19 @@ public class ExperienceCurveConfigLoaderTest {
                   increment: 50
                 """;
 
+        // Act
         ExperienceCurve curve = loader.load(toStream(yaml));
 
+        // Assert
         assertThat(curve).isInstanceOf(LinearExperienceCurve.class);
-        assertThat(curve.xpRequiredForLevel(1)).isEqualTo(100);
-        assertThat(curve.xpRequiredForLevel(2)).isEqualTo(150);
-        assertThat(curve.xpRequiredForLevel(3)).isEqualTo(200);
+        assertThat(curve.xpRequiredForLevel(1)).as("level one should require 100 XP in units").isEqualTo(10_000L);
+        assertThat(curve.xpRequiredForLevel(2)).as("level two should require 150 XP in units").isEqualTo(15_000L);
+        assertThat(curve.xpRequiredForLevel(3)).as("level three should require 200 XP in units").isEqualTo(20_000L);
     }
 
     @Test
     void load_shouldParseExponentialCurve_fromValidYaml() {
+        // Arrange
         String yaml = """
                 experienceCurve:
                   type: EXPONENTIAL
@@ -43,13 +47,15 @@ public class ExperienceCurveConfigLoaderTest {
                   increment: 1.05
                 """;
 
+        // Act
         ExperienceCurve curve = loader.load(toStream(yaml));
 
+        // Assert
         assertThat(curve).isInstanceOf(ExponentialExperienceCurve.class);
-        assertThat(curve.xpRequiredForLevel(1)).isEqualTo(100);
-        assertThat(curve.xpRequiredForLevel(2)).isEqualTo(105);
+        assertThat(curve.xpRequiredForLevel(1)).as("the base requirement should be scaled").isEqualTo(10_000L);
+        assertThat(curve.xpRequiredForLevel(2)).as("the second requirement should be scaled").isEqualTo(10_500L);
         // 100 * 1.05^49, rounded
-        assertThat(curve.xpRequiredForLevel(50)).isEqualTo(1092);
+        assertThat(curve.xpRequiredForLevel(50)).as("higher requirements should retain the same curve").isEqualTo(109_200L);
     }
 
     @Test
@@ -80,6 +86,7 @@ public class ExperienceCurveConfigLoaderTest {
 
     @Test
     void load_shouldHandleIntegerIncrement_forExponentialCurve() {
+        // Arrange
         String yaml = """
             experienceCurve:
               type: EXPONENTIAL
@@ -87,9 +94,11 @@ public class ExperienceCurveConfigLoaderTest {
               increment: 2
             """;
 
+        // Act
         ExperienceCurve curve = loader.load(toStream(yaml));
 
-        assertThat(curve.xpRequiredForLevel(3)).isEqualTo(400); // 100 * 2^2
+        // Assert
+        assertThat(curve.xpRequiredForLevel(3)).isEqualTo(40_000L); // 100 * 2^2 XP
     }
 
     @Test

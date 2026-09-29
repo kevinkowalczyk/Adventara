@@ -6,6 +6,7 @@ import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
 import de.htwsaar.stl.adventara.skills.domain.events.AbilityUpgradeEvent;
 import de.htwsaar.stl.adventara.skills.domain.events.ExperienceGainEvent;
 import de.htwsaar.stl.adventara.skills.domain.events.LevelUpEvent;
+import de.htwsaar.stl.adventara.skills.domain.experience.Experience;
 import de.htwsaar.stl.adventara.skills.domain.model.LevelUpResult;
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
@@ -31,11 +32,10 @@ public class SkillProgressionServiceImpl implements SkillProgressionService {
     private final SkillCache skillCache;
     private final EventBus eventBus;
 
-    // TODO: use doubles for Experience instead of integer.
     @Override
-    public void addExperience(UUID player, int amount, SkillType skillType, XpSource source) {
+    public void addExperience(UUID player, long amount, SkillType skillType, XpSource source) {
 
-        int finalAmount = getFinalAmount(player, amount, skillType);
+        long finalAmount = getFinalAmount(player, amount, skillType);
 
         Skill skill = getOrCreateSkill(player, skillType);
 
@@ -97,7 +97,7 @@ public class SkillProgressionServiceImpl implements SkillProgressionService {
                 });
     }
 
-    private int getFinalAmount(UUID player, int amount, SkillType skillType) {
+    private long getFinalAmount(UUID player, long amount, SkillType skillType) {
         double multiplier = Math.max(
                 1.0,
                 abilityService.getXpMultiplier(
@@ -106,7 +106,7 @@ public class SkillProgressionServiceImpl implements SkillProgressionService {
                 )
         );
 
-        return (int) Math.round(amount * multiplier);
+        return Experience.multiply(Experience.fromWholeXp(amount), multiplier);
     }
 
     @Override

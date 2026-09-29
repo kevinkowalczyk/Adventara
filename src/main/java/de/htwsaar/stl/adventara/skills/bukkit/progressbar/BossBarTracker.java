@@ -1,6 +1,7 @@
 package de.htwsaar.stl.adventara.skills.bukkit.progressbar;
 
 import de.htwsaar.stl.adventara.skills.domain.events.ExperienceGainEvent;
+import de.htwsaar.stl.adventara.skills.domain.experience.Experience;
 import de.htwsaar.stl.adventara.skills.domain.model.LevelUpResult;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import lombok.RequiredArgsConstructor;
@@ -52,7 +53,8 @@ public class BossBarTracker {
         bar.progress(progress);
         bar.name(net.kyori.adventure.text.Component.text(
                 event.getSkillType() + "  Lvl " + result.newLevel()
-                        + "  (" + result.currentExperience() + "/" + result.experienceToNextLevel() + ")"
+                        + "  (" + Experience.format(result.currentExperience()) + "/"
+                        + Experience.format(result.experienceToNextLevel()) + ")"
         ));
 
         scheduleHide(player, playerId);

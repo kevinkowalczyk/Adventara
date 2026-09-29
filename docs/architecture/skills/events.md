@@ -23,7 +23,7 @@ The same events are independently consumed by the [Quest Progress system](../pro
 
 ### `ExperienceGainEvent`
 
-Published after every processed `addExperience` call. It carries player, final XP amount, skill type, source, and `LevelUpResult`. The boss-bar presentation uses the result as a complete post-update projection.
+Published after every processed `addExperience` call. It carries player, the awarded `scaledAmount` in hundredths of an XP, skill type, source, and `LevelUpResult`. The result's XP fields use the same units. The boss-bar presentation uses the result as a complete post-update projection and formats its numbers as ordinary XP.
 
 ### `LevelUpEvent`
 

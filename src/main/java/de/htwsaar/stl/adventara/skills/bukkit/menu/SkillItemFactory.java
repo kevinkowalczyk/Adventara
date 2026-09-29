@@ -2,6 +2,7 @@ package de.htwsaar.stl.adventara.skills.bukkit.menu;
 
 import de.htwsaar.stl.adventara.GuiTextFormat;
 import de.htwsaar.stl.adventara.skills.bukkit.menu.view.SkillView;
+import de.htwsaar.stl.adventara.skills.domain.experience.Experience;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -61,8 +62,8 @@ public class SkillItemFactory {
 
         lore.add(experienceProgress(skillView));
 
-        lore.add(Component.text(skillView.experience() + " / "
-                        + skillView.experienceForNextLevel(), NamedTextColor.AQUA)
+        lore.add(Component.text(Experience.format(skillView.experience()) + " / "
+                        + Experience.format(skillView.experienceForNextLevel()), NamedTextColor.AQUA)
                 .decoration(TextDecoration.ITALIC, false));
 
         List<Component> experienceSource = getExperienceSource(skillView.skillType());

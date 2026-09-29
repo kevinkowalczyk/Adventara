@@ -12,8 +12,8 @@ public interface ExperienceCurve {
      * Returns the amount of experience required to advance from the given level.
      *
      * @param level the current skill level
-     * @return the experience required to reach the next level
+     * @return the experience required to reach the next level, in stored units
      */
-    int xpRequiredForLevel(int level);
+    long xpRequiredForLevel(int level);
 
 }

@@ -14,13 +14,14 @@ import java.util.UUID;
 @Getter
 public class ExperienceGainEvent implements PlayerEvent, DebuggableEvent {
     private final UUID player;
-    private final int amount;
+    /** Awarded experience in hundredths of an XP, after applying the multiplier. */
+    private final long scaledAmount;
     private final SkillType skillType;
     private final XpSource source;
     private final LevelUpResult result;
 
     @Override
     public String debugDescription() {
-        return "skill=%s, amount=%d, source=%s".formatted(skillType, amount, source);
+        return "skill=%s, scaledAmount=%d, source=%s".formatted(skillType, scaledAmount, source);
     }
 }

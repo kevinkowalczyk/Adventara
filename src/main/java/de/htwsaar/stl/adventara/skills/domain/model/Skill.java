@@ -7,7 +7,7 @@ import lombok.Getter;
 public class Skill {
 
     private int abilityLevel;
-    private int currentExperience;
+    private long currentExperience;
     private final SkillType skillType;
 
     public Skill(SkillType skillType) {
@@ -16,13 +16,13 @@ public class Skill {
         this.currentExperience = 0;
     }
 
-    public Skill(int abilityLevel, int currentExperience, SkillType skillType) {
+    public Skill(int abilityLevel, long currentExperience, SkillType skillType) {
         this.abilityLevel = abilityLevel;
         this.currentExperience = currentExperience;
         this.skillType = skillType;
     }
 
-    public synchronized LevelUpResult addExperience(int amount, ExperienceCurve curve) {
+    public synchronized LevelUpResult addExperience(long amount, ExperienceCurve curve) {
 
         if (amount <= 0) {
             return LevelUpResult.none(
@@ -30,7 +30,7 @@ public class Skill {
             );
         }
 
-        currentExperience += amount;
+        currentExperience = Math.addExact(currentExperience, amount);
         int levelBefore = abilityLevel;
 
         while (currentExperience >= curve.xpRequiredForLevel(abilityLevel)) {

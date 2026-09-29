@@ -6,14 +6,16 @@
 
 The `skills` table stores one row per player and skill type:
 
-| Column | Meaning |
-|---|---|
-| `player_id` | Numeric foreign key to `players.id` |
-| `skill_type` | `SkillType` enum name |
-| `current_level` | Current level |
-| `current_experience` | XP toward the next level |
+| Column               | Meaning                                                                      |
+|----------------------|------------------------------------------------------------------------------|
+| `player_id`          | Numeric foreign key to `players.id`                                          |
+| `skill_type`         | `SkillType` enum name                                                        |
+| `current_level`      | Current level                                                                |
+| `current_experience` | Hundredths of an XP toward the next level, stored as a 64-bit SQLite integer |
 
 The primary key is `(player_id, skill_type)`, and player deletion cascades to skill rows.
+
+New writes use `long` values; SQLite's `INTEGER` storage supports 64-bit integers. Existing development databases created with whole-XP balances must be reset before using this representation.
 
 ## DAO layers
 

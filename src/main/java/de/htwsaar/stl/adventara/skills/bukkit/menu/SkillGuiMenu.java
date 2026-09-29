@@ -64,9 +64,9 @@ public class SkillGuiMenu implements InventoryHolder {
                 .map(skill -> {
                     SkillType skillType = skill.getSkillType();
                     int level = skill.getAbilityLevel();
-                    int xp = skill.getCurrentExperience();
+                    long xp = skill.getCurrentExperience();
 
-                    int requiredXp = experienceCurve.xpRequiredForLevel(
+                    long requiredXp = experienceCurve.xpRequiredForLevel(
                             skill.getAbilityLevel()
                     );
 

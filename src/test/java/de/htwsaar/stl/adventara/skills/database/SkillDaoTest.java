@@ -24,6 +24,23 @@ class SkillDaoTest extends DatabaseIntegrationTest {
     private SkillsDao skillsDao;
 
     @Test
+    void saveAndLoad_ShouldPreserveExperienceBeyondIntegerRange() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        long scaledExperience = (long) Integer.MAX_VALUE + 125;
+        SkillSnapshot snapshot = new SkillSnapshot(3, scaledExperience, SkillType.MINING);
+
+        // Act
+        skillsDao.saveSkills(playerId, Set.of(snapshot));
+        Skill loadedSkill = skillsDao.getSkill(playerId, SkillType.MINING).orElseThrow();
+
+        // Assert
+        assertThat(loadedSkill.getCurrentExperience())
+                .as("scaled XP above the 32-bit range should survive a database round trip")
+                .isEqualTo(scaledExperience);
+    }
+
+    @Test
     public void savingAbilities_ThatAreNotEmpty_ShouldSave() {
         UUID player = UUID.randomUUID();
 
