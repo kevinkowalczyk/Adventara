@@ -10,6 +10,8 @@ plugins/Adventara/
 ├── achievements.yml
 ├── npcs.yml
 ├── xpcurve.yml
+├── dialogues/
+│   └── eigenes_gespraech.yml
 ├── quests/
 │   └── eigene_quest.yml
 └── campaigns/
@@ -19,16 +21,17 @@ plugins/Adventara/
 Der Ordnername folgt derzeit dem technischen Plugin-Namen `Adventara` aus
 `plugin.yml`; die sichtbare Produktbezeichnung ist Adventara.
 
-| Pfad | Aufgabe |
-| --- | --- |
-| `config.yml` | allgemeine Einstellungen und Umgang mit Questdefinitionen |
-| `messages.yml` | Titel, Untertitel und Sounds für Benachrichtigungen |
-| `abilities.yml` | Stärke von Fähigkeiten auf bestimmten Skill-Leveln |
-| `achievements.yml` | Definition der Achievements |
-| `npcs.yml` | IDs, Namen und Positionen der NPCs |
-| `xpcurve.yml` | benötigte Erfahrung pro Skill-Level |
-| `quests/` | eine YAML-Datei pro Quest |
-| `campaigns/` | eine YAML-Datei pro Kampagne |
+| Pfad               | Aufgabe                                                   |
+|--------------------|-----------------------------------------------------------|
+| `config.yml`       | allgemeine Einstellungen und Umgang mit Questdefinitionen |
+| `messages.yml`     | Titel, Untertitel und Sounds für Benachrichtigungen       |
+| `abilities.yml`    | Stärke von Fähigkeiten auf bestimmten Skill-Leveln        |
+| `achievements.yml` | Definition der Achievements                               |
+| `npcs.yml`         | IDs, Namen und Positionen der NPCs                        |
+| `dialogues/`       | Gespräche und Antworten für NPCs                          |
+| `xpcurve.yml`      | benötigte Erfahrung pro Skill-Level                       |
+| `quests/`          | eine YAML-Datei pro Quest                                 |
+| `campaigns/`       | eine YAML-Datei pro Kampagne                              |
 
 Dateinamen erleichtern die Orientierung. Intern referenziert Adventara Quests,
 Kampagnen und NPCs jedoch über ihre jeweilige `id`.

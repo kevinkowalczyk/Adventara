@@ -12,7 +12,9 @@ npcs:
     y: 64.0
     z: -340.5
     yaw: 90.0
-    dialogue: miner_intro
+    dialogues:
+      - miner_intro
+      - miner_after_delivery
 ```
 
 | Feld          | Bedeutung                                           |
@@ -22,7 +24,7 @@ npcs:
 | `world`       | exakter Name der Minecraft-Welt                     |
 | `x`, `y`, `z` | Position in dieser Welt                             |
 | `yaw`         | horizontale Blickrichtung                           |
-| `dialogue`    | optionale ID eines Dialogs aus `dialogues/`         |
+| `dialogues`   | optionale Liste von Dialog-IDs aus `dialogues/`     |
 
 Eine Quest bindet einen NPC so ein:
 
@@ -35,10 +37,12 @@ requirements:
 Verwende in Questdefinitionen immer `id`, niemals `displayName`. Stelle außerdem
 sicher, dass die konfigurierte Welt beim Laden des Plugins existiert.
 
-Wenn `dialogue` gesetzt ist, öffnet der Rechtsklick zuerst diesen Dialog.
-Die Antwort `OPEN_QUESTS` öffnet anschließend das bisherige NPC-Quest-Menü.
-Ohne Dialogverweis öffnet der Rechtsklick direkt das Quest-Menü. Eine Datei
-`dialogues/miner_intro.yml` muss für den obigen Verweis vorhanden sein.
+Wenn `dialogues` gesetzt ist, prüft Adventara beim Rechtsklick die Bedingungen
+der aufgeführten Dialoge und zeigt den passendsten an. Die Antwort
+`OPEN_QUESTS` öffnet das NPC-Quest-Menü. Ohne passenden Dialog öffnet sich das
+Quest-Menü direkt. Eine Datei `dialogues/miner_intro.yml` muss für den ersten
+Verweis vorhanden sein. Eine Anleitung zum Erstellen von Dialogen findest du
+unter [Dialoge für NPCs](../dialogues/overview.md).
 
 Während des Gesprächs bleibt der Spieler stehend an seiner Position und
 kann sich nicht fortbewegen. Die Antworten erscheinen im Chat. W markiert die

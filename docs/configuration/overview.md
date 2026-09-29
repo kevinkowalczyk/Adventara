@@ -3,16 +3,17 @@
 Adventara trennt die Inhalte nach ihrem Zweck. So kannst du beispielsweise eine
 Quest ändern, ohne die allgemeine Serverkonfiguration anzupassen.
 
-| Datei oder Ordner | Inhalt |
-| --- | --- |
-| `config.yml` | Standardinhalte und Datenpflege |
-| `messages.yml` | Benachrichtigungen und Sounds |
-| `quests/` | Questdefinitionen |
-| `campaigns/` | Kampagnendefinitionen |
-| `npcs.yml` | NPCs und Positionen |
-| `abilities.yml` | Fähigkeitswerte nach Skill-Level |
-| `xpcurve.yml` | Levelkurve der Skills |
-| `achievements.yml` | Achievements und Bedingungen |
+| Datei oder Ordner  | Inhalt                           |
+|--------------------|----------------------------------|
+| `config.yml`       | Standardinhalte und Datenpflege  |
+| `messages.yml`     | Benachrichtigungen und Sounds    |
+| `quests/`          | Questdefinitionen                |
+| `campaigns/`       | Kampagnendefinitionen            |
+| `npcs.yml`         | NPCs und Positionen              |
+| `dialogues/`       | Gespräche und Antworten für NPCs |
+| `abilities.yml`    | Fähigkeitswerte nach Skill-Level |
+| `xpcurve.yml`      | Levelkurve der Skills            |
+| `achievements.yml` | Achievements und Bedingungen     |
 
 ## YAML-Grundregeln
 
