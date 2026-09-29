@@ -110,34 +110,50 @@ public class DialogueSessionService {
             return;
         }
 
-        DialogueNode visibleNode = session.visibleNode();
-        if (choiceIndex < 0 || choiceIndex >= visibleNode.choices().size()) {
+        DialogueChoice choice = visibleChoice(session, choiceIndex);
+        if (choice == null) {
             return;
         }
 
-        DialogueChoice choice = visibleNode.choices().get(choiceIndex);
+        // Player progress may have changed since these choices were displayed.
         DialogueNode currentNode = session.dialogue().nodes().get(session.nodeKey());
         DialogueNode refreshedNode = availableNode(playerId, currentNode);
 
         if (!refreshedNode.choices().contains(choice)) {
-            int selectedIndex = Math.clamp(refreshedNode.choices().size() - 1, 0, choiceIndex);
-            Session refreshed = session.withVisibleNode(refreshedNode, selectedIndex);
-            sessions.put(playerId, refreshed);
-            show(playerId, refreshed);
+            refreshChoices(playerId, session, refreshedNode, choiceIndex);
             return;
         }
 
         if (choice.next() != null) {
-            DialogueNode nextNode = availableNode(playerId, session.dialogue().nodes().get(choice.next()));
-            Session next = session.atNode(choice.next(), nextNode);
-            sessions.put(playerId, next);
-            show(playerId, next);
+            advanceToNode(playerId, session, choice.next());
             return;
         }
 
-        sessions.remove(playerId);
-        display.close(playerId, sessionId);
-        freezeManager.unfreeze(playerId);
+        completeWithAction(playerId, session, choice);
+    }
+
+    private DialogueChoice visibleChoice(Session session, int choiceIndex) {
+        List<DialogueChoice> choices = session.visibleNode().choices();
+        return choiceIndex >= 0 && choiceIndex < choices.size() ? choices.get(choiceIndex) : null;
+    }
+
+    private void refreshChoices(UUID playerId, Session session, DialogueNode refreshedNode, int choiceIndex) {
+        int selectedIndex = Math.clamp(refreshedNode.choices().size() - 1, 0, choiceIndex);
+        Session refreshed = session.withVisibleNode(refreshedNode, selectedIndex);
+        sessions.put(playerId, refreshed);
+        show(playerId, refreshed);
+    }
+
+    private void advanceToNode(UUID playerId, Session session, String nodeKey) {
+        DialogueNode nextNode = availableNode(playerId, session.dialogue().nodes().get(nodeKey));
+        Session next = session.atNode(nodeKey, nextNode);
+        sessions.put(playerId, next);
+        show(playerId, next);
+    }
+
+    private void completeWithAction(UUID playerId, Session session, DialogueChoice choice) {
+        // Release movement restrictions before opening a menu or changing quest state.
+        end(playerId, session.id());
 
         if (choice.action() == DialogueAction.OPEN_QUESTS) {
             questMenu.openMenu(playerId, session.npcId(),
