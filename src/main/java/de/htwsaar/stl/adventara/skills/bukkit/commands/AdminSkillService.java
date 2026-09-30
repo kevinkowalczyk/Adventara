@@ -24,26 +24,20 @@ public class AdminSkillService {
     private final SkillCache skillCache;
 
     public CompletableFuture<Void> setLevel(UUID player, SkillType skillType, int level) {
-        Optional<Skill> cached = skillCache.getSkill(player, skillType);
+        Skill skill = skillCache.getSkill(player, skillType).orElseGet(() -> new Skill(skillType));
 
-        if (cached.isPresent()) {
-            Skill skill = cached.get();
+        int currentLevel = skill.getAbilityLevel();
 
-            int currentLevel = skill.getAbilityLevel();
+        skill.setLevel(level);
+        skillCache.saveSkill(player, skill);
 
-            skill.setLevel(level);
-            skillCache.saveSkill(player, skill);
-
-            if (currentLevel < level) {
-                eventBus.post(new LevelUpEvent(
-                        player,
-                        skillType,
-                        currentLevel,
-                        level
-                ));
-            }
-
-            return CompletableFuture.completedFuture(null);
+        if (currentLevel < level) {
+            eventBus.post(new LevelUpEvent(
+                    player,
+                    skillType,
+                    currentLevel,
+                    level
+            ));
         }
 
         return CompletableFuture.completedFuture(null);
