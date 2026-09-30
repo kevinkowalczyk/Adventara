@@ -32,4 +32,8 @@ public interface ActiveEffectService {
      */
     void activate(UUID player, AbilityType abilityType, Duration duration);
 
+    Duration longestDuration(UUID player);
+
+    void remove(UUID player);
+
 }

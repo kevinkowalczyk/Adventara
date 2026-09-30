@@ -8,8 +8,7 @@ import org.springframework.stereotype.Service;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Service
@@ -38,5 +37,20 @@ public class InMemoryActiveEffectServiceImpl implements ActiveEffectService {
     public void activate(UUID player, AbilityType abilityType, Duration duration) {
         activeEffects.computeIfAbsent(player, k -> new ConcurrentHashMap<>())
                 .put(abilityType, new ActiveEntry(clock.instant(), duration));
+    }
+
+    @Override
+    public Duration longestDuration(UUID player) {
+        Collection<ActiveEntry> entries = activeEffects.getOrDefault(player, Map.of()).values();
+
+        return entries.stream()
+                .max(Comparator.comparing(ActiveEntry::duration))
+                .map(ActiveEntry::duration)
+                .orElse(Duration.ZERO);
+    }
+
+    @Override
+    public void remove(UUID player) {
+        activeEffects.remove(player);
     }
 }

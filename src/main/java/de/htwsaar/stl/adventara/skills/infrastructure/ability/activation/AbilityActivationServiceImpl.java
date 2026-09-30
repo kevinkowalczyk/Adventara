@@ -21,9 +21,11 @@ public class AbilityActivationServiceImpl implements AbilityActivationService {
     private final CooldownService cooldownService;
     private final Map<AbilityType, SkillAbility> abilities;
 
-    public AbilityActivationServiceImpl(CooldownService cooldownService,
-                                        SkillProgressionService skillProgressionService,
-                                        List<SkillAbility> abilities) {
+    public AbilityActivationServiceImpl(
+            CooldownService cooldownService,
+            SkillProgressionService skillProgressionService,
+            List<SkillAbility> abilities
+    ) {
         this.cooldownService = cooldownService;
         this.skillProgressionService = skillProgressionService;
         this.abilities = abilities.stream()

@@ -37,6 +37,8 @@ public interface CooldownService {
      */
     Duration getRemaining(UUID player, AbilityType abilityType);
 
+    Duration longestDuration(UUID player);
+
     /**
      * Starts or resets the cooldown for the given ability.
      *
@@ -45,5 +47,7 @@ public interface CooldownService {
      * @param duration the duration of the cooldown
      */
     void trigger(UUID player, AbilityType abilityType, Duration duration);
+
+    void remove(UUID player);
 
 }
