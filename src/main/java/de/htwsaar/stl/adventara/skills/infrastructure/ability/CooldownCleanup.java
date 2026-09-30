@@ -53,7 +53,6 @@ public class CooldownCleanup {
                 () -> {
                     try {
                         cooldownService.remove(playerId);
-                        log.info("Removed cooldowns for {}", playerId);
                     } catch (Exception e) {
                         log.error(
                                 "Could not remove cooldown for {}",
@@ -70,7 +69,6 @@ public class CooldownCleanup {
                 () -> {
                     try {
                         activeEffectService.remove(playerId);
-                        log.info("Removed active effects for {}", playerId);
                     } catch (Exception e) {
                         log.error(
                                 "Could not remove active effects for {}",
