@@ -25,6 +25,75 @@ class InMemoryCooldownServiceImplTest {
         cooldowns = new InMemoryCooldownServiceImpl(clock);
     }
 
+
+    @Test
+    void longestDuration_ShouldBeZeroForAnUnknownPlayer() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+
+        // Act
+        Duration remaining = cooldowns.longestDuration(playerId);
+
+        // Assert
+        assertThat(remaining).as("an unknown player should not delay cleanup").isZero();
+    }
+
+    @Test
+    void longestDuration_ShouldChooseTheLatestExpiryRatherThanTheLargestOriginalDuration() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        cooldowns.trigger(playerId, AbilityType.SUPER_BREAKER, Duration.ofSeconds(30));
+        clock.advance(Duration.ofSeconds(25));
+        cooldowns.trigger(playerId, AbilityType.TREE_FELLER, Duration.ofSeconds(10));
+
+        // Act
+        Duration remaining = cooldowns.longestDuration(playerId);
+
+        // Assert
+        assertThat(remaining).as("the newer ten-second entry expires after the older thirty-second entry")
+                .isEqualTo(Duration.ofSeconds(10));
+        assertThat(cooldowns.longestDuration(UUID.randomUUID()))
+                .as("another player's state should not affect the result").isZero();
+    }
+
+    @Test
+    void longestDuration_ShouldBeZeroAtAndAfterTheLastExpiry() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        cooldowns.trigger(playerId, AbilityType.SUPER_BREAKER, Duration.ofSeconds(10));
+        clock.advance(Duration.ofSeconds(10));
+
+        // Act
+        Duration atExpiry = cooldowns.longestDuration(playerId);
+        clock.advance(Duration.ofSeconds(1));
+        Duration afterExpiry = cooldowns.longestDuration(playerId);
+
+        // Assert
+        assertThat(atExpiry).as("expired state should allow immediate cleanup").isZero();
+        assertThat(afterExpiry).as("remaining cleanup delay should never be negative").isZero();
+    }
+
+    @Test
+    void remove_ShouldClearEveryAbilityForOnlyTheSelectedPlayer() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        UUID otherPlayerId = UUID.randomUUID();
+        cooldowns.trigger(playerId, AbilityType.SUPER_BREAKER, Duration.ofSeconds(10));
+        cooldowns.trigger(playerId, AbilityType.TREE_FELLER, Duration.ofSeconds(20));
+        cooldowns.trigger(otherPlayerId, AbilityType.SUPER_BREAKER, Duration.ofSeconds(30));
+
+        // Act
+        cooldowns.remove(playerId);
+        cooldowns.remove(playerId);
+        cooldowns.remove(UUID.randomUUID());
+
+        // Assert
+        assertThat(cooldowns.longestDuration(playerId)).as("all entries for the removed player should be gone").isZero();
+        assertThat(cooldowns.isAvailable(playerId, AbilityType.SUPER_BREAKER)).as("removal should clear the selected player's ability state").isTrue();
+        assertThat(cooldowns.longestDuration(otherPlayerId))
+                .as("other players should retain their ability state").isEqualTo(Duration.ofSeconds(30));
+    }
+
     @Test
     void getRemaining_ShouldBeZeroWhenNoCooldownExists() {
         // Arrange

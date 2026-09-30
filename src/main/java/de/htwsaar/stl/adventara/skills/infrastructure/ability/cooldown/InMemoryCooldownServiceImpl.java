@@ -3,7 +3,6 @@ package de.htwsaar.stl.adventara.skills.infrastructure.ability.cooldown;
 import de.htwsaar.stl.adventara.skills.domain.ability.cooldown.CooldownService;
 
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
-import de.htwsaar.stl.adventara.skills.infrastructure.ability.InMemoryActiveEffectServiceImpl;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
@@ -49,10 +48,11 @@ public class InMemoryCooldownServiceImpl implements CooldownService {
     @Override
     public Duration longestDuration(UUID player) {
         Collection<CooldownEntry> entries = activeCooldowns.getOrDefault(player, Map.of()).values();
-
+        Instant now = clock.instant();
         return entries.stream()
-                .max(Comparator.comparing(CooldownEntry::duration))
-                .map(CooldownEntry::duration)
+                .map(entry -> entry.duration().minus(Duration.between(entry.activatedAt(), now)))
+                .map(remaining -> remaining.isNegative() ? Duration.ZERO : remaining)
+                .max(Comparator.naturalOrder())
                 .orElse(Duration.ZERO);
     }
 
@@ -67,5 +67,4 @@ public class InMemoryCooldownServiceImpl implements CooldownService {
         activeCooldowns.remove(player);
     }
 
-    // TODO: periodic cleanup of Cooldowns, so it doesnt grow infinitely
 }

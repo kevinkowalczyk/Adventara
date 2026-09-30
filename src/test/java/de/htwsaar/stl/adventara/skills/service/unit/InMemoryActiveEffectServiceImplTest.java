@@ -25,6 +25,75 @@ class InMemoryActiveEffectServiceImplTest {
         activeEffects = new InMemoryActiveEffectServiceImpl(clock);
     }
 
+
+    @Test
+    void longestDuration_ShouldBeZeroForAnUnknownPlayer() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+
+        // Act
+        Duration remaining = activeEffects.longestDuration(playerId);
+
+        // Assert
+        assertThat(remaining).as("an unknown player should not delay cleanup").isZero();
+    }
+
+    @Test
+    void longestDuration_ShouldChooseTheLatestExpiryRatherThanTheLargestOriginalDuration() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        activeEffects.activate(playerId, AbilityType.SUPER_BREAKER, Duration.ofSeconds(30));
+        clock.advance(Duration.ofSeconds(25));
+        activeEffects.activate(playerId, AbilityType.TREE_FELLER, Duration.ofSeconds(10));
+
+        // Act
+        Duration remaining = activeEffects.longestDuration(playerId);
+
+        // Assert
+        assertThat(remaining).as("the newer ten-second entry expires after the older thirty-second entry")
+                .isEqualTo(Duration.ofSeconds(10));
+        assertThat(activeEffects.longestDuration(UUID.randomUUID()))
+                .as("another player's state should not affect the result").isZero();
+    }
+
+    @Test
+    void longestDuration_ShouldBeZeroAtAndAfterTheLastExpiry() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        activeEffects.activate(playerId, AbilityType.SUPER_BREAKER, Duration.ofSeconds(10));
+        clock.advance(Duration.ofSeconds(10));
+
+        // Act
+        Duration atExpiry = activeEffects.longestDuration(playerId);
+        clock.advance(Duration.ofSeconds(1));
+        Duration afterExpiry = activeEffects.longestDuration(playerId);
+
+        // Assert
+        assertThat(atExpiry).as("expired state should allow immediate cleanup").isZero();
+        assertThat(afterExpiry).as("remaining cleanup delay should never be negative").isZero();
+    }
+
+    @Test
+    void remove_ShouldClearEveryAbilityForOnlyTheSelectedPlayer() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        UUID otherPlayerId = UUID.randomUUID();
+        activeEffects.activate(playerId, AbilityType.SUPER_BREAKER, Duration.ofSeconds(10));
+        activeEffects.activate(playerId, AbilityType.TREE_FELLER, Duration.ofSeconds(20));
+        activeEffects.activate(otherPlayerId, AbilityType.SUPER_BREAKER, Duration.ofSeconds(30));
+
+        // Act
+        activeEffects.remove(playerId);
+        activeEffects.remove(playerId);
+        activeEffects.remove(UUID.randomUUID());
+
+        // Assert
+        assertThat(activeEffects.longestDuration(playerId)).as("all entries for the removed player should be gone").isZero();
+        assertThat(activeEffects.isActive(playerId, AbilityType.SUPER_BREAKER)).as("removal should clear the selected player's ability state").isFalse();
+        assertThat(activeEffects.longestDuration(otherPlayerId))
+                .as("other players should retain their ability state").isEqualTo(Duration.ofSeconds(30));
+    }
+
     @Test
     void isActive_ShouldBeFalseBeforeActivation() {
         // Arrange

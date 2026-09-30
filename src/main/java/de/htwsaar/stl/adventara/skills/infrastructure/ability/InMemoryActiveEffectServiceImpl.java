@@ -42,10 +42,11 @@ public class InMemoryActiveEffectServiceImpl implements ActiveEffectService {
     @Override
     public Duration longestDuration(UUID player) {
         Collection<ActiveEntry> entries = activeEffects.getOrDefault(player, Map.of()).values();
-
+        Instant now = clock.instant();
         return entries.stream()
-                .max(Comparator.comparing(ActiveEntry::duration))
-                .map(ActiveEntry::duration)
+                .map(entry -> entry.duration().minus(Duration.between(entry.activatedAt(), now)))
+                .map(remaining -> remaining.isNegative() ? Duration.ZERO : remaining)
+                .max(Comparator.naturalOrder())
                 .orElse(Duration.ZERO);
     }
 

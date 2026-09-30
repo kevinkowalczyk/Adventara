@@ -32,8 +32,10 @@ public interface ActiveEffectService {
      */
     void activate(UUID player, AbilityType abilityType, Duration duration);
 
+    /** Returns the longest remaining effect duration, or zero if no effect is active. */
     Duration longestDuration(UUID player);
 
+    /** Removes all stored effects for this player. */
     void remove(UUID player);
 
 }

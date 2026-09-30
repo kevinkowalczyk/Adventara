@@ -37,6 +37,7 @@ public interface CooldownService {
      */
     Duration getRemaining(UUID player, AbilityType abilityType);
 
+    /** Returns the longest remaining cooldown, or zero if all abilities are available. */
     Duration longestDuration(UUID player);
 
     /**
@@ -48,6 +49,7 @@ public interface CooldownService {
      */
     void trigger(UUID player, AbilityType abilityType, Duration duration);
 
+    /** Removes all stored cooldowns for this player. */
     void remove(UUID player);
 
 }

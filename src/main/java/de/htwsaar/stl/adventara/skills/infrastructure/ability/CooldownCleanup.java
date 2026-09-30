@@ -8,28 +8,39 @@ import de.htwsaar.stl.adventara.skills.domain.ability.ActiveEffectService;
 import de.htwsaar.stl.adventara.skills.domain.ability.cooldown.CooldownService;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Qualifier;
 
 import java.time.Duration;
 import java.util.Map;
+import java.util.HashMap;
 import java.util.UUID;
 import java.util.concurrent.*;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class CooldownCleanup {
 
-    private final ScheduledExecutorService scheduledExecutorService = Executors.newScheduledThreadPool(1);
+    private final ScheduledExecutorService scheduledExecutorService;
 
     private final ActiveEffectService activeEffectService;
     private final CooldownService cooldownService;
     private final EventBus eventBus;
 
-    private final Map<UUID, ScheduledFuture<?>> cooldownMap = new ConcurrentHashMap<>();
-    private final Map<UUID, ScheduledFuture<?>> activeEffectMap = new ConcurrentHashMap<>();
+    private final Map<UUID, PendingCleanup> pending = new HashMap<>();
+
+    public CooldownCleanup(
+            @Qualifier("abilityCleanupExecutor") ScheduledExecutorService scheduledExecutorService,
+            ActiveEffectService activeEffectService,
+            CooldownService cooldownService,
+            EventBus eventBus
+    ) {
+        this.scheduledExecutorService = scheduledExecutorService;
+        this.activeEffectService = activeEffectService;
+        this.cooldownService = cooldownService;
+        this.eventBus = eventBus;
+    }
 
     @PostConstruct
     public void init() {
@@ -37,66 +48,70 @@ public class CooldownCleanup {
     }
 
     @PreDestroy
-    public void destroy() {
+    public synchronized void destroy() {
         eventBus.unregister(this);
-        scheduledExecutorService.shutdown();
+        pending.values().forEach(task -> task.future.cancel(false));
+        pending.clear();
     }
 
     @Subscribe
-    public void cleanup(PlayerLeftEvent event) {
+    public synchronized void cleanup(PlayerLeftEvent event) {
         UUID playerId = event.getPlayer();
+        cancelPending(playerId);
 
-        Duration longestCooldown = activeEffectService.longestDuration(playerId);
+        Duration longestCooldown = cooldownService.longestDuration(playerId);
         Duration longestActiveEffect = activeEffectService.longestDuration(playerId);
 
-        ScheduledFuture<?> cooldownTask = scheduledExecutorService.schedule(
-                () -> {
-                    try {
-                        cooldownService.remove(playerId);
-                    } catch (Exception e) {
-                        log.error(
-                                "Could not remove cooldown for {}",
-                                playerId,
-                                e
-                        );
-                    }
-                },
-                longestCooldown.toMillis(),
-                TimeUnit.MILLISECONDS
-        );
+        Duration delay = longestCooldown.compareTo(longestActiveEffect) >= 0
+                ? longestCooldown
+                : longestActiveEffect;
 
-        ScheduledFuture<?> effectTask = scheduledExecutorService.schedule(
-                () -> {
-                    try {
-                        activeEffectService.remove(playerId);
-                    } catch (Exception e) {
-                        log.error(
-                                "Could not remove active effects for {}",
-                                playerId,
-                                e
-                        );
-                    }
-                },
-                longestActiveEffect.toMillis(),
-                TimeUnit.MILLISECONDS
-        );
+        if (delay.isNegative()) {
+            delay = Duration.ZERO;
+        }
 
-        cooldownMap.put(playerId, cooldownTask);
-        activeEffectMap.put(playerId, effectTask);
+        PendingCleanup task = new PendingCleanup();
+        pending.put(playerId, task);
+
+        try {
+            task.future = scheduledExecutorService.schedule(
+                    () -> removeExpiredPlayer(playerId, task), delay.toNanos(), TimeUnit.NANOSECONDS);
+        } catch (RuntimeException exception) {
+            pending.remove(playerId, task);
+            throw exception;
+        }
     }
 
     @Subscribe
-    public void cancel(PlayerJoinedEvent event) {
-        ScheduledFuture<?> cooldownTask = cooldownMap.remove(event.getPlayer());
-        ScheduledFuture<?> effectTask = activeEffectMap.remove(event.getPlayer());
+    public synchronized void cancel(PlayerJoinedEvent event) {
+        cancelPending(event.getPlayer());
+    }
 
-        if (cooldownTask != null) {
-            cooldownTask.cancel(true);
+    private void cancelPending(UUID playerId) {
+        PendingCleanup task = pending.remove(playerId);
+        if (task != null) {
+            task.future.cancel(false);
         }
+    }
 
-        if (effectTask != null) {
-            effectTask.cancel(true);
+    private synchronized void removeExpiredPlayer(UUID playerId, PendingCleanup task) {
+        // Cancelled callbacks must not remove state belonging to a newer login or leave.
+        if (!pending.remove(playerId, task)) {
+            return;
         }
+        try {
+            cooldownService.remove(playerId);
+        } catch (Exception exception) {
+            log.error("Could not remove cooldowns for {}", playerId, exception);
+        }
+        try {
+            activeEffectService.remove(playerId);
+        } catch (Exception exception) {
+            log.error("Could not remove active effects for {}", playerId, exception);
+        }
+    }
 
+    private static final class PendingCleanup {
+        private ScheduledFuture<?> future;
     }
 }
