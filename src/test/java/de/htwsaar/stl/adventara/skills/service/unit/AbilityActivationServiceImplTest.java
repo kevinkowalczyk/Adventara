@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.skills.service.unit;
 
+import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.skills.domain.ability.SkillAbility;
 import de.htwsaar.stl.adventara.skills.domain.ability.activation.ActivationResult;
 import de.htwsaar.stl.adventara.skills.domain.ability.cooldown.CooldownService;
@@ -26,15 +27,17 @@ class AbilityActivationServiceImplTest {
     private SkillProgressionService progressionService;
     private SkillAbility ability;
     private AbilityActivationServiceImpl activationService;
+    private EventBus eventBus;
 
     @BeforeEach
     void setUp() {
         cooldownService = mock(CooldownService.class);
         progressionService = mock(SkillProgressionService.class);
         ability = mock(SkillAbility.class);
+        eventBus = mock(EventBus.class);
         when(ability.abilityType()).thenReturn(ABILITY_TYPE);
         activationService = new AbilityActivationServiceImpl(
-                cooldownService, progressionService, List.of(ability));
+                eventBus, cooldownService, progressionService, List.of(ability));
     }
 
     @Test

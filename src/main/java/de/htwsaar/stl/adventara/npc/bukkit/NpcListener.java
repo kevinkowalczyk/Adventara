@@ -21,8 +21,12 @@ public class NpcListener implements Listener {
     private final DialogueSessionService dialogueSessions;
     private final NamespacedKey npcIdKey;
 
-    public NpcListener(JavaPlugin plugin, NpcQuestGuiController controller, NpcRepository npcRepository,
-                       DialogueSessionService dialogueSessions) {
+    public NpcListener(
+            JavaPlugin plugin,
+            NpcQuestGuiController controller,
+            NpcRepository npcRepository,
+            DialogueSessionService dialogueSessions
+    ) {
         this.controller = controller;
         this.npcRepository = npcRepository;
         this.dialogueSessions = dialogueSessions;

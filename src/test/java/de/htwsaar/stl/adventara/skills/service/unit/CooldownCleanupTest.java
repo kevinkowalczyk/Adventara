@@ -302,7 +302,7 @@ class CooldownCleanupTest {
         when(progression.getLevel(playerId, SkillType.MINING)).thenReturn(50);
         when(ability.isUnlocked(50)).thenReturn(true);
         when(ability.getCooldown(50)).thenReturn(Duration.ofSeconds(30));
-        AbilityActivationServiceImpl activation = new AbilityActivationServiceImpl(cooldowns, progression, List.of(ability));
+        AbilityActivationServiceImpl activation = new AbilityActivationServiceImpl(events, cooldowns, progression, List.of(ability));
         activation.activate(playerId, AbilityType.SUPER_BREAKER);
         events.post(new PlayerLeftEvent(playerId));
 
