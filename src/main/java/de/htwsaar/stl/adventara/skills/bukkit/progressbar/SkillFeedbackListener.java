@@ -6,7 +6,10 @@ import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLeftEvent;
 import de.htwsaar.stl.adventara.skills.domain.events.ExperienceGainEvent;
 import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
@@ -21,23 +24,22 @@ public class SkillFeedbackListener {
     private final BossBarTracker barTracker;
 
     @PostConstruct
-    public void init() {
+    private void init() {
         eventBus.register(this);
     }
 
+    @PreDestroy
+    private void teardown() {
+        eventBus.unregister(this);
+    }
+
     @Subscribe
-    public void onPlayerLeft(PlayerLeftEvent event) {
+    public void onPlayerLeave(PlayerLeftEvent event) {
         barTracker.removePlayer(event.getPlayer());
     }
 
     @Subscribe
     public void onExperienceGain(ExperienceGainEvent event) {
-        Bukkit.getScheduler().runTask(plugin, () ->
-                handle(event)
-        );
-    }
-
-    private void handle(ExperienceGainEvent event) {
         Player player = Bukkit.getPlayer(event.getPlayer());
 
         if (player == null) {
@@ -45,15 +47,32 @@ public class SkillFeedbackListener {
         }
 
         if (event.getResult().leveledUp()) {
-            handleLevelUp(player, event);
+            player.getScheduler().run(
+                    plugin,
+                    ignored -> handleLevelUp(player, event),
+                    null
+            );
         }
 
-        barTracker.updateProgressBar(player, event);
+        barTracker.queueUpdate(player, event);
     }
 
     private void handleLevelUp(Player player, ExperienceGainEvent event) {
-        player.sendMessage("§a[" + event.getSkillType() + "] Level up! Now Level "
-                + event.getResult().newLevel());
+        player.sendMessage(
+                Component.text()
+                        .append(Component.text("[", NamedTextColor.DARK_GREEN))
+                        .append(Component.text(
+                                event.getSkillType().toString(),
+                                NamedTextColor.GREEN
+                        ))
+                        .append(Component.text("] Level up! ", NamedTextColor.GREEN))
+                        .append(Component.text("Now Level ", NamedTextColor.GRAY))
+                        .append(Component.text(
+                                event.getResult().newLevel(),
+                                NamedTextColor.GREEN
+                        ))
+                        .build()
+        );
         player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.3f, 1f);
     }
 }
