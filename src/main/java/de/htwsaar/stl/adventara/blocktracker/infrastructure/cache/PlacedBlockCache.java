@@ -2,6 +2,7 @@ package de.htwsaar.stl.adventara.blocktracker.infrastructure.cache;
 
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
+import it.unimi.dsi.fastutil.ints.IntSets;
 import it.unimi.dsi.fastutil.longs.*;
 import org.springframework.stereotype.Component;
 
@@ -9,6 +10,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * In-memory cache of player-placed blocks, organized per world and chunk.
@@ -24,10 +26,10 @@ public class PlacedBlockCache {
 
     private final static int Y_OFFSET = 64;
 
-    private final Map<UUID, Integer> worldIds = new HashMap<>();
-    private final Map<Integer, Long2ObjectMap<IntSet>> blocksByChunk = new HashMap<>();
-    private final Map<Integer, LongSet> dirtyChunks = new HashMap<>();
-    private final Map<Integer, LongSet> pendingLoads = new HashMap<>();
+    private final Map<UUID, Integer> worldIds = new ConcurrentHashMap<>();
+    private final Map<Integer, Long2ObjectMap<IntSet>> blocksByChunk = new ConcurrentHashMap<>();
+    private final Map<Integer, LongSet> dirtyChunks = new ConcurrentHashMap<>();
+    private final Map<Integer, LongSet> pendingLoads = new ConcurrentHashMap<>();
 
     /**
      * Registers a world's internal database id under its Bukkit UUID.
@@ -61,8 +63,8 @@ public class PlacedBlockCache {
      */
     public boolean addBlock(int worldId, long chunkKey, int blockIndex) {
         boolean added = blocksByChunk
-                .computeIfAbsent(worldId, k -> new Long2ObjectOpenHashMap<>())
-                .computeIfAbsent(chunkKey, s -> new IntOpenHashSet())
+                .computeIfAbsent(worldId, k -> Long2ObjectMaps.synchronize(new Long2ObjectOpenHashMap<>()))
+                .computeIfAbsent(chunkKey, s -> IntSets.synchronize(new IntOpenHashSet()))
                 .add(blockIndex);
 
         if (added) {
@@ -147,7 +149,7 @@ public class PlacedBlockCache {
      *         load for this chunk is already in progress
      */
     public boolean markPendingLoad(int worldId, long chunkKey) {
-        return pendingLoads.computeIfAbsent(worldId, k -> new LongOpenHashSet()).add(chunkKey);
+        return pendingLoads.computeIfAbsent(worldId, k -> LongSets.synchronize(new LongOpenHashSet())).add(chunkKey);
     }
 
     /**
@@ -172,7 +174,7 @@ public class PlacedBlockCache {
      */
     public void mergeLoaded(int worldId, long chunkKey, IntSet loaded) {
         blocksByChunk
-                .computeIfAbsent(worldId, ignored -> new Long2ObjectOpenHashMap<>())
+                .computeIfAbsent(worldId, ignored -> Long2ObjectMaps.synchronize(new Long2ObjectOpenHashMap<>()))
                 .merge(chunkKey, loaded, (existing, fromDb) -> {
                     existing.addAll(fromDb);
                     return existing;

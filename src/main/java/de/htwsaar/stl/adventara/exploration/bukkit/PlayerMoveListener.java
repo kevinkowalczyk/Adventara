@@ -32,21 +32,27 @@ public class PlayerMoveListener implements Listener {
         UUID worldId = destination.getWorld().getUID();
 
         Set<StructureLocation> locations = structureCache
-                .getStructures(worldId, chunk.getX(), chunk.getZ());
+                .getStructures(
+                        worldId,
+                        chunk.getX(),
+                        chunk.getZ()
+                );
+
+        if (locations.isEmpty()) {
+            return;
+        }
 
         UUID playerId = event.getPlayer().getUniqueId();
 
-        locations.stream()
-                .filter(structure -> structure.contains(
-                        destination.getX(),
-                        destination.getY(),
-                        destination.getZ()
-                ))
-                .forEach(structure -> explorationService.discover(
+        for (StructureLocation structure : locations) {
+            if (structure.contains(destination.getX(), destination.getY(), destination.getZ())) {
+                explorationService.discover(
                         playerId,
                         worldId,
                         structure
-                ));
+                );
+            }
+        }
     }
 
 }

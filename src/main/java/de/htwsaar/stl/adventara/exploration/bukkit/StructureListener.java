@@ -11,10 +11,9 @@ import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.generator.structure.GeneratedStructure;
 import org.springframework.stereotype.Component;
 
-import java.util.Collection;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
@@ -29,12 +28,12 @@ public class StructureListener implements Listener {
 
         UUID worldId = chunk.getWorld().getUID();
 
-        Collection<GeneratedStructure> structures = chunk.getStructures();
+        Set<StructureLocation> structureLocations = new HashSet<>();
 
-        Set<StructureLocation> structureLocations = structures.stream()
-                .map(structureMapper::map)
-                .flatMap(java.util.Optional::stream)
-                .collect(Collectors.toSet());
+        for (GeneratedStructure structure : chunk.getStructures()) {
+            structureMapper.map(structure)
+                    .ifPresent(structureLocations::add);
+        }
 
         structureCache.putStructures(
                 worldId,

@@ -2,10 +2,12 @@ package de.htwsaar.stl.adventara.exploration.infrastructure.cache;
 
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureLocation;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMaps;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 import static de.htwsaar.stl.adventara.blocktracker.domain.ChunkKeys.of;
 
@@ -13,7 +15,7 @@ import static de.htwsaar.stl.adventara.blocktracker.domain.ChunkKeys.of;
 public class StructureCacheImpl implements StructureCache {
 
     private final Map<UUID, Long2ObjectMap<Set<StructureLocation>>> structuresByWorld =
-            new HashMap<>();
+            new ConcurrentHashMap<>();
 
     @Override
     public boolean containsChunk(UUID worldId, int chunkX, int chunkZ) {
@@ -42,7 +44,7 @@ public class StructureCacheImpl implements StructureCache {
         Objects.requireNonNull(structures, "structures");
 
         structuresByWorld
-                .computeIfAbsent(worldId, ignored -> new Long2ObjectOpenHashMap<>())
+                .computeIfAbsent(worldId, ignored -> Long2ObjectMaps.synchronize(new Long2ObjectOpenHashMap<>()))
                 .put(of(chunkX, chunkZ), Set.copyOf(structures));
     }
 
@@ -63,6 +65,5 @@ public class StructureCacheImpl implements StructureCache {
     public void removeWorld(UUID worldId) {
         structuresByWorld.remove(worldId);
     }
-
 
 }

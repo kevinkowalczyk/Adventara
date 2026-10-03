@@ -28,6 +28,11 @@ public record StructureLocation(
 
     /** Returns whether the position is inside at least one structure piece. */
     public boolean contains(double x, double y, double z) {
-        return pieces.stream().anyMatch(piece -> piece.contains(x, y, z));
+        for (StructurePieceBounds piece : pieces) {
+            if (piece.contains(x, y, z)) {
+                return true;
+            }
+        }
+        return false;
     }
 }
