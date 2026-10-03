@@ -57,7 +57,7 @@ public class QuestGuiController {
             return;
         }
 
-        trackerService.toggle(player, questKey);
+        trackerService.toggleTracking(player, questKey);
     }
 
     public void handleLeftClick(UUID player, QuestGuiMenu menu, int slot) {

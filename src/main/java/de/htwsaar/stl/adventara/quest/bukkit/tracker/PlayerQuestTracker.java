@@ -1,181 +1,127 @@
 package de.htwsaar.stl.adventara.quest.bukkit.tracker;
 
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
-import de.htwsaar.stl.adventara.quest.domain.progress.model.QuestProgress;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
+import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextDecoration;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
-import org.bukkit.scoreboard.Criteria;
-import org.bukkit.scoreboard.DisplaySlot;
-import org.bukkit.scoreboard.Objective;
-import org.bukkit.scoreboard.Scoreboard;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
-public class PlayerQuestTracker {
+/** Owns one player's pinned quests; accessed only on that player's entity scheduler. */
+public final class PlayerQuestTracker {
 
-    private final UUID player;
+    private final UUID playerId;
     private final QuestProgressCache progressCache;
-    private final static int MAX_SCOREBOARD_LINES = 15;
+    private final QuestSidebar sidebar;
+    private final Map<String, Quest> pinnedQuests = new LinkedHashMap<>();
 
-    private final Map<String, Quest> activeQuests = new HashMap<>();
-
-    private final Scoreboard scoreboard;
-    private final Objective sidebarObjective;
-
-    public PlayerQuestTracker(UUID player, QuestProgressCache progressCache) {
-        this.player = player;
+    public PlayerQuestTracker(Player player, QuestProgressCache progressCache) {
+        this.playerId = player.getUniqueId();
         this.progressCache = progressCache;
-
-        this.scoreboard = Bukkit.getScoreboardManager().getNewScoreboard();
-
-        this.sidebarObjective = scoreboard.registerNewObjective(
-                "quest_sidebar",
-                Criteria.DUMMY,
-                Component.text("✦ Quests ✦", NamedTextColor.GOLD, TextDecoration.BOLD)
-        );
-        this.sidebarObjective.setDisplaySlot(DisplaySlot.SIDEBAR);
+        this.sidebar = new QuestSidebar(player);
     }
 
-    public void track(Quest quest) {
-        if (activeQuests.containsKey(quest.getId())) {
+    public boolean isPinned(String questId) {
+        return pinnedQuests.containsKey(questId);
+    }
+
+    public boolean tryPinQuest(Quest quest) {
+        if (isPinned(quest.getId())) {
+            return true;
+        }
+
+        if (!hasRoomFor(quest)) {
+            return false;
+        }
+
+        pinnedQuests.put(quest.getId(), quest);
+        return true;
+    }
+
+    public boolean unpinQuest(String questId) {
+        return pinnedQuests.remove(questId) != null;
+    }
+
+    public void refreshSidebar(QuestService questService) {
+        refreshQuestDefinitions(questService);
+
+        if (pinnedQuests.isEmpty()) {
+            sidebar.hide();
             return;
         }
 
-        if (!hasSpaceFor(quest)) {
-            Bukkit.getPlayer(player).sendMessage(Component.text(
-                    "Scoreboard already full, Quest: " + quest.getId() + " cant be added. " +
-                            "Unpin other Quests to free up space!",
-                    NamedTextColor.RED)
-            );
-            return;
-        }
-
-        activeQuests.put(quest.getId(), quest);
-        updateScoreboardDisplay();
+        sidebar.show(buildSidebarLines());
     }
 
-    public void update(Quest quest) {
-        if (!activeQuests.containsKey(quest.getId())) {
-            return;
-        }
-
-        activeQuests.put(quest.getId(), quest);
-        updateScoreboardDisplay();
+    private void refreshQuestDefinitions(QuestService questService) {
+        // Resolve definitions by stable ID, including definitions changed by reload.
+        pinnedQuests.replaceAll((questId, previousDefinition) -> questService.getQuest(questId));
+        pinnedQuests.values().removeIf(Objects::isNull);
     }
 
-    public boolean contains(String questKey) {
-        return activeQuests.containsKey(questKey);
-    }
+    private List<Component> buildSidebarLines() {
+        List<Component> lines = new ArrayList<>();
 
-    public void removeQuest(String questKey) {
-        if (activeQuests.remove(questKey) != null) {
-
-            // if there are no more Quests pinned make the Scoreboard invisible
-            if (activeQuests.isEmpty()) {
-                hideSidebar();
-                return;
+        for (Quest quest : pinnedQuests.values()) {
+            if (!lines.isEmpty()) {
+                lines.add(Component.empty());
             }
-            updateScoreboardDisplay();
+
+            lines.add(questHeading(quest));
+            appendObjectiveLines(lines, quest);
+        }
+
+        // Reloaded definitions may have more objectives than when they were pinned.
+        return List.copyOf(lines.subList(0, Math.min(lines.size(), QuestSidebar.MAX_LINES)));
+    }
+
+    private Component questHeading(Quest quest) {
+        return Component.text("▶ ", NamedTextColor.GOLD)
+                .append(Component.text(quest.getName(), NamedTextColor.YELLOW));
+    }
+
+    private void appendObjectiveLines(List<Component> lines, Quest quest) {
+        var questProgress = progressCache.get(playerId, quest.getId());
+
+        for (Objective objective : quest.getObjectives()) {
+            int currentAmount = questProgress
+                    .map(progress -> progress.getProgress(objective.getKey()))
+                    .orElse(0);
+
+            lines.add(objectiveLine(objective, currentAmount));
         }
     }
 
-    private void hideSidebar() {
-        Player bukkitPlayer = Bukkit.getPlayer(this.player);
+    private Component objectiveLine(Objective objective, int currentAmount) {
+        int requiredAmount = objective.getAmount();
+        boolean completed = currentAmount >= requiredAmount;
 
-        if (bukkitPlayer == null) {
-            return;
-        }
-
-        bukkitPlayer.setScoreboard(
-                Bukkit.getScoreboardManager().getMainScoreboard()
-        );
+        return Component.text(completed ? "✔ " : "▸ ",
+                        completed ? NamedTextColor.GREEN : NamedTextColor.GRAY)
+                .append(Component.text(objective.getTitle(), NamedTextColor.WHITE))
+                .append(Component.text(" (", NamedTextColor.DARK_GRAY))
+                .append(Component.text(currentAmount,
+                        completed ? NamedTextColor.GREEN : NamedTextColor.YELLOW))
+                .append(Component.text("/", NamedTextColor.GRAY))
+                .append(Component.text(requiredAmount,
+                        completed ? NamedTextColor.GREEN : NamedTextColor.WHITE))
+                .append(Component.text(")", NamedTextColor.DARK_GRAY));
     }
 
-    private void updateScoreboardDisplay() {
-        this.sidebarObjective.displayName(
-                Component.text("✦ Quests ✦", NamedTextColor.GOLD, TextDecoration.BOLD));
-
-        Player bukkitPlayer = Bukkit.getPlayer(this.player);
-
-        if (bukkitPlayer == null) {
-            return;
-        }
-
-        for (String entry : scoreboard.getEntries()) {
-            scoreboard.resetScores(entry);
-        }
-
-        int score = 15;
-        int spacer = 0;
-
-        for (Quest quest : activeQuests.values()) {
-            score = addQuest(score, spacer++, quest);
-
-            if (score <= 0) {
-                break;
-            }
-        }
-
-        if (bukkitPlayer.getScoreboard() != scoreboard) {
-            bukkitPlayer.setScoreboard(scoreboard);
-        }
-    }
-
-    private int addQuest(int score, int spacer, Quest quest) {
-        sidebarObjective.getScore("§6▶ §e" + quest.getName()).setScore(score--);
-
-        var optional = progressCache.get(this.player, quest.getId());
-
-        if (optional.isPresent()) {
-            QuestProgress progress = optional.get();
-
-            for (var objective : quest.getObjectives()) {
-
-                if (score <= 1) {
-                    break;
-                }
-
-                int current = progress.getProgress(objective.getKey());
-                int max = objective.getAmount();
-
-                boolean finished = current >= max;
-
-                String icon = finished ? "§a✔ " : "§7▸ ";
-                String value = finished
-                        ? "§a" + current + "/" + max
-                        : "§e" + current + "§7/§f" + max;
-
-                sidebarObjective.getScore(
-                        icon + "§f" + objective.getTitle() + " §8(" + value + "§8)"
-                ).setScore(score--);
-            }
-        }
-
-        if (score > 1) {
-            sidebarObjective.getScore("§" + Integer.toHexString(spacer)).setScore(score--);
-        }
-        return score;
-    }
-
-    private int checkLength(Quest quest) {
-        int reserved = 2; // Quest-Name takes up one line, there's also one space added at the end
-        return reserved + quest.getObjectives().size(); // Each Objective Takes up one line
-    }
-
-    private boolean hasSpaceFor(Quest quest) {
-        return getUsedLines() + checkLength(quest) <= MAX_SCOREBOARD_LINES;
-    }
-
-    private int getUsedLines() {
-        return activeQuests.values()
-                .stream()
-                .mapToInt(this::checkLength)
+    private boolean hasRoomFor(Quest additionalQuest) {
+        int questLineCount = pinnedQuests.values().stream()
+                .mapToInt(this::requiredLinesForQuest)
                 .sum();
+        int separatorCount = pinnedQuests.size();
+
+        return questLineCount + requiredLinesForQuest(additionalQuest) + separatorCount
+                <= QuestSidebar.MAX_LINES;
+    }
+
+    private int requiredLinesForQuest(Quest quest) {
+        return 1 + quest.getObjectives().size();
     }
 }

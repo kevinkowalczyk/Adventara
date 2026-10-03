@@ -45,7 +45,7 @@ public class NpcQuestGuiController {
     public void handleRightClick(UUID player, NpcQuestGuiMenu menu, int slot) {
         menu.getActionForSlot(slot)
                 .map(NpcMenuAction::questKey)
-                .ifPresent(questKey -> trackerService.toggle(player, questKey));
+                .ifPresent(questKey -> trackerService.toggleTracking(player, questKey));
     }
 
     public void handleLeftClick(UUID player, NpcQuestGuiMenu menu, int slot) {

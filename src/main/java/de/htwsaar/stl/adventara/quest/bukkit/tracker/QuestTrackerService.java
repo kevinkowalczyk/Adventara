@@ -1,83 +1,131 @@
 package de.htwsaar.stl.adventara.quest.bukkit.tracker;
 
+import de.htwsaar.stl.adventara.bukkit.coalescing.PlayerTaskCoalescer;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.QuestStatusCache;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Component;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.springframework.stereotype.Service;
 
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
-@Slf4j
-@Component
+@Service
 @RequiredArgsConstructor
 public class QuestTrackerService {
 
-    private final Map<UUID, PlayerQuestTracker> trackers = new ConcurrentHashMap<>();
+    private final Map<UUID, PlayerQuestTracker> playerTrackers = new ConcurrentHashMap<>();
     private final QuestProgressCache progressCache;
     private final QuestStatusCache questStatusCache;
     private final QuestService questService;
+    private final PlayerTaskCoalescer coalescer;
+    private final JavaPlugin plugin;
 
-    public void removePlayer(UUID player) {
-        trackers.remove(player);
+    public void removePlayer(UUID playerId) {
+        playerTrackers.remove(playerId);
+        coalescer.cancel(playerId, PlayerTaskCoalescer.Channel.QUEST_SCOREBOARD);
     }
 
-    public void toggle(UUID player, String questKey) {
-        Quest quest = questService.getQuest(questKey);
+    public void toggleTracking(UUID playerId, String questId) {
+        schedulePlayerAction(playerId, player -> {
+            PlayerQuestTracker tracker = playerTrackers.get(playerId);
 
-        if (quest == null) {
+            if (tracker != null && tracker.unpinQuest(questId)) {
+                queueSidebarRefresh(player);
+                return;
+            }
+
+            Quest quest = questService.getQuest(questId);
+            if (quest == null || !isActiveQuest(playerId, questId)) {
+                return;
+            }
+
+            pinQuest(player, quest);
+            queueSidebarRefresh(player);
+        });
+    }
+
+    public void untrackQuest(UUID playerId, String questId) {
+        schedulePlayerAction(playerId, player -> {
+            PlayerQuestTracker tracker = playerTrackers.get(playerId);
+
+            if (tracker != null && tracker.unpinQuest(questId)) {
+                queueSidebarRefresh(player);
+            }
+        });
+    }
+
+    public void requestSidebarRefresh(UUID playerId) {
+        Player player = Bukkit.getPlayer(playerId);
+        if (player != null) {
+            queueSidebarRefresh(player);
+        }
+    }
+
+    private boolean isActiveQuest(UUID playerId, String questId) {
+        return questStatusCache.get(playerId, questId)
+                .filter(status -> status == QuestStatus.ACTIVE)
+                .isPresent();
+    }
+
+    private void pinQuest(Player player, Quest quest) {
+        PlayerQuestTracker tracker = playerTrackers.computeIfAbsent(
+                player.getUniqueId(), ignored -> new PlayerQuestTracker(player, progressCache));
+
+        if (!tracker.tryPinQuest(quest)) {
+            player.sendMessage(Component.text(
+                            "Your quest tracker is full. Unpin another quest before adding ",
+                            NamedTextColor.RED)
+                    .append(Component.text(
+                            quest.getName(), NamedTextColor.YELLOW))
+                    .append(Component.text(".", NamedTextColor.RED)));
+        }
+    }
+
+    private void queueSidebarRefresh(Player player) {
+        UUID playerId = player.getUniqueId();
+        PlayerQuestTracker tracker = playerTrackers.get(playerId);
+
+        if (tracker == null) {
             return;
         }
 
-        if (isTracked(player, quest)) {
-            removeQuest(player, quest);
-        } else {
-            // Only Quests that are ACTIVE can be pinned to the scoreboard.
-            questStatusCache.get(player, quest.getId()).ifPresent(status -> {
-                if (status == QuestStatus.ACTIVE) {
-                    trackQuest(player, quest);
-                }
-            });
-        }
+        coalescer.scheduleNextTick(
+                player,
+                PlayerTaskCoalescer.Channel.QUEST_SCOREBOARD,
+                () -> {
+                    // Rebuild from current state rather than an individual progress event.
+                    if (isCurrentPlayer(player) && playerTrackers.get(playerId) == tracker) {
+                        tracker.refreshSidebar(questService);
+                    }
+                });
     }
 
-    private boolean isTracked(UUID player, Quest quest) {
-        PlayerQuestTracker tracker = trackers.get(player);
-
-        if (tracker == null) {
-            return false;
-        }
-
-        return tracker.contains(quest.getId());
-    }
-
-    public void removeQuest(UUID player, Quest quest) {
-        PlayerQuestTracker tracker = trackers.get(player);
-
-        if (tracker == null) {
+    private void schedulePlayerAction(UUID playerId, Consumer<Player> action) {
+        Player player = Bukkit.getPlayer(playerId);
+        if (player == null) {
             return;
         }
 
-        tracker.removeQuest(quest.getId());
+        player.getScheduler().run(
+                plugin,
+                ignored -> {
+                    if (isCurrentPlayer(player)) {
+                        action.accept(player);
+                    }
+                }, null);
     }
 
-    private void trackQuest(UUID player, Quest quest) {
-        PlayerQuestTracker tracker = trackers.computeIfAbsent(player,
-                k -> new PlayerQuestTracker(player, progressCache));
-
-        tracker.track(quest);
-    }
-
-    public void update(UUID player, Quest quest) {
-        PlayerQuestTracker tracker = trackers.get(player);
-
-        if (tracker != null) {
-            tracker.update(quest);
-        }
+    private boolean isCurrentPlayer(Player player) {
+        return Bukkit.getPlayer(player.getUniqueId()) == player;
     }
 }

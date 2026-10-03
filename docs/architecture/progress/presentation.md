@@ -32,6 +32,29 @@ NPC requirements and display names remain NPC/quest concerns. Progress contribut
 
 The listener resolves the quest definition by stable key and delegates rendering to `QuestTrackerService`. The progress service remains independent of Paper scoreboard APIs.
 
+`QuestTrackerService` uses `PlayerTaskCoalescer` with the `QUEST_SCOREBOARD`
+channel to merge pending redraw requests for each player. The callback rebuilds
+the entire sidebar from the current pinned quests and progress cache, so updates
+to different quests are included in the same redraw. Pinning and removal run as
+individual player-entity tasks; only rendering is coalesced. Removing the last
+pinned quest hides the sidebar during that redraw. Logout clears the tracker and
+coalescer registration, and callbacks check player and tracker identity before
+rendering to avoid updating a replacement session.
+
+`PlayerQuestTracker` owns pinned definitions in insertion order and builds
+Adventure component lines. Missing cached progress is shown as zero. Capacity
+counts a quest heading, its objectives, and separators between quests; there is
+no reserved trailing blank line. Definitions are resolved again during refresh,
+and removed definitions are unpinned.
+
+`QuestSidebar` owns the scoreboard output. Each row has a stable internal ID and
+a separate component display name, allowing identical objective text and blank
+rows to coexist. The objective hides numeric scores, which are used only to order
+rows. Refreshes update changed rows and remove unused rows instead of clearing
+the entire scoreboard. When the sidebar is hidden, it restores the scoreboard
+that was active before it was shown, provided the player still uses the quest
+scoreboard. A scoreboard installed by another feature is left intact.
+
 ## Milestone and ready notifications
 
 `NotificationListener` consumes `ObjectiveProgressMilestoneEvent` and `QuestReadyEvent`. It resolves quest and objective keys to display names and delegates Kyori component construction and delivery to the notification subsystem.
