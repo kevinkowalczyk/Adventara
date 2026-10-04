@@ -37,4 +37,13 @@ public class AchievementProgressListener {
     @Subscribe public void discovered(de.htwsaar.stl.adventara.exploration.infrastructure.events.StructureDiscoveredEvent event) {
         achievements.requirementChanged(event.getPlayer(), AchievementRequirementType.STRUCTURE_DISCOVERED, event.getType().name(), false);
     }
+    @Subscribe public void blockBroken(de.htwsaar.stl.adventara.quest.domain.events.progress.BlockBrokenEvent event) {
+        if (event.getPlayer() != null) event.getTargetType().ifPresent(target ->
+                achievements.requirementChanged(event.getPlayer(), AchievementRequirementType.BLOCK_BROKEN, target.name(), true));
+    }
+
+    @Subscribe public void entityKilled(de.htwsaar.stl.adventara.quest.domain.events.progress.EntityKillEvent event) {
+        if (event.getPlayer() != null) event.getTargetType().ifPresent(target ->
+                achievements.requirementChanged(event.getPlayer(), AchievementRequirementType.ENTITY_KILLED, target.name(), true));
+    }
 }

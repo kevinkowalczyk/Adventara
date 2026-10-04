@@ -22,7 +22,7 @@ class AchievementDaoTest extends DatabaseIntegrationTest {
     void save_ShouldKeepFirstUnlockTimeAndShareCountersAcrossThresholds() {
         UUID player = UUID.randomUUID();
         Instant unlockedAt = Instant.parse("2026-10-05T12:00:00Z");
-        var key = new AchievementStatisticKey(AchievementRequirementType.QUEST_COMPLETED, "*");
+        var key = new AchievementStatisticKey(AchievementRequirementType.BLOCK_BROKEN, "WOOD");
         dao.save(player, new AchievementSnapshot(Map.of("historical_removed_id", unlockedAt), Map.of(key, 3L)));
         dao.save(player, new AchievementSnapshot(Map.of("historical_removed_id", unlockedAt.plusSeconds(60)), Map.of(key, 7L)));
 

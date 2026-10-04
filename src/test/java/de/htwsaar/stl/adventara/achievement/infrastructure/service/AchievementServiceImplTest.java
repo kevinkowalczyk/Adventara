@@ -83,9 +83,9 @@ class AchievementServiceImplTest {
     @Test
     void eventsDuringLoad_ShouldWaitAndApplyToLoadedCounters() {
         var service = service(Map.of("quests", definition(Set.of())));
-        service.requirementChanged(player, AchievementRequirementType.QUEST_COMPLETED, "*", true);
-        service.requirementChanged(player, AchievementRequirementType.QUEST_COMPLETED, "*", true);
-        var key = new AchievementStatisticKey(AchievementRequirementType.QUEST_COMPLETED, "*");
+        service.requirementChanged(player, AchievementRequirementType.BLOCK_BROKEN, "WOOD", true);
+        service.requirementChanged(player, AchievementRequirementType.BLOCK_BROKEN, "WOOD", true);
+        var key = new AchievementStatisticKey(AchievementRequirementType.BLOCK_BROKEN, "WOOD");
         cache.replace(player, new AchievementSnapshot(Map.of(), Map.of(key, 8L)));
         assertThat(events).isEmpty();
         assertThat(dirty.isDirty(player)).isFalse();

@@ -11,7 +11,11 @@ public enum AchievementRequirementType {
     QUEST_CATEGORY_COMPLETED,
     CAMPAIGN_COMPLETED,
     SKILL_LEVEL,
-    STRUCTURE_DISCOVERED;
+    STRUCTURE_DISCOVERED,
+    BLOCK_BROKEN,
+    ENTITY_KILLED;
+
+    public boolean isActionStatistic() { return this == BLOCK_BROKEN || this == ENTITY_KILLED; }
 
     /** Validates target syntax before definitions enter the registry. */
     public void validateTarget(String target, int amount) {
@@ -25,6 +29,17 @@ public enum AchievementRequirementType {
             }
             case QUEST_CATEGORY_COMPLETED -> QuestType.valueOf(target);
             case SKILL_LEVEL -> SkillType.valueOf(target);
+            case BLOCK_BROKEN, ENTITY_KILLED -> {
+                if (!target.equals("*")) {
+                    var value = de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType.valueOf(target);
+                    var first = this == BLOCK_BROKEN ? de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType.WOOD
+                            : de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType.GOBLIN;
+                    var last = this == BLOCK_BROKEN ? de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType.NETHER_WART
+                            : de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType.MUSHROOM_COW;
+                    if (!java.util.EnumSet.range(first, last).contains(value))
+                        throw new IllegalArgumentException("invalid target for " + this + ": " + target);
+                }
+            }
             case STRUCTURE_DISCOVERED -> { if (!target.equals("*")) StructureType.valueOf(target); }
         }
     }

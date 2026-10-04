@@ -63,6 +63,8 @@ public class AchievementServiceImpl implements AchievementService {
     }
 
     @Override public void requirementChanged(UUID player, AchievementRequirementType type, String target, boolean increment) {
+        if (increment && !type.isActionStatistic())
+            throw new IllegalArgumentException("Derived requirements cannot receive action increments: " + type);
         cache.withPlayer(player, state -> {
             AchievementChange change = new AchievementChange(type, target, increment);
             if (!state.ready()) state.pending().add(change);
