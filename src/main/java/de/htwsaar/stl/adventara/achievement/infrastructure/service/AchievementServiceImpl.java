@@ -29,6 +29,23 @@ public class AchievementServiceImpl implements AchievementService {
     @Override public Collection<PlayerAchievement> getAllAchievements(UUID player) {
         return cache.getAllPlayerAchievements(player);
     }
+    @Override public AchievementOverview overview(UUID player) {
+        return cache.withPlayer(player, state -> {
+            if (!state.ready()) return new AchievementOverview(false, List.of());
+            Map<AchievementStatisticKey, Integer> progress = new HashMap<>();
+            List<AchievementEntry> entries = new ArrayList<>();
+            for (String id : registry.getIds()) {
+                Achievement definition = requireDefinition(id);
+                var requirement = definition.getRequirement();
+                int current = progress.computeIfAbsent(new AchievementStatisticKey(requirement.getType(), requirement.getTarget()),
+                        ignored -> requirements.getProgress(player, requirement));
+                entries.add(new AchievementEntry(id, definition, current,
+                        state.unlocks().keySet().containsAll(definition.getPrerequisites()), state.unlocks().get(id)));
+            }
+            return new AchievementOverview(true, entries);
+        });
+    }
+
     @Override public boolean isReady(UUID player) { return cache.withPlayer(player, AchievementPlayerState::ready); }
     @Override public int getProgress(UUID player, String id) {
         return Math.max(0, requirements.getProgress(player, requireDefinition(id).getRequirement()));
