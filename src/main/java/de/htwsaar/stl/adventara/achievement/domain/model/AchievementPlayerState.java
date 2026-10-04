@@ -6,6 +6,9 @@ import java.util.Map;
 
 /** Mutable only within AchievementCache.withPlayer's coordination boundary. */
 public final class AchievementPlayerState {
+    // Only facts observed during an unfinished load; never a second persisted source.
+    private final Map<AchievementStatisticKey, Map<String, Integer>> observations = new HashMap<>();
+    public Map<AchievementStatisticKey, Map<String, Integer>> observations() { return observations; }
     private boolean ready;
     private boolean loadFailed;
     public boolean loadFailed() { return loadFailed; }

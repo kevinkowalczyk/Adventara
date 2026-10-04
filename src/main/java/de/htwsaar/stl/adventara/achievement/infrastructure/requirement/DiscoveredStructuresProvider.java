@@ -5,16 +5,22 @@ import de.htwsaar.stl.adventara.achievement.domain.requirement.AchievementRequir
 import de.htwsaar.stl.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import java.util.UUID;
+import java.util.*;
 
-/** Distinct (world, type, structure key) discoveries, optionally filtered by StructureType. */
+/** Distinct canonical identities; observed load-time facts are merged without double counting. */
 @Component
 @RequiredArgsConstructor
 public class DiscoveredStructuresProvider implements AchievementRequirementProvider {
     private final PlayerDiscoveryCache discoveries;
     @Override public AchievementRequirementType getSupportedType() { return AchievementRequirementType.STRUCTURE_DISCOVERED; }
     @Override public int getProgress(UUID player, AchievementRequirement requirement) {
-        return Math.toIntExact(discoveries.getAll(player).values().stream().flatMap(java.util.Collection::stream)
-                .filter(discovery -> requirement.getTarget().equals("*") || discovery.type().name().equals(requirement.getTarget())).count());
+        return getDistinctIdentities(player, requirement).orElseThrow().size();
+    }
+    @Override public Optional<Set<String>> getDistinctIdentities(UUID player, AchievementRequirement requirement) {
+        return java.util.Optional.of(discoveries.getAll(player).entrySet().stream()
+                .flatMap(world -> world.getValue().stream()
+                        .filter(discovery -> requirement.getTarget().equals("*") || discovery.type().name().equals(requirement.getTarget()))
+                        .map(discovery -> world.getKey() + ":" + discovery.type().name() + ":" + discovery.structureKey()))
+                .collect(java.util.stream.Collectors.toSet()));
     }
 }

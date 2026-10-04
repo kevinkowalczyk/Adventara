@@ -32,6 +32,18 @@ public class AchievementRequirementService {
         return provider.getProgress(player, requirement);
     }
 
+    public int getProgress(UUID player, AchievementRequirement requirement, Map<String, Integer> observations) {
+        var provider = providers.get(requirement.getType());
+        var identities = provider.getDistinctIdentities(player, requirement);
+        if (identities.isPresent()) {
+            Set<String> combined = new HashSet<>(identities.get());
+            combined.addAll(observations.keySet());
+            return combined.size();
+        }
+        return Math.max(provider.getProgress(player, requirement),
+                observations.values().stream().mapToInt(Integer::intValue).max().orElse(0));
+    }
+
     public boolean isRequirementMet(UUID player, AchievementRequirement requirement) {
         return getProgress(player, requirement) >= requirement.getAmount();
     }

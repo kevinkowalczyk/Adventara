@@ -38,7 +38,7 @@ public class AchievementServiceImpl implements AchievementService {
                 Achievement definition = requireDefinition(id);
                 var requirement = definition.getRequirement();
                 int current = progress.computeIfAbsent(new AchievementStatisticKey(requirement.getType(), requirement.getTarget()),
-                        ignored -> requirements.getProgress(player, requirement));
+                        ignored -> sourceProgress(player, state, requirement));
                 entries.add(new AchievementEntry(id, definition, current,
                         state.unlocks().keySet().containsAll(definition.getPrerequisites()), state.unlocks().get(id)));
             }
@@ -48,7 +48,7 @@ public class AchievementServiceImpl implements AchievementService {
 
     @Override public boolean isReady(UUID player) { return cache.withPlayer(player, AchievementPlayerState::ready); }
     @Override public int getProgress(UUID player, String id) {
-        return Math.max(0, requirements.getProgress(player, requireDefinition(id).getRequirement()));
+        return cache.withPlayer(player, state -> sourceProgress(player, state, requireDefinition(id).getRequirement()));
     }
     @Override public boolean checkRequirementsForAchievement(UUID player, String id) {
         return cache.withPlayer(player, state -> state.ready()
@@ -91,7 +91,25 @@ public class AchievementServiceImpl implements AchievementService {
         });
     }
 
+    @Override public void observeSource(UUID player, AchievementRequirementType type, String target, String identity, int value) {
+        cache.withPlayer(player, state -> {
+            if (!state.ready()) state.pending().add(new AchievementChange(type, target, false, identity, value));
+            else applyChange(player, state, new AchievementChange(type, target, false), true);
+            return null;
+        });
+    }
+
+    private int sourceProgress(UUID player, AchievementPlayerState state, AchievementRequirement requirement) {
+        var observed = state.observations().getOrDefault(new AchievementStatisticKey(requirement.getType(), requirement.getTarget()), Map.of());
+        return Math.max(0, observed.isEmpty() ? requirements.getProgress(player, requirement)
+                : requirements.getProgress(player, requirement, observed));
+    }
+
     private void applyChange(UUID player, AchievementPlayerState state, AchievementChange change, boolean evaluate) {
+        if (change.identity() != null) {
+            observe(state, new AchievementStatisticKey(change.type(), change.target()), change);
+            if (!change.target().equals("*")) observe(state, new AchievementStatisticKey(change.type(), "*"), change);
+        }
         if (change.increment()) {
             increment(state, new AchievementStatisticKey(change.type(), change.target()));
             if (!change.target().equals("*")) increment(state, new AchievementStatisticKey(change.type(), "*"));
@@ -102,6 +120,10 @@ public class AchievementServiceImpl implements AchievementService {
             evaluate(player, state, affected);
             affected.forEach(id -> events.post(new AchievementProgressChangedEvent(player, id)));
         }
+    }
+
+    private static void observe(AchievementPlayerState state, AchievementStatisticKey key, AchievementChange change) {
+        state.observations().computeIfAbsent(key, ignored -> new HashMap<>()).merge(change.identity(), change.value(), Math::max);
     }
 
     private static void increment(AchievementPlayerState state, AchievementStatisticKey key) {
@@ -122,7 +144,7 @@ public class AchievementServiceImpl implements AchievementService {
             if (!visited.add(id)) continue;
             AchievementRequirement requirement = definition.getRequirement();
             int current = progress.computeIfAbsent(new AchievementStatisticKey(requirement.getType(), requirement.getTarget()),
-                    ignored -> requirements.getProgress(player, requirement));
+                    ignored -> sourceProgress(player, state, requirement));
             if (current >= requirement.getAmount()) {
                 unlock(player, id, state);
                 pending.addAll(registry.dependentsOf(id));

@@ -10,6 +10,8 @@ public interface AchievementService {
     de.htwsaar.stl.adventara.achievement.domain.model.AchievementOverview overview(UUID player);
     boolean isReady(UUID player);
     void completeLoad(UUID player);
+    void observeSource(UUID player, de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementType type,
+                       String target, String identity, int value);
     void requirementChanged(UUID player, de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementType type,
                             String target, boolean increment);
 
