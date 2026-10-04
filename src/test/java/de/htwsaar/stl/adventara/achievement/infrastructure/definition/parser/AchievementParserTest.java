@@ -61,16 +61,9 @@ public class AchievementParserTest {
 
         Map<String, Achievement> achievementMap = parser.parse(stringToStream(achievements));
 
-        Achievement achievement = new Achievement();
-        achievement.setTitle("Woodcutting Master");
-        achievement.setDescription("You completed 5 wood related quests");
-        achievement.setRank(AchievementRank.BEGINNER);
-
-        AchievementRequirement requirement = new AchievementRequirement();
-        requirement.setType(AchievementRequirementType.WOOD_QUEST_COMPLETED);
-        requirement.setAmount(5);
-
-        achievement.setRequirement(requirement);
+        Achievement achievement = new Achievement("Woodcutting Master",
+                "You completed 5 wood related quests", AchievementRank.BEGINNER,
+                new AchievementRequirement(AchievementRequirementType.WOOD_QUEST_COMPLETED, 5));
 
         assertThat(achievementMap.get("WOODCUTTING_MASTER"))
                 .usingRecursiveComparison()
@@ -123,6 +116,32 @@ public class AchievementParserTest {
                 """));
 
         assertThat(definitions.keySet()).containsExactly("quest_beginner", "quest_expert");
+    }
+
+    @Test
+    void parse_ShouldRejectDuplicateIds() {
+        assertThatThrownBy(() -> parser.parse(stringToStream("""
+                achievements:
+                  repeated: {title: First, description: First, rank: BRONZE, requirement: {type: QUEST_COMPLETED, amount: 5}}
+                  repeated: {title: Second, description: Second, rank: GOLD, requirement: {type: QUEST_COMPLETED, amount: 25}}
+                """))).isInstanceOf(YAMLException.class).hasMessageContaining("repeated");
+    }
+
+    @Test
+    void parse_ShouldIdentifyInvalidThreshold() {
+        assertThatThrownBy(() -> parser.parse(stringToStream("""
+                achievements:
+                  broken: {title: Broken, description: Broken, rank: GOLD, requirement: {type: QUEST_COMPLETED, amount: 0}}
+                """))).isInstanceOf(YAMLException.class).hasMessageContaining("broken.requirement.amount");
+    }
+
+    @Test
+    void parse_ShouldRejectCyclicPrerequisites() {
+        assertThatThrownBy(() -> parser.parse(stringToStream("""
+                achievements:
+                  first: {title: First, description: First, rank: BRONZE, prerequisites: [second], requirement: {type: QUEST_COMPLETED, amount: 5}}
+                  second: {title: Second, description: Second, rank: GOLD, prerequisites: [first], requirement: {type: QUEST_COMPLETED, amount: 25}}
+                """))).isInstanceOf(YAMLException.class).hasMessageContaining("prerequisites").hasMessageContaining("cycle");
     }
 
     private InputStream stringToStream(String s) {

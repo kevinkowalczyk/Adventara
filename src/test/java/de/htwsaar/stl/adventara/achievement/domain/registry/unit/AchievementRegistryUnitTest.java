@@ -28,10 +28,9 @@ public class AchievementRegistryUnitTest {
 
     @BeforeEach
     void setUp() {
-        Achievement woodcuttingMaster = new Achievement();
-        woodcuttingMaster.setTitle("Woodcutting Master");
-        woodcuttingMaster.setDescription("Master the art of woodcutting");
-        woodcuttingMaster.setRank(AchievementRank.GOLD);
+        Achievement woodcuttingMaster = new Achievement("Woodcutting Master", "Master the art of woodcutting",
+                AchievementRank.GOLD, new de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirement(
+                de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementType.WOOD_QUEST_COMPLETED, 5));
 
         when(loader.loadAllAchievements())
                 .thenReturn(Map.of(

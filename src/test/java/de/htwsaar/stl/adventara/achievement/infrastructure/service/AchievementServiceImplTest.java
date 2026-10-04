@@ -215,11 +215,8 @@ class AchievementServiceImplTest {
     }
 
     private AchievementRequirement givenRegisteredAchievement() {
-        AchievementRequirement requirement = new AchievementRequirement();
-        requirement.setType(AchievementRequirementType.QUEST_COMPLETED);
-        requirement.setAmount(3);
-        Achievement achievement = new Achievement();
-        achievement.setRequirement(requirement);
+        AchievementRequirement requirement = new AchievementRequirement(AchievementRequirementType.QUEST_COMPLETED, 3);
+        Achievement achievement = new Achievement("Quest", "Complete quests", de.htwsaar.stl.adventara.achievement.domain.model.AchievementRank.BRONZE, requirement);
         when(achievementRegistry.getAchievement(ACHIEVEMENT_ID)).thenReturn(Optional.of(achievement));
         return requirement;
     }

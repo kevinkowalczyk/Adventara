@@ -15,7 +15,15 @@ public class AchievementRegistry {
     private final Map<String, Achievement> achievements;
 
     public AchievementRegistry(Map<String, Achievement> achievements) {
-        this.achievements = achievements;
+        java.util.Comparator<Map.Entry<String, Achievement>> ordering = java.util.Comparator
+                .comparing((Map.Entry<String, Achievement> entry) -> entry.getValue().getCategory())
+                .thenComparingInt(entry -> entry.getValue().getSortOrder())
+                .thenComparing(entry -> entry.getValue().getRank())
+                .thenComparing(entry -> entry.getValue().getTitle())
+                .thenComparing(Map.Entry::getKey);
+        Map<String, Achievement> ordered = new java.util.LinkedHashMap<>();
+        achievements.entrySet().stream().sorted(ordering).forEach(entry -> ordered.put(entry.getKey(), entry.getValue()));
+        this.achievements = java.util.Collections.unmodifiableMap(ordered);
 
         log.info(
                 "Loaded {} achievements into registry",

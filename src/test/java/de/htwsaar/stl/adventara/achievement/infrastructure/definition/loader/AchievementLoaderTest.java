@@ -37,16 +37,9 @@ public class AchievementLoaderTest {
     public void loadingAchievements_ShouldReturnCorrectValues() {
         Map<String, Achievement> achievementMap = loader.loadAllAchievements();
 
-        Achievement achievement = new Achievement();
-        achievement.setTitle("Woodcutting Master");
-        achievement.setDescription("You completed 5 wood related quests");
-        achievement.setRank(AchievementRank.BEGINNER);
-
-        AchievementRequirement requirement = new AchievementRequirement();
-        requirement.setType(AchievementRequirementType.WOOD_QUEST_COMPLETED);
-        requirement.setAmount(5);
-
-        achievement.setRequirement(requirement);
+        Achievement achievement = new Achievement("Woodcutting Master",
+                "You completed 5 wood related quests", AchievementRank.BEGINNER,
+                new AchievementRequirement(AchievementRequirementType.WOOD_QUEST_COMPLETED, 5));
 
         assertThat(achievementMap.get("WOODCUTTING_MASTER"))
                 .usingRecursiveComparison()
