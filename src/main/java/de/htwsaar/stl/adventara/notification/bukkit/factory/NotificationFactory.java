@@ -24,6 +24,20 @@ public class NotificationFactory {
 
     private final MessageService messageService;
 
+    public Notification achievementUnlocked(String name, de.htwsaar.stl.adventara.achievement.domain.model.AchievementRank rank) {
+        String path = "notifications.achievement-unlocked.";
+        TagResolver subject = Placeholder.unparsed("achievement", name);
+        TagResolver displayRank = Placeholder.component("rank", messageService.getMessage(
+                path + "ranks." + rank.name().toLowerCase(java.util.Locale.ROOT)));
+        return new TitleNotification(
+                messageService.getMessage(path + "title", subject, displayRank),
+                messageService.getMessage(path + "subtitle", subject, displayRank),
+                messageService.getSound(path + "sound.type"),
+                messageService.getFloat(path + "sound.volume", 0.5f),
+                messageService.getFloat(path + "sound.pitch", 1.0f),
+                NotificationPriority.HIGH);
+    }
+
     public Notification campaignAvailable(String campaignName) {
         return namedTitleNotification(
                 "campaign-available",

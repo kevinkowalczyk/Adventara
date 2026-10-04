@@ -144,6 +144,27 @@ class NotificationListenerCampaignTest {
         verify(notificationManager).enqueue(PLAYER_ID, notification);
     }
 
+    @Test
+    void achievementUnlocked_ShouldEnqueueTheConfiguredNameAndRankOnlyForTheTransitionEvent() {
+        String id = "quest_expert";
+        var registry = new de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry(java.util.Map.of(
+                id, new de.htwsaar.stl.adventara.achievement.domain.model.Achievement(
+                        "Quest Expert", "Complete quests", de.htwsaar.stl.adventara.achievement.domain.model.AchievementRank.GOLD,
+                        new de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirement(
+                                de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementType.QUEST_COMPLETED, 25))));
+        var achievementBus = new EventBus();
+        var listener = new AchievementNotificationListener(notificationManager, notificationFactory, registry, achievementBus);
+        listener.init();
+        when(notificationFactory.achievementUnlocked("Quest Expert",
+                de.htwsaar.stl.adventara.achievement.domain.model.AchievementRank.GOLD)).thenReturn(notification);
+
+        achievementBus.post(new de.htwsaar.stl.adventara.achievement.domain.events.AchievementProgressChangedEvent(PLAYER_ID, id));
+        org.mockito.Mockito.verifyNoInteractions(notificationManager);
+        achievementBus.post(new de.htwsaar.stl.adventara.achievement.domain.events.AchievementUnlockedEvent(PLAYER_ID, id, java.time.Instant.EPOCH));
+        verify(notificationManager).enqueue(PLAYER_ID, notification);
+        listener.destroy();
+    }
+
     /** Provides a configured display name so events can remain identifier-only domain messages. */
     private void givenCampaignDefinition() {
         Campaign campaign = new Campaign();
