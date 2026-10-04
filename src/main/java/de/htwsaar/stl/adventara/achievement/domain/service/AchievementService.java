@@ -7,6 +7,11 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface AchievementService {
+    boolean isReady(UUID player);
+    void completeLoad(UUID player);
+    void requirementChanged(UUID player, de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementType type,
+                            String target, boolean increment);
+
 
 
     PlayerAchievement unlockAchievement(UUID player, String achievementId);

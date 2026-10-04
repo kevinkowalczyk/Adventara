@@ -6,6 +6,13 @@ import java.util.Map;
 
 /** Mutable only within AchievementCache.withPlayer's coordination boundary. */
 public final class AchievementPlayerState {
+    private boolean ready;
+    private final java.util.Queue<AchievementChange> pending = new java.util.ArrayDeque<>();
+
+    public boolean ready() { return ready; }
+    public void setReady(boolean ready) { this.ready = ready; }
+    public java.util.Queue<AchievementChange> pending() { return pending; }
+
     private final Map<String, Instant> unlocks = new HashMap<>();
     private final Map<AchievementStatisticKey, Long> statistics = new HashMap<>();
 

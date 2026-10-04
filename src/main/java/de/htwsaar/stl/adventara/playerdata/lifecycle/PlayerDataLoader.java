@@ -32,6 +32,7 @@ public class PlayerDataLoader {
     private final CampaignLifecycleService campaignLifecycleService;
 
     private final PlayerDataPersistenceService playerDataPersistenceService;
+    private final de.htwsaar.stl.adventara.achievement.domain.service.AchievementService achievementService;
     private final EventBus eventBus;
 
     @PostConstruct
@@ -70,6 +71,8 @@ public class PlayerDataLoader {
                         if (!missingCampaigns.isEmpty()) {
                             campaignService.addMissingCampaigns(player, missingCampaigns);
                         }
+
+                        achievementService.completeLoad(player);
 
                         taskScheduler.executeForPlayer(player, () -> {
                             if (playerDataPersistenceService.isCurrent(loadResult)) {

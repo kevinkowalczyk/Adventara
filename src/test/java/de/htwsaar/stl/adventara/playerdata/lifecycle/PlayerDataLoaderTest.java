@@ -49,6 +49,7 @@ class PlayerDataLoaderTest {
                 campaignService,
                 campaignLifecycleService,
                 persistenceService,
+                mock(de.htwsaar.stl.adventara.achievement.domain.service.AchievementService.class),
                 eventBus
         );
         loader.init();
@@ -80,6 +81,7 @@ class PlayerDataLoaderTest {
                 campaignService,
                 campaignLifecycleService,
                 persistenceService,
+                mock(de.htwsaar.stl.adventara.achievement.domain.service.AchievementService.class),
                 eventBus
         );
         loader.init();
@@ -123,6 +125,7 @@ class PlayerDataLoaderTest {
                 campaignService,
                 campaignLifecycleService,
                 persistenceService,
+                mock(de.htwsaar.stl.adventara.achievement.domain.service.AchievementService.class),
                 eventBus
         );
         loader.init();

@@ -22,6 +22,10 @@ public class AchievementPersistenceService {
         this.executor = executor;
     }
 
+    public void beginLoad(UUID player) {
+        cache.withPlayer(player, state -> { state.setReady(false); return null; });
+    }
+
     public CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player) {
         return CompletableFuture.supplyAsync(() -> {
             var snapshot = dao.load(player);
@@ -30,5 +34,11 @@ public class AchievementPersistenceService {
     }
 
     public void savePlayer(UUID player) { dao.save(player, cache.snapshot(player)); }
-    public void unloadPlayer(UUID player) { cache.remove(player); }
+    public void unloadPlayer(UUID player) {
+        // Keep inputs from a failed initial load for a later successful retry.
+        cache.withPlayer(player, state -> {
+            if (state.ready() || state.pending().isEmpty()) cache.remove(player);
+            return null;
+        });
+    }
 }
