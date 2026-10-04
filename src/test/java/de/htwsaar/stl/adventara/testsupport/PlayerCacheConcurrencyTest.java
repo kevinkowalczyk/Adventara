@@ -129,12 +129,12 @@ class PlayerCacheConcurrencyTest {
         // Arrange
         AchievementCache cache = new AchievementCacheImpl();
         String achievementId = "QUEST_HUNTER";
-        PlayerAchievement first = new PlayerAchievement(PLAYER_ID, achievementId, LocalDateTime.of(2026, 1, 1, 0, 0));
+        PlayerAchievement first = new PlayerAchievement(PLAYER_ID, achievementId, java.time.Instant.parse("2026-01-01T00:00:00Z"));
         cache.saveAchievement(first);
 
         // Act
         Collection<PlayerAchievement> snapshot = cache.getAllPlayerAchievements(PLAYER_ID);
-        cache.saveAchievement(new PlayerAchievement(PLAYER_ID, achievementId, LocalDateTime.of(2026, 1, 2, 0, 0)));
+        cache.saveAchievement(new PlayerAchievement(PLAYER_ID, achievementId, java.time.Instant.parse("2026-01-02T00:00:00Z")));
 
         // Assert
         assertThat(snapshot)

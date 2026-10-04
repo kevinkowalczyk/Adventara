@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.playerdata.lifecycle;
 
+import de.htwsaar.stl.adventara.achievement.infrastructure.cache.persistence.AchievementPersistenceService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.persistence.CampaignPersistenceService;
 import de.htwsaar.stl.adventara.exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceService;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCache;
@@ -31,6 +32,8 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
     private final CampaignPersistenceService campaignPersistenceService;
     private final PlayerDiscoveryPersistenceService discoveryPersistenceService;
 
+    private final AchievementPersistenceService achievementPersistenceService;
+
     private final PlayerDataCache playerDataCache;
 
     @Qualifier("playerDataExecutor")
@@ -53,7 +56,9 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
             CompletableFuture<PreparedPlayerDataLoad> campaigns = campaignPersistenceService.prepareLoad(player);
             CompletableFuture<PreparedPlayerDataLoad> discovered = discoveryPersistenceService.prepareLoad(player);
 
-            return CompletableFuture.allOf(statuses, skills, progress, campaigns, discovered)
+            CompletableFuture<PreparedPlayerDataLoad> achievements = achievementPersistenceService.prepareLoad(player);
+
+            return CompletableFuture.allOf(statuses, skills, progress, campaigns, discovered, achievements)
                     .thenApply(ignored -> {
                         boolean applied = loadCoordinator.applyIfCurrent(session, () -> {
                             statuses.join().apply();
@@ -61,6 +66,7 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
                             progress.join().apply();
                             campaigns.join().apply();
                             discovered.join().apply();
+                            achievements.join().apply();
                         });
                         return new PlayerDataLoadResult(player, session.generation(), applied);
                     });
@@ -115,6 +121,7 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
             statusPersistenceService.savePlayer(player);
             campaignPersistenceService.savePlayer(player);
             discoveryPersistenceService.savePlayer(player);
+            achievementPersistenceService.savePlayer(player);
 
             playerDataCache.markClean(player, dirtyVersion);
 
@@ -137,6 +144,7 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
         statusPersistenceService.unloadPlayer(player);
         campaignPersistenceService.unloadPlayer(player);
         discoveryPersistenceService.unloadPlayer(player);
+        achievementPersistenceService.unloadPlayer(player);
 
         playerDataCache.remove(player);
     }

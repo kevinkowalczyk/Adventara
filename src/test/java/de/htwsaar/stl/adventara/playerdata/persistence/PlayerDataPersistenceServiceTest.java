@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.playerdata.persistence;
 
+import de.htwsaar.stl.adventara.achievement.infrastructure.cache.persistence.AchievementPersistenceService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.persistence.CampaignPersistenceService;
 import de.htwsaar.stl.adventara.exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceService;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCache;
@@ -26,6 +27,7 @@ import static org.mockito.Mockito.*;
 
 class PlayerDataPersistenceServiceTest {
 
+    private AchievementPersistenceService achievementPersistenceService;
     private PlayerDataCache playerDataCache;
     private QuestStatusPersistenceService statusPersistenceService;
     private QuestProgressPersistenceService progressPersistenceService;
@@ -44,6 +46,9 @@ class PlayerDataPersistenceServiceTest {
         discoveryPersistenceService = mock(PlayerDiscoveryPersistenceService.class);
         when(discoveryPersistenceService.prepareLoad(any(UUID.class)))
                 .thenReturn(CompletableFuture.completedFuture(() -> { }));
+        achievementPersistenceService = mock(AchievementPersistenceService.class);
+        when(achievementPersistenceService.prepareLoad(any(UUID.class)))
+                .thenReturn(CompletableFuture.completedFuture(() -> { }));
         loadCoordinator = new PlayerLoadCoordinator();
         playerDataCache = new PlayerDataCacheImpl();
         persistenceService = new PlayerDataPersistenceServiceImpl(
@@ -53,6 +58,7 @@ class PlayerDataPersistenceServiceTest {
                 skillPersistenceService,
                 campaignPersistenceService,
                 discoveryPersistenceService,
+                achievementPersistenceService,
                 playerDataCache,
                 Runnable::run
         );
@@ -69,6 +75,7 @@ class PlayerDataPersistenceServiceTest {
         assertThat(playerDataCache.isDirty(player)).isFalse();
         verify(campaignPersistenceService).savePlayer(player);
         verify(discoveryPersistenceService).savePlayer(player);
+        verify(achievementPersistenceService).savePlayer(player);
     }
 
     @Test
@@ -176,6 +183,10 @@ class PlayerDataPersistenceServiceTest {
     @Test
     void load_ShouldApplyOnlyNewestPreparedData() {
         UUID player = UUID.randomUUID();
+        PreparedPlayerDataLoad oldAchievements = mock(PreparedPlayerDataLoad.class);
+        PreparedPlayerDataLoad newAchievements = mock(PreparedPlayerDataLoad.class);
+        when(achievementPersistenceService.prepareLoad(player))
+                .thenReturn(CompletableFuture.completedFuture(oldAchievements), CompletableFuture.completedFuture(newAchievements));
         PreparedPlayerDataLoad oldStatus = mock(PreparedPlayerDataLoad.class);
         PreparedPlayerDataLoad oldSkills = mock(PreparedPlayerDataLoad.class);
         PreparedPlayerDataLoad oldProgress = mock(PreparedPlayerDataLoad.class);
@@ -214,6 +225,8 @@ class PlayerDataPersistenceServiceTest {
         oldLoad.join();
         newLoad.join();
 
+        verify(oldAchievements, never()).apply();
+        verify(newAchievements).apply();
         verify(oldStatus, never()).apply();
         verify(oldSkills, never()).apply();
         verify(oldProgress, never()).apply();
@@ -237,6 +250,7 @@ class PlayerDataPersistenceServiceTest {
                 skillPersistenceService,
                 campaignPersistenceService,
                 discoveryPersistenceService,
+                achievementPersistenceService,
                 playerDataCache,
                 executor
         );
@@ -275,6 +289,7 @@ class PlayerDataPersistenceServiceTest {
                 skillPersistenceService,
                 campaignPersistenceService,
                 discoveryPersistenceService,
+                achievementPersistenceService,
                 playerDataCache,
                 executor
         );
@@ -299,6 +314,7 @@ class PlayerDataPersistenceServiceTest {
                 skillPersistenceService,
                 campaignPersistenceService,
                 discoveryPersistenceService,
+                achievementPersistenceService,
                 playerDataCache,
                 executor
         );
@@ -338,6 +354,21 @@ class PlayerDataPersistenceServiceTest {
         verify(statusPersistenceService).unloadPlayer(player);
         verify(campaignPersistenceService).unloadPlayer(player);
         verify(discoveryPersistenceService).unloadPlayer(player);
+    }
+
+    @Test
+    void save_ShouldRetainDirtyAchievementsAfterFailedSaveAndRetry() {
+        UUID player = UUID.randomUUID();
+        loadCoordinator.beginSession(player);
+        playerDataCache.markDirty(player);
+        doThrow(new IllegalStateException("DB unavailable")).doNothing()
+                .when(achievementPersistenceService).savePlayer(player);
+
+        assertThat(persistenceService.save(player).join()).isFalse();
+        assertThat(playerDataCache.isDirty(player)).isTrue();
+        verify(achievementPersistenceService, never()).unloadPlayer(player);
+        assertThat(persistenceService.save(player).join()).isTrue();
+        assertThat(playerDataCache.isDirty(player)).isFalse();
     }
 
     private static final class QueuedExecutor implements Executor {

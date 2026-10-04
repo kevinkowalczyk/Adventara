@@ -1,19 +1,13 @@
 package de.htwsaar.stl.adventara.achievement.domain.model;
 
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
-
-import java.time.LocalDateTime;
+import lombok.Value;
+import java.time.Instant;
 import java.util.UUID;
 
-@Getter
-@RequiredArgsConstructor
-//ein bestimmter Spieler hat ein bestimmtes Achievement
-// zu einem bestimmten Zeitpunkt freigeschaltet
+/** Once unlocked, identity and UTC timestamp remain stable. */
+@Value
 public class PlayerAchievement {
-
-    private final UUID player;
-    private final String achievementId;
-    private final LocalDateTime unlockedAt;
-
+    UUID player;
+    String achievementId;
+    Instant unlockedAt;
 }

@@ -151,7 +151,7 @@ class AchievementServiceImplTest {
         assertThat(unlocked.getAchievementId()).as("the requested achievement should be unlocked")
                 .isEqualTo(ACHIEVEMENT_ID);
         assertThat(unlocked.getUnlockedAt()).as("the unlock time should use the injected clock")
-                .isEqualTo(LocalDateTime.ofInstant(UNLOCK_TIME, ZoneOffset.UTC));
+                .isEqualTo(UNLOCK_TIME);
         verify(achievementCache).saveAchievement(unlocked);
     }
 
@@ -223,6 +223,6 @@ class AchievementServiceImplTest {
 
     private PlayerAchievement playerAchievement(UUID playerId) {
         return new PlayerAchievement(playerId, ACHIEVEMENT_ID,
-                LocalDateTime.ofInstant(UNLOCK_TIME, ZoneOffset.UTC));
+                UNLOCK_TIME);
     }
 }

@@ -1,50 +1,49 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.cache;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.PlayerAchievement;
+import de.htwsaar.stl.adventara.achievement.domain.model.*;
 import org.springframework.stereotype.Component;
-
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 
 @Component
 public class AchievementCacheImpl implements AchievementCache {
+    private final Map<UUID, AchievementPlayerState> players = new ConcurrentHashMap<>();
+    private final Object[] locks = new Object[64];
 
-    private final Map<UUID, Map<String, PlayerAchievement>> achievementsCache = new ConcurrentHashMap<>();
+    public AchievementCacheImpl() { Arrays.setAll(locks, ignored -> new Object()); }
 
+    /** Serializes each player's transitions, snapshots, replacement and removal. */
     @Override
-    public void saveAchievement(PlayerAchievement playerAchievement) {
-
-        achievementsCache.compute(playerAchievement.getPlayer(), (ignored, playerAchievements) -> {
-            if (playerAchievements == null) {
-                playerAchievements = new ConcurrentHashMap<>();
-            }
-            playerAchievements.put(playerAchievement.getAchievementId(), playerAchievement);
-            return playerAchievements;
-        });
-    }
-
-    @Override
-    //sucht ein bestimmtes Achievement und gibt Optional.empty() zurück wenn nichts existiert
-    public Optional<PlayerAchievement> getPlayerAchievement(UUID player, String achievementId) {
-
-        Map<String, PlayerAchievement> playerAchievements = achievementsCache.get(player);
-
-        if (playerAchievements == null) {
-            return Optional.empty();
+    public <T> T withPlayer(UUID player, Function<AchievementPlayerState, T> action) {
+        synchronized (lock(player)) {
+            return action.apply(players.computeIfAbsent(player, ignored -> new AchievementPlayerState()));
         }
-        return Optional.ofNullable(playerAchievements.get(achievementId));
+    }
+
+    private Object lock(UUID player) { return locks[Math.floorMod(player.hashCode(), locks.length)]; }
+
+    @Override
+    public void saveAchievement(PlayerAchievement achievement) {
+        withPlayer(achievement.getPlayer(), state ->
+                state.unlocks().putIfAbsent(achievement.getAchievementId(), achievement.getUnlockedAt()));
     }
 
     @Override
-    //gibt alle Achievements des Spielers zurück oder eine leere Collection
-    // wenn der Spieler noch keine archievements hat
+    public Optional<PlayerAchievement> getPlayerAchievement(UUID player, String id) {
+        return withPlayer(player, state -> Optional.ofNullable(state.unlocks().get(id))
+                .map(time -> new PlayerAchievement(player, id, time)));
+    }
+
+    @Override
     public Collection<PlayerAchievement> getAllPlayerAchievements(UUID player) {
-        Map<String, PlayerAchievement> playerAchievements = achievementsCache.get(player);
-
-        if (playerAchievements == null) {
-            return Collections.emptyList();
-        }
-        return List.copyOf(playerAchievements.values());
+        return withPlayer(player, state -> state.unlocks().entrySet().stream()
+                .map(entry -> new PlayerAchievement(player, entry.getKey(), entry.getValue())).toList());
     }
 
+    @Override public AchievementSnapshot snapshot(UUID player) { return withPlayer(player, AchievementPlayerState::snapshot); }
+    @Override public void replace(UUID player, AchievementSnapshot snapshot) {
+        withPlayer(player, state -> { state.replace(snapshot); return null; });
+    }
+    @Override public void remove(UUID player) { synchronized (lock(player)) { players.remove(player); } }
 }

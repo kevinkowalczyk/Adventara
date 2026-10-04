@@ -9,7 +9,7 @@ import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.Achieveme
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
@@ -68,7 +68,7 @@ public class AchievementServiceImpl implements AchievementService {
         }
 
         PlayerAchievement newPlayerAchievement = new PlayerAchievement(
-                player, achievementId, LocalDateTime.now(clock));
+                player, achievementId, clock.instant());
 
         achievementCache.saveAchievement(newPlayerAchievement);
 
