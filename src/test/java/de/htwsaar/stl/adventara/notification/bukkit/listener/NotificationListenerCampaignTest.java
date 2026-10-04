@@ -6,6 +6,8 @@ import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignActivatedEvent;
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignAvailableEvent;
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignCompletedEvent;
+import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
+import de.htwsaar.stl.adventara.exploration.infrastructure.events.StructureDiscoveredEvent;
 import de.htwsaar.stl.adventara.notification.bukkit.Notification;
 import de.htwsaar.stl.adventara.notification.bukkit.NotificationManager;
 import de.htwsaar.stl.adventara.notification.bukkit.factory.NotificationFactory;
@@ -14,6 +16,8 @@ import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -124,6 +128,19 @@ class NotificationListenerCampaignTest {
 
         // Assert
         verify(resolver).resolveKey("first_steps");
+        verify(notificationManager).enqueue(PLAYER_ID, notification);
+    }
+
+    @ParameterizedTest
+    @EnumSource(StructureType.class)
+    void structureDiscovered_ShouldEnqueueNotificationForTheDiscoveringPlayer(StructureType structureType) {
+        // Arrange
+        when(notificationFactory.structureDiscovered(structureType)).thenReturn(notification);
+
+        // Act
+        eventBus.post(new StructureDiscoveredEvent(PLAYER_ID, UUID.randomUUID(), structureType, 42L));
+
+        // Assert
         verify(notificationManager).enqueue(PLAYER_ID, notification);
     }
 

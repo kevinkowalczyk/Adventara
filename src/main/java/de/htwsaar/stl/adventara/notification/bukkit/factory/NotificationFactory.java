@@ -1,6 +1,7 @@
 package de.htwsaar.stl.adventara.notification.bukkit.factory;
 
 import de.htwsaar.stl.adventara.GuiTextFormat;
+import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
 import de.htwsaar.stl.adventara.notification.bukkit.Notification;
 import de.htwsaar.stl.adventara.notification.bukkit.NotificationPriority;
 import de.htwsaar.stl.adventara.notification.bukkit.chat.AbilityChatNotification;
@@ -24,24 +25,27 @@ public class NotificationFactory {
     private final MessageService messageService;
 
     public Notification campaignAvailable(String campaignName) {
-        return campaignTitleNotification(
+        return namedTitleNotification(
                 "campaign-available",
+                "campaign",
                 campaignName,
                 NotificationPriority.NORMAL
         );
     }
 
     public Notification campaignActivated(String campaignName) {
-        return campaignTitleNotification(
+        return namedTitleNotification(
                 "campaign-activated",
+                "campaign",
                 campaignName,
                 NotificationPriority.NORMAL
         );
     }
 
     public Notification campaignCompleted(String campaignName) {
-        return campaignTitleNotification(
+        return namedTitleNotification(
                 "campaign-completed",
+                "campaign",
                 campaignName,
                 NotificationPriority.HIGH
         );
@@ -49,6 +53,15 @@ public class NotificationFactory {
 
     public Notification abilityUpgraded(AbilityType abilityType, double before, double after) {
         return new AbilityChatNotification(abilityType, before, after, NotificationPriority.NORMAL);
+    }
+
+    public Notification structureDiscovered(StructureType structureType) {
+        return namedTitleNotification(
+                "structure-discovered",
+                "structure",
+                GuiTextFormat.formatEnumName(structureType.name()),
+                NotificationPriority.NORMAL
+        );
     }
 
     public Notification questCompleted(String questName) {
@@ -88,31 +101,21 @@ public class NotificationFactory {
     }
 
     private Notification titleNotification(String key, String questName, NotificationPriority priority) {
-        String path = "notifications." + key + ".";
-
-        TagResolver quest = Placeholder.unparsed("quest", questName);
-
-        return new TitleNotification(
-                messageService.getMessage(path + "title", quest),
-                messageService.getMessage(path + "subtitle", quest),
-                messageService.getSound(path + "sound.type"),
-                messageService.getFloat(path + "sound.volume", 0.5f),
-                messageService.getFloat(path + "sound.pitch", 1.0f),
-                priority
-        );
+        return namedTitleNotification(key, "quest", questName, priority);
     }
 
-    private Notification campaignTitleNotification(
+    private Notification namedTitleNotification(
             String key,
-            String campaignName,
+            String placeholder,
+            String displayName,
             NotificationPriority priority
     ) {
         String path = "notifications." + key + ".";
-        TagResolver campaign = Placeholder.unparsed("campaign", campaignName);
+        TagResolver subject = Placeholder.unparsed(placeholder, displayName);
 
         return new TitleNotification(
-                messageService.getMessage(path + "title", campaign),
-                messageService.getMessage(path + "subtitle", campaign),
+                messageService.getMessage(path + "title", subject),
+                messageService.getMessage(path + "subtitle", subject),
                 messageService.getSound(path + "sound.type"),
                 messageService.getFloat(path + "sound.volume", 0.5f),
                 messageService.getFloat(path + "sound.pitch", 1.0f),

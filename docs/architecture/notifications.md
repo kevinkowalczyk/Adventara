@@ -1,6 +1,6 @@
 # Notification delivery
 
-Notifications translate quest, campaign and skill events into player feedback. They do
+Notifications translate quest, campaign, skill and exploration events into player feedback. They do
 not change domain state. The implementation lives below `notification.bukkit`.
 The implementation issue and acceptance checklist are in
 [notification-delivery.md](../issues/notification-delivery.md).
@@ -15,7 +15,7 @@ This lets a completion overtake a pending unlock even when the unlock was enqueu
 The next message is selected by priority:
 
 1. `HIGH`: quest ready/completed, campaign completed, skill level up.
-2. `NORMAL`: quest/campaign unlocked or started, ability upgrades.
+2. `NORMAL`: quest/campaign unlocked or started, ability upgrades, newly discovered structures.
 3. `LOW`: objective progress milestones.
 
 A sequence number preserves admission order within a priority. A running notification
@@ -45,7 +45,12 @@ Skill labels use readable names instead of raw enum constants. Chat notification
 compact layouts without empty lines. Progress bars have ten segments and clamp to
 0–100%; invalid targets render zero progress rather than failing or allocating huge bars.
 
-Default quest and campaign texts remain in `messages.yml`. The bundled resource has
+Default quest, campaign and discovery texts remain in `messages.yml`.
+`notifications.structure-discovered` configures the discovery title, the `<structure>`
+subtitle placeholder and a quiet chime. Structure names are formatted from `StructureType`
+(e.g. `ANCIENT_CITY` becomes `Ancient City`). The discovery service emits the event only
+for the first discovery of that structure per player and world, so re-entry does not
+produce another notification. The bundled resource has
 updated styling. Existing server-side `messages.yml` values override bundled defaults
 and are intentionally preserved; operators can copy the new templates selectively.
 

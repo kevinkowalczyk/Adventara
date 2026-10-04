@@ -7,6 +7,7 @@ import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignActivatedEvent;
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignAvailableEvent;
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignCompletedEvent;
+import de.htwsaar.stl.adventara.exploration.infrastructure.events.StructureDiscoveredEvent;
 import de.htwsaar.stl.adventara.notification.bukkit.NotificationManager;
 import de.htwsaar.stl.adventara.notification.bukkit.factory.NotificationFactory;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLeftEvent;
@@ -64,6 +65,14 @@ public class NotificationListener {
                         event.getBefore().value(),
                         event.getAfter().value()
                 )
+        );
+    }
+
+    @Subscribe
+    public void onStructureDiscovered(StructureDiscoveredEvent event) {
+        notificationManager.enqueue(
+                event.getPlayer(),
+                notificationFactory.structureDiscovered(event.getType())
         );
     }
 

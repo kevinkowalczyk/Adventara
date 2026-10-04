@@ -1,4 +1,13 @@
 notifications:
+  structure-discovered:
+    title: "<aqua>✦ Structure Discovered"
+    subtitle: "<white><structure>"
+
+    sound:
+      type: "BLOCK.NOTE_BLOCK.CHIME"
+      volume: 0.4
+      pitch: 1.2
+
   campaign-available:
     title: "<aqua>✦ Campaign Unlocked"
     subtitle: "<white><campaign>"

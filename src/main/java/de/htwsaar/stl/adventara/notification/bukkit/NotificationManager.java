@@ -113,11 +113,14 @@ public class NotificationManager {
 
     private void showNext(UUID playerId, PlayerNotifications state) {
         synchronized (state) {
+
             if (!isCurrent(playerId, state)) {
                 return;
             }
+
             state.continuation = null;
             Notification notification = state.queue.poll();
+
             if (notification == null) {
                 state.drained = true;
                 players.remove(playerId, state);
