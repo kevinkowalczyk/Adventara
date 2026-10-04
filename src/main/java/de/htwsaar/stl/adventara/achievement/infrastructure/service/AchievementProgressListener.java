@@ -20,8 +20,21 @@ public class AchievementProgressListener {
     @PreDestroy public void destroy() { events.unregister(this); }
 
     @Subscribe public void questCompleted(QuestCompletedEvent event) {
-        achievements.requirementChanged(event.getPlayer(), AchievementRequirementType.QUEST_COMPLETED, "*", false);
+        achievements.requirementChanged(event.getPlayer(), AchievementRequirementType.QUEST_COMPLETED, event.getQuest().getId(), false);
+        achievements.requirementChanged(event.getPlayer(), AchievementRequirementType.QUEST_CATEGORY_COMPLETED,
+                event.getQuest().getQuestType().name(), false);
         achievements.requirementChanged(event.getPlayer(), AchievementRequirementType.FIGHTING_QUEST_COMPLETED, "*", false);
         achievements.requirementChanged(event.getPlayer(), AchievementRequirementType.WOOD_QUEST_COMPLETED, "*", false);
+    }
+    @Subscribe public void campaignCompleted(de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignCompletedEvent event) {
+        achievements.requirementChanged(event.getPlayer(), AchievementRequirementType.CAMPAIGN_COMPLETED, event.getCampaignId(), false);
+    }
+
+    @Subscribe public void levelUp(de.htwsaar.stl.adventara.skills.domain.events.LevelUpEvent event) {
+        achievements.requirementChanged(event.getPlayer(), AchievementRequirementType.SKILL_LEVEL, event.getSkillType().name(), false);
+    }
+
+    @Subscribe public void discovered(de.htwsaar.stl.adventara.exploration.infrastructure.events.StructureDiscoveredEvent event) {
+        achievements.requirementChanged(event.getPlayer(), AchievementRequirementType.STRUCTURE_DISCOVERED, event.getType().name(), false);
     }
 }

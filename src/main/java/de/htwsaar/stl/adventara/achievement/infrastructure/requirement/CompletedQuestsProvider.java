@@ -18,9 +18,9 @@ public class CompletedQuestsProvider implements AchievementRequirementProvider {
 
     @Override
     public int getProgress(UUID player, AchievementRequirement requirement) {
-        return questStatusService
-                .getQuestsWithStatus(player, QuestStatus.COMPLETED)
-                .size();
+        var completed = questStatusService.getQuestsWithStatus(player, QuestStatus.COMPLETED);
+        return requirement.getTarget().equals("*") ? completed.size()
+                : completed.contains(requirement.getTarget()) ? 1 : 0;
     }
 
     @Override

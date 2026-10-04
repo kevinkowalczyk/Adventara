@@ -30,7 +30,10 @@ public class YamlAchievementParserImpl implements AchievementParser {
             if (amount <= 0) throw error(id + ".requirement.amount", "must be positive");
             String target = requirement.containsKey("target")
                     ? text(requirement.get("target"), id + ".requirement.target") : "*";
-            if (!target.equals("*")) throw error(id + ".requirement.target", "type " + type + " requires *");
+            try { type.validateTarget(target, amount); }
+            catch (IllegalArgumentException exception) {
+                throw error(id + ".requirement.target", exception.getMessage());
+            }
             Object prerequisiteValue = entry.get("prerequisites");
             Set<String> prerequisites = new LinkedHashSet<>();
             if (prerequisiteValue != null) {
