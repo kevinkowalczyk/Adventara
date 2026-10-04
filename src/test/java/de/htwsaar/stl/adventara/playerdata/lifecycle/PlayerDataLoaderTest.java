@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.playerdata.lifecycle;
 
 import com.google.common.eventbus.EventBus;
-import de.htwsaar.stl.adventara.MainThreadExecutor;
+import de.htwsaar.stl.adventara.TestPlatformTaskScheduler;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
 import de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
@@ -16,6 +16,7 @@ import java.util.Queue;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
 class PlayerDataLoaderTest {
@@ -43,7 +44,7 @@ class PlayerDataLoaderTest {
 
         PlayerDataLoader loader = new PlayerDataLoader(
                 statusService,
-                Runnable::run,
+                new TestPlatformTaskScheduler(),
                 lifecycleService,
                 campaignService,
                 campaignLifecycleService,
@@ -74,7 +75,7 @@ class PlayerDataLoaderTest {
 
         PlayerDataLoader loader = new PlayerDataLoader(
                 statusService,
-                Runnable::run,
+                new TestPlatformTaskScheduler(),
                 lifecycleService,
                 campaignService,
                 campaignLifecycleService,
@@ -99,7 +100,7 @@ class PlayerDataLoaderTest {
     void rejoinBeforeMainThreadCallback_ShouldSuppressUnlock() {
         UUID player = UUID.randomUUID();
         EventBus eventBus = new EventBus();
-        QueuedMainThreadExecutor mainThreadExecutor = new QueuedMainThreadExecutor();
+        QueuedPlatformTaskScheduler taskScheduler = new QueuedPlatformTaskScheduler();
         QuestStatusService statusService = mock(QuestStatusService.class);
         QuestLifecycleService lifecycleService = mock(QuestLifecycleService.class);
         CampaignService campaignService = mock(CampaignService.class);
@@ -117,7 +118,7 @@ class PlayerDataLoaderTest {
 
         PlayerDataLoader loader = new PlayerDataLoader(
                 statusService,
-                mainThreadExecutor,
+                taskScheduler,
                 lifecycleService,
                 campaignService,
                 campaignLifecycleService,
@@ -127,19 +128,34 @@ class PlayerDataLoaderTest {
         loader.init();
 
         eventBus.post(new PlayerJoinedEvent(player));
-        mainThreadExecutor.runNext();
+        assertThat(taskScheduler.scheduledPlayer).as("unlock callbacks must use the player's context")
+                .isEqualTo(player);
+        taskScheduler.runNext();
 
         verify(lifecycleService, never()).unlockQuests(player);
         verify(campaignLifecycleService, never()).unlockEligibleCampaigns(player);
         loader.destroy();
     }
 
-    private static final class QueuedMainThreadExecutor implements MainThreadExecutor {
+    private static final class QueuedPlatformTaskScheduler extends TestPlatformTaskScheduler {
         private final Queue<Runnable> tasks = new ArrayDeque<>();
+        private UUID scheduledPlayer;
 
         @Override
-        public void execute(Runnable task) {
+        public void executeGlobal(Runnable task) {
+            throw new AssertionError("Player callbacks must not use the global context");
+        }
+
+        @Override
+        public boolean executeForPlayer(UUID playerId, Runnable task) {
+            scheduledPlayer = playerId;
             tasks.add(task);
+            return true;
+        }
+
+        @Override
+        public boolean executeAt(UUID worldId, int x, int z, Runnable task) {
+            throw new AssertionError("Player callbacks must follow the player, not a fixed position");
         }
 
         void runNext() {

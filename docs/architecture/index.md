@@ -6,6 +6,7 @@ systems work. Pages describe the implementation and its design trade-offs.
 ## Feature guides
 
 - [Shared cache concurrency decisions](./cache-concurrency.md)
+- [Platform execution contexts](./execution-contexts.md)
 - [Blocktracker lifecycle and persistence](./blocktracker.md)
 
 - [Campaigns](./campaign/index.md)

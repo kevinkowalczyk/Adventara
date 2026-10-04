@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.architecture;
 
+import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
@@ -15,6 +16,19 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 class FeaturePackageRulesTest {
 
     static final String BASE_PACKAGE = "de.htwsaar.stl.adventara";
+
+    @ArchTest
+    static final ArchRule schedulerApiShouldUseOnlyPlatformIndependentTypes =
+            classes()
+                    .that()
+                    .haveFullyQualifiedName(BASE_PACKAGE + ".PlatformTaskScheduler")
+                    .or()
+                    .haveFullyQualifiedName(BASE_PACKAGE + ".TaskHandle")
+                    .should()
+                    .onlyDependOnClassesThat(DescribedPredicate.describe("Java types or the platform-free TaskHandle",
+                            dependency -> dependency.getPackageName().startsWith("java.")
+                                    || dependency.getName().equals(BASE_PACKAGE + ".TaskHandle")))
+                    .because("the execution port must stay independent of Minecraft and platform frameworks");
 
     @ArchTest
     static final ArchRule legacyTechnicalRootPackagesShouldBeEmpty =

@@ -7,7 +7,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.brigadier.tree.LiteralCommandNode;
-import de.htwsaar.stl.adventara.MainThreadExecutor;
+import de.htwsaar.stl.adventara.bukkit.BukkitPlatformTaskScheduler;
 import de.htwsaar.stl.adventara.bukkit.VaultHook;
 import de.htwsaar.stl.adventara.bukkit.commands.CommandHolder;
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
@@ -27,6 +27,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 
 /**
  * Only works on Online Players for now.
@@ -36,7 +37,7 @@ import java.util.concurrent.CompletableFuture;
 public class SkillCommand implements CommandHolder {
 
     private final ExperienceCurve experienceCurve;
-    private final MainThreadExecutor mainThreadExecutor;
+    private final BukkitPlatformTaskScheduler taskScheduler;
     private final AdminSkillService adminSkillService;
     private final VaultHook vaultHook;
 
@@ -151,13 +152,16 @@ public class SkillCommand implements CommandHolder {
             return 0;
         }
 
+        CommandSender sender = ctx.getSource().getSender();
+        Executor replyExecutor = taskScheduler.forSender(sender);
+
         adminSkillService.setLevel(
                 player.getUniqueId(),
                 type,
                 level
         ).thenRun(() ->
-                mainThreadExecutor.execute(() ->
-                        ctx.getSource().getSender().sendRichMessage(
+                replyExecutor.execute(() ->
+                        sender.sendRichMessage(
                                 "<green>Level of <white>" + playerName +
                                         "</white> for <gold>" + type +
                                         "</gold> was set to <white>" + level +
@@ -183,6 +187,7 @@ public class SkillCommand implements CommandHolder {
         }
 
         CommandSender sender = ctx.getSource().getSender();
+        Executor replyExecutor = taskScheduler.forSender(sender);
 
         sender.sendRichMessage(
                 "<gold><bold>Skills</bold></gold> "
@@ -194,7 +199,7 @@ public class SkillCommand implements CommandHolder {
 
         adminSkillService.getSkills(player.getUniqueId())
                 .thenAccept(skills ->
-                        mainThreadExecutor.execute(() ->
+                        replyExecutor.execute(() ->
                                 skills.forEach(skill -> printSkill(sender, skill))
                         )
                 );

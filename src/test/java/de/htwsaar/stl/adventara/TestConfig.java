@@ -66,8 +66,8 @@ import java.util.stream.Stream;
 public class TestConfig {
 
     @Bean
-    public MainThreadExecutor mainThreadExecutor() {
-        return new TestMainThreadExecutor();
+    public PlatformTaskScheduler platformTaskScheduler() {
+        return new TestPlatformTaskScheduler();
     }
 
     @Bean

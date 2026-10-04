@@ -63,6 +63,6 @@ Consumers that need business meaning should prefer semantic events. A generic st
 
 ## Threading rule
 
-The event bus does not move work to the Bukkit main thread. Normal quest interaction and progress events already originate there. Login post-processing explicitly uses `MainThreadExecutor` before publishing unlock-related events.
+The event bus does not move work to the Bukkit main thread. Normal quest interaction and progress events already originate there. Login post-processing explicitly uses `PlatformTaskScheduler` before publishing unlock-related events.
 
 Any future asynchronous producer must perform the same transfer before invoking lifecycle paths whose subscribers use Bukkit APIs.

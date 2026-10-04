@@ -6,7 +6,7 @@
 
 Campaign events use Guava `EventBus`. Posting is synchronous and subscribers execute on the posting thread. The event bus decouples features, but it does not provide asynchronous execution or a Bukkit main-thread transfer.
 
-Campaign menu interaction and quest completion normally originate on the Bukkit main thread. Login-time eligibility evaluation is explicitly scheduled through `MainThreadExecutor` after asynchronous player-data loading.
+Campaign menu interaction and quest completion normally originate on the Bukkit main thread. Login-time eligibility evaluation is explicitly scheduled through `PlatformTaskScheduler` after asynchronous player-data loading.
 
 ## Incoming events
 

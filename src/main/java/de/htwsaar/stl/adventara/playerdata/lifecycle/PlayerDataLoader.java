@@ -2,7 +2,7 @@ package de.htwsaar.stl.adventara.playerdata.lifecycle;
 
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
-import de.htwsaar.stl.adventara.MainThreadExecutor;
+import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
 import de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
@@ -26,7 +26,7 @@ import java.util.concurrent.CompletableFuture;
 public class PlayerDataLoader {
 
     private final QuestStatusService statusService;
-    private final MainThreadExecutor mainThreadExecutor;
+    private final PlatformTaskScheduler taskScheduler;
     private final QuestLifecycleService lifecycleService;
     private final CampaignService campaignService;
     private final CampaignLifecycleService campaignLifecycleService;
@@ -71,7 +71,7 @@ public class PlayerDataLoader {
                             campaignService.addMissingCampaigns(player, missingCampaigns);
                         }
 
-                        mainThreadExecutor.execute(() -> {
+                        taskScheduler.executeForPlayer(player, () -> {
                             if (playerDataPersistenceService.isCurrent(loadResult)) {
                                 campaignLifecycleService.unlockEligibleCampaigns(player);
                                 lifecycleService.unlockQuests(player);
