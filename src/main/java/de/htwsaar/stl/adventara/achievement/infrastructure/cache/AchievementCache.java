@@ -1,6 +1,5 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.cache;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementType;
 import de.htwsaar.stl.adventara.achievement.domain.model.PlayerAchievement;
 
 import java.util.Collection;
@@ -13,7 +12,7 @@ public interface AchievementCache {
      void saveAchievement(PlayerAchievement playerAchievement);
 
      //Prüft ob ein bestimmtes Achievement schon existiert
-     Optional<PlayerAchievement> getPlayerAchievement(UUID player, AchievementType achievementType);
+     Optional<PlayerAchievement> getPlayerAchievement(UUID player, String achievementId);
 
      //alle Achievements eines Spielers holen
      Collection<PlayerAchievement> getAllPlayerAchievements(UUID player);

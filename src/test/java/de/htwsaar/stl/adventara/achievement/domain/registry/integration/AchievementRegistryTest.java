@@ -2,7 +2,6 @@ package de.htwsaar.stl.adventara.achievement.domain.registry.integration;
 
 import de.htwsaar.stl.adventara.TestConfig;
 import de.htwsaar.stl.adventara.achievement.domain.model.Achievement;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementType;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,7 +24,7 @@ class AchievementRegistryTest {
     @Test
     void shouldReturnAchievementWhenAchievementExist() {
         Optional<Achievement> result =
-                registry.getAchievement(AchievementType.WOODCUTTING_MASTER);
+                registry.getAchievement("WOODCUTTING_MASTER");
 
         assertThat(result)
                 .isPresent();
@@ -34,7 +33,7 @@ class AchievementRegistryTest {
     @Test
     void shouldReturnEmptyWhenAchievementDoesNotExist() {
         Optional<Achievement> result =
-                registry.getAchievement(AchievementType.QUEST_HUNTER);
+                registry.getAchievement("QUEST_HUNTER");
 
         assertThat(result)
                 .isNotPresent();

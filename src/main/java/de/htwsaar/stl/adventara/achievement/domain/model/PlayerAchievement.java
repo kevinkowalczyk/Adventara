@@ -13,7 +13,7 @@ import java.util.UUID;
 public class PlayerAchievement {
 
     private final UUID player;
-    private final AchievementType achievementType;
+    private final String achievementId;
     private final LocalDateTime unlockedAt;
 
 }

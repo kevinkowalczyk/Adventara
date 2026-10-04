@@ -3,7 +3,6 @@ package de.htwsaar.stl.adventara.achievement.infrastructure.service;
 import de.htwsaar.stl.adventara.achievement.domain.model.Achievement;
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirement;
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementType;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementType;
 import de.htwsaar.stl.adventara.achievement.domain.model.PlayerAchievement;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCache;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
@@ -25,7 +24,7 @@ import static org.mockito.Mockito.*;
 
 class AchievementServiceImplTest {
 
-    private static final AchievementType ACHIEVEMENT_TYPE = AchievementType.QUEST_HUNTER;
+    private static final String ACHIEVEMENT_ID = "QUEST_HUNTER";
     private static final Instant UNLOCK_TIME = Instant.parse("2026-04-03T12:30:00Z");
 
     private AchievementCache achievementCache;
@@ -51,11 +50,11 @@ class AchievementServiceImplTest {
         // Arrange
         UUID playerId = UUID.randomUUID();
         PlayerAchievement cached = playerAchievement(playerId);
-        when(achievementCache.getPlayerAchievement(playerId, ACHIEVEMENT_TYPE))
+        when(achievementCache.getPlayerAchievement(playerId, ACHIEVEMENT_ID))
                 .thenReturn(Optional.of(cached));
 
         // Act
-        Optional<PlayerAchievement> result = achievementService.getPlayerAchievement(playerId, ACHIEVEMENT_TYPE);
+        Optional<PlayerAchievement> result = achievementService.getPlayerAchievement(playerId, ACHIEVEMENT_ID);
 
         // Assert
         assertThat(result).as("the player's cached achievement should be returned").containsSame(cached);
@@ -84,7 +83,7 @@ class AchievementServiceImplTest {
         when(requirementService.isRequirementMet(playerId, requirement)).thenReturn(true);
 
         // Act
-        boolean met = achievementService.checkRequirementsForAchievement(playerId, ACHIEVEMENT_TYPE);
+        boolean met = achievementService.checkRequirementsForAchievement(playerId, ACHIEVEMENT_ID);
 
         // Assert
         assertThat(met).as("a fulfilled requirement should make the achievement unlockable").isTrue();
@@ -98,7 +97,7 @@ class AchievementServiceImplTest {
         when(requirementService.isRequirementMet(playerId, requirement)).thenReturn(false);
 
         // Act
-        boolean met = achievementService.checkRequirementsForAchievement(playerId, ACHIEVEMENT_TYPE);
+        boolean met = achievementService.checkRequirementsForAchievement(playerId, ACHIEVEMENT_ID);
 
         // Assert
         assertThat(met).as("an unmet requirement should block the achievement").isFalse();
@@ -109,11 +108,11 @@ class AchievementServiceImplTest {
         // Arrange
         UUID playerId = UUID.randomUUID();
         PlayerAchievement cached = playerAchievement(playerId);
-        when(achievementCache.getPlayerAchievement(playerId, ACHIEVEMENT_TYPE))
+        when(achievementCache.getPlayerAchievement(playerId, ACHIEVEMENT_ID))
                 .thenReturn(Optional.of(cached));
 
         // Act
-        PlayerAchievement result = achievementService.unlockAchievement(playerId, ACHIEVEMENT_TYPE);
+        PlayerAchievement result = achievementService.unlockAchievement(playerId, ACHIEVEMENT_ID);
 
         // Assert
         assertThat(result).as("repeated unlocks should return the original achievement").isSameAs(cached);
@@ -128,7 +127,7 @@ class AchievementServiceImplTest {
         givenRegisteredAchievement();
 
         // Act
-        Throwable failure = catchThrowable(() -> achievementService.unlockAchievement(playerId, ACHIEVEMENT_TYPE));
+        Throwable failure = catchThrowable(() -> achievementService.unlockAchievement(playerId, ACHIEVEMENT_ID));
 
         // Assert
         assertThat(failure).as("an unmet requirement should reject the unlock")
@@ -144,13 +143,13 @@ class AchievementServiceImplTest {
         when(requirementService.isRequirementMet(playerId, requirement)).thenReturn(true);
 
         // Act
-        PlayerAchievement unlocked = achievementService.unlockAchievement(playerId, ACHIEVEMENT_TYPE);
+        PlayerAchievement unlocked = achievementService.unlockAchievement(playerId, ACHIEVEMENT_ID);
 
         // Assert
         assertThat(unlocked.getPlayer()).as("the achievement should belong to the unlocking player")
                 .isEqualTo(playerId);
-        assertThat(unlocked.getAchievementType()).as("the requested achievement should be unlocked")
-                .isEqualTo(ACHIEVEMENT_TYPE);
+        assertThat(unlocked.getAchievementId()).as("the requested achievement should be unlocked")
+                .isEqualTo(ACHIEVEMENT_ID);
         assertThat(unlocked.getUnlockedAt()).as("the unlock time should use the injected clock")
                 .isEqualTo(LocalDateTime.ofInstant(UNLOCK_TIME, ZoneOffset.UTC));
         verify(achievementCache).saveAchievement(unlocked);
@@ -163,7 +162,7 @@ class AchievementServiceImplTest {
         givenRegisteredAchievement();
 
         // Act
-        Optional<PlayerAchievement> result = achievementService.tryUnlockAchievement(playerId, ACHIEVEMENT_TYPE);
+        Optional<PlayerAchievement> result = achievementService.tryUnlockAchievement(playerId, ACHIEVEMENT_ID);
 
         // Assert
         assertThat(result).as("a rejected unlock should be represented as empty").isEmpty();
@@ -178,7 +177,7 @@ class AchievementServiceImplTest {
         when(requirementService.isRequirementMet(playerId, requirement)).thenReturn(true);
 
         // Act
-        Optional<PlayerAchievement> result = achievementService.tryUnlockAchievement(playerId, ACHIEVEMENT_TYPE);
+        Optional<PlayerAchievement> result = achievementService.tryUnlockAchievement(playerId, ACHIEVEMENT_ID);
 
         // Assert
         assertThat(result).as("a successful unlock should contain the new achievement").isPresent();
@@ -193,7 +192,7 @@ class AchievementServiceImplTest {
         when(requirementService.getProgress(playerId, requirement)).thenReturn(2);
 
         // Act
-        int progress = achievementService.getProgress(playerId, ACHIEVEMENT_TYPE);
+        int progress = achievementService.getProgress(playerId, ACHIEVEMENT_ID);
 
         // Assert
         assertThat(progress).as("achievement progress should come from its requirement provider")
@@ -206,12 +205,12 @@ class AchievementServiceImplTest {
         UUID playerId = UUID.randomUUID();
 
         // Act
-        Throwable failure = catchThrowable(() -> achievementService.getProgress(playerId, ACHIEVEMENT_TYPE));
+        Throwable failure = catchThrowable(() -> achievementService.getProgress(playerId, ACHIEVEMENT_ID));
 
         // Assert
         assertThat(failure).as("an unknown achievement should be identified in the error")
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining(ACHIEVEMENT_TYPE.name());
+                .hasMessageContaining(ACHIEVEMENT_ID);
         verifyNoInteractions(requirementService);
     }
 
@@ -221,12 +220,12 @@ class AchievementServiceImplTest {
         requirement.setAmount(3);
         Achievement achievement = new Achievement();
         achievement.setRequirement(requirement);
-        when(achievementRegistry.getAchievement(ACHIEVEMENT_TYPE)).thenReturn(Optional.of(achievement));
+        when(achievementRegistry.getAchievement(ACHIEVEMENT_ID)).thenReturn(Optional.of(achievement));
         return requirement;
     }
 
     private PlayerAchievement playerAchievement(UUID playerId) {
-        return new PlayerAchievement(playerId, ACHIEVEMENT_TYPE,
+        return new PlayerAchievement(playerId, ACHIEVEMENT_ID,
                 LocalDateTime.ofInstant(UNLOCK_TIME, ZoneOffset.UTC));
     }
 }

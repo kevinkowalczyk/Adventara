@@ -20,7 +20,7 @@ public class AchievementLoaderTest {
 
     @Test
     public void loadingAchievements_ShouldReturnEmptyOptional_WhenAchievementDoesntExist() {
-        assertThat(loader.loadAchievement(AchievementType.QUEST_HUNTER))
+        assertThat(loader.loadAchievement("QUEST_HUNTER"))
                 .isEqualTo(Optional.empty());
     }
 
@@ -35,7 +35,7 @@ public class AchievementLoaderTest {
 
     @Test
     public void loadingAchievements_ShouldReturnCorrectValues() {
-        Map<AchievementType, Achievement> achievementMap = loader.loadAllAchievements();
+        Map<String, Achievement> achievementMap = loader.loadAllAchievements();
 
         Achievement achievement = new Achievement();
         achievement.setTitle("Woodcutting Master");
@@ -48,7 +48,7 @@ public class AchievementLoaderTest {
 
         achievement.setRequirement(requirement);
 
-        assertThat(achievementMap.get(AchievementType.WOODCUTTING_MASTER))
+        assertThat(achievementMap.get("WOODCUTTING_MASTER"))
                 .usingRecursiveComparison()
                 .isEqualTo(achievement);
     }

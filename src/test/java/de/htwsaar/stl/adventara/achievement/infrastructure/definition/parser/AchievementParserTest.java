@@ -17,7 +17,7 @@ public class AchievementParserTest {
     AchievementParser parser = new YamlAchievementParserImpl();
 
     @Test
-    void parse_ShouldParseAchievementType() {
+    void parse_ShouldParseString() {
         String achievements =
                 """
                 achievements:
@@ -30,11 +30,11 @@ public class AchievementParserTest {
                       amount: 5
                 """;
 
-        Map<AchievementType, Achievement> result =
+        Map<String, Achievement> result =
                 parser.parse(stringToStream(achievements));
 
         assertThat(result)
-                .containsKey(AchievementType.WOODCUTTING_MASTER);
+                .containsKey("WOODCUTTING_MASTER");
     }
 
     @Test
@@ -59,7 +59,7 @@ public class AchievementParserTest {
                               amount: 5
                \s""";
 
-        Map<AchievementType, Achievement> achievementMap = parser.parse(stringToStream(achievements));
+        Map<String, Achievement> achievementMap = parser.parse(stringToStream(achievements));
 
         Achievement achievement = new Achievement();
         achievement.setTitle("Woodcutting Master");
@@ -72,14 +72,14 @@ public class AchievementParserTest {
 
         achievement.setRequirement(requirement);
 
-        assertThat(achievementMap.get(AchievementType.WOODCUTTING_MASTER))
+        assertThat(achievementMap.get("WOODCUTTING_MASTER"))
                 .usingRecursiveComparison()
                 .isEqualTo(achievement);
 
         assertThat(achievementMap)
                 .containsOnlyKeys(
-                        AchievementType.WOODCUTTING_MASTER,
-                        AchievementType.MONSTER_HUNTER
+                        "WOODCUTTING_MASTER",
+                        "MONSTER_HUNTER"
                 );
     }
 
@@ -101,9 +101,28 @@ public class AchievementParserTest {
 
     @Test
     public void loadingAchievements_ShouldReturnEmptyMap_WhenNoAchievements() {
-        Map<AchievementType, Achievement> achievementMap = parser.parse(stringToStream(""));
+        Map<String, Achievement> achievementMap = parser.parse(stringToStream(""));
 
         assertThat(achievementMap).isEmpty();
+    }
+
+    @Test
+    void parse_ShouldAcceptIndependentIdsWithSharedRequirementType() {
+        var definitions = parser.parse(stringToStream("""
+                achievements:
+                  quest_beginner:
+                    title: Quest Beginner
+                    description: Complete five quests
+                    rank: BRONZE
+                    requirement: {type: QUEST_COMPLETED, amount: 5}
+                  quest_expert:
+                    title: Quest Expert
+                    description: Complete twenty five quests
+                    rank: GOLD
+                    requirement: {type: QUEST_COMPLETED, amount: 25}
+                """));
+
+        assertThat(definitions.keySet()).containsExactly("quest_beginner", "quest_expert");
     }
 
     private InputStream stringToStream(String s) {

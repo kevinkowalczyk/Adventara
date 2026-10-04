@@ -2,7 +2,6 @@ package de.htwsaar.stl.adventara.achievement.infrastructure.definition.parser;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.Achievement;
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementConfig;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementType;
 import org.springframework.stereotype.Component;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
@@ -20,7 +19,7 @@ public class YamlAchievementParserImpl implements AchievementParser {
     );
 
     @Override
-    public Map<AchievementType, Achievement> parse(InputStream inputStream) {
+    public Map<String, Achievement> parse(InputStream inputStream) {
 
         AchievementConfig config = yaml.loadAs(inputStream, AchievementConfig.class);
 

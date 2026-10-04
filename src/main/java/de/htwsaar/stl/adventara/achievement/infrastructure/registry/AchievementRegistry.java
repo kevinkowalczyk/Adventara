@@ -1,7 +1,6 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.registry;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.Achievement;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementType;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -13,9 +12,9 @@ import java.util.Optional;
 @Component
 public class AchievementRegistry {
 
-    private final Map<AchievementType, Achievement> achievements;
+    private final Map<String, Achievement> achievements;
 
-    public AchievementRegistry(Map<AchievementType, Achievement> achievements) {
+    public AchievementRegistry(Map<String, Achievement> achievements) {
         this.achievements = achievements;
 
         log.info(
@@ -24,11 +23,13 @@ public class AchievementRegistry {
         );
     }
 
-    public Optional<Achievement> getAchievement(AchievementType achievementType) {
+    public Optional<Achievement> getAchievement(String achievementId) {
         return Optional.ofNullable(
-                achievements.get(achievementType)
+                achievements.get(achievementId)
         );
     }
+
+    public java.util.Set<String> getIds() { return achievements.keySet(); }
 
     public Collection<Achievement> getAllAchievements() {
         return achievements.values();

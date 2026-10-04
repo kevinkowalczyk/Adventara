@@ -1,6 +1,5 @@
 package de.htwsaar.stl.adventara.testsupport;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementType;
 import de.htwsaar.stl.adventara.achievement.domain.model.PlayerAchievement;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCache;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
@@ -129,13 +128,13 @@ class PlayerCacheConcurrencyTest {
     void achievementCollections_ShouldBeIndependentOfLaterCacheWrites() {
         // Arrange
         AchievementCache cache = new AchievementCacheImpl();
-        AchievementType achievementType = AchievementType.values()[0];
-        PlayerAchievement first = new PlayerAchievement(PLAYER_ID, achievementType, LocalDateTime.of(2026, 1, 1, 0, 0));
+        String achievementId = "QUEST_HUNTER";
+        PlayerAchievement first = new PlayerAchievement(PLAYER_ID, achievementId, LocalDateTime.of(2026, 1, 1, 0, 0));
         cache.saveAchievement(first);
 
         // Act
         Collection<PlayerAchievement> snapshot = cache.getAllPlayerAchievements(PLAYER_ID);
-        cache.saveAchievement(new PlayerAchievement(PLAYER_ID, achievementType, LocalDateTime.of(2026, 1, 2, 0, 0)));
+        cache.saveAchievement(new PlayerAchievement(PLAYER_ID, achievementId, LocalDateTime.of(2026, 1, 2, 0, 0)));
 
         // Assert
         assertThat(snapshot)

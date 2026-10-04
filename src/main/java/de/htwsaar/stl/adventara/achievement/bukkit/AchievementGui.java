@@ -1,7 +1,6 @@
 package de.htwsaar.stl.adventara.achievement.bukkit;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.Achievement;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementType;
 import de.htwsaar.stl.adventara.achievement.domain.service.AchievementService;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import lombok.RequiredArgsConstructor;
@@ -39,16 +38,15 @@ public class AchievementGui implements InventoryHolder {
                 TITLE
         );
 
-        AchievementType[] achievementTypes =
-                AchievementType.values();
+        String[] achievementIds = achievementRegistry.getIds().toArray(String[]::new);
 
-        for (int i = 0; i < achievementTypes.length && i < SIZE; i++) {
+        for (int i = 0; i < achievementIds.length && i < SIZE; i++) {
 
-            AchievementType achievementType =
-                    achievementTypes[i];
+            String achievementId =
+                    achievementIds[i];
 
             Achievement achievement = achievementRegistry
-                    .getAchievement(achievementType)
+                    .getAchievement(achievementId)
                     .orElse(null);
 
             if (achievement == null) {
@@ -57,16 +55,16 @@ public class AchievementGui implements InventoryHolder {
 
             int progress = achievementService.getProgress(
                     player.getUniqueId(),
-                    achievementType
+                    achievementId
             );
 
             boolean completed = achievementService.checkRequirementsForAchievement(
-                    player.getUniqueId(), achievementType
+                    player.getUniqueId(), achievementId
             );
 
             AchievementView view = new AchievementView(
                     player.getUniqueId(),
-                    achievementType,
+                    achievementId,
                     achievement,
                     progress,
                     completed

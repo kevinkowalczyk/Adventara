@@ -1,7 +1,6 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.definition.loader;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.Achievement;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementType;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.loader.exceptions.AchievementException;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.parser.AchievementParser;
 import lombok.RequiredArgsConstructor;
@@ -22,7 +21,7 @@ public class YamlAchievementLoaderImpl implements AchievementLoader {
     private final Path dataFolderPath;
 
     @Override
-    public Map<AchievementType, Achievement> loadAllAchievements() {
+    public Map<String, Achievement> loadAllAchievements() {
 
         Path file = dataFolderPath.resolve("achievements.yml");
 
@@ -40,18 +39,18 @@ public class YamlAchievementLoaderImpl implements AchievementLoader {
     }
 
     @Override
-    public Optional<Achievement> loadAchievement(AchievementType achievementType) {
+    public Optional<Achievement> loadAchievement(String achievementId) {
 
         Path file = dataFolderPath.resolve("achievements.yml");
 
         try (InputStream inputStream =
                      Files.newInputStream(file)) {
 
-            Map<AchievementType, Achievement> achievements =
+            Map<String, Achievement> achievements =
                     parser.parse(inputStream);
 
             return Optional.ofNullable(
-                    achievements.get(achievementType)
+                    achievements.get(achievementId)
             );
 
         } catch (IOException e) {

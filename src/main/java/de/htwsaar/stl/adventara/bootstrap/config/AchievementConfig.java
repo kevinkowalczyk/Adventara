@@ -1,7 +1,6 @@
 package de.htwsaar.stl.adventara.bootstrap.config;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.Achievement;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementType;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.loader.AchievementLoader;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.springframework.context.annotation.Bean;
@@ -16,7 +15,7 @@ public class AchievementConfig {
 
     @Bean
     @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
-    public Map<AchievementType, Achievement> achievements(Path dataFolderPath, JavaPlugin plugin, AchievementLoader loader) {
+    public Map<String, Achievement> achievements(Path dataFolderPath, JavaPlugin plugin, AchievementLoader loader) {
         Path achievementsFile =
                 dataFolderPath.resolve("achievements.yml");
 

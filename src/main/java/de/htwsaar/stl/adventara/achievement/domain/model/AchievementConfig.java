@@ -9,6 +9,6 @@ import java.util.Map;
 @Setter
 public class AchievementConfig {
 
-    private Map<AchievementType, Achievement> achievements;
+    private Map<String, Achievement> achievements;
 
 }

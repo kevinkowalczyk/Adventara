@@ -2,7 +2,6 @@ package de.htwsaar.stl.adventara;
 
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.achievement.domain.model.Achievement;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementType;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.loader.AchievementLoader;
 import de.htwsaar.stl.adventara.bootstrap.config.AppConfig;
 import de.htwsaar.stl.adventara.bootstrap.config.ExecutorsConfig;
@@ -125,7 +124,7 @@ public class TestConfig {
     }
 
     @Bean
-    public Map<AchievementType, Achievement> achievements(AchievementLoader loader) {
+    public Map<String, Achievement> achievements(AchievementLoader loader) {
         return loader.loadAllAchievements();
     }
 

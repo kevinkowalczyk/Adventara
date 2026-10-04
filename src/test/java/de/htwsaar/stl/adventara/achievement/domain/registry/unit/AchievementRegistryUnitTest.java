@@ -2,7 +2,6 @@ package de.htwsaar.stl.adventara.achievement.domain.registry.unit;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.Achievement;
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRank;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementType;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.loader.AchievementLoader;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,7 +35,7 @@ public class AchievementRegistryUnitTest {
 
         when(loader.loadAllAchievements())
                 .thenReturn(Map.of(
-                        AchievementType.WOODCUTTING_MASTER,
+                        "WOODCUTTING_MASTER",
                         woodcuttingMaster
                 ));
 
@@ -47,7 +46,7 @@ public class AchievementRegistryUnitTest {
     void shouldReturnAchievementByType() {
         Optional<Achievement> result =
                 registry.getAchievement(
-                        AchievementType.WOODCUTTING_MASTER
+                        "WOODCUTTING_MASTER"
                 );
 
         assertThat(result)
@@ -61,7 +60,7 @@ public class AchievementRegistryUnitTest {
     void shouldReturnEmptyWhenAchievementDoesNotExist() {
         Optional<Achievement> result =
                 registry.getAchievement(
-                        AchievementType.QUEST_HUNTER
+                        "QUEST_HUNTER"
                 );
 
         assertThat(result)

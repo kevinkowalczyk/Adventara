@@ -1,6 +1,5 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.cache;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementType;
 import de.htwsaar.stl.adventara.achievement.domain.model.PlayerAchievement;
 import org.springframework.stereotype.Component;
 
@@ -10,7 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 public class AchievementCacheImpl implements AchievementCache {
 
-    private final Map<UUID, Map<AchievementType, PlayerAchievement>> achievementsCache = new ConcurrentHashMap<>();
+    private final Map<UUID, Map<String, PlayerAchievement>> achievementsCache = new ConcurrentHashMap<>();
 
     @Override
     public void saveAchievement(PlayerAchievement playerAchievement) {
@@ -19,28 +18,28 @@ public class AchievementCacheImpl implements AchievementCache {
             if (playerAchievements == null) {
                 playerAchievements = new ConcurrentHashMap<>();
             }
-            playerAchievements.put(playerAchievement.getAchievementType(), playerAchievement);
+            playerAchievements.put(playerAchievement.getAchievementId(), playerAchievement);
             return playerAchievements;
         });
     }
 
     @Override
     //sucht ein bestimmtes Achievement und gibt Optional.empty() zurück wenn nichts existiert
-    public Optional<PlayerAchievement> getPlayerAchievement(UUID player, AchievementType achievementType) {
+    public Optional<PlayerAchievement> getPlayerAchievement(UUID player, String achievementId) {
 
-        Map<AchievementType, PlayerAchievement> playerAchievements = achievementsCache.get(player);
+        Map<String, PlayerAchievement> playerAchievements = achievementsCache.get(player);
 
         if (playerAchievements == null) {
             return Optional.empty();
         }
-        return Optional.ofNullable(playerAchievements.get(achievementType));
+        return Optional.ofNullable(playerAchievements.get(achievementId));
     }
 
     @Override
     //gibt alle Achievements des Spielers zurück oder eine leere Collection
     // wenn der Spieler noch keine archievements hat
     public Collection<PlayerAchievement> getAllPlayerAchievements(UUID player) {
-        Map<AchievementType, PlayerAchievement> playerAchievements = achievementsCache.get(player);
+        Map<String, PlayerAchievement> playerAchievements = achievementsCache.get(player);
 
         if (playerAchievements == null) {
             return Collections.emptyList();
