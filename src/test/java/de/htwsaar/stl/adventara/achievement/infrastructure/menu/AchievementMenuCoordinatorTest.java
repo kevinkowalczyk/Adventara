@@ -50,4 +50,21 @@ class AchievementMenuCoordinatorTest {
         tasks.remove().run();
         assertThat(clicks.get()).isEqualTo(1);
     }
+    @Test
+    void refresh_ShouldCoalesceAndIgnoreAClosedHolder() {
+        UUID player = UUID.randomUUID();
+        Object menu = new Object();
+        AtomicInteger renders = new AtomicInteger();
+        menus.open(player, () -> menu, ignored -> {});
+        tasks.remove().run();
+        menus.refresh(player, menu, ignored -> renders.incrementAndGet());
+        menus.refresh(player, menu, ignored -> renders.incrementAndGet());
+        assertThat(tasks).hasSize(1);
+        tasks.remove().run();
+        assertThat(renders.get()).isEqualTo(1);
+        menus.refresh(player, menu, ignored -> renders.incrementAndGet());
+        menus.close(player, menu);
+        tasks.remove().run();
+        assertThat(renders.get()).isEqualTo(1);
+    }
 }

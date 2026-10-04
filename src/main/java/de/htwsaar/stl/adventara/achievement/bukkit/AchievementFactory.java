@@ -1,213 +1,67 @@
 package de.htwsaar.stl.adventara.achievement.bukkit;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRank;
+import de.htwsaar.stl.adventara.achievement.domain.model.*;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.text.format.*;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
+import org.springframework.stereotype.Service;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
 
-import java.util.ArrayList;
-import java.util.List;
-
-@org.springframework.stereotype.Component
+@Service
 public class AchievementFactory {
+    private static final DateTimeFormatter UNLOCK_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'UTC'").withZone(ZoneOffset.UTC);
 
-    public ItemStack createAchievementItem(AchievementView view) {
-
-        Material material = view.completed()
-                ? Material.EMERALD
-                : Material.GRAY_DYE;
-
-        ItemStack item = new ItemStack(material);
-
-        ItemMeta meta = item.getItemMeta();
-
-        if (meta == null) {
-            return item;
-        }
-
-        meta.displayName(
-                Component.text(
-                        view.achievement().getTitle(),
-                        getRankColor(view.achievement().getRank())
-                ).decoration(
-                        TextDecoration.ITALIC,
-                        false
-                )
-        );
-
-        List<Component> description = new ArrayList<>();
-
-        description.add(Component.empty());
-
-        description.add(createDescription(view));
-
-        description.add(Component.empty());
-
-        description.add(createRank(view));
-
-        description.add(Component.empty());
-
-        description.addAll(createProgressBar(view));
-
-        description.add(Component.empty());
-
-        description.add(createStatus(view));
-
-        meta.lore(description);
-
+    public ItemStack createAchievementItem(AchievementEntry entry) {
+        var definition = entry.achievement();
+        ItemStack item = label(entry.completed() ? Material.EMERALD : Material.GRAY_DYE, definition.getTitle());
+        var meta = item.getItemMeta();
+        if (meta == null) return item;
+        meta.displayName(text(definition.getTitle(), rankColor(definition.getRank())));
+        List<Component> lore = new ArrayList<>();
+        lore.add(Component.empty());
+        lore.add(text(definition.getDescription(), NamedTextColor.GRAY));
+        lore.add(Component.empty());
+        lore.add(text("Category: " + definition.getCategory(), NamedTextColor.GRAY));
+        lore.add(text("Rank: " + readable(definition.getRank().name()), rankColor(definition.getRank())));
+        lore.add(Component.empty());
+        lore.add(text("Progress: " + entry.displayProgress() + " / " + definition.getRequirement().getAmount(), NamedTextColor.WHITE));
+        int completed = (int) Math.round(entry.progressRatio() * 10);
+        lore.add(text("■".repeat(completed), NamedTextColor.GREEN)
+                .append(text("■".repeat(10 - completed), NamedTextColor.DARK_GRAY)));
+        lore.add(Component.empty());
+        lore.add(switch (entry.status()) {
+            case UNLOCKED -> text("✔ Unlocked", NamedTextColor.GREEN);
+            case BLOCKED -> text("◇ Complete prerequisite achievements first", NamedTextColor.YELLOW);
+            case LOCKED -> text("○ In progress", NamedTextColor.GRAY);
+        });
+        if (entry.unlockedAt() != null) lore.add(text(UNLOCK_TIME.format(entry.unlockedAt()), NamedTextColor.DARK_GRAY));
+        meta.lore(lore);
         item.setItemMeta(meta);
         return item;
     }
 
-    private Component createDescription(AchievementView view) {
-        String description = view.achievement().getDescription();
-        return Component.text(
-                description,
-                NamedTextColor.GRAY
-        ).decoration(
-                TextDecoration.ITALIC,
-                false
-        );
-    }
-
-    private Component createRank(AchievementView view) {
-        AchievementRank rank = view.achievement().getRank();
-
-        return Component.text(
-                "Rank: ",
-                NamedTextColor.GRAY
-        ).decoration(
-                TextDecoration.ITALIC,
-                false
-        ).append(
-                Component.text(
-                        rank.name(),
-                        getRankColor(rank)
-                ).decoration(
-                        TextDecoration.ITALIC,
-                        false
-                )
-        );
-    }
-
-    private List<Component> createProgressBar(AchievementView view) {
-        List<Component> lore = new ArrayList<>();
-
-        int required =
-                view.achievement().getRequirement().getAmount();
-
-        int progress = view.progress();
-
-        int displayProgress =
-                Math.min(progress, required);
-
-        lore.add(
-                Component.text(
-                        "Progress: ",
-                        NamedTextColor.GRAY
-                ).decoration(
-                        TextDecoration.ITALIC,
-                        false
-                ).append(
-                        Component.text(
-                                displayProgress,
-                                NamedTextColor.WHITE
-                        ).decoration(
-                                TextDecoration.ITALIC,
-                                false
-                        )
-                ).append(
-                        Component.text(
-                                " / ",
-                                NamedTextColor.DARK_GRAY
-                        ).decoration(
-                                TextDecoration.ITALIC,
-                                false
-                        )
-                ).append(
-                        Component.text(
-                                required,
-                                NamedTextColor.WHITE
-                        ).decoration(
-                                TextDecoration.ITALIC,
-                                false
-                        )
-                )
-        );
-
-        lore.add(
-                createProgressBar(
-                        progress,
-                        required
-                )
-        );
-        return lore;
-    }
-
-    private Component createStatus(AchievementView view) {
-        boolean completed = view.completed();
-
-        if (completed) {
-
-            return Component.text(
-                    "✔ Unlocked",
-                    NamedTextColor.GREEN
-            ).decoration(
-                    TextDecoration.ITALIC,
-                    false
-            );
-
-        } else {
-
-            return Component.text(
-                    "✘ Locked",
-                    NamedTextColor.RED
-            ).decoration(
-                    TextDecoration.ITALIC,
-                    false
-            );
+    public ItemStack label(Material material, String title, String... description) {
+        ItemStack item = new ItemStack(material);
+        var meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(text(title, NamedTextColor.WHITE));
+            meta.lore(Arrays.stream(description).map(line -> text(line, NamedTextColor.GRAY)).toList());
+            item.setItemMeta(meta);
         }
+        return item;
     }
 
-    private Component createProgressBar(int progress, int required) {
-
-        int length = 10;
-
-        double percentage = required <= 0
-                ? 1.0
-                : Math.min(
-                1.0,
-                (double) progress / required
-        );
-
-        int completed =
-                (int) Math.round(
-                        percentage * length
-                );
-
-        return Component.text(
-                        "■".repeat(completed),
-                        NamedTextColor.GREEN
-                )
-                .append(
-                        Component.text(
-                                "■".repeat(
-                                        length - completed
-                                ),
-                                NamedTextColor.DARK_GRAY
-                        )
-                )
-                .decoration(
-                        TextDecoration.ITALIC,
-                        false
-                );
+    private static Component text(String value, NamedTextColor color) {
+        return Component.text(value, color).decoration(TextDecoration.ITALIC, false);
     }
-
-    private NamedTextColor getRankColor(AchievementRank rank) {
-
+    private static String readable(String value) {
+        String lower = value.toLowerCase(Locale.ROOT).replace('_', ' ');
+        return Character.toUpperCase(lower.charAt(0)) + lower.substring(1);
+    }
+    private static NamedTextColor rankColor(AchievementRank rank) {
         return switch (rank) {
             case BEGINNER -> NamedTextColor.GRAY;
             case BRONZE -> NamedTextColor.GOLD;

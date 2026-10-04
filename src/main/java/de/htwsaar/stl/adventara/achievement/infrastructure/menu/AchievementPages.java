@@ -18,6 +18,6 @@ public final class AchievementPages {
         state.clamp(pageCount);
         int first = state.pageIndex() * CONTENT_SIZE;
         return new AchievementPage(filtered.subList(first, Math.min(first + CONTENT_SIZE, filtered.size())),
-                state.pageIndex(), pageCount, filtered.size(), overview.ready());
+                state.pageIndex(), pageCount, filtered.size(), overview.ready(), overview.failed());
     }
 }

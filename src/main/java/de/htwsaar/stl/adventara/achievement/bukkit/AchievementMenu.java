@@ -11,10 +11,15 @@ import java.util.UUID;
 public final class AchievementMenu implements InventoryHolder {
     private final UUID player;
     private final Inventory inventory;
+    private final de.htwsaar.stl.adventara.achievement.infrastructure.menu.AchievementPageState page = new de.htwsaar.stl.adventara.achievement.infrastructure.menu.AchievementPageState();
+    private int pageCount = 1;
+    public de.htwsaar.stl.adventara.achievement.infrastructure.menu.AchievementPageState page() { return page; }
+    public int pageCount() { return pageCount; }
+    public void setPageCount(int pageCount) { this.pageCount = pageCount; }
 
     public AchievementMenu(UUID player) {
         this.player = player;
-        this.inventory = Bukkit.createInventory(this, 27, Component.text("Achievements"));
+        this.inventory = Bukkit.createInventory(this, 54, Component.text("Achievements"));
     }
 
     public UUID player() { return player; }

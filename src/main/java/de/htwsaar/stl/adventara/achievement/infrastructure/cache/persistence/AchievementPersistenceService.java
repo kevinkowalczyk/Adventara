@@ -23,7 +23,11 @@ public class AchievementPersistenceService {
     }
 
     public void beginLoad(UUID player) {
-        cache.withPlayer(player, state -> { state.setReady(false); return null; });
+        cache.withPlayer(player, state -> { state.setReady(false); state.setLoadFailed(false); return null; });
+    }
+
+    public void loadFailed(UUID player) {
+        cache.withPlayer(player, state -> { state.setLoadFailed(true); return null; });
     }
 
     public CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player) {

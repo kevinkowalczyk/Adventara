@@ -71,6 +71,8 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
                         });
                         return new PlayerDataLoadResult(player, session.generation(), applied);
                     });
+        }).whenComplete((result, failure) -> {
+            if (failure != null) loadCoordinator.applyIfCurrent(session, () -> achievementPersistenceService.loadFailed(player));
         });
     }
 

@@ -12,7 +12,10 @@ public class AchievementGuiListener implements Listener {
     private final AchievementGui gui;
 
     @EventHandler public void click(InventoryClickEvent event) {
-        if (event.getView().getTopInventory().getHolder() instanceof AchievementMenu) event.setCancelled(true);
+        if (event.getView().getTopInventory().getHolder() instanceof AchievementMenu menu) {
+            event.setCancelled(true);
+            gui.click(event.getWhoClicked().getUniqueId(), menu, event.getRawSlot());
+        }
     }
 
     @EventHandler public void drag(InventoryDragEvent event) {

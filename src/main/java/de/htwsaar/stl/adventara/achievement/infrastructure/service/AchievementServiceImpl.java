@@ -31,7 +31,7 @@ public class AchievementServiceImpl implements AchievementService {
     }
     @Override public AchievementOverview overview(UUID player) {
         return cache.withPlayer(player, state -> {
-            if (!state.ready()) return new AchievementOverview(false, List.of());
+            if (!state.ready()) return new AchievementOverview(false, state.loadFailed(), List.of());
             Map<AchievementStatisticKey, Integer> progress = new HashMap<>();
             List<AchievementEntry> entries = new ArrayList<>();
             for (String id : registry.getIds()) {
@@ -74,6 +74,7 @@ public class AchievementServiceImpl implements AchievementService {
         cache.withPlayer(player, state -> {
             while (!state.pending().isEmpty()) applyChange(player, state, state.pending().remove(), false);
             state.setReady(true);
+            state.setLoadFailed(false);
             evaluate(player, state, registry.getIds());
             return null;
         });

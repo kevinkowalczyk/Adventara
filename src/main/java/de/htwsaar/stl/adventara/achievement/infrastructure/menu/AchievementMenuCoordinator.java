@@ -9,6 +9,7 @@ import java.util.function.*;
 public final class AchievementMenuCoordinator<M> {
     private final PlatformTaskScheduler scheduler;
     private final Map<UUID, M> menus = new ConcurrentHashMap<>();
+    private final Set<M> refreshing = ConcurrentHashMap.newKeySet();
 
     public AchievementMenuCoordinator(PlatformTaskScheduler scheduler) { this.scheduler = scheduler; }
 
@@ -25,6 +26,15 @@ public final class AchievementMenuCoordinator<M> {
         scheduler.executeForPlayer(player, () -> {
             if (menus.get(player) == menu) action.accept(menu);
         });
+    }
+
+    public void refresh(UUID player, M menu, Consumer<M> action) {
+        if (!refreshing.add(menu)) return;
+        boolean accepted = scheduler.executeForPlayer(player, () -> {
+            refreshing.remove(menu);
+            if (menus.get(player) == menu) action.accept(menu);
+        });
+        if (!accepted) refreshing.remove(menu);
     }
 
     public Optional<M> current(UUID player) { return Optional.ofNullable(menus.get(player)); }

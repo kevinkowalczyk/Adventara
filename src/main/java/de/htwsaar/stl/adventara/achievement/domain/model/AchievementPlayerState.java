@@ -7,6 +7,9 @@ import java.util.Map;
 /** Mutable only within AchievementCache.withPlayer's coordination boundary. */
 public final class AchievementPlayerState {
     private boolean ready;
+    private boolean loadFailed;
+    public boolean loadFailed() { return loadFailed; }
+    public void setLoadFailed(boolean failed) { this.loadFailed = failed; }
     private final java.util.Queue<AchievementChange> pending = new java.util.ArrayDeque<>();
 
     public boolean ready() { return ready; }
