@@ -29,3 +29,55 @@ achievements:
       type: QUEST_COMPLETED
       amount: 5
 
+
+  QUEST_EXPERT:
+    title: Quest Expert
+    description: Complete 25 quests
+    category: Quests
+    rank: DIAMOND
+    sort-order: 20
+    prerequisites: [QUEST_HUNTER]
+    requirement: {type: QUEST_COMPLETED, amount: 25}
+
+  CAMPAIGN_PIONEER:
+    title: Campaign Pioneer
+    description: Complete your first campaign
+    category: Campaigns
+    rank: BRONZE
+    requirement: {type: CAMPAIGN_COMPLETED, target: "*", amount: 1}
+
+  MINING_APPRENTICE:
+    title: Mining Apprentice
+    description: Reach mining level 10
+    category: Skills
+    rank: BRONZE
+    requirement: {type: SKILL_LEVEL, target: MINING, amount: 10}
+
+  VILLAGE_EXPLORER:
+    title: Village Explorer
+    description: Discover three different villages
+    category: Exploration
+    rank: SILVER
+    requirement: {type: STRUCTURE_DISCOVERED, target: VILLAGE, amount: 3}
+
+  STONE_BREAKER:
+    title: Stone Breaker
+    description: Break 100 natural stone blocks
+    category: Gathering
+    rank: BRONZE
+    requirement: {type: BLOCK_BROKEN, target: STONE, amount: 100}
+
+  STONE_EXPERT:
+    title: Stone Expert
+    description: Break 1000 natural stone blocks
+    category: Gathering
+    rank: GOLD
+    prerequisites: [STONE_BREAKER]
+    requirement: {type: BLOCK_BROKEN, target: STONE, amount: 1000}
+
+  GOBLIN_HUNTER:
+    title: Goblin Hunter
+    description: Defeat 25 goblins
+    category: Combat
+    rank: SILVER
+    requirement: {type: ENTITY_KILLED, target: GOBLIN, amount: 25}

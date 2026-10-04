@@ -67,3 +67,34 @@ Eine Änderung von Titel oder Kategorie verändert keine Spielerzuordnung.
 IDs nach Veröffentlichung nicht umbenennen; ein ID-Wechsel benötigt eine
 explizite Datenmigration. Achievements sind einmalig und vergeben keine
 impliziten Belohnungen.
+
+## Weitere Quellen und Ziele
+
+| Typ | Einheit / Quelle | Ziel |
+| --- | --- | --- |
+| `QUEST_COMPLETED` | Unterschiedliche abgeschlossene Quests; Queststatus | `*` oder konkrete Quest-ID (`amount: 1`) |
+| `QUEST_CATEGORY_COMPLETED` | Unterschiedliche abgeschlossene Quests einer Kategorie; Queststatus | `FARMING`, `FIGHTING`, `EXPLORATION` |
+| `FIGHTING_QUEST_COMPLETED` | Unterschiedliche Fighting-Quests; Queststatus | `*` |
+| `WOOD_QUEST_COMPLETED` | Unterschiedliche Quests mit WOOD-Fortschrittsziel; Queststatus | `*` |
+| `CAMPAIGN_COMPLETED` | Unterschiedliche abgeschlossene Kampagnen; Kampagnenstatus | `*` oder konkrete Kampagnen-ID (`amount: 1`) |
+| `SKILL_LEVEL` | Aktuelles Level; Skill-Cache | `MINING`, `WOODCUTTING`, `COMBAT`, `FARMING` |
+| `STRUCTURE_DISCOVERED` | Unterschiedliche Kombinationen aus Welt, Typ und Struktur-Key; Entdeckungs-Cache | `*`, `VILLAGE`, `ANCIENT_CITY` |
+| `BLOCK_BROKEN` | Dauerhafter Zähler zulässiger Abbauaktionen | `*` oder Block-/Ernte-Ziel aus `QuestTargetType`, etwa `STONE` oder `WOOD` |
+| `ENTITY_KILLED` | Dauerhafter Zähler zugeordneter Kills | `*` oder Entity-Ziel aus `QuestTargetType`, etwa `GOBLIN` oder `DRAGON` |
+
+Ziele verwenden die fachlichen Mapping-Namen, beispielsweise `GOBLIN` für
+Zombies. Block- und Entity-Ziele sind getrennte Mengen. Spielerplatzierte,
+unbekannt klassifizierte und abgebrochene Blockaktionen erzeugen keine
+zulässigen Abbauereignisse. Ein Tod ohne zugeordneten Spieler erzeugt keinen
+Kill-Fortschritt. Zwei echte Aktionen zählen unabhängig voneinander.
+
+Nur Block-/Kill-Statistiken werden zusätzlich gespeichert; deren Schlüssel
+besteht aus Typ und Ziel, unabhängig von Achievement-ID und Schwelle.
+Erfolge werden nach dem vollständigen Spieler-Load sowie auf relevante
+Ereignisse automatisch geprüft. Die GUI zeigt den gespeicherten Status,
+auch wenn eine später geänderte Schwelle oder ein sinkender Quellwert die
+Anforderung nicht mehr erfüllt. Entfernte Definitionen löschen keine historischen
+Freischaltungen.
+
+Bestehende Dateien im Plugin-Datenverzeichnis werden nicht überschrieben.
+Neue Beispiele aus der gebündelten `achievements.yml` bei Bedarf ergänzen.

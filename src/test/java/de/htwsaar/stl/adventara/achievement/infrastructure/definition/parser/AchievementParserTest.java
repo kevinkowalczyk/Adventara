@@ -144,6 +144,21 @@ public class AchievementParserTest {
                 """))).isInstanceOf(YAMLException.class).hasMessageContaining("prerequisites").hasMessageContaining("cycle");
     }
 
+    @Test
+    void bundledExamples_ShouldCoverAllGameplaySourcesAndKeepTheLegacyMeaning() throws Exception {
+        try (var input = java.nio.file.Files.newInputStream(java.nio.file.Path.of("src/main/resources/achievements.yml"))) {
+            var definitions = parser.parse(input);
+            assertThat(definitions.get("MONSTER_HUNTER").getRequirement().getType())
+                    .isEqualTo(AchievementRequirementType.FIGHTING_QUEST_COMPLETED);
+            assertThat(definitions.values()).extracting(definition -> definition.getRequirement().getType())
+                    .contains(AchievementRequirementType.CAMPAIGN_COMPLETED, AchievementRequirementType.SKILL_LEVEL,
+                            AchievementRequirementType.STRUCTURE_DISCOVERED, AchievementRequirementType.BLOCK_BROKEN,
+                            AchievementRequirementType.ENTITY_KILLED);
+            assertThat(definitions.get("STONE_BREAKER").getRequirement().getTarget())
+                    .isEqualTo(definitions.get("STONE_EXPERT").getRequirement().getTarget());
+        }
+    }
+
     private InputStream stringToStream(String s) {
         return new ByteArrayInputStream(s.getBytes(StandardCharsets.UTF_8));
     }
