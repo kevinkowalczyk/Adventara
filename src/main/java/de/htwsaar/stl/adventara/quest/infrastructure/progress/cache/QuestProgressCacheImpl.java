@@ -5,7 +5,7 @@ import de.htwsaar.stl.adventara.quest.domain.progress.model.QuestProgress;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -35,38 +35,36 @@ public class QuestProgressCacheImpl implements QuestProgressCache {
     @Override
     public Optional<QuestProgress> get(UUID player, String questName) {
 
-        if (!cache.containsKey(player)) {
-            return Optional.empty();
-        }
-
-        return Optional.ofNullable(cache.get(player).get(questName));
+        Map<String, QuestProgress> progresses = cache.get(player);
+        return progresses == null ? Optional.empty() : Optional.ofNullable(progresses.get(questName));
     }
 
     @Override
     public Map<String, QuestProgress> getAll(UUID player) {
 
-        if (!cache.containsKey(player)) {
-            return Collections.emptyMap();
-        }
-        return Map.copyOf(cache.get(player));
+        Map<String, QuestProgress> progresses = cache.get(player);
+        return progresses == null ? Map.of() : Map.copyOf(progresses);
     }
 
     @Override
     public Map<String, QuestProgress> remove(UUID player) {
-        return cache.remove(player);
+        Map<String, QuestProgress> removed = cache.remove(player);
+        return removed == null ? Map.of() : Map.copyOf(removed);
     }
 
     @Override
     public Map<UUID, Map<String, QuestProgress>> getAllCached() {
-        return Map.copyOf(cache);
+        Map<UUID, Map<String, QuestProgress>> snapshot = new HashMap<>();
+        cache.forEach((player, progresses) -> snapshot.put(player, Map.copyOf(progresses)));
+        return Map.copyOf(snapshot);
     }
 
     @Override
     public void removeProgress(UUID player, String questName) {
-        Map<String, QuestProgress> progresses = cache.get(player);
-        if (progresses != null) {
+        cache.computeIfPresent(player, (ignored, progresses) -> {
             progresses.remove(questName);
-        }
+            return progresses;
+        });
     }
 
     @Override

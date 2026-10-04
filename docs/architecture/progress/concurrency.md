@@ -10,7 +10,7 @@ The architecture therefore protects the boundary between main-thread mutation an
 
 ## Tracker-level consistency
 
-`QuestProgress` synchronizes scalar counter reads, mutations, milestone updates, completion checks, and snapshot creation. Persistence obtains immutable `ProgressSnapshot` values before performing database work. The convenience `asMap()` copy is used by main-thread presentation; asynchronous persistence does not use it.
+`QuestProgress` synchronizes scalar counter reads, mutations, milestone updates, completion checks, and snapshot creation. Persistence obtains immutable `ProgressSnapshot` values before performing database work. The convenience `asMap()` copy uses the same lock and is safe for presentation readers; asynchronous persistence uses the complete snapshot.
 
 This prevents:
 
@@ -19,6 +19,8 @@ This prevents:
 - holding a tracker lock throughout database I/O.
 
 The outer cache and each player's quest map are `ConcurrentHashMap` instances. Collection reads return unmodifiable copies, so callers cannot structurally mutate the cache without using its API.
+
+Nested-map writes execute inside an outer player `compute` operation, which serializes them with cache removal and replacement. Bulk cache reads copy both map levels; the `QuestProgress` values remain synchronized domain objects rather than immutable value snapshots.
 
 ## Dirty-version protocol
 

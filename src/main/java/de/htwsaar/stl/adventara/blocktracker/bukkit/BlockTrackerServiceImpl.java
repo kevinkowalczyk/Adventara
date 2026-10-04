@@ -109,10 +109,8 @@ public class BlockTrackerServiceImpl implements BlockTrackerService {
 
         long chunkKey = PlacedBlockCache.getChunkKey(chunkX, chunkZ);
 
-        IntSet blocks = cache.removeChunk(worldId, chunkKey);
-        boolean wasDirty = cache.unmarkDirty(worldId, chunkKey);
-
-        if (wasDirty) {
+        IntSet blocks = cache.removeDirtyChunk(worldId, chunkKey);
+        if (blocks != null) {
             persistenceCoordinator.saveAndForget(worldId, chunkKey, blocks);
         }
     }

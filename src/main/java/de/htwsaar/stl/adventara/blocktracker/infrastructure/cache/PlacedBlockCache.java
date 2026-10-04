@@ -1,9 +1,14 @@
 package de.htwsaar.stl.adventara.blocktracker.infrastructure.cache;
 
+import it.unimi.dsi.fastutil.HashCommon;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import it.unimi.dsi.fastutil.ints.IntSets;
-import it.unimi.dsi.fastutil.longs.*;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
+import it.unimi.dsi.fastutil.longs.LongSets;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
@@ -13,264 +18,253 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * In-memory cache of player-placed blocks, organized per world and chunk.
- *
- * <p>All mutating and reading methods are expected to be called from the
- * Bukkit main thread. This class contains no synchronization and is not
- * thread-safe by itself — thread-safety is achieved by the calling service
- * layer always confining access to the main thread (see
- * {@code BlockTrackerServiceImpl} and {@code BlockPersistenceCoordinator}).
+ * Thread-safe placed-block storage with primitive collections behind 64 locks
+ * per world. A chunk's blocks, dirty flag and pending-load flag share one lock.
+ * No live collection escapes the cache; persistence works on owned snapshots.
  */
 @Component
 public class PlacedBlockCache {
 
-    private final static int Y_OFFSET = 64;
+    private static final int Y_OFFSET = 64;
+    private static final int STRIPE_COUNT = 64;
 
     private final Map<UUID, Integer> worldIds = new ConcurrentHashMap<>();
-    private final Map<Integer, Long2ObjectMap<IntSet>> blocksByChunk = new ConcurrentHashMap<>();
-    private final Map<Integer, LongSet> dirtyChunks = new ConcurrentHashMap<>();
-    private final Map<Integer, LongSet> pendingLoads = new ConcurrentHashMap<>();
+    private final Map<Integer, WorldChunks> worlds = new ConcurrentHashMap<>();
 
-    /**
-     * Registers a world's internal database id under its Bukkit UUID.
-     *
-     * <p>If the world is already registered, this call has no effect
-     * (the existing id is kept).
-     */
     public void registerWorld(UUID uuid, int worldId) {
         worldIds.putIfAbsent(uuid, worldId);
     }
 
-    /**
-     * Looks up the internal database id for a world.
-     *
-     * @return the world's id, or {@code null} if the world has not been
-     *         registered via {@link #registerWorld(UUID, int)}
-     */
     public Integer getWorldId(UUID worldUuid) {
         return worldIds.get(worldUuid);
     }
 
-    /**
-     * Marks a block as placed within the given chunk.
-     *
-     * <p>Creates the chunk's block set if it does not exist yet. If the
-     * block was actually added (i.e. it was not already marked as placed),
-     * the chunk is marked dirty so it gets picked up by the next save.
-     *
-     * @return {@code true} if the block was newly added, {@code false} if
-     *         it was already marked as placed
-     */
     public boolean addBlock(int worldId, long chunkKey, int blockIndex) {
-        boolean added = blocksByChunk
-                .computeIfAbsent(worldId, k -> Long2ObjectMaps.synchronize(new Long2ObjectOpenHashMap<>()))
-                .computeIfAbsent(chunkKey, s -> IntSets.synchronize(new IntOpenHashSet()))
-                .add(blockIndex);
-
-        if (added) {
-            markDirty(worldId, chunkKey);
+        ChunkStripe stripe = getOrCreateStripe(worldId, chunkKey);
+        synchronized (stripe) {
+            boolean added = stripe.blocks.computeIfAbsent(chunkKey, ignored -> new IntOpenHashSet())
+                    .add(blockIndex);
+            if (added) {
+                stripe.dirtyChunks.add(chunkKey);
+            }
+            return added;
         }
-        return added;
     }
 
-    /**
-     * Removes a block's placed-marker from the given chunk.
-     *
-     * <p>If the block was actually removed, the chunk is marked dirty so
-     * the change gets persisted on the next save. Does nothing if the
-     * chunk is not currently loaded in the cache.
-     *
-     * @return {@code true} if the block was marked as placed and has now
-     *         been removed, {@code false} otherwise
-     */
     public boolean removeBlock(int worldId, long chunkKey, int blockIndex) {
-        Long2ObjectMap<IntSet> chunks = blocksByChunk.get(worldId);
+        ChunkStripe stripe = findStripe(worldId, chunkKey);
 
-        if (chunks == null) {
+        if (stripe == null) {
             return false;
         }
 
-        IntSet blocks = chunks.get(chunkKey);
-        boolean removed = blocks != null && blocks.remove(blockIndex);
-
-        if (removed) {
-            markDirty(worldId, chunkKey);
+        synchronized (stripe) {
+            IntSet blocks = stripe.blocks.get(chunkKey);
+            boolean removed = blocks != null && blocks.remove(blockIndex);
+            if (removed) {
+                stripe.dirtyChunks.add(chunkKey);
+            }
+            return removed;
         }
-
-        return removed;
     }
 
-    /**
-     * Checks whether the given block is currently marked as placed.
-     *
-     * <p>Returns {@code false} if the chunk is not loaded in the cache,
-     * regardless of what may be stored in the database.
-     */
     public boolean contains(int worldId, long chunkKey, int blockIndex) {
-        Long2ObjectMap<IntSet> chunks = blocksByChunk.get(worldId);
-
-        if (chunks == null) {
+        ChunkStripe stripe = findStripe(worldId, chunkKey);
+        if (stripe == null) {
             return false;
         }
-
-        IntSet blocks = chunks.get(chunkKey);
-        return blocks != null && blocks.contains(blockIndex);
+        synchronized (stripe) {
+            IntSet blocks = stripe.blocks.get(chunkKey);
+            return blocks != null && blocks.contains(blockIndex);
+        }
     }
 
-    /**
-     * Checks whether a chunk's block data is currently present in the cache.
-     *
-     * <p>This does not indicate whether a load is in progress for the
-     * chunk — see {@link #isPending(int, long)} for that.
-     */
     public boolean isChunkLoaded(int worldId, long chunkKey) {
-        Long2ObjectMap<IntSet> chunks = blocksByChunk.get(worldId);
-        return chunks != null && chunks.containsKey(chunkKey);
+        ChunkStripe stripe = findStripe(worldId, chunkKey);
+        if (stripe == null) {
+            return false;
+        }
+        synchronized (stripe) {
+            return stripe.blocks.containsKey(chunkKey);
+        }
     }
 
-    /**
-     * Checks whether an asynchronous load for the given chunk is currently
-     * in progress (i.e. has been started via {@link #markPendingLoad(int, long)}
-     * but not yet resolved via {@link #clearPendingLoad(int, long)}).
-     */
     public boolean isPending(int worldId, long chunkKey) {
-        LongSet pending = pendingLoads.get(worldId);
-        return pending != null && pending.contains(chunkKey);
+        ChunkStripe stripe = findStripe(worldId, chunkKey);
+        if (stripe == null) {
+            return false;
+        }
+        synchronized (stripe) {
+            return stripe.pendingLoads.contains(chunkKey);
+        }
     }
 
-    /**
-     * Marks a chunk as currently being loaded from persistent storage.
-     *
-     * <p>Intended to prevent duplicate concurrent loads of the same chunk:
-     * callers should only start a load if this method returns {@code true}.
-     *
-     * @return {@code true} if the chunk was not already pending (i.e. the
-     *         caller should proceed with the load), {@code false} if a
-     *         load for this chunk is already in progress
-     */
+    /** Only the caller receiving true should start a database load. */
     public boolean markPendingLoad(int worldId, long chunkKey) {
-        return pendingLoads.computeIfAbsent(worldId, k -> LongSets.synchronize(new LongOpenHashSet())).add(chunkKey);
+        ChunkStripe stripe = getOrCreateStripe(worldId, chunkKey);
+        synchronized (stripe) {
+            return stripe.pendingLoads.add(chunkKey);
+        }
     }
 
-    /**
-     * Clears the pending-load marker for a chunk, e.g. once its data has
-     * been fetched from persistent storage. Does nothing if the chunk was
-     * not marked as pending.
-     */
     public void clearPendingLoad(int worldId, long chunkKey) {
-        LongSet pending = pendingLoads.get(worldId);
-        if (pending != null) {
-            pending.remove(chunkKey);
+        ChunkStripe stripe = findStripe(worldId, chunkKey);
+        if (stripe != null) {
+            synchronized (stripe) {
+                stripe.pendingLoads.remove(chunkKey);
+            }
+        }
+    }
+
+    /** Merges into cache-owned storage, never retaining the database's set. */
+    public void mergeLoaded(int worldId, long chunkKey, IntSet loaded) {
+        ChunkStripe stripe = getOrCreateStripe(worldId, chunkKey);
+        synchronized (stripe) {
+            stripe.blocks.computeIfAbsent(chunkKey, ignored -> new IntOpenHashSet())
+                    .addAll(loaded);
+        }
+    }
+
+    /** Removes a chunk and returns an immutable, independent block snapshot. */
+    public IntSet removeChunk(int worldId, long chunkKey) {
+        ChunkStripe stripe = findStripe(worldId, chunkKey);
+        if (stripe == null) {
+            return null;
+        }
+        synchronized (stripe) {
+            return snapshot(stripe.blocks.remove(chunkKey));
         }
     }
 
     /**
-     * Merges block data loaded from persistent storage into the cache.
-     *
-     * <p>If the chunk already has cached data (e.g. because blocks were
-     * placed/removed while the load was in flight), the loaded data is
-     * added to the existing set rather than replacing it, so that changes
-     * made in the meantime are not lost.
+     * Removes blocks and the dirty flag together. Returns a snapshot only if
+     * the removed chunk needs saving; an empty snapshot means database deletion.
+     * Pending database loads retain their separate lifecycle responsibility.
      */
-    public void mergeLoaded(int worldId, long chunkKey, IntSet loaded) {
-        blocksByChunk
-                .computeIfAbsent(worldId, ignored -> Long2ObjectMaps.synchronize(new Long2ObjectOpenHashMap<>()))
-                .merge(chunkKey, loaded, (existing, fromDb) -> {
-                    existing.addAll(fromDb);
-                    return existing;
-                });
+    public IntSet removeDirtyChunk(int worldId, long chunkKey) {
+        ChunkStripe stripe = findStripe(worldId, chunkKey);
+        if (stripe == null) {
+            return null;
+        }
+        synchronized (stripe) {
+            IntSet blocks = stripe.blocks.remove(chunkKey);
+            boolean dirty = stripe.dirtyChunks.remove(chunkKey);
+            return dirty ? snapshot(blocks) : null;
+        }
     }
 
-    /**
-     * Removes a chunk's block data from the cache entirely, e.g. when the
-     * chunk is unloaded.
-     *
-     * @return the chunk's block set as it was before removal, or
-     *         {@code null} if the chunk was not loaded in the cache
-     */
-    public IntSet removeChunk(int worldId, long chunkKey) {
-        Long2ObjectMap<IntSet> chunks = blocksByChunk.get(worldId);
-        return chunks == null ? null : chunks.remove(chunkKey);
-    }
-
-    /**
-     * Clears the dirty flag for a single chunk without saving it, e.g.
-     * when the caller is about to persist and remove the chunk itself
-     * (see chunk unload handling).
-     *
-     * @return {@code true} if the chunk was marked dirty and has now been
-     *         unmarked, {@code false} if it was not dirty
-     */
     public boolean unmarkDirty(int worldId, long chunkKey) {
-        LongSet dirty = dirtyChunks.get(worldId);
-        return dirty != null && dirty.remove(chunkKey);
+        ChunkStripe stripe = findStripe(worldId, chunkKey);
+        if (stripe == null) {
+            return false;
+        }
+        synchronized (stripe) {
+            return stripe.dirtyChunks.remove(chunkKey);
+        }
     }
 
     /**
-     * Atomically takes and clears the set of dirty chunk keys for a world.
-     *
-     * <p>This is a swap operation: the current dirty set is returned and
-     * replaced with a fresh, empty one, so that any blocks marked dirty
-     * after this call (e.g. while a save triggered by the returned set is
-     * still in flight) are captured by a future save instead of being lost.
-     *
-     * @return the chunk keys that were dirty at the time of the call, or
-     *         an empty set if none were dirty
+     * Drains dirty keys per stripe without losing concurrent additions.
+     * Use snapshotDirtyChunks for persistence so blocks and flags are captured together.
      */
     public LongSet takeDirty(int worldId) {
-        LongSet dirty = dirtyChunks.get(worldId);
-
-        if (dirty == null || dirty.isEmpty()) {
+        WorldChunks world = worlds.get(worldId);
+        if (world == null) {
             return LongSets.EMPTY_SET;
         }
-        dirtyChunks.put(worldId, new LongOpenHashSet());
-        return dirty;
+        LongSet dirty = new LongOpenHashSet();
+        for (ChunkStripe stripe : world.stripes) {
+            synchronized (stripe) {
+                dirty.addAll(stripe.dirtyChunks);
+                stripe.dirtyChunks.clear();
+            }
+        }
+        return LongSets.unmodifiable(dirty);
     }
 
     /**
-     * Returns the ids of all worlds that currently have at least one dirty
-     * chunk tracked (note: an entry may exist with an empty dirty set,
-     * callers should not assume every returned id has pending changes).
+     * Takes owned block snapshots and clears their dirty flags under the same
+     * stripe lock. Later changes remain dirty for the next save. This is not a
+     * global point-in-time snapshot: stripes and worlds remain independent.
      */
+    public Map<Integer, Map<Long, IntSet>> snapshotDirtyChunks() {
+        Map<Integer, Map<Long, IntSet>> snapshot = new HashMap<>();
+        worlds.forEach((worldId, world) -> {
+            Map<Long, IntSet> chunks = new HashMap<>();
+            for (ChunkStripe stripe : world.stripes) {
+                synchronized (stripe) {
+                    for (long chunkKey : stripe.dirtyChunks) {
+                        IntSet blocks = stripe.blocks.get(chunkKey);
+                        if (blocks != null) {
+                            chunks.put(chunkKey, snapshot(blocks));
+                        }
+                    }
+                    stripe.dirtyChunks.clear();
+                }
+            }
+            if (!chunks.isEmpty()) {
+                snapshot.put(worldId, Map.copyOf(chunks));
+            }
+        });
+        return Map.copyOf(snapshot);
+    }
+
+    /** Stable world identifiers; a world may currently have no dirty chunks. */
     public Set<Integer> dirtyWorldIds() {
-        return dirtyChunks.keySet();
+        return Set.copyOf(worlds.keySet());
     }
 
-    /**
-     * Looks up the raw block set for a chunk without any copying.
-     *
-     * <p>Callers that need to persist or otherwise retain this data beyond
-     * the current call should make a defensive copy, since the returned
-     * set may still be mutated by subsequent {@link #addBlock} /
-     * {@link #removeBlock} calls.
-     *
-     * @return the chunk's block set, or {@code null} if the chunk is not
-     *         loaded in the cache
-     */
+    /** Returns an immutable copy, or null when the chunk is not cached. */
     public IntSet getBlocks(int worldId, long chunkKey) {
-        Long2ObjectMap<IntSet> chunks = blocksByChunk.get(worldId);
-        return chunks == null ? null : chunks.get(chunkKey);
+        ChunkStripe stripe = findStripe(worldId, chunkKey);
+        if (stripe == null) {
+            return null;
+        }
+        synchronized (stripe) {
+            return snapshot(stripe.blocks.get(chunkKey));
+        }
     }
 
-    private void markDirty(int worldId, long chunkKey) {
-        dirtyChunks.computeIfAbsent(worldId, k -> new LongOpenHashSet()).add(chunkKey);
+    private static IntSet snapshot(IntSet blocks) {
+        return blocks == null ? null : IntSets.unmodifiable(new IntOpenHashSet(blocks));
     }
 
-    /**
-     * Encodes a block's position within a chunk (local x/z in {@code 0..15},
-     * world y shifted by {@link #Y_OFFSET} to support negative heights)
-     * into a single compact integer for storage in an {@link IntSet}.
-     */
+    private ChunkStripe getOrCreateStripe(int worldId, long chunkKey) {
+        return worlds.computeIfAbsent(worldId, ignored -> new WorldChunks()).stripe(chunkKey);
+    }
+
+    private ChunkStripe findStripe(int worldId, long chunkKey) {
+        WorldChunks world = worlds.get(worldId);
+        return world == null ? null : world.stripe(chunkKey);
+    }
+
     public static int encode(int x, int y, int z) {
-        y += Y_OFFSET;
-        return (y << 8) | (z << 4) | x;
+        return ((y + Y_OFFSET) << 8) | (z << 4) | x;
     }
 
-    /**
-     * Combines chunk coordinates into a single {@code long} key suitable
-     * for use in a {@link Long2ObjectMap} / {@link LongSet}.
-     */
     public static long getChunkKey(int chunkX, int chunkZ) {
         return (long) chunkX & 0xFFFFFFFFL | ((long) chunkZ & 0xFFFFFFFFL) << 32;
+    }
+
+    private static final class WorldChunks {
+        private final ChunkStripe[] stripes = new ChunkStripe[STRIPE_COUNT];
+
+        private WorldChunks() {
+            for (int index = 0; index < stripes.length; index++) {
+                stripes[index] = new ChunkStripe();
+            }
+        }
+
+        private ChunkStripe stripe(long chunkKey) {
+            // Mix both coordinates; selecting only low bits would group equal X values.
+            return stripes[(int) HashCommon.mix(chunkKey) & (STRIPE_COUNT - 1)];
+        }
+    }
+
+    /** Every field is accessed exclusively while holding this stripe's monitor. */
+    private static final class ChunkStripe {
+        private final Long2ObjectMap<IntSet> blocks = new Long2ObjectOpenHashMap<>();
+        private final LongSet dirtyChunks = new LongOpenHashSet();
+        private final LongSet pendingLoads = new LongOpenHashSet();
     }
 }

@@ -25,10 +25,14 @@ public class PlayerDiscoveryCacheImpl implements PlayerDiscoveryCache {
         Objects.requireNonNull(worldId, "worldId");
         Objects.requireNonNull(structures, "structures");
 
-        discoveries
-                .computeIfAbsent(player, k -> new ConcurrentHashMap<>())
-                .computeIfAbsent(worldId, k -> ConcurrentHashMap.newKeySet())
-                .addAll(Set.copyOf(structures));
+        Set<StructureDiscovery> loaded = Set.copyOf(structures);
+        discoveries.compute(player, (ignored, byWorld) -> {
+            if (byWorld == null) {
+                byWorld = new ConcurrentHashMap<>();
+            }
+            byWorld.computeIfAbsent(worldId, key -> ConcurrentHashMap.newKeySet()).addAll(loaded);
+            return byWorld;
+        });
     }
 
     @Override
@@ -62,10 +66,17 @@ public class PlayerDiscoveryCacheImpl implements PlayerDiscoveryCache {
         Objects.requireNonNull(worldId, "worldId");
         Objects.requireNonNull(discovery, "discovery");
 
-        return discoveries
-                .computeIfAbsent(player, k -> new ConcurrentHashMap<>())
-                .computeIfAbsent(worldId, k -> ConcurrentHashMap.newKeySet())
-                .add(discovery);
+        boolean[] added = {false};
+        // Serialize with replacement/removal so a write cannot target a detached world map.
+        discoveries.compute(player, (ignored, byWorld) -> {
+            if (byWorld == null) {
+                byWorld = new ConcurrentHashMap<>();
+            }
+            added[0] = byWorld.computeIfAbsent(worldId, key -> ConcurrentHashMap.newKeySet())
+                    .add(discovery);
+            return byWorld;
+        });
+        return added[0];
     }
 
     @Override

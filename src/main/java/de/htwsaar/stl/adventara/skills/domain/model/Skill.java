@@ -51,6 +51,14 @@ public class Skill {
         );
     }
 
+    public synchronized int getAbilityLevel() {
+        return abilityLevel;
+    }
+
+    public synchronized long getCurrentExperience() {
+        return currentExperience;
+    }
+
     public synchronized void setLevel(int level) {
         this.abilityLevel =  level;
     }

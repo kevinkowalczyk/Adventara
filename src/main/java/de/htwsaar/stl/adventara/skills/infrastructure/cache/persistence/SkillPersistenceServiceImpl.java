@@ -49,13 +49,12 @@ public class SkillPersistenceServiceImpl implements SkillPersistenceService {
 
     @Override
     public void savePlayer(UUID player) {
-        Map<SkillType, Skill> skills = skillCache.getAllCached().get(player);
-
+        List<Skill> skills = skillCache.getSkills(player).orElse(null);
         if (skills == null) {
             return;
         }
 
-        List<SkillSnapshot> skillsToSave = skills.values().stream()
+        List<SkillSnapshot> skillsToSave = skills.stream()
                 .map(Skill::snapshot)
                 .toList();
 

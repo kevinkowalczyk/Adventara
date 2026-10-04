@@ -20,23 +20,18 @@ The two caches intentionally use different concurrency strategies.
 
 ---
 
-## 2. `StructureCache`: Main-Thread Ownership
+## 2. `StructureCache`: Concurrent Reads, Immutable Geometry
 
-`StructureCacheImpl` uses a normal `HashMap` plus fastutil primitive maps. This
-is valid because its production readers and writers are Bukkit events executed
-on the main thread:
+`StructureCacheImpl` uses concurrent maps and immutable per-chunk scan results.
+Movement readers perform non-blocking lookups and share the immutable geometry.
+Chunk insertion/removal is serialized per world using outer-map `compute`,
+including removal of an empty world entry. A concurrent insertion therefore
+cannot be lost during last-chunk cleanup.
 
-* `ChunkLoadEvent`,
-* `ChunkUnloadEvent`,
-* `PlayerMoveEvent`.
-
-Avoiding concurrent collections reduces overhead on the movement hot path.
-
-### Constraint
-
-Future asynchronous chunk processing must not access this cache directly. If
-that architecture changes, either main-thread handoff or explicit
-synchronization must be introduced.
+The cache can be called by independent region threads. Bukkit chunk scanning
+still belongs to the chunk's owning region. See the shared
+[cache concurrency decisions](../cache-concurrency.md) for the boxing trade-off
+and the remaining adapter responsibilities.
 
 ---
 
@@ -51,6 +46,9 @@ concurrent key sets because:
 
 `replaceAll(...)` constructs a complete copied state before replacing the
 player entry. Callers therefore do not observe a partially populated load.
+
+Discovery additions mutate nested maps inside an outer player `compute`,
+serializing them with removal and replacement of that player entry.
 
 Snapshot methods copy all levels into immutable collections. Persistence never
 iterates the live mutable sets.

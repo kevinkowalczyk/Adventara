@@ -5,6 +5,8 @@ systems work. Pages describe the implementation and its design trade-offs.
 
 ## Feature guides
 
+- [Shared cache concurrency decisions](./cache-concurrency.md)
+
 - [Campaigns](./campaign/index.md)
 - [NPC dialogues](./dialogue/index.md)
 - [Exploration](./exploration/index.md)

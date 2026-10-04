@@ -56,6 +56,6 @@ Expired entries currently remain in their maps until overwritten; there is no pe
 ## Remaining operational constraints
 
 - An abrupt crash can lose XP newer than the last successful save.
-- Lombok field getters on `Skill` are not themselves synchronized; gameplay reads rely on main-thread ownership. Cross-thread persistence must continue to use `snapshot()`.
+- Mutable field getters on `Skill` are synchronized. Persistence must still use `snapshot()` when level and experience must describe the same moment.
 - EventBus does not guarantee the Bukkit thread. Any future asynchronous XP producer must account for Bukkit-facing subscribers.
 - Cooldowns and active effects are intentionally not persisted and reset on restart.

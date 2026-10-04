@@ -4,14 +4,11 @@ import de.htwsaar.stl.adventara.blocktracker.infrastructure.cache.PlacedBlockCac
 import de.htwsaar.stl.adventara.blocktracker.infrastructure.persistence.BlockTrackerRepository;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
-import it.unimi.dsi.fastutil.longs.LongSet;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.Map;
 
 @Component
@@ -58,28 +55,7 @@ public class BlockPersistenceCoordinator {
 
     /** Needs to be run from Main-Thread. */
     private Map<Integer, Map<Long, IntSet>> snapshotDirty() {
-        Map<Integer, Map<Long, IntSet>> snapshot = new HashMap<>();
-
-        for (int worldId : new ArrayList<>(cache.dirtyWorldIds())) {
-            LongSet toSave = cache.takeDirty(worldId);
-            if (toSave.isEmpty()) {
-                continue;
-            }
-
-            Map<Long, IntSet> chunkSnapshot = new HashMap<>();
-            for (long chunkKey : toSave) {
-                IntSet blocks = cache.getBlocks(worldId, chunkKey);
-                if (blocks != null) {
-                    chunkSnapshot.put(chunkKey, new IntOpenHashSet(blocks));
-                }
-            }
-
-            if (!chunkSnapshot.isEmpty()) {
-                snapshot.put(worldId, chunkSnapshot);
-            }
-        }
-
-        return snapshot;
+        return cache.snapshotDirtyChunks();
     }
 
     private void persist(Map<Integer, Map<Long, IntSet>> snapshot) {

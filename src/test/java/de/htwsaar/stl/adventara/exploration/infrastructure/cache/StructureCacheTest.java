@@ -10,6 +10,8 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static de.htwsaar.stl.adventara.testsupport.ConcurrentTestActions.runConcurrently;
 
 class StructureCacheTest {
 
@@ -128,5 +130,39 @@ class StructureCacheTest {
         assertThat(cache.getStructures(OTHER_WORLD_ID, CHUNK_X, CHUNK_Z))
                 .as("other worlds should remain cached")
                 .containsExactly(VILLAGE);
+    }
+
+    @Test
+    void getStructures_ShouldKeepPublishedGeometryImmutable() {
+        // Arrange
+        cache.putStructures(WORLD_ID, CHUNK_X, CHUNK_Z, Set.of(ANCIENT_CITY));
+
+        // Act
+        Set<StructureLocation> snapshot = cache.getStructures(WORLD_ID, CHUNK_X, CHUNK_Z);
+        cache.putStructures(WORLD_ID, CHUNK_X, CHUNK_Z, Set.of(VILLAGE));
+
+        // Assert
+        assertThat(snapshot).as("a previously read scan must survive replacement").containsExactly(ANCIENT_CITY);
+        assertThatThrownBy(snapshot::clear).as("movement readers must not mutate shared geometry")
+                .isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void removeLastChunk_ShouldNotDiscardAConcurrentInsertion() throws Exception {
+        // Arrange
+        for (int iteration = 0; iteration < 100; iteration++) {
+            UUID worldId = new UUID(0, iteration);
+            cache.putStructures(worldId, 0, 0, Set.of(ANCIENT_CITY));
+
+            // Act
+            runConcurrently(
+                    () -> cache.removeChunk(worldId, 0, 0),
+                    () -> cache.putStructures(worldId, 1, 0, Set.of(VILLAGE)));
+
+            // Assert
+            assertThat(cache.getStructures(worldId, 1, 0))
+                    .as("removing the former last chunk must retain a parallel insertion in world %s", worldId)
+                    .containsExactly(VILLAGE);
+        }
     }
 }

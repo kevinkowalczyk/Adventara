@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
+import java.util.HashMap;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -22,6 +23,7 @@ public class QuestStatusCacheImpl implements QuestStatusCache {
     public void put(final UUID player, final String questName, final QuestStatus questStatus) {
         questStatusCache.computeIfAbsent(player, p -> new ConcurrentHashMap<>())
                 .put(questName, questStatus);
+
 
         playerDataCache.markDirty(player);
     }
@@ -60,13 +62,13 @@ public class QuestStatusCacheImpl implements QuestStatusCache {
 
     @Override
     public Map<UUID, Map<String, QuestStatus>> getAllCached() {
-        Map<UUID, Map<String, QuestStatus>> result = new ConcurrentHashMap<>();
+        Map<UUID, Map<String, QuestStatus>> result = new HashMap<>();
 
         questStatusCache.forEach((player, statuses) ->
                 result.put(player, Map.copyOf(statuses))
         );
 
-        return result;
+        return Map.copyOf(result);
     }
 
     @Override

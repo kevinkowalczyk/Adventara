@@ -6,6 +6,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
+import java.util.HashMap;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -15,85 +17,114 @@ import java.util.concurrent.ConcurrentHashMap;
 @RequiredArgsConstructor
 public class CampaignCacheImpl implements CampaignCache {
 
-    private final Map<UUID, Map<String, CampaignStatus>> cache = new ConcurrentHashMap<>();
-    private final Map<UUID, String> trackedCampaigns = new ConcurrentHashMap<>();
+    private final Map<UUID, PlayerCampaigns> cache = new ConcurrentHashMap<>();
     private final PlayerDataCache playerDataCache;
 
     @Override
     public void put(UUID player, String campaignId, CampaignStatus status) {
-        cache.computeIfAbsent(player, k -> new ConcurrentHashMap<>()).put(campaignId, status);
+        cache.compute(player, (ignored, campaigns) -> {
+            if (campaigns == null) {
+                campaigns = new PlayerCampaigns();
+            }
+            campaigns.statuses.put(campaignId, status);
+            return campaigns;
+        });
         markDirty(player);
     }
 
     @Override
     public void putAll(UUID player, Map<String, CampaignStatus> campaignStatusMap) {
-        Map<String, CampaignStatus> playerCampaigns =
-                cache.computeIfAbsent(player, ignored -> new ConcurrentHashMap<>());
-        campaignStatusMap.forEach(playerCampaigns::putIfAbsent);
+        cache.compute(player, (ignored, campaigns) -> {
+            if (campaigns == null) {
+                campaigns = new PlayerCampaigns();
+            }
+            campaignStatusMap.forEach(campaigns.statuses::putIfAbsent);
+            return campaigns;
+        });
     }
 
     @Override
     public Optional<CampaignStatus> get(UUID player, String campaignId) {
-        Map<String, CampaignStatus> campaignStatusMap = cache.get(player);
+        PlayerCampaigns campaigns = cache.get(player);
 
-        if (campaignStatusMap == null) {
+        if (campaigns == null) {
             return Optional.empty();
         }
 
         return Optional.ofNullable(
-                campaignStatusMap.get(campaignId)
+                campaigns.statuses.get(campaignId)
         );
     }
 
     @Override
     public Map<String, CampaignStatus> getAll(UUID player) {
-        Map<String, CampaignStatus> statuses = cache.get(player);
-        return statuses == null ? Map.of() : Map.copyOf(statuses);
+        PlayerCampaigns campaigns = cache.get(player);
+        return campaigns == null ? Map.of() : Map.copyOf(campaigns.statuses);
     }
 
     @Override
     public Map<String, CampaignStatus> remove(UUID player) {
-        Map<String, CampaignStatus> campaignStatusMap = cache.remove(player);
-        trackedCampaigns.remove(player);
-
-        if (campaignStatusMap == null) {
+        PlayerCampaigns removed = cache.remove(player);
+        if (removed == null) {
             return Map.of();
         }
 
-        return Map.copyOf(campaignStatusMap);
+        return Map.copyOf(removed.statuses);
     }
 
     @Override
     public Map<UUID, Map<String, CampaignStatus>> getAllCached() {
-        Map<UUID, Map<String, CampaignStatus>> snapshot = new ConcurrentHashMap<>();
-        cache.forEach((player, statuses) -> snapshot.put(player, Map.copyOf(statuses)));
+        Map<UUID, Map<String, CampaignStatus>> snapshot = new HashMap<>();
+        cache.forEach((player, campaigns) -> snapshot.put(player, Map.copyOf(campaigns.statuses)));
         return Map.copyOf(snapshot);
     }
 
     @Override
     public void setTrackedCampaign(UUID playerId, String campaignId) {
-        String previousCampaignId = trackedCampaigns.put(playerId, campaignId);
-        if (!campaignId.equals(previousCampaignId)) {
+        Objects.requireNonNull(campaignId, "campaignId");
+        boolean[] changed = {false};
+        cache.compute(playerId, (ignored, campaigns) -> {
+            if (campaigns == null) {
+                campaigns = new PlayerCampaigns();
+            }
+            changed[0] = !campaignId.equals(campaigns.trackedCampaign);
+            campaigns.trackedCampaign = campaignId;
+            return campaigns;
+        });
+        if (changed[0]) {
             markDirty(playerId);
         }
     }
 
     @Override
     public void loadTrackedCampaign(UUID playerId, Optional<String> campaignId) {
-        campaignId.ifPresentOrElse(
-                value -> trackedCampaigns.put(playerId, value),
-                () -> trackedCampaigns.remove(playerId)
-        );
+        cache.compute(playerId, (ignored, campaigns) -> {
+            if (campaigns == null) {
+                if (campaignId.isEmpty()) {
+                    return null;
+                }
+                campaigns = new PlayerCampaigns();
+            }
+            campaigns.trackedCampaign = campaignId.orElse(null);
+            return campaigns;
+        });
     }
 
     @Override
     public Optional<String> getTrackedCampaign(UUID playerId) {
-        return Optional.ofNullable(trackedCampaigns.get(playerId));
+        PlayerCampaigns campaigns = cache.get(playerId);
+        return campaigns == null ? Optional.empty() : Optional.ofNullable(campaigns.trackedCampaign);
     }
 
     @Override
     public void clearTrackedCampaign(UUID playerId) {
-        if (trackedCampaigns.remove(playerId) != null) {
+        boolean[] changed = {false};
+        cache.computeIfPresent(playerId, (ignored, campaigns) -> {
+            changed[0] = campaigns.trackedCampaign != null;
+            campaigns.trackedCampaign = null;
+            return campaigns;
+        });
+        if (changed[0]) {
             markDirty(playerId);
         }
     }
@@ -101,5 +132,11 @@ public class CampaignCacheImpl implements CampaignCache {
     @Override
     public void markDirty(UUID player) {
         playerDataCache.markDirty(player);
+    }
+
+    /** Statuses and selection leave the cache together when a player unloads. */
+    private static final class PlayerCampaigns {
+        private final Map<String, CampaignStatus> statuses = new ConcurrentHashMap<>();
+        private volatile String trackedCampaign;
     }
 }

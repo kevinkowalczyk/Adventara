@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -28,8 +29,13 @@ public class SkillCacheImpl implements SkillCache {
 
     @Override
     public void saveSkill(UUID player, Skill playerSkill) {
-        cache.computeIfAbsent(player, p -> new ConcurrentHashMap<>())
-                .put(playerSkill.getSkillType(), playerSkill);
+        cache.compute(player, (ignored, skills) -> {
+            if (skills == null) {
+                skills = new ConcurrentHashMap<>();
+            }
+            skills.put(playerSkill.getSkillType(), playerSkill);
+            return skills;
+        });
 
         playerDataCache.markDirty(player);
     }
@@ -46,7 +52,9 @@ public class SkillCacheImpl implements SkillCache {
 
     @Override
     public Map<UUID, Map<SkillType, Skill>> getAllCached() {
-        return Map.copyOf(cache);
+        Map<UUID, Map<SkillType, Skill>> snapshot = new HashMap<>();
+        cache.forEach((player, skills) -> snapshot.put(player, Map.copyOf(skills)));
+        return Map.copyOf(snapshot);
     }
 
     @Override
@@ -57,7 +65,7 @@ public class SkillCacheImpl implements SkillCache {
             return Map.of();
         }
 
-        return removed;
+        return Map.copyOf(removed);
     }
 
     @Override

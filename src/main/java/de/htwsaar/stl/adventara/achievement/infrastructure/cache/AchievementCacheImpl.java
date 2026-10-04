@@ -15,12 +15,13 @@ public class AchievementCacheImpl implements AchievementCache {
     @Override
     public void saveAchievement(PlayerAchievement playerAchievement) {
 
-        Map<AchievementType, PlayerAchievement> playerAchievements =
-        //wenn für diesen Spieler noch keine Achievemnet Map existiert erstelle eine neue
-        achievementsCache.computeIfAbsent(playerAchievement.getPlayer(),
-                player -> new ConcurrentHashMap<>());
-
-        playerAchievements.put(playerAchievement.getAchievementType(), playerAchievement);
+        achievementsCache.compute(playerAchievement.getPlayer(), (ignored, playerAchievements) -> {
+            if (playerAchievements == null) {
+                playerAchievements = new ConcurrentHashMap<>();
+            }
+            playerAchievements.put(playerAchievement.getAchievementType(), playerAchievement);
+            return playerAchievements;
+        });
     }
 
     @Override
@@ -44,7 +45,7 @@ public class AchievementCacheImpl implements AchievementCache {
         if (playerAchievements == null) {
             return Collections.emptyList();
         }
-        return playerAchievements.values();
+        return List.copyOf(playerAchievements.values());
     }
 
 }

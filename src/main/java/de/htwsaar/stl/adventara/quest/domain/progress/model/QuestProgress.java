@@ -77,7 +77,7 @@ public class QuestProgress {
         return true;
     }
 
-    public Map<String, Integer> asMap() {
+    public synchronized Map<String, Integer> asMap() {
         return Map.copyOf(progress);
     }
 

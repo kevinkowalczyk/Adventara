@@ -1,9 +1,6 @@
 package de.htwsaar.stl.adventara.exploration.infrastructure.cache;
 
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureLocation;
-import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
-import it.unimi.dsi.fastutil.longs.Long2ObjectMaps;
-import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
@@ -14,18 +11,19 @@ import static de.htwsaar.stl.adventara.blocktracker.domain.ChunkKeys.of;
 @Component
 public class StructureCacheImpl implements StructureCache {
 
-    private final Map<UUID, Long2ObjectMap<Set<StructureLocation>>> structuresByWorld =
+    // Immutable geometry lets movement readers use non-blocking map lookups.
+    private final Map<UUID, Map<Long, Set<StructureLocation>>> structuresByWorld =
             new ConcurrentHashMap<>();
 
     @Override
     public boolean containsChunk(UUID worldId, int chunkX, int chunkZ) {
-        Long2ObjectMap<Set<StructureLocation>> chunks = structuresByWorld.get(worldId);
+        Map<Long, Set<StructureLocation>> chunks = structuresByWorld.get(worldId);
         return chunks != null && chunks.containsKey(of(chunkX, chunkZ));
     }
 
     @Override
     public Set<StructureLocation> getStructures(UUID worldId, int chunkX, int chunkZ) {
-        Long2ObjectMap<Set<StructureLocation>> chunks = structuresByWorld.get(worldId);
+        Map<Long, Set<StructureLocation>> chunks = structuresByWorld.get(worldId);
         if (chunks == null) {
             return Set.of();
         }
@@ -43,22 +41,23 @@ public class StructureCacheImpl implements StructureCache {
         Objects.requireNonNull(worldId, "worldId");
         Objects.requireNonNull(structures, "structures");
 
-        structuresByWorld
-                .computeIfAbsent(worldId, ignored -> Long2ObjectMaps.synchronize(new Long2ObjectOpenHashMap<>()))
-                .put(of(chunkX, chunkZ), Set.copyOf(structures));
+        Set<StructureLocation> snapshot = Set.copyOf(structures);
+
+        structuresByWorld.compute(worldId, (ignored, chunks) -> {
+            if (chunks == null) {
+                chunks = new ConcurrentHashMap<>();
+            }
+            chunks.put(of(chunkX, chunkZ), snapshot);
+            return chunks;
+        });
     }
 
     @Override
     public void removeChunk(UUID worldId, int chunkX, int chunkZ) {
-        Long2ObjectMap<Set<StructureLocation>> chunks = structuresByWorld.get(worldId);
-        if (chunks == null) {
-            return;
-        }
-
-        chunks.remove(of(chunkX, chunkZ));
-        if (chunks.isEmpty()) {
-            structuresByWorld.remove(worldId);
-        }
+        structuresByWorld.computeIfPresent(worldId, (ignored, chunks) -> {
+            chunks.remove(of(chunkX, chunkZ));
+            return chunks.isEmpty() ? null : chunks;
+        });
     }
 
     @Override
