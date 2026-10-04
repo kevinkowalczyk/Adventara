@@ -1,24 +1,27 @@
 package de.htwsaar.stl.adventara.achievement.bukkit;
 
-import org.bukkit.entity.Player;
+import lombok.RequiredArgsConstructor;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.*;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class AchievementGuiListener implements Listener {
+    private final AchievementGui gui;
 
-    @EventHandler
-    public void onPlayerClickEvent(InventoryClickEvent event) {
-        if (!(event.getInventory().getHolder() instanceof AchievementGui achievementGui) ) {
-            return;
-        }
+    @EventHandler public void click(InventoryClickEvent event) {
+        if (event.getView().getTopInventory().getHolder() instanceof AchievementMenu) event.setCancelled(true);
+    }
 
-        if (!(event.getWhoClicked() instanceof Player player)) {
-            return;
-        }
+    @EventHandler public void drag(InventoryDragEvent event) {
+        if (event.getView().getTopInventory().getHolder() instanceof AchievementMenu) event.setCancelled(true);
+    }
 
-        event.setCancelled(true);
+    @EventHandler public void close(InventoryCloseEvent event) {
+        if (event.getInventory().getHolder() instanceof AchievementMenu menu
+                && menu.player().equals(event.getPlayer().getUniqueId()))
+            gui.close(menu.player(), menu);
     }
 }

@@ -1,86 +1,46 @@
 package de.htwsaar.stl.adventara.achievement.bukkit;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.Achievement;
+import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.achievement.domain.service.AchievementService;
+import de.htwsaar.stl.adventara.achievement.infrastructure.menu.AchievementMenuCoordinator;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
-import lombok.RequiredArgsConstructor;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
-import org.bukkit.entity.Player;
-import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.InventoryHolder;
-import org.jetbrains.annotations.NotNull;
+import org.springframework.stereotype.Component;
+import java.util.UUID;
 
-@org.springframework.stereotype.Component
-@RequiredArgsConstructor
-public class AchievementGui implements InventoryHolder {
+@Component
+public class AchievementGui {
+    private final AchievementFactory factory;
+    private final AchievementService achievements;
+    private final AchievementRegistry registry;
+    private final AchievementMenuCoordinator<AchievementMenu> menus;
 
-    private static final int SIZE = 27;
+    public AchievementGui(AchievementFactory factory, AchievementService achievements,
+                          AchievementRegistry registry, PlatformTaskScheduler scheduler) {
+        this.factory = factory;
+        this.achievements = achievements;
+        this.registry = registry;
+        this.menus = new AchievementMenuCoordinator<>(scheduler);
+    }
 
-    private static final Component TITLE =
-            Component.text(
-                    "Achievements",
-                    NamedTextColor.DARK_GRAY
-            );
-
-    private final AchievementFactory achievementFactory;
-    private final AchievementService achievementService;
-    private final AchievementRegistry achievementRegistry;
-
-    private Inventory inventory;
-
-    public void open(Player player) {
-
-        inventory = Bukkit.createInventory(
-                this,
-                SIZE,
-                TITLE
-        );
-
-        String[] achievementIds = achievementRegistry.getIds().toArray(String[]::new);
-
-        for (int i = 0; i < achievementIds.length && i < SIZE; i++) {
-
-            String achievementId =
-                    achievementIds[i];
-
-            Achievement achievement = achievementRegistry
-                    .getAchievement(achievementId)
-                    .orElse(null);
-
-            if (achievement == null) {
-                continue;
+    public void open(UUID player) {
+        menus.open(player, () -> {
+            if (Bukkit.getPlayer(player) == null) return null;
+            AchievementMenu menu = new AchievementMenu(player);
+            int slot = 10;
+            for (String id : registry.getIds()) {
+                if (slot >= menu.getInventory().getSize()) break;
+                var definition = registry.getAchievement(id).orElseThrow();
+                menu.getInventory().setItem(slot++, factory.createAchievementItem(new AchievementView(
+                        player, id, definition, achievements.getProgress(player, id),
+                        achievements.getPlayerAchievement(player, id).isPresent())));
             }
-
-            int progress = achievementService.getProgress(
-                    player.getUniqueId(),
-                    achievementId
-            );
-
-            boolean completed = achievementService.checkRequirementsForAchievement(
-                    player.getUniqueId(), achievementId
-            );
-
-            AchievementView view = new AchievementView(
-                    player.getUniqueId(),
-                    achievementId,
-                    achievement,
-                    progress,
-                    completed
-            );
-
-            inventory.setItem(
-                    i + 10,
-                    achievementFactory.createAchievementItem(view)
-            );
-        }
-
-        player.openInventory(inventory);
+            return menu;
+        }, menu -> {
+            var online = Bukkit.getPlayer(player);
+            if (online != null) online.openInventory(menu.getInventory());
+        });
     }
 
-    @Override
-    public @NotNull Inventory getInventory() {
-        return inventory;
-    }
+    public void close(UUID player, AchievementMenu menu) { menus.close(player, menu); }
 }

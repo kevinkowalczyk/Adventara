@@ -31,7 +31,7 @@ public class AchievementCommand implements CommandHolder {
             return 0;
         }
 
-        achievementGui.open(player);
+        achievementGui.open(player.getUniqueId());
 
         return Command.SINGLE_SUCCESS;
 
