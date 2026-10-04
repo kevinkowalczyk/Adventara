@@ -1,6 +1,7 @@
 package de.htwsaar.stl.adventara.skills.bukkit.registries.block.Woodcutting;
 
 import de.htwsaar.stl.adventara.blocktracker.bukkit.BlockTrackerService;
+import de.htwsaar.stl.adventara.blocktracker.domain.BlockPlacementStatus;
 import de.htwsaar.stl.adventara.bukkit.listener.BlockBreakEventPublisher;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Chunk;
@@ -40,8 +41,8 @@ public class TreeFellingService {
             if (current != startBlock) {
                 Chunk chunk = current.getChunk();
 
-                if (trackerService.isPlacedBlock(worldId, chunk.getX(), chunk.getZ(),
-                        current.getX(), current.getY(), current.getZ())) {
+                if (trackerService.getPlacementStatus(worldId, chunk.getX(), chunk.getZ(),
+                        current.getX(), current.getY(), current.getZ()) != BlockPlacementStatus.NATURAL) {
                     continue;
                 }
 

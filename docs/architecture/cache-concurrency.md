@@ -8,7 +8,7 @@ whole gameplay transactions belong to their callers.
 
 | Cache                 | Storage and synchronization                                                        | Returned data                                                               |
 |-----------------------|------------------------------------------------------------------------------------|-----------------------------------------------------------------------------|
-| Placed blocks         | Concurrent world registry, 64 independently locked primitive partitions per world  | Immutable copies of block sets                                              |
+| Placed blocks         | Concurrent world registry, 64 locked primitive partitions; chunk state and revisions share a lock  | Immutable copies of block sets                                              |
 | Structures            | Nested concurrent maps, immutable scan results; world mutations use `compute`      | Shared immutable geometry                                                   |
 | Player discoveries    | Concurrent player/world maps and sets; player mutations use `compute`              | Immutable copies at every collection level                                  |
 | Quest status          | Concurrent player/quest maps; player mutations use `compute`                       | Immutable maps of enum values                                               |
@@ -20,33 +20,44 @@ whole gameplay transactions belong to their callers.
 
 ## Placed blocks
 
-A mixed packed chunk key selects one of 64 partitions. Each partition owns its
-primitive chunk map, dirty chunk set and pending-load set. All access to those
-collections happens while holding that partition's monitor. Block indexes and
-chunk keys remain primitive on the normal placement, break and lookup paths.
+A mixed packed chunk key selects one of 64 partitions. Each partition owns a
+primitive map of chunk entries. All access to entries and their block sets
+happens while holding that partition's monitor. Block indexes and chunk keys
+remain primitive on the normal placement, break and lookup paths.
 
 This avoids a shared lock for every chunk in a world and nested locks for the
 map and each block set. Chunks assigned to the same partition still contend;
 64 is an initial bounded-memory trade-off, not a measured optimum. A busy single
 chunk must serialize mutations regardless of partition count.
 
-`snapshotDirtyChunks()` copies block data and clears its dirty flags under the
-same partition lock. An update after the copy creates a dirty flag for a later
-save. Persistence does not traverse a live `IntSet`. `removeDirtyChunk()` removes
-the block set and decides whether it needs saving in one operation, avoiding a
-race between separate removal and dirty-flag calls. Empty dirty sets remain in
-snapshots so persistence can delete old database rows.
+Each chunk entry has a load state (`UNLOADED`, `LOADING`, `READY`, `FAILED`), a unique
+load generation, local additions/removals and current/persisted revisions.
+A successful empty database result is also `READY`. While loading, the last
+local operation for a block overrides the database base; removals are retained
+as tombstones. Queries distinguish `PLACED`, `NATURAL` and `UNKNOWN`.
 
-`mergeLoaded()` always merges into cache-owned storage. Neither database input
-nor returned block sets expose the mutable cache. `takeDirty()` remains available
-for compatibility, but persistence uses the combined snapshot operation.
+Unload invalidates pending load ownership and deactivates the entry. Clean
+entries are removed immediately. Unconfirmed changes stay owned by the cache;
+a later reload reuses them, or an internal recovery load finishes the overlay
+without reactivating the Minecraft chunk. Old callbacks cannot repopulate an
+unloaded chunk or clear a newer load's state.
 
-Partition locks cover copying, not database I/O. Very large block sets can still
-extend the time other chunks in that partition wait. Copy-on-write per placement
-would instead copy a whole set on every change, so it is deliberately avoided.
+`snapshotDirtyChunks(limit, attemptedChunks)` captures only complete dirty
+entries, with immutable copied block sets and their generation/revision. It does
+not clear dirty state. `acknowledgeSave(snapshot)` advances the persisted revision
+only for that generation, leaving newer changes dirty. Empty snapshots delete
+old database rows. An inactive entry is discarded only after successful saving.
+The separate dirty-draining and unconditional chunk-removal APIs were removed.
 
+Partition locks cover cache changes and copying, never database I/O. Snapshots
+are taken on the dedicated blocktracker I/O executor in batches of at most 128
+chunks. Large individual block sets can still extend a partition's lock time;
+partition count and representation should be tuned using measurements.
 World partition metadata remains allocated for worlds touched during this plugin
-lifetime; unloading chunks removes their block data.
+lifetime.
+
+See [Blocktracker lifecycle and persistence](./blocktracker.md) for write ordering,
+retry behavior, adapter decisions and shutdown guarantees.
 
 ## Structures
 
@@ -99,15 +110,11 @@ representative workload before changing the partition count or map strategy.
 See the [JDK ConcurrentHashMap contract](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html)
 for retrieval, computation and weakly consistent iteration semantics.
 
-## Remaining adapter and persistence responsibilities
+## Remaining adapter responsibilities
 
 Thread-safe cache methods do not complete the Folia migration. Blocktracker
-adapters still use the classic Bukkit scheduler. Chunk-load callbacks need an
-ownership/generation check so a result cannot repopulate an unloaded chunk, and
-a pending database merge can currently reintroduce a marker removed during that
-load. Those are load-lifecycle concerns beyond collection synchronization.
-
-Block persistence also needs per-chunk write ordering and save-failure recovery:
-multiple asynchronous saves can complete out of order, and draining a dirty flag
-is not a successful database commit. The snapshot API fixes concurrent capture,
-but does not change those existing persistence guarantees.
+persistence and load application no longer depend on the classic Bukkit
+scheduler, but enumerating Minecraft worlds/chunks during initialization and
+performing gameplay actions still need the appropriate platform ownership.
+Collection safety does not make a multi-chunk piston movement a global cache
+transaction across independent region threads.

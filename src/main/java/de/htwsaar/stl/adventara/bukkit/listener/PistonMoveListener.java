@@ -1,6 +1,7 @@
 package de.htwsaar.stl.adventara.bukkit.listener;
 
 import de.htwsaar.stl.adventara.blocktracker.bukkit.BlockTrackerService;
+import de.htwsaar.stl.adventara.blocktracker.domain.BlockPlacementStatus;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Chunk;
 import org.bukkit.block.Block;
@@ -39,15 +40,19 @@ public class PistonMoveListener implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onPistonExtend(BlockPistonExtendEvent event) {
-        moveBlocks(event.getBlocks(),  event.getDirection());
+        if (!tryMoveBlocks(event.getBlocks(), event.getDirection())) {
+            event.setCancelled(true);
+        }
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onPistonRetract(BlockPistonRetractEvent event) {
-        moveBlocks(event.getBlocks(), event.getDirection());
+        if (!tryMoveBlocks(event.getBlocks(), event.getDirection())) {
+            event.setCancelled(true);
+        }
     }
 
-    private void moveBlocks(
+    private boolean tryMoveBlocks(
             Collection<Block> blocks,
             BlockFace direction) {
         List<BlockMove> moves = new ArrayList<>();
@@ -60,14 +65,19 @@ public class PistonMoveListener implements Listener {
             Chunk oldChunk = block.getChunk();
             Chunk newChunk = destination.getChunk();
 
-            if (!blockTrackerService.isPlacedBlock(
+            BlockPlacementStatus placementStatus = blockTrackerService.getPlacementStatus(
                     worldId,
                     oldChunk.getX(),
                     oldChunk.getZ(),
                     block.getX(),
                     block.getY(),
                     block.getZ()
-            )) {
+            );
+            // Defer the whole movement until every source marker is known.
+            if (placementStatus == BlockPlacementStatus.UNKNOWN) {
+                return false;
+            }
+            if (placementStatus == BlockPlacementStatus.NATURAL) {
                 continue;
             }
 
@@ -107,5 +117,6 @@ public class PistonMoveListener implements Listener {
                     move.newZ()
             );
         }
+        return true;
     }
 }

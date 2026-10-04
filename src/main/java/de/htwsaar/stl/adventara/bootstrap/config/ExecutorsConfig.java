@@ -5,11 +5,22 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 
 import static java.util.concurrent.Executors.newSingleThreadExecutor;
 
 @Configuration
 public class ExecutorsConfig {
+
+    @Bean(name = "blockTrackerExecutor", destroyMethod = "shutdown")
+    public ScheduledExecutorService blockTrackerExecutor() {
+        return Executors.newSingleThreadScheduledExecutor(task -> {
+            Thread thread = new Thread(task, "Adventara--BlockTracker-DB");
+            thread.setDaemon(true);
+            return thread;
+        });
+    }
 
     @Bean
     @Qualifier("statusExecutor")

@@ -4,6 +4,7 @@ import de.htwsaar.stl.adventara.blocktracker.bukkit.BlockTrackerService;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Chunk;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.event.world.ChunkUnloadEvent;
@@ -17,11 +18,11 @@ public class BlockTrackerListener implements Listener {
 
     @EventHandler
     public void onChunkLoad(ChunkLoadEvent event) {
-        if (event.isNewChunk()) {
-            return; // fresh chunk, nothing saved in it
-        }
-
         Chunk chunk = event.getChunk();
+        if (event.isNewChunk()) {
+            blockTrackerService.initializeEmptyChunk(chunk.getWorld().getUID(), chunk.getX(), chunk.getZ());
+            return;
+        }
 
         blockTrackerService.loadChunk(
                 chunk.getWorld().getUID(),
@@ -30,7 +31,7 @@ public class BlockTrackerListener implements Listener {
         );
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onChunkUnload(ChunkUnloadEvent event) {
         Chunk chunk = event.getChunk();
 

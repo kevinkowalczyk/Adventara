@@ -1,6 +1,7 @@
 package de.htwsaar.stl.adventara.bukkit.listener;
 
 import de.htwsaar.stl.adventara.blocktracker.bukkit.BlockTrackerService;
+import de.htwsaar.stl.adventara.blocktracker.domain.BlockPlacementStatus;
 import de.htwsaar.stl.adventara.quest.bukkit.mapper.BlockMapper;
 import de.htwsaar.stl.adventara.quest.domain.progress.mapping.BlockBreakMapping;
 import de.htwsaar.stl.adventara.skills.bukkit.registries.block.BlockBreakHandlerRegistry;
@@ -112,6 +113,8 @@ class BlockBreakListenerTest {
         when(block.getChunk()).thenReturn(chunk);
         when(chunk.getWorld()).thenReturn(world);
         when(world.getUID()).thenReturn(WORLD_ID);
+        when(trackerService.removeBlock(eq(WORLD_ID), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
+                .thenReturn(BlockPlacementStatus.NATURAL);
         when(event.getPlayer()).thenReturn(player);
         when(mapper.resolve(material)).thenReturn(Optional.of(mapping));
     }

@@ -1,14 +1,12 @@
 package de.htwsaar.stl.adventara.blocktracker.bukkit;
 
+import de.htwsaar.stl.adventara.blocktracker.domain.BlockPlacementStatus;
 import de.htwsaar.stl.adventara.blocktracker.infrastructure.cache.PlacedBlockCache;
-import de.htwsaar.stl.adventara.blocktracker.infrastructure.persistence.BlockTrackerRepository;
-import it.unimi.dsi.fastutil.ints.IntSet;
-import jakarta.annotation.PreDestroy;
+import de.htwsaar.stl.adventara.blocktracker.infrastructure.persistence.BlockPersistenceCoordinator;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.World;
-import org.bukkit.plugin.java.JavaPlugin;
 import org.springframework.stereotype.Service;
 
 import java.util.UUID;
@@ -17,8 +15,6 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class BlockTrackerServiceImpl implements BlockTrackerService {
 
-    private final JavaPlugin plugin;
-    private final BlockTrackerRepository repository;
     private final PlacedBlockCache cache;
     private final BlockPersistenceCoordinator persistenceCoordinator;
 
@@ -32,11 +28,6 @@ public class BlockTrackerServiceImpl implements BlockTrackerService {
         }
     }
 
-    @PreDestroy
-    private void destroy() {
-        saveAllBlocking();
-    }
-
     @Override
     public void addBlock(UUID worldUuid, int chunkX, int chunkZ, int x, int y, int z) {
         int worldId = requireWorldId(worldUuid);
@@ -44,29 +35,33 @@ public class BlockTrackerServiceImpl implements BlockTrackerService {
         int blockIndex = PlacedBlockCache.encode(x & 0xF, y, z & 0xF);
 
         cache.addBlock(worldId, chunkKey, blockIndex);
+        persistenceCoordinator.loadChunk(worldId, chunkKey);
     }
 
     @Override
-    public boolean removeBlock(UUID worldUuid, int chunkX, int chunkZ, int x, int y, int z) {
+    public BlockPlacementStatus removeBlock(UUID worldUuid, int chunkX, int chunkZ, int x, int y, int z) {
         int worldId = requireWorldId(worldUuid);
-
         long chunkKey = PlacedBlockCache.getChunkKey(chunkX, chunkZ);
-
-        ensureChunkTracked(worldUuid, worldId, chunkX, chunkZ, chunkKey);
-
         int blockIndex = PlacedBlockCache.encode(x & 0xF, y, z & 0xF);
 
-        return cache.removeBlock(worldId, chunkKey, blockIndex);
+        BlockPlacementStatus previous = cache.removeBlock(worldId, chunkKey, blockIndex);
+        persistenceCoordinator.loadChunk(worldId, chunkKey);
+        return previous;
     }
 
     @Override
-    public boolean isPlacedBlock(UUID worldUuid, int chunkX, int chunkZ, int x, int y, int z) {
+    public BlockPlacementStatus getPlacementStatus(UUID worldUuid, int chunkX, int chunkZ, int x, int y, int z) {
         int worldId = requireWorldId(worldUuid);
 
         long chunkKey = PlacedBlockCache.getChunkKey(chunkX, chunkZ);
         int blockIndex = PlacedBlockCache.encode(x & 0xF, y, z & 0xF);
 
-        return cache.contains(worldId, chunkKey, blockIndex);
+        BlockPlacementStatus status = cache.getPlacementStatus(worldId, chunkKey, blockIndex);
+        if (status == BlockPlacementStatus.UNKNOWN) {
+            persistenceCoordinator.loadChunk(worldId, chunkKey);
+            return cache.getPlacementStatus(worldId, chunkKey, blockIndex);
+        }
+        return status;
     }
 
     @Override
@@ -79,40 +74,17 @@ public class BlockTrackerServiceImpl implements BlockTrackerService {
         int worldId = requireWorldId(worldUuid);
         long chunkKey = PlacedBlockCache.getChunkKey(chunkX, chunkZ);
 
-        // check if chunk is already in cache
-        if (cache.isChunkLoaded(worldId, chunkKey)) {
-            return;
-        }
+        persistenceCoordinator.loadChunk(worldId, chunkKey);
+    }
 
-        // not in cache - mark chunk as being loaded from storage.
-        if (!cache.markPendingLoad(worldId, chunkKey)) {
-            return;
-        }
-
-        // load Chunk from Database
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            IntSet loaded = repository.find(worldId, chunkKey).orElse(null);
-
-            Bukkit.getScheduler().runTask(plugin, () -> {
-                // clears the marked load -> chunk is not pending anymore
-                cache.clearPendingLoad(worldId, chunkKey);
-                if (loaded != null) {
-                    cache.mergeLoaded(worldId, chunkKey, loaded);
-                }
-            });
-        });
+    @Override
+    public void initializeEmptyChunk(UUID worldUuid, int chunkX, int chunkZ) {
+        cache.initializeEmptyChunk(requireWorldId(worldUuid), PlacedBlockCache.getChunkKey(chunkX, chunkZ));
     }
 
     @Override
     public void unloadChunk(UUID worldUuid, int chunkX, int chunkZ) {
-        int worldId = requireWorldId(worldUuid);
-
-        long chunkKey = PlacedBlockCache.getChunkKey(chunkX, chunkZ);
-
-        IntSet blocks = cache.removeDirtyChunk(worldId, chunkKey);
-        if (blocks != null) {
-            persistenceCoordinator.saveAndForget(worldId, chunkKey, blocks);
-        }
+        persistenceCoordinator.unloadChunk(requireWorldId(worldUuid), PlacedBlockCache.getChunkKey(chunkX, chunkZ));
     }
 
     @Override
@@ -123,13 +95,6 @@ public class BlockTrackerServiceImpl implements BlockTrackerService {
     @Override
     public void saveAllBlocking() {
         persistenceCoordinator.saveAllBlocking();
-    }
-
-    private void ensureChunkTracked(UUID worldUuid, int worldId, int chunkX, int chunkZ, long chunkKey) {
-        if (cache.isChunkLoaded(worldId, chunkKey) || cache.isPending(worldId, chunkKey)) {
-            return;
-        }
-        loadChunk(worldUuid, chunkX, chunkZ);
     }
 
     private int requireWorldId(UUID worldUuid) {

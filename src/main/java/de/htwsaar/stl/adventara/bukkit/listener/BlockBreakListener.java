@@ -1,6 +1,7 @@
 package de.htwsaar.stl.adventara.bukkit.listener;
 
 import de.htwsaar.stl.adventara.blocktracker.bukkit.BlockTrackerService;
+import de.htwsaar.stl.adventara.blocktracker.domain.BlockPlacementStatus;
 import de.htwsaar.stl.adventara.debug.CorrelationContext;
 import de.htwsaar.stl.adventara.debug.CorrelationScope;
 import de.htwsaar.stl.adventara.quest.bukkit.mapper.BlockMapper;
@@ -39,7 +40,9 @@ public class BlockBreakListener implements Listener {
             Chunk chunk = block.getChunk();
             UUID worldId = chunk.getWorld().getUID();
 
-            if (trackerService.removeBlock(worldId, chunk.getX(), chunk.getZ(), block.getX(), block.getY(), block.getZ())) {
+            BlockPlacementStatus previousStatus = trackerService.removeBlock(
+                    worldId, chunk.getX(), chunk.getZ(), block.getX(), block.getY(), block.getZ());
+            if (previousStatus != BlockPlacementStatus.NATURAL) {
                 return;
             }
 

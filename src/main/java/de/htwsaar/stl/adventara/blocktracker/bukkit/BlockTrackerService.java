@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.blocktracker.bukkit;
 
+import de.htwsaar.stl.adventara.blocktracker.domain.BlockPlacementStatus;
 import org.bukkit.event.world.ChunkLoadEvent;
 
 import java.util.UUID;
@@ -25,16 +26,16 @@ public interface BlockTrackerService {
     void addBlock(UUID worldId, int chunkX, int chunkZ, int x, int y, int z);
 
     /**
-     * Checks whether the block at the given position is marked as placed.
+     * Classifies a block, returning UNKNOWN until its database load completes.
      */
-    boolean isPlacedBlock(UUID worldId, int chunkX, int chunkZ, int x, int y, int z);
+    BlockPlacementStatus getPlacementStatus(UUID worldId, int chunkX, int chunkZ, int x, int y, int z);
 
     /**
      * Removes the placed-block marker at the given position.
      *
-     * @return {@code true} if the block was previously marked as placed.
+     * @return the classification before removal; UNKNOWN must not grant natural-block rewards.
      */
-    boolean removeBlock(UUID worldId, int chunkX, int chunkZ, int x, int y, int z);
+    BlockPlacementStatus removeBlock(UUID worldId, int chunkX, int chunkZ, int x, int y, int z);
 
     /**
      * Registers a world's internal database id for cache lookups.
@@ -47,21 +48,23 @@ public interface BlockTrackerService {
      */
     void loadChunk(UUID worldUuid, int chunkX, int chunkZ);
 
+    /** Registers a newly generated chunk with a known empty database base. */
+    void initializeEmptyChunk(UUID worldUuid, int chunkX, int chunkZ);
+
     /**
-     * Removes a chunk from the cache, saving it asynchronously first if it
-     * has unsaved changes.
+     * Deactivates a chunk. Unconfirmed changes remain cached until persistence succeeds.
      */
     void unloadChunk(UUID worldUuid, int chunkX, int chunkZ);
 
     /**
      * Saves all changed chunks. Returns immediately; the actual write
-     * happens asynchronously.
+     * happens asynchronously. This method may also be called from the autosave scheduler.
      */
     void saveAll();
 
     /**
      * Like {@link #saveAll()}, but blocks until all changes have been
-     * written. Intended for use during plugin shutdown.
+     * written, including earlier queued I/O. Shutdown is handled by the persistence coordinator.
      */
     void saveAllBlocking();
 
