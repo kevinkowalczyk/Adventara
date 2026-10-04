@@ -1,6 +1,8 @@
 package de.htwsaar.stl.adventara.skills.service.unit;
 
 import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.adventara.PlatformTaskScheduler;
+import de.htwsaar.stl.adventara.TaskHandle;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerJoinedEvent;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLeftEvent;
 import de.htwsaar.stl.adventara.skills.domain.ability.SkillAbility;
@@ -23,9 +25,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.RejectedExecutionException;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -34,11 +33,12 @@ import static org.mockito.Mockito.*;
 
 /** Uses real time-based stores and a captured scheduler so leave/rejoin races need no sleeps. */
 class CooldownCleanupTest {
+
     private final UUID playerId = UUID.randomUUID();
     private MutableClock clock;
     private InMemoryCooldownServiceImpl cooldowns;
     private InMemoryActiveEffectServiceImpl effects;
-    private ScheduledExecutorService executor;
+    private PlatformTaskScheduler scheduler;
     private EventBus events;
     private CooldownCleanup cleanup;
     private List<PlannedTask> tasks;
@@ -48,16 +48,16 @@ class CooldownCleanupTest {
         clock = new MutableClock(Instant.parse("2026-01-01T00:00:00Z"));
         cooldowns = spy(new InMemoryCooldownServiceImpl(clock));
         effects = spy(new InMemoryActiveEffectServiceImpl(clock));
-        executor = mock(ScheduledExecutorService.class);
         events = new EventBus();
         tasks = new ArrayList<>();
-        when(executor.schedule(any(Runnable.class), anyLong(), any(TimeUnit.class))).thenAnswer(call -> {
-            ScheduledFuture<?> future = mock(ScheduledFuture.class);
-            Duration delay = Duration.ofNanos(call.<TimeUnit>getArgument(2).toNanos(call.getArgument(1)));
-            tasks.add(new PlannedTask(call.getArgument(0), clock.instant().plus(delay), future));
-            return future;
+        scheduler = mock(PlatformTaskScheduler.class);
+        when(scheduler.scheduleAsync(any(Duration.class), any(Runnable.class))).thenAnswer(call -> {
+            TaskHandle handle = mock(TaskHandle.class);
+            Duration duration = call.getArgument(0);
+            tasks.add(new PlannedTask(call.getArgument(1), clock.instant().plus(duration), handle));
+            return handle;
         });
-        cleanup = new CooldownCleanup(executor, effects, cooldowns, events);
+        cleanup = new CooldownCleanup(scheduler, effects, cooldowns, events);
         cleanup.init();
     }
 
@@ -123,13 +123,15 @@ class CooldownCleanupTest {
         tasks.getFirst().command().run();
 
         // Assert
-        verify(tasks.getFirst().future()).cancel(false);
+        verify(tasks.getFirst().future()).cancel();
         verify(cooldowns, never()).remove(any());
         verify(effects, never()).remove(any());
         assertThat(cooldowns.isAvailable(playerId, AbilityType.SUPER_BREAKER))
-                .as("rejoining should preserve an unexpired cooldown").isFalse();
+                .as("rejoining should preserve an unexpired cooldown")
+                .isFalse();
         assertThat(effects.isActive(playerId, AbilityType.SUPER_BREAKER))
-                .as("rejoining should preserve an unexpired effect").isTrue();
+                .as("rejoining should preserve an unexpired effect")
+                .isTrue();
     }
 
     @Test
@@ -168,7 +170,7 @@ class CooldownCleanupTest {
         tasks.getFirst().command().run();
 
         // Assert
-        verify(tasks.getFirst().future()).cancel(false);
+        verify(tasks.getFirst().future()).cancel();
         verify(cooldowns, never()).remove(any());
         verify(effects, never()).remove(any());
     }
@@ -217,7 +219,10 @@ class CooldownCleanupTest {
 
         // Assert
         verify(effects).remove(playerId);
-        assertThat(tasks).as("a failed removal should not prevent another leave task").hasSize(2);
+
+        assertThat(tasks)
+                .as("a failed removal should not prevent another leave task")
+                .hasSize(2);
     }
 
     @Test
@@ -232,11 +237,12 @@ class CooldownCleanupTest {
         events.post(new PlayerJoinedEvent(playerId));
 
         // Assert
-        assertThat(tasks.getFirst().deadline()).as("already expired state needs no additional delay")
+        assertThat(tasks.getFirst().deadline())
+                .as("already expired state needs no additional delay")
                 .isEqualTo(clock.instant());
         verify(cooldowns).remove(playerId);
         verify(effects).remove(playerId);
-        verify(tasks.getFirst().future(), never()).cancel(anyBoolean());
+        verify(tasks.getFirst().future(), never()).cancel();
     }
 
     @Test
@@ -252,13 +258,13 @@ class CooldownCleanupTest {
         // Assert
         verify(cooldowns).remove(playerId);
         verify(effects).remove(playerId);
-        verify(tasks.getFirst().future(), never()).cancel(anyBoolean());
+        verify(tasks.getFirst().future(), never()).cancel();
     }
 
     @Test
     void schedulingFailure_ShouldDiscardTheUnscheduledTask() {
         // Arrange
-        when(executor.schedule(any(Runnable.class), anyLong(), any(TimeUnit.class)))
+        when(scheduler.scheduleAsync(any(Duration.class), any(Runnable.class)))
                 .thenThrow(new RejectedExecutionException("scheduler stopped"));
 
         // Act
@@ -270,7 +276,10 @@ class CooldownCleanupTest {
                 .as("scheduler rejection should be reported to the caller")
                 .isInstanceOf(RejectedExecutionException.class);
 
-        assertThat(tasks).as("a failed schedule must not leave a cancellable task behind").isEmpty();
+        assertThat(tasks)
+                .as("a failed schedule must not leave a cancellable task behind")
+                .isEmpty();
+
         verify(cooldowns, never()).remove(any());
         verify(effects, never()).remove(any());
     }
@@ -286,8 +295,11 @@ class CooldownCleanupTest {
         events.post(new PlayerLeftEvent(UUID.randomUUID()));
 
         // Assert
-        verify(tasks.getFirst().future()).cancel(false);
-        assertThat(tasks).as("the destroyed subscriber should not schedule new tasks").hasSize(1);
+        verify(tasks.getFirst().future()).cancel();
+        assertThat(tasks)
+                .as("the destroyed subscriber should not schedule new tasks")
+                .hasSize(1);
+
         verify(cooldowns, never()).remove(any());
         verify(effects, never()).remove(any());
     }
@@ -315,8 +327,13 @@ class CooldownCleanupTest {
         ActivationResult atExpiry = activation.activate(playerId, AbilityType.SUPER_BREAKER);
 
         // Assert
-        assertThat(duringCooldown).as("relogging must not bypass an active cooldown").isEqualTo(ActivationResult.ON_COOLDOWN);
-        assertThat(atExpiry).as("the ability should become usable at its original expiry").isEqualTo(ActivationResult.ACTIVATED);
+        assertThat(duringCooldown)
+                .as("relogging must not bypass an active cooldown")
+                .isEqualTo(ActivationResult.ON_COOLDOWN);
+        assertThat(atExpiry)
+                .as("the ability should become usable at its original expiry")
+                .isEqualTo(ActivationResult.ACTIVATED);
+
         verify(ability, times(2)).activate(playerId);
     }
 
@@ -339,5 +356,5 @@ class CooldownCleanupTest {
                 .forEach(task -> task.command().run());
     }
 
-    private record PlannedTask(Runnable command, Instant deadline, ScheduledFuture<?> future) {}
+    private record PlannedTask(Runnable command, Instant deadline, TaskHandle future) {}
 }

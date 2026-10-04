@@ -2,6 +2,8 @@ package de.htwsaar.stl.adventara.skills.infrastructure.ability;
 
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
+import de.htwsaar.stl.adventara.PlatformTaskScheduler;
+import de.htwsaar.stl.adventara.TaskHandle;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerJoinedEvent;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLeftEvent;
 import de.htwsaar.stl.adventara.skills.domain.ability.ActiveEffectService;
@@ -10,7 +12,6 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.beans.factory.annotation.Qualifier;
 
 import java.time.Duration;
 import java.util.Map;
@@ -22,7 +23,7 @@ import java.util.concurrent.*;
 @Service
 public class CooldownCleanup {
 
-    private final ScheduledExecutorService scheduledExecutorService;
+    private final PlatformTaskScheduler taskScheduler;
 
     private final ActiveEffectService activeEffectService;
     private final CooldownService cooldownService;
@@ -31,12 +32,12 @@ public class CooldownCleanup {
     private final Map<UUID, PendingCleanup> pending = new HashMap<>();
 
     public CooldownCleanup(
-            @Qualifier("abilityCleanupExecutor") ScheduledExecutorService scheduledExecutorService,
+            PlatformTaskScheduler taskScheduler,
             ActiveEffectService activeEffectService,
             CooldownService cooldownService,
             EventBus eventBus
     ) {
-        this.scheduledExecutorService = scheduledExecutorService;
+        this.taskScheduler = taskScheduler;
         this.activeEffectService = activeEffectService;
         this.cooldownService = cooldownService;
         this.eventBus = eventBus;
@@ -50,7 +51,7 @@ public class CooldownCleanup {
     @PreDestroy
     public synchronized void destroy() {
         eventBus.unregister(this);
-        pending.values().forEach(task -> task.future.cancel(false));
+        pending.values().forEach(task -> task.future.cancel());
         pending.clear();
     }
 
@@ -74,8 +75,10 @@ public class CooldownCleanup {
         pending.put(playerId, task);
 
         try {
-            task.future = scheduledExecutorService.schedule(
-                    () -> removeExpiredPlayer(playerId, task), delay.toNanos(), TimeUnit.NANOSECONDS);
+            task.future = taskScheduler.scheduleAsync(
+                    delay,
+                    () -> removeExpiredPlayer(playerId, task)
+            );
         } catch (RuntimeException exception) {
             pending.remove(playerId, task);
             throw exception;
@@ -90,15 +93,16 @@ public class CooldownCleanup {
     private void cancelPending(UUID playerId) {
         PendingCleanup task = pending.remove(playerId);
         if (task != null) {
-            task.future.cancel(false);
+            task.future.cancel();
         }
     }
 
     private synchronized void removeExpiredPlayer(UUID playerId, PendingCleanup task) {
-        // Cancelled callbacks must not remove state belonging to a newer login or leave.
+        // Canceled callbacks must not remove state belonging to a newer login or leave.
         if (!pending.remove(playerId, task)) {
             return;
         }
+
         try {
             cooldownService.remove(playerId);
         } catch (Exception exception) {
@@ -112,6 +116,6 @@ public class CooldownCleanup {
     }
 
     private static final class PendingCleanup {
-        private ScheduledFuture<?> future;
+        private TaskHandle future;
     }
 }

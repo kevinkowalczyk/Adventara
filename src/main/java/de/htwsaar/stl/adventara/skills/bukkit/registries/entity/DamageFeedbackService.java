@@ -108,9 +108,11 @@ public class DamageFeedbackService {
                     display.setPersistent(false);
                 }
         );
-        Bukkit.getScheduler().runTaskLater(
+
+        entity.getScheduler().runDelayed(
                 plugin,
-                indicator::remove,
+                s -> indicator.remove(),
+                null,
                 20L
         );
     }
