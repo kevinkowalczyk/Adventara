@@ -10,6 +10,8 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.entity.Player;
 
+import java.time.Duration;
+
 @RequiredArgsConstructor
 public class AbilityChatNotification implements Notification {
 
@@ -20,6 +22,10 @@ public class AbilityChatNotification implements Notification {
 
     @Override
     public void send(Player player) {
+        player.sendMessage(message());
+    }
+
+    public Component message() {
         AbilityValueFormat format = abilityType.getValueFormat();
 
         String abilityName = GuiTextFormat.formatEnumName(abilityType.name());
@@ -28,24 +34,20 @@ public class AbilityChatNotification implements Notification {
         String beforeValue = format.format(before);
         String afterValue = format.format(after);
 
-        Component message = Component.text()
+        return Component.text()
                 .append(Component.text("✦ ", NamedTextColor.GOLD))
-                .append(Component.text("Ability Upgraded", NamedTextColor.YELLOW))
+                .append(Component.text(abilityName + " upgraded", NamedTextColor.YELLOW))
                 .append(Component.newline())
-                .append(Component.text(abilityName, NamedTextColor.WHITE))
-                .append(Component.newline())
-                .append(Component.text(label + ": ", NamedTextColor.GRAY))
+                .append(Component.text("  " + label + ": ", NamedTextColor.GRAY))
                 .append(Component.text(beforeValue, NamedTextColor.RED))
                 .append(Component.text(" → ", NamedTextColor.DARK_GRAY))
                 .append(Component.text(afterValue, NamedTextColor.GREEN))
                 .build();
-
-        player.sendMessage(message);
     }
 
     @Override
-    public long displayDuration() {
-        return 0;
+    public Duration displayDuration() {
+        return Duration.ofMillis(350);
     }
 
     @Override

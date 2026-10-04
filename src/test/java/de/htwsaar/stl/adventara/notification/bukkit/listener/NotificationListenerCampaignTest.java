@@ -10,6 +10,8 @@ import de.htwsaar.stl.adventara.notification.bukkit.Notification;
 import de.htwsaar.stl.adventara.notification.bukkit.NotificationManager;
 import de.htwsaar.stl.adventara.notification.bukkit.factory.NotificationFactory;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.QuestDisplayNameResolver;
+import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
+import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -105,6 +107,23 @@ class NotificationListenerCampaignTest {
 
         // Assert
         verify(notificationFactory).campaignActivated(CAMPAIGN_ID);
+        verify(notificationManager).enqueue(PLAYER_ID, notification);
+    }
+
+    @Test
+    void questCompleted_ShouldResolveTheQuestIdInsteadOfTreatingItsNameAsAnId() {
+        // Arrange
+        Quest quest = new Quest();
+        quest.setId("first_steps");
+        quest.setName("First Steps");
+        when(resolver.resolveKey("first_steps")).thenReturn("First Steps");
+        when(notificationFactory.questCompleted("First Steps")).thenReturn(notification);
+
+        // Act
+        eventBus.post(new QuestCompletedEvent(PLAYER_ID, quest));
+
+        // Assert
+        verify(resolver).resolveKey("first_steps");
         verify(notificationManager).enqueue(PLAYER_ID, notification);
     }
 

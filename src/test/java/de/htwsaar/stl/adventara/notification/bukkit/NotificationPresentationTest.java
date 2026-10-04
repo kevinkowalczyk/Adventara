@@ -1,0 +1,64 @@
+package de.htwsaar.stl.adventara.notification.bukkit;
+
+import de.htwsaar.stl.adventara.notification.bukkit.chat.AbilityChatNotification;
+import de.htwsaar.stl.adventara.notification.bukkit.chat.QuestChatNotification;
+import de.htwsaar.stl.adventara.notification.bukkit.title.TitleNotification;
+import de.htwsaar.stl.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
+import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+import java.time.Duration;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class NotificationPresentationTest {
+
+    @ParameterizedTest
+    @CsvSource({"5,10,50,5", "15,10,100,10", "-1,10,0,0", "0,0,0,0", "5,-1,0,0"})
+    void progress_ShouldClampTheBarAndSafelyHandleInvalidTargets(int current, int required,
+                                                                int percentage, int filled) {
+        // Arrange
+        QuestChatNotification notification = new QuestChatNotification("First Steps", "Break stone",
+                current, required, QuestProgressMileStone.HALF, NotificationPriority.LOW);
+
+        // Act
+        String message = PlainTextComponentSerializer.plainText().serialize(notification.message());
+
+        // Assert
+        assertThat(message).contains("First Steps", "Break stone", " · " + percentage + "%");
+        assertThat(message.chars().filter(character -> character == '█').count()).isEqualTo(filled);
+        assertThat(message.chars().filter(character -> character == '░').count()).isEqualTo(10 - filled);
+        assertThat(message).doesNotContain("\n\n");
+    }
+
+    @Test
+    void abilityUpgrade_ShouldUseReadableNamesAndCompactValueChanges() {
+        // Arrange
+        AbilityChatNotification notification = new AbilityChatNotification(AbilityType.DOUBLE_DROP_CHANCE,
+                0.1, 0.2, NotificationPriority.NORMAL);
+
+        // Act
+        String message = PlainTextComponentSerializer.plainText().serialize(notification.message());
+
+        // Assert
+        assertThat(message).contains("Double Drop Chance upgraded", "→").doesNotContain("DOUBLE_DROP_CHANCE");
+        assertThat(message.lines().count()).isEqualTo(2);
+        assertThat(notification.displayDuration()).isPositive();
+    }
+
+    @Test
+    void title_ShouldReserveTimeForBothFadesAndTheStayDuration() {
+        // Arrange
+        TitleNotification notification = new TitleNotification(Component.text("Completed"),
+                Component.text("First Steps"), null, 0, 0, NotificationPriority.HIGH);
+
+        // Assert
+        var times = notification.title().times();
+        assertThat(notification.displayDuration()).isEqualTo(times.fadeIn().plus(times.stay()).plus(times.fadeOut()));
+        assertThat(notification.displayDuration()).isEqualTo(Duration.ofMillis(2400));
+    }
+}

@@ -1,7 +1,7 @@
 notifications:
   campaign-available:
-    title: "<yellow>Campaign Unlocked"
-    subtitle: "<gold><campaign>"
+    title: "<aqua>✦ Campaign Unlocked"
+    subtitle: "<white><campaign>"
 
     sound:
       type: "UI.TOAST.CHALLENGE_COMPLETE"
@@ -9,7 +9,7 @@ notifications:
       pitch: 1.1
 
   campaign-activated:
-    title: "<green>Campaign Started"
+    title: "<green>✦ Campaign Started"
     subtitle: "<white><campaign>"
 
     sound:
@@ -19,7 +19,7 @@ notifications:
 
   campaign-completed:
     title: "<gold>✓ Campaign Completed"
-    subtitle: "<yellow><campaign>"
+    subtitle: "<white><campaign>"
 
     sound:
       type: "UI.TOAST.CHALLENGE_COMPLETE"
@@ -27,20 +27,20 @@ notifications:
       pitch: 1.0
 
   quest-unlocked:
-    title: "<white>✓ Quest Unlocked"
-    subtitle: "<yellow><quest>"
+    title: "<aqua>✦ Quest Unlocked"
+    subtitle: "<white><quest>"
 
     sound: null
 
   quest-activate:
-    title: "<blue>✓ Quest Activated"
-    subtitle: "<quest>"
+    title: "<green>✦ Quest Started"
+    subtitle: "<white><quest>"
 
     sound: null
 
   quest-ready:
     title: "<aqua>✓ Quest Ready"
-    subtitle: "<quest>"
+    subtitle: "<white><quest>"
 
     sound:
       type: "BLOCK.NOTE_BLOCK.PLING"
@@ -48,8 +48,8 @@ notifications:
       pitch: 1.0
 
   quest-completed:
-    title: "<gold>✓ Quest completed"
-    subtitle: "<yellow><quest>"
+    title: "<gold>✓ Quest Completed"
+    subtitle: "<white><quest>"
 
     sound:
       type: "ENTITY.PLAYER.LEVELUP"

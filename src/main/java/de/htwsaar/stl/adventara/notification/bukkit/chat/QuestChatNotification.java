@@ -8,67 +8,68 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.entity.Player;
 
+import java.time.Duration;
+
 @RequiredArgsConstructor
 public class QuestChatNotification implements Notification {
+
+    private static final int PROGRESS_BAR_WIDTH = 10;
 
     private final String questName;
     private final String objectiveTitle;
     private final int currentProgress;
     private final int requiredProgress;
-
     private final QuestProgressMileStone milestone;
     private final NotificationPriority notificationPriority;
 
     @Override
     public void send(Player player) {
-        Component message = Component.text()
+        player.sendMessage(message());
+    }
+
+    public Component message() {
+        return Component.text()
                 .append(Component.text("✦ ", NamedTextColor.GOLD))
-                .append(Component.text("Quest Progress", NamedTextColor.YELLOW))
+                .append(Component.text(questName, NamedTextColor.AQUA))
+                .append(Component.text(" · Quest progress", NamedTextColor.GRAY))
                 .append(Component.newline())
-                .append(Component.text("  " + questName, NamedTextColor.AQUA))
+                .append(Component.text("  " + objectiveTitle, NamedTextColor.WHITE))
                 .append(Component.newline())
-                .append(Component.text("  " + objectiveTitle, NamedTextColor.GRAY))
-                .append(Component.newline())
-                .append(Component.newline())
+                .append(Component.text("  "))
                 .append(progressBar())
                 .append(Component.newline())
-                .append(Component.text(" " + milestoneMessage(), NamedTextColor.DARK_GRAY))
+                .append(Component.text("  " + milestoneMessage(), NamedTextColor.GRAY))
                 .build();
-
-        player.sendMessage(message);
     }
 
     private Component progressBar() {
-        int percentage = (int) ((currentProgress / (double) requiredProgress) * 100);
-
-        int filled = percentage / 10;
-        int empty = 10 - filled;
+        double ratio = requiredProgress <= 0 ? 0 : currentProgress / (double) requiredProgress;
+        ratio = Math.clamp(ratio, 0, 1);
+        int filled = (int) (ratio * PROGRESS_BAR_WIDTH);
+        int percentage = (int) (ratio * 100);
 
         return Component.text()
-                .append(Component.text("[" + "█".repeat(filled),
-                        NamedTextColor.GREEN))
-                .append(Component.text("░".repeat(empty) + "]",
-                        NamedTextColor.DARK_GRAY))
-                .append(Component.text(
-                        " " + currentProgress + "/" + requiredProgress,
-                        NamedTextColor.YELLOW
-                ))
+                .append(Component.text("█".repeat(filled), NamedTextColor.GREEN))
+                .append(Component.text("░".repeat(PROGRESS_BAR_WIDTH - filled), NamedTextColor.DARK_GRAY))
+                .append(Component.text(" " + Math.max(0, currentProgress) + "/"
+                        + Math.max(0, requiredProgress), NamedTextColor.YELLOW))
+                .append(Component.text(" · " + percentage + "%", NamedTextColor.GRAY))
                 .build();
     }
 
     private String milestoneMessage() {
         return switch (milestone) {
-            case NONE -> "Didnt start yet! You'll make it.";
-            case QUARTER -> "Nice start! Keep going!";
-            case HALF -> "Halfway there! You're doing great!";
-            case THREE_QUARTERS -> "Almost done! Keep pushing";
+            case NONE -> "Ready when you are.";
+            case QUARTER -> "A quarter completed.";
+            case HALF -> "Halfway there.";
+            case THREE_QUARTERS -> "Almost there.";
             case DONE -> "Objective completed!";
         };
     }
 
     @Override
-    public long displayDuration() {
-        return 0L;
+    public Duration displayDuration() {
+        return Duration.ofMillis(350);
     }
 
     @Override

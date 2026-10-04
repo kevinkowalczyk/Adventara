@@ -19,6 +19,7 @@ import de.htwsaar.stl.adventara.quest.domain.events.status.QuestUnlockedEvent;
 import de.htwsaar.stl.adventara.skills.domain.events.AbilityUpgradeEvent;
 import de.htwsaar.stl.adventara.skills.domain.events.LevelUpEvent;
 import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -35,6 +36,11 @@ public class NotificationListener {
     @PostConstruct
     public void init() {
         eventBus.register(this);
+    }
+
+    @PreDestroy
+    public void destroy() {
+        eventBus.unregister(this);
     }
 
     @Subscribe
@@ -81,7 +87,7 @@ public class NotificationListener {
     }
 
     @Subscribe
-    public void oneQuestReadyEvent(QuestReadyEvent event) {
+    public void onQuestReadyEvent(QuestReadyEvent event) {
         notificationManager.enqueue(event.getPlayer(),
                 notificationFactory.questReady(questKeyToName(
                                 event.getQuestKey()
@@ -94,7 +100,7 @@ public class NotificationListener {
     public void onQuestCompletedEvent(QuestCompletedEvent event) {
         notificationManager.enqueue(event.getPlayer(),
                 notificationFactory.questCompleted(questKeyToName(
-                        event.getQuest().getName())
+                        event.getQuest().getId())
                 )
         );
     }

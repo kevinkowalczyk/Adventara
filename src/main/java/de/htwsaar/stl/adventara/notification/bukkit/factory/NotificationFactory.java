@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.notification.bukkit.factory;
 
+import de.htwsaar.stl.adventara.GuiTextFormat;
 import de.htwsaar.stl.adventara.notification.bukkit.Notification;
 import de.htwsaar.stl.adventara.notification.bukkit.NotificationPriority;
 import de.htwsaar.stl.adventara.notification.bukkit.chat.AbilityChatNotification;
@@ -75,8 +76,10 @@ public class NotificationFactory {
 
     public Notification levelUp(SkillType ability, int levelBefore, int levelAfter) {
         return new TitleNotification(
-                net.kyori.adventure.text.Component.text(ability + " Level up!", NamedTextColor.GREEN),
-                net.kyori.adventure.text.Component.text(levelBefore + " ➜ " + levelAfter, NamedTextColor.GOLD),
+                net.kyori.adventure.text.Component.text("✦ " + GuiTextFormat.formatEnumName(ability.name())
+                        + " Level Up", NamedTextColor.GOLD),
+                net.kyori.adventure.text.Component.text("Level " + levelBefore + " → " + levelAfter,
+                        NamedTextColor.WHITE),
                 Sound.ENTITY_PLAYER_LEVELUP,
                 0.3f,
                 1.0f,
