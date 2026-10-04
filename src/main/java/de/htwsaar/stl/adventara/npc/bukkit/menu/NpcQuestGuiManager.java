@@ -26,7 +26,7 @@ public class NpcQuestGuiManager {
         return Optional.ofNullable(openMenus.get(player));
     }
 
-    public void close(UUID player) {
-        openMenus.remove(player);
+    public void close(UUID player, NpcQuestGuiMenu menu) {
+        openMenus.remove(player, menu);
     }
 }

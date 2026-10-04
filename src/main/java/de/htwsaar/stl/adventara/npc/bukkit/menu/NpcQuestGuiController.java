@@ -1,6 +1,7 @@
 package de.htwsaar.stl.adventara.npc.bukkit.menu;
 
 import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.delivery.domain.DeliveryResult;
 import de.htwsaar.stl.adventara.delivery.infrastructure.service.QuestDeliveryService;
 import de.htwsaar.stl.adventara.quest.bukkit.tracker.QuestTrackerService;
@@ -24,8 +25,14 @@ public class NpcQuestGuiController {
     private final NpcQuestGuiService service;
     private final QuestTrackerService trackerService;
     private final QuestDeliveryService deliveryService;
+    private final PlatformTaskScheduler taskScheduler;
 
+    /** May be called from any thread; creation, rendering and opening run on the next player tick. */
     public void openMenu(UUID player, String npcId, Component title) {
+        taskScheduler.executeForPlayer(player, () -> openMenuInPlayerContext(player, npcId, title));
+    }
+
+    private void openMenuInPlayerContext(UUID player, String npcId, Component title) {
         Player targetPlayer = Bukkit.getPlayer(player);
 
         if (targetPlayer == null) {
@@ -33,22 +40,38 @@ public class NpcQuestGuiController {
         }
 
         NpcQuestGuiMenu menu = manager.open(player, npcId, title);
-        targetPlayer.openInventory(menu.getInventory());
-
         service.renderMenu(menu, player);
+        targetPlayer.openInventory(menu.getInventory());
     }
 
-    public void closeMenu(UUID player) {
-        manager.close(player);
+    /** Close events already run in the player context; remove only their exact holder immediately. */
+    public void closeMenu(UUID player, NpcQuestGuiMenu menu) {
+        manager.close(player, menu);
     }
 
     public void handleRightClick(UUID player, NpcQuestGuiMenu menu, int slot) {
+        taskScheduler.executeForPlayer(player, () -> {
+            if (manager.get(player).filter(current -> current == menu).isPresent()) {
+                handleRightClickInPlayerContext(player, menu, slot);
+            }
+        });
+    }
+
+    private void handleRightClickInPlayerContext(UUID player, NpcQuestGuiMenu menu, int slot) {
         menu.getActionForSlot(slot)
                 .map(NpcMenuAction::questKey)
                 .ifPresent(questKey -> trackerService.toggleTracking(player, questKey));
     }
 
     public void handleLeftClick(UUID player, NpcQuestGuiMenu menu, int slot) {
+        taskScheduler.executeForPlayer(player, () -> {
+            if (manager.get(player).filter(current -> current == menu).isPresent()) {
+                handleLeftClickInPlayerContext(player, menu, slot);
+            }
+        });
+    }
+
+    private void handleLeftClickInPlayerContext(UUID player, NpcQuestGuiMenu menu, int slot) {
         if (menu.isPageButton(slot)) {
             menu.changePage(slot);
             service.renderMenu(menu, player);

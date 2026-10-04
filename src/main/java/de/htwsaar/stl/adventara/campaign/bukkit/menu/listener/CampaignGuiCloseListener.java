@@ -17,10 +17,10 @@ public class CampaignGuiCloseListener implements Listener {
 
     @EventHandler
     public void onClose(InventoryCloseEvent event) {
-        if (!(event.getInventory().getHolder() instanceof CampaignGuiMenu)) {
+        if (!(event.getInventory().getHolder() instanceof CampaignGuiMenu menu)) {
             return;
         }
 
-        controller.closeMenu(event.getPlayer().getUniqueId());
+        controller.closeMenu(event.getPlayer().getUniqueId(), menu);
     }
 }

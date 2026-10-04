@@ -17,9 +17,11 @@ public class QuestGuiManager {
         this.questItemFactory = questItemFactory;
     }
 
-    public QuestGuiMenu getOrCreate(UUID player) {
-        return questGuiMenu.computeIfAbsent(player,
-                k -> new QuestGuiMenu(questItemFactory));
+    /** Creates a fresh inventory holder for each opening, replacing only this player's previous menu. */
+    public QuestGuiMenu open(UUID player) {
+        QuestGuiMenu menu = new QuestGuiMenu(questItemFactory);
+        questGuiMenu.put(player, menu);
+        return menu;
     }
 
     public Optional<QuestGuiMenu> get(UUID player) {
@@ -30,7 +32,7 @@ public class QuestGuiManager {
         return questGuiMenu.containsKey(player);
     }
 
-    public void close(UUID player) {
-        questGuiMenu.remove(player);
+    public void close(UUID player, QuestGuiMenu menu) {
+        questGuiMenu.remove(player, menu);
     }
 }

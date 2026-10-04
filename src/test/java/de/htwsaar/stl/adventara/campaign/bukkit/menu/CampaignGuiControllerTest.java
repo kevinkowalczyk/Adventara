@@ -1,6 +1,7 @@
 package de.htwsaar.stl.adventara.campaign.bukkit.menu;
 
 import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.adventara.TestPlatformTaskScheduler;
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignInteractionEvent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,7 +38,8 @@ class CampaignGuiControllerTest {
 
     @BeforeEach
     void setUp() {
-        controller = new CampaignGuiController(manager, service, eventBus);
+        when(manager.get(PLAYER_ID)).thenReturn(Optional.of(menu));
+        controller = new CampaignGuiController(manager, service, eventBus, new TestPlatformTaskScheduler());
     }
 
     @Test

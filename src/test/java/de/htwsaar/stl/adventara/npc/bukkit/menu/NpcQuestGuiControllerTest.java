@@ -1,6 +1,7 @@
 package de.htwsaar.stl.adventara.npc.bukkit.menu;
 
 import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.adventara.TestPlatformTaskScheduler;
 import de.htwsaar.stl.adventara.delivery.domain.DeliveryResult;
 import de.htwsaar.stl.adventara.delivery.infrastructure.service.QuestDeliveryService;
 import de.htwsaar.stl.adventara.quest.bukkit.tracker.QuestTrackerService;
@@ -53,12 +54,14 @@ class NpcQuestGuiControllerTest {
 
     @BeforeEach
     void setUp() {
+        when(manager.get(PLAYER_ID)).thenReturn(Optional.of(menu));
         controller = new NpcQuestGuiController(
                 eventBus,
                 manager,
                 service,
                 trackerService,
-                deliveryService
+                deliveryService,
+                new TestPlatformTaskScheduler()
         );
     }
 

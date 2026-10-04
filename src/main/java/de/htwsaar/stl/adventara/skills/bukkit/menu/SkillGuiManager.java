@@ -18,9 +18,11 @@ public class SkillGuiManager {
     private final AbilityItemFactory abilityItemFactory;
     private final ExperienceCurve experienceCurve;
 
-    public SkillGuiMenu getOrCreate(UUID player) {
-        return abilityGuiMenu.computeIfAbsent(player,
-                k -> new SkillGuiMenu(skillItemFactory, abilityItemFactory,  experienceCurve));
+    /** Creates a fresh inventory holder for each opening, replacing only this player's previous menu. */
+    public SkillGuiMenu open(UUID player) {
+        SkillGuiMenu menu = new SkillGuiMenu(skillItemFactory, abilityItemFactory, experienceCurve);
+        abilityGuiMenu.put(player, menu);
+        return menu;
     }
 
     public Optional<SkillGuiMenu> get(UUID player) {
@@ -31,7 +33,7 @@ public class SkillGuiManager {
         return abilityGuiMenu.containsKey(player);
     }
 
-    public void close(UUID player) {
-        abilityGuiMenu.remove(player);
+    public void close(UUID player, SkillGuiMenu menu) {
+        abilityGuiMenu.remove(player, menu);
     }
 }

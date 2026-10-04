@@ -1,6 +1,7 @@
 package de.htwsaar.stl.adventara.quest.bukkit.menu;
 
 import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.quest.bukkit.tracker.QuestTrackerService;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestInteractionEvent;
 import lombok.RequiredArgsConstructor;
@@ -18,9 +19,14 @@ public class QuestGuiController {
     private final QuestGuiManager manager;
     private final QuestGuiService service;
     private final QuestTrackerService trackerService;
+    private final PlatformTaskScheduler taskScheduler;
 
+    /** May be called from any thread; creation, rendering and opening run on the next player tick. */
     public void openMenu(UUID player) {
-        QuestGuiMenu menu = manager.getOrCreate(player);
+        taskScheduler.executeForPlayer(player, () -> openMenuInPlayerContext(player));
+    }
+
+    private void openMenuInPlayerContext(UUID player) {
 
         Player targetPlayer = Bukkit.getPlayer(player);
 
@@ -28,16 +34,25 @@ public class QuestGuiController {
             return;
         }
 
+        QuestGuiMenu menu = manager.open(player);
+        service.renderMenu(menu, player);
         targetPlayer.openInventory(menu.getInventory());
-
-        renderGuiMenu(player);
     }
 
-    public void closeMenu(UUID player) {
-        manager.close(player);
+    /** Close events already run in the player context; remove only their exact holder immediately. */
+    public void closeMenu(UUID player, QuestGuiMenu menu) {
+        manager.close(player, menu);
     }
 
     public void handleRightClick(UUID player, QuestGuiMenu menu, int slot) {
+        taskScheduler.executeForPlayer(player, () -> {
+            if (manager.get(player).filter(current -> current == menu).isPresent()) {
+                handleRightClickInPlayerContext(player, menu, slot);
+            }
+        });
+    }
+
+    private void handleRightClickInPlayerContext(UUID player, QuestGuiMenu menu, int slot) {
 
         if (menu.isScopeFilterButton(slot)) {
             menu.backwardScopeFilter();
@@ -61,6 +76,14 @@ public class QuestGuiController {
     }
 
     public void handleLeftClick(UUID player, QuestGuiMenu menu, int slot) {
+        taskScheduler.executeForPlayer(player, () -> {
+            if (manager.get(player).filter(current -> current == menu).isPresent()) {
+                handleLeftClickInPlayerContext(player, menu, slot);
+            }
+        });
+    }
+
+    private void handleLeftClickInPlayerContext(UUID player, QuestGuiMenu menu, int slot) {
 
         if (menu.isScopeFilterButton(slot)) {
             menu.forwardScopeFilter();

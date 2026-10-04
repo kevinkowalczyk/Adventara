@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.skills.bukkit.menu;
 
+import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.skills.bukkit.menu.handler.GuiPageClickHandler;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -17,33 +18,52 @@ public class SkillGuiController {
     private final SkillGuiManager manager;
     private final SkillGuiService service;
     private final Map<GuiPage, GuiPageClickHandler> handlers;
+    private final PlatformTaskScheduler taskScheduler;
 
-    public SkillGuiController(SkillGuiManager manager,
-                              SkillGuiService service,
-                              List<GuiPageClickHandler> handlers) {
+    public SkillGuiController(
+            SkillGuiManager manager,
+            SkillGuiService service,
+            List<GuiPageClickHandler> handlers,
+            PlatformTaskScheduler taskScheduler
+    ) {
+        this.taskScheduler = taskScheduler;
         this.manager = manager;
         this.service = service;
         this.handlers = handlers.stream()
                 .collect(Collectors.toMap(GuiPageClickHandler::page, Function.identity()));
     }
 
+    /** May be called from any thread; creation, rendering and opening run on the next player tick. */
     public void openMenu(UUID player) {
-        SkillGuiMenu menu = manager.getOrCreate(player);
+        taskScheduler.executeForPlayer(player, () -> openMenuInPlayerContext(player));
+    }
+
+    private void openMenuInPlayerContext(UUID player) {
         Player targetPlayer = Bukkit.getPlayer(player);
 
         if (targetPlayer == null) {
             return;
         }
 
+        SkillGuiMenu menu = manager.open(player);
+        service.renderSkillMenu(menu, player);
         targetPlayer.openInventory(menu.getInventory());
-        manager.get(player).ifPresent(m -> service.renderSkillMenu(m, player));
     }
 
-    public void closeMenu(UUID player) {
-        manager.close(player);
+    /** Close events already run in the player context; remove only their exact holder immediately. */
+    public void closeMenu(UUID player, SkillGuiMenu menu) {
+        manager.close(player, menu);
     }
 
     public void handleLeftClick(UUID player, SkillGuiMenu menu, int slot) {
+        taskScheduler.executeForPlayer(player, () -> {
+            if (manager.get(player).filter(current -> current == menu).isPresent()) {
+                handleLeftClickInPlayerContext(player, menu, slot);
+            }
+        });
+    }
+
+    private void handleLeftClickInPlayerContext(UUID player, SkillGuiMenu menu, int slot) {
         GuiPageClickHandler handler = handlers.get(menu.getCurrentPage());
 
         if (handler != null) {

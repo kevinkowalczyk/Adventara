@@ -20,6 +20,6 @@ public class SkillGuiCloseListener implements Listener {
             return;
         }
 
-        controller.closeMenu(event.getPlayer().getUniqueId());
+        controller.closeMenu(event.getPlayer().getUniqueId(), menu);
     }
 }

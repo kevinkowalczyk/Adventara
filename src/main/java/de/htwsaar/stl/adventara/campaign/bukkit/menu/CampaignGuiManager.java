@@ -16,8 +16,11 @@ public class CampaignGuiManager {
     private final Map<UUID, CampaignGuiMenu> menus = new ConcurrentHashMap<>();
     private final CampaignItemFactory itemFactory;
 
-    public CampaignGuiMenu getOrCreate(UUID playerId) {
-        return menus.computeIfAbsent(playerId, ignored -> new CampaignGuiMenu(itemFactory));
+    /** Creates a fresh inventory holder for each opening, replacing only this player's previous menu. */
+    public CampaignGuiMenu open(UUID playerId) {
+        CampaignGuiMenu menu = new CampaignGuiMenu(itemFactory);
+        menus.put(playerId, menu);
+        return menu;
     }
 
     public Optional<CampaignGuiMenu> get(UUID playerId) {
@@ -28,7 +31,7 @@ public class CampaignGuiManager {
         return menus.containsKey(playerId);
     }
 
-    public void close(UUID playerId) {
-        menus.remove(playerId);
+    public void close(UUID playerId, CampaignGuiMenu menu) {
+        menus.remove(playerId, menu);
     }
 }

@@ -97,6 +97,35 @@ must explicitly choose the owning context. An architecture rule restricts the
 scheduler and task-handle API to Java types and the platform-independent handle,
 preventing Minecraft types from leaking into the API.
 
+## Inventory menus
+
+Quest, skill, campaign and NPC quest controllers schedule their complete `openMenu`
+operation through `executeForPlayer`. Player lookup, creating a fresh menu holder,
+rendering its items and opening the inventory all happen inside that callback.
+This boundary may be called from commands, inventory callbacks or asynchronous work.
+The Bukkit adapter defers it to the next player tick, so opening from an inventory
+click does not change the view during the original inventory transaction.
+
+Click entry points also schedule their action and rendering in the player context.
+At execution time they require the captured holder to still be the manager's current
+menu for that UUID. Closing or replacing the menu before the callback runs makes the
+old action harmless. Callers cancel inventory click events synchronously before
+submitting work; cancellation must never be deferred.
+
+Every opening creates a new holder. Close listeners immediately remove only the exact
+holder from their event using conditional map removal. This avoids an old close event,
+fired while another inventory is being opened, removing the newly registered menu.
+The close cleanup only touches the concurrent registry and needs no further scheduling.
+
+Direct menu/rendering methods remain internal to the player-context flow; the concurrent
+registry does not make the inventories themselves thread-safe. As with other UUID-based
+player submissions, work binds to the connected player when submitted and may be dropped
+on disconnect. Async callers whose results belong to an older login must still use the
+existing session-generation checks before submitting work.
+
+Achievement GUI behavior is unchanged. Its shared inventory field needs a separate fix;
+see [player isolation issue](../issues/achievement-gui-player-isolation.md).
+
 ## Scope
 
 This port migration does not establish full-plugin Folia compatibility. Other
