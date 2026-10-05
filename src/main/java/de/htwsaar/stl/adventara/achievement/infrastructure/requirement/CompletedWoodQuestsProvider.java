@@ -15,7 +15,15 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** Distinct canonical identities; observed load-time facts are merged without double counting. */
+/**
+ * Counts distinct completed quests with a wood progress objective.
+ *
+ * <p>{@link QuestStatusService} supplies completed IDs; {@link QuestService} identifies
+ * definitions containing a {@link ProgressObjective} with {@link QuestTargetType#WOOD}.
+ * Only {@code AchievementTarget.All} is supported, and each matching quest ID contributes
+ * one unit even when it contains multiple wood objectives. Progress is derived from existing
+ * quest data, without a separate persisted achievement counter.
+ */
 @Component
 @RequiredArgsConstructor
 public class CompletedWoodQuestsProvider implements AchievementRequirementProvider {

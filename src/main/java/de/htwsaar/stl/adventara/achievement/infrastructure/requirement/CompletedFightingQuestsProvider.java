@@ -14,7 +14,14 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** Distinct canonical identities; observed load-time facts are merged without double counting. */
+/**
+ * Counts distinct completed fighting quest IDs from {@link QuestStatusService}.
+ *
+ * <p>Only {@code AchievementTarget.All} is supported. {@link QuestService} identifies quests
+ * classified as {@link QuestType#FIGHTING}; each matching completed ID contributes one unit.
+ * Progress is derived from quest statuses and definitions rather than a persisted achievement
+ * counter. This preserves the original fighting-quest requirement's meaning.
+ */
 @Component
 @RequiredArgsConstructor
 public class CompletedFightingQuestsProvider implements AchievementRequirementProvider {

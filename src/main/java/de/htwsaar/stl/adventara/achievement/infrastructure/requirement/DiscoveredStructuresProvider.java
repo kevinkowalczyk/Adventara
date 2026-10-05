@@ -12,7 +12,15 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** Distinct canonical identities; observed load-time facts are merged without double counting. */
+/**
+ * Counts distinct structure discoveries from {@link PlayerDiscoveryCache}.
+ *
+ * <p>The target is {@code AchievementTarget.Structure} for one structure type or
+ * {@code AchievementTarget.All} for all supported types. Each distinct combination of
+ * world UUID, structure type and structure key contributes one unit. Repeated visits do not
+ * add progress. Values are derived from the discovery cache, without a separate persisted
+ * achievement counter.
+ */
 @Component
 @RequiredArgsConstructor
 public class DiscoveredStructuresProvider implements AchievementRequirementProvider {

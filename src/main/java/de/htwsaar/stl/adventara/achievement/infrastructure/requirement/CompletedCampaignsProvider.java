@@ -14,7 +14,14 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** Distinct canonical identities; observed load-time facts are merged without double counting. */
+/**
+ * Counts distinct completed campaign IDs from {@link CampaignCache}.
+ *
+ * <p>The target is {@code AchievementTarget.CampaignId} for one campaign or
+ * {@code AchievementTarget.All} for all campaigns. Each ID whose status is
+ * {@link CampaignStatus#COMPLETED} contributes one unit. Progress is derived from the
+ * existing campaign state, without a separate persisted achievement counter.
+ */
 @Component
 @RequiredArgsConstructor
 public class CompletedCampaignsProvider implements AchievementRequirementProvider {

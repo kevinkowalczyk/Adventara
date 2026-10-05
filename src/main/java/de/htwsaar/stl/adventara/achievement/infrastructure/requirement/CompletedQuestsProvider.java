@@ -12,7 +12,14 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** Distinct canonical identities; observed load-time facts are merged without double counting. */
+/**
+ * Counts distinct completed quest IDs from {@link QuestStatusService}.
+ *
+ * <p>The target is {@code AchievementTarget.QuestId} for one quest or
+ * {@code AchievementTarget.All} for all quests. Each completed ID contributes one unit,
+ * regardless of repeated completion signals. Progress is derived from quest statuses;
+ * this provider does not persist a separate achievement counter.
+ */
 @Component
 @RequiredArgsConstructor
 public class CompletedQuestsProvider implements AchievementRequirementProvider {

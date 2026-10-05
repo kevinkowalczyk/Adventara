@@ -10,7 +10,14 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** Current level of one SkillType; derived from the synchronized skill state. */
+/**
+ * Reads the current level of one skill from {@link SkillCache}.
+ *
+ * <p>The required {@code AchievementTarget.Skill} selects the skill. Progress is measured
+ * in levels, with zero for an absent skill; aggregate targets are unsupported. Values are
+ * derived from existing skill state rather than counted as actions or persisted again as
+ * achievement statistics.
+ */
 @Component
 @RequiredArgsConstructor
 public class SkillLevelProvider implements AchievementRequirementProvider {
