@@ -2,8 +2,6 @@
 
 Notifications translate quest, campaign, skill and exploration events into player feedback. They do
 not change domain state. The implementation lives below `notification.bukkit`.
-The implementation issue and acceptance checklist are in
-[notification-delivery.md](../issues/notification-delivery.md).
 
 ## Ordering and overload
 

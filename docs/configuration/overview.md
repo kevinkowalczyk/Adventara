@@ -13,7 +13,7 @@ Quest ändern, ohne die allgemeine Serverkonfiguration anzupassen.
 | `dialogues/`       | Gespräche und Antworten für NPCs |
 | `abilities.yml`    | Fähigkeitswerte nach Skill-Level |
 | `xpcurve.yml`      | Levelkurve der Skills            |
-| `achievements.yml` | Achievements und Bedingungen     |
+| [`achievements.yml`](../achievements/overview.md) | Achievements und Bedingungen |
 
 ## YAML-Grundregeln
 
