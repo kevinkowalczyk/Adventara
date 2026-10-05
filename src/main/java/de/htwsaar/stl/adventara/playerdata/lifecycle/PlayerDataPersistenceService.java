@@ -34,10 +34,19 @@ public interface PlayerDataPersistenceService {
     CompletableFuture<PlayerDataLoadResult> load(UUID player);
 
     /**
-     * Queues post-load work behind the player's load and executes it only
-     * while that load still belongs to the active session.
+     * Queues post-load work behind the player's load and starts it only
+     * if that load still belongs to the active session. Preparation may perform
+     * database work; publish its results through {@link #applyIfCurrent}.
      */
     CompletableFuture<Void> continueLoad(PlayerDataLoadResult loadResult, Runnable action);
+
+    /**
+     * Applies a short in-memory update atomically with the session check.
+     * The action must not perform blocking work or access the database.
+     *
+     * @return whether the update was applied to the active session
+     */
+    boolean applyIfCurrent(PlayerDataLoadResult loadResult, Runnable action);
 
     /** Returns whether the load still belongs to the active player session. */
     boolean isCurrent(PlayerDataLoadResult loadResult);

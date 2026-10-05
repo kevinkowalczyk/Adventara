@@ -72,7 +72,8 @@ public class PlayerDataLoader {
                             campaignService.addMissingCampaigns(player, missingCampaigns);
                         }
 
-                        achievementService.completeLoad(player);
+                        playerDataPersistenceService.applyIfCurrent(
+                                loadResult, () -> achievementService.completeLoad(player));
 
                         taskScheduler.executeForPlayer(player, () -> {
                             if (playerDataPersistenceService.isCurrent(loadResult)) {

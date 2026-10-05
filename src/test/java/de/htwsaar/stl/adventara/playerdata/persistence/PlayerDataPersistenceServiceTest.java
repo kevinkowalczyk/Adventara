@@ -5,6 +5,7 @@ import de.htwsaar.stl.adventara.campaign.infrastructure.cache.persistence.Campai
 import de.htwsaar.stl.adventara.exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceService;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCache;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
+import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataLoadResult;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataPersistenceServiceImpl;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
@@ -369,6 +370,66 @@ class PlayerDataPersistenceServiceTest {
         verify(achievementPersistenceService, never()).unloadPlayer(player);
         assertThat(persistenceService.save(player).join()).isTrue();
         assertThat(playerDataCache.isDirty(player)).isFalse();
+    }
+
+    @Test
+    @Timeout(10)
+    void continueLoad_ShouldAllowRejoinWhilePreparingPostLoadData() throws Exception {
+        UUID player = UUID.randomUUID();
+        var session = loadCoordinator.beginSession(player);
+        var result = new PlayerDataLoadResult(player, session.generation(), true);
+        CountDownLatch preparationStarted = new CountDownLatch(1);
+        CountDownLatch finishPreparation = new CountDownLatch(1);
+        ExecutorService workers = Executors.newFixedThreadPool(2);
+        try {
+            var preparing = workers.submit(() -> persistenceService.continueLoad(result, () -> {
+                preparationStarted.countDown();
+                try {
+                    if (!finishPreparation.await(5, TimeUnit.SECONDS)) throw new IllegalStateException("preparation timed out");
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException(exception);
+                }
+            }).join());
+            assertThat(preparationStarted.await(5, TimeUnit.SECONDS)).isTrue();
+
+            var rejoin = workers.submit(() -> loadCoordinator.beginSession(player));
+            assertThat(rejoin.get(1, TimeUnit.SECONDS).generation()).isGreaterThan(session.generation());
+            finishPreparation.countDown();
+            preparing.get(5, TimeUnit.SECONDS);
+        } finally {
+            finishPreparation.countDown();
+            workers.shutdownNow();
+            workers.awaitTermination(5, TimeUnit.SECONDS);
+        }
+    }
+
+    @Test
+    void applyIfCurrent_ShouldPublishOnlyToTheActiveSession() {
+        UUID player = UUID.randomUUID();
+        var session = loadCoordinator.beginSession(player);
+        var result = new PlayerDataLoadResult(player, session.generation(), true);
+        Runnable publication = mock(Runnable.class);
+
+        assertThat(persistenceService.applyIfCurrent(result, publication)).isTrue();
+        verify(publication).run();
+        clearInvocations(publication);
+
+        loadCoordinator.beginSession(player);
+
+        assertThat(persistenceService.applyIfCurrent(result, publication)).isFalse();
+        verifyNoInteractions(publication);
+    }
+
+    @Test
+    void applyIfCurrent_ShouldRejectAnUnappliedLoad() {
+        UUID player = UUID.randomUUID();
+        var session = loadCoordinator.beginSession(player);
+        var result = new PlayerDataLoadResult(player, session.generation(), false);
+        Runnable publication = mock(Runnable.class);
+
+        assertThat(persistenceService.applyIfCurrent(result, publication)).isFalse();
+        verifyNoInteractions(publication);
     }
 
     private static final class QueuedExecutor implements Executor {

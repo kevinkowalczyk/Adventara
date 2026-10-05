@@ -80,12 +80,17 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
     public CompletableFuture<Void> continueLoad(PlayerDataLoadResult loadResult, Runnable action) {
         return loadCoordinator.enqueue(loadResult.player(), () ->
                 CompletableFuture.runAsync(() -> {
-                    if (loadResult.applied()) {
-                        loadCoordinator.applyIfCurrent(
-                                new PlayerLoadCoordinator.Session(loadResult.player(), loadResult.generation()), action);
+                    if (isCurrent(loadResult)) {
+                        action.run();
                     }
                 }, dbExecutor)
         );
+    }
+
+    @Override
+    public boolean applyIfCurrent(PlayerDataLoadResult loadResult, Runnable action) {
+        return loadResult.applied() && loadCoordinator.applyIfCurrent(
+                new PlayerLoadCoordinator.Session(loadResult.player(), loadResult.generation()), action);
     }
 
     @Override
