@@ -1,35 +1,52 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.adventara.achievement.domain.events.AchievementUnlockedEvent;
-import de.htwsaar.stl.adventara.achievement.domain.model.*;
+import de.htwsaar.stl.adventara.achievement.domain.model.Achievement;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRank;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirement;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementType;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementSnapshot;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementStatisticKey;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.AchievementRequirementService;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
 import de.htwsaar.stl.adventara.testsupport.ConcurrentTestActions;
-import org.junit.jupiter.api.Test;
-import java.time.*;
-import java.util.*;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.*;
+import org.junit.jupiter.api.Test;
 
 class AchievementServiceImplTest {
     private final UUID player = UUID.randomUUID();
     private final Instant time = Instant.parse("2026-10-05T12:00:00Z");
     private final AchievementCacheImpl cache = new AchievementCacheImpl();
     private final PlayerDataCacheImpl dirty = new PlayerDataCacheImpl();
-    private final AchievementRequirementService requirements = mock(AchievementRequirementService.class);
+    private final AchievementRequirementService requirements =
+            mock(AchievementRequirementService.class);
     private final EventBus bus = new EventBus();
     private final List<AchievementUnlockedEvent> events = new CopyOnWriteArrayList<>();
-    private final AchievementRequirement requirement = new AchievementRequirement(AchievementRequirementType.QUEST_COMPLETED, 5);
+    private final AchievementRequirement requirement = new AchievementRequirement(
+            AchievementRequirementType.QUEST_COMPLETED, 5);
 
     private AchievementServiceImpl service(Map<String, Achievement> definitions) {
         bus.register(new Object() {
-            @Subscribe public void unlocked(AchievementUnlockedEvent event) { events.add(event); }
+            @Subscribe
+            public void unlocked(AchievementUnlockedEvent event) {
+                events.add(event);
+            }
         });
         return new AchievementServiceImpl(cache, new AchievementRegistry(definitions), requirements,
                 Clock.fixed(time, ZoneOffset.UTC), dirty, bus);
@@ -71,12 +88,15 @@ class AchievementServiceImplTest {
 
     @Test
     void completeLoad_ShouldReevaluateDependentsAndNeverReplayStoredUnlocks() {
-        cache.replace(player, new AchievementSnapshot(Map.of("first", time.minusSeconds(60)), Map.of()));
-        var service = service(Map.of("first", definition(Set.of()), "second", definition(Set.of("first"))));
+        cache.replace(player, new AchievementSnapshot(
+                Map.of("first", time.minusSeconds(60)), Map.of()));
+        var service = service(Map.of(
+                "first", definition(Set.of()), "second", definition(Set.of("first"))));
         when(requirements.getProgress(player, requirement)).thenReturn(5);
         service.completeLoad(player);
 
-        assertThat(events).extracting(AchievementUnlockedEvent::achievementId).containsExactly("second");
+        assertThat(events).extracting(AchievementUnlockedEvent::achievementId)
+                .containsExactly("second");
         assertThat(cache.snapshot(player).unlocks()).hasSize(2);
     }
 
@@ -96,10 +116,26 @@ class AchievementServiceImplTest {
     }
 
     @Test
+    void tryUnlock_ShouldPropagateSourceFailuresRatherThanTreatThemAsUnmetRequirements() {
+        var service = service(Map.of("quests", definition(Set.of())));
+        service.completeLoad(player);
+        when(requirements.getProgress(player, requirement))
+                .thenThrow(new IllegalStateException("Source unavailable"));
+
+        assertThatThrownBy(() -> service.tryUnlockAchievement(player, "quests"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Source unavailable");
+        assertThat(cache.snapshot(player).unlocks()).isEmpty();
+        assertThat(events).isEmpty();
+    }
+
+    @Test
     void unlock_ShouldRejectIncompleteLoadAndUnmetPrerequisites() {
-        var service = service(Map.of("first", definition(Set.of()), "second", definition(Set.of("first"))));
+        var service = service(Map.of(
+                "first", definition(Set.of()), "second", definition(Set.of("first"))));
         when(requirements.getProgress(player, requirement)).thenReturn(5);
-        assertThatThrownBy(() -> service.unlockAchievement(player, "second")).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> service.unlockAchievement(player, "second"))
+                .isInstanceOf(IllegalStateException.class);
         when(requirements.getProgress(player, requirement)).thenReturn(0);
         service.completeLoad(player);
         when(requirements.getProgress(player, requirement)).thenReturn(5);

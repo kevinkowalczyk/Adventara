@@ -7,18 +7,21 @@ import java.util.Set;
 import java.util.UUID;
 
 public interface AchievementRequirementProvider {
-
     /** Distinct canonical identities permit overlap-safe reconciliation of events during a load. */
-    default Optional<Set<String>> getDistinctIdentities(UUID player, AchievementRequirement requirement) {
+    default Optional<Set<String>> getDistinctIdentities(
+            UUID playerId, AchievementRequirement requirement) {
         return Optional.empty();
     }
 
-    /** Providers may additionally validate configured references against their own definition source. */
+    /**
+     * Providers may additionally validate configured references against their own definition
+     * source.
+     */
     default void validateRequirement(AchievementRequirement requirement) {
         getSupportedType().validateTarget(requirement.getTarget(), requirement.getAmount());
     }
 
-    int getProgress(UUID player, AchievementRequirement requirement);
+    int getProgress(UUID playerId, AchievementRequirement requirement);
 
     AchievementRequirementType getSupportedType();
 }
