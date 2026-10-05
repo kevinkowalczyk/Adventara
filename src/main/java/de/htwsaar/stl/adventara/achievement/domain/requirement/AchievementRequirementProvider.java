@@ -2,14 +2,15 @@ package de.htwsaar.stl.adventara.achievement.domain.requirement;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirement;
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementType;
-
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 public interface AchievementRequirementProvider {
 
     /** Distinct canonical identities permit overlap-safe reconciliation of events during a load. */
-    default java.util.Optional<java.util.Set<String>> getDistinctIdentities(UUID player, AchievementRequirement requirement) {
-        return java.util.Optional.empty();
+    default Optional<Set<String>> getDistinctIdentities(UUID player, AchievementRequirement requirement) {
+        return Optional.empty();
     }
 
     int getProgress(UUID player, AchievementRequirement requirement);

@@ -1,8 +1,10 @@
 package de.htwsaar.stl.adventara.achievement.domain.model;
 
 import java.time.Instant;
+import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Queue;
 
 /** Mutable only within AchievementCache.withPlayer's coordination boundary. */
 public final class AchievementPlayerState {
@@ -13,11 +15,11 @@ public final class AchievementPlayerState {
     private boolean loadFailed;
     public boolean loadFailed() { return loadFailed; }
     public void setLoadFailed(boolean failed) { this.loadFailed = failed; }
-    private final java.util.Queue<AchievementChange> pending = new java.util.ArrayDeque<>();
+    private final Queue<AchievementChange> pending = new ArrayDeque<>();
 
     public boolean ready() { return ready; }
     public void setReady(boolean ready) { this.ready = ready; }
-    public java.util.Queue<AchievementChange> pending() { return pending; }
+    public Queue<AchievementChange> pending() { return pending; }
 
     private final Map<String, Instant> unlocks = new HashMap<>();
     private final Map<AchievementStatisticKey, Long> statistics = new HashMap<>();

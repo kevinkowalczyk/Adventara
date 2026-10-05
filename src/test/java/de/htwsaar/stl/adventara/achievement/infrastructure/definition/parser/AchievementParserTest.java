@@ -1,14 +1,14 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.definition.parser;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.*;
-import org.junit.jupiter.api.Test;
-import org.yaml.snakeyaml.error.YAMLException;
-
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Map;
-
+import org.junit.jupiter.api.Test;
+import org.yaml.snakeyaml.error.YAMLException;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -146,7 +146,7 @@ public class AchievementParserTest {
 
     @Test
     void bundledExamples_ShouldCoverAllGameplaySourcesAndKeepTheLegacyMeaning() throws Exception {
-        try (var input = java.nio.file.Files.newInputStream(java.nio.file.Path.of("src/main/resources/achievements.yml"))) {
+        try (var input = Files.newInputStream(Path.of("src/main/resources/achievements.yml"))) {
             var definitions = parser.parse(input);
             assertThat(definitions.get("MONSTER_HUNTER").getRequirement().getType())
                     .isEqualTo(AchievementRequirementType.FIGHTING_QUEST_COMPLETED);

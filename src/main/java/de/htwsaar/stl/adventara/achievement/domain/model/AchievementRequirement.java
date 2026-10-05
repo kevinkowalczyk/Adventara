@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.achievement.domain.model;
 
+import java.util.Objects;
 import lombok.Value;
 
 /** Target identifies the measured source; thresholds never form part of a statistic key. */
@@ -14,8 +15,8 @@ public class AchievementRequirement {
     }
 
     public AchievementRequirement(AchievementRequirementType type, String target, int amount) {
-        this.type = java.util.Objects.requireNonNull(type);
-        this.target = java.util.Objects.requireNonNull(target);
+        this.type = Objects.requireNonNull(type);
+        this.target = Objects.requireNonNull(target);
         if (amount <= 0) throw new IllegalArgumentException("amount must be positive");
         this.amount = amount;
     }

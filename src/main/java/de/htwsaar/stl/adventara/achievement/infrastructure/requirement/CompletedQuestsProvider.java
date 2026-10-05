@@ -2,11 +2,11 @@ package de.htwsaar.stl.adventara.achievement.infrastructure.requirement;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.*;
 import de.htwsaar.stl.adventara.achievement.domain.requirement.AchievementRequirementProvider;
-import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
+import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import java.util.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import java.util.*;
 
 /** Distinct canonical identities; observed load-time facts are merged without double counting. */
 @Component
@@ -19,7 +19,7 @@ public class CompletedQuestsProvider implements AchievementRequirementProvider {
     }
     @Override public Optional<Set<String>> getDistinctIdentities(UUID player, AchievementRequirement requirement) {
         var completed = questStatusService.getQuestsWithStatus(player, QuestStatus.COMPLETED);
-        return java.util.Optional.of(requirement.getTarget().equals("*") ? completed
-                : completed.contains(requirement.getTarget()) ? java.util.Set.of(requirement.getTarget()) : java.util.Set.of());
+        return Optional.of(requirement.getTarget().equals("*") ? completed
+                : completed.contains(requirement.getTarget()) ? Set.of(requirement.getTarget()) : Set.of());
     }
 }

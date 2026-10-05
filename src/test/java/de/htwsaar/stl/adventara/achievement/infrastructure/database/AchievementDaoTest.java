@@ -4,16 +4,17 @@ import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementT
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementSnapshot;
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementStatisticKey;
 import de.htwsaar.stl.adventara.testsupport.DatabaseIntegrationTest;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Import;
+import de.htwsaar.stl.adventara.testsupport.DatabaseIntegrationTestConfig;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Import;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @org.springframework.test.context.ContextConfiguration(classes = {
-        de.htwsaar.stl.adventara.testsupport.DatabaseIntegrationTestConfig.class,
+        DatabaseIntegrationTestConfig.class,
         AchievementDaoJooqImpl.class})
 class AchievementDaoTest extends DatabaseIntegrationTest {
     @Autowired AchievementDao dao;

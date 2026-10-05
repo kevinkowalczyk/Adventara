@@ -1,8 +1,10 @@
 package de.htwsaar.stl.adventara.achievement.domain.model;
 
+import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
+import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
-import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
+import java.util.EnumSet;
 
 public enum AchievementRequirementType {
     FIGHTING_QUEST_COMPLETED,
@@ -31,12 +33,12 @@ public enum AchievementRequirementType {
             case SKILL_LEVEL -> SkillType.valueOf(target);
             case BLOCK_BROKEN, ENTITY_KILLED -> {
                 if (!target.equals("*")) {
-                    var value = de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType.valueOf(target);
-                    var first = this == BLOCK_BROKEN ? de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType.WOOD
-                            : de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType.GOBLIN;
-                    var last = this == BLOCK_BROKEN ? de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType.NETHER_WART
-                            : de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType.MUSHROOM_COW;
-                    if (!java.util.EnumSet.range(first, last).contains(value))
+                    var value = QuestTargetType.valueOf(target);
+                    var first = this == BLOCK_BROKEN ? QuestTargetType.WOOD
+                            : QuestTargetType.GOBLIN;
+                    var last = this == BLOCK_BROKEN ? QuestTargetType.NETHER_WART
+                            : QuestTargetType.MUSHROOM_COW;
+                    if (!EnumSet.range(first, last).contains(value))
                         throw new IllegalArgumentException("invalid target for " + this + ": " + target);
                 }
             }

@@ -2,18 +2,18 @@ package de.htwsaar.stl.adventara.achievement.domain.registry.unit;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.Achievement;
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRank;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirement;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementType;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.loader.AchievementLoader;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
+import java.util.Collection;
+import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.util.Collection;
-import java.util.Map;
-import java.util.Optional;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -29,8 +29,8 @@ public class AchievementRegistryUnitTest {
     @BeforeEach
     void setUp() {
         Achievement woodcuttingMaster = new Achievement("Woodcutting Master", "Master the art of woodcutting",
-                AchievementRank.GOLD, new de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirement(
-                de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementType.WOOD_QUEST_COMPLETED, 5));
+                AchievementRank.GOLD, new AchievementRequirement(
+                AchievementRequirementType.WOOD_QUEST_COMPLETED, 5));
 
         when(loader.loadAllAchievements())
                 .thenReturn(Map.of(
