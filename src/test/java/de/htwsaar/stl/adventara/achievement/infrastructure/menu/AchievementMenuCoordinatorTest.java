@@ -67,4 +67,18 @@ class AchievementMenuCoordinatorTest {
         tasks.remove().run();
         assertThat(renders.get()).isEqualTo(1);
     }
+    @Test
+    void close_ShouldCompareHolderIdentityEvenWhenContentsAreEqual() {
+        UUID player = UUID.randomUUID();
+        Object oldMenu = new String("equal contents");
+        Object replacement = new String("equal contents");
+        menus.open(player, () -> oldMenu, ignored -> {});
+        tasks.remove().run();
+        menus.open(player, () -> replacement, ignored -> {});
+        tasks.remove().run();
+
+        menus.close(player, oldMenu);
+
+        assertThat(menus.current(player)).containsSame(replacement);
+    }
 }

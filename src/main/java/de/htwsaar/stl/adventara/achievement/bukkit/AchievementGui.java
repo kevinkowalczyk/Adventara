@@ -19,6 +19,12 @@ import java.util.*;
 @Slf4j
 @Component
 public class AchievementGui {
+    private static final int PREVIOUS_PAGE_SLOT = 45;
+    private static final int STATUS_FILTER_SLOT = 46;
+    private static final int PAGE_INFO_SLOT = 49;
+    private static final int CATEGORY_FILTER_SLOT = 50;
+    private static final int NEXT_PAGE_SLOT = 53;
+
     private final AchievementFactory factory;
     private final AchievementService achievements;
     private final AchievementRegistry registry;
@@ -54,7 +60,7 @@ public class AchievementGui {
         var inventory = menu.getInventory();
         inventory.clear();
         try {
-            var page = AchievementPages.create(achievements.overview(menu.player()), menu.page());
+            var page = AchievementPages.create(achievements.overview(menu.player()), menu.pageState());
             menu.setPageCount(page.pageCount());
             if (!page.ready()) {
                 inventory.setItem(22, factory.label(page.failed() ? Material.BARRIER : Material.CLOCK,
@@ -66,15 +72,15 @@ public class AchievementGui {
             for (int slot = 0; slot < page.entries().size(); slot++)
                 inventory.setItem(slot, factory.createAchievementItem(page.entries().get(slot)));
             if (page.entries().isEmpty()) inventory.setItem(22, factory.label(Material.PAPER, "No matching achievements"));
-            for (int slot = 45; slot < 54; slot++) inventory.setItem(slot, factory.label(Material.GRAY_STAINED_GLASS_PANE, " "));
-            inventory.setItem(45, factory.label(page.pageIndex() > 0 ? Material.ARROW : Material.GRAY_DYE,
+            for (int slot = AchievementPages.CONTENT_SIZE; slot < 54; slot++) inventory.setItem(slot, factory.label(Material.GRAY_STAINED_GLASS_PANE, " "));
+            inventory.setItem(PREVIOUS_PAGE_SLOT, factory.label(page.pageIndex() > 0 ? Material.ARROW : Material.GRAY_DYE,
                     page.pageIndex() > 0 ? "Previous page" : "First page"));
-            inventory.setItem(46, factory.label(Material.HOPPER, "Status: " + readable(menu.page().status().name())));
-            inventory.setItem(49, factory.label(Material.BOOK, "Page " + (page.pageIndex() + 1) + " / " + page.pageCount(),
+            inventory.setItem(STATUS_FILTER_SLOT, factory.label(Material.HOPPER, "Status: " + readable(menu.pageState().status().name())));
+            inventory.setItem(PAGE_INFO_SLOT, factory.label(Material.BOOK, "Page " + (page.pageIndex() + 1) + " / " + page.pageCount(),
                     page.total() + " achievements"));
-            inventory.setItem(50, factory.label(Material.COMPASS, "Category: " +
-                    (menu.page().category() == null ? "All" : menu.page().category())));
-            inventory.setItem(53, factory.label(page.pageIndex() + 1 < page.pageCount() ? Material.ARROW : Material.GRAY_DYE,
+            inventory.setItem(CATEGORY_FILTER_SLOT, factory.label(Material.COMPASS, "Category: " +
+                    (menu.pageState().category() == null ? "All" : menu.pageState().category())));
+            inventory.setItem(NEXT_PAGE_SLOT, factory.label(page.pageIndex() + 1 < page.pageCount() ? Material.ARROW : Material.GRAY_DYE,
                     page.pageIndex() + 1 < page.pageCount() ? "Next page" : "Last page"));
         } catch (RuntimeException exception) {
             log.error("Could not render achievements for {}", menu.player(), exception);
@@ -84,21 +90,25 @@ public class AchievementGui {
     }
 
     public void click(UUID player, AchievementMenu menu, int slot) {
-        if (!player.equals(menu.player()) || slot < 45 || slot >= 54) return;
+        if (!player.equals(menu.player()) || slot < AchievementPages.CONTENT_SIZE || slot >= 54) return;
         menus.act(player, menu, current -> {
             switch (slot) {
-                case 45 -> current.page().previous();
-                case 46 -> current.page().selectStatus(current.page().status().next());
-                case 50 -> {
+                case PREVIOUS_PAGE_SLOT -> current.pageState().previous();
+                case STATUS_FILTER_SLOT -> current.pageState().selectStatus(current.pageState().status().next());
+                case CATEGORY_FILTER_SLOT -> {
                     List<String> categories = registry.getAllAchievements().stream().map(definition -> definition.getCategory()).distinct().toList();
-                    int next = categories.indexOf(current.page().category()) + 1;
-                    current.page().selectCategory(next < categories.size() ? categories.get(next) : null);
+                    int next = categories.indexOf(current.pageState().category()) + 1;
+                    current.pageState().selectCategory(next < categories.size() ? categories.get(next) : null);
                 }
-                case 53 -> current.page().next(current.pageCount());
+                case NEXT_PAGE_SLOT -> current.pageState().next(current.pageCount());
                 default -> { return; }
             }
             render(current);
         });
+    }
+
+    @Subscribe public void left(de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLeftEvent event) {
+        menus.current(event.getPlayer()).ifPresent(menu -> menus.close(event.getPlayer(), menu));
     }
 
     @Subscribe public void changed(AchievementProgressChangedEvent event) { refresh(event.player()); }
