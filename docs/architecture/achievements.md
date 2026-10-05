@@ -2,18 +2,39 @@
 
 Achievement identity is a stable YAML string key. Category, rank, presentation,
 requirement type and threshold are independent of that identity. Definitions
-and registry views are immutable and deterministic. Startup validates duplicate
-keys, targets, prerequisite references and cycles; providers can additionally
-validate references against their canonical definition source.
+and registry views are immutable and deterministic.
+
+## Definition loading
+
+SnakeYAML reads raw configuration beans containing strings, integers and lists.
+The parser rejects duplicate keys, invalid object shapes and fractional or
+out-of-range integer values. It does not construct domain objects.
+
+AchievementConfigValidator checks all semantic fields, provider coverage,
+quest/campaign references and prerequisite references and cycles. It collects
+errors with achievement IDs and field paths. A validation failure prevents mapping
+and registry publication; the existing plugin initialization failure handler logs
+the error and disables the plugin.
+
+Only validated configuration enters AchievementConfigMapper. It creates immutable
+definitions with source-specific AchievementTarget values: enum-backed block,
+entity, skill, category and structure targets, wrapped quest/campaign IDs and an
+explicit All marker. Domain constructors enforce valid source/target combinations
+and thresholds for callers outside the configuration pipeline. Providers read
+these typed values and do not parse or validate configuration strings.
 
 ## Progress and unlocks
 
 Providers read quest/campaign statuses, synchronized skill levels and distinct
 structure discoveries. Those sources remain authoritative and are not copied
 into persistent achievement counters. Eligible block breaks and attributed kills
-use cumulative statistics keyed by requirement type and target. Several
-achievement thresholds share one statistic; an aggregate "*" statistic is updated
-alongside a concrete action target.
+use cumulative AchievementStatisticKey counters restricted to action types and
+action targets. AchievementProgressKey identifies measurements for indexing,
+evaluation and transient source observations; it is never persisted. Several
+achievement thresholds share one measurement. Aggregate action counters update
+alongside concrete targets; skill and category measurements have no aggregate.
+The service exposes separate recordAction, sourceChanged and observeSource APIs,
+so derived source observations cannot create action counters.
 
 The cache has 64 coordination monitors. Every operation on one player's mutable
 achievement state, including snapshotting, replacement, first unlock and removal,
@@ -52,6 +73,9 @@ Immutable achievement snapshots contain unlocks and cumulative statistics.
 Migration V9 stores UTC instants as ISO-8601 strings and uniquely keys each unlock
 by player and achievement ID. Transactional saves preserve first timestamps,
 upsert monotonic counters, and retain historical IDs without a current definition.
+AchievementStatisticCodec translates typed action keys at the database boundary.
+The stored requirement-type names and wildcard spelling "*" remain compatible
+with existing rows; this refactor requires no schema migration.
 
 ## Player presentation
 

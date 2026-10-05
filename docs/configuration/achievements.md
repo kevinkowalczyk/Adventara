@@ -63,6 +63,17 @@ achievements:
 
 Voraussetzungen müssen vorhandene IDs referenzieren und dürfen keine Zyklen
 bilden. Doppelte IDs und ungültige Pflichtfelder werden beim Laden abgewiesen.
+Beim Start werden zunächst rohe Konfigurationsobjekte eingelesen. Anschließend
+prüft der Validator die gesamte Datei, einschließlich vorhandener Quest- und
+Kampagnen-IDs und verfügbarer Fortschrittsquellen. Erst danach werden typisierte
+Domain-Objekte erzeugt. Semantische Fehler werden zusammen mit Achievement-ID und
+Feldpfad gesammelt ausgegeben, zum Beispiel
+`achievements.quest_beginner.requirement.target: unknown quest ID missing_quest`.
+Bei einem Fehler wird die Plugin-Initialisierung abgebrochen. Ungültige
+YAML-Strukturen, doppelte Schlüssel sowie Dezimalzahlen oder zu große Ganzzahlen
+werden bereits beim Einlesen abgewiesen. `amount` und `sort-order` müssen in den
+Wertebereich eines Java-`int` passen.
+
 Eine Änderung von Titel oder Kategorie verändert keine Spielerzuordnung.
 IDs nach Veröffentlichung nicht umbenennen; ein ID-Wechsel benötigt eine
 explizite Datenmigration. Achievements sind einmalig und vergeben keine
