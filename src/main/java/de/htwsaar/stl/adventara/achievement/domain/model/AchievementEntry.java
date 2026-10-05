@@ -3,14 +3,22 @@ package de.htwsaar.stl.adventara.achievement.domain.model;
 import java.time.Instant;
 
 /** Consistent display data; satisfying a threshold is distinct from a stored unlock. */
-public record AchievementEntry(String achievementId, Achievement achievement, int progress,
-        boolean prerequisitesMet, Instant unlockedAt) {
+public record AchievementEntry(
+        String achievementId,
+        Achievement achievement,
+        int progress,
+        boolean prerequisitesMet,
+        Instant unlockedAt
+) {
+
     public AchievementDisplayStatus status() {
         if (completed()) {
             return AchievementDisplayStatus.UNLOCKED;
         }
+
         return prerequisitesMet
-                ? AchievementDisplayStatus.LOCKED : AchievementDisplayStatus.BLOCKED;
+                ? AchievementDisplayStatus.LOCKED
+                : AchievementDisplayStatus.BLOCKED;
     }
 
     public boolean completed() {

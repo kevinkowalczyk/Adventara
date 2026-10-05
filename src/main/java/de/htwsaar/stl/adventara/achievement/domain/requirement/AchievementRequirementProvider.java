@@ -17,7 +17,9 @@ public interface AchievementRequirementProvider {
      * @throws RuntimeException if the source cache cannot be read
      */
     default Optional<Set<String>> getDistinctIdentities(
-            UUID playerId, AchievementRequirement requirement) {
+            UUID playerId,
+            AchievementRequirement requirement
+    ) {
         return Optional.empty();
     }
 

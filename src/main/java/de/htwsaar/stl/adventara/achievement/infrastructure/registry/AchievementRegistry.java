@@ -22,17 +22,21 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 public class AchievementRegistry {
+
     private final Map<String, Achievement> achievements;
+
     private final Map<AchievementRequirementType, Map<AchievementTarget, List<String>>>
-            requirementIndex =
-            new EnumMap<>(AchievementRequirementType.class);
+            requirementIndex = new EnumMap<>(AchievementRequirementType.class);
+
     private final Map<String, List<String>> dependents = new HashMap<>();
 
     public AchievementRegistry(Map<String, Achievement> achievements) {
         Map<String, Achievement> orderedDefinitions = new LinkedHashMap<>();
+
         achievements.entrySet().stream()
                 .sorted(definitionOrdering())
                 .forEach(entry -> orderedDefinitions.put(entry.getKey(), entry.getValue()));
+
         this.achievements = Collections.unmodifiableMap(orderedDefinitions);
         this.achievements.forEach(this::indexDefinition);
 
@@ -53,6 +57,7 @@ public class AchievementRegistry {
         requirementIndex.computeIfAbsent(requirement.getType(), ignored -> new LinkedHashMap<>())
                 .computeIfAbsent(requirement.getTarget(), ignored -> new ArrayList<>())
                 .add(achievementId);
+
         for (String prerequisiteId : definition.getPrerequisites()) {
             dependents.computeIfAbsent(prerequisiteId, ignored -> new ArrayList<>())
                     .add(achievementId);
@@ -66,12 +71,16 @@ public class AchievementRegistry {
     public List<String> forRequirement(AchievementProgressKey key) {
         Map<AchievementTarget, List<String>> targets =
                 requirementIndex.getOrDefault(key.type(), Map.of());
+
         List<String> affectedAchievementIds = new ArrayList<>(
-                targets.getOrDefault(key.target(), List.of()));
+                targets.getOrDefault(key.target(), List.of())
+        );
+
         if (key.supportsAggregate()) {
             affectedAchievementIds.addAll(targets.getOrDefault(AchievementTarget.All.INSTANCE,
                     List.of()));
         }
+
         return List.copyOf(affectedAchievementIds);
     }
 

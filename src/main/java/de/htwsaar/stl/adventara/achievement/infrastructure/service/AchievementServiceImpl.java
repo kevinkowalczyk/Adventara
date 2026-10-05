@@ -66,9 +66,16 @@ public class AchievementServiceImpl implements AchievementService {
                 int currentProgress = progress.computeIfAbsent(
                         requirement.progressKey(),
                         ignored -> sourceProgress(playerId, state, requirement));
-                entries.add(new AchievementEntry(achievementId, definition, currentProgress,
-                        prerequisitesMet(state, definition),
-                        state.unlocks().get(achievementId)));
+
+                entries.add(
+                        new AchievementEntry(
+                                achievementId,
+                                definition,
+                                currentProgress,
+                                prerequisitesMet(state, definition),
+                                state.unlocks().get(achievementId)
+                        )
+                );
             }
             return new AchievementOverview(true, entries);
         });
@@ -162,8 +169,12 @@ public class AchievementServiceImpl implements AchievementService {
     }
 
     @Override
-    public void observeSource(UUID playerId, AchievementProgressKey key,
-            String identity, int value) {
+    public void observeSource(
+            UUID playerId,
+            AchievementProgressKey key,
+            String identity,
+            int value
+    ) {
         acceptChange(playerId, new AchievementChange.Observation(key, identity, value));
     }
 
@@ -222,10 +233,14 @@ public class AchievementServiceImpl implements AchievementService {
         }
     }
 
-    private void evaluateChangedRequirement(UUID playerId, AchievementPlayerState state,
-            AchievementChange change) {
+    private void evaluateChangedRequirement(
+            UUID playerId,
+            AchievementPlayerState state,
+            AchievementChange change
+    ) {
         Collection<String> affectedAchievementIds = registry.forRequirement(change.progressKey());
         evaluate(playerId, state, affectedAchievementIds);
+
         affectedAchievementIds.forEach(achievementId ->
                 events.post(new AchievementProgressChangedEvent(playerId, achievementId)));
     }
@@ -243,13 +258,18 @@ public class AchievementServiceImpl implements AchievementService {
         state.statistics().put(key, updated);
     }
 
-    private void evaluate(UUID playerId, AchievementPlayerState state,
-            Collection<String> affectedAchievementIds) {
+    private void evaluate(
+            UUID playerId,
+            AchievementPlayerState state,
+            Collection<String> affectedAchievementIds
+    ) {
         Queue<String> pendingAchievementIds = new ArrayDeque<>(affectedAchievementIds);
         Set<String> evaluatedAchievementIds = new HashSet<>();
         Map<AchievementProgressKey, Integer> progress = new HashMap<>();
+
         while (!pendingAchievementIds.isEmpty()) {
             String achievementId = pendingAchievementIds.remove();
+
             if (state.unlocks().containsKey(achievementId)) {
                 continue;
             }

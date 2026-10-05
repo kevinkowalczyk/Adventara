@@ -24,6 +24,7 @@ public sealed interface AchievementChange {
 
     record Observation(AchievementProgressKey progressKey, String identity, int value)
             implements AchievementChange {
+
         public Observation {
             Objects.requireNonNull(progressKey);
             Objects.requireNonNull(identity);

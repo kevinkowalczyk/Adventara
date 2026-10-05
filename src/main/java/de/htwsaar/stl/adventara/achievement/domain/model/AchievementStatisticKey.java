@@ -4,6 +4,7 @@ import java.util.Objects;
 
 /** Persisted action counter, independent of achievement IDs and thresholds. */
 public record AchievementStatisticKey(ActionStatisticType type, ActionStatisticTarget target) {
+
     public AchievementStatisticKey {
         Objects.requireNonNull(type);
         Objects.requireNonNull(target);

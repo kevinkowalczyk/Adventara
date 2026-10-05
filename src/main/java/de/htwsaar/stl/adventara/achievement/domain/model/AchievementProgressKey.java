@@ -4,6 +4,7 @@ import java.util.Objects;
 
 /** Source measurement shared by requirements with different thresholds. Never persisted. */
 public record AchievementProgressKey(AchievementRequirementType type, AchievementTarget target) {
+
     public AchievementProgressKey {
         Objects.requireNonNull(type);
         Objects.requireNonNull(target);

@@ -30,27 +30,37 @@ public class AchievementConfigMapper {
         Map<String, Achievement> definitions = new LinkedHashMap<>();
         config.getAchievements().forEach((id, definition) ->
                 definitions.put(id, mapDefinition(definition)));
+
         return Collections.unmodifiableMap(definitions);
     }
 
     private static Achievement mapDefinition(AchievementDefinitionConfig config) {
         var rawRequirement = config.getRequirement();
+
         AchievementRequirementType type = AchievementRequirementType.valueOf(
                 rawRequirement.getType());
-        return new Achievement(config.getTitle(), config.getDescription(),
+
+        return new Achievement(
+                config.getTitle(),
+                config.getDescription(),
                 config.getCategory() == null ? "Quests" : config.getCategory(),
                 AchievementRank.valueOf(config.getRank()),
                 config.getSortOrder() == null ? 0 : config.getSortOrder(),
-                new AchievementRequirement(type, mapTarget(type, rawRequirement.getTarget()),
-                        rawRequirement.getAmount()),
+                new AchievementRequirement(
+                        type,
+                        mapTarget(type, rawRequirement.getTarget()),
+                        rawRequirement.getAmount()
+                ),
                 config.getPrerequisites()
-                        == null ? Set.of() : Set.copyOf(config.getPrerequisites()));
+                        == null ? Set.of() : Set.copyOf(config.getPrerequisites())
+        );
     }
 
     private static AchievementTarget mapTarget(AchievementRequirementType type, String target) {
         if (target == null || target.equals("*")) {
             return AchievementTarget.All.INSTANCE;
         }
+
         return switch (type) {
             case QUEST_COMPLETED -> new AchievementTarget.QuestId(target);
             case CAMPAIGN_COMPLETED -> new AchievementTarget.CampaignId(target);
