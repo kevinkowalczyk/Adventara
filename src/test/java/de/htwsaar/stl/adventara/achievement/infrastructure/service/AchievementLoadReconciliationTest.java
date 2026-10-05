@@ -15,10 +15,10 @@ import de.htwsaar.stl.adventara.achievement.domain.model.player.AchievementSnaps
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.CompletedQuestsInCategoryRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.CompletedQuestsRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.SkillLevelRequirement;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.QuestRequirements;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.SkillRequirements;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
+import de.htwsaar.stl.adventara.achievement.infrastructure.evaluation.AchievementEvaluator;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.AchievementRequirementService;
 import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.CompletedQuestCategoriesProvider;
@@ -51,14 +51,14 @@ class AchievementLoadReconciliationTest {
         var cache = new AchievementCacheImpl();
         var registry = new AchievementRegistry(Map.of("quests",
                 new Achievement("Quests", "Complete three quests", AchievementRank.BRONZE,
-                        new CompletedQuestsRequirement(3))));
+                        new QuestRequirements.Completed(3))));
         QuestStatusService statuses = mock(QuestStatusService.class);
         when(statuses.getQuestsWithStatus(player,
                 QuestStatus.COMPLETED)).thenReturn(Set.of("stored", "overlap"));
         var requirements
                 = new AchievementRequirementService(List.of(new CompletedQuestsProvider(statuses)));
         var service = new AchievementServiceImpl(cache, registry, requirements, Clock.systemUTC(),
-                new PlayerDataCacheImpl(), new EventBus());
+                new PlayerDataCacheImpl(), new EventBus(), new AchievementEvaluator(registry));
 
         service.observeSource(player,
                 new AchievementProgressKey(AchievementRequirementType.QUEST_COMPLETED,
@@ -85,9 +85,9 @@ class AchievementLoadReconciliationTest {
         var categoryTarget = new AchievementTarget.QuestCategory(QuestType.FIGHTING);
         var registry = new AchievementRegistry(Map.of(
                 "mining", new Achievement("Mining", "Reach level ten", AchievementRank.BRONZE,
-                        new SkillLevelRequirement(skillTarget.value(), 10)),
+                        new SkillRequirements.Level(skillTarget.value(), 10)),
                 "fighting", new Achievement("Fighting", "Complete two quests", AchievementRank.GOLD,
-                        new CompletedQuestsInCategoryRequirement(categoryTarget.value(), 2))));
+                        new QuestRequirements.InCategory(categoryTarget.value(), 2))));
         var skills = mock(SkillCache.class);
         when(skills.getSkill(player, SkillType.MINING))
                 .thenReturn(Optional.of(new Skill(4, 0, SkillType.MINING)));
@@ -97,7 +97,7 @@ class AchievementLoadReconciliationTest {
                 new CompletedQuestCategoriesProvider(statuses, mock(QuestService.class))));
         var bus = new EventBus();
         var service = new AchievementServiceImpl(cache, registry, sources, Clock.systemUTC(),
-                new PlayerDataCacheImpl(), bus);
+                new PlayerDataCacheImpl(), bus, new AchievementEvaluator(registry));
         var listener = new AchievementProgressListener(service, bus);
         listener.init();
         bus.post(new LevelUpEvent(player, SkillType.MINING, 9, 10));
@@ -128,9 +128,10 @@ class AchievementLoadReconciliationTest {
     @Test
     void observeSource_ShouldRejectActionFactsThatCouldBypassPersistentCounters() {
         var cache = new AchievementCacheImpl();
-        var service = new AchievementServiceImpl(cache, new AchievementRegistry(Map.of()),
+        var registry = new AchievementRegistry(Map.of());
+        var service = new AchievementServiceImpl(cache, registry,
                 new AchievementRequirementService(List.of()), Clock.systemUTC(),
-                new PlayerDataCacheImpl(), new EventBus());
+                new PlayerDataCacheImpl(), new EventBus(), new AchievementEvaluator(registry));
         var actionKey = new AchievementProgressKey(AchievementRequirementType.BLOCK_BROKEN,
                 new AchievementTarget.Block(QuestTargetType.STONE));
         assertThatThrownBy(() -> service.observeSource(UUID.randomUUID(), actionKey, "fake", 500))

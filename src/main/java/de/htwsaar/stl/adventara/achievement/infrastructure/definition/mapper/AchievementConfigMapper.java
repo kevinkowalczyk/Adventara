@@ -5,20 +5,12 @@ import de.htwsaar.stl.adventara.achievement.domain.model.definition.AchievementR
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirement;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.BrokenBlockTypeRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.BrokenBlocksRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.CompletedCampaignRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.CompletedCampaignsRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.CompletedFightingQuestsRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.CompletedQuestRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.CompletedQuestsInCategoryRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.CompletedQuestsRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.CompletedWoodQuestsRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.DiscoveredStructureTypeRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.DiscoveredStructuresRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.KilledEntitiesRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.KilledEntityTypeRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.SkillLevelRequirement;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.BlockRequirements;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.CampaignRequirements;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.EntityRequirements;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.QuestRequirements;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.SkillRequirements;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.StructureRequirements;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.config.AchievementDefinitionConfig;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.config.AchievementFileConfig;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.config.AchievementRequirementConfig;
@@ -69,27 +61,28 @@ public class AchievementConfigMapper {
         int amount = config.getAmount();
 
         return switch (type) {
-            case FIGHTING_QUEST_COMPLETED -> new CompletedFightingQuestsRequirement(amount);
-            case WOOD_QUEST_COMPLETED -> new CompletedWoodQuestsRequirement(amount);
+            case FIGHTING_QUEST_COMPLETED -> new QuestRequirements.Fighting(amount);
+            case WOOD_QUEST_COMPLETED -> new QuestRequirements.Wood(amount);
             case QUEST_COMPLETED -> aggregate
-                    ? new CompletedQuestsRequirement(amount)
-                    : new CompletedQuestRequirement(new AchievementTarget.QuestId(target));
+                    ? new QuestRequirements.Completed(amount)
+                    : new QuestRequirements.SpecificQuest(new AchievementTarget.QuestId(target));
             case CAMPAIGN_COMPLETED -> aggregate
-                    ? new CompletedCampaignsRequirement(amount)
-                    : new CompletedCampaignRequirement(new AchievementTarget.CampaignId(target));
+                    ? new CampaignRequirements.Completed(amount)
+                    : new CampaignRequirements.SpecificCampaign(
+                            new AchievementTarget.CampaignId(target));
             case QUEST_CATEGORY_COMPLETED ->
-                    new CompletedQuestsInCategoryRequirement(QuestType.valueOf(target), amount);
-            case SKILL_LEVEL -> new SkillLevelRequirement(SkillType.valueOf(target), amount);
+                    new QuestRequirements.InCategory(QuestType.valueOf(target), amount);
+            case SKILL_LEVEL -> new SkillRequirements.Level(SkillType.valueOf(target), amount);
             case STRUCTURE_DISCOVERED -> aggregate
-                    ? new DiscoveredStructuresRequirement(amount)
-                    : new DiscoveredStructureTypeRequirement(StructureType.valueOf(target), amount);
+                    ? new StructureRequirements.Discovered(amount)
+                    : new StructureRequirements.OfType(StructureType.valueOf(target), amount);
             case BLOCK_BROKEN -> aggregate
-                    ? new BrokenBlocksRequirement(amount)
-                    : new BrokenBlockTypeRequirement(
+                    ? new BlockRequirements.Broken(amount)
+                    : new BlockRequirements.OfType(
                             new AchievementTarget.Block(QuestTargetType.valueOf(target)), amount);
             case ENTITY_KILLED -> aggregate
-                    ? new KilledEntitiesRequirement(amount)
-                    : new KilledEntityTypeRequirement(
+                    ? new EntityRequirements.Killed(amount)
+                    : new EntityRequirements.OfType(
                             new AchievementTarget.Entity(QuestTargetType.valueOf(target)), amount);
         };
     }

@@ -2,19 +2,19 @@ package de.htwsaar.stl.adventara.achievement.domain.model.definition;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirement;
 import java.util.Set;
-import lombok.Value;
 
-/** Immutable definition; identity is its stable registry key, independent of presentation. */
-@Value
-public class Achievement {
-    String title;
-    String description;
-    String category;
-    AchievementRank rank;
-    int sortOrder;
-    AchievementRequirement requirement;
-    Set<String> prerequisites;
-
+/**
+ * Immutable definition; identity is its stable registry key, independent of presentation.
+ */
+public record Achievement(
+        String title,
+        String description,
+        String category,
+        AchievementRank rank,
+        int sortOrder,
+        AchievementRequirement requirement,
+        Set<String> prerequisites
+) {
     public Achievement(
             String title,
             String description,

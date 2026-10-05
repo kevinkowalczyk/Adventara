@@ -8,7 +8,7 @@ import de.htwsaar.stl.adventara.achievement.domain.events.AchievementProgressCha
 import de.htwsaar.stl.adventara.achievement.domain.events.AchievementUnlockedEvent;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.AchievementRank;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.CompletedQuestsRequirement;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.QuestRequirements;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
@@ -159,7 +159,7 @@ class NotificationListenerCampaignTest {
         var registry = new AchievementRegistry(Map.of(
                 id, new Achievement(
                         "Quest Expert", "Complete quests", AchievementRank.GOLD,
-                        new CompletedQuestsRequirement(25))));
+                        new QuestRequirements.Completed(25))));
         var achievementBus = new EventBus();
         var listener = new AchievementNotificationListener(
                 notificationManager, notificationFactory, registry, achievementBus);

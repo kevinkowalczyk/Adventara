@@ -26,6 +26,11 @@ remain unchanged.
 
 ## Requirement evaluation
 
+Concrete conditions are nested records grouped by their measurement source in
+QuestRequirements, CampaignRequirements, SkillRequirements, StructureRequirements,
+BlockRequirements and EntityRequirements. The containers cannot be instantiated;
+the nested records retain their own typed fields and constructor invariants.
+
 AchievementRequirement is a sealed domain interface. Its isMet(AchievementContext)
 method evaluates a condition without reading services, caches, configuration or
 live Minecraft objects. The default implementation compares the measured progress
@@ -36,15 +41,15 @@ concrete record type.
 
 | Configured source | Aggregate condition | Specific condition |
 | --- | --- | --- |
-| FIGHTING_QUEST_COMPLETED | CompletedFightingQuestsRequirement | — |
-| WOOD_QUEST_COMPLETED | CompletedWoodQuestsRequirement | — |
-| QUEST_COMPLETED | CompletedQuestsRequirement | CompletedQuestRequirement |
-| QUEST_CATEGORY_COMPLETED | — | CompletedQuestsInCategoryRequirement |
-| CAMPAIGN_COMPLETED | CompletedCampaignsRequirement | CompletedCampaignRequirement |
-| SKILL_LEVEL | — | SkillLevelRequirement |
-| STRUCTURE_DISCOVERED | DiscoveredStructuresRequirement | DiscoveredStructureTypeRequirement |
-| BLOCK_BROKEN | BrokenBlocksRequirement | BrokenBlockTypeRequirement |
-| ENTITY_KILLED | KilledEntitiesRequirement | KilledEntityTypeRequirement |
+| FIGHTING_QUEST_COMPLETED | QuestRequirements.Fighting | — |
+| WOOD_QUEST_COMPLETED | QuestRequirements.Wood | — |
+| QUEST_COMPLETED | QuestRequirements.Completed | QuestRequirements.SpecificQuest |
+| QUEST_CATEGORY_COMPLETED | — | QuestRequirements.InCategory |
+| CAMPAIGN_COMPLETED | CampaignRequirements.Completed | CampaignRequirements.SpecificCampaign |
+| SKILL_LEVEL | — | SkillRequirements.Level |
+| STRUCTURE_DISCOVERED | StructureRequirements.Discovered | StructureRequirements.OfType |
+| BLOCK_BROKEN | BlockRequirements.Broken | BlockRequirements.OfType |
+| ENTITY_KILLED | EntityRequirements.Killed | EntityRequirements.OfType |
 
 AchievementContext defensively copies a map of AchievementProgressKey measurements.
 It accepts only nonnegative values. A measured zero represents an empty source;
@@ -55,8 +60,15 @@ Providers receive measurement keys rather than requirements. They read the canon
 source value or distinct identities without interpreting thresholds.
 AchievementRequirementService dispatches to the registered provider and reconciles
 load-time observations using an identity union or the greatest known value.
-AchievementServiceImpl prepares contexts under the existing player coordination
-monitor and invokes requirement.isMet(context).
+AchievementEvaluator checks prerequisites, prepares contexts and invokes
+requirement.isMet(context). It traverses dependent achievements and requests
+measurements through a callback, without reading caches or publishing events.
+AchievementServiceImpl invokes the evaluator under the existing player coordination
+monitor. It supplies reconciled measurements and applies each accepted unlock
+immediately, including its timestamp, dirty tracking and events. The evaluator
+uses the live unlock-ID view, so subsequent dependents see the applied transition.
+This preserves event order and lets source or transition failures propagate;
+evaluation does not defer all unlocks until the entire cascade has been measured.
 
 Each cascade lazily creates and memoizes one immutable context per measurement key.
 Different thresholds reuse that context. Stored unlocks and unmet prerequisites

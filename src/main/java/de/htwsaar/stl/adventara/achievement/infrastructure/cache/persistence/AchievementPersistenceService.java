@@ -15,8 +15,11 @@ public class AchievementPersistenceService {
     private final AchievementDao dao;
     private final Executor executor;
 
-    public AchievementPersistenceService(AchievementCache cache, AchievementDao dao,
-            @Qualifier("playerDataExecutor") Executor executor) {
+    public AchievementPersistenceService(
+            AchievementCache cache,
+            AchievementDao dao,
+            @Qualifier("playerDataExecutor") Executor executor
+    ) {
         this.cache = cache;
         this.dao = dao;
         this.executor = executor;

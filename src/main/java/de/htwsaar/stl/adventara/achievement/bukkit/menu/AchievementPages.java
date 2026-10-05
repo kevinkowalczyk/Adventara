@@ -26,7 +26,7 @@ public final class AchievementPages {
     }
 
     private static boolean matchesCategory(AchievementEntry entry, String category) {
-        return category == null || category.equals(entry.achievement().getCategory());
+        return category == null || category.equals(entry.achievement().category());
     }
 
     private static boolean matchesStatus(AchievementEntry entry, AchievementStatusFilter status) {

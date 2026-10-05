@@ -8,20 +8,12 @@ import static org.mockito.Mockito.when;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirement;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.BrokenBlockTypeRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.BrokenBlocksRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.CompletedCampaignRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.CompletedCampaignsRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.CompletedFightingQuestsRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.CompletedQuestRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.CompletedQuestsInCategoryRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.CompletedQuestsRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.CompletedWoodQuestsRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.DiscoveredStructureTypeRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.DiscoveredStructuresRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.KilledEntitiesRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.KilledEntityTypeRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.SkillLevelRequirement;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.BlockRequirements;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.CampaignRequirements;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.EntityRequirements;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.QuestRequirements;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.SkillRequirements;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.StructureRequirements;
 import de.htwsaar.stl.adventara.achievement.domain.requirement.AchievementRequirementProvider;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.config.AchievementDefinitionConfig;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.config.AchievementFileConfig;
@@ -81,13 +73,13 @@ class AchievementConfigMapperTest {
                 """.getBytes(StandardCharsets.UTF_8)));
         validator.validate(config);
         var definitions = mapper.map(config);
-        assertThat(definitions.get("legacy").getRequirement().progressKey().target())
+        assertThat(definitions.get("legacy").requirement().progressKey().target())
                 .isSameAs(AchievementTarget.All.INSTANCE);
-        assertThat(definitions.get("legacy").getCategory()).isEqualTo("Quests");
-        assertThat(definitions.get("legacy").getSortOrder()).isZero();
-        assertThat(definitions.get("mining").getRequirement().progressKey().target())
+        assertThat(definitions.get("legacy").category()).isEqualTo("Quests");
+        assertThat(definitions.get("legacy").sortOrder()).isZero();
+        assertThat(definitions.get("mining").requirement().progressKey().target())
                 .isEqualTo(new AchievementTarget.Skill(SkillType.MINING));
-        assertThat(definitions.get("mining").getPrerequisites()).containsExactly("legacy");
+        assertThat(definitions.get("mining").prerequisites()).containsExactly("legacy");
         assertThatThrownBy(definitions::clear).isInstanceOf(UnsupportedOperationException.class);
     }
 
@@ -98,18 +90,18 @@ class AchievementConfigMapperTest {
             var config = new YamlAchievementParserImpl().parse(input);
             validator.validate(config);
             var definitions = mapper.map(config);
-            assertThat(definitions.get("MONSTER_HUNTER").getRequirement().progressKey().type())
+            assertThat(definitions.get("MONSTER_HUNTER").requirement().progressKey().type())
                     .isEqualTo(AchievementRequirementType.FIGHTING_QUEST_COMPLETED);
             assertThat(definitions.values())
-                    .extracting(value -> value.getRequirement().progressKey().type())
+                    .extracting(value -> value.requirement().progressKey().type())
                     .contains(AchievementRequirementType.CAMPAIGN_COMPLETED,
                             AchievementRequirementType.SKILL_LEVEL,
                             AchievementRequirementType.STRUCTURE_DISCOVERED,
                             AchievementRequirementType.BLOCK_BROKEN,
                             AchievementRequirementType.ENTITY_KILLED);
-            assertThat(definitions.get("STONE_BREAKER").getRequirement().progressKey().target())
+            assertThat(definitions.get("STONE_BREAKER").requirement().progressKey().target())
                     .isEqualTo(new AchievementTarget.Block(QuestTargetType.STONE))
-                    .isEqualTo(definitions.get("STONE_EXPERT").getRequirement()
+                    .isEqualTo(definitions.get("STONE_EXPERT").requirement()
                             .progressKey().target());
         }
     }
@@ -134,38 +126,39 @@ class AchievementConfigMapperTest {
         when(campaigns.findById("first")).thenReturn(Optional.of(mock(Campaign.class)));
         validator.validate(fileConfig);
 
-        assertThat(mapper.map(fileConfig).get("configured").getRequirement()).isEqualTo(expected);
+        assertThat(mapper.map(fileConfig).get("configured").requirement()).isEqualTo(expected);
     }
 
     private static Stream<Arguments> configuredRequirements() {
         return Stream.of(
                 Arguments.of("FIGHTING_QUEST_COMPLETED", "*", 3,
-                        new CompletedFightingQuestsRequirement(3)),
+                        new QuestRequirements.Fighting(3)),
                 Arguments.of("WOOD_QUEST_COMPLETED", null, 3,
-                        new CompletedWoodQuestsRequirement(3)),
-                Arguments.of("QUEST_COMPLETED", "*", 3, new CompletedQuestsRequirement(3)),
+                        new QuestRequirements.Wood(3)),
+                Arguments.of("QUEST_COMPLETED", "*", 3, new QuestRequirements.Completed(3)),
                 Arguments.of("QUEST_COMPLETED", "first", 1,
-                        new CompletedQuestRequirement(new AchievementTarget.QuestId("first"))),
+                        new QuestRequirements.SpecificQuest(
+                                new AchievementTarget.QuestId("first"))),
                 Arguments.of("QUEST_CATEGORY_COMPLETED", "FIGHTING", 3,
-                        new CompletedQuestsInCategoryRequirement(QuestType.FIGHTING, 3)),
+                        new QuestRequirements.InCategory(QuestType.FIGHTING, 3)),
                 Arguments.of("CAMPAIGN_COMPLETED", "*", 3,
-                        new CompletedCampaignsRequirement(3)),
+                        new CampaignRequirements.Completed(3)),
                 Arguments.of("CAMPAIGN_COMPLETED", "first", 1,
-                        new CompletedCampaignRequirement(
+                        new CampaignRequirements.SpecificCampaign(
                                 new AchievementTarget.CampaignId("first"))),
                 Arguments.of("SKILL_LEVEL", "MINING", 3,
-                        new SkillLevelRequirement(SkillType.MINING, 3)),
+                        new SkillRequirements.Level(SkillType.MINING, 3)),
                 Arguments.of("STRUCTURE_DISCOVERED", "*", 3,
-                        new DiscoveredStructuresRequirement(3)),
+                        new StructureRequirements.Discovered(3)),
                 Arguments.of("STRUCTURE_DISCOVERED", "VILLAGE", 3,
-                        new DiscoveredStructureTypeRequirement(StructureType.VILLAGE, 3)),
-                Arguments.of("BLOCK_BROKEN", "*", 3, new BrokenBlocksRequirement(3)),
+                        new StructureRequirements.OfType(StructureType.VILLAGE, 3)),
+                Arguments.of("BLOCK_BROKEN", "*", 3, new BlockRequirements.Broken(3)),
                 Arguments.of("BLOCK_BROKEN", "WOOD", 3,
-                        new BrokenBlockTypeRequirement(
+                        new BlockRequirements.OfType(
                                 new AchievementTarget.Block(QuestTargetType.WOOD), 3)),
-                Arguments.of("ENTITY_KILLED", "*", 3, new KilledEntitiesRequirement(3)),
+                Arguments.of("ENTITY_KILLED", "*", 3, new EntityRequirements.Killed(3)),
                 Arguments.of("ENTITY_KILLED", "GOBLIN", 3,
-                        new KilledEntityTypeRequirement(
+                        new EntityRequirements.OfType(
                                 new AchievementTarget.Entity(QuestTargetType.GOBLIN), 3)));
     }
 }

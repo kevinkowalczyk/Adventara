@@ -10,25 +10,22 @@ import de.htwsaar.stl.adventara.achievement.domain.model.presentation.Achievemen
 import de.htwsaar.stl.adventara.achievement.domain.model.presentation.AchievementOverview;
 import de.htwsaar.stl.adventara.achievement.domain.model.progress.AchievementChange;
 import de.htwsaar.stl.adventara.achievement.domain.model.progress.AchievementStatisticKey;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementContext;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirement;
 import de.htwsaar.stl.adventara.achievement.domain.service.AchievementService;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCache;
+import de.htwsaar.stl.adventara.achievement.infrastructure.evaluation.AchievementEvaluator;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.AchievementRequirementService;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCache;
 import java.time.Clock;
-import java.util.ArrayDeque;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Queue;
-import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -42,6 +39,7 @@ public class AchievementServiceImpl implements AchievementService {
     private final Clock clock;
     private final PlayerDataCache playerData;
     private final EventBus events;
+    private final AchievementEvaluator evaluator;
 
     @Override
     public Optional<PlayerAchievement> getPlayerAchievement(UUID playerId, String achievementId) {
@@ -59,11 +57,13 @@ public class AchievementServiceImpl implements AchievementService {
             if (!state.ready()) {
                 return new AchievementOverview(false, state.loadFailed(), List.of());
             }
+
             Map<AchievementProgressKey, Integer> progress = new HashMap<>();
             List<AchievementEntry> entries = new ArrayList<>();
+
             for (String achievementId : registry.getIds()) {
                 Achievement definition = requireDefinition(achievementId);
-                var requirement = definition.getRequirement();
+                AchievementRequirement requirement = definition.requirement();
                 int currentProgress = progress.computeIfAbsent(
                         requirement.progressKey(),
                         ignored -> sourceProgress(playerId, state, requirement.progressKey()));
@@ -73,7 +73,7 @@ public class AchievementServiceImpl implements AchievementService {
                                 achievementId,
                                 definition,
                                 currentProgress,
-                                prerequisitesMet(state, definition),
+                                evaluator.prerequisitesMet(definition, state.unlocks().keySet()),
                                 state.unlocks().get(achievementId)
                         )
                 );
@@ -91,30 +91,25 @@ public class AchievementServiceImpl implements AchievementService {
     public int getProgress(UUID playerId, String achievementId) {
         return cache.withPlayer(playerId,
                 state -> sourceProgress(
-                        playerId, state,
-                        requireDefinition(achievementId).getRequirement().progressKey()));
+                        playerId,
+                        state,
+                        requireDefinition(achievementId).requirement().progressKey()));
     }
 
     @Override
-    public boolean checkRequirementsForAchievement(UUID playerId, String achievementId) {
+    public boolean checkRequirementsForAchievement(
+            UUID playerId,
+            String achievementId
+    ) {
         return cache.withPlayer(playerId,
                 state -> isUnlockable(playerId, state, requireDefinition(achievementId)));
     }
 
-    private boolean isUnlockable(
-            UUID playerId, AchievementPlayerState state, Achievement definition) {
-        return state.ready()
-                && prerequisitesMet(state, definition)
-                && definition.getRequirement().isMet(contextFor(
-                        playerId, state, definition.getRequirement().progressKey()));
-    }
-
-    private static boolean prerequisitesMet(AchievementPlayerState state, Achievement definition) {
-        return state.unlocks().keySet().containsAll(definition.getPrerequisites());
-    }
-
     @Override
-    public PlayerAchievement unlockAchievement(UUID playerId, String achievementId) {
+    public PlayerAchievement unlockAchievement(
+            UUID playerId,
+            String achievementId
+    ) {
         return cache.withPlayer(playerId, state -> {
             if (state.unlocks().containsKey(achievementId)) {
                 return new PlayerAchievement(
@@ -131,7 +126,10 @@ public class AchievementServiceImpl implements AchievementService {
     }
 
     @Override
-    public Optional<PlayerAchievement> tryUnlockAchievement(UUID playerId, String achievementId) {
+    public Optional<PlayerAchievement> tryUnlockAchievement(
+            UUID playerId,
+            String achievementId
+    ) {
         return cache.withPlayer(playerId, state -> {
             if (state.unlocks().containsKey(achievementId)) {
                 return Optional.of(new PlayerAchievement(
@@ -186,34 +184,51 @@ public class AchievementServiceImpl implements AchievementService {
                 state.pending().add(change);
             } else {
                 AchievementChange appliedChange = change instanceof AchievementChange.Observation
-                        ? new AchievementChange.Source(change.progressKey()) : change;
+                        ? new AchievementChange.Source(change.progressKey())
+                        : change;
+
                 applyChange(playerId, state, appliedChange, true);
             }
             return null;
         });
     }
 
+    private boolean isUnlockable(
+            UUID playerId,
+            AchievementPlayerState state,
+            Achievement definition
+    ) {
+        return state.ready()
+                && evaluator.isSatisfied(definition, state.unlocks().keySet(),
+                        key -> sourceProgress(playerId, state, key));
+    }
+
     private int sourceProgress(
-            UUID playerId, AchievementPlayerState state, AchievementProgressKey key) {
-        var observations = state.observations().getOrDefault(
+            UUID playerId,
+            AchievementPlayerState state,
+            AchievementProgressKey key
+    ) {
+        Map<String, Integer> observations = state.observations().getOrDefault(
                 key,
-                Map.of());
+                Map.of()
+        );
+
         int currentProgress = observations.isEmpty()
                 ? requirements.getProgress(playerId, key)
                 : requirements.getProgress(playerId, key, observations);
+
         return Math.max(0, currentProgress);
     }
 
-    private AchievementContext contextFor(
-            UUID playerId, AchievementPlayerState state, AchievementProgressKey key) {
-        return new AchievementContext(Map.of(key, sourceProgress(playerId, state, key)));
-    }
-
-    private void applyChange(UUID playerId, AchievementPlayerState state,
-            AchievementChange change, boolean evaluateAchievements) {
+    private void applyChange(
+            UUID playerId,
+            AchievementPlayerState state,
+            AchievementChange change,
+            boolean evaluateAchievements
+    ) {
         recordObservations(state, change);
-        if (change instanceof AchievementChange.Action action) {
-            incrementStatistics(state, action.statistic());
+        if (change instanceof AchievementChange.Action(AchievementStatisticKey statistic)) {
+            incrementStatistics(state, statistic);
             playerData.markDirty(playerId);
         }
         if (evaluateAchievements) {
@@ -221,7 +236,10 @@ public class AchievementServiceImpl implements AchievementService {
         }
     }
 
-    private static void recordObservations(AchievementPlayerState state, AchievementChange change) {
+    private static void recordObservations(
+            AchievementPlayerState state,
+            AchievementChange change
+    ) {
         if (!(change instanceof AchievementChange.Observation observation)) {
             return;
         }
@@ -233,7 +251,9 @@ public class AchievementServiceImpl implements AchievementService {
     }
 
     private static void incrementStatistics(
-            AchievementPlayerState state, AchievementStatisticKey key) {
+            AchievementPlayerState state,
+            AchievementStatisticKey key
+    ) {
         increment(state, key);
         if (key.progressKey().supportsAggregate()) {
             increment(state, key.aggregate());
@@ -252,14 +272,20 @@ public class AchievementServiceImpl implements AchievementService {
                 events.post(new AchievementProgressChangedEvent(playerId, achievementId)));
     }
 
-    private static void observe(AchievementPlayerState state, AchievementProgressKey key,
-            AchievementChange.Observation observation) {
+    private static void observe(
+            AchievementPlayerState state,
+            AchievementProgressKey key,
+            AchievementChange.Observation observation
+    ) {
         state.observations()
                 .computeIfAbsent(key, ignored -> new HashMap<>())
                 .merge(observation.identity(), observation.value(), Math::max);
     }
 
-    private static void increment(AchievementPlayerState state, AchievementStatisticKey key) {
+    private static void increment(
+            AchievementPlayerState state,
+            AchievementStatisticKey key
+    ) {
         long previous = state.statistics().getOrDefault(key, 0L);
         long updated = previous == Long.MAX_VALUE ? previous : previous + 1;
         state.statistics().put(key, updated);
@@ -270,39 +296,25 @@ public class AchievementServiceImpl implements AchievementService {
             AchievementPlayerState state,
             Collection<String> affectedAchievementIds
     ) {
-        Queue<String> pendingAchievementIds = new ArrayDeque<>(affectedAchievementIds);
-        Set<String> evaluatedAchievementIds = new HashSet<>();
-        Map<AchievementProgressKey, AchievementContext> contexts = new HashMap<>();
-
-        while (!pendingAchievementIds.isEmpty()) {
-            String achievementId = pendingAchievementIds.remove();
-
-            if (state.unlocks().containsKey(achievementId)) {
-                continue;
-            }
-            Achievement definition = requireDefinition(achievementId);
-            // A dependent may become eligible later in this same cascade.
-            if (!prerequisitesMet(state, definition)) {
-                continue;
-            }
-            if (!evaluatedAchievementIds.add(achievementId)) {
-                continue;
-            }
-            AchievementRequirement requirement = definition.getRequirement();
-            AchievementContext context = contexts.computeIfAbsent(
-                    requirement.progressKey(), key -> contextFor(playerId, state, key));
-            if (requirement.isMet(context)) {
-                unlock(playerId, achievementId, state);
-                pendingAchievementIds.addAll(registry.dependentsOf(achievementId));
-            }
-        }
+        evaluator.evaluate(affectedAchievementIds, state.unlocks().keySet(),
+                key -> sourceProgress(playerId, state, key),
+                achievementId -> unlock(playerId, achievementId, state));
     }
 
-    private void unlock(UUID playerId, String achievementId, AchievementPlayerState state) {
-        var time = clock.instant();
+    private void unlock(
+            UUID playerId,
+            String achievementId,
+            AchievementPlayerState state
+    ) {
+        Instant time = clock.instant();
         state.unlocks().put(achievementId, time);
         playerData.markDirty(playerId);
-        events.post(new AchievementUnlockedEvent(playerId, achievementId, time));
+
+        events.post(
+                new AchievementUnlockedEvent(
+                        playerId, achievementId, time
+                )
+        );
     }
 
     private Achievement requireDefinition(String achievementId) {

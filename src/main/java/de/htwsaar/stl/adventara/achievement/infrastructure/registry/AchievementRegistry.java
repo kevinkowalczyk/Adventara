@@ -44,20 +44,20 @@ public class AchievementRegistry {
 
     private static Comparator<Map.Entry<String, Achievement>> definitionOrdering() {
         return Comparator
-                .comparing((Map.Entry<String, Achievement> entry) -> entry.getValue().getCategory())
-                .thenComparingInt(entry -> entry.getValue().getSortOrder())
-                .thenComparing(entry -> entry.getValue().getRank())
-                .thenComparing(entry -> entry.getValue().getTitle())
+                .comparing((Map.Entry<String, Achievement> entry) -> entry.getValue().category())
+                .thenComparingInt(entry -> entry.getValue().sortOrder())
+                .thenComparing(entry -> entry.getValue().rank())
+                .thenComparing(entry -> entry.getValue().title())
                 .thenComparing(Map.Entry::getKey);
     }
 
     private void indexDefinition(String achievementId, Achievement definition) {
-        AchievementProgressKey key = definition.getRequirement().progressKey();
+        AchievementProgressKey key = definition.requirement().progressKey();
         requirementIndex.computeIfAbsent(key.type(), ignored -> new LinkedHashMap<>())
                 .computeIfAbsent(key.target(), ignored -> new ArrayList<>())
                 .add(achievementId);
 
-        for (String prerequisiteId : definition.getPrerequisites()) {
+        for (String prerequisiteId : definition.prerequisites()) {
             dependents.computeIfAbsent(prerequisiteId, ignored -> new ArrayList<>())
                     .add(achievementId);
         }

@@ -4,20 +4,20 @@ import java.util.Objects;
 
 /** A validated, immutable condition evaluated only against already measured domain progress. */
 public sealed interface AchievementRequirement
-        permits CompletedFightingQuestsRequirement,
-                CompletedWoodQuestsRequirement,
-                CompletedQuestsRequirement,
-                CompletedQuestRequirement,
-                CompletedQuestsInCategoryRequirement,
-                CompletedCampaignsRequirement,
-                CompletedCampaignRequirement,
-                SkillLevelRequirement,
-                DiscoveredStructuresRequirement,
-                DiscoveredStructureTypeRequirement,
-                BrokenBlocksRequirement,
-                BrokenBlockTypeRequirement,
-                KilledEntitiesRequirement,
-                KilledEntityTypeRequirement {
+        permits QuestRequirements.Fighting,
+                QuestRequirements.Wood,
+                QuestRequirements.Completed,
+                QuestRequirements.SpecificQuest,
+                QuestRequirements.InCategory,
+                CampaignRequirements.Completed,
+                CampaignRequirements.SpecificCampaign,
+                SkillRequirements.Level,
+                StructureRequirements.Discovered,
+                StructureRequirements.OfType,
+                BlockRequirements.Broken,
+                BlockRequirements.OfType,
+                EntityRequirements.Killed,
+                EntityRequirements.OfType {
     /**
      * Identifies the source measurement shared by requirements with different thresholds.
      *

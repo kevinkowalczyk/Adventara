@@ -38,9 +38,9 @@ public class AchievementCacheImpl implements AchievementCache {
 
     @Override
     public void saveAchievement(PlayerAchievement achievement) {
-        withPlayer(achievement.getPlayer(),
+        withPlayer(achievement.player(),
                 state -> state.unlocks().putIfAbsent(
-                        achievement.getAchievementId(), achievement.getUnlockedAt()));
+                        achievement.achievementId(), achievement.unlockedAt()));
     }
 
     @Override

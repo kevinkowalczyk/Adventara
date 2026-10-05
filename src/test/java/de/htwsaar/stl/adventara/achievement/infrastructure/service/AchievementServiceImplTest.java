@@ -20,9 +20,10 @@ import de.htwsaar.stl.adventara.achievement.domain.model.requirement.Achievement
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirement;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.CompletedQuestsRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.SkillLevelRequirement;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.QuestRequirements;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.SkillRequirements;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
+import de.htwsaar.stl.adventara.achievement.infrastructure.evaluation.AchievementEvaluator;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.AchievementRequirementService;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
@@ -48,7 +49,7 @@ class AchievementServiceImplTest {
             mock(AchievementRequirementService.class);
     private final EventBus bus = new EventBus();
     private final List<AchievementUnlockedEvent> events = new CopyOnWriteArrayList<>();
-    private final AchievementRequirement requirement = new CompletedQuestsRequirement(5);
+    private final AchievementRequirement requirement = new QuestRequirements.Completed(5);
 
     private AchievementServiceImpl service(Map<String, Achievement> definitions) {
         bus.register(new Object() {
@@ -57,8 +58,9 @@ class AchievementServiceImplTest {
                 events.add(event);
             }
         });
-        return new AchievementServiceImpl(cache, new AchievementRegistry(definitions), requirements,
-                Clock.fixed(time, ZoneOffset.UTC), dirty, bus);
+        var registry = new AchievementRegistry(definitions);
+        return new AchievementServiceImpl(cache, registry, requirements,
+                Clock.fixed(time, ZoneOffset.UTC), dirty, bus, new AchievementEvaluator(registry));
     }
 
     private Achievement definition(Set<String> prerequisites) {
@@ -160,11 +162,11 @@ class AchievementServiceImplTest {
     @Test
     void completeLoad_ShouldMeasureSharedSourceOnceAndEvaluateEachThresholdIndependently() {
         var first = new Achievement("First", "Complete quests", AchievementRank.BRONZE,
-                new CompletedQuestsRequirement(3));
+                new QuestRequirements.Completed(3));
         var second = new Achievement("Second", "Complete more quests", AchievementRank.SILVER,
-                new CompletedQuestsRequirement(5));
+                new QuestRequirements.Completed(5));
         var service = service(Map.of("first", first, "second", second));
-        var key = first.getRequirement().progressKey();
+        var key = first.requirement().progressKey();
         when(requirements.getProgress(player, key)).thenReturn(3);
 
         service.completeLoad(player);
@@ -177,7 +179,7 @@ class AchievementServiceImplTest {
 
     @Test
     void completeLoad_ShouldSkipUnreadableDependentSourcesUntilPrerequisitesAreMet() {
-        var skill = new SkillLevelRequirement(SkillType.MINING, 10);
+        var skill = new SkillRequirements.Level(SkillType.MINING, 10);
         var dependent = new Achievement("Mining", "Reach level ten", "Skills",
                 AchievementRank.BRONZE, 0, skill, Set.of("first"));
         var service = service(Map.of("first", definition(Set.of()), "dependent", dependent));
@@ -202,7 +204,7 @@ class AchievementServiceImplTest {
 
         service.completeLoad(player);
         assertThat(service.tryUnlockAchievement(player, "quests")).isPresent();
-        assertThat(service.unlockAchievement(player, "removed-definition").getUnlockedAt())
+        assertThat(service.unlockAchievement(player, "removed-definition").unlockedAt())
                 .isEqualTo(time.minusSeconds(60));
 
         verify(requirements, never()).getProgress(player, requirement.progressKey());

@@ -48,7 +48,7 @@ public final class AchievementGui implements InventoryHolder, PaginatedMenu {
         AchievementPage page = AchievementPages.create(overview, navigation);
         pageCount = page.pageCount();
         categories = overview.entries().stream()
-                .map(entry -> entry.achievement().getCategory())
+                .map(entry -> entry.achievement().category())
                 .distinct()
                 .toList();
         if (!page.ready()) {

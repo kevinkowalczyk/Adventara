@@ -28,26 +28,27 @@ class AchievementRequirementTest {
 
     private static Stream<AchievementRequirement> requirements() {
         return Stream.of(
-                new CompletedFightingQuestsRequirement(3),
-                new CompletedWoodQuestsRequirement(3),
-                new CompletedQuestsRequirement(3),
-                new CompletedQuestRequirement(new AchievementTarget.QuestId("first")),
-                new CompletedQuestsInCategoryRequirement(QuestType.FIGHTING, 3),
-                new CompletedCampaignsRequirement(3),
-                new CompletedCampaignRequirement(new AchievementTarget.CampaignId("first")),
-                new SkillLevelRequirement(SkillType.MINING, 3),
-                new DiscoveredStructuresRequirement(3),
-                new DiscoveredStructureTypeRequirement(StructureType.VILLAGE, 3),
-                new BrokenBlocksRequirement(3),
-                new BrokenBlockTypeRequirement(new AchievementTarget.Block(QuestTargetType.WOOD), 3),
-                new KilledEntitiesRequirement(3),
-                new KilledEntityTypeRequirement(
+                new QuestRequirements.Fighting(3),
+                new QuestRequirements.Wood(3),
+                new QuestRequirements.Completed(3),
+                new QuestRequirements.SpecificQuest(new AchievementTarget.QuestId("first")),
+                new QuestRequirements.InCategory(QuestType.FIGHTING, 3),
+                new CampaignRequirements.Completed(3),
+                new CampaignRequirements.SpecificCampaign(
+                        new AchievementTarget.CampaignId("first")),
+                new SkillRequirements.Level(SkillType.MINING, 3),
+                new StructureRequirements.Discovered(3),
+                new StructureRequirements.OfType(StructureType.VILLAGE, 3),
+                new BlockRequirements.Broken(3),
+                new BlockRequirements.OfType(new AchievementTarget.Block(QuestTargetType.WOOD), 3),
+                new EntityRequirements.Killed(3),
+                new EntityRequirements.OfType(
                         new AchievementTarget.Entity(QuestTargetType.GOBLIN), 3));
     }
 
     @Test
     void context_ShouldSnapshotMeasurementsAndRejectExternalMutation() {
-        var key = new CompletedQuestsRequirement(3).progressKey();
+        var key = new QuestRequirements.Completed(3).progressKey();
         var measured = new HashMap<>(Map.of(key, 3));
         var context = new AchievementContext(measured);
         measured.put(key, 0);
@@ -58,7 +59,7 @@ class AchievementRequirementTest {
 
     @Test
     void context_ShouldRejectMissingMeasurementsInsteadOfAssumingAnEmptySource() {
-        var requirement = new CompletedQuestsRequirement(3);
+        var requirement = new QuestRequirements.Completed(3);
         assertThatThrownBy(() -> requirement.isMet(new AchievementContext(Map.of())))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Missing achievement measurement");
@@ -66,20 +67,20 @@ class AchievementRequirementTest {
 
     @Test
     void context_ShouldRejectNegativeProgress() {
-        var key = new CompletedQuestsRequirement(3).progressKey();
+        var key = new QuestRequirements.Completed(3).progressKey();
         assertThatThrownBy(() -> new AchievementContext(Map.of(key, -1)))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void requirements_ShouldRejectInvalidThresholdsAndAbsentTypedTargets() {
-        assertThatThrownBy(() -> new CompletedQuestsRequirement(0))
+        assertThatThrownBy(() -> new QuestRequirements.Completed(0))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new SkillLevelRequirement(SkillType.MINING, -1))
+        assertThatThrownBy(() -> new SkillRequirements.Level(SkillType.MINING, -1))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new CompletedQuestRequirement(null))
+        assertThatThrownBy(() -> new QuestRequirements.SpecificQuest(null))
                 .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new BrokenBlockTypeRequirement(null, 3))
+        assertThatThrownBy(() -> new BlockRequirements.OfType(null, 3))
                 .isInstanceOf(NullPointerException.class);
     }
 }

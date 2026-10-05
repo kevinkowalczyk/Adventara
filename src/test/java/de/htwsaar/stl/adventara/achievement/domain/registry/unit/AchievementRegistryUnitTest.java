@@ -7,8 +7,7 @@ import static org.mockito.Mockito.when;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.AchievementRank;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.CompletedQuestsRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.CompletedWoodQuestsRequirement;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.QuestRequirements;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.loader.AchievementLoader;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import java.util.Collection;
@@ -34,7 +33,7 @@ public class AchievementRegistryUnitTest {
     void setUp() {
         Achievement woodcuttingMaster = new Achievement(
                 "Woodcutting Master", "Master the art of woodcutting",
-                AchievementRank.GOLD, new CompletedWoodQuestsRequirement(5));
+                AchievementRank.GOLD, new QuestRequirements.Wood(5));
 
         when(loader.loadAllAchievements())
                 .thenReturn(Map.of(
@@ -55,7 +54,7 @@ public class AchievementRegistryUnitTest {
         assertThat(result)
                 .isPresent();
 
-        assertThat(result.orElseThrow().getTitle())
+        assertThat(result.orElseThrow().title())
                 .isEqualTo("Woodcutting Master");
     }
 
@@ -79,7 +78,7 @@ public class AchievementRegistryUnitTest {
                 .hasSize(1);
 
         assertThat(result)
-                .extracting(Achievement::getTitle)
+                .extracting(Achievement::title)
                 .containsExactly("Woodcutting Master");
     }
 
@@ -89,7 +88,7 @@ public class AchievementRegistryUnitTest {
     }
     @Test
     void registry_ShouldProtectIndexesFromCallerMutationAndSortByStableId() {
-        var requirement = new CompletedQuestsRequirement(5);
+        var requirement = new QuestRequirements.Completed(5);
         var parent = new Achievement(
                 "Same title", "Complete quests", AchievementRank.BRONZE, requirement);
         var child = new Achievement("Same title", "Complete quests", "Quests",

@@ -24,6 +24,6 @@ public class AchievementNotificationListener {
 
     @Subscribe public void unlocked(AchievementUnlockedEvent event) {
         definitions.getAchievement(event.achievementId()).ifPresent(definition ->
-                notifications.enqueue(event.player(), factory.achievementUnlocked(definition.getTitle(), definition.getRank())));
+                notifications.enqueue(event.player(), factory.achievementUnlocked(definition.title(), definition.rank())));
     }
 }

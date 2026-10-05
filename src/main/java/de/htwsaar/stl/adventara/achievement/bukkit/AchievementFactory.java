@@ -24,22 +24,22 @@ public class AchievementFactory {
     public ItemStack createAchievementItem(AchievementEntry entry) {
         var definition = entry.achievement();
         ItemStack item = label(
-                entry.completed() ? Material.EMERALD : Material.GRAY_DYE, definition.getTitle());
+                entry.completed() ? Material.EMERALD : Material.GRAY_DYE, definition.title());
         var meta = item.getItemMeta();
         if (meta == null) {
             return item;
         }
-        meta.displayName(text(definition.getTitle(), rankColor(definition.getRank())));
+        meta.displayName(text(definition.title(), rankColor(definition.rank())));
         List<Component> lore = new ArrayList<>();
         lore.add(Component.empty());
-        lore.add(text(definition.getDescription(), NamedTextColor.GRAY));
+        lore.add(text(definition.description(), NamedTextColor.GRAY));
         lore.add(Component.empty());
-        lore.add(text("Category: " + definition.getCategory(), NamedTextColor.GRAY));
+        lore.add(text("Category: " + definition.category(), NamedTextColor.GRAY));
         lore.add(text(
-                "Rank: " + readable(definition.getRank().name()), rankColor(definition.getRank())));
+                "Rank: " + readable(definition.rank().name()), rankColor(definition.rank())));
         lore.add(Component.empty());
         lore.add(text("Progress: " + entry.displayProgress() + " / "
-                        + definition.getRequirement().requiredProgress(),
+                        + definition.requirement().requiredProgress(),
                 NamedTextColor.WHITE));
         int completedSegments = (int) Math.round(entry.progressRatio() * PROGRESS_BAR_SEGMENTS);
         lore.add(text("■".repeat(completedSegments), NamedTextColor.GREEN)

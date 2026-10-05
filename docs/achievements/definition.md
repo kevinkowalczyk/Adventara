@@ -68,8 +68,8 @@ Fortschrittsquellen sowie Achievement-Voraussetzungen und Zyklen.
 
 Der Mapper erzeugt für jede gültige Bedingung einen konkreten Requirement-Typ.
 `QUEST_COMPLETED` mit `target: "*"` wird beispielsweise zu
-`CompletedQuestsRequirement`, eine konkrete Quest-ID dagegen zu
-`CompletedQuestRequirement`. Die Bedingungen prüfen anschließend vorbereitete
+`QuestRequirements.Completed`, eine konkrete Quest-ID dagegen zu
+`QuestRequirements.SpecificQuest`. Die Bedingungen prüfen anschließend vorbereitete
 Messwerte in einem unveränderlichen `AchievementContext`. Das ändert weder das
 YAML-Format noch die zulässigen Typen und Targets. Die Trennung von Messung und
 Bedingungsprüfung beschreibt die

@@ -9,7 +9,7 @@ import static org.mockito.Mockito.when;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.AchievementRank;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.CompletedWoodQuestsRequirement;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.QuestRequirements;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.config.AchievementDefinitionConfig;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.config.AchievementFileConfig;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.exception.AchievementValidationException;
@@ -63,7 +63,7 @@ public class AchievementLoaderTest {
 
         Achievement achievement = new Achievement("Woodcutting Master",
                 "You completed 5 wood related quests", AchievementRank.BEGINNER,
-                new CompletedWoodQuestsRequirement(5));
+                new QuestRequirements.Wood(5));
 
         assertThat(achievementMap.get("WOODCUTTING_MASTER"))
                 .usingRecursiveComparison()
