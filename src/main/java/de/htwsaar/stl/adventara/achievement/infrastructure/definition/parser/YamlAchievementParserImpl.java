@@ -1,143 +1,72 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.definition.parser;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.Achievement;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRank;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementType;
+import de.htwsaar.stl.adventara.achievement.infrastructure.definition.config.AchievementDefinitionConfig;
+import de.htwsaar.stl.adventara.achievement.infrastructure.definition.config.AchievementFileConfig;
+import de.htwsaar.stl.adventara.achievement.infrastructure.definition.config.AchievementRequirementConfig;
+import de.htwsaar.stl.adventara.achievement.infrastructure.definition.exception.AchievementParseException;
 import java.io.InputStream;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
+import java.math.BigInteger;
 import java.util.Map;
-import java.util.Set;
+import java.util.Objects;
 import org.springframework.stereotype.Component;
 import org.yaml.snakeyaml.LoaderOptions;
+import org.yaml.snakeyaml.TypeDescription;
 import org.yaml.snakeyaml.Yaml;
-import org.yaml.snakeyaml.constructor.SafeConstructor;
-import org.yaml.snakeyaml.error.YAMLException;
+import org.yaml.snakeyaml.constructor.Constructor;
+import org.yaml.snakeyaml.nodes.MappingNode;
+import org.yaml.snakeyaml.nodes.Node;
+import org.yaml.snakeyaml.nodes.ScalarNode;
+import org.yaml.snakeyaml.nodes.Tag;
 
 @Component
 public class YamlAchievementParserImpl implements AchievementParser {
     @Override
-    public Map<String, Achievement> parse(InputStream inputStream) {
+    public AchievementFileConfig parse(InputStream inputStream) {
+        Objects.requireNonNull(inputStream, "inputStream");
         LoaderOptions options = new LoaderOptions();
         options.setAllowDuplicateKeys(false);
-        Object root = new Yaml(new SafeConstructor(options)).load(inputStream);
-        if (root == null) {
-            return Map.of();
-        }
-        Map<?, ?> config = mapping(root, "achievements");
-        Map<?, ?> entries = mapping(config.get("achievements"), "achievements");
-        Map<String, Achievement> result = new LinkedHashMap<>();
-        entries.forEach((key, value) -> {
-            String achievementId = text(key, "achievement ID");
-            result.put(achievementId,
-                    parseDefinition(achievementId, mapping(value, achievementId)));
-        });
-        Set<String> checked = new HashSet<>();
-        for (String achievementId : result.keySet()) {
-            validatePrerequisites(achievementId, result, new HashSet<>(), checked);
-        }
-        return Collections.unmodifiableMap(result);
-    }
-
-    private static Achievement parseDefinition(String achievementId, Map<?, ?> definition) {
-        String category = definition.containsKey("category")
-                ? text(definition.get("category"), achievementId + ".category") : "Quests";
-        int sortOrder = definition.containsKey("sort-order")
-                ? number(definition.get("sort-order"), achievementId + ".sort-order") : 0;
-        return new Achievement(
-                text(definition.get("title"), achievementId + ".title"),
-                text(definition.get("description"), achievementId + ".description"),
-                category,
-                enumeration(AchievementRank.class, definition.get("rank"), achievementId + ".rank"),
-                sortOrder,
-                parseRequirement(achievementId, definition.get("requirement")),
-                parsePrerequisites(achievementId, definition.get("prerequisites")));
-    }
-
-    private static AchievementRequirement parseRequirement(String achievementId, Object value) {
-        String path = achievementId + ".requirement";
-        Map<?, ?> requirement = mapping(value, path);
-        AchievementRequirementType type = enumeration(
-                AchievementRequirementType.class, requirement.get("type"), path + ".type");
-        int amount = number(requirement.get("amount"), path + ".amount");
-        if (amount <= 0) {
-            throw error(path + ".amount", "must be positive");
-        }
-        String target = requirement.containsKey("target")
-                ? text(requirement.get("target"), path + ".target") : "*";
-        try {
-            type.validateTarget(target, amount);
-        } catch (IllegalArgumentException exception) {
-            throw error(path + ".target", exception.getMessage());
-        }
-        return new AchievementRequirement(type, target, amount);
-    }
-
-    private static Set<String> parsePrerequisites(String achievementId, Object value) {
-        if (value == null) {
-            return Set.of();
-        }
-        String path = achievementId + ".prerequisites";
-        if (!(value instanceof List<?> prerequisites)) {
-            throw error(path, "must be a list");
-        }
-        Set<String> prerequisiteIds = new LinkedHashSet<>();
-        prerequisites.forEach(prerequisite -> prerequisiteIds.add(text(prerequisite, path)));
-        return prerequisiteIds;
-    }
-
-    private static void validatePrerequisites(String id, Map<String, Achievement> definitions,
-            Set<String> visiting, Set<String> checked) {
-        if (checked.contains(id)) {
-            return;
-        }
-        if (!visiting.add(id)) {
-            throw error(id + ".prerequisites", "cycle detected");
-        }
-        for (String dependency : definitions.get(id).getPrerequisites()) {
-            if (!definitions.containsKey(dependency)) {
-                throw error(id + ".prerequisites", "unknown ID " + dependency);
+        Constructor constructor = new Constructor(AchievementFileConfig.class, options) {
+            @Override
+            protected Object constructObject(Node node) {
+                if ((node.getType() == AchievementFileConfig.class
+                        || node.getType() == AchievementDefinitionConfig.class
+                        || node.getType() == AchievementRequirementConfig.class)
+                        && !(node instanceof MappingNode) && !Tag.NULL.equals(node.getTag())) {
+                    throw new IllegalArgumentException("Expected a mapping at "
+                            + node.getStartMark());
+                }
+                if (node.getType() == Integer.class && node instanceof ScalarNode scalar
+                        && !Tag.INT.equals(scalar.getTag()) && !Tag.NULL.equals(scalar.getTag())) {
+                    throw new IllegalArgumentException("Expected an integer at "
+                            + scalar.getStartMark());
+                }
+                // SnakeYAML narrows numeric scalars when binding Integer bean fields.
+                // Check the original integer first so overflow cannot become a valid threshold.
+                if (node.getType() == Integer.class && Tag.INT.equals(node.getTag())) {
+                    Object number = yamlConstructors.get(Tag.INT).construct(node);
+                    new BigInteger(number.toString()).intValueExact();
+                }
+                return super.constructObject(node);
             }
-            validatePrerequisites(dependency, definitions, visiting, checked);
-        }
-        visiting.remove(id);
-        checked.add(id);
-    }
-
-    private static Map<?, ?> mapping(Object value, String path) {
-        if (value instanceof Map<?, ?> map) {
-            return map;
-        }
-        throw error(path, "must be a mapping");
-    }
-
-    private static String text(Object value, String path) {
-        if (value instanceof String text && !text.isBlank()) {
-            return text;
-        }
-        throw error(path, "must be a non-empty string");
-    }
-
-    private static int number(Object value, String path) {
-        if (value instanceof Number number && number.doubleValue() == number.intValue()) {
-            return number.intValue();
-        }
-        throw error(path, "must be an integer");
-    }
-
-    private static <E extends Enum<E>> E enumeration(Class<E> type, Object value, String path) {
+        };
+        TypeDescription file = new TypeDescription(AchievementFileConfig.class);
+        file.addPropertyParameters("achievements", String.class, AchievementDefinitionConfig.class);
+        constructor.addTypeDescription(file);
+        TypeDescription definition = new TypeDescription(AchievementDefinitionConfig.class);
+        definition.substituteProperty("sort-order", Integer.class, "getSortOrder", "setSortOrder");
+        definition.addPropertyParameters("prerequisites", String.class);
+        constructor.addTypeDescription(definition);
+        constructor.addTypeDescription(new TypeDescription(AchievementRequirementConfig.class));
         try {
-            return Enum.valueOf(type, text(value, path));
-        } catch (IllegalArgumentException exception) {
-            throw error(path, "unknown value " + value);
+            AchievementFileConfig config = new Yaml(constructor).load(inputStream);
+            if (config == null) {
+                config = new AchievementFileConfig();
+                config.setAchievements(Map.of());
+            }
+            return config;
+        } catch (RuntimeException exception) {
+            throw new AchievementParseException("Could not parse achievements.yml: "
+                    + exception.getMessage(), exception);
         }
-    }
-
-    private static YAMLException error(String path, String message) {
-        return new YAMLException("Invalid achievement configuration at " + path + ": " + message);
     }
 }

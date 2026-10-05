@@ -1,11 +1,18 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.definition.parser;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.Achievement;
+import de.htwsaar.stl.adventara.achievement.infrastructure.definition.config.AchievementFileConfig;
+import de.htwsaar.stl.adventara.achievement.infrastructure.definition.exception.AchievementParseException;
 import java.io.InputStream;
-import java.util.Map;
 
+/** Deserializes raw configuration without interpreting requirement types or references. */
 public interface AchievementParser {
-    // liest die YAML Daten aus dem inputStream und
-    // erstellt daraus eine Sammlung von Achievement Objekten
-    Map<String, Achievement> parse(InputStream inputStream);
+    /**
+     * Reads a catalogue without closing the caller-owned stream.
+     *
+     * @param inputStream YAML source; must not be null
+     * @return raw catalogue; an empty document produces an empty catalogue
+     * @throws AchievementParseException
+     *         if YAML syntax, duplicate keys, scalar types, or object shapes are invalid
+     */
+    AchievementFileConfig parse(InputStream inputStream);
 }
