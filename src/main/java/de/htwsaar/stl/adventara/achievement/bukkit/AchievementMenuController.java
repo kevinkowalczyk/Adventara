@@ -16,6 +16,7 @@ import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.ClickType;
 import org.springframework.stereotype.Component;
 
 /** Obtains display snapshots and coordinates menu lifetime in each player's scheduler. */
@@ -81,15 +82,15 @@ public class AchievementMenuController {
         }
     }
 
-    public void click(UUID playerId, AchievementGui menu, int slot) {
-        if (!playerId.equals(menu.player())) {
+    public void click(UUID playerId, AchievementGui menu, int slot, ClickType click) {
+        if (!playerId.equals(menu.player()) || (!click.isLeftClick() && !click.isRightClick())) {
             return;
         }
         menus.act(playerId, menu, current -> {
             if (current.isPageButton(slot)) {
                 current.changePage(slot);
             } else if (current.isFilterButton(slot)) {
-                current.changeFilter(slot);
+                current.changeFilter(slot, click.isRightClick());
             } else {
                 return;
             }

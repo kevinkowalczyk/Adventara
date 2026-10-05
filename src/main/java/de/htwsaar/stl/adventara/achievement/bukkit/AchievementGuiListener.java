@@ -17,7 +17,8 @@ public class AchievementGuiListener implements Listener {
     public void click(InventoryClickEvent event) {
         if (event.getView().getTopInventory().getHolder() instanceof AchievementGui menu) {
             event.setCancelled(true);
-            controller.click(event.getWhoClicked().getUniqueId(), menu, event.getRawSlot());
+            controller.click(event.getWhoClicked().getUniqueId(), menu,
+                    event.getRawSlot(), event.getClick());
         }
     }
 

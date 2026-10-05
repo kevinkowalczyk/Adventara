@@ -147,6 +147,11 @@ refresh per holder.
 
 The menu reserves 45 content slots and nine navigation slots, with category and
 status filters, prerequisite states, bounded pages and clamped progress bars.
+Filter items list all available options and highlight the current selection.
+Left clicks cycle forward and right clicks backward, including the ALL option;
+category choices remain available regardless of the current filter. The toolbar
+shows total unlocks, matching entries and page size; achievement dye icons match their rank colors. Status remains visible in the
+item lore alongside progress percentages.
 Rendering uses in-memory snapshots and cannot unlock an achievement or query the
 database. Loading, failed loads and empty results have distinct displays.
 

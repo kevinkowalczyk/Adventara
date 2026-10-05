@@ -63,6 +63,37 @@ class AchievementPagesTest {
         assertThat(unlocked.status()).isEqualTo(AchievementDisplayStatus.UNLOCKED);
     }
 
+    @Test
+    void categoryFilter_ShouldCycleBothDirectionsThroughAllAndResetThePage() {
+        var state = new AchievementPageState();
+        var categories = List.of("Exploration", "Quests");
+        state.next(3);
+
+        state.cycleCategory(categories, true);
+        assertThat(state.category()).isEqualTo("Quests");
+        assertThat(state.pageIndex()).isZero();
+        state.cycleCategory(categories, false);
+        assertThat(state.category()).isNull();
+        state.cycleCategory(categories, false);
+        assertThat(state.category()).isEqualTo("Exploration");
+        state.cycleCategory(categories, true);
+        assertThat(state.category()).isNull();
+        state.cycleCategory(List.of(), true);
+        assertThat(state.category()).isNull();
+    }
+
+    @Test
+    void statusFilter_ShouldWrapInBothDirections() {
+        assertThat(AchievementStatusFilter.ALL.previous())
+                .isEqualTo(AchievementStatusFilter.UNLOCKED);
+        assertThat(AchievementStatusFilter.UNLOCKED.next())
+                .isEqualTo(AchievementStatusFilter.ALL);
+        for (AchievementStatusFilter filter : AchievementStatusFilter.values()) {
+            assertThat(filter.next().previous()).isEqualTo(filter);
+            assertThat(filter.previous().next()).isEqualTo(filter);
+        }
+    }
+
     private List<AchievementEntry> entries(int count) {
         return IntStream.range(0, count)
                 .mapToObj(index -> new AchievementEntry("id" + index, definition(), 5, true, null))

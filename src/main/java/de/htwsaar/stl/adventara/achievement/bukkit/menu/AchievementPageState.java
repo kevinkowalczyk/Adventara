@@ -1,5 +1,7 @@
 package de.htwsaar.stl.adventara.achievement.bukkit.menu;
 
+import java.util.List;
+
 /** One menu's navigation state; only accessed in that player's context. */
 public final class AchievementPageState {
     private int pageIndex;
@@ -20,6 +22,12 @@ public final class AchievementPageState {
     public void selectCategory(String category) {
         this.category = category;
         pageIndex = 0;
+    }
+
+    public void cycleCategory(List<String> categories, boolean backwards) {
+        int currentIndex = category == null ? 0 : categories.indexOf(category) + 1;
+        int nextIndex = Math.floorMod(currentIndex + (backwards ? -1 : 1), categories.size() + 1);
+        selectCategory(nextIndex == 0 ? null : categories.get(nextIndex - 1));
     }
 
     public void selectStatus(AchievementStatusFilter status) {

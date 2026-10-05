@@ -3,10 +3,12 @@ package de.htwsaar.stl.adventara.achievement.bukkit;
 import de.htwsaar.stl.adventara.achievement.bukkit.menu.AchievementPage;
 import de.htwsaar.stl.adventara.achievement.bukkit.menu.AchievementPageState;
 import de.htwsaar.stl.adventara.achievement.bukkit.menu.AchievementPages;
+import de.htwsaar.stl.adventara.achievement.bukkit.menu.AchievementStatusFilter;
 import de.htwsaar.stl.adventara.achievement.domain.model.presentation.AchievementOverview;
 import de.htwsaar.stl.adventara.bukkit.gui.PaginatedMenu;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -45,12 +47,17 @@ public final class AchievementGui implements InventoryHolder, PaginatedMenu {
     /** Renders immutable cache data; does not load data or unlock achievements. */
     public void render(AchievementOverview overview) {
         inventory.clear();
-        AchievementPage page = AchievementPages.create(overview, navigation);
-        pageCount = page.pageCount();
         categories = overview.entries().stream()
                 .map(entry -> entry.achievement().category())
                 .distinct()
+                .sorted()
                 .toList();
+        if (overview.ready() && navigation.category() != null
+                && !categories.contains(navigation.category())) {
+            navigation.selectCategory(null);
+        }
+        AchievementPage page = AchievementPages.create(overview, navigation);
+        pageCount = page.pageCount();
         if (!page.ready()) {
             renderMessage(page.failed() ? Material.BARRIER : Material.CLOCK,
                     page.failed() ? "Achievements could not be loaded" : "Loading achievements…");
@@ -62,7 +69,7 @@ public final class AchievementGui implements InventoryHolder, PaginatedMenu {
         if (page.entries().isEmpty()) {
             renderMessage(Material.PAPER, "No matching achievements");
         }
-        renderToolbar(page);
+        renderToolbar(page, overview);
     }
 
     public void renderUnavailable() {
@@ -74,29 +81,41 @@ public final class AchievementGui implements InventoryHolder, PaginatedMenu {
         inventory.setItem(MESSAGE_SLOT, itemFactory.label(material, message));
     }
 
-    private void renderToolbar(AchievementPage page) {
+    private void renderToolbar(AchievementPage page, AchievementOverview overview) {
         for (int slot = AchievementPages.CONTENT_SIZE; slot < INVENTORY_SIZE; slot++) {
-            inventory.setItem(slot, itemFactory.label(Material.GRAY_STAINED_GLASS_PANE, " "));
+            inventory.setItem(slot, itemFactory.label(Material.BLACK_STAINED_GLASS_PANE, " "));
         }
         boolean hasPrevious = page.pageIndex() > 0;
         boolean hasNext = page.pageIndex() + 1 < page.pageCount();
         inventory.setItem(PREVIOUS_PAGE_SLOT,
                 itemFactory.label(hasPrevious ? Material.ARROW : Material.GRAY_DYE,
-                        hasPrevious ? "Previous page" : "First page"));
+                        hasPrevious ? "← Previous page" : "← First page",
+                        hasPrevious ? "Left click to go back" : "You are on the first page"));
         inventory.setItem(NEXT_PAGE_SLOT,
                 itemFactory.label(hasNext ? Material.ARROW : Material.GRAY_DYE,
-                        hasNext ? "Next page" : "Last page"));
+                        hasNext ? "Next page →" : "Last page →",
+                        hasNext ? "Left click to continue" : "You are on the last page"));
         inventory.setItem(STATUS_FILTER_SLOT,
-                itemFactory.label(
-                        Material.HOPPER, "Status: " + readable(navigation.status().name())));
+                itemFactory.createFilterItem(Material.HOPPER, "Status",
+                        Arrays.stream(AchievementStatusFilter.values())
+                                .map(AchievementStatusFilter::displayName).toList(),
+                        navigation.status().ordinal()));
         inventory.setItem(PAGE_INFO_SLOT,
                 itemFactory.label(Material.BOOK,
-                        "Page " + (page.pageIndex() + 1) + " / " + page.pageCount(),
-                        page.total() + " achievements"));
+                        "Achievements • Page " + (page.pageIndex() + 1) + " / " + page.pageCount(),
+                        "",
+                        "Unlocked: " + overview.entries().stream()
+                                .filter(entry -> entry.completed()).count()
+                                + " / " + overview.entries().size(),
+                        "Matching filter: " + page.total(),
+                        "Showing: " + page.entries().size()));
+        List<String> categoryOptions = new ArrayList<>();
+        categoryOptions.add("ALL");
+        categoryOptions.addAll(categories);
         inventory.setItem(CATEGORY_FILTER_SLOT,
-                itemFactory.label(Material.COMPASS,
-                        "Category: "
-                                + (navigation.category() == null ? "All" : navigation.category())));
+                itemFactory.createFilterItem(Material.COMPASS, "Category",
+                        categoryOptions, navigation.category() == null
+                                ? 0 : categories.indexOf(navigation.category()) + 1));
     }
 
     @Override
@@ -119,23 +138,15 @@ public final class AchievementGui implements InventoryHolder, PaginatedMenu {
         return slot == STATUS_FILTER_SLOT || slot == CATEGORY_FILTER_SLOT;
     }
 
-    public void changeFilter(int slot) {
+    public void changeFilter(int slot, boolean backwards) {
         switch (slot) {
-            case STATUS_FILTER_SLOT -> navigation.selectStatus(navigation.status().next());
-            case CATEGORY_FILTER_SLOT -> {
-                int nextCategory = categories.indexOf(navigation.category()) + 1;
-                navigation.selectCategory(
-                        nextCategory < categories.size() ? categories.get(nextCategory) : null);
-            }
+            case STATUS_FILTER_SLOT -> navigation.selectStatus(backwards
+                    ? navigation.status().previous() : navigation.status().next());
+            case CATEGORY_FILTER_SLOT -> navigation.cycleCategory(categories, backwards);
             default -> {
                 return;
             }
         }
-    }
-
-    private static String readable(String value) {
-        String lowerCase = value.toLowerCase(Locale.ROOT).replace('_', ' ');
-        return Character.toUpperCase(lowerCase.charAt(0)) + lowerCase.substring(1);
     }
 
     @Override
