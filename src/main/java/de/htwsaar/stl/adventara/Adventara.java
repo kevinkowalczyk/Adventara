@@ -14,6 +14,7 @@ import org.springframework.context.annotation.AnnotationConfigApplicationContext
 
 import java.io.InputStream;
 import java.net.URL;
+import java.util.logging.Level;
 
 public final class Adventara extends JavaPlugin {
 
@@ -73,7 +74,7 @@ public final class Adventara extends JavaPlugin {
 
         } catch (Exception e) {
 
-            getLogger().severe("Plugin couldn't be initialized: " + rootCauseMessage(e));
+            getLogger().log(Level.SEVERE, "Plugin couldn't be initialized", e);
 
             getServer().getPluginManager().disablePlugin(this);
 
@@ -89,14 +90,6 @@ public final class Adventara extends JavaPlugin {
         if (ctx != null) {
             ctx.close();
         }
-    }
-
-    private String rootCauseMessage(Throwable t) {
-        Throwable cause = t;
-        while (cause.getCause() != null) {
-            cause = cause.getCause();
-        }
-        return cause.getMessage();
     }
 
     private void registerListener() {
