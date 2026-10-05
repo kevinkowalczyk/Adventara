@@ -1,5 +1,10 @@
 package de.htwsaar.stl.adventara.playerdata.persistence;
 
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementType;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementSnapshot;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementStatisticKey;
+import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCache;
+import de.htwsaar.stl.adventara.achievement.infrastructure.database.AchievementDao;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
@@ -32,6 +37,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -49,6 +55,12 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
 
     @Autowired
     private PlayerDataCache playerDataCache;
+
+    @Autowired
+    private AchievementCache achievementCache;
+
+    @Autowired
+    private AchievementDao achievementDao;
 
     @Autowired
     private SkillCache skillCache;
@@ -157,6 +169,31 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
 
         assertThat(campaignCache.get(player, CAMPAIGN_ID)).contains(CampaignStatus.COMPLETED);
         assertThat(playerDataCache.isDirty(player)).isFalse();
+    }
+
+    @Test
+    void achievements_ShouldRetainUnlockTimeAndPartialProgressAfterSaveUnloadAndReload() {
+        UUID player = UUID.randomUUID();
+        persistenceService.load(player).join();
+        Instant unlockedAt = Instant.parse("2026-10-05T10:15:30.123456789Z");
+        AchievementStatisticKey statistic = new AchievementStatisticKey(
+                AchievementRequirementType.BLOCK_BROKEN, "STONE");
+        AchievementSnapshot snapshot = new AchievementSnapshot(
+                Map.of("historical-achievement", unlockedAt), Map.of(statistic, 42L));
+        achievementCache.replace(player, snapshot);
+        playerDataCache.markDirty(player);
+
+        persistenceService.saveAndRemove(player).join();
+
+        assertThat(achievementCache.snapshot(player)).isEqualTo(AchievementSnapshot.empty());
+        assertThat(achievementDao.load(player)).isEqualTo(snapshot);
+        assertThat(playerDataCache.isDirty(player)).isFalse();
+
+        persistenceService.load(player).join();
+
+        assertThat(achievementCache.snapshot(player)).isEqualTo(snapshot);
+        assertThat(playerDataCache.isDirty(player)).isFalse();
+        persistenceService.saveAndRemove(player).join();
     }
 
     @Test
