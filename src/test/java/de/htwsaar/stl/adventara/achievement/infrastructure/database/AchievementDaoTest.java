@@ -1,8 +1,12 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.database;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementType;
+import static org.assertj.core.api.Assertions.assertThat;
+
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementSnapshot;
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementStatisticKey;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementTarget;
+import de.htwsaar.stl.adventara.achievement.domain.model.ActionStatisticType;
+import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
 import de.htwsaar.stl.adventara.testsupport.DatabaseIntegrationTest;
 import de.htwsaar.stl.adventara.testsupport.DatabaseIntegrationTestConfig;
 import java.time.Instant;
@@ -10,8 +14,6 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Import;
-import static org.assertj.core.api.Assertions.assertThat;
 
 @org.springframework.test.context.ContextConfiguration(classes = {
         DatabaseIntegrationTestConfig.class,
@@ -23,11 +25,15 @@ class AchievementDaoTest extends DatabaseIntegrationTest {
     void save_ShouldKeepFirstUnlockTimeAndShareCountersAcrossThresholds() {
         UUID player = UUID.randomUUID();
         Instant unlockedAt = Instant.parse("2026-10-05T12:00:00Z");
-        var key = new AchievementStatisticKey(AchievementRequirementType.BLOCK_BROKEN, "WOOD");
-        dao.save(player, new AchievementSnapshot(Map.of("historical_removed_id", unlockedAt), Map.of(key, 3L)));
-        dao.save(player, new AchievementSnapshot(Map.of("historical_removed_id", unlockedAt.plusSeconds(60)), Map.of(key, 7L)));
+        var key = new AchievementStatisticKey(ActionStatisticType.BLOCK_BROKEN,
+                new AchievementTarget.Block(QuestTargetType.WOOD));
+        dao.save(player, new AchievementSnapshot(Map.of("historical_removed_id", unlockedAt),
+                Map.of(key, 3L)));
+        dao.save(player, new AchievementSnapshot(Map.of("historical_removed_id",
+                unlockedAt.plusSeconds(60)), Map.of(key, 7L)));
 
-        assertThat(dao.load(player).unlocks()).containsEntry("historical_removed_id", unlockedAt).hasSize(1);
+        assertThat(dao.load(player).unlocks()).containsEntry("historical_removed_id",
+                unlockedAt).hasSize(1);
         assertThat(dao.load(player).statistics()).containsEntry(key, 7L).hasSize(1);
     }
 
