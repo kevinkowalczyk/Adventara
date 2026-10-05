@@ -8,8 +8,8 @@ import de.htwsaar.stl.adventara.achievement.domain.model.AchievementChange;
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementEntry;
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementOverview;
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementPlayerState;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementProgressKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementType;
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementStatisticKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.PlayerAchievement;
 import de.htwsaar.stl.adventara.achievement.domain.service.AchievementService;
@@ -58,13 +58,13 @@ public class AchievementServiceImpl implements AchievementService {
             if (!state.ready()) {
                 return new AchievementOverview(false, state.loadFailed(), List.of());
             }
-            Map<AchievementStatisticKey, Integer> progress = new HashMap<>();
+            Map<AchievementProgressKey, Integer> progress = new HashMap<>();
             List<AchievementEntry> entries = new ArrayList<>();
             for (String achievementId : registry.getIds()) {
                 Achievement definition = requireDefinition(achievementId);
                 var requirement = definition.getRequirement();
                 int currentProgress = progress.computeIfAbsent(
-                        statisticKey(requirement),
+                        requirement.progressKey(),
                         ignored -> sourceProgress(playerId, state, requirement));
                 entries.add(new AchievementEntry(achievementId, definition, currentProgress,
                         prerequisitesMet(state, definition),
@@ -152,31 +152,29 @@ public class AchievementServiceImpl implements AchievementService {
     }
 
     @Override
-    public void requirementChanged(
-            UUID playerId, AchievementRequirementType type, String target, boolean increment) {
-        if (increment && !type.isActionStatistic()) {
-            throw new IllegalArgumentException(
-                    "Derived requirements cannot receive action increments: " + type);
-        }
-        cache.withPlayer(playerId, state -> {
-            AchievementChange change = new AchievementChange(type, target, increment);
-            if (!state.ready()) {
-                state.pending().add(change);
-            } else {
-                applyChange(playerId, state, change, true);
-            }
-            return null;
-        });
+    public void recordAction(UUID playerId, AchievementStatisticKey statistic) {
+        acceptChange(playerId, new AchievementChange.Action(statistic));
     }
 
     @Override
-    public void observeSource(UUID playerId, AchievementRequirementType type, String target,
+    public void sourceChanged(UUID playerId, AchievementProgressKey key) {
+        acceptChange(playerId, new AchievementChange.Source(key));
+    }
+
+    @Override
+    public void observeSource(UUID playerId, AchievementProgressKey key,
             String identity, int value) {
+        acceptChange(playerId, new AchievementChange.Observation(key, identity, value));
+    }
+
+    private void acceptChange(UUID playerId, AchievementChange change) {
         cache.withPlayer(playerId, state -> {
             if (!state.ready()) {
-                state.pending().add(new AchievementChange(type, target, false, identity, value));
+                state.pending().add(change);
             } else {
-                applyChange(playerId, state, new AchievementChange(type, target, false), true);
+                AchievementChange appliedChange = change instanceof AchievementChange.Observation
+                        ? new AchievementChange.Source(change.progressKey()) : change;
+                applyChange(playerId, state, appliedChange, true);
             }
             return null;
         });
@@ -185,7 +183,7 @@ public class AchievementServiceImpl implements AchievementService {
     private int sourceProgress(
             UUID playerId, AchievementPlayerState state, AchievementRequirement requirement) {
         var observations = state.observations().getOrDefault(
-                statisticKey(requirement),
+                requirement.progressKey(),
                 Map.of());
         int currentProgress = observations.isEmpty()
                 ? requirements.getProgress(playerId, requirement)
@@ -196,8 +194,8 @@ public class AchievementServiceImpl implements AchievementService {
     private void applyChange(UUID playerId, AchievementPlayerState state,
             AchievementChange change, boolean evaluateAchievements) {
         recordObservations(state, change);
-        if (change.increment()) {
-            incrementStatistics(state, change);
+        if (change instanceof AchievementChange.Action action) {
+            incrementStatistics(state, action.statistic());
             playerData.markDirty(playerId);
         }
         if (evaluateAchievements) {
@@ -206,37 +204,37 @@ public class AchievementServiceImpl implements AchievementService {
     }
 
     private static void recordObservations(AchievementPlayerState state, AchievementChange change) {
-        if (change.identity() == null) {
+        if (!(change instanceof AchievementChange.Observation observation)) {
             return;
         }
-        observe(state, new AchievementStatisticKey(change.type(), change.target()), change);
-        if (!change.target().equals("*")) {
-            observe(state, new AchievementStatisticKey(change.type(), "*"), change);
+        AchievementProgressKey key = observation.progressKey();
+        observe(state, key, observation);
+        if (key.supportsAggregate()) {
+            observe(state, key.aggregate(), observation);
         }
     }
 
     private static void incrementStatistics(
-            AchievementPlayerState state, AchievementChange change) {
-        increment(state, new AchievementStatisticKey(change.type(), change.target()));
-        if (!change.target().equals("*")) {
-            increment(state, new AchievementStatisticKey(change.type(), "*"));
+            AchievementPlayerState state, AchievementStatisticKey key) {
+        increment(state, key);
+        if (key.progressKey().supportsAggregate()) {
+            increment(state, key.aggregate());
         }
     }
 
     private void evaluateChangedRequirement(UUID playerId, AchievementPlayerState state,
             AchievementChange change) {
-        Collection<String> affectedAchievementIds = registry.forRequirement(
-                change.type(), change.target());
+        Collection<String> affectedAchievementIds = registry.forRequirement(change.progressKey());
         evaluate(playerId, state, affectedAchievementIds);
         affectedAchievementIds.forEach(achievementId ->
                 events.post(new AchievementProgressChangedEvent(playerId, achievementId)));
     }
 
-    private static void observe(
-            AchievementPlayerState state, AchievementStatisticKey key, AchievementChange change) {
+    private static void observe(AchievementPlayerState state, AchievementProgressKey key,
+            AchievementChange.Observation observation) {
         state.observations()
                 .computeIfAbsent(key, ignored -> new HashMap<>())
-                .merge(change.identity(), change.value(), Math::max);
+                .merge(observation.identity(), observation.value(), Math::max);
     }
 
     private static void increment(AchievementPlayerState state, AchievementStatisticKey key) {
@@ -249,7 +247,7 @@ public class AchievementServiceImpl implements AchievementService {
             Collection<String> affectedAchievementIds) {
         Queue<String> pendingAchievementIds = new ArrayDeque<>(affectedAchievementIds);
         Set<String> evaluatedAchievementIds = new HashSet<>();
-        Map<AchievementStatisticKey, Integer> progress = new HashMap<>();
+        Map<AchievementProgressKey, Integer> progress = new HashMap<>();
         while (!pendingAchievementIds.isEmpty()) {
             String achievementId = pendingAchievementIds.remove();
             if (state.unlocks().containsKey(achievementId)) {
@@ -265,7 +263,7 @@ public class AchievementServiceImpl implements AchievementService {
             }
             AchievementRequirement requirement = definition.getRequirement();
             int currentProgress = progress.computeIfAbsent(
-                    statisticKey(requirement),
+                    requirement.progressKey(),
                     ignored -> sourceProgress(playerId, state, requirement));
             if (currentProgress >= requirement.getAmount()) {
                 unlock(playerId, achievementId, state);
@@ -279,10 +277,6 @@ public class AchievementServiceImpl implements AchievementService {
         state.unlocks().put(achievementId, time);
         playerData.markDirty(playerId);
         events.post(new AchievementUnlockedEvent(playerId, achievementId, time));
-    }
-
-    private static AchievementStatisticKey statisticKey(AchievementRequirement requirement) {
-        return new AchievementStatisticKey(requirement.getType(), requirement.getTarget());
     }
 
     private Achievement requireDefinition(String achievementId) {

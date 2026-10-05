@@ -1,18 +1,46 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import com.google.common.eventbus.EventBus;
-import de.htwsaar.stl.adventara.achievement.domain.model.*;
+import de.htwsaar.stl.adventara.achievement.domain.model.Achievement;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementProgressKey;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRank;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirement;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementType;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementSnapshot;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementTarget;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
-import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.*;
+import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.AchievementRequirementService;
+import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.CompletedQuestCategoriesProvider;
+import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.CompletedQuestsProvider;
+import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.SkillLevelProvider;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
+import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
+import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
+import de.htwsaar.stl.adventara.quest.domain.model.Quest;
+import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
-import org.junit.jupiter.api.Test;
+import de.htwsaar.stl.adventara.skills.domain.events.LevelUpEvent;
+import de.htwsaar.stl.adventara.skills.domain.model.Skill;
+import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
+import de.htwsaar.stl.adventara.skills.infrastructure.cache.SkillCache;
 import java.time.Clock;
-import java.util.*;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.*;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
 
 class AchievementLoadReconciliationTest {
     @Test
@@ -21,15 +49,25 @@ class AchievementLoadReconciliationTest {
         var cache = new AchievementCacheImpl();
         var registry = new AchievementRegistry(Map.of("quests",
                 new Achievement("Quests", "Complete three quests", AchievementRank.BRONZE,
-                        new AchievementRequirement(AchievementRequirementType.QUEST_COMPLETED, 3))));
+                        new AchievementRequirement(AchievementRequirementType.QUEST_COMPLETED,
+                                3))));
         QuestStatusService statuses = mock(QuestStatusService.class);
-        when(statuses.getQuestsWithStatus(player, QuestStatus.COMPLETED)).thenReturn(Set.of("stored", "overlap"));
-        var requirements = new AchievementRequirementService(List.of(new CompletedQuestsProvider(statuses, mock(de.htwsaar.stl.adventara.quest.domain.service.QuestService.class))), registry);
-        var service = new AchievementServiceImpl(cache, registry, requirements, Clock.systemUTC(), new PlayerDataCacheImpl(), new EventBus());
+        when(statuses.getQuestsWithStatus(player,
+                QuestStatus.COMPLETED)).thenReturn(Set.of("stored", "overlap"));
+        var requirements
+                = new AchievementRequirementService(List.of(new CompletedQuestsProvider(statuses)));
+        var service = new AchievementServiceImpl(cache, registry, requirements, Clock.systemUTC(),
+                new PlayerDataCacheImpl(), new EventBus());
 
-        service.observeSource(player, AchievementRequirementType.QUEST_COMPLETED, "overlap", "overlap", 1);
-        service.observeSource(player, AchievementRequirementType.QUEST_COMPLETED, "new", "new", 1);
-        service.observeSource(player, AchievementRequirementType.QUEST_COMPLETED, "new", "new", 1);
+        service.observeSource(player,
+                new AchievementProgressKey(AchievementRequirementType.QUEST_COMPLETED,
+                new AchievementTarget.QuestId("overlap")), "overlap", 1);
+        service.observeSource(player,
+                new AchievementProgressKey(AchievementRequirementType.QUEST_COMPLETED,
+                new AchievementTarget.QuestId("new")), "new", 1);
+        service.observeSource(player,
+                new AchievementProgressKey(AchievementRequirementType.QUEST_COMPLETED,
+                new AchievementTarget.QuestId("new")), "new", 1);
         cache.replace(player, AchievementSnapshot.empty());
         service.completeLoad(player);
 
@@ -37,5 +75,67 @@ class AchievementLoadReconciliationTest {
         assertThat(cache.snapshot(player).unlocks()).containsKey("quests");
         assertThat(cache.snapshot(player).statistics()).isEmpty();
         verify(statuses, never()).updateStatus(any(), any(), any());
+    }
+    @Test
+    void skillAndCategoryEventsDuringLoad_ShouldNotConstructUnsupportedAggregateKeys() {
+        UUID player = UUID.randomUUID();
+        var cache = new AchievementCacheImpl();
+        var skillTarget = new AchievementTarget.Skill(SkillType.MINING);
+        var categoryTarget = new AchievementTarget.QuestCategory(QuestType.FIGHTING);
+        var registry = new AchievementRegistry(Map.of(
+                "mining", new Achievement("Mining", "Reach level ten", AchievementRank.BRONZE,
+                        new AchievementRequirement(AchievementRequirementType.SKILL_LEVEL,
+                                skillTarget, 10)),
+                "fighting", new Achievement("Fighting", "Complete two quests", AchievementRank.GOLD,
+                        new AchievementRequirement(
+                                AchievementRequirementType.QUEST_CATEGORY_COMPLETED,
+                                categoryTarget, 2))));
+        var skills = mock(SkillCache.class);
+        when(skills.getSkill(player, SkillType.MINING))
+                .thenReturn(Optional.of(new Skill(4, 0, SkillType.MINING)));
+        var statuses = mock(QuestStatusService.class);
+        when(statuses.getQuestsWithStatus(player, QuestStatus.COMPLETED)).thenReturn(Set.of());
+        var sources = new AchievementRequirementService(List.of(new SkillLevelProvider(skills),
+                new CompletedQuestCategoriesProvider(statuses, mock(QuestService.class))));
+        var bus = new EventBus();
+        var service = new AchievementServiceImpl(cache, registry, sources, Clock.systemUTC(),
+                new PlayerDataCacheImpl(), bus);
+        var listener = new AchievementProgressListener(service, bus);
+        listener.init();
+        bus.post(new LevelUpEvent(player, SkillType.MINING, 9, 10));
+        for (String id : List.of("first", "second")) {
+            var quest = mock(Quest.class);
+            when(quest.getId()).thenReturn(id);
+            when(quest.getQuestType()).thenReturn(QuestType.FIGHTING);
+            when(quest.getObjectives()).thenReturn(List.of());
+            bus.post(new QuestCompletedEvent(player, quest));
+        }
+        cache.replace(player, AchievementSnapshot.empty());
+        service.completeLoad(player);
+
+        assertThat(service.getProgress(player, "mining")).isEqualTo(10);
+        assertThat(service.getProgress(player, "fighting")).isEqualTo(2);
+        assertThat(cache.snapshot(player).unlocks()).containsOnlyKeys("mining", "fighting");
+        assertThat(cache.snapshot(player).statistics()).isEmpty();
+        Set<AchievementProgressKey> observationKeys = cache.withPlayer(
+                player, state -> Set.copyOf(state.observations().keySet()));
+        assertThat(observationKeys)
+                .noneMatch(key -> key.target() == AchievementTarget.All.INSTANCE
+                        && (key.type() == AchievementRequirementType.SKILL_LEVEL
+                                || key.type()
+                                        == AchievementRequirementType.QUEST_CATEGORY_COMPLETED));
+        listener.destroy();
+    }
+
+    @Test
+    void observeSource_ShouldRejectActionFactsThatCouldBypassPersistentCounters() {
+        var cache = new AchievementCacheImpl();
+        var service = new AchievementServiceImpl(cache, new AchievementRegistry(Map.of()),
+                new AchievementRequirementService(List.of()), Clock.systemUTC(),
+                new PlayerDataCacheImpl(), new EventBus());
+        var actionKey = new AchievementProgressKey(AchievementRequirementType.BLOCK_BROKEN,
+                new AchievementTarget.Block(QuestTargetType.STONE));
+        assertThatThrownBy(() -> service.observeSource(UUID.randomUUID(), actionKey, "fake", 500))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("recordAction");
     }
 }

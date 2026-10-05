@@ -9,15 +9,19 @@ import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.adventara.achievement.domain.events.AchievementUnlockedEvent;
 import de.htwsaar.stl.adventara.achievement.domain.model.Achievement;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementProgressKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRank;
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirement;
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementType;
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementSnapshot;
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementStatisticKey;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementTarget;
+import de.htwsaar.stl.adventara.achievement.domain.model.ActionStatisticType;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.AchievementRequirementService;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
+import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
 import de.htwsaar.stl.adventara.testsupport.ConcurrentTestActions;
 import java.time.Clock;
 import java.time.Instant;
@@ -66,7 +70,9 @@ class AchievementServiceImplTest {
         service.getProgress(player, "quests");
         service.getAllAchievements(player);
         when(requirements.getProgress(player, requirement)).thenReturn(0);
-        service.requirementChanged(player, AchievementRequirementType.QUEST_COMPLETED, "*", false);
+        service.sourceChanged(player,
+                new AchievementProgressKey(AchievementRequirementType.QUEST_COMPLETED,
+                AchievementTarget.All.INSTANCE));
 
         assertThat(events).hasSize(1);
         assertThat(cache.snapshot(player).unlocks()).containsEntry("quests", time);
@@ -103,9 +109,12 @@ class AchievementServiceImplTest {
     @Test
     void eventsDuringLoad_ShouldWaitAndApplyToLoadedCounters() {
         var service = service(Map.of("quests", definition(Set.of())));
-        service.requirementChanged(player, AchievementRequirementType.BLOCK_BROKEN, "WOOD", true);
-        service.requirementChanged(player, AchievementRequirementType.BLOCK_BROKEN, "WOOD", true);
-        var key = new AchievementStatisticKey(AchievementRequirementType.BLOCK_BROKEN, "WOOD");
+        service.recordAction(player, new AchievementStatisticKey(ActionStatisticType.BLOCK_BROKEN,
+                new AchievementTarget.Block(QuestTargetType.WOOD)));
+        service.recordAction(player, new AchievementStatisticKey(ActionStatisticType.BLOCK_BROKEN,
+                new AchievementTarget.Block(QuestTargetType.WOOD)));
+        var key = new AchievementStatisticKey(ActionStatisticType.BLOCK_BROKEN,
+                new AchievementTarget.Block(QuestTargetType.WOOD));
         cache.replace(player, new AchievementSnapshot(Map.of(), Map.of(key, 8L)));
         assertThat(events).isEmpty();
         assertThat(dirty.isDirty(player)).isFalse();

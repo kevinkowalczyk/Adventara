@@ -1,8 +1,10 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.registry;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.Achievement;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementProgressKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirement;
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementType;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementTarget;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -21,7 +23,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class AchievementRegistry {
     private final Map<String, Achievement> achievements;
-    private final Map<AchievementRequirementType, Map<String, List<String>>> requirementIndex =
+    private final Map<AchievementRequirementType, Map<AchievementTarget, List<String>>>
+            requirementIndex =
             new EnumMap<>(AchievementRequirementType.class);
     private final Map<String, List<String>> dependents = new HashMap<>();
 
@@ -60,12 +63,14 @@ public class AchievementRegistry {
         return Optional.ofNullable(achievements.get(achievementId));
     }
 
-    public List<String> forRequirement(AchievementRequirementType type, String target) {
-        Map<String, List<String>> targets = requirementIndex.getOrDefault(type, Map.of());
+    public List<String> forRequirement(AchievementProgressKey key) {
+        Map<AchievementTarget, List<String>> targets =
+                requirementIndex.getOrDefault(key.type(), Map.of());
         List<String> affectedAchievementIds = new ArrayList<>(
-                targets.getOrDefault(target, List.of()));
-        if (!target.equals("*")) {
-            affectedAchievementIds.addAll(targets.getOrDefault("*", List.of()));
+                targets.getOrDefault(key.target(), List.of()));
+        if (key.supportsAggregate()) {
+            affectedAchievementIds.addAll(targets.getOrDefault(AchievementTarget.All.INSTANCE,
+                    List.of()));
         }
         return List.copyOf(affectedAchievementIds);
     }

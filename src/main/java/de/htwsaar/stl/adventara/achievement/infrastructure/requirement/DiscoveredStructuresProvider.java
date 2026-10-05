@@ -2,6 +2,7 @@ package de.htwsaar.stl.adventara.achievement.infrastructure.requirement;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirement;
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementType;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementTarget;
 import de.htwsaar.stl.adventara.achievement.domain.requirement.AchievementRequirementProvider;
 import de.htwsaar.stl.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
 import java.util.Optional;
@@ -32,8 +33,10 @@ public class DiscoveredStructuresProvider implements AchievementRequirementProvi
             UUID playerId, AchievementRequirement requirement) {
         Set<String> discoveredStructureIds = discoveries.getAll(playerId).entrySet().stream()
                 .flatMap(world -> world.getValue().stream()
-                        .filter(discovery -> requirement.getTarget().equals("*")
-                                || discovery.type().name().equals(requirement.getTarget()))
+                        .filter(discovery -> requirement.getTarget()
+                                == AchievementTarget.All.INSTANCE
+                                || discovery.type() == ((AchievementTarget.Structure)
+                                        requirement.getTarget()).value())
                         .map(discovery -> world.getKey() + ":" + discovery.type().name()
                                 + ":" + discovery.structureKey()))
                 .collect(Collectors.toSet());

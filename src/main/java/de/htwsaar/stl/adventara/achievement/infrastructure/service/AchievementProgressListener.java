@@ -2,7 +2,11 @@ package de.htwsaar.stl.adventara.achievement.infrastructure.service;
 
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementProgressKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementType;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementStatisticKey;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementTarget;
+import de.htwsaar.stl.adventara.achievement.domain.model.ActionStatisticType;
 import de.htwsaar.stl.adventara.achievement.domain.service.AchievementService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignCompletedEvent;
 import de.htwsaar.stl.adventara.exploration.infrastructure.events.StructureDiscoveredEvent;
@@ -39,60 +43,69 @@ public class AchievementProgressListener {
         var quest = event.getQuest();
         String questId = quest.getId();
         achievements.observeSource(
-                event.getPlayer(), AchievementRequirementType.QUEST_COMPLETED, questId, questId, 1);
+                event.getPlayer(),
+                new AchievementProgressKey(AchievementRequirementType.QUEST_COMPLETED,
+                        new AchievementTarget.QuestId(questId)), questId, 1);
         if (quest.getQuestType() != null) {
             achievements.observeSource(event.getPlayer(),
-                    AchievementRequirementType.QUEST_CATEGORY_COMPLETED,
-                    quest.getQuestType().name(), questId, 1);
+                    new AchievementProgressKey(AchievementRequirementType.QUEST_CATEGORY_COMPLETED,
+                            new AchievementTarget.QuestCategory(quest.getQuestType())), questId, 1);
         }
         if (quest.getQuestType() == QuestType.FIGHTING) {
             achievements.observeSource(event.getPlayer(),
-                    AchievementRequirementType.FIGHTING_QUEST_COMPLETED, "*", questId, 1);
+                    new AchievementProgressKey(AchievementRequirementType.FIGHTING_QUEST_COMPLETED,
+                            AchievementTarget.All.INSTANCE), questId, 1);
         }
         boolean requiresWood = quest.getObjectives().stream().anyMatch(objective ->
                 objective instanceof ProgressObjective progress
                         && progress.target() == QuestTargetType.WOOD);
         if (requiresWood) {
             achievements.observeSource(
-                    event.getPlayer(), AchievementRequirementType.WOOD_QUEST_COMPLETED,
-                    "*", questId, 1);
+                    event.getPlayer(),
+                    new AchievementProgressKey(AchievementRequirementType.WOOD_QUEST_COMPLETED,
+                            AchievementTarget.All.INSTANCE), questId, 1);
         }
     }
 
     @Subscribe
     public void campaignCompleted(CampaignCompletedEvent event) {
-        achievements.observeSource(event.getPlayer(), AchievementRequirementType.CAMPAIGN_COMPLETED,
-                event.getCampaignId(), event.getCampaignId(), 1);
+        achievements.observeSource(event.getPlayer(),
+                new AchievementProgressKey(AchievementRequirementType.CAMPAIGN_COMPLETED,
+                        new AchievementTarget.CampaignId(event.getCampaignId())),
+                event.getCampaignId(), 1);
     }
 
     @Subscribe
     public void levelUp(LevelUpEvent event) {
-        achievements.observeSource(event.getPlayer(), AchievementRequirementType.SKILL_LEVEL,
-                event.getSkillType().name(), event.getSkillType().name(), event.getNewLevel());
+        achievements.observeSource(event.getPlayer(),
+                new AchievementProgressKey(AchievementRequirementType.SKILL_LEVEL,
+                        new AchievementTarget.Skill(event.getSkillType())),
+                event.getSkillType().name(), event.getNewLevel());
     }
 
     @Subscribe
     public void discovered(StructureDiscoveredEvent event) {
         achievements.observeSource(event.getPlayer(),
-                AchievementRequirementType.STRUCTURE_DISCOVERED, event.getType().name(),
+                new AchievementProgressKey(AchievementRequirementType.STRUCTURE_DISCOVERED,
+                        new AchievementTarget.Structure(event.getType())),
                 event.getWorld() + ":" + event.getType().name() + ":" + event.getStructureKey(), 1);
     }
 
     @Subscribe
     public void blockBroken(BlockBrokenEvent event) {
         if (event.getPlayer() != null) {
-            event.getTargetType().ifPresent(target -> achievements.requirementChanged(
-                    event.getPlayer(), AchievementRequirementType.BLOCK_BROKEN,
-                    target.name(), true));
+            event.getTargetType().ifPresent(target -> achievements.recordAction(event.getPlayer(),
+                    new AchievementStatisticKey(ActionStatisticType.BLOCK_BROKEN,
+                            new AchievementTarget.Block(target))));
         }
     }
 
     @Subscribe
     public void entityKilled(EntityKillEvent event) {
         if (event.getPlayer() != null) {
-            event.getTargetType().ifPresent(target -> achievements.requirementChanged(
-                    event.getPlayer(), AchievementRequirementType.ENTITY_KILLED,
-                    target.name(), true));
+            event.getTargetType().ifPresent(target -> achievements.recordAction(event.getPlayer(),
+                    new AchievementStatisticKey(ActionStatisticType.ENTITY_KILLED,
+                            new AchievementTarget.Entity(target))));
         }
     }
 }

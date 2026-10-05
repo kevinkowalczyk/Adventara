@@ -2,9 +2,9 @@ package de.htwsaar.stl.adventara.achievement.infrastructure.requirement;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirement;
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementType;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementTarget;
 import de.htwsaar.stl.adventara.achievement.domain.requirement.AchievementRequirementProvider;
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
-import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.skills.infrastructure.cache.SkillCache;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -23,7 +23,8 @@ public class SkillLevelProvider implements AchievementRequirementProvider {
 
     @Override
     public int getProgress(UUID playerId, AchievementRequirement requirement) {
-        return skills.getSkill(playerId, SkillType.valueOf(requirement.getTarget()))
+        return skills.getSkill(playerId,
+                ((AchievementTarget.Skill) requirement.getTarget()).value())
                 .map(Skill::getAbilityLevel)
                 .orElse(0);
     }

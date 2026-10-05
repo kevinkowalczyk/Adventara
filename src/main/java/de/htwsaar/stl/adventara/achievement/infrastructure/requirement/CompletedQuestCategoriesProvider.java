@@ -2,6 +2,7 @@ package de.htwsaar.stl.adventara.achievement.infrastructure.requirement;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirement;
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementType;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementTarget;
 import de.htwsaar.stl.adventara.achievement.domain.requirement.AchievementRequirementProvider;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
@@ -34,7 +35,7 @@ public class CompletedQuestCategoriesProvider implements AchievementRequirementP
     @Override
     public Optional<Set<String>> getDistinctIdentities(
             UUID playerId, AchievementRequirement requirement) {
-        QuestType category = QuestType.valueOf(requirement.getTarget());
+        QuestType category = ((AchievementTarget.QuestCategory) requirement.getTarget()).value();
         Set<String> completedQuestIds = statuses.getQuestsWithStatus(
                 playerId, QuestStatus.COMPLETED).stream()
                 .filter(questId -> {

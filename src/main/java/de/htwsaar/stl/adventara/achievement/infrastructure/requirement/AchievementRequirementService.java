@@ -3,7 +3,6 @@ package de.htwsaar.stl.adventara.achievement.infrastructure.requirement;
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirement;
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementType;
 import de.htwsaar.stl.adventara.achievement.domain.requirement.AchievementRequirementProvider;
-import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
@@ -18,26 +17,12 @@ public class AchievementRequirementService {
             new EnumMap<>(AchievementRequirementType.class);
 
     public AchievementRequirementService(
-            List<AchievementRequirementProvider> providers, AchievementRegistry registry) {
+            List<AchievementRequirementProvider> providers
+    ) {
         for (AchievementRequirementProvider provider : providers) {
             if (this.providers.putIfAbsent(provider.getSupportedType(), provider) != null) {
                 throw new IllegalArgumentException(
                         "Duplicate achievement provider: " + provider.getSupportedType());
-            }
-        }
-        for (String achievementId : registry.getIds()) {
-            AchievementRequirement requirement = registry.getAchievement(achievementId)
-                    .orElseThrow().getRequirement();
-            if (!this.providers.containsKey(requirement.getType())) {
-                throw new IllegalArgumentException("Achievement " + achievementId
-                        + ".requirement.type has no provider: " + requirement.getType());
-            }
-            try {
-                this.providers.get(requirement.getType()).validateRequirement(requirement);
-            } catch (IllegalArgumentException exception) {
-                throw new IllegalArgumentException(
-                        "Achievement " + achievementId + ".requirement: " + exception.getMessage(),
-                        exception);
             }
         }
     }
@@ -51,14 +36,19 @@ public class AchievementRequirementService {
     }
 
     public int getProgress(
-            UUID playerId, AchievementRequirement requirement, Map<String, Integer> observations) {
+            UUID playerId,
+            AchievementRequirement requirement,
+            Map<String, Integer> observations
+    ) {
         AchievementRequirementProvider provider = providers.get(requirement.getType());
         var identities = provider.getDistinctIdentities(playerId, requirement);
+
         if (identities.isPresent()) {
             Set<String> combined = new HashSet<>(identities.get());
             combined.addAll(observations.keySet());
             return combined.size();
         }
+
         return Math.max(provider.getProgress(playerId, requirement),
                 observations.values().stream().mapToInt(Integer::intValue).max().orElse(0));
     }

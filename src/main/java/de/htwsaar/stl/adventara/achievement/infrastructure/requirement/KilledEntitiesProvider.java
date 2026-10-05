@@ -3,6 +3,8 @@ package de.htwsaar.stl.adventara.achievement.infrastructure.requirement;
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirement;
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementType;
 import de.htwsaar.stl.adventara.achievement.domain.model.AchievementStatisticKey;
+import de.htwsaar.stl.adventara.achievement.domain.model.ActionStatisticTarget;
+import de.htwsaar.stl.adventara.achievement.domain.model.ActionStatisticType;
 import de.htwsaar.stl.adventara.achievement.domain.requirement.AchievementRequirementProvider;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCache;
 import java.util.UUID;
@@ -29,7 +31,8 @@ public class KilledEntitiesProvider implements AchievementRequirementProvider {
                 state -> (int) Math.min(Integer.MAX_VALUE,
                         state.statistics().getOrDefault(
                                 new AchievementStatisticKey(
-                                        getSupportedType(), requirement.getTarget()),
+                                        ActionStatisticType.ENTITY_KILLED,
+                                        (ActionStatisticTarget) requirement.getTarget()),
                                 0L)));
     }
 }
