@@ -1,6 +1,7 @@
 package de.htwsaar.stl.adventara.notification.bukkit.factory;
 
 import de.htwsaar.stl.adventara.GuiTextFormat;
+import de.htwsaar.stl.adventara.achievement.domain.model.definition.AchievementRank;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
 import de.htwsaar.stl.adventara.notification.bukkit.Notification;
 import de.htwsaar.stl.adventara.notification.bukkit.NotificationPriority;
@@ -11,6 +12,7 @@ import de.htwsaar.stl.adventara.notification.bukkit.title.TitleNotification;
 import de.htwsaar.stl.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
+import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -23,6 +25,20 @@ import org.springframework.stereotype.Component;
 public class NotificationFactory {
 
     private final MessageService messageService;
+
+    public Notification achievementUnlocked(String name, AchievementRank rank) {
+        String path = "notifications.achievement-unlocked.";
+        TagResolver subject = Placeholder.unparsed("achievement", name);
+        TagResolver displayRank = Placeholder.component("rank", messageService.getMessage(
+                path + "ranks." + rank.name().toLowerCase(Locale.ROOT)));
+        return new TitleNotification(
+                messageService.getMessage(path + "title", subject, displayRank),
+                messageService.getMessage(path + "subtitle", subject, displayRank),
+                messageService.getSound(path + "sound.type"),
+                messageService.getFloat(path + "sound.volume", 0.5f),
+                messageService.getFloat(path + "sound.pitch", 1.0f),
+                NotificationPriority.HIGH);
+    }
 
     public Notification campaignAvailable(String campaignName) {
         return namedTitleNotification(

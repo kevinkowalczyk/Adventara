@@ -3,6 +3,7 @@ package de.htwsaar.stl.adventara.playerdata.lifecycle;
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
+import de.htwsaar.stl.adventara.achievement.domain.service.AchievementService;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
 import de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
@@ -12,13 +13,12 @@ import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Component;
-
 import java.util.Collection;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
@@ -32,6 +32,7 @@ public class PlayerDataLoader {
     private final CampaignLifecycleService campaignLifecycleService;
 
     private final PlayerDataPersistenceService playerDataPersistenceService;
+    private final AchievementService achievementService;
     private final EventBus eventBus;
 
     @PostConstruct
@@ -70,6 +71,9 @@ public class PlayerDataLoader {
                         if (!missingCampaigns.isEmpty()) {
                             campaignService.addMissingCampaigns(player, missingCampaigns);
                         }
+
+                        playerDataPersistenceService.applyIfCurrent(
+                                loadResult, () -> achievementService.completeLoad(player));
 
                         taskScheduler.executeForPlayer(player, () -> {
                             if (playerDataPersistenceService.isCurrent(loadResult)) {

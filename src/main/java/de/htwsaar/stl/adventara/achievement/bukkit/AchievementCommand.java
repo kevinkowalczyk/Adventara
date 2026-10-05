@@ -14,26 +14,22 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class AchievementCommand implements CommandHolder {
-
-    private final AchievementGui achievementGui;
+    private final AchievementMenuController menuController;
 
     @Override
     public LiteralCommandNode<CommandSourceStack> createCommand() {
-        return Commands.literal("achievements")
-                .executes(this::openMenu)
-                .build();
+        return Commands.literal("achievements").executes(this::openMenu).build();
     }
 
-    public int openMenu(CommandContext<CommandSourceStack> ctx) {
-        CommandSender sender = ctx.getSource().getSender();
+    public int openMenu(CommandContext<CommandSourceStack> context) {
+        CommandSender sender = context.getSource().getSender();
 
         if (!(sender instanceof Player player)) {
             return 0;
         }
 
-        achievementGui.open(player);
+        menuController.open(player.getUniqueId());
 
         return Command.SINGLE_SUCCESS;
-
     }
 }

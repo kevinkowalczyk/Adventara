@@ -1,9 +1,11 @@
 package de.htwsaar.stl.adventara.playerdata.persistence;
 
+import de.htwsaar.stl.adventara.achievement.infrastructure.cache.persistence.AchievementPersistenceService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.persistence.CampaignPersistenceService;
 import de.htwsaar.stl.adventara.exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceService;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCache;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
+import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataLoadResult;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataPersistenceServiceImpl;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
@@ -26,6 +28,7 @@ import static org.mockito.Mockito.*;
 
 class PlayerDataPersistenceServiceTest {
 
+    private AchievementPersistenceService achievementPersistenceService;
     private PlayerDataCache playerDataCache;
     private QuestStatusPersistenceService statusPersistenceService;
     private QuestProgressPersistenceService progressPersistenceService;
@@ -44,6 +47,9 @@ class PlayerDataPersistenceServiceTest {
         discoveryPersistenceService = mock(PlayerDiscoveryPersistenceService.class);
         when(discoveryPersistenceService.prepareLoad(any(UUID.class)))
                 .thenReturn(CompletableFuture.completedFuture(() -> { }));
+        achievementPersistenceService = mock(AchievementPersistenceService.class);
+        when(achievementPersistenceService.prepareLoad(any(UUID.class)))
+                .thenReturn(CompletableFuture.completedFuture(() -> { }));
         loadCoordinator = new PlayerLoadCoordinator();
         playerDataCache = new PlayerDataCacheImpl();
         persistenceService = new PlayerDataPersistenceServiceImpl(
@@ -53,6 +59,7 @@ class PlayerDataPersistenceServiceTest {
                 skillPersistenceService,
                 campaignPersistenceService,
                 discoveryPersistenceService,
+                achievementPersistenceService,
                 playerDataCache,
                 Runnable::run
         );
@@ -69,6 +76,7 @@ class PlayerDataPersistenceServiceTest {
         assertThat(playerDataCache.isDirty(player)).isFalse();
         verify(campaignPersistenceService).savePlayer(player);
         verify(discoveryPersistenceService).savePlayer(player);
+        verify(achievementPersistenceService).savePlayer(player);
     }
 
     @Test
@@ -176,6 +184,10 @@ class PlayerDataPersistenceServiceTest {
     @Test
     void load_ShouldApplyOnlyNewestPreparedData() {
         UUID player = UUID.randomUUID();
+        PreparedPlayerDataLoad oldAchievements = mock(PreparedPlayerDataLoad.class);
+        PreparedPlayerDataLoad newAchievements = mock(PreparedPlayerDataLoad.class);
+        when(achievementPersistenceService.prepareLoad(player))
+                .thenReturn(CompletableFuture.completedFuture(oldAchievements), CompletableFuture.completedFuture(newAchievements));
         PreparedPlayerDataLoad oldStatus = mock(PreparedPlayerDataLoad.class);
         PreparedPlayerDataLoad oldSkills = mock(PreparedPlayerDataLoad.class);
         PreparedPlayerDataLoad oldProgress = mock(PreparedPlayerDataLoad.class);
@@ -214,6 +226,8 @@ class PlayerDataPersistenceServiceTest {
         oldLoad.join();
         newLoad.join();
 
+        verify(oldAchievements, never()).apply();
+        verify(newAchievements).apply();
         verify(oldStatus, never()).apply();
         verify(oldSkills, never()).apply();
         verify(oldProgress, never()).apply();
@@ -237,6 +251,7 @@ class PlayerDataPersistenceServiceTest {
                 skillPersistenceService,
                 campaignPersistenceService,
                 discoveryPersistenceService,
+                achievementPersistenceService,
                 playerDataCache,
                 executor
         );
@@ -275,6 +290,7 @@ class PlayerDataPersistenceServiceTest {
                 skillPersistenceService,
                 campaignPersistenceService,
                 discoveryPersistenceService,
+                achievementPersistenceService,
                 playerDataCache,
                 executor
         );
@@ -299,6 +315,7 @@ class PlayerDataPersistenceServiceTest {
                 skillPersistenceService,
                 campaignPersistenceService,
                 discoveryPersistenceService,
+                achievementPersistenceService,
                 playerDataCache,
                 executor
         );
@@ -338,6 +355,81 @@ class PlayerDataPersistenceServiceTest {
         verify(statusPersistenceService).unloadPlayer(player);
         verify(campaignPersistenceService).unloadPlayer(player);
         verify(discoveryPersistenceService).unloadPlayer(player);
+    }
+
+    @Test
+    void save_ShouldRetainDirtyAchievementsAfterFailedSaveAndRetry() {
+        UUID player = UUID.randomUUID();
+        loadCoordinator.beginSession(player);
+        playerDataCache.markDirty(player);
+        doThrow(new IllegalStateException("DB unavailable")).doNothing()
+                .when(achievementPersistenceService).savePlayer(player);
+
+        assertThat(persistenceService.save(player).join()).isFalse();
+        assertThat(playerDataCache.isDirty(player)).isTrue();
+        verify(achievementPersistenceService, never()).unloadPlayer(player);
+        assertThat(persistenceService.save(player).join()).isTrue();
+        assertThat(playerDataCache.isDirty(player)).isFalse();
+    }
+
+    @Test
+    @Timeout(10)
+    void continueLoad_ShouldAllowRejoinWhilePreparingPostLoadData() throws Exception {
+        UUID player = UUID.randomUUID();
+        var session = loadCoordinator.beginSession(player);
+        var result = new PlayerDataLoadResult(player, session.generation(), true);
+        CountDownLatch preparationStarted = new CountDownLatch(1);
+        CountDownLatch finishPreparation = new CountDownLatch(1);
+        ExecutorService workers = Executors.newFixedThreadPool(2);
+        try {
+            var preparing = workers.submit(() -> persistenceService.continueLoad(result, () -> {
+                preparationStarted.countDown();
+                try {
+                    if (!finishPreparation.await(5, TimeUnit.SECONDS)) throw new IllegalStateException("preparation timed out");
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException(exception);
+                }
+            }).join());
+            assertThat(preparationStarted.await(5, TimeUnit.SECONDS)).isTrue();
+
+            var rejoin = workers.submit(() -> loadCoordinator.beginSession(player));
+            assertThat(rejoin.get(1, TimeUnit.SECONDS).generation()).isGreaterThan(session.generation());
+            finishPreparation.countDown();
+            preparing.get(5, TimeUnit.SECONDS);
+        } finally {
+            finishPreparation.countDown();
+            workers.shutdownNow();
+            workers.awaitTermination(5, TimeUnit.SECONDS);
+        }
+    }
+
+    @Test
+    void applyIfCurrent_ShouldPublishOnlyToTheActiveSession() {
+        UUID player = UUID.randomUUID();
+        var session = loadCoordinator.beginSession(player);
+        var result = new PlayerDataLoadResult(player, session.generation(), true);
+        Runnable publication = mock(Runnable.class);
+
+        assertThat(persistenceService.applyIfCurrent(result, publication)).isTrue();
+        verify(publication).run();
+        clearInvocations(publication);
+
+        loadCoordinator.beginSession(player);
+
+        assertThat(persistenceService.applyIfCurrent(result, publication)).isFalse();
+        verifyNoInteractions(publication);
+    }
+
+    @Test
+    void applyIfCurrent_ShouldRejectAnUnappliedLoad() {
+        UUID player = UUID.randomUUID();
+        var session = loadCoordinator.beginSession(player);
+        var result = new PlayerDataLoadResult(player, session.generation(), false);
+        Runnable publication = mock(Runnable.class);
+
+        assertThat(persistenceService.applyIfCurrent(result, publication)).isFalse();
+        verifyNoInteractions(publication);
     }
 
     private static final class QueuedExecutor implements Executor {

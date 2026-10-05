@@ -1,5 +1,8 @@
 package de.htwsaar.stl.adventara.testsupport;
 
+import de.htwsaar.stl.adventara.achievement.infrastructure.database.AchievementDaoJooqImpl;
+import de.htwsaar.stl.adventara.achievement.infrastructure.cache.persistence.AchievementPersistenceService;
+import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.CampaignCacheImpl;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.persistence.CampaignPersistenceServiceImpl;
 import de.htwsaar.stl.adventara.exploration.infrastructure.cache.PlayerDiscoveryCacheImpl;
@@ -35,6 +38,9 @@ import java.util.concurrent.Executor;
         QuestStatusPersistenceServiceImpl.class,
         CampaignPersistenceServiceImpl.class,
         PlayerDiscoveryPersistenceServiceImpl.class,
+        AchievementDaoJooqImpl.class,
+        AchievementCacheImpl.class,
+        AchievementPersistenceService.class,
         PlayerDataPersistenceServiceImpl.class
 })
 public class PlayerDataIntegrationTestConfig {

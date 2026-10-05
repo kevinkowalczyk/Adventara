@@ -1,0 +1,8 @@
+/**
+ * Immutable achievement data prepared for player-facing presentation.
+ *
+ * <p>This package contains consistent overview snapshots, individual display entries and display
+ * statuses. Values expose progress and unlock information without evaluating or changing player
+ * state. Inventory rendering, menu navigation, scheduling and notifications belong to adapters.
+ */
+package de.htwsaar.stl.adventara.achievement.domain.model.presentation;

@@ -1,6 +1,15 @@
 package de.htwsaar.stl.adventara.notification.bukkit.listener;
 
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.adventara.achievement.domain.events.AchievementProgressChangedEvent;
+import de.htwsaar.stl.adventara.achievement.domain.events.AchievementUnlockedEvent;
+import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
+import de.htwsaar.stl.adventara.achievement.domain.model.definition.AchievementRank;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.QuestRequirements;
+import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignActivatedEvent;
@@ -14,19 +23,17 @@ import de.htwsaar.stl.adventara.notification.bukkit.factory.NotificationFactory;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.QuestDisplayNameResolver;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-
+import java.time.Instant;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class NotificationListenerCampaignTest {
@@ -133,15 +140,38 @@ class NotificationListenerCampaignTest {
 
     @ParameterizedTest
     @EnumSource(StructureType.class)
-    void structureDiscovered_ShouldEnqueueNotificationForTheDiscoveringPlayer(StructureType structureType) {
+    void structureDiscovered_ShouldEnqueueNotificationForTheDiscoveringPlayer(
+            StructureType structureType) {
         // Arrange
         when(notificationFactory.structureDiscovered(structureType)).thenReturn(notification);
 
         // Act
-        eventBus.post(new StructureDiscoveredEvent(PLAYER_ID, UUID.randomUUID(), structureType, 42L));
+        eventBus.post(new StructureDiscoveredEvent(
+                PLAYER_ID, UUID.randomUUID(), structureType, 42L));
 
         // Assert
         verify(notificationManager).enqueue(PLAYER_ID, notification);
+    }
+
+    @Test
+    void achievementUnlocked_ShouldEnqueueTheConfiguredNameAndRankOnlyForTheTransitionEvent() {
+        String id = "quest_expert";
+        var registry = new AchievementRegistry(Map.of(
+                id, new Achievement(
+                        "Quest Expert", "Complete quests", AchievementRank.GOLD,
+                        new QuestRequirements.Completed(25))));
+        var achievementBus = new EventBus();
+        var listener = new AchievementNotificationListener(
+                notificationManager, notificationFactory, registry, achievementBus);
+        listener.init();
+        when(notificationFactory.achievementUnlocked("Quest Expert",
+                AchievementRank.GOLD)).thenReturn(notification);
+
+        achievementBus.post(new AchievementProgressChangedEvent(PLAYER_ID, id));
+        org.mockito.Mockito.verifyNoInteractions(notificationManager);
+        achievementBus.post(new AchievementUnlockedEvent(PLAYER_ID, id, Instant.EPOCH));
+        verify(notificationManager).enqueue(PLAYER_ID, notification);
+        listener.destroy();
     }
 
     /** Provides a configured display name so events can remain identifier-only domain messages. */

@@ -55,12 +55,20 @@ export default defineConfig({
         ]
       },
       {
+        text: 'Achievements',
+        items: [
+          { text: 'Überblick', link: '/achievements/overview' },
+          { text: 'Achievement-Datei', link: '/achievements/definition' },
+          { text: 'Bedingungstypen', link: '/achievements/requirements' },
+          { text: 'Zulässige Targets', link: '/achievements/targets' }
+        ]
+      },
+      {
         text: 'Konfiguration',
         items: [
           { text: 'Überblick', link: '/configuration/overview' },
           { text: 'Allgemeine Einstellungen', link: '/configuration/general' },
           { text: 'Skills und Fähigkeiten', link: '/configuration/skills' },
-          { text: 'Achievements', link: '/configuration/achievements' },
           { text: 'Benachrichtigungen', link: '/configuration/messages' }
         ]
       },

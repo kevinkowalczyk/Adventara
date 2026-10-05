@@ -1,112 +1,84 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.definition.parser;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.*;
-import org.junit.jupiter.api.Test;
-import org.yaml.snakeyaml.error.YAMLException;
-
-import java.io.ByteArrayInputStream;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-import java.util.Map;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-public class AchievementParserTest {
+import de.htwsaar.stl.adventara.achievement.infrastructure.definition.config.AchievementFileConfig;
+import de.htwsaar.stl.adventara.achievement.infrastructure.definition.exception.AchievementParseException;
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
-    AchievementParser parser = new YamlAchievementParserImpl();
+class AchievementParserTest {
+    private final AchievementParser parser = new YamlAchievementParserImpl();
 
     @Test
-    void parse_ShouldParseAchievementType() {
-        String achievements =
-                """
+    void parse_ShouldKeepSemanticValuesRawForTheValidator() {
+        var config = parse("""
                 achievements:
-                  WOODCUTTING_MASTER:
-                    title: "Woodcutting Master"
-                    description: "You completed 5 wood related quests"
-                    rank: BEGINNER
-                    requirement:
-                      type: WOOD_QUEST_COMPLETED
-                      amount: 5
-                """;
-
-        Map<AchievementType, Achievement> result =
-                parser.parse(stringToStream(achievements));
-
-        assertThat(result)
-                .containsKey(AchievementType.WOODCUTTING_MASTER);
+                  raw:
+                    title: Raw
+                    description: Raw source
+                    rank: UNKNOWN_RANK
+                    sort-order: 7
+                    prerequisites: [previous]
+                    requirement: {type: UNKNOWN_TYPE, target: unknown_target, amount: 0}
+                """);
+        var definition = config.getAchievements().get("raw");
+        assertThat(definition.getRank()).isEqualTo("UNKNOWN_RANK");
+        assertThat(definition.getSortOrder()).isEqualTo(7);
+        assertThat(definition.getPrerequisites()).containsExactly("previous");
+        assertThat(definition.getRequirement().getType()).isEqualTo("UNKNOWN_TYPE");
+        assertThat(definition.getRequirement().getTarget()).isEqualTo("unknown_target");
+        assertThat(definition.getRequirement().getAmount()).isZero();
     }
 
     @Test
-    public void parse_ShouldLoadMultipleAchievements_WhenValid() {
-        String achievements =
-                """
-                        achievements:
-                          WOODCUTTING_MASTER:
-                            title: "Woodcutting Master"
-                            description: "You completed 5 wood related quests"
-                            rank: BEGINNER
-                            requirement:
-                              type: WOOD_QUEST_COMPLETED
-                              amount: 5
-                        
-                          MONSTER_HUNTER:
-                            title: "Monster Hunter"
-                            description: "You completed 5 fighting quests"
-                            rank: SILVER
-                            requirement:
-                              type: FIGHTING_QUEST_COMPLETED
-                              amount: 5
-               \s""";
-
-        Map<AchievementType, Achievement> achievementMap = parser.parse(stringToStream(achievements));
-
-        Achievement achievement = new Achievement();
-        achievement.setTitle("Woodcutting Master");
-        achievement.setDescription("You completed 5 wood related quests");
-        achievement.setRank(AchievementRank.BEGINNER);
-
-        AchievementRequirement requirement = new AchievementRequirement();
-        requirement.setType(AchievementRequirementType.WOOD_QUEST_COMPLETED);
-        requirement.setAmount(5);
-
-        achievement.setRequirement(requirement);
-
-        assertThat(achievementMap.get(AchievementType.WOODCUTTING_MASTER))
-                .usingRecursiveComparison()
-                .isEqualTo(achievement);
-
-        assertThat(achievementMap)
-                .containsOnlyKeys(
-                        AchievementType.WOODCUTTING_MASTER,
-                        AchievementType.MONSTER_HUNTER
-                );
+    void parse_ShouldKeepMissingFieldsForSemanticValidation() {
+        var config = parse("achievements: {incomplete: {title: Incomplete}} ");
+        assertThat(config.getAchievements().get("incomplete").getRequirement()).isNull();
     }
 
     @Test
-    void parse_ShouldThrowException_WhenYamlIsInvalid() {
-        String invalidYaml =
-                """
+    void parse_ShouldAcceptAnEmptyDocumentAsAnEmptyCatalogue() {
+        assertThat(parse("").getAchievements()).isEmpty();
+    }
+
+    @Test
+    void parse_ShouldRejectDuplicateIds() {
+        assertThatThrownBy(() -> parse("""
                 achievements:
-                  WOODCUTTING_MASTER:
-                    title: "Woodcutting Master"
-                    rank: INVALID_RANK
-                """;
-
-        assertThatThrownBy(() ->
-                parser.parse(stringToStream(invalidYaml))
-        ).isInstanceOf(YAMLException.class);
+                  repeated: {title: First}
+                  repeated: {title: Second}
+                """)).isInstanceOf(AchievementParseException.class)
+                .hasMessageContaining("repeated");
     }
 
-
-    @Test
-    public void loadingAchievements_ShouldReturnEmptyMap_WhenNoAchievements() {
-        Map<AchievementType, Achievement> achievementMap = parser.parse(stringToStream(""));
-
-        assertThat(achievementMap).isEmpty();
+    @ParameterizedTest
+    @ValueSource(strings = {"1.5", "4294967297", "2147483648", "not-a-number"})
+    void parse_ShouldRejectFractionalOverflowingOrNonnumericThresholds(String amount) {
+        assertThatThrownBy(() -> parse("achievements: {broken: {requirement: {amount: "
+                + amount + "}}}"))
+                .isInstanceOf(AchievementParseException.class).hasMessageContaining("amount");
     }
 
-    private InputStream stringToStream(String s) {
-        return new ByteArrayInputStream(s.getBytes(StandardCharsets.UTF_8));
+    @ParameterizedTest
+    @ValueSource(strings = {"1.5", "4294967297"})
+    void parse_ShouldRejectFractionalOrOverflowingSortOrder(String order) {
+        assertThatThrownBy(() -> parse("achievements: {broken: {sort-order: " + order + "}}"))
+                .isInstanceOf(AchievementParseException.class).hasMessageContaining("sort-order");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"achievements: []", "achievements: {broken: []}", "[not-a-root]",
+            "achievements: {broken: {requirement: []}}", "achievements: ["})
+    void parse_ShouldRejectInvalidObjectShapesOrSyntax(String yaml) {
+        assertThatThrownBy(() -> parse(yaml)).isInstanceOf(AchievementParseException.class);
+    }
+
+    private AchievementFileConfig parse(String yaml) {
+        return parser.parse(new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8)));
     }
 }

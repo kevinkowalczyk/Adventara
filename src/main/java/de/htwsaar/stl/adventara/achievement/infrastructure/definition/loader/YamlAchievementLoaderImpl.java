@@ -1,64 +1,43 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.definition.loader;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.Achievement;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementType;
+import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.loader.exceptions.AchievementException;
+import de.htwsaar.stl.adventara.achievement.infrastructure.definition.mapper.AchievementConfigMapper;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.parser.AchievementParser;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
-
+import de.htwsaar.stl.adventara.achievement.infrastructure.definition.validator.AchievementConfigValidator;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Optional;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
 public class YamlAchievementLoaderImpl implements AchievementLoader {
-
     private final AchievementParser parser;
+    private final AchievementConfigValidator validator;
+    private final AchievementConfigMapper mapper;
     private final Path dataFolderPath;
 
     @Override
-    public Map<AchievementType, Achievement> loadAllAchievements() {
-
+    public Map<String, Achievement> loadAllAchievements() {
         Path file = dataFolderPath.resolve("achievements.yml");
 
-        try (InputStream inputStream =
-                     Files.newInputStream(file)) {
-
-            return parser.parse(inputStream);
+        try (InputStream inputStream = Files.newInputStream(file)) {
+            var config = parser.parse(inputStream);
+            validator.validate(config);
+            return mapper.map(config);
 
         } catch (IOException e) {
-            throw new AchievementException(
-                    "Could not load achievements.yml",
-                    e
-            );
+            throw new AchievementException("Could not load achievements.yml", e);
         }
     }
 
     @Override
-    public Optional<Achievement> loadAchievement(AchievementType achievementType) {
-
-        Path file = dataFolderPath.resolve("achievements.yml");
-
-        try (InputStream inputStream =
-                     Files.newInputStream(file)) {
-
-            Map<AchievementType, Achievement> achievements =
-                    parser.parse(inputStream);
-
-            return Optional.ofNullable(
-                    achievements.get(achievementType)
-            );
-
-        } catch (IOException e) {
-            throw new AchievementException(
-                    "Could not load achievements.yml",
-                    e
-            );
-        }
+    public Optional<Achievement> loadAchievement(String achievementId) {
+        return Optional.ofNullable(loadAllAchievements().get(achievementId));
     }
 }

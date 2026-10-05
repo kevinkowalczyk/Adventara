@@ -1,5 +1,14 @@
 package de.htwsaar.stl.adventara.playerdata.persistence;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+
+import de.htwsaar.stl.adventara.achievement.domain.model.player.AchievementSnapshot;
+import de.htwsaar.stl.adventara.achievement.domain.model.progress.AchievementStatisticKey;
+import de.htwsaar.stl.adventara.achievement.domain.model.progress.ActionStatisticType;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
+import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCache;
+import de.htwsaar.stl.adventara.achievement.infrastructure.database.AchievementDao;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
@@ -9,6 +18,7 @@ import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignServiceImpl;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCache;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
+import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
@@ -27,17 +37,14 @@ import de.htwsaar.stl.adventara.skills.infrastructure.cache.SkillCache;
 import de.htwsaar.stl.adventara.skills.infrastructure.database.SkillsDao;
 import de.htwsaar.stl.adventara.testsupport.DatabaseIntegrationTest;
 import de.htwsaar.stl.adventara.testsupport.PlayerDataIntegrationTestConfig;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
 
 @ContextConfiguration(classes = PlayerDataIntegrationTestConfig.class)
 class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTest {
@@ -49,6 +56,12 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
 
     @Autowired
     private PlayerDataCache playerDataCache;
+
+    @Autowired
+    private AchievementCache achievementCache;
+
+    @Autowired
+    private AchievementDao achievementDao;
 
     @Autowired
     private SkillCache skillCache;
@@ -112,7 +125,8 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
         assertThat(progressDao.getQuestProgress(dirtyPlayer, quest.getId()))
                 .hasValueSatisfying(saved ->
                         assertThat(saved.snapshot()).isEqualTo(dirtyProgress.snapshot()));
-        assertThat(statusDao.getQuestStatus(dirtyPlayer, quest.getId())).isEqualTo(QuestStatus.ACTIVE);
+        assertThat(statusDao.getQuestStatus(dirtyPlayer,
+                quest.getId())).isEqualTo(QuestStatus.ACTIVE);
         assertThat(campaignDao.getCampaignStatus(dirtyPlayer, CAMPAIGN_ID))
                 .contains(CampaignStatus.IN_PROGRESS);
         assertThat(playerDataCache.isDirty(dirtyPlayer)).isFalse();
@@ -160,6 +174,32 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
     }
 
     @Test
+    void achievements_ShouldRetainUnlockTimeAndPartialProgressAfterSaveUnloadAndReload() {
+        UUID player = UUID.randomUUID();
+        persistenceService.load(player).join();
+        Instant unlockedAt = Instant.parse("2026-10-05T10:15:30.123456789Z");
+        AchievementStatisticKey statistic
+                = new AchievementStatisticKey(ActionStatisticType.BLOCK_BROKEN,
+                new AchievementTarget.Block(QuestTargetType.STONE));
+        AchievementSnapshot snapshot = new AchievementSnapshot(
+                Map.of("historical-achievement", unlockedAt), Map.of(statistic, 42L));
+        achievementCache.replace(player, snapshot);
+        playerDataCache.markDirty(player);
+
+        persistenceService.saveAndRemove(player).join();
+
+        assertThat(achievementCache.snapshot(player)).isEqualTo(AchievementSnapshot.empty());
+        assertThat(achievementDao.load(player)).isEqualTo(snapshot);
+        assertThat(playerDataCache.isDirty(player)).isFalse();
+
+        persistenceService.load(player).join();
+
+        assertThat(achievementCache.snapshot(player)).isEqualTo(snapshot);
+        assertThat(playerDataCache.isDirty(player)).isFalse();
+        persistenceService.saveAndRemove(player).join();
+    }
+
+    @Test
     void addMissingCampaign_ShouldCreateDefinedInitialStatusWithoutMarkingDirty() {
         UUID player = UUID.randomUUID();
         Campaign campaign = new Campaign();
@@ -173,7 +213,8 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
         campaignService.addMissingCampaigns(player, List.of(campaign));
 
         assertThat(campaignCache.get(player, CAMPAIGN_ID)).contains(CampaignStatus.LOCKED);
-        assertThat(campaignDao.getCampaignStatus(player, CAMPAIGN_ID)).contains(CampaignStatus.LOCKED);
+        assertThat(campaignDao.getCampaignStatus(player,
+                CAMPAIGN_ID)).contains(CampaignStatus.LOCKED);
         assertThat(playerDataCache.isDirty(player)).isFalse();
     }
 

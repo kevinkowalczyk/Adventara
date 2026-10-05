@@ -6,17 +6,17 @@ whole gameplay transactions belong to their callers.
 
 ## Storage decisions
 
-| Cache                 | Storage and synchronization                                                        | Returned data                                                               |
-|-----------------------|------------------------------------------------------------------------------------|-----------------------------------------------------------------------------|
-| Placed blocks         | Concurrent world registry, 64 locked primitive partitions; chunk state and revisions share a lock  | Immutable copies of block sets                                              |
-| Structures            | Nested concurrent maps, immutable scan results; world mutations use `compute`      | Shared immutable geometry                                                   |
-| Player discoveries    | Concurrent player/world maps and sets; player mutations use `compute`              | Immutable copies at every collection level                                  |
-| Quest status          | Concurrent player/quest maps; player mutations use `compute`                       | Immutable maps of enum values                                               |
-| Quest progress        | Concurrent player/quest maps; synchronized progress objects                        | Immutable map structure; use `QuestProgress.snapshot()` for value snapshots |
-| Skills                | Concurrent player/skill maps; synchronized skill reads and writes                  | Immutable map structure; use `Skill.snapshot()` for value snapshots         |
-| Campaigns             | Concurrent player registry with statuses and tracked selection in one player entry | Immutable status maps                                                       |
-| Achievements          | Concurrent player/type maps with immutable achievement values                      | Independent immutable collections                                           |
-| Player dirty versions | Concurrent map, monotonic version allocation and conditional removal               | Copied player IDs                                                           |
+| Cache                 | Storage and synchronization                                                                       | Returned data                                                               |
+|-----------------------|---------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------|
+| Placed blocks         | Concurrent world registry, 64 locked primitive partitions; chunk state and revisions share a lock | Immutable copies of block sets                                              |
+| Structures            | Nested concurrent maps, immutable scan results; world mutations use `compute`                     | Shared immutable geometry                                                   |
+| Player discoveries    | Concurrent player/world maps and sets; player mutations use `compute`                             | Immutable copies at every collection level                                  |
+| Quest status          | Concurrent player/quest maps; player mutations use `compute`                                      | Immutable maps of enum values                                               |
+| Quest progress        | Concurrent player/quest maps; synchronized progress objects                                       | Immutable map structure; use `QuestProgress.snapshot()` for value snapshots |
+| Skills                | Concurrent player/skill maps; synchronized skill reads and writes                                 | Immutable map structure; use `Skill.snapshot()` for value snapshots         |
+| Campaigns             | Concurrent player registry with statuses and tracked selection in one player entry                | Immutable status maps                                                       |
+| Achievements          | Player registry with 64 coordination monitors; atomic first unlocks                               | Immutable unlock/counter snapshots                                          |
+| Player dirty versions | Concurrent map, monotonic version allocation and conditional removal                              | Copied player IDs                                                           |
 
 ## Placed blocks
 
@@ -118,3 +118,6 @@ scheduler, but enumerating Minecraft worlds/chunks during initialization and
 performing gameplay actions still need the appropriate platform ownership.
 Collection safety does not make a multi-chunk piston movement a global cache
 transaction across independent region threads.
+
+See [Achievement progress and persistence](./achievements.md) for load buffering,
+source reconciliation and first-unlock coordination.

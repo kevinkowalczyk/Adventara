@@ -1,4 +1,18 @@
 notifications:
+  achievement-unlocked:
+    title: "<gold>✦ Achievement Unlocked"
+    subtitle: "<white><achievement> <dark_gray>· <rank>"
+    ranks:
+      beginner: "<gray>Beginner"
+      bronze: "<gold>Bronze"
+      silver: "<white>Silver"
+      gold: "<yellow>Gold"
+      diamond: "<aqua>Diamond"
+    sound:
+      type: "ui.toast.challenge_complete"
+      volume: 0.5
+      pitch: 1.1
+
   structure-discovered:
     title: "<aqua>✦ Structure Discovered"
     subtitle: "<white><structure>"

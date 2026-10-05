@@ -1,7 +1,10 @@
 package de.htwsaar.stl.adventara.testsupport;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementType;
-import de.htwsaar.stl.adventara.achievement.domain.model.PlayerAchievement;
+import static de.htwsaar.stl.adventara.testsupport.ConcurrentTestActions.runConcurrently;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import de.htwsaar.stl.adventara.achievement.domain.model.player.PlayerAchievement;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCache;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureDiscovery;
@@ -16,17 +19,12 @@ import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.skills.infrastructure.cache.SkillCache;
 import de.htwsaar.stl.adventara.skills.infrastructure.cache.SkillCacheImpl;
-import org.junit.jupiter.api.Test;
-
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
-
-import static de.htwsaar.stl.adventara.testsupport.ConcurrentTestActions.runConcurrently;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import org.junit.jupiter.api.Test;
 
 class PlayerCacheConcurrencyTest {
 
@@ -129,13 +127,13 @@ class PlayerCacheConcurrencyTest {
     void achievementCollections_ShouldBeIndependentOfLaterCacheWrites() {
         // Arrange
         AchievementCache cache = new AchievementCacheImpl();
-        AchievementType achievementType = AchievementType.values()[0];
-        PlayerAchievement first = new PlayerAchievement(PLAYER_ID, achievementType, LocalDateTime.of(2026, 1, 1, 0, 0));
+        String achievementId = "QUEST_HUNTER";
+        PlayerAchievement first = new PlayerAchievement(PLAYER_ID, achievementId, java.time.Instant.parse("2026-01-01T00:00:00Z"));
         cache.saveAchievement(first);
 
         // Act
         Collection<PlayerAchievement> snapshot = cache.getAllPlayerAchievements(PLAYER_ID);
-        cache.saveAchievement(new PlayerAchievement(PLAYER_ID, achievementType, LocalDateTime.of(2026, 1, 2, 0, 0)));
+        cache.saveAchievement(new PlayerAchievement(PLAYER_ID, achievementId, java.time.Instant.parse("2026-01-02T00:00:00Z")));
 
         // Assert
         assertThat(snapshot)

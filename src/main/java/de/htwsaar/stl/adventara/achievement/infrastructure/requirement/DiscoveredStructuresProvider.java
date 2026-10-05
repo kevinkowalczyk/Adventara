@@ -1,0 +1,56 @@
+package de.htwsaar.stl.adventara.achievement.infrastructure.requirement;
+
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
+import de.htwsaar.stl.adventara.achievement.domain.requirement.AchievementRequirementProvider;
+import de.htwsaar.stl.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+/**
+ * Counts distinct structure discoveries from {@link PlayerDiscoveryCache}.
+ *
+ * <p>The target is {@code AchievementTarget.Structure} for one structure type or
+ * {@code AchievementTarget.All} for all supported types. Each distinct combination of
+ * world UUID, structure type and structure key contributes one unit. Repeated visits do not
+ * add progress. Values are derived from the discovery cache, without a separate persisted
+ * achievement counter.
+ */
+@Component
+@RequiredArgsConstructor
+public class DiscoveredStructuresProvider implements AchievementRequirementProvider {
+    private final PlayerDiscoveryCache discoveries;
+
+    @Override
+    public AchievementRequirementType getSupportedType() {
+        return AchievementRequirementType.STRUCTURE_DISCOVERED;
+    }
+
+    @Override
+    public int getProgress(UUID playerId, AchievementProgressKey key) {
+        return getDistinctIdentities(playerId, key).orElseThrow().size();
+    }
+
+    @Override
+    public Optional<Set<String>> getDistinctIdentities(
+            UUID playerId, AchievementProgressKey key) {
+        var selectedType = switch (key.target()) {
+            case AchievementTarget.All ignored -> null;
+            case AchievementTarget.Structure structure -> structure.value();
+            default -> throw new IllegalArgumentException("Not a structure measurement: " + key);
+        };
+        Set<String> discoveredStructureIds = discoveries.getAll(playerId).entrySet().stream()
+                .flatMap(world -> world.getValue().stream()
+                        .filter(discovery -> selectedType == null
+                                || discovery.type() == selectedType)
+                        .map(discovery -> world.getKey() + ":" + discovery.type().name()
+                                + ":" + discovery.structureKey()))
+                .collect(Collectors.toSet());
+        return Optional.of(discoveredStructureIds);
+    }
+}

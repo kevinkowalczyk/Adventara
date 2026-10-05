@@ -2,6 +2,7 @@ package de.htwsaar.stl.adventara.playerdata.lifecycle;
 
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.TestPlatformTaskScheduler;
+import de.htwsaar.stl.adventara.achievement.domain.service.AchievementService;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
 import de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
@@ -30,6 +31,7 @@ class PlayerDataLoaderTest {
         CampaignService campaignService = mock(CampaignService.class);
         CampaignLifecycleService campaignLifecycleService = mock(CampaignLifecycleService.class);
         PlayerDataPersistenceService persistenceService = mock(PlayerDataPersistenceService.class);
+        AchievementService achievementService = mock(AchievementService.class);
         PlayerDataLoadResult result = new PlayerDataLoadResult(player, 1, true);
         Campaign missingCampaign = new Campaign();
         missingCampaign.setId("main_story");
@@ -38,6 +40,10 @@ class PlayerDataLoaderTest {
         when(persistenceService.continueLoad(eq(result), any())).thenAnswer(invocation -> {
             invocation.<Runnable>getArgument(1).run();
             return CompletableFuture.completedFuture(null);
+        });
+        when(persistenceService.applyIfCurrent(eq(result), any())).thenAnswer(invocation -> {
+            invocation.<Runnable>getArgument(1).run();
+            return true;
         });
         when(statusService.findMissingQuests(player)).thenReturn(List.of());
         when(campaignService.findMissingCampaigns(player)).thenReturn(List.of(missingCampaign));
@@ -49,12 +55,15 @@ class PlayerDataLoaderTest {
                 campaignService,
                 campaignLifecycleService,
                 persistenceService,
+                achievementService,
                 eventBus
         );
         loader.init();
 
         eventBus.post(new PlayerJoinedEvent(player));
 
+        verify(achievementService).completeLoad(player);
+        verify(persistenceService).applyIfCurrent(eq(result), any());
         verify(campaignService).addMissingCampaigns(player, List.of(missingCampaign));
         verify(campaignLifecycleService).unlockEligibleCampaigns(player);
         verify(lifecycleService).unlockQuests(player);
@@ -70,6 +79,7 @@ class PlayerDataLoaderTest {
         CampaignService campaignService = mock(CampaignService.class);
         CampaignLifecycleService campaignLifecycleService = mock(CampaignLifecycleService.class);
         PlayerDataPersistenceService persistenceService = mock(PlayerDataPersistenceService.class);
+        AchievementService achievementService = mock(AchievementService.class);
         PlayerDataLoadResult staleResult = new PlayerDataLoadResult(player, 1, false);
         when(persistenceService.load(player)).thenReturn(CompletableFuture.completedFuture(staleResult));
 
@@ -80,6 +90,7 @@ class PlayerDataLoaderTest {
                 campaignService,
                 campaignLifecycleService,
                 persistenceService,
+                achievementService,
                 eventBus
         );
         loader.init();
@@ -88,6 +99,7 @@ class PlayerDataLoaderTest {
 
         verify(persistenceService, never()).continueLoad(any(), any());
         verifyNoInteractions(
+                achievementService,
                 statusService,
                 lifecycleService,
                 campaignService,
@@ -106,9 +118,14 @@ class PlayerDataLoaderTest {
         CampaignService campaignService = mock(CampaignService.class);
         CampaignLifecycleService campaignLifecycleService = mock(CampaignLifecycleService.class);
         PlayerDataPersistenceService persistenceService = mock(PlayerDataPersistenceService.class);
+        AchievementService achievementService = mock(AchievementService.class);
         PlayerDataLoadResult result = new PlayerDataLoadResult(player, 1, true);
         when(persistenceService.load(player)).thenReturn(CompletableFuture.completedFuture(result));
         when(persistenceService.isCurrent(result)).thenReturn(true, true, false);
+        when(persistenceService.applyIfCurrent(eq(result), any())).thenAnswer(invocation -> {
+            invocation.<Runnable>getArgument(1).run();
+            return true;
+        });
         when(statusService.findMissingQuests(player)).thenReturn(List.of());
         when(campaignService.findMissingCampaigns(player)).thenReturn(List.of());
         when(persistenceService.continueLoad(eq(result), any())).thenAnswer(invocation -> {
@@ -123,6 +140,7 @@ class PlayerDataLoaderTest {
                 campaignService,
                 campaignLifecycleService,
                 persistenceService,
+                achievementService,
                 eventBus
         );
         loader.init();

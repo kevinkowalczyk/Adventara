@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.playerdata.lifecycle;
 
+import de.htwsaar.stl.adventara.achievement.infrastructure.cache.persistence.AchievementPersistenceService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.persistence.CampaignPersistenceService;
 import de.htwsaar.stl.adventara.exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceService;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCache;
@@ -31,6 +32,8 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
     private final CampaignPersistenceService campaignPersistenceService;
     private final PlayerDiscoveryPersistenceService discoveryPersistenceService;
 
+    private final AchievementPersistenceService achievementPersistenceService;
+
     private final PlayerDataCache playerDataCache;
 
     @Qualifier("playerDataExecutor")
@@ -39,6 +42,7 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
     @Override
     public CompletableFuture<PlayerDataLoadResult> load(UUID player) {
         PlayerLoadCoordinator.Session session = loadCoordinator.beginSession(player);
+        loadCoordinator.applyIfCurrent(session, () -> achievementPersistenceService.beginLoad(player));
 
         return loadCoordinator.enqueue(player, () -> {
             if (playerDataCache.isDirty(player)) {
@@ -53,7 +57,9 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
             CompletableFuture<PreparedPlayerDataLoad> campaigns = campaignPersistenceService.prepareLoad(player);
             CompletableFuture<PreparedPlayerDataLoad> discovered = discoveryPersistenceService.prepareLoad(player);
 
-            return CompletableFuture.allOf(statuses, skills, progress, campaigns, discovered)
+            CompletableFuture<PreparedPlayerDataLoad> achievements = achievementPersistenceService.prepareLoad(player);
+
+            return CompletableFuture.allOf(statuses, skills, progress, campaigns, discovered, achievements)
                     .thenApply(ignored -> {
                         boolean applied = loadCoordinator.applyIfCurrent(session, () -> {
                             statuses.join().apply();
@@ -61,9 +67,12 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
                             progress.join().apply();
                             campaigns.join().apply();
                             discovered.join().apply();
+                            achievements.join().apply();
                         });
                         return new PlayerDataLoadResult(player, session.generation(), applied);
                     });
+        }).whenComplete((result, failure) -> {
+            if (failure != null) loadCoordinator.applyIfCurrent(session, () -> achievementPersistenceService.loadFailed(player));
         });
     }
 
@@ -76,6 +85,12 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
                     }
                 }, dbExecutor)
         );
+    }
+
+    @Override
+    public boolean applyIfCurrent(PlayerDataLoadResult loadResult, Runnable action) {
+        return loadResult.applied() && loadCoordinator.applyIfCurrent(
+                new PlayerLoadCoordinator.Session(loadResult.player(), loadResult.generation()), action);
     }
 
     @Override
@@ -115,6 +130,7 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
             statusPersistenceService.savePlayer(player);
             campaignPersistenceService.savePlayer(player);
             discoveryPersistenceService.savePlayer(player);
+            achievementPersistenceService.savePlayer(player);
 
             playerDataCache.markClean(player, dirtyVersion);
 
@@ -137,6 +153,7 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
         statusPersistenceService.unloadPlayer(player);
         campaignPersistenceService.unloadPlayer(player);
         discoveryPersistenceService.unloadPlayer(player);
+        achievementPersistenceService.unloadPlayer(player);
 
         playerDataCache.remove(player);
     }
