@@ -1,13 +1,20 @@
-package de.htwsaar.stl.adventara.achievement.infrastructure.menu;
+package de.htwsaar.stl.adventara.achievement.bukkit.menu;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.*;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import de.htwsaar.stl.adventara.achievement.domain.model.Achievement;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementDisplayStatus;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementEntry;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementOverview;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRank;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirement;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementType;
+import java.time.Instant;
+import java.util.List;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import java.time.Instant;
-import java.util.*;
-import java.util.stream.IntStream;
-import static org.assertj.core.api.Assertions.assertThat;
 
 class AchievementPagesTest {
     @ParameterizedTest
@@ -32,13 +39,16 @@ class AchievementPagesTest {
         state.next(2);
         state.selectStatus(AchievementStatusFilter.UNLOCKED);
         assertThat(state.pageIndex()).isZero();
-        assertThat(AchievementPages.create(new AchievementOverview(true, entries), state).entries()).isEmpty();
+        assertThat(AchievementPages.create(new AchievementOverview(true, entries), state).entries())
+                .isEmpty();
         state.selectStatus(AchievementStatusFilter.ALL);
         state.next(2);
-        var reduced = AchievementPages.create(new AchievementOverview(true, entries.subList(0, 1)), state);
+        var reduced = AchievementPages.create(
+                new AchievementOverview(true, entries.subList(0, 1)), state);
         assertThat(reduced.pageIndex()).isZero();
         state.selectCategory("Missing");
-        assertThat(AchievementPages.create(new AchievementOverview(true, entries), state).entries()).isEmpty();
+        assertThat(AchievementPages.create(new AchievementOverview(true, entries), state).entries())
+                .isEmpty();
     }
 
     @Test
@@ -55,8 +65,11 @@ class AchievementPagesTest {
     }
 
     private List<AchievementEntry> entries(int count) {
-        return IntStream.range(0, count).mapToObj(i -> new AchievementEntry("id" + i, definition(), 5, true, null)).toList();
+        return IntStream.range(0, count)
+                .mapToObj(index -> new AchievementEntry("id" + index, definition(), 5, true, null))
+                .toList();
     }
+
     private Achievement definition() {
         return new Achievement("Quests", "Complete quests", AchievementRank.BRONZE,
                 new AchievementRequirement(AchievementRequirementType.QUEST_COMPLETED, 5));
