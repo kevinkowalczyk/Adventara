@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.achievement.domain.model;
+package de.htwsaar.stl.adventara.achievement.domain.model.requirement;
 
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;

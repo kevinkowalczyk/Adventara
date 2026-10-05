@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementType;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import de.htwsaar.stl.adventara.achievement.domain.requirement.AchievementRequirementProvider;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.config.AchievementFileConfig;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.exception.AchievementValidationException;

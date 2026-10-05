@@ -1,5 +1,8 @@
-package de.htwsaar.stl.adventara.achievement.domain.model;
+package de.htwsaar.stl.adventara.achievement.domain.model.progress;
 
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.ActionStatisticTarget;
 import java.util.Objects;
 
 /** Persisted action counter, independent of achievement IDs and thresholds. */

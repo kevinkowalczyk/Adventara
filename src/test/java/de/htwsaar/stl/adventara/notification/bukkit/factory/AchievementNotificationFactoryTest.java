@@ -1,6 +1,9 @@
 package de.htwsaar.stl.adventara.notification.bukkit.factory;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRank;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.*;
+
+import de.htwsaar.stl.adventara.achievement.domain.model.definition.AchievementRank;
 import de.htwsaar.stl.adventara.notification.bukkit.NotificationPriority;
 import de.htwsaar.stl.adventara.notification.bukkit.messages.MessageService;
 import de.htwsaar.stl.adventara.notification.bukkit.title.TitleNotification;
@@ -9,8 +12,6 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.junit.jupiter.api.Test;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.*;
 
 class AchievementNotificationFactoryTest {
     @Test

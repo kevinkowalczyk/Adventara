@@ -1,9 +1,9 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.database;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementStatisticKey;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementTarget;
-import de.htwsaar.stl.adventara.achievement.domain.model.ActionStatisticTarget;
-import de.htwsaar.stl.adventara.achievement.domain.model.ActionStatisticType;
+import de.htwsaar.stl.adventara.achievement.domain.model.progress.AchievementStatisticKey;
+import de.htwsaar.stl.adventara.achievement.domain.model.progress.ActionStatisticType;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.ActionStatisticTarget;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
 
 /** Compatibility boundary for the historical string representation of action counters. */

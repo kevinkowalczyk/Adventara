@@ -1,14 +1,13 @@
 package de.htwsaar.stl.adventara.bootstrap.config;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.Achievement;
+import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.loader.AchievementLoader;
-import org.bukkit.plugin.java.JavaPlugin;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class AchievementConfig {

@@ -2,6 +2,11 @@ package de.htwsaar.stl.adventara.achievement.domain.model;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import de.htwsaar.stl.adventara.achievement.domain.model.progress.AchievementStatisticKey;
+import de.htwsaar.stl.adventara.achievement.domain.model.progress.ActionStatisticType;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirement;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import org.junit.jupiter.api.Test;

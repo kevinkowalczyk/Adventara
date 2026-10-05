@@ -4,9 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementType;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementTarget;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirement;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.CampaignCache;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureDiscovery;

@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.achievement.bukkit;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementEntry;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRank;
+import de.htwsaar.stl.adventara.achievement.domain.model.definition.AchievementRank;
+import de.htwsaar.stl.adventara.achievement.domain.model.presentation.AchievementEntry;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;

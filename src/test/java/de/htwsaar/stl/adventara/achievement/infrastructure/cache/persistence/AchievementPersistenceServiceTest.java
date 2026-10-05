@@ -1,15 +1,16 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.cache.persistence;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementSnapshot;
-import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
-import de.htwsaar.stl.adventara.achievement.infrastructure.database.AchievementDao;
-import org.junit.jupiter.api.Test;
-import java.time.Instant;
-import java.util.Map;
-import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
+
+import de.htwsaar.stl.adventara.achievement.domain.model.player.AchievementSnapshot;
+import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
+import de.htwsaar.stl.adventara.achievement.infrastructure.database.AchievementDao;
+import java.time.Instant;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
 
 class AchievementPersistenceServiceTest {
     private final AchievementCacheImpl cache = new AchievementCacheImpl();

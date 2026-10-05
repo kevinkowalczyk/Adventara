@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.achievement.domain.requirement;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementType;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirement;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;

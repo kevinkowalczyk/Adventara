@@ -3,8 +3,8 @@ package de.htwsaar.stl.adventara.achievement.infrastructure.database;
 import static de.htwsaar.stl.adventara.jooq.generated.tables.PlayerAchievementStatistics.PLAYER_ACHIEVEMENT_STATISTICS;
 import static de.htwsaar.stl.adventara.jooq.generated.tables.PlayerAchievements.PLAYER_ACHIEVEMENTS;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementSnapshot;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementStatisticKey;
+import de.htwsaar.stl.adventara.achievement.domain.model.player.AchievementSnapshot;
+import de.htwsaar.stl.adventara.achievement.domain.model.progress.AchievementStatisticKey;
 import de.htwsaar.stl.adventara.playerdata.persistence.PlayerRepository;
 import java.time.Instant;
 import java.util.Map;

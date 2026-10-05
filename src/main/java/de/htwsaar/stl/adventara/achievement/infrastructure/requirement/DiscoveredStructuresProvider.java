@@ -1,8 +1,8 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.requirement;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementType;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementTarget;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirement;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
 import de.htwsaar.stl.adventara.achievement.domain.requirement.AchievementRequirementProvider;
 import de.htwsaar.stl.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
 import java.util.Optional;

@@ -2,11 +2,11 @@ package de.htwsaar.stl.adventara.achievement.infrastructure.service;
 
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementProgressKey;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementType;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementStatisticKey;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementTarget;
-import de.htwsaar.stl.adventara.achievement.domain.model.ActionStatisticType;
+import de.htwsaar.stl.adventara.achievement.domain.model.progress.AchievementStatisticKey;
+import de.htwsaar.stl.adventara.achievement.domain.model.progress.ActionStatisticType;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
 import de.htwsaar.stl.adventara.achievement.domain.service.AchievementService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignCompletedEvent;
 import de.htwsaar.stl.adventara.exploration.infrastructure.events.StructureDiscoveredEvent;

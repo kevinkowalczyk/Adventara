@@ -1,6 +1,8 @@
-package de.htwsaar.stl.adventara.achievement.domain.model;
+package de.htwsaar.stl.adventara.achievement.domain.model.progress;
 
-
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.ActionStatisticTarget;
 
 /** Only player actions produce persisted cumulative statistics. */
 public enum ActionStatisticType {

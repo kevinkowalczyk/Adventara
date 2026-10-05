@@ -3,10 +3,10 @@ package de.htwsaar.stl.adventara.playerdata.persistence;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementSnapshot;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementStatisticKey;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementTarget;
-import de.htwsaar.stl.adventara.achievement.domain.model.ActionStatisticType;
+import de.htwsaar.stl.adventara.achievement.domain.model.player.AchievementSnapshot;
+import de.htwsaar.stl.adventara.achievement.domain.model.progress.AchievementStatisticKey;
+import de.htwsaar.stl.adventara.achievement.domain.model.progress.ActionStatisticType;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCache;
 import de.htwsaar.stl.adventara.achievement.infrastructure.database.AchievementDao;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;

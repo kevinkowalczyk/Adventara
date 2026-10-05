@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.requirement;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementType;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirement;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import de.htwsaar.stl.adventara.achievement.domain.requirement.AchievementRequirementProvider;
 import java.util.EnumMap;
 import java.util.HashSet;

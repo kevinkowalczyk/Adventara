@@ -1,10 +1,10 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.definition.mapper;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.Achievement;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRank;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementType;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementTarget;
+import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
+import de.htwsaar.stl.adventara.achievement.domain.model.definition.AchievementRank;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirement;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.config.AchievementDefinitionConfig;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.config.AchievementFileConfig;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;

@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.notification.bukkit.factory;
 
 import de.htwsaar.stl.adventara.GuiTextFormat;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRank;
+import de.htwsaar.stl.adventara.achievement.domain.model.definition.AchievementRank;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
 import de.htwsaar.stl.adventara.notification.bukkit.Notification;
 import de.htwsaar.stl.adventara.notification.bukkit.NotificationPriority;

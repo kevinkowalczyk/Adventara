@@ -1,5 +1,6 @@
-package de.htwsaar.stl.adventara.achievement.domain.model;
+package de.htwsaar.stl.adventara.achievement.domain.model.presentation;
 
+import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
 import java.time.Instant;
 
 /** Consistent display data; satisfying a threshold is distinct from a stored unlock. */

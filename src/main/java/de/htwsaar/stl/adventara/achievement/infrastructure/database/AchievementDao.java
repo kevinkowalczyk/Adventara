@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.database;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementSnapshot;
+import de.htwsaar.stl.adventara.achievement.domain.model.player.AchievementSnapshot;
 import java.util.UUID;
 
 /** Stores immutable achievement snapshots; callers choose the database execution context. */

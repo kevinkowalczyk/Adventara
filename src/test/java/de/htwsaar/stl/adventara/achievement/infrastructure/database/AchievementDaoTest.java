@@ -2,10 +2,10 @@ package de.htwsaar.stl.adventara.achievement.infrastructure.database;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementSnapshot;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementStatisticKey;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementTarget;
-import de.htwsaar.stl.adventara.achievement.domain.model.ActionStatisticType;
+import de.htwsaar.stl.adventara.achievement.domain.model.player.AchievementSnapshot;
+import de.htwsaar.stl.adventara.achievement.domain.model.progress.AchievementStatisticKey;
+import de.htwsaar.stl.adventara.achievement.domain.model.progress.ActionStatisticType;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
 import de.htwsaar.stl.adventara.testsupport.DatabaseIntegrationTest;
 import de.htwsaar.stl.adventara.testsupport.DatabaseIntegrationTestConfig;

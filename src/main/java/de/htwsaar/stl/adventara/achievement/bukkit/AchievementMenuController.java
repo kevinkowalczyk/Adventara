@@ -5,7 +5,7 @@ import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.achievement.domain.events.AchievementProgressChangedEvent;
 import de.htwsaar.stl.adventara.achievement.domain.events.AchievementUnlockedEvent;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementOverview;
+import de.htwsaar.stl.adventara.achievement.domain.model.presentation.AchievementOverview;
 import de.htwsaar.stl.adventara.achievement.domain.service.AchievementService;
 import de.htwsaar.stl.adventara.achievement.infrastructure.menu.AchievementMenuCoordinator;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLeftEvent;

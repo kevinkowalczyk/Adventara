@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.achievement.domain.model;
+package de.htwsaar.stl.adventara.achievement.domain.model.definition;
 
 public enum AchievementRank {
 

@@ -3,8 +3,8 @@ package de.htwsaar.stl.adventara.achievement.infrastructure.database;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementTarget;
-import de.htwsaar.stl.adventara.achievement.domain.model.ActionStatisticType;
+import de.htwsaar.stl.adventara.achievement.domain.model.progress.ActionStatisticType;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
 import org.junit.jupiter.api.Test;
 

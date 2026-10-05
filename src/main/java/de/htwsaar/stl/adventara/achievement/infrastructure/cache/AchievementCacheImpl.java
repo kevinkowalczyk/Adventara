@@ -1,8 +1,8 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.cache;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementPlayerState;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementSnapshot;
-import de.htwsaar.stl.adventara.achievement.domain.model.PlayerAchievement;
+import de.htwsaar.stl.adventara.achievement.domain.model.player.AchievementPlayerState;
+import de.htwsaar.stl.adventara.achievement.domain.model.player.AchievementSnapshot;
+import de.htwsaar.stl.adventara.achievement.domain.model.player.PlayerAchievement;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Map;

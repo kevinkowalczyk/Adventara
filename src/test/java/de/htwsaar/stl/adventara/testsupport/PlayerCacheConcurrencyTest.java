@@ -1,6 +1,10 @@
 package de.htwsaar.stl.adventara.testsupport;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.PlayerAchievement;
+import static de.htwsaar.stl.adventara.testsupport.ConcurrentTestActions.runConcurrently;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import de.htwsaar.stl.adventara.achievement.domain.model.player.PlayerAchievement;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCache;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureDiscovery;
@@ -15,17 +19,12 @@ import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.skills.infrastructure.cache.SkillCache;
 import de.htwsaar.stl.adventara.skills.infrastructure.cache.SkillCacheImpl;
-import org.junit.jupiter.api.Test;
-
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
-
-import static de.htwsaar.stl.adventara.testsupport.ConcurrentTestActions.runConcurrently;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import org.junit.jupiter.api.Test;
 
 class PlayerCacheConcurrencyTest {
 

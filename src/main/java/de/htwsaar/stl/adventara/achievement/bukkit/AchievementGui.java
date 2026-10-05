@@ -3,7 +3,7 @@ package de.htwsaar.stl.adventara.achievement.bukkit;
 import de.htwsaar.stl.adventara.achievement.bukkit.menu.AchievementPage;
 import de.htwsaar.stl.adventara.achievement.bukkit.menu.AchievementPageState;
 import de.htwsaar.stl.adventara.achievement.bukkit.menu.AchievementPages;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementOverview;
+import de.htwsaar.stl.adventara.achievement.domain.model.presentation.AchievementOverview;
 import de.htwsaar.stl.adventara.bukkit.gui.PaginatedMenu;
 import java.util.List;
 import java.util.Locale;

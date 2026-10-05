@@ -2,13 +2,13 @@ package de.htwsaar.stl.adventara.achievement.bukkit.menu;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.Achievement;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementDisplayStatus;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementEntry;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementOverview;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRank;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementType;
+import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
+import de.htwsaar.stl.adventara.achievement.domain.model.definition.AchievementRank;
+import de.htwsaar.stl.adventara.achievement.domain.model.presentation.AchievementDisplayStatus;
+import de.htwsaar.stl.adventara.achievement.domain.model.presentation.AchievementEntry;
+import de.htwsaar.stl.adventara.achievement.domain.model.presentation.AchievementOverview;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirement;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import java.time.Instant;
 import java.util.List;
 import java.util.stream.IntStream;

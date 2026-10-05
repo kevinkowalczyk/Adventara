@@ -1,5 +1,6 @@
-package de.htwsaar.stl.adventara.achievement.domain.model;
+package de.htwsaar.stl.adventara.achievement.domain.model.player;
 
+import de.htwsaar.stl.adventara.achievement.domain.model.progress.AchievementStatisticKey;
 import java.time.Instant;
 import java.util.Map;
 

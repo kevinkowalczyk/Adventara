@@ -1,10 +1,10 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.registry;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.Achievement;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementProgressKey;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementType;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementTarget;
+import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirement;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;

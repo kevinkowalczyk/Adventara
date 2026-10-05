@@ -1,5 +1,7 @@
-package de.htwsaar.stl.adventara.achievement.domain.model;
+package de.htwsaar.stl.adventara.achievement.domain.model.progress;
 
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import java.util.Objects;
 
 /** Immutable input buffered while a player's coordinated load is unfinished. */

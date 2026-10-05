@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.definition.loader;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.Achievement;
+import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.loader.exceptions.AchievementException;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.mapper.AchievementConfigMapper;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.parser.AchievementParser;

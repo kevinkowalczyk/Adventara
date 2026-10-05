@@ -1,9 +1,9 @@
 package de.htwsaar.stl.adventara.achievement.domain.service;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementOverview;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementProgressKey;
-import de.htwsaar.stl.adventara.achievement.domain.model.AchievementStatisticKey;
-import de.htwsaar.stl.adventara.achievement.domain.model.PlayerAchievement;
+import de.htwsaar.stl.adventara.achievement.domain.model.player.PlayerAchievement;
+import de.htwsaar.stl.adventara.achievement.domain.model.presentation.AchievementOverview;
+import de.htwsaar.stl.adventara.achievement.domain.model.progress.AchievementStatisticKey;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
 import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;

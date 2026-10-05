@@ -1,5 +1,6 @@
-package de.htwsaar.stl.adventara.achievement.domain.model;
+package de.htwsaar.stl.adventara.achievement.domain.model.definition;
 
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirement;
 import java.util.Set;
 import lombok.Value;
 
