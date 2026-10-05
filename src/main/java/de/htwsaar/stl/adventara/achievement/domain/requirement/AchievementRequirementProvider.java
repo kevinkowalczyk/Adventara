@@ -13,8 +13,12 @@ public interface AchievementRequirementProvider {
         return Optional.empty();
     }
 
+    /** Providers may additionally validate configured references against their own definition source. */
+    default void validateRequirement(AchievementRequirement requirement) {
+        getSupportedType().validateTarget(requirement.getTarget(), requirement.getAmount());
+    }
+
     int getProgress(UUID player, AchievementRequirement requirement);
 
-    // sagt welchen Achievement requirement type es überprüfen kann
     AchievementRequirementType getSupportedType();
 }

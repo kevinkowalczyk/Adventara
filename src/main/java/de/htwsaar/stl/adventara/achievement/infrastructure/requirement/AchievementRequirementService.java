@@ -19,9 +19,9 @@ public class AchievementRequirementService {
             var requirement = registry.getAchievement(id).orElseThrow().getRequirement();
             if (!this.providers.containsKey(requirement.getType()))
                 throw new IllegalArgumentException("Achievement " + id + ".requirement.type has no provider: " + requirement.getType());
-            try { requirement.getType().validateTarget(requirement.getTarget(), requirement.getAmount()); }
+            try { this.providers.get(requirement.getType()).validateRequirement(requirement); }
             catch (IllegalArgumentException exception) {
-                throw new IllegalArgumentException("Achievement " + id + ".requirement.target: " + exception.getMessage(), exception);
+                throw new IllegalArgumentException("Achievement " + id + ".requirement: " + exception.getMessage(), exception);
             }
         }
     }

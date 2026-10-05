@@ -2,6 +2,7 @@ package de.htwsaar.stl.adventara.achievement.infrastructure.requirement;
 
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.achievement.domain.model.*;
+import de.htwsaar.stl.adventara.achievement.domain.requirement.AchievementRequirementProvider;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import de.htwsaar.stl.adventara.achievement.infrastructure.service.*;
@@ -54,6 +55,22 @@ class AchievementActionsTest {
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Duplicate").hasMessageContaining("BLOCK_BROKEN");
         assertThatThrownBy(() -> new AchievementRequirementService(List.of(), registry))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("first").hasMessageContaining("BLOCK_BROKEN");
+    }
+
+    @Test
+    void providers_ShouldApplyProviderSpecificValidationBeforeStartup() {
+        var provider = new AchievementRequirementProvider() {
+            @Override public AchievementRequirementType getSupportedType() { return AchievementRequirementType.BLOCK_BROKEN; }
+            @Override public int getProgress(UUID player, AchievementRequirement requirement) { return 0; }
+            @Override public void validateRequirement(AchievementRequirement requirement) {
+                throw new IllegalArgumentException("target is not available in this source");
+            }
+        };
+        var registry = new AchievementRegistry(Map.of("first", definition(2)));
+
+        assertThatThrownBy(() -> new AchievementRequirementService(List.of(provider), registry))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("first.requirement")
+                .hasMessageContaining("target is not available");
     }
 
     private Achievement definition(int amount) {
