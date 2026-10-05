@@ -17,11 +17,53 @@ and registry publication; the existing plugin initialization failure handler log
 the error and disables the plugin.
 
 Only validated configuration enters AchievementConfigMapper. It creates immutable
-definitions with source-specific AchievementTarget values: enum-backed block,
-entity, skill, category and structure targets, wrapped quest/campaign IDs and an
-explicit All marker. Domain constructors enforce valid source/target combinations
-and thresholds for callers outside the configuration pipeline. Providers read
-these typed values and do not parse or validate configuration strings.
+definitions containing concrete AchievementRequirement records. Specific conditions
+carry enum values or source-specific target wrappers; aggregate conditions carry
+only their threshold. Constructors enforce positive thresholds and non-null typed
+targets for callers outside the configuration pipeline. A specific quest or campaign
+always requires one completion. The YAML format, validation rules and stored data
+remain unchanged.
+
+## Requirement evaluation
+
+AchievementRequirement is a sealed domain interface. Its isMet(AchievementContext)
+method evaluates a condition without reading services, caches, configuration or
+live Minecraft objects. The default implementation compares the measured progress
+with requiredProgress(). progressKey() identifies the source and typed target needed
+for evaluation; requiredProgress() also supplies the threshold for presentation.
+These metadata methods keep provider dispatch and GUI progress independent of the
+concrete record type.
+
+| Configured source | Aggregate condition | Specific condition |
+| --- | --- | --- |
+| FIGHTING_QUEST_COMPLETED | CompletedFightingQuestsRequirement | — |
+| WOOD_QUEST_COMPLETED | CompletedWoodQuestsRequirement | — |
+| QUEST_COMPLETED | CompletedQuestsRequirement | CompletedQuestRequirement |
+| QUEST_CATEGORY_COMPLETED | — | CompletedQuestsInCategoryRequirement |
+| CAMPAIGN_COMPLETED | CompletedCampaignsRequirement | CompletedCampaignRequirement |
+| SKILL_LEVEL | — | SkillLevelRequirement |
+| STRUCTURE_DISCOVERED | DiscoveredStructuresRequirement | DiscoveredStructureTypeRequirement |
+| BLOCK_BROKEN | BrokenBlocksRequirement | BrokenBlockTypeRequirement |
+| ENTITY_KILLED | KilledEntitiesRequirement | KilledEntityTypeRequirement |
+
+AchievementContext defensively copies a map of AchievementProgressKey measurements.
+It accepts only nonnegative values. A measured zero represents an empty source;
+requesting an absent measurement throws instead of treating an unread source as
+zero. It contains no services, player objects or mutable player state.
+
+Providers receive measurement keys rather than requirements. They read the canonical
+source value or distinct identities without interpreting thresholds.
+AchievementRequirementService dispatches to the registered provider and reconciles
+load-time observations using an identity union or the greatest known value.
+AchievementServiceImpl prepares contexts under the existing player coordination
+monitor and invokes requirement.isMet(context).
+
+Each cascade lazily creates and memoizes one immutable context per measurement key.
+Different thresholds reuse that context. Stored unlocks and unmet prerequisites
+are checked before measuring a source, so a blocked dependent does not access its
+provider. Dependents skipped for missing prerequisites can be reconsidered after
+another achievement unlocks in the same cascade. Overview creation separately
+memoizes numeric progress for display and never invokes isMet() or unlocks anything.
 
 ## Progress and unlocks
 
