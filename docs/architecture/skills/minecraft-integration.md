@@ -85,3 +85,18 @@ Player-leave events remove cached boss-bar state and cancel pending hide tasks.
 `TriggerAbilityCommand` invokes `AbilityActivationService` and translates `ActivationResult` into player feedback. Unlock, cooldown, and activation policy remains in the domain service rather than the command.
 
 This keeps alternative triggers—items, keybind integrations, or menus—able to reuse the same rules.
+
+## Skill menu
+
+Skill and ability selections use three to six inventory rows according to their
+item count. A border and unused slots use black stained glass panes, while small
+selections are centered with space between icons. Four skills occupy a 27-slot
+inventory. The ability level view retains its 54 slots and existing snake layout.
+
+The controller renders and opens inventories in the player's scheduler context.
+When changing inventory size, the menu retains its holder and replaces its
+inventory. Close events from the replaced inventory do not remove the active
+menu. Scheduled clicks check the exact inventory and current holder before acting;
+the controller opens the replacement after rendering. Failed replacement openings
+remove the menu registration. The back button uses the current inventory's bottom
+row rather than a fixed slot belonging to a 54-slot inventory.

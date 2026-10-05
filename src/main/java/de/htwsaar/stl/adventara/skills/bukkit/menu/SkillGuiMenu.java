@@ -15,18 +15,25 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.NavigableMap;
+import java.util.Set;
 
 public class SkillGuiMenu implements InventoryHolder {
 
-    private final static int PAGE_INFO_SLOT = 49;
+    private static final int PAGE_INFO_SLOT = 49;
 
     private static final int PREVIOUS_PAGE = 45;
     private static final int NEXT_PAGE = 53;
 
     private static final int LEVELS_PER_PAGE = 29;
+    private static final int LEVEL_INVENTORY_SIZE = 54;
 
-    private final Inventory inventory;
+    private Inventory inventory;
     private final SkillItemFactory skillItemFactory;
     private final AbilityItemFactory abilityItemFactory;
     private final ExperienceCurve experienceCurve;
@@ -47,16 +54,22 @@ public class SkillGuiMenu implements InventoryHolder {
     @Getter
     private AbilityType currentAbilityType;
 
-    public SkillGuiMenu(SkillItemFactory skillItemFactory, AbilityItemFactory abilityItemFactory, ExperienceCurve experienceCurve) {
+    public SkillGuiMenu(
+            SkillItemFactory skillItemFactory,
+            AbilityItemFactory abilityItemFactory,
+            ExperienceCurve experienceCurve
+    ) {
         this.abilityItemFactory = abilityItemFactory;
         this.experienceCurve = experienceCurve;
-        this.inventory = Bukkit.createInventory(this, 6 * 9, Component.text("Skill Menu"));
+        this.inventory = Bukkit.createInventory(this,
+                SkillSelectionLayout.inventorySize(SkillType.values().length),
+                Component.text("Skill Menu"));
         this.skillItemFactory = skillItemFactory;
     }
 
     public void renderSkills(Map<SkillType, Skill> skills) {
-
-        resetInventory();
+        resetInventory(SkillSelectionLayout.inventorySize(skills.size()));
+        renderBackground();
 
         List<SkillView> skillViews = skills
                 .values()
@@ -75,19 +88,19 @@ public class SkillGuiMenu implements InventoryHolder {
                 .sorted(Comparator.comparing(skillView -> skillView.skillType().name()))
                 .toList();
 
-        int slot = 0;
-        for (SkillView view : skillViews) {
+        for (int index = 0; index < skillViews.size(); index++) {
+            SkillView view = skillViews.get(index);
+            int slot = SkillSelectionLayout.slotForItem(index, skillViews.size());
             inventory.setItem(slot, skillItemFactory.createSkillItem(view));
             slotToSkill.put(slot, view.skillType());
-            slot++;
         }
 
         currentPage = GuiPage.SKILLS;
     }
 
     public void renderAbilities(SkillType skillType, Set<AbilityType> abilities) {
-
-        resetInventory();
+        resetInventory(SkillSelectionLayout.inventorySize(abilities.size()));
+        renderBackground();
 
         this.currentSkillType = skillType;
 
@@ -97,14 +110,14 @@ public class SkillGuiMenu implements InventoryHolder {
                 .sorted(Comparator.comparing(AbilityView::abilityType))
                 .toList();
 
-        int slot = 0;
-        for (AbilityView view : abilityViews) {
+        for (int index = 0; index < abilityViews.size(); index++) {
+            AbilityView view = abilityViews.get(index);
+            int slot = SkillSelectionLayout.slotForItem(index, abilityViews.size());
             inventory.setItem(slot, abilityItemFactory.createAbilityItem(view));
             slotToAbility.put(slot, view.abilityType());
-            slot++;
         }
 
-        inventory.setItem(PREVIOUS_PAGE, abilityItemFactory.createPreviousPageItem());
+        inventory.setItem(backButtonSlot(), abilityItemFactory.createPreviousPageItem());
 
         currentPage = GuiPage.ABILITIES;
     }
@@ -120,7 +133,7 @@ public class SkillGuiMenu implements InventoryHolder {
 
         this.currentAbilityType = abilityType;
 
-        resetInventory();
+        resetInventory(LEVEL_INVENTORY_SIZE);
 
         List<AbilityLevelView> levelViews = new ArrayList<>();
         int maxLevel = levels.lastKey();
@@ -168,6 +181,9 @@ public class SkillGuiMenu implements InventoryHolder {
     }
 
     private void renderLevelsToolbar() {
+        for (int slot = PREVIOUS_PAGE; slot < inventory.getSize(); slot++) {
+            inventory.setItem(slot, skillItemFactory.createBackgroundItem());
+        }
         inventory.setItem(PREVIOUS_PAGE, abilityItemFactory.createPreviousPageItem());
 
         if (currentLevelsPage < maxLevelsPage) {
@@ -188,11 +204,11 @@ public class SkillGuiMenu implements InventoryHolder {
     }
 
     public boolean isPageBack(int slot) {
-        return slot == PREVIOUS_PAGE;
+        return currentPage != GuiPage.SKILLS && slot == backButtonSlot();
     }
 
     public boolean isNextPage(int slot) {
-        return slot == NEXT_PAGE;
+        return currentPage == GuiPage.ABILITY_LEVELS && slot == NEXT_PAGE;
     }
 
     public void increaseLevelsPage() {
@@ -207,7 +223,20 @@ public class SkillGuiMenu implements InventoryHolder {
         }
     }
 
-    private void resetInventory() {
+    private int backButtonSlot() {
+        return inventory.getSize() - 9;
+    }
+
+    private void renderBackground() {
+        for (int slot = 0; slot < inventory.getSize(); slot++) {
+            inventory.setItem(slot, skillItemFactory.createBackgroundItem());
+        }
+    }
+
+    private void resetInventory(int size) {
+        if (inventory.getSize() != size) {
+            inventory = Bukkit.createInventory(this, size, Component.text("Skill Menu"));
+        }
         inventory.clear();
         slotToSkill.clear();
         slotToAbility.clear();

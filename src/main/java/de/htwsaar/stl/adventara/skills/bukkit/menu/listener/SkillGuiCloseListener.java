@@ -16,10 +16,12 @@ public class SkillGuiCloseListener implements Listener {
 
     @EventHandler
     public void onClose(InventoryCloseEvent event) {
-        if (!(event.getInventory().getHolder() instanceof SkillGuiMenu menu)) {
+        if (!(event.getInventory().getHolder() instanceof SkillGuiMenu menu)
+                || event.getInventory() != menu.getInventory()) {
             return;
         }
 
+        // Resizing replaces the inventory while retaining the same menu holder.
         controller.closeMenu(event.getPlayer().getUniqueId(), menu);
     }
 }

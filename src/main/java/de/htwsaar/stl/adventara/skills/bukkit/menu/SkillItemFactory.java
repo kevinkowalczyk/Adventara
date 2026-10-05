@@ -40,6 +40,7 @@ public class SkillItemFactory {
         ItemStack item = new ItemStack(Material.BLACK_STAINED_GLASS_PANE);
 
         ItemMeta meta = item.getItemMeta();
+        meta.displayName(Component.text(" ").decoration(TextDecoration.ITALIC, false));
         meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
 
         item.setItemMeta(meta);
@@ -73,6 +74,9 @@ public class SkillItemFactory {
             lore.addAll(experienceSource);
         }
 
+        lore.add(Component.empty());
+        lore.add(Component.text("Left click to view abilities", NamedTextColor.YELLOW)
+                .decoration(TextDecoration.ITALIC, false));
         return lore;
     }
 

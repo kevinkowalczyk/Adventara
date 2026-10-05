@@ -4,6 +4,7 @@ import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.skills.bukkit.menu.handler.GuiPageClickHandler;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.Inventory;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -56,9 +57,21 @@ public class SkillGuiController {
     }
 
     public void handleLeftClick(UUID player, SkillGuiMenu menu, int slot) {
+        Inventory clickedInventory = menu.getInventory();
         taskScheduler.executeForPlayer(player, () -> {
-            if (manager.get(player).filter(current -> current == menu).isPresent()) {
-                handleLeftClickInPlayerContext(player, menu, slot);
+            Player targetPlayer = Bukkit.getPlayer(player);
+            if (targetPlayer == null || menu.getInventory() != clickedInventory
+                    || targetPlayer.getOpenInventory().getTopInventory() != clickedInventory
+                    || manager.get(player).filter(current -> current == menu).isEmpty()) {
+                return;
+            }
+            handleLeftClickInPlayerContext(player, menu, slot);
+            if (menu.getInventory() != clickedInventory
+                    && targetPlayer.getOpenInventory().getTopInventory() == clickedInventory) {
+                targetPlayer.openInventory(menu.getInventory());
+                if (targetPlayer.getOpenInventory().getTopInventory() != menu.getInventory()) {
+                    manager.close(player, menu);
+                }
             }
         });
     }

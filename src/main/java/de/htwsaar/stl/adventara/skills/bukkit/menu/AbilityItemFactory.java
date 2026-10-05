@@ -47,6 +47,9 @@ public class AbilityItemFactory {
         meta.lore(List.of(
                 Component.text("Value: ", NamedTextColor.GRAY)
                         .append(Component.text(abilityType.getValueFormat().label(), NamedTextColor.BLUE))
+                        .decoration(TextDecoration.ITALIC, false),
+                Component.empty(),
+                Component.text("Left click to view levels", NamedTextColor.YELLOW)
                         .decoration(TextDecoration.ITALIC, false)
         ));
 
