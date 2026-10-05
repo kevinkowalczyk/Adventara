@@ -7,6 +7,8 @@ import de.htwsaar.stl.adventara.achievement.domain.model.AchievementRequirementT
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.loader.AchievementLoader;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.Set;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,6 +17,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -82,5 +85,23 @@ public class AchievementRegistryUnitTest {
     @Test
     void shouldLoadAchievementsFromLoader() {
         verify(loader).loadAllAchievements();
+    }
+    @Test
+    void registry_ShouldProtectIndexesFromCallerMutationAndSortByStableId() {
+        var requirement = new AchievementRequirement(AchievementRequirementType.QUEST_COMPLETED, 5);
+        var parent = new Achievement("Same title", "Complete quests", AchievementRank.BRONZE, requirement);
+        var child = new Achievement("Same title", "Complete quests", "Quests", AchievementRank.BRONZE, 0, requirement, Set.of("a"));
+        var definitions = new HashMap<String, Achievement>();
+        definitions.put("b", child);
+        definitions.put("a", parent);
+        var registry = new AchievementRegistry(definitions);
+        definitions.clear();
+
+        assertThat(registry.getIds()).containsExactly("a", "b");
+        assertThatThrownBy(() -> registry.dependentsOf("a").clear())
+                .isInstanceOf(UnsupportedOperationException.class);
+        assertThatThrownBy(() -> registry.getIds().clear())
+                .isInstanceOf(UnsupportedOperationException.class);
+        assertThat(registry.dependentsOf("a")).containsExactly("b");
     }
 }

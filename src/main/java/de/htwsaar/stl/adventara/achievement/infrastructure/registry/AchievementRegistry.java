@@ -65,7 +65,7 @@ public class AchievementRegistry {
         return List.copyOf(affected);
     }
 
-    public List<String> dependentsOf(String id) { return dependents.getOrDefault(id, List.of()); }
+    public List<String> dependentsOf(String id) { return List.copyOf(dependents.getOrDefault(id, List.of())); }
 
     public Set<String> getIds() { return achievements.keySet(); }
 
