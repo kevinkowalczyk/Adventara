@@ -8,9 +8,8 @@ import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.AchievementRank;
 import de.htwsaar.stl.adventara.achievement.domain.model.progress.AchievementStatisticKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.progress.ActionStatisticType;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.BrokenBlockTypeRequirement;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import de.htwsaar.stl.adventara.achievement.infrastructure.service.AchievementProgressListener;
@@ -56,8 +55,9 @@ class AchievementActionsTest {
                 new AchievementStatisticKey(ActionStatisticType.BLOCK_BROKEN,
                         new AchievementTarget.Block(QuestTargetType.WOOD)), 3L);
         assertThat(requirements.getProgress(player,
-                new AchievementRequirement(AchievementRequirementType.BLOCK_BROKEN,
-                        new AchievementTarget.Block(QuestTargetType.WOOD), 100))).isEqualTo(3);
+                new BrokenBlockTypeRequirement(
+                        new AchievementTarget.Block(QuestTargetType.WOOD), 100)
+                        .progressKey())).isEqualTo(3);
         listener.destroy();
     }
 
@@ -71,7 +71,7 @@ class AchievementActionsTest {
 
     private Achievement definition(int amount) {
         return new Achievement("Wood", "Break wood", AchievementRank.BRONZE,
-                new AchievementRequirement(AchievementRequirementType.BLOCK_BROKEN,
+                new BrokenBlockTypeRequirement(
                         new AchievementTarget.Block(QuestTargetType.WOOD), amount));
     }
 }

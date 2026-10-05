@@ -1,34 +1,45 @@
 package de.htwsaar.stl.adventara.achievement.domain.model.requirement;
 
 import java.util.Objects;
-import lombok.Value;
 
-/** Immutable validated measurement and threshold. */
-@Value
-public class AchievementRequirement {
-    AchievementRequirementType type;
-    AchievementTarget target;
-    int amount;
+/** A validated, immutable condition evaluated only against already measured domain progress. */
+public sealed interface AchievementRequirement
+        permits CompletedFightingQuestsRequirement,
+                CompletedWoodQuestsRequirement,
+                CompletedQuestsRequirement,
+                CompletedQuestRequirement,
+                CompletedQuestsInCategoryRequirement,
+                CompletedCampaignsRequirement,
+                CompletedCampaignRequirement,
+                SkillLevelRequirement,
+                DiscoveredStructuresRequirement,
+                DiscoveredStructureTypeRequirement,
+                BrokenBlocksRequirement,
+                BrokenBlockTypeRequirement,
+                KilledEntitiesRequirement,
+                KilledEntityTypeRequirement {
+    /**
+     * Identifies the source measurement shared by requirements with different thresholds.
+     *
+     * @return source and typed target whose current progress is needed
+     */
+    AchievementProgressKey progressKey();
 
-    public AchievementRequirement(AchievementRequirementType type, int amount) {
-        this(type, AchievementTarget.All.INSTANCE, amount);
-    }
+    /**
+     * Defines the positive progress threshold needed to satisfy this condition.
+     *
+     * @return required count or level; one for a specific quest or campaign
+     */
+    int requiredProgress();
 
-    public AchievementRequirement(
-            AchievementRequirementType type, AchievementTarget target, int amount) {
-        this.type = Objects.requireNonNull(type);
-        this.target = Objects.requireNonNull(target);
-        if (!type.accepts(target)) {
-            throw new IllegalArgumentException("Target does not belong to " + type + ": " + target);
-        }
-        if (amount <= 0 || (target instanceof AchievementTarget.QuestId
-                || target instanceof AchievementTarget.CampaignId) && amount != 1) {
-            throw new IllegalArgumentException("Invalid threshold for " + target + ": " + amount);
-        }
-        this.amount = amount;
-    }
-
-    public AchievementProgressKey progressKey() {
-        return new AchievementProgressKey(type, target);
+    /**
+     * Compares an already measured value with this requirement's threshold without side effects.
+     *
+     * @param context immutable measurements prepared for the current player evaluation
+     * @return whether the measured progress reaches the required threshold
+     * @throws IllegalArgumentException if the context does not contain this measurement
+     */
+    default boolean isMet(AchievementContext context) {
+        return Objects.requireNonNull(context).progress(progressKey()) >= requiredProgress();
     }
 }

@@ -13,9 +13,11 @@ import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.AchievementRank;
 import de.htwsaar.stl.adventara.achievement.domain.model.player.AchievementSnapshot;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirement;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.CompletedQuestsInCategoryRequirement;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.CompletedQuestsRequirement;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.SkillLevelRequirement;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.AchievementRequirementService;
@@ -49,8 +51,7 @@ class AchievementLoadReconciliationTest {
         var cache = new AchievementCacheImpl();
         var registry = new AchievementRegistry(Map.of("quests",
                 new Achievement("Quests", "Complete three quests", AchievementRank.BRONZE,
-                        new AchievementRequirement(AchievementRequirementType.QUEST_COMPLETED,
-                                3))));
+                        new CompletedQuestsRequirement(3))));
         QuestStatusService statuses = mock(QuestStatusService.class);
         when(statuses.getQuestsWithStatus(player,
                 QuestStatus.COMPLETED)).thenReturn(Set.of("stored", "overlap"));
@@ -84,12 +85,9 @@ class AchievementLoadReconciliationTest {
         var categoryTarget = new AchievementTarget.QuestCategory(QuestType.FIGHTING);
         var registry = new AchievementRegistry(Map.of(
                 "mining", new Achievement("Mining", "Reach level ten", AchievementRank.BRONZE,
-                        new AchievementRequirement(AchievementRequirementType.SKILL_LEVEL,
-                                skillTarget, 10)),
+                        new SkillLevelRequirement(skillTarget.value(), 10)),
                 "fighting", new Achievement("Fighting", "Complete two quests", AchievementRank.GOLD,
-                        new AchievementRequirement(
-                                AchievementRequirementType.QUEST_CATEGORY_COMPLETED,
-                                categoryTarget, 2))));
+                        new CompletedQuestsInCategoryRequirement(categoryTarget.value(), 2))));
         var skills = mock(SkillCache.class);
         when(skills.getSkill(player, SkillType.MINING))
                 .thenReturn(Optional.of(new Skill(4, 0, SkillType.MINING)));

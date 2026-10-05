@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.requirement;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirement;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
 import de.htwsaar.stl.adventara.achievement.domain.requirement.AchievementRequirementProvider;
@@ -33,22 +33,26 @@ public class CompletedCampaignsProvider implements AchievementRequirementProvide
     }
 
     @Override
-    public int getProgress(UUID playerId, AchievementRequirement requirement) {
-        return getDistinctIdentities(playerId, requirement).orElseThrow().size();
+    public int getProgress(UUID playerId, AchievementProgressKey key) {
+        return getDistinctIdentities(playerId, key).orElseThrow().size();
     }
 
     @Override
     public Optional<Set<String>> getDistinctIdentities(
             UUID playerId,
-            AchievementRequirement requirement
+            AchievementProgressKey key
     ) {
+        String selectedCampaign = switch (key.target()) {
+            case AchievementTarget.All ignored -> null;
+            case AchievementTarget.CampaignId campaign -> campaign.value();
+            default -> throw new IllegalArgumentException("Not a campaign measurement: " + key);
+        };
         return Optional.of(campaigns.getAll(playerId)
                         .entrySet()
                         .stream()
                         .filter(entry -> entry.getValue() == CampaignStatus.COMPLETED)
-                        .filter(entry -> requirement.getTarget() == AchievementTarget.All.INSTANCE
-                                        || ((AchievementTarget.CampaignId) requirement.getTarget())
-                                                .value().equals(entry.getKey()))
+                        .filter(entry -> selectedCampaign == null
+                                || selectedCampaign.equals(entry.getKey()))
                         .map(Map.Entry::getKey)
                         .collect(Collectors.toSet()));
     }

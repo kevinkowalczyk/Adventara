@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.progress.AchievementStatisticKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.progress.ActionStatisticType;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirement;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
@@ -13,10 +13,10 @@ import org.junit.jupiter.api.Test;
 
 class AchievementTypedTargetsTest {
     @Test
-    void requirement_ShouldRejectTargetFromAnotherSource() {
-        assertThatThrownBy(() -> new AchievementRequirement(
+    void measurement_ShouldRejectTargetFromAnotherSource() {
+        assertThatThrownBy(() -> new AchievementProgressKey(
                 AchievementRequirementType.BLOCK_BROKEN,
-                new AchievementTarget.Skill(SkillType.MINING), 1))
+                new AchievementTarget.Skill(SkillType.MINING)))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

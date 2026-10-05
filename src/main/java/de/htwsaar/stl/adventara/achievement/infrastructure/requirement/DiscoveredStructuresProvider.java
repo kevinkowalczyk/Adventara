@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.requirement;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirement;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
 import de.htwsaar.stl.adventara.achievement.domain.requirement.AchievementRequirementProvider;
@@ -32,19 +32,22 @@ public class DiscoveredStructuresProvider implements AchievementRequirementProvi
     }
 
     @Override
-    public int getProgress(UUID playerId, AchievementRequirement requirement) {
-        return getDistinctIdentities(playerId, requirement).orElseThrow().size();
+    public int getProgress(UUID playerId, AchievementProgressKey key) {
+        return getDistinctIdentities(playerId, key).orElseThrow().size();
     }
 
     @Override
     public Optional<Set<String>> getDistinctIdentities(
-            UUID playerId, AchievementRequirement requirement) {
+            UUID playerId, AchievementProgressKey key) {
+        var selectedType = switch (key.target()) {
+            case AchievementTarget.All ignored -> null;
+            case AchievementTarget.Structure structure -> structure.value();
+            default -> throw new IllegalArgumentException("Not a structure measurement: " + key);
+        };
         Set<String> discoveredStructureIds = discoveries.getAll(playerId).entrySet().stream()
                 .flatMap(world -> world.getValue().stream()
-                        .filter(discovery -> requirement.getTarget()
-                                == AchievementTarget.All.INSTANCE
-                                || discovery.type() == ((AchievementTarget.Structure)
-                                        requirement.getTarget()).value())
+                        .filter(discovery -> selectedType == null
+                                || discovery.type() == selectedType)
                         .map(discovery -> world.getKey() + ":" + discovery.type().name()
                                 + ":" + discovery.structureKey()))
                 .collect(Collectors.toSet());

@@ -2,7 +2,6 @@ package de.htwsaar.stl.adventara.achievement.infrastructure.registry;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirement;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
 import java.util.ArrayList;
@@ -53,9 +52,9 @@ public class AchievementRegistry {
     }
 
     private void indexDefinition(String achievementId, Achievement definition) {
-        AchievementRequirement requirement = definition.getRequirement();
-        requirementIndex.computeIfAbsent(requirement.getType(), ignored -> new LinkedHashMap<>())
-                .computeIfAbsent(requirement.getTarget(), ignored -> new ArrayList<>())
+        AchievementProgressKey key = definition.getRequirement().progressKey();
+        requirementIndex.computeIfAbsent(key.type(), ignored -> new LinkedHashMap<>())
+                .computeIfAbsent(key.target(), ignored -> new ArrayList<>())
                 .add(achievementId);
 
         for (String prerequisiteId : definition.getPrerequisites()) {

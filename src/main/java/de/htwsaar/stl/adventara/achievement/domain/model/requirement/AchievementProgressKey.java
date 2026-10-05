@@ -24,12 +24,6 @@ public record AchievementProgressKey(AchievementRequirementType type, Achievemen
      * @return key measuring all eligible targets of the same source
      * @throws IllegalArgumentException if this source has no aggregate, such as skill or category
      */
-    /**
-     * Returns the aggregate measurement for source types that support totals.
-     *
-     * @return key measuring all eligible targets of the same source
-     * @throws IllegalArgumentException if this source has no aggregate, such as skill or category
-     */
     public AchievementProgressKey aggregate() {
         return new AchievementProgressKey(type, AchievementTarget.All.INSTANCE);
     }

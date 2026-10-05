@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.requirement;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirement;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
 import de.htwsaar.stl.adventara.achievement.domain.requirement.AchievementRequirementProvider;
@@ -31,18 +31,20 @@ public class CompletedQuestsProvider implements AchievementRequirementProvider {
     }
 
     @Override
-    public int getProgress(UUID playerId, AchievementRequirement requirement) {
-        return getDistinctIdentities(playerId, requirement).orElseThrow().size();
+    public int getProgress(UUID playerId, AchievementProgressKey key) {
+        return getDistinctIdentities(playerId, key).orElseThrow().size();
     }
 
     @Override
     public Optional<Set<String>> getDistinctIdentities(
-            UUID playerId, AchievementRequirement requirement) {
+            UUID playerId, AchievementProgressKey key) {
         var completed = questStatusService.getQuestsWithStatus(playerId, QuestStatus.COMPLETED);
-        if (requirement.getTarget() == AchievementTarget.All.INSTANCE) {
-            return Optional.of(completed);
-        }
-        String questId = ((AchievementTarget.QuestId) requirement.getTarget()).value();
-        return Optional.of(completed.contains(questId) ? Set.of(questId) : Set.of());
+        return switch (key.target()) {
+            case AchievementTarget.All ignored -> Optional.of(completed);
+            case AchievementTarget.QuestId quest ->
+                    Optional.of(completed.contains(quest.value())
+                            ? Set.of(quest.value()) : Set.of());
+            default -> throw new IllegalArgumentException("Not a quest measurement: " + key);
+        };
     }
 }

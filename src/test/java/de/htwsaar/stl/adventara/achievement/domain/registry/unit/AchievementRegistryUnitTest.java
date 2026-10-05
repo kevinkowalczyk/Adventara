@@ -7,8 +7,8 @@ import static org.mockito.Mockito.when;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.AchievementRank;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.CompletedQuestsRequirement;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.CompletedWoodQuestsRequirement;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.loader.AchievementLoader;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import java.util.Collection;
@@ -32,9 +32,9 @@ public class AchievementRegistryUnitTest {
 
     @BeforeEach
     void setUp() {
-        Achievement woodcuttingMaster = new Achievement("Woodcutting Master", "Master the art of woodcutting",
-                AchievementRank.GOLD, new AchievementRequirement(
-                AchievementRequirementType.WOOD_QUEST_COMPLETED, 5));
+        Achievement woodcuttingMaster = new Achievement(
+                "Woodcutting Master", "Master the art of woodcutting",
+                AchievementRank.GOLD, new CompletedWoodQuestsRequirement(5));
 
         when(loader.loadAllAchievements())
                 .thenReturn(Map.of(
@@ -89,9 +89,11 @@ public class AchievementRegistryUnitTest {
     }
     @Test
     void registry_ShouldProtectIndexesFromCallerMutationAndSortByStableId() {
-        var requirement = new AchievementRequirement(AchievementRequirementType.QUEST_COMPLETED, 5);
-        var parent = new Achievement("Same title", "Complete quests", AchievementRank.BRONZE, requirement);
-        var child = new Achievement("Same title", "Complete quests", "Quests", AchievementRank.BRONZE, 0, requirement, Set.of("a"));
+        var requirement = new CompletedQuestsRequirement(5);
+        var parent = new Achievement(
+                "Same title", "Complete quests", AchievementRank.BRONZE, requirement);
+        var child = new Achievement("Same title", "Complete quests", "Quests",
+                AchievementRank.BRONZE, 0, requirement, Set.of("a"));
         var definitions = new HashMap<String, Achievement>();
         definitions.put("b", child);
         definitions.put("a", parent);

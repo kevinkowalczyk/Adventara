@@ -1,7 +1,5 @@
 package de.htwsaar.stl.adventara.achievement.domain.model.requirement;
 
-
-
 /** Semantic sources understood by achievement progress providers. */
 public enum AchievementRequirementType {
     FIGHTING_QUEST_COMPLETED,

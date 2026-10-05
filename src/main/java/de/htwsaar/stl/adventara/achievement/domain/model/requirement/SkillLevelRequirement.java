@@ -1,0 +1,22 @@
+package de.htwsaar.stl.adventara.achievement.domain.model.requirement;
+
+import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
+import java.util.Objects;
+
+/** Requires the current level of one skill to reach a threshold. */
+public record SkillLevelRequirement(SkillType skill, int requiredProgress)
+        implements AchievementRequirement {
+
+    public SkillLevelRequirement {
+        Objects.requireNonNull(skill);
+        if (requiredProgress <= 0) {
+            throw new IllegalArgumentException("Required progress must be positive");
+        }
+    }
+
+    @Override
+    public AchievementProgressKey progressKey() {
+        return new AchievementProgressKey(AchievementRequirementType.SKILL_LEVEL,
+                new AchievementTarget.Skill(skill));
+    }
+}

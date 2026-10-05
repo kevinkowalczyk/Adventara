@@ -4,9 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.CompletedCampaignRequirement;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.CompletedCampaignsRequirement;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.DiscoveredStructureTypeRequirement;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.DiscoveredStructuresRequirement;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.SkillLevelRequirement;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.CampaignCache;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureDiscovery;
@@ -29,8 +32,7 @@ class AchievementSourcesTest {
                 SkillType.MINING)));
         var provider = new SkillLevelProvider(skills);
         assertThat(provider.getProgress(player,
-                new AchievementRequirement(AchievementRequirementType.SKILL_LEVEL,
-                        new AchievementTarget.Skill(SkillType.MINING), 10))).isEqualTo(12);
+                new SkillLevelRequirement(SkillType.MINING, 10).progressKey())).isEqualTo(12);
     }
 
     @Test
@@ -47,11 +49,10 @@ class AchievementSourcesTest {
         var provider = new DiscoveredStructuresProvider(discoveries);
 
         assertThat(provider.getProgress(player,
-                new AchievementRequirement(AchievementRequirementType.STRUCTURE_DISCOVERED,
-                        new AchievementTarget.Structure(StructureType.VILLAGE), 2))).isEqualTo(2);
+                new DiscoveredStructureTypeRequirement(StructureType.VILLAGE, 2)
+                        .progressKey())).isEqualTo(2);
         assertThat(provider.getProgress(player,
-                new AchievementRequirement(AchievementRequirementType.STRUCTURE_DISCOVERED,
-                3))).isEqualTo(3);
+                new DiscoveredStructuresRequirement(3).progressKey())).isEqualTo(3);
     }
 
     @Test
@@ -63,10 +64,9 @@ class AchievementSourcesTest {
         var provider = new CompletedCampaignsProvider(cache);
 
         assertThat(provider.getProgress(player,
-                new AchievementRequirement(AchievementRequirementType.CAMPAIGN_COMPLETED,
-                1))).isEqualTo(1);
+                new CompletedCampaignsRequirement(1).progressKey())).isEqualTo(1);
         assertThat(provider.getProgress(player,
-                new AchievementRequirement(AchievementRequirementType.CAMPAIGN_COMPLETED,
-                        new AchievementTarget.CampaignId("second"), 1))).isZero();
+                new CompletedCampaignRequirement(new AchievementTarget.CampaignId("second"))
+                        .progressKey())).isZero();
     }
 }

@@ -3,6 +3,9 @@ package de.htwsaar.stl.adventara.achievement.infrastructure.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.google.common.eventbus.EventBus;
@@ -17,11 +20,14 @@ import de.htwsaar.stl.adventara.achievement.domain.model.requirement.Achievement
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirement;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.CompletedQuestsRequirement;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.SkillLevelRequirement;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.AchievementRequirementService;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.testsupport.ConcurrentTestActions;
 import java.time.Clock;
 import java.time.Instant;
@@ -42,8 +48,7 @@ class AchievementServiceImplTest {
             mock(AchievementRequirementService.class);
     private final EventBus bus = new EventBus();
     private final List<AchievementUnlockedEvent> events = new CopyOnWriteArrayList<>();
-    private final AchievementRequirement requirement = new AchievementRequirement(
-            AchievementRequirementType.QUEST_COMPLETED, 5);
+    private final AchievementRequirement requirement = new CompletedQuestsRequirement(5);
 
     private AchievementServiceImpl service(Map<String, Achievement> definitions) {
         bus.register(new Object() {
@@ -64,12 +69,12 @@ class AchievementServiceImplTest {
     @Test
     void completeLoad_ShouldUnlockFromExistingSourcesWithoutGuiAndRetainHistory() {
         var service = service(Map.of("quests", definition(Set.of())));
-        when(requirements.getProgress(player, requirement)).thenReturn(5);
+        when(requirements.getProgress(player, requirement.progressKey())).thenReturn(5);
         service.completeLoad(player);
         service.completeLoad(player);
         service.getProgress(player, "quests");
         service.getAllAchievements(player);
-        when(requirements.getProgress(player, requirement)).thenReturn(0);
+        when(requirements.getProgress(player, requirement.progressKey())).thenReturn(0);
         service.sourceChanged(player,
                 new AchievementProgressKey(AchievementRequirementType.QUEST_COMPLETED,
                 AchievementTarget.All.INSTANCE));
@@ -83,7 +88,7 @@ class AchievementServiceImplTest {
     void unlock_ShouldProduceOneTransitionUnderConcurrentAttempts() throws Exception {
         var service = service(Map.of("quests", definition(Set.of())));
         service.completeLoad(player);
-        when(requirements.getProgress(player, requirement)).thenReturn(5);
+        when(requirements.getProgress(player, requirement.progressKey())).thenReturn(5);
 
         ConcurrentTestActions.runConcurrently(
                 () -> service.tryUnlockAchievement(player, "quests"),
@@ -98,7 +103,7 @@ class AchievementServiceImplTest {
                 Map.of("first", time.minusSeconds(60)), Map.of()));
         var service = service(Map.of(
                 "first", definition(Set.of()), "second", definition(Set.of("first"))));
-        when(requirements.getProgress(player, requirement)).thenReturn(5);
+        when(requirements.getProgress(player, requirement.progressKey())).thenReturn(5);
         service.completeLoad(player);
 
         assertThat(events).extracting(AchievementUnlockedEvent::achievementId)
@@ -128,7 +133,7 @@ class AchievementServiceImplTest {
     void tryUnlock_ShouldPropagateSourceFailuresRatherThanTreatThemAsUnmetRequirements() {
         var service = service(Map.of("quests", definition(Set.of())));
         service.completeLoad(player);
-        when(requirements.getProgress(player, requirement))
+        when(requirements.getProgress(player, requirement.progressKey()))
                 .thenThrow(new IllegalStateException("Source unavailable"));
 
         assertThatThrownBy(() -> service.tryUnlockAchievement(player, "quests"))
@@ -142,13 +147,65 @@ class AchievementServiceImplTest {
     void unlock_ShouldRejectIncompleteLoadAndUnmetPrerequisites() {
         var service = service(Map.of(
                 "first", definition(Set.of()), "second", definition(Set.of("first"))));
-        when(requirements.getProgress(player, requirement)).thenReturn(5);
+        when(requirements.getProgress(player, requirement.progressKey())).thenReturn(5);
         assertThatThrownBy(() -> service.unlockAchievement(player, "second"))
                 .isInstanceOf(IllegalStateException.class);
-        when(requirements.getProgress(player, requirement)).thenReturn(0);
+        when(requirements.getProgress(player, requirement.progressKey())).thenReturn(0);
         service.completeLoad(player);
-        when(requirements.getProgress(player, requirement)).thenReturn(5);
+        when(requirements.getProgress(player, requirement.progressKey())).thenReturn(5);
         assertThat(service.tryUnlockAchievement(player, "second")).isEmpty();
+        assertThat(events).isEmpty();
+    }
+
+    @Test
+    void completeLoad_ShouldMeasureSharedSourceOnceAndEvaluateEachThresholdIndependently() {
+        var first = new Achievement("First", "Complete quests", AchievementRank.BRONZE,
+                new CompletedQuestsRequirement(3));
+        var second = new Achievement("Second", "Complete more quests", AchievementRank.SILVER,
+                new CompletedQuestsRequirement(5));
+        var service = service(Map.of("first", first, "second", second));
+        var key = first.getRequirement().progressKey();
+        when(requirements.getProgress(player, key)).thenReturn(3);
+
+        service.completeLoad(player);
+
+        verify(requirements, times(1)).getProgress(player, key);
+        assertThat(cache.snapshot(player).unlocks()).containsOnlyKeys("first");
+        assertThat(events).extracting(AchievementUnlockedEvent::achievementId)
+                .containsExactly("first");
+    }
+
+    @Test
+    void completeLoad_ShouldSkipUnreadableDependentSourcesUntilPrerequisitesAreMet() {
+        var skill = new SkillLevelRequirement(SkillType.MINING, 10);
+        var dependent = new Achievement("Mining", "Reach level ten", "Skills",
+                AchievementRank.BRONZE, 0, skill, Set.of("first"));
+        var service = service(Map.of("first", definition(Set.of()), "dependent", dependent));
+        when(requirements.getProgress(player, requirement.progressKey())).thenReturn(0);
+        when(requirements.getProgress(player, skill.progressKey()))
+                .thenThrow(new IllegalStateException("Skill source unavailable"));
+
+        service.completeLoad(player);
+        assertThat(service.tryUnlockAchievement(player, "dependent")).isEmpty();
+
+        verify(requirements, never()).getProgress(player, skill.progressKey());
+        assertThat(cache.snapshot(player).unlocks()).isEmpty();
+    }
+
+    @Test
+    void storedUnlock_ShouldBypassUnreadableSourcesAndRetainHistoricalIdentifiers() {
+        cache.replace(player, new AchievementSnapshot(
+                Map.of("quests", time, "removed-definition", time.minusSeconds(60)), Map.of()));
+        var service = service(Map.of("quests", definition(Set.of())));
+        when(requirements.getProgress(player, requirement.progressKey()))
+                .thenThrow(new IllegalStateException("Quest source unavailable"));
+
+        service.completeLoad(player);
+        assertThat(service.tryUnlockAchievement(player, "quests")).isPresent();
+        assertThat(service.unlockAchievement(player, "removed-definition").getUnlockedAt())
+                .isEqualTo(time.minusSeconds(60));
+
+        verify(requirements, never()).getProgress(player, requirement.progressKey());
         assertThat(events).isEmpty();
     }
 }

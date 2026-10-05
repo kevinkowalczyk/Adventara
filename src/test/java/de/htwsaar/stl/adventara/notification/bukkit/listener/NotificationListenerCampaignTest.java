@@ -8,8 +8,7 @@ import de.htwsaar.stl.adventara.achievement.domain.events.AchievementProgressCha
 import de.htwsaar.stl.adventara.achievement.domain.events.AchievementUnlockedEvent;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.AchievementRank;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.CompletedQuestsRequirement;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
@@ -141,12 +140,14 @@ class NotificationListenerCampaignTest {
 
     @ParameterizedTest
     @EnumSource(StructureType.class)
-    void structureDiscovered_ShouldEnqueueNotificationForTheDiscoveringPlayer(StructureType structureType) {
+    void structureDiscovered_ShouldEnqueueNotificationForTheDiscoveringPlayer(
+            StructureType structureType) {
         // Arrange
         when(notificationFactory.structureDiscovered(structureType)).thenReturn(notification);
 
         // Act
-        eventBus.post(new StructureDiscoveredEvent(PLAYER_ID, UUID.randomUUID(), structureType, 42L));
+        eventBus.post(new StructureDiscoveredEvent(
+                PLAYER_ID, UUID.randomUUID(), structureType, 42L));
 
         // Assert
         verify(notificationManager).enqueue(PLAYER_ID, notification);
@@ -158,10 +159,10 @@ class NotificationListenerCampaignTest {
         var registry = new AchievementRegistry(Map.of(
                 id, new Achievement(
                         "Quest Expert", "Complete quests", AchievementRank.GOLD,
-                        new AchievementRequirement(
-                                AchievementRequirementType.QUEST_COMPLETED, 25))));
+                        new CompletedQuestsRequirement(25))));
         var achievementBus = new EventBus();
-        var listener = new AchievementNotificationListener(notificationManager, notificationFactory, registry, achievementBus);
+        var listener = new AchievementNotificationListener(
+                notificationManager, notificationFactory, registry, achievementBus);
         listener.init();
         when(notificationFactory.achievementUnlocked("Quest Expert",
                 AchievementRank.GOLD)).thenReturn(notification);

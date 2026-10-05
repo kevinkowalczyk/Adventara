@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.achievement.domain.requirement;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirement;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import java.util.Optional;
 import java.util.Set;
@@ -12,13 +12,13 @@ public interface AchievementRequirementProvider {
      * Supplies stable distinct identities for overlap-safe load-time reconciliation.
      *
      * @param playerId player whose completed/discovered identities are read
-     * @param requirement typed requirement belonging to this provider's supported source
+     * @param key typed measurement belonging to this provider's supported source
      * @return identities for distinct-count sources; empty for levels or cumulative action counters
      * @throws RuntimeException if the source cache cannot be read
      */
     default Optional<Set<String>> getDistinctIdentities(
             UUID playerId,
-            AchievementRequirement requirement
+            AchievementProgressKey key
     ) {
         return Optional.empty();
     }
@@ -27,12 +27,12 @@ public interface AchievementRequirementProvider {
      * Reads current progress without changing player state or consulting configuration strings.
      *
      * @param playerId player whose progress is measured
-     * @param requirement validated typed requirement belonging to this provider
+     * @param key validated source and target belonging to this provider
      * @return source progress in units of completed identities, level, or cumulative eligible
      * actions
      * @throws RuntimeException if the source cache cannot be read
      */
-    int getProgress(UUID playerId, AchievementRequirement requirement);
+    int getProgress(UUID playerId, AchievementProgressKey key);
 
     /**
      * Identifies the source supported by this provider for startup registration.

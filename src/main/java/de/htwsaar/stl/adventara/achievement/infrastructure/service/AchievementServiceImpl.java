@@ -10,6 +10,7 @@ import de.htwsaar.stl.adventara.achievement.domain.model.presentation.Achievemen
 import de.htwsaar.stl.adventara.achievement.domain.model.presentation.AchievementOverview;
 import de.htwsaar.stl.adventara.achievement.domain.model.progress.AchievementChange;
 import de.htwsaar.stl.adventara.achievement.domain.model.progress.AchievementStatisticKey;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementContext;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirement;
 import de.htwsaar.stl.adventara.achievement.domain.service.AchievementService;
@@ -65,7 +66,7 @@ public class AchievementServiceImpl implements AchievementService {
                 var requirement = definition.getRequirement();
                 int currentProgress = progress.computeIfAbsent(
                         requirement.progressKey(),
-                        ignored -> sourceProgress(playerId, state, requirement));
+                        ignored -> sourceProgress(playerId, state, requirement.progressKey()));
 
                 entries.add(
                         new AchievementEntry(
@@ -90,7 +91,8 @@ public class AchievementServiceImpl implements AchievementService {
     public int getProgress(UUID playerId, String achievementId) {
         return cache.withPlayer(playerId,
                 state -> sourceProgress(
-                        playerId, state, requireDefinition(achievementId).getRequirement()));
+                        playerId, state,
+                        requireDefinition(achievementId).getRequirement().progressKey()));
     }
 
     @Override
@@ -103,8 +105,8 @@ public class AchievementServiceImpl implements AchievementService {
             UUID playerId, AchievementPlayerState state, Achievement definition) {
         return state.ready()
                 && prerequisitesMet(state, definition)
-                && sourceProgress(playerId, state, definition.getRequirement())
-                        >= definition.getRequirement().getAmount();
+                && definition.getRequirement().isMet(contextFor(
+                        playerId, state, definition.getRequirement().progressKey()));
     }
 
     private static boolean prerequisitesMet(AchievementPlayerState state, Achievement definition) {
@@ -192,14 +194,19 @@ public class AchievementServiceImpl implements AchievementService {
     }
 
     private int sourceProgress(
-            UUID playerId, AchievementPlayerState state, AchievementRequirement requirement) {
+            UUID playerId, AchievementPlayerState state, AchievementProgressKey key) {
         var observations = state.observations().getOrDefault(
-                requirement.progressKey(),
+                key,
                 Map.of());
         int currentProgress = observations.isEmpty()
-                ? requirements.getProgress(playerId, requirement)
-                : requirements.getProgress(playerId, requirement, observations);
+                ? requirements.getProgress(playerId, key)
+                : requirements.getProgress(playerId, key, observations);
         return Math.max(0, currentProgress);
+    }
+
+    private AchievementContext contextFor(
+            UUID playerId, AchievementPlayerState state, AchievementProgressKey key) {
+        return new AchievementContext(Map.of(key, sourceProgress(playerId, state, key)));
     }
 
     private void applyChange(UUID playerId, AchievementPlayerState state,
@@ -265,7 +272,7 @@ public class AchievementServiceImpl implements AchievementService {
     ) {
         Queue<String> pendingAchievementIds = new ArrayDeque<>(affectedAchievementIds);
         Set<String> evaluatedAchievementIds = new HashSet<>();
-        Map<AchievementProgressKey, Integer> progress = new HashMap<>();
+        Map<AchievementProgressKey, AchievementContext> contexts = new HashMap<>();
 
         while (!pendingAchievementIds.isEmpty()) {
             String achievementId = pendingAchievementIds.remove();
@@ -282,10 +289,9 @@ public class AchievementServiceImpl implements AchievementService {
                 continue;
             }
             AchievementRequirement requirement = definition.getRequirement();
-            int currentProgress = progress.computeIfAbsent(
-                    requirement.progressKey(),
-                    ignored -> sourceProgress(playerId, state, requirement));
-            if (currentProgress >= requirement.getAmount()) {
+            AchievementContext context = contexts.computeIfAbsent(
+                    requirement.progressKey(), key -> contextFor(playerId, state, key));
+            if (requirement.isMet(context)) {
                 unlock(playerId, achievementId, state);
                 pendingAchievementIds.addAll(registry.dependentsOf(achievementId));
             }

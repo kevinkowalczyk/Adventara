@@ -7,8 +7,7 @@ import de.htwsaar.stl.adventara.achievement.domain.model.definition.AchievementR
 import de.htwsaar.stl.adventara.achievement.domain.model.presentation.AchievementDisplayStatus;
 import de.htwsaar.stl.adventara.achievement.domain.model.presentation.AchievementEntry;
 import de.htwsaar.stl.adventara.achievement.domain.model.presentation.AchievementOverview;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.CompletedQuestsRequirement;
 import java.time.Instant;
 import java.util.List;
 import java.util.stream.IntStream;
@@ -72,6 +71,6 @@ class AchievementPagesTest {
 
     private Achievement definition() {
         return new Achievement("Quests", "Complete quests", AchievementRank.BRONZE,
-                new AchievementRequirement(AchievementRequirementType.QUEST_COMPLETED, 5));
+                new CompletedQuestsRequirement(5));
     }
 }

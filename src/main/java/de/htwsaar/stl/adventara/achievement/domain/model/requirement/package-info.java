@@ -1,9 +1,10 @@
 /**
- * Typed conditions and measurement identities used to evaluate achievements.
+ * Immutable achievement conditions, typed targets and source measurement identities.
  *
- * <p>This package contains requirement types, thresholds, source-specific targets and progress
- * keys that identify a measurement independently of its threshold. Keep the sealed target
- * hierarchy together here. Values express domain constraints; raw YAML values, reference
- * validation against catalogues and progress-provider implementations belong to infrastructure.
+ * <p>Concrete requirements represent one domain condition with a positive threshold, or the
+ * completion of one specific quest or campaign. They evaluate an immutable AchievementContext
+ * of already measured values and never access services or live player state. Progress keys
+ * identify measurements independently of thresholds; the sealed target hierarchy belongs here.
+ * Raw YAML objects, catalogue reference validation and source providers belong to infrastructure.
  */
 package de.htwsaar.stl.adventara.achievement.domain.model.requirement;

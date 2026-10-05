@@ -39,7 +39,7 @@ public class AchievementFactory {
                 "Rank: " + readable(definition.getRank().name()), rankColor(definition.getRank())));
         lore.add(Component.empty());
         lore.add(text("Progress: " + entry.displayProgress() + " / "
-                        + definition.getRequirement().getAmount(),
+                        + definition.getRequirement().requiredProgress(),
                 NamedTextColor.WHITE));
         int completedSegments = (int) Math.round(entry.progressRatio() * PROGRESS_BAR_SEGMENTS);
         lore.add(text("■".repeat(completedSegments), NamedTextColor.GREEN)

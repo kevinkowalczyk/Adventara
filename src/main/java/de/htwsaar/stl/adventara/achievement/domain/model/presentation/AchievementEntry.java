@@ -27,10 +27,10 @@ public record AchievementEntry(
     }
 
     public int displayProgress() {
-        return Math.clamp(progress, 0, achievement.getRequirement().getAmount());
+        return Math.clamp(progress, 0, achievement.getRequirement().requiredProgress());
     }
 
     public double progressRatio() {
-        return (double) displayProgress() / achievement.getRequirement().getAmount();
+        return (double) displayProgress() / achievement.getRequirement().requiredProgress();
     }
 }
