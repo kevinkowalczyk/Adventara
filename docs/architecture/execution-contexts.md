@@ -123,8 +123,9 @@ player submissions, work binds to the connected player when submitted and may be
 on disconnect. Async callers whose results belong to an older login must still use the
 existing session-generation checks before submitting work.
 
-Achievement GUI behavior is unchanged. Its shared inventory field needs a separate fix;
-see [player isolation issue](../issues/achievement-gui-player-isolation.md).
+The Achievement GUI follows this same holder lifecycle and player scheduling contract.
+Paging, filters and coalesced refreshes use in-memory snapshots; source queries and
+rendering never unlock achievements. See [Achievements](./achievements.md).
 
 ## Scope
 
