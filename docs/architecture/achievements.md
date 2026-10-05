@@ -55,11 +55,17 @@ upsert monotonic counters, and retain historical IDs without a current definitio
 
 ## Player presentation
 
-Each opening owns a fresh holder and inventory. Creation, rendering, navigation
-and updates use PlatformTaskScheduler.executeForPlayer. Click cancellation is
-immediate; navigation executes on a subsequent player tick. Close operations
-compare the exact holder identity, and pending updates cannot mutate replacement
-menus. Progress and unlock signals coalesce into one scheduled refresh per holder.
+AchievementGui is a per-opening InventoryHolder and PaginatedMenu. It renders
+immutable AchievementOverview data and owns only its inventory, item factory and
+navigation state. It has no service, EventBus or scheduler dependency. Filtering
+and page selection use the shared Pagination implementation.
+
+AchievementMenuController obtains display snapshots and coordinates opening,
+updates and loading refreshes through PlatformTaskScheduler.executeForPlayer.
+Click cancellation is immediate; navigation executes on a subsequent player tick.
+Close operations compare the exact holder identity, and pending updates cannot
+mutate replacement menus. Progress and unlock signals coalesce into one scheduled
+refresh per holder.
 
 The menu reserves 45 content slots and nine navigation slots, with category and
 status filters, prerequisite states, bounded pages and clamped progress bars.
