@@ -24,7 +24,7 @@ class AchievementLoadReconciliationTest {
                         new AchievementRequirement(AchievementRequirementType.QUEST_COMPLETED, 3))));
         QuestStatusService statuses = mock(QuestStatusService.class);
         when(statuses.getQuestsWithStatus(player, QuestStatus.COMPLETED)).thenReturn(Set.of("stored", "overlap"));
-        var requirements = new AchievementRequirementService(List.of(new CompletedQuestsProvider(statuses)), registry);
+        var requirements = new AchievementRequirementService(List.of(new CompletedQuestsProvider(statuses, mock(de.htwsaar.stl.adventara.quest.domain.service.QuestService.class))), registry);
         var service = new AchievementServiceImpl(cache, registry, requirements, Clock.systemUTC(), new PlayerDataCacheImpl(), new EventBus());
 
         service.observeSource(player, AchievementRequirementType.QUEST_COMPLETED, "overlap", "overlap", 1);
