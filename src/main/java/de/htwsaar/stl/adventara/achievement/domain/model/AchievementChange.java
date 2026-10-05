@@ -1,9 +1,40 @@
 package de.htwsaar.stl.adventara.achievement.domain.model;
 
-/** Immutable buffered input: derived sources are re-read; valid actions increment a statistic. */
-public record AchievementChange(AchievementRequirementType type, String target, boolean increment,
-        String identity, int value) {
-    public AchievementChange(AchievementRequirementType type, String target, boolean increment) {
-        this(type, target, increment, null, 0);
+import java.util.Objects;
+
+/** Immutable input buffered while a player's coordinated load is unfinished. */
+public sealed interface AchievementChange {
+    AchievementProgressKey progressKey();
+
+    record Action(AchievementStatisticKey statistic) implements AchievementChange {
+        public Action {
+            Objects.requireNonNull(statistic);
+        }
+        @Override
+        public AchievementProgressKey progressKey() {
+            return statistic.progressKey();
+        }
+    }
+
+    record Source(AchievementProgressKey progressKey) implements AchievementChange {
+        public Source {
+            Objects.requireNonNull(progressKey);
+        }
+    }
+
+    record Observation(AchievementProgressKey progressKey, String identity, int value)
+            implements AchievementChange {
+        public Observation {
+            Objects.requireNonNull(progressKey);
+            Objects.requireNonNull(identity);
+            if (progressKey.type() == AchievementRequirementType.BLOCK_BROKEN
+                    || progressKey.type() == AchievementRequirementType.ENTITY_KILLED) {
+                throw new IllegalArgumentException("Action counters require recordAction");
+            }
+            if (identity.isBlank() || value < 0) {
+                throw new IllegalArgumentException(
+                        "Source identity must be nonblank and value >= 0");
+            }
+        }
     }
 }

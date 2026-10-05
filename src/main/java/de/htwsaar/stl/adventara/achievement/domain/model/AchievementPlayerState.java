@@ -12,11 +12,11 @@ public final class AchievementPlayerState {
     private final Map<AchievementStatisticKey, Long> statistics = new HashMap<>();
     private final Queue<AchievementChange> pending = new ArrayDeque<>();
     // Only facts observed during an unfinished load; never a second persisted source.
-    private final Map<AchievementStatisticKey, Map<String, Integer>> observations = new HashMap<>();
+    private final Map<AchievementProgressKey, Map<String, Integer>> observations = new HashMap<>();
     private boolean ready;
     private boolean loadFailed;
 
-    public Map<AchievementStatisticKey, Map<String, Integer>> observations() {
+    public Map<AchievementProgressKey, Map<String, Integer>> observations() {
         return observations;
     }
 

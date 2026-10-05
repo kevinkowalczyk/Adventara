@@ -1,11 +1,8 @@
 package de.htwsaar.stl.adventara.achievement.domain.model;
 
-import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
-import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
-import java.util.EnumSet;
 
+
+/** Semantic sources understood by achievement progress providers. */
 public enum AchievementRequirementType {
     FIGHTING_QUEST_COMPLETED,
     WOOD_QUEST_COMPLETED,
@@ -17,44 +14,22 @@ public enum AchievementRequirementType {
     BLOCK_BROKEN,
     ENTITY_KILLED;
 
-    public boolean isActionStatistic() {
-        return this == BLOCK_BROKEN || this == ENTITY_KILLED;
-    }
-
-    /** Validates target syntax before definitions enter the registry. */
-    public void validateTarget(String target, int amount) {
-        switch (this) {
-            case FIGHTING_QUEST_COMPLETED, WOOD_QUEST_COMPLETED -> {
-                if (!target.equals("*")) {
-                    throw new IllegalArgumentException("requires target *");
-                }
-            }
-            case QUEST_COMPLETED, CAMPAIGN_COMPLETED -> {
-                if (!target.equals("*") && (!target.matches("[A-Za-z0-9_.:-]+") || amount != 1)) {
-                    throw new IllegalArgumentException(
-                            "a specific ID requires a valid identifier and amount 1");
-                }
-            }
-            case QUEST_CATEGORY_COMPLETED -> QuestType.valueOf(target);
-            case SKILL_LEVEL -> SkillType.valueOf(target);
-            case BLOCK_BROKEN, ENTITY_KILLED -> {
-                if (!target.equals("*")) {
-                    var value = QuestTargetType.valueOf(target);
-                    var first =
-                            this == BLOCK_BROKEN ? QuestTargetType.WOOD : QuestTargetType.GOBLIN;
-                    var last = this == BLOCK_BROKEN ? QuestTargetType.NETHER_WART
-                                                    : QuestTargetType.MUSHROOM_COW;
-                    if (!EnumSet.range(first, last).contains(value)) {
-                        throw new IllegalArgumentException(
-                                "invalid target for " + this + ": " + target);
-                    }
-                }
-            }
-            case STRUCTURE_DISCOVERED -> {
-                if (!target.equals("*")) {
-                    StructureType.valueOf(target);
-                }
-            }
-        }
+    public boolean accepts(AchievementTarget target) {
+        return switch (this) {
+            case FIGHTING_QUEST_COMPLETED, WOOD_QUEST_COMPLETED ->
+                    target == AchievementTarget.All.INSTANCE;
+            case QUEST_COMPLETED -> target == AchievementTarget.All.INSTANCE
+                    || target instanceof AchievementTarget.QuestId;
+            case CAMPAIGN_COMPLETED -> target == AchievementTarget.All.INSTANCE
+                    || target instanceof AchievementTarget.CampaignId;
+            case QUEST_CATEGORY_COMPLETED -> target instanceof AchievementTarget.QuestCategory;
+            case SKILL_LEVEL -> target instanceof AchievementTarget.Skill;
+            case STRUCTURE_DISCOVERED -> target == AchievementTarget.All.INSTANCE
+                    || target instanceof AchievementTarget.Structure;
+            case BLOCK_BROKEN -> target == AchievementTarget.All.INSTANCE
+                    || target instanceof AchievementTarget.Block;
+            case ENTITY_KILLED -> target == AchievementTarget.All.INSTANCE
+                    || target instanceof AchievementTarget.Entity;
+        };
     }
 }

@@ -2,10 +2,21 @@ package de.htwsaar.stl.adventara.achievement.domain.model;
 
 import java.util.Objects;
 
-/** Shared cumulative measurement, independent of any achievement ID or threshold. */
-public record AchievementStatisticKey(AchievementRequirementType type, String target) {
+/** Persisted action counter, independent of achievement IDs and thresholds. */
+public record AchievementStatisticKey(ActionStatisticType type, ActionStatisticTarget target) {
     public AchievementStatisticKey {
         Objects.requireNonNull(type);
         Objects.requireNonNull(target);
+        if (!type.accepts(target)) {
+            throw new IllegalArgumentException("Target does not belong to " + type + ": " + target);
+        }
+    }
+
+    public AchievementProgressKey progressKey() {
+        return new AchievementProgressKey(type.requirementType(), target);
+    }
+
+    public AchievementStatisticKey aggregate() {
+        return new AchievementStatisticKey(type, AchievementTarget.All.INSTANCE);
     }
 }
