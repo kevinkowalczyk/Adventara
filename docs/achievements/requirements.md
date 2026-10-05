@@ -6,17 +6,17 @@ Typen und Enum-Targets werden exakt in Großbuchstaben geschrieben.
 
 ## Verfügbare Typen
 
-| Typ | Gemessener Fortschritt | Zulässiges Target |
-| --- | --- | --- |
-| `QUEST_COMPLETED` | Anzahl unterschiedlicher abgeschlossener Quests | `*` oder vorhandene Quest-ID |
-| `QUEST_CATEGORY_COMPLETED` | Anzahl unterschiedlicher abgeschlossener Quests eines Quest-Typs | `FARMING`, `FIGHTING`, `EXPLORATION` |
-| `FIGHTING_QUEST_COMPLETED` | Anzahl unterschiedlicher abgeschlossener Kampfquests | ausschließlich `*` |
-| `WOOD_QUEST_COMPLETED` | Anzahl unterschiedlicher abgeschlossener Quests mit einem WOOD-Fortschrittsziel | ausschließlich `*` |
-| `CAMPAIGN_COMPLETED` | Anzahl unterschiedlicher abgeschlossener Kampagnen | `*` oder vorhandene Kampagnen-ID |
-| `SKILL_LEVEL` | Aktuelles Level eines Skills | `MINING`, `WOODCUTTING`, `COMBAT`, `FARMING` |
-| `STRUCTURE_DISCOVERED` | Anzahl unterschiedlicher entdeckter Strukturen | `*`, `VILLAGE`, `ANCIENT_CITY` |
-| `BLOCK_BROKEN` | Dauerhafter Zähler zulässiger Blockabbau- und Ernteaktionen | `*` oder ein Block-/Pflanzen-Target |
-| `ENTITY_KILLED` | Dauerhafter Zähler von Kills, die dem Spieler zugeordnet sind | `*` oder ein Kreaturen-Target |
+| Typ                        | Gemessener Fortschritt                                                          | Zulässiges Target                            |
+|----------------------------|---------------------------------------------------------------------------------|----------------------------------------------|
+| `QUEST_COMPLETED`          | Anzahl unterschiedlicher abgeschlossener Quests                                 | `*` oder vorhandene Quest-ID                 |
+| `QUEST_CATEGORY_COMPLETED` | Anzahl unterschiedlicher abgeschlossener Quests eines Quest-Typs                | `FARMING`, `FIGHTING`, `EXPLORATION`         |
+| `FIGHTING_QUEST_COMPLETED` | Anzahl unterschiedlicher abgeschlossener Kampfquests                            | ausschließlich `*`                           |
+| `WOOD_QUEST_COMPLETED`     | Anzahl unterschiedlicher abgeschlossener Quests mit einem WOOD-Fortschrittsziel | ausschließlich `*`                           |
+| `CAMPAIGN_COMPLETED`       | Anzahl unterschiedlicher abgeschlossener Kampagnen                              | `*` oder vorhandene Kampagnen-ID             |
+| `SKILL_LEVEL`              | Aktuelles Level eines Skills                                                    | `MINING`, `WOODCUTTING`, `COMBAT`, `FARMING` |
+| `STRUCTURE_DISCOVERED`     | Anzahl unterschiedlicher entdeckter Strukturen                                  | `*`, `VILLAGE`, `ANCIENT_CITY`               |
+| `BLOCK_BROKEN`             | Dauerhafter Zähler zulässiger Blockabbau- und Ernteaktionen                     | `*` oder ein Block-/Pflanzen-Target          |
+| `ENTITY_KILLED`            | Dauerhafter Zähler von Kills, die dem Spieler zugeordnet sind                   | `*` oder ein Kreaturen-Target                |
 
 Alle Block- und Kreaturenwerte stehen in der [Target-Referenz](./targets.md).
 Ein konkretes Quest- oder Kampagnen-Target verlangt `amount: 1`. Bei den anderen

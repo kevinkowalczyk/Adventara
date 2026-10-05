@@ -33,19 +33,19 @@ achievements:
 
 ## Felder
 
-| Feld | Pflicht | Bedeutung |
-| --- | --- | --- |
-| Achievement-ID | ja | Eindeutiger, nicht leerer Schlüssel unter `achievements` |
-| `title` | ja | Nicht leerer sichtbarer Name |
-| `description` | ja | Nicht leere sichtbare Beschreibung |
-| `category` | nein | Frei wählbare, nicht leere Anzeigekategorie; Standard `Quests` |
-| `rank` | ja | `BEGINNER`, `BRONZE`, `SILVER`, `GOLD` oder `DIAMOND` |
-| `sort-order` | nein | Ganzzahl für die Reihenfolge innerhalb der Kategorie; Standard `0` |
-| `requirement` | ja | Eine Bedingung mit Typ, Ziel und Schwelle |
-| `requirement.type` | ja | Einer der [Bedingungstypen](./requirements.md) |
+| Feld                 | Pflicht          | Bedeutung                                                            |
+|----------------------|------------------|----------------------------------------------------------------------|
+| Achievement-ID       | ja               | Eindeutiger, nicht leerer Schlüssel unter `achievements`             |
+| `title`              | ja               | Nicht leerer sichtbarer Name                                         |
+| `description`        | ja               | Nicht leere sichtbare Beschreibung                                   |
+| `category`           | nein             | Frei wählbare, nicht leere Anzeigekategorie; Standard `Quests`       |
+| `rank`               | ja               | `BEGINNER`, `BRONZE`, `SILVER`, `GOLD` oder `DIAMOND`                |
+| `sort-order`         | nein             | Ganzzahl für die Reihenfolge innerhalb der Kategorie; Standard `0`   |
+| `requirement`        | ja               | Eine Bedingung mit Typ, Ziel und Schwelle                            |
+| `requirement.type`   | ja               | Einer der [Bedingungstypen](./requirements.md)                       |
 | `requirement.target` | abhängig vom Typ | Ein [zulässiges Target](./targets.md); bei fehlender Angabe gilt `*` |
-| `requirement.amount` | ja | Positive Ganzzahl; bei konkreter Quest- oder Kampagnen-ID genau `1` |
-| `prerequisites` | nein | Liste von Achievement-IDs, die bereits freigeschaltet sein müssen |
+| `requirement.amount` | ja               | Positive Ganzzahl; bei konkreter Quest- oder Kampagnen-ID genau `1`  |
+| `prerequisites`      | nein             | Liste von Achievement-IDs, die bereits freigeschaltet sein müssen    |
 
 Die Darstellung sortiert nach Kategorie, `sort-order`, Rang, Titel und ID.
 `category` ist ein frei wählbarer Anzeigetext. Das Target von
@@ -58,32 +58,30 @@ Achievement-Datei existieren. Selbstreferenzen und Zyklen sind ungültig:
 Ein Achievement darf sich nicht direkt oder über andere Einträge voraussetzen.
 Lässt du `prerequisites` weg, gibt es keine Voraussetzungen.
 
-## Validierung beim Start
+## Änderungen übernehmen
 
-Adventara liest zunächst rohe Konfigurationsobjekte ein und prüft anschließend
-die gesamte Datei. Erst nach erfolgreicher Validierung werden typisierte
-Domain-Objekte erstellt. Geprüft werden Pflichtfelder, Enum-Werte, Schwellen,
-passende Targets, vorhandene Quest- und Kampagnen-IDs, verfügbare
-Fortschrittsquellen sowie Achievement-Voraussetzungen und Zyklen.
+Speichere die `achievements.yml` und starte den Server neu, damit deine Änderungen
+übernommen werden. Prüfe danach die Konsole auf Fehlermeldungen.
 
-Der Mapper erzeugt für jede gültige Bedingung einen konkreten Requirement-Typ.
-`QUEST_COMPLETED` mit `target: "*"` wird beispielsweise zu
-`QuestRequirements.Completed`, eine konkrete Quest-ID dagegen zu
-`QuestRequirements.SpecificQuest`. Die Bedingungen prüfen anschließend vorbereitete
-Messwerte in einem unveränderlichen `AchievementContext`. Das ändert weder das
-YAML-Format noch die zulässigen Typen und Targets. Die Trennung von Messung und
-Bedingungsprüfung beschreibt die
-[Achievement-Architektur](../architecture/achievements.md#requirement-evaluation).
-
-Semantische Fehler werden gesammelt mit Achievement-ID und Feldpfad ausgegeben,
-zum Beispiel:
+Enthält die Datei einen Fehler, wird Adventara beim Start deaktiviert. Die Meldung
+nennt den betroffenen Eintrag und das Feld, das du korrigieren musst. Zum Beispiel:
 
 ```text
 achievements.QUEST_HUNTER.requirement.target: unknown quest ID missing_quest
 ```
 
-Ungültige YAML-Strukturen, doppelte Schlüssel, Dezimalzahlen und zu große
-Ganzzahlen werden bereits beim Einlesen abgewiesen. `amount` liegt zwischen
-`1` und `2147483647`; `sort-order` zwischen `-2147483648` und `2147483647`.
-Bei einem Fehler wird die Plugin-Initialisierung abgebrochen. Starte den Server
-nach Änderungen neu und prüfe die Konsole.
+Hier verweist `QUEST_HUNTER` auf eine Quest mit der ID `missing_quest`, die nicht
+existiert. Trage unter `requirement.target` die ID einer vorhandenen Quest ein.
+Wenn alle abgeschlossenen Quests zählen sollen, verwende stattdessen `"*"`.
+
+Achte beim Bearbeiten besonders auf:
+
+- Eindeutige Achievement-IDs und eine gleichmäßige Einrückung mit Leerzeichen.
+- Die Schreibweise der [Bedingungstypen](./requirements.md) und
+  [Targets](./targets.md).
+- Ganze, positive Zahlen für `amount`; bei einer bestimmten Quest oder Kampagne
+  muss der Wert `1` sein.
+- Vorhandene Achievement-IDs unter `prerequisites`, die sich nicht gegenseitig
+  voraussetzen.
+
+Korrigiere die gemeldeten Fehler und starte den Server anschließend erneut.

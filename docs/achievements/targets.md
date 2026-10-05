@@ -70,40 +70,40 @@ Für `ENTITY_KILLED` sind `*` und die folgenden Werte erlaubt. Verwende die
 Adventara-Namen, beispielsweise `GOBLIN` für Zombies; `ZOMBIE` ist kein gültiges
 Target. Die erste Tabelle nennt die erzählerischen Namen und ihre Zuordnung.
 
-| Target | Minecraft-Kreatur |
-| --- | --- |
-| `GOBLIN` | Zombie |
-| `ORC` | Zombified Piglin |
-| `ORC_RAIDER` | Piglin |
-| `DESERT_GOBLIN` | Husk |
-| `ARCHER` | Skeleton |
-| `FROST_ARCHER` | Stray |
-| `DARK_ARCHER` | Wither Skeleton |
-| `SPIDER` | Spider |
-| `VENOM_SPIDER` | Cave Spider |
-| `ALIEN` | Creeper |
-| `WRAITH` | Enderman |
-| `SWARM_MITE` | Endermite |
-| `HAG` | Witch |
-| `OOZE` | Slime |
-| `EMBER_OOZE` | Magma Cube |
-| `FLAME_SPIRIT` | Blaze |
-| `SPECTER` | Ghast |
-| `BOAR_BEAST` | Hoglin |
-| `MERFOLK` | Drowned |
-| `NIGHT_STALKER` | Phantom |
-| `SEA_SENTINEL` | Guardian |
-| `SEA_TITAN` | Elder Guardian |
-| `VAULT_KEEPER` | Shulker |
-| `SPRITE` | Vex |
-| `CULTIST` | Vindicator |
-| `WARLOCK` | Evoker |
-| `BANDIT` | Pillager |
-| `BEAST_OF_WAR` | Ravager |
-| `SWARM_BUG` | Silverfish |
-| `ANCIENT_HORROR` | Warden |
-| `DEMON_LORD` | Wither |
-| `DRAGON` | Ender Dragon |
+| Target           | Minecraft-Kreatur |
+|------------------|-------------------|
+| `GOBLIN`         | Zombie            |
+| `ORC`            | Zombified Piglin  |
+| `ORC_RAIDER`     | Piglin            |
+| `DESERT_GOBLIN`  | Husk              |
+| `ARCHER`         | Skeleton          |
+| `FROST_ARCHER`   | Stray             |
+| `DARK_ARCHER`    | Wither Skeleton   |
+| `SPIDER`         | Spider            |
+| `VENOM_SPIDER`   | Cave Spider       |
+| `ALIEN`          | Creeper           |
+| `WRAITH`         | Enderman          |
+| `SWARM_MITE`     | Endermite         |
+| `HAG`            | Witch             |
+| `OOZE`           | Slime             |
+| `EMBER_OOZE`     | Magma Cube        |
+| `FLAME_SPIRIT`   | Blaze             |
+| `SPECTER`        | Ghast             |
+| `BOAR_BEAST`     | Hoglin            |
+| `MERFOLK`        | Drowned           |
+| `NIGHT_STALKER`  | Phantom           |
+| `SEA_SENTINEL`   | Guardian          |
+| `SEA_TITAN`      | Elder Guardian    |
+| `VAULT_KEEPER`   | Shulker           |
+| `SPRITE`         | Vex               |
+| `CULTIST`        | Vindicator        |
+| `WARLOCK`        | Evoker            |
+| `BANDIT`         | Pillager          |
+| `BEAST_OF_WAR`   | Ravager           |
+| `SWARM_BUG`      | Silverfish        |
+| `ANCIENT_HORROR` | Warden            |
+| `DEMON_LORD`     | Wither            |
+| `DRAGON`         | Ender Dragon      |
 
 Außerdem sind diese passiven und neutralen Kreaturen-Targets erlaubt:
 
