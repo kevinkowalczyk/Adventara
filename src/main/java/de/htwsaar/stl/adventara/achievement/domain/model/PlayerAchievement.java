@@ -1,8 +1,8 @@
 package de.htwsaar.stl.adventara.achievement.domain.model;
 
-import lombok.Value;
 import java.time.Instant;
 import java.util.UUID;
+import lombok.Value;
 
 /** Once unlocked, identity and UTC timestamp remain stable. */
 @Value

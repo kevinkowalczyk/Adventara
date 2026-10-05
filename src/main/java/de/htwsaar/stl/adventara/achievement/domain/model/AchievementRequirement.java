@@ -17,7 +17,9 @@ public class AchievementRequirement {
     public AchievementRequirement(AchievementRequirementType type, String target, int amount) {
         this.type = Objects.requireNonNull(type);
         this.target = Objects.requireNonNull(target);
-        if (amount <= 0) throw new IllegalArgumentException("amount must be positive");
+        if (amount <= 0) {
+            throw new IllegalArgumentException("amount must be positive");
+        }
         this.amount = amount;
     }
 }

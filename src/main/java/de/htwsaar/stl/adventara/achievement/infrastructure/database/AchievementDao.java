@@ -4,6 +4,6 @@ import de.htwsaar.stl.adventara.achievement.domain.model.AchievementSnapshot;
 import java.util.UUID;
 
 public interface AchievementDao {
-    AchievementSnapshot load(UUID player);
-    void save(UUID player, AchievementSnapshot snapshot);
+    AchievementSnapshot load(UUID playerId);
+    void save(UUID playerId, AchievementSnapshot snapshot);
 }

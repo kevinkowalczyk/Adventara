@@ -1,49 +1,83 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.cache;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.*;
-import org.springframework.stereotype.Component;
-import java.util.*;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementPlayerState;
+import de.htwsaar.stl.adventara.achievement.domain.model.AchievementSnapshot;
+import de.htwsaar.stl.adventara.achievement.domain.model.PlayerAchievement;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
+import org.springframework.stereotype.Component;
 
 @Component
 public class AchievementCacheImpl implements AchievementCache {
     private final Map<UUID, AchievementPlayerState> players = new ConcurrentHashMap<>();
-    private final Object[] locks = new Object[64];
+    private static final int COORDINATION_LOCK_COUNT = 64;
 
-    public AchievementCacheImpl() { Arrays.setAll(locks, ignored -> new Object()); }
+    private final Object[] locks = new Object[COORDINATION_LOCK_COUNT];
 
-    /** Serializes each player's transitions, snapshots, replacement and removal. */
+    public AchievementCacheImpl() {
+        Arrays.setAll(locks, ignored -> new Object());
+    }
+
+    /** Serializes each playerId's transitions, snapshots, replacement and removal. */
     @Override
-    public <T> T withPlayer(UUID player, Function<AchievementPlayerState, T> action) {
-        synchronized (lock(player)) {
-            return action.apply(players.computeIfAbsent(player, ignored -> new AchievementPlayerState()));
+    public <T> T withPlayer(UUID playerId, Function<AchievementPlayerState, T> action) {
+        synchronized (lock(playerId)) {
+            return action.apply(
+                    players.computeIfAbsent(playerId, ignored -> new AchievementPlayerState()));
         }
     }
 
-    private Object lock(UUID player) { return locks[Math.floorMod(player.hashCode(), locks.length)]; }
+    private Object lock(UUID playerId) {
+        return locks[Math.floorMod(playerId.hashCode(), locks.length)];
+    }
 
     @Override
     public void saveAchievement(PlayerAchievement achievement) {
-        withPlayer(achievement.getPlayer(), state ->
-                state.unlocks().putIfAbsent(achievement.getAchievementId(), achievement.getUnlockedAt()));
+        withPlayer(achievement.getPlayer(),
+                state -> state.unlocks().putIfAbsent(
+                        achievement.getAchievementId(), achievement.getUnlockedAt()));
     }
 
     @Override
-    public Optional<PlayerAchievement> getPlayerAchievement(UUID player, String id) {
-        return withPlayer(player, state -> Optional.ofNullable(state.unlocks().get(id))
-                .map(time -> new PlayerAchievement(player, id, time)));
+    public Optional<PlayerAchievement> getPlayerAchievement(UUID playerId, String id) {
+        return withPlayer(playerId,
+                state -> Optional.ofNullable(state.unlocks().get(id))
+                        .map(time -> new PlayerAchievement(playerId, id, time)));
     }
 
     @Override
-    public Collection<PlayerAchievement> getAllPlayerAchievements(UUID player) {
-        return withPlayer(player, state -> state.unlocks().entrySet().stream()
-                .map(entry -> new PlayerAchievement(player, entry.getKey(), entry.getValue())).toList());
+    public Collection<PlayerAchievement> getAllPlayerAchievements(UUID playerId) {
+        return withPlayer(playerId,
+                state -> state.unlocks()
+                        .entrySet()
+                        .stream()
+                        .map(entry -> new PlayerAchievement(
+                                playerId, entry.getKey(), entry.getValue()))
+                        .toList());
     }
 
-    @Override public AchievementSnapshot snapshot(UUID player) { return withPlayer(player, AchievementPlayerState::snapshot); }
-    @Override public void replace(UUID player, AchievementSnapshot snapshot) {
-        withPlayer(player, state -> { state.replace(snapshot); return null; });
+    @Override
+    public AchievementSnapshot snapshot(UUID playerId) {
+        return withPlayer(playerId, AchievementPlayerState::snapshot);
     }
-    @Override public void remove(UUID player) { synchronized (lock(player)) { players.remove(player); } }
+
+    @Override
+    public void replace(UUID playerId, AchievementSnapshot snapshot) {
+        withPlayer(playerId, state -> {
+            state.replace(snapshot);
+            return null;
+        });
+    }
+
+    @Override
+    public void remove(UUID playerId) {
+        synchronized (lock(playerId)) {
+            players.remove(playerId);
+        }
+    }
 }

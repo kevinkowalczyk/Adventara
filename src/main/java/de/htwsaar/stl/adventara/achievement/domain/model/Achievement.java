@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.achievement.domain.model;
 
-import lombok.Value;
 import java.util.Set;
+import lombok.Value;
 
 /** Immutable definition; identity is its stable registry key, independent of presentation. */
 @Value
@@ -14,12 +14,13 @@ public class Achievement {
     AchievementRequirement requirement;
     Set<String> prerequisites;
 
-    public Achievement(String title, String description, AchievementRank rank, AchievementRequirement requirement) {
+    public Achievement(String title, String description, AchievementRank rank,
+            AchievementRequirement requirement) {
         this(title, description, "Quests", rank, 0, requirement, Set.of());
     }
 
     public Achievement(String title, String description, String category, AchievementRank rank,
-                       int sortOrder, AchievementRequirement requirement, Set<String> prerequisites) {
+            int sortOrder, AchievementRequirement requirement, Set<String> prerequisites) {
         this.title = title;
         this.description = description;
         this.category = category;

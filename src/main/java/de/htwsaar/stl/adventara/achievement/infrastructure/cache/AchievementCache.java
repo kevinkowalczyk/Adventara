@@ -9,12 +9,19 @@ import java.util.UUID;
 import java.util.function.Function;
 
 public interface AchievementCache {
-    /** All mutable state access must remain inside this player's coordination boundary. */
-    <T> T withPlayer(UUID player, Function<AchievementPlayerState, T> action);
-    AchievementSnapshot snapshot(UUID player);
-    void replace(UUID player, AchievementSnapshot snapshot);
-    void remove(UUID player);
+    /** All mutable state access must remain inside this playerId's coordination boundary. */
+    <T> T withPlayer(UUID playerId, Function<AchievementPlayerState, T> action);
+
+    AchievementSnapshot snapshot(UUID playerId);
+
+    void replace(UUID playerId, AchievementSnapshot snapshot);
+
+    void remove(UUID playerId);
+
     void saveAchievement(PlayerAchievement achievement);
-    Optional<PlayerAchievement> getPlayerAchievement(UUID player, String achievementId);
-    Collection<PlayerAchievement> getAllPlayerAchievements(UUID player);
+
+    Optional<PlayerAchievement> getPlayerAchievement(UUID playerId, String achievementId);
+
+    Collection<PlayerAchievement> getAllPlayerAchievements(UUID playerId);
+
 }
