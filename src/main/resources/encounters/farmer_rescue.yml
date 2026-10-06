@@ -1,0 +1,20 @@
+id: farmer_rescue
+
+spawn:
+  world: world
+  center:
+    x: 122
+    z: -340
+  radius: 20
+
+waves:
+  - enemies:
+      - target: GOBLIN
+        amount: 8
+
+  - delay-seconds: 5
+    enemies:
+      - target: ARCHER
+        amount: 4
+
+timeout-seconds: 180
