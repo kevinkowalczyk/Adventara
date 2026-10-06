@@ -18,10 +18,10 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Validates that each objective within a quest has a unique target type.
+ * Validates that unrestricted objectives within a quest have unique target types.
  *
  * <p>Objectives without a target are ignored by this rule and are handled
- * by {@link ObjectivesRule}.</p>
+ * by {@link ObjectivesRule}. Area-scoped objectives are checked independently at runtime.</p>
  */
 @Component
 public class ObjectivesUniqueTargetRule implements QuestValidationRule {
@@ -41,6 +41,7 @@ public class ObjectivesUniqueTargetRule implements QuestValidationRule {
 
         final Map<QuestTargetType, Long> occurrences = objectives.stream()
                 .filter(objective -> objective.getType() != ObjectiveType.DELIVERY)
+                .filter(objective -> objective.getArea() == null)
                 .map(ObjectiveConfig::getTarget)
                 .filter(Objects::nonNull)
                 .collect(Collectors.groupingBy(
@@ -49,7 +50,7 @@ public class ObjectivesUniqueTargetRule implements QuestValidationRule {
                 ));
 
         for (ObjectiveConfig objective : objectives) {
-            if (objective.getType() == ObjectiveType.DELIVERY) {
+            if (objective.getType() == ObjectiveType.DELIVERY || objective.getArea() != null) {
                 continue;
             }
             final QuestTargetType target = objective.getTarget();

@@ -55,6 +55,37 @@ zählen die Entdeckung unterschiedlicher Strukturen, nicht jeden erneuten
 Besuch. Die komplette Liste steht in der
 [Target-Referenz](../reference/quest-targets.md).
 
+## Tötungsziele auf ein Gebiet begrenzen
+
+Mit `area` kannst du ein Tötungsziel auf einen Kreis in einer Welt beschränken:
+
+```yaml
+objectives:
+  - key: defend_village
+    title: Besiege Goblins im Dorf
+    target: GOBLIN
+    amount: 20
+    area:
+      world: world
+      center:
+        x: 120
+        z: -340
+      radius: 20
+```
+
+`center` legt mit `x` und `z` den Mittelpunkt fest. `radius` ist der Abstand
+vom Mittelpunkt in Blöcken und muss größer als null sein. `world` enthält den
+Namen der Welt. Die Höhe spielt keine Rolle. Im Beispiel zählt der gesamte
+horizontale Kreis mit einem Radius von 20 Blöcken.
+
+Entscheidend ist die Position des Gegners beim Tod, einschließlich der
+Kreisgrenze. Die Position des Spielers beeinflusst die Prüfung nicht.
+Ohne `area` zählt das Ziel passende Gegner weiterhin überall.
+
+Gebiete sind für alle Gegner- und Tier-Targets verfügbar, beispielsweise
+`GOBLIN`, `ARCHER` oder `COW`. Bei Ressourcen-, Erkundungs- und
+`DELIVERY`-Zielen ist `area` nicht erlaubt.
+
 ## DELIVERY: Gegenstände bei einem NPC abgeben
 
 ```yaml
@@ -100,11 +131,12 @@ objectives:
 Die Quest wechselt erst zu `READY`, wenn alle Objectives erfüllt sind. In einer
 Quest können `PROGRESS`- und `DELIVERY`-Objectives kombiniert werden.
 
-Jedes `PROGRESS`-Objective einer Quest benötigt einen eigenen `target`-Wert.
-Zwei getrennte Fortschrittsziele mit demselben Target in einer Quest werden bei
-der Validierung abgelehnt. Erstelle dafür ein gemeinsames Objective mit der
-gewünschten Gesamtmenge. Mehrere `DELIVERY`-Objectives dürfen dagegen eigene
-Abgaben definieren.
+Für Ziele ohne Gebiet darf jeder `target`-Wert innerhalb einer Quest nur einmal
+vorkommen. Ziele mit `area` dürfen denselben Gegnertyp verwenden und werden
+jeweils unabhängig geprüft. Liegt ein getöteter Gegner in mehreren passenden
+Gebieten, erhöht er jedes dieser Ziele einmal. Ein zusätzliches Ziel ohne
+Gebietsbegrenzung zählt dieselbe Tötung ebenfalls.
+Mehrere `DELIVERY`-Objectives dürfen eigene Abgaben definieren.
 
 ## Kategorien
 

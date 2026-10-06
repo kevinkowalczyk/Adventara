@@ -8,6 +8,12 @@ objectives:
     title: Defeat Zombies Near the Gate
     target: GOBLIN
     amount: 6
+    area:
+      world: world
+      center:
+        x: 0
+        z: 0
+      radius: 10
 rewards:
   - name: MONEY
     amount: 15

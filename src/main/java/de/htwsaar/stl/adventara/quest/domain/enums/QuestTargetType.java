@@ -1,5 +1,8 @@
 package de.htwsaar.stl.adventara.quest.domain.enums;
 
+import java.util.EnumSet;
+import java.util.Set;
+
 public enum QuestTargetType {
     // ==================== Hostile Mobs ====================
     GOBLIN,          // Zombie
@@ -91,5 +94,12 @@ public enum QuestTargetType {
 
     // ==================== Exploration ====================
     ANCIENT_CITY,
-    VILLAGE
+    VILLAGE;
+
+    private static final Set<QuestTargetType> ENTITY_TARGETS =
+            Set.copyOf(EnumSet.range(GOBLIN, MUSHROOM_COW));
+
+    public boolean isEntityTarget() {
+        return ENTITY_TARGETS.contains(this);
+    }
 }

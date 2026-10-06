@@ -6,6 +6,7 @@ import de.htwsaar.stl.adventara.quest.domain.events.progress.ObjectiveProgressMi
 import de.htwsaar.stl.adventara.quest.domain.events.progress.ProgressUpdatedEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestReadyEvent;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
+import de.htwsaar.stl.adventara.quest.domain.model.WorldPosition;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
 import de.htwsaar.stl.adventara.quest.domain.progress.milestone.ProgressMileStoneChecker;
 import de.htwsaar.stl.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
@@ -14,15 +15,15 @@ import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressServi
 import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.database.QuestProgressDao;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
 
 @Service
 @Slf4j
@@ -180,11 +181,25 @@ public class QuestProgressServiceImpl implements QuestProgressService {
     @Override
     public void handleProgress(final UUID player, final QuestTargetType target) {
         cache.getAll(player).forEach((questName, progress) ->
-                updateQuestProgress(player, questName, progress, target)
+                updateQuestProgress(player, questName, progress, target, null)
         );
     }
 
-    private void updateQuestProgress(UUID player, String questKey, QuestProgress progress, QuestTargetType target) {
+    @Override
+    public void handleEntityKill(UUID player, QuestTargetType target, WorldPosition deathPosition) {
+        Objects.requireNonNull(deathPosition, "deathPosition");
+        cache.getAll(player).forEach((questKey, progress) ->
+                updateQuestProgress(player, questKey, progress, target, deathPosition)
+        );
+    }
+
+    private void updateQuestProgress(
+            UUID player,
+            String questKey,
+            QuestProgress progress,
+            QuestTargetType target,
+            WorldPosition position
+    ) {
         Quest quest = questService.getQuest(questKey);
 
         if (quest == null) {
@@ -201,7 +216,7 @@ public class QuestProgressServiceImpl implements QuestProgressService {
                 questKey,
                 quest,
                 progress,
-                () -> progress.registerProgress(target, quest.getObjectives())
+                () -> progress.registerProgress(target, quest.getObjectives(), position)
         );
     }
 

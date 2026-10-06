@@ -3,7 +3,9 @@ package de.htwsaar.stl.adventara.bukkit.listener;
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.quest.bukkit.mapper.EntityKillMapper;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.EntityKillEvent;
+import de.htwsaar.stl.adventara.quest.domain.model.WorldPosition;
 import lombok.RequiredArgsConstructor;
+import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -27,11 +29,15 @@ public class PlayerKillListener implements Listener {
             return;
         }
 
+        Location location = event.getEntity().getLocation();
+
         mapper.resolve(entity.getType()).ifPresent(mapping ->
-                eventBus.post(new EntityKillEvent(
-                        player.getUniqueId(),
-                        mapping.questTargetType(),
-                        mapping.abilityGain()
+                eventBus.post(
+                        new EntityKillEvent(
+                                player.getUniqueId(),
+                                mapping.questTargetType(),
+                                mapping.abilityGain(),
+                                new WorldPosition(location.getWorld().getName(), location.getX(), location.getZ())
                 ))
         );
 

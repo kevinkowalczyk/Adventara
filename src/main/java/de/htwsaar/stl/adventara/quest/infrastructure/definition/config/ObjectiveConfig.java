@@ -15,4 +15,5 @@ public class ObjectiveConfig {
     private String npc;
     private String item;
     private int amount = 1;
+    private AreaConfig area;
 }
