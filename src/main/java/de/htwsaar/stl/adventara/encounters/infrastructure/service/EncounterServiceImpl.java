@@ -85,10 +85,11 @@ public class EncounterServiceImpl implements EncounterService {
         Objects.requireNonNull(sessionId, "sessionId");
         Optional<EncounterSessionRuntime> session = sessions.values().stream()
                 .filter(candidate -> candidate.id.equals(sessionId)).findFirst();
-        if (session.isEmpty()) {
-            return CompletableFuture.completedStage(false);
-        }
-        return beginStop(session.get()).minimalCompletionStage();
+
+        return session
+                .map(encounterSessionRuntime ->
+                        beginStop(encounterSessionRuntime).minimalCompletionStage())
+                .orElseGet(() -> CompletableFuture.completedStage(false));
     }
 
     @Override

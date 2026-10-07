@@ -7,9 +7,6 @@ import java.util.Set;
 
 /** A typed entity target and the positive number of enemies configured for a wave. */
 public record EncounterEnemy(QuestTargetType target, int amount) {
-    private static final Set<QuestTargetType> ENTITY_TARGETS = Set.copyOf(
-            EnumSet.range(QuestTargetType.GOBLIN, QuestTargetType.MUSHROOM_COW)
-    );
 
     public EncounterEnemy {
         Objects.requireNonNull(target, "target");
@@ -29,6 +26,6 @@ public record EncounterEnemy(QuestTargetType target, int amount) {
      * @return whether it represents an entity rather than a block or exploration objective
      */
     public static boolean supportsTarget(QuestTargetType target) {
-        return ENTITY_TARGETS.contains(target);
+        return target.isEntityTarget();
     }
 }
