@@ -121,6 +121,7 @@ public class EncounterServiceImpl implements EncounterService {
                 .filter(session -> session.playerId().equals(playerId)).toList();
     }
 
+    /** Spawns enemies sequentially after the delay; a failure prevents further spawns. */
     private CompletionStage<Void> spawnWave(EncounterSessionRuntime session,
                                             EncounterWaveRuntime wave) {
         CompletionStage<Void> spawning = wave.delayElapsed;
@@ -132,6 +133,7 @@ public class EncounterServiceImpl implements EncounterService {
         return spawning;
     }
 
+    /** Claims the next wave once, or releases the session after its final wave is cleared. */
     private void advanceIfCleared(EncounterSessionRuntime session) {
         EncounterWaveRuntime nextWave = session.claimNextWaveIfCleared();
         if (nextWave != null) {
@@ -144,6 +146,7 @@ public class EncounterServiceImpl implements EncounterService {
         }
     }
 
+    /** Marks a later wave running, or waits for cleanup after failed or cancelled spawning. */
     private void finishLaterWave(EncounterSessionRuntime session, EncounterWaveRuntime wave,
                                  Throwable failure) {
         if (failure == null && session.markRunning()) {
@@ -165,6 +168,7 @@ public class EncounterServiceImpl implements EncounterService {
         });
     }
 
+    /** Skips stopped sessions and turns adapter failures into tracked asynchronous outcomes. */
     private CompletionStage<Void> spawnEntity(
             EncounterSessionRuntime session,
             QuestTargetType target
@@ -180,6 +184,7 @@ public class EncounterServiceImpl implements EncounterService {
         }
     }
 
+    /** Tracks successful and retained partial spawns so cleanup can account for every entity. */
     private CompletionStage<Void> trackSpawn(EncounterSessionRuntime session,
                                              CompletionStage<UUID> spawning) {
         return spawning.handle((entityId, failure) -> {
@@ -198,11 +203,13 @@ public class EncounterServiceImpl implements EncounterService {
         });
     }
 
+    /** Records entity ownership in both the session and the reverse lookup. */
     private void trackEntity(EncounterSessionRuntime session, UUID entityId) {
         session.addEntity(entityId);
         entitySessions.put(entityId, session);
     }
 
+    /** Releases the wave delay gate and cancels scheduled tasks that no longer belong to it. */
     private void scheduleWave(EncounterSessionRuntime session, EncounterWaveRuntime wave) {
         Runnable startSpawning = () -> {
             session.beginSpawning(wave);
@@ -224,6 +231,7 @@ public class EncounterServiceImpl implements EncounterService {
         }
     }
 
+    /** Reports the initial wave outcome; failures are reported only after cleanup settles. */
     private void finishStart(
             EncounterSessionRuntime session,
             EncounterWaveRuntime wave,
@@ -266,6 +274,7 @@ public class EncounterServiceImpl implements EncounterService {
         });
     }
 
+    /** Claims shared cleanup, closes the delay gate and cancels pending spawning delays. */
     private CompletableFuture<Boolean> beginStop(EncounterSessionRuntime session) {
         EncounterSessionRuntime.StopOperation operation = session.beginStop();
         // State transition and cleanup ownership are atomic; platform calls stay outside the lock.
@@ -280,6 +289,7 @@ public class EncounterServiceImpl implements EncounterService {
         return operation.completion();
     }
 
+    /** Attempts scheduler cancellation; a closed delay gate still prevents further spawning. */
     private void cancelDelayTask(EncounterSessionRuntime session, TaskHandle task) {
         try {
             task.cancel();
@@ -289,6 +299,10 @@ public class EncounterServiceImpl implements EncounterService {
         }
     }
 
+    /**
+     * Waits for in-flight spawning and releases the reservation only after all removals
+     * succeed.
+     */
     private void cleanup(EncounterSessionRuntime session, EncounterWaveRuntime wave,
                          CompletableFuture<Boolean> attempt) {
         wave.spawningSettled.thenCompose(ignored -> removeEntities(session))
@@ -303,6 +317,7 @@ public class EncounterServiceImpl implements EncounterService {
                 });
     }
 
+    /** Attempts every tracked removal and waits for all outcomes, including failed removals. */
     private CompletionStage<Void> removeEntities(EncounterSessionRuntime session) {
         CompletableFuture<?>[] removals = session.snapshot().entityIds().stream()
                 .map(entityId -> removeEntity(session, entityId).toCompletableFuture())
@@ -310,6 +325,7 @@ public class EncounterServiceImpl implements EncounterService {
         return CompletableFuture.allOf(removals);
     }
 
+    /** Clears ownership after confirmed removal; failures remain tracked for a cleanup retry. */
     private CompletionStage<Void> removeEntity(EncounterSessionRuntime session, UUID entityId) {
         try {
             return Objects.requireNonNull(spawner.remove(entityId), "removal completion")
@@ -322,6 +338,7 @@ public class EncounterServiceImpl implements EncounterService {
         }
     }
 
+    /** Rejects missing or blank identifiers before a session can be reserved. */
     private static void requireIdentifier(String value, String name) {
         if (Objects.requireNonNull(value, name).isBlank()) {
             throw new IllegalArgumentException(name + " must not be blank");
