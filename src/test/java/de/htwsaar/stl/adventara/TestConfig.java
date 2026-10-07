@@ -69,6 +69,16 @@ public class TestConfig {
     }
 
     @Bean
+    public TestEncounterEntitySpawner encounterEntitySpawner() {
+        return new TestEncounterEntitySpawner();
+    }
+
+    @Bean
+    public TestEncounterStartFeedback encounterStartFeedback() {
+        return new TestEncounterStartFeedback();
+    }
+
+    @Bean
     public PlayerItemGateway playerItemGateway() {
         return new PlayerItemGateway() {
             @Override

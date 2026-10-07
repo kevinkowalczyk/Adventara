@@ -19,7 +19,7 @@ import org.bukkit.Input;
 import org.bukkit.entity.Player;
 import org.springframework.stereotype.Service;
 
-import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -35,7 +35,7 @@ public class DialogueSessionService {
     private final NpcQuestGuiController questMenu;
     private final DialogueService dialogueService;
     private final EventBus eventBus;
-    private final Map<UUID, Session> sessions = new HashMap<>();
+    private final Map<UUID, Session> sessions = new ConcurrentHashMap<>();
 
     public DialogueSessionService(
             QuestLifecycleService questLifecycleService,

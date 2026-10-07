@@ -19,6 +19,7 @@ import static org.mockito.Mockito.when;
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.TaskHandle;
 import de.htwsaar.stl.adventara.TestPlatformTaskScheduler;
+import de.htwsaar.stl.adventara.encounters.domain.exception.EncounterSpawnException;
 import de.htwsaar.stl.adventara.encounters.domain.model.Encounter;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterCenter;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterEnemy;
@@ -534,6 +535,47 @@ class EncounterServiceTest {
                 verify(spawner).remove(entityId);
             }
         }
+    }
+
+    @Test
+    void start_ShouldTrackPartialSpawnWhenAdapterRollbackFails() {
+        // Arrange
+        registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)));
+        when(spawner.spawn(any(), any(), any())).thenReturn(CompletableFuture.failedFuture(
+                new EncounterSpawnException(firstEntityId,
+                        new IllegalStateException("partial spawn"))));
+        when(spawner.remove(firstEntityId)).thenReturn(
+                CompletableFuture.failedFuture(new IllegalStateException("remove failed")));
+        // Act
+        CompletableFuture<EncounterStartResult> start = service.start(playerId, "farmer", "rescue")
+                .toCompletableFuture();
+        // Assert
+        assertThrows(CompletionException.class, start::join);
+        EncounterSession retained = service.findSession("rescue").orElseThrow();
+        assertEquals(Set.of(firstEntityId), retained.entityIds());
+        assertEquals(retained, service.findSessionByEntity(firstEntityId).orElseThrow());
+        assertEquals(EncounterSessionState.STOPPING, retained.state());
+        when(spawner.remove(firstEntityId)).thenReturn(CompletableFuture.completedFuture(null));
+        assertTrue(service.stop(retained.id()).toCompletableFuture().join());
+        assertTrue(service.findSession("rescue").isEmpty());
+    }
+
+    @Test
+    void start_ShouldCleanSynchronousPartialSpawnFailureBeforeReleasingSession() {
+        // Arrange
+        registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)));
+        when(spawner.spawn(any(), any(), any())).thenThrow(
+                new EncounterSpawnException(firstEntityId,
+                        new IllegalStateException("partial spawn")));
+        when(spawner.remove(firstEntityId)).thenReturn(CompletableFuture.completedFuture(null));
+        // Act
+        EncounterStartResult result = service.start(playerId, "farmer", "rescue")
+                .toCompletableFuture().join();
+        // Assert
+        assertEquals(EncounterStartResult.FAILED, result);
+        verify(spawner).remove(firstEntityId);
+        assertTrue(service.findSession("rescue").isEmpty());
+        assertTrue(service.findSessionByEntity(firstEntityId).isEmpty());
     }
 
     private void startSingleEnemy() {

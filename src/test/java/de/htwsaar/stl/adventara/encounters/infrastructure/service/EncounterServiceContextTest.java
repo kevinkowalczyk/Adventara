@@ -1,7 +1,6 @@
 package de.htwsaar.stl.adventara.encounters.infrastructure.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -25,20 +24,16 @@ class EncounterServiceContextTest {
     private final PlatformTaskScheduler scheduler = new TestPlatformTaskScheduler();
 
     @Test
-    void startup_ShouldAllowUnwiredServiceWithoutPlatformAdapter() {
+    void startup_ShouldRejectMissingPlatformAdapter() {
         // Arrange
         try (var context = new AnnotationConfigApplicationContext()) {
             context.register(EncounterServiceImpl.class);
             context.registerBean(EncounterRegistry.class, () -> registry);
             context.registerBean(PlatformTaskScheduler.class, () -> scheduler);
             // Act
-            context.refresh();
-            // Assert
-            assertTrue(context.containsBean("encounterServiceImpl"));
-            assertFalse(context.getBeanFactory().containsSingleton("encounterServiceImpl"));
             UnsatisfiedDependencyException error = assertThrows(
-                    UnsatisfiedDependencyException.class,
-                    () -> context.getBean(EncounterService.class));
+                    UnsatisfiedDependencyException.class, context::refresh);
+            // Assert
             assertTrue(error.getMessage().contains("EncounterEntitySpawner"));
         }
     }

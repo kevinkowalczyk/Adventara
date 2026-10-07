@@ -2,6 +2,7 @@ package de.htwsaar.stl.adventara.encounters.infrastructure.service;
 
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.TaskHandle;
+import de.htwsaar.stl.adventara.encounters.domain.exception.EncounterSpawnException;
 import de.htwsaar.stl.adventara.encounters.domain.model.Encounter;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterEnemy;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterWave;
@@ -17,20 +18,18 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 /**
  * Coordinates sessions without accessing Minecraft; a platform adapter owns entity operations.
- * Lazy registration keeps this unwired increment from requiring a platform adapter at startup.
  */
 @Slf4j
 @Service
-@Lazy
 public class EncounterServiceImpl implements EncounterService {
 
     private final ConcurrentMap<String, EncounterSessionRuntime> sessions =
@@ -122,15 +121,34 @@ public class EncounterServiceImpl implements EncounterService {
             return CompletableFuture.failedFuture(new CancellationException("Session stopped"));
         }
         try {
-            return Objects.requireNonNull(spawner.spawn(session.snapshot(),
-                    session.encounter.spawn(), target), "spawn completion").thenAccept(entityId -> {
-                        Objects.requireNonNull(entityId, "spawned entity ID");
-                        session.addEntity(entityId);
-                        entitySessions.put(entityId, session);
-                    });
+            return trackSpawn(session, Objects.requireNonNull(spawner.spawn(
+                    session.snapshot(), session.encounter.spawn(), target), "spawn completion"));
         } catch (RuntimeException failure) {
-            return CompletableFuture.failedFuture(failure);
+            return trackSpawn(session, CompletableFuture.failedFuture(failure));
         }
+    }
+
+    private CompletionStage<Void> trackSpawn(EncounterSessionRuntime session,
+                                             CompletionStage<UUID> spawning) {
+        return spawning.handle((entityId, failure) -> {
+            if (failure != null) {
+                Throwable cause = failure;
+                while (cause instanceof CompletionException && cause.getCause() != null) {
+                    cause = cause.getCause();
+                }
+                if (cause instanceof EncounterSpawnException partialSpawn) {
+                    trackEntity(session, partialSpawn.entityId());
+                }
+                throw new CompletionException(cause);
+            }
+            trackEntity(session, Objects.requireNonNull(entityId, "spawned entity ID"));
+            return null;
+        });
+    }
+
+    private void trackEntity(EncounterSessionRuntime session, UUID entityId) {
+        session.addEntity(entityId);
+        entitySessions.put(entityId, session);
     }
 
     private void scheduleInitialWave(EncounterSessionRuntime session) {
@@ -166,6 +184,12 @@ public class EncounterServiceImpl implements EncounterService {
         boolean aborted = session.isStopping();
 
         if (started) {
+            EncounterSession snapshot = session.snapshot();
+            var spawn = session.encounter.spawn();
+            log.info("Encounter {} started for player {}: {} entities in {} around X={}, Z={}, "
+                            + "radius={} (session {})",
+                    session.encounter.id(), snapshot.playerId(), snapshot.entityIds().size(),
+                    spawn.world(), spawn.center().x(), spawn.center().z(), spawn.radius(), session.id);
             session.spawningSettled.complete(null);
             result.complete(EncounterStartResult.STARTED);
             return;

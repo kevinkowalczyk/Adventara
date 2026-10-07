@@ -13,7 +13,10 @@ public interface EncounterEntitySpawner {
      * Spawns and assigns exactly one entity to the session. The adapter resolves suitable
      * surface positions and performs platform work on the appropriate region scheduler.
      * Failure must leave no unreported entity behind; partial adapter work is rolled back
-     * before exceptional completion. Successful IDs must be globally unique.
+     * before exceptional completion. If removal itself fails, an
+     * {@link de.htwsaar.stl.adventara.encounters.domain.exception.EncounterSpawnException}
+     * reports the retained entity ID so the service can retry cleanup without releasing the session.
+     * Successful IDs must be globally unique.
      *
      * @param session the session identity and its assigned player and NPC
      * @param spawn the definition's world, center and radius
