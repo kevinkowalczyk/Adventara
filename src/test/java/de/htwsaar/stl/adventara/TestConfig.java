@@ -219,6 +219,12 @@ public class TestConfig {
     }
 
     @Bean
+    @Qualifier("encounterResourceNames")
+    public List<String> encounterResourceNames(Path dataFolderPath) throws IOException {
+        return yamlResourceNames(dataFolderPath.resolve("encounters"));
+    }
+
+    @Bean
     @Qualifier("campaignResourceNames")
     public List<String> campaignResourceNames(Path dataFolderPath) throws IOException {
         return yamlResourceNames(dataFolderPath.resolve("campaigns"));

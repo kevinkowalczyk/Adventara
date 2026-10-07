@@ -62,6 +62,7 @@ public class DialogueMapper implements Function<DialogueConfig, Dialogue> {
                 config.getText(),
                 config.getNext(),
                 config.getQuest(),
+                config.getEncounter(),
                 config.getAction() == null
                         ? null
                         : DialogueAction.valueOf(config.getAction()),

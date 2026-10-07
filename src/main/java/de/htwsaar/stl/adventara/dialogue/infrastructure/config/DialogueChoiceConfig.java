@@ -9,6 +9,7 @@ public class DialogueChoiceConfig {
     private String text;
     private String next;
     private String quest;
+    private String encounter;
     private String action;
     private DialogueConditionConfig condition;
 

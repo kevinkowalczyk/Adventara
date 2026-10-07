@@ -7,5 +7,11 @@ import java.util.Set;
 public record DialogueValidationContext(
         DialogueConfig dialogue,
         List<DialogueConfig> allDialogues,
-        Set<String> quests
-) {}
+        Set<String> quests,
+        Set<String> encounters
+) {
+    public DialogueValidationContext(DialogueConfig dialogue, List<DialogueConfig> allDialogues,
+                                     Set<String> quests) {
+        this(dialogue, allDialogues, quests, Set.of());
+    }
+}

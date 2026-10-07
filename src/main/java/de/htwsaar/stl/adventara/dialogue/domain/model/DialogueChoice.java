@@ -10,6 +10,7 @@ public record DialogueChoice(
         String text,
         String next,
         String quest,
+        String encounter,
         DialogueAction action,
         List<Condition> conditions
 ) {
@@ -18,8 +19,18 @@ public record DialogueChoice(
         conditions = List.copyOf(conditions);
     }
 
+    public DialogueChoice(
+            String text,
+            String next,
+            String quest,
+            DialogueAction action,
+            List<Condition> conditions
+    ) {
+        this(text, next, quest, null, action, conditions);
+    }
+
     public DialogueChoice(String text, String next, String quest, DialogueAction action) {
-        this(text, next, quest, action, List.of());
+        this(text, next, quest, null, action, List.of());
     }
 
     public boolean isAvailable(ConditionContext context) {

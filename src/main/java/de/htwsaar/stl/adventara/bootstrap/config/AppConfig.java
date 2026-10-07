@@ -56,6 +56,18 @@ public class AppConfig {
     }
 
     @Bean
+    @Qualifier("encounterResourceNames")
+    public List<String> encounterResourceNames(
+            Path dataFolderPath, DefaultDefinitionConfig defaultDefinitionConfig) throws IOException {
+        defaultDefinitionConfig.saveDefaultEncounters(dataFolderPath);
+        return filterBundledDefinitions(
+                yamlResourceNames(dataFolderPath.resolve("encounters")),
+                defaultDefinitionConfig,
+                Type.ENCOUNTER
+        );
+    }
+
+    @Bean
     @Qualifier("campaignResourceNames")
     public List<String> campaignResourceNames(
             Path dataFolderPath,
@@ -101,6 +113,7 @@ public class AppConfig {
                     case QUEST -> !defaultDefinitionConfig.isBundledQuest(name);
                     case DIALOGUE -> !defaultDefinitionConfig.isBundledDialogue(name);
                     case CAMPAIGN -> !defaultDefinitionConfig.isBundledCampaign(name);
+                    case ENCOUNTER -> !defaultDefinitionConfig.isBundledEncounter(name);
                 })
                 .toList();
     }
@@ -111,7 +124,7 @@ public class AppConfig {
     }
 
     private enum Type {
-        QUEST, DIALOGUE, CAMPAIGN
+        QUEST, DIALOGUE, CAMPAIGN, ENCOUNTER
     }
 
 }

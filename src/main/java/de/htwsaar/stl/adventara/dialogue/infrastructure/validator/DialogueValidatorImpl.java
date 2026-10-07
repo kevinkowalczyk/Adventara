@@ -17,7 +17,8 @@ public class DialogueValidatorImpl implements DialogueValidator {
     private final List<DialogueValidationRule> rules;
 
     @Override
-    public List<DialogueValidationResult> validateAll(List<DialogueConfig> dialogues, Set<String> quests) {
+    public List<DialogueValidationResult> validateAll(
+            List<DialogueConfig> dialogues, Set<String> quests, Set<String> encounters) {
         List<DialogueValidationResult> errors = new ArrayList<>();
 
         for (DialogueConfig dialogue : dialogues) {
@@ -26,7 +27,8 @@ public class DialogueValidatorImpl implements DialogueValidator {
                 continue;
             }
 
-            DialogueValidationContext context = new DialogueValidationContext(dialogue, dialogues, Set.copyOf(quests));
+            DialogueValidationContext context = new DialogueValidationContext(
+                    dialogue, dialogues, Set.copyOf(quests), Set.copyOf(encounters));
             for (DialogueValidationRule rule : rules) {
                 errors.addAll(rule.validate(context));
             }

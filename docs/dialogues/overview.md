@@ -183,11 +183,46 @@ Der Folge-Dialog wird erst ausgewählt, wenn seine Bedingung erfüllt ist. Lass 
 |----------------------------------------------|---------------------------------------------------------------------------|
 | `next: node_id`                              | Zeigt den angegebenen Gesprächspunkt.                                     |
 | `action: ACCEPT_QUEST` mit `quest: quest_id` | Nimmt die Quest an und aktiviert sie.                                     |
+| `action: START_ENCOUNTER` mit `encounter: encounter_id` | Fordert nach Zustimmung den Start des Encounters an. |
 | `action: OPEN_QUESTS`                        | Öffnet das Quest-Menü des NPCs.                                           |
 | `action: CLOSE`                              | Beendet das Gespräch.                                                     |
 | `condition`                                  | Zeigt den Dialog oder die Antwort nur an, wenn die Bedingungen zutreffen. |
 
-Eine Antwort benötigt genau ein Ziel: entweder `next` oder `action`. `ACCEPT_QUEST` benötigt zusätzlich eine Quest-ID.
+Eine Antwort benötigt genau ein Ziel: entweder `next` oder `action`.
+`ACCEPT_QUEST` benötigt zusätzlich eine Quest-ID im Feld `quest`.
+`START_ENCOUNTER` benötigt eine Encounter-ID im Feld `encounter`; eine Quest
+ist dafür nicht erforderlich. `quest` und `encounter` sind nur bei ihrer
+jeweiligen Aktion erlaubt.
+
+### Hilfe anbieten und einen Encounter referenzieren
+
+```yaml
+id: farmer_help
+start: greeting
+nodes:
+  greeting:
+    text: Goblins are coming. Will you help me?
+    choices:
+      - text: I'll help you.
+        action: START_ENCOUNTER
+        encounter: farmer_rescue
+      - text: Not now.
+        action: CLOSE
+```
+
+Die ID `farmer_rescue` muss als `id` einer gültigen Definition im Ordner
+`encounters/` existieren. Der Dateiname darf von der ID abweichen. Trage
+`farmer_help` beim gewünschten NPC unter `dialogues` in `npcs.yml` ein.
+
+Erst die bestätigte Auswahl von „I'll help you.“ fordert den Start an.
+Das Öffnen des Gesprächs oder „Not now.“ löst keine Startanforderung aus.
+Fehlende, leere oder unbekannte Encounter-IDs werden beim Laden gemeldet.
+
+::: info Aktueller Stand
+Die Dialogreferenz und die Startanforderung sind vorbereitet. Das tatsächliche
+Starten von Angriffssessions und Spawnen der Gegner folgt mit der
+Encounter-Laufzeitlogik.
+:::
 
 ## Dialog testen
 

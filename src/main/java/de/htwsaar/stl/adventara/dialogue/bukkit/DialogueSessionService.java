@@ -1,6 +1,8 @@
 package de.htwsaar.stl.adventara.dialogue.bukkit;
 
 import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
+import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.adventara.encounters.domain.events.EncounterStartRequestedEvent;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueChoice;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueNode;
 import de.htwsaar.stl.adventara.dialogue.domain.service.DialogueService;
@@ -32,6 +34,7 @@ public class DialogueSessionService {
     private final DialogueFreezeManager freezeManager;
     private final NpcQuestGuiController questMenu;
     private final DialogueService dialogueService;
+    private final EventBus eventBus;
     private final Map<UUID, Session> sessions = new HashMap<>();
 
     public DialogueSessionService(
@@ -40,7 +43,9 @@ public class DialogueSessionService {
             NpcRepository npcRepository,
             PlayerDialogue display,
             DialogueFreezeManager freezeManager,
-            NpcQuestGuiController questMenu, DialogueService dialogueService
+            NpcQuestGuiController questMenu,
+            DialogueService dialogueService,
+            EventBus eventBus
     ) {
         this.questLifecycleService = questLifecycleService;
         this.dialogueRepository = dialogueRepository;
@@ -49,6 +54,7 @@ public class DialogueSessionService {
         this.freezeManager = freezeManager;
         this.questMenu = questMenu;
         this.dialogueService = dialogueService;
+        this.eventBus = eventBus;
     }
 
     /** Returns false when this NPC has no dialogue, so the caller can open the quest menu. */
@@ -162,6 +168,11 @@ public class DialogueSessionService {
 
         if (choice.action() == DialogueAction.ACCEPT_QUEST) {
             questLifecycleService.acceptQuestFromDialogue(playerId, choice.quest());
+        }
+
+        if (choice.action() == DialogueAction.START_ENCOUNTER) {
+            eventBus.post(
+                    new EncounterStartRequestedEvent(playerId, session.npcId(), choice.encounter()));
         }
     }
 

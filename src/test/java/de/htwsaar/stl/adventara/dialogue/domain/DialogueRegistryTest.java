@@ -11,9 +11,15 @@ import de.htwsaar.stl.adventara.dialogue.infrastructure.mapper.DialogueMapper;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.registry.DialogueRegistry;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.DialogueValidatorImpl;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules.DialogueIdentityRule;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules.DialogueEncountersRule;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules.DialogueNodesRule;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules.DialogueConditionsRule;
 import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterRegistry;
+import de.htwsaar.stl.adventara.encounters.domain.model.Encounter;
+import java.util.Map;
+import static de.htwsaar.stl.adventara.dialogue.DialogueConfigBuilder.dialogue;
+import static de.htwsaar.stl.adventara.dialogue.DialogueConfigBuilder.startEncounterChoice;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -29,16 +35,51 @@ class DialogueRegistryTest {
 
     private static final List<String> RESOURCE_NAMES = List.of("miner.yml");
     private final DialogueLoader loader = mock(DialogueLoader.class);
+    private final EncounterRegistry encounterRegistry = mock(EncounterRegistry.class);
     private final QuestService questService = mock(QuestService.class);
 
     private final DialogueRegistry registry = new DialogueRegistry(
             loader,
             new DialogueValidatorImpl(List.of(new DialogueIdentityRule(), new DialogueNodesRule(),
-                    new DialogueConditionsRule())),
+                    new DialogueConditionsRule(), new DialogueEncountersRule())),
             new DialogueMapper(),
             RESOURCE_NAMES,
-            questService
+            questService,
+            encounterRegistry
     );
+
+    @Test
+    void loadValidatedDialogues_ShouldResolveEncounterIdsFromTheCatalogue() throws IOException {
+        // Arrange
+        DialogueConfig config = dialogue("farmer_help").startingAt("greeting")
+                .node("greeting", "Help me!", startEncounterChoice("Yes", "farmer_rescue"))
+                .build();
+        when(loader.loadAll(RESOURCE_NAMES)).thenReturn(List.of(config));
+        when(encounterRegistry.getAll()).thenReturn(Map.of("farmer_rescue", mock(Encounter.class)));
+
+        // Act
+        List<Dialogue> dialogues = registry.loadValidatedDialogues();
+
+        // Assert
+        assertThat(dialogues.getFirst().nodes().get("greeting").choices().getFirst().encounter())
+                .isEqualTo("farmer_rescue");
+    }
+
+    @Test
+    void loadValidatedDialogues_ShouldRejectUnknownEncounterBeforeMapping() throws IOException {
+        // Arrange
+        DialogueConfig config = dialogue("farmer_help").startingAt("greeting")
+                .node("greeting", "Help me!", startEncounterChoice("Yes", "missing_encounter"))
+                .build();
+        when(loader.loadAll(RESOURCE_NAMES)).thenReturn(List.of(config));
+
+        // Act
+        Throwable thrown = catchThrowable(registry::loadValidatedDialogues);
+
+        // Assert
+        assertThat(thrown).isInstanceOf(DialogueException.class)
+                .hasMessageContaining("node greeting, choice 1: encounter does not exist: missing_encounter");
+    }
 
     @Test
     void loadValidatedDialogues_ShouldMapValidDefinitions() throws IOException {

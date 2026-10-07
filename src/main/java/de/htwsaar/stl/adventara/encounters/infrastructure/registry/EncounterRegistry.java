@@ -1,0 +1,47 @@
+package de.htwsaar.stl.adventara.encounters.infrastructure.registry;
+
+import de.htwsaar.stl.adventara.encounters.domain.exception.EncounterException;
+import de.htwsaar.stl.adventara.encounters.domain.model.Encounter;
+import de.htwsaar.stl.adventara.encounters.infrastructure.loader.EncounterLoader;
+import de.htwsaar.stl.adventara.encounters.infrastructure.mapper.EncounterMapper;
+import de.htwsaar.stl.adventara.encounters.infrastructure.validator.EncounterValidator;
+import java.io.IOException;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Component;
+
+/** Loads and validates encounter definitions once, without starting any sessions. */
+@Component
+public class EncounterRegistry {
+    private final Map<String, Encounter> encounters;
+
+    public EncounterRegistry(
+            EncounterLoader loader,
+            EncounterValidator validator,
+            EncounterMapper mapper,
+            @Qualifier("encounterResourceNames") List<String> resourceNames
+    ) {
+        try {
+            var configs = loader.loadAll(resourceNames);
+            var errors = validator.validateAll(configs);
+            if (!errors.isEmpty()) {
+                String details = errors.stream().map(Object::toString)
+                        .collect(Collectors.joining(System.lineSeparator()));
+                throw new EncounterException("Encounter validation failed:"
+                        + System.lineSeparator() + details);
+            }
+            encounters = configs.stream().map(mapper).collect(Collectors.toUnmodifiableMap(
+                    Encounter::id, Function.identity()));
+        } catch (IOException exception) {
+            throw new EncounterException("Could not load encounter definitions", exception);
+        }
+    }
+
+    /** Returns the immutable catalogue indexed by encounter ID. */
+    public Map<String, Encounter> getAll() {
+        return encounters;
+    }
+}

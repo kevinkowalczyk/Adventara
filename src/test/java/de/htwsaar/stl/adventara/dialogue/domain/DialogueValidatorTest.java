@@ -11,9 +11,12 @@ import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.DialogueValida
 import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.DialogueValidator;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.DialogueValidatorImpl;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules.DialogueIdentityRule;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules.DialogueEncountersRule;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules.DialogueNodesRule;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules.DialogueConditionsRule;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 import java.util.Set;
@@ -28,8 +31,88 @@ class DialogueValidatorTest {
             new DialogueValidatorImpl(List.of(
                     new DialogueIdentityRule(),
                     new DialogueNodesRule(),
-                    new DialogueConditionsRule()
+                    new DialogueConditionsRule(), new DialogueEncountersRule()
             ));
+
+    @Test
+    void validateAll_ShouldAcceptAnEncounterWithoutAQuest() {
+        // Arrange
+        DialogueConfig dialogue = dialogue("farmer_help").startingAt("greeting")
+                .node("greeting", "Help me!", startEncounterChoice("Yes", "farmer_rescue"))
+                .build();
+
+        // Act
+        var errors = validator.validateAll(List.of(dialogue), Set.of(), Set.of("farmer_rescue"));
+
+        // Assert
+        assertThat(errors).isEmpty();
+    }
+
+    @Test
+    void validateAll_ShouldReportUnknownEncounterReference() {
+        // Arrange
+        DialogueConfig dialogue = dialogue("farmer_help").startingAt("greeting")
+                .node("greeting", "Help me!", startEncounterChoice("Yes", "missing"))
+                .build();
+
+        // Act
+        var errors = validator.validateAll(List.of(dialogue), Set.of(), Set.of("farmer_rescue"));
+
+        // Assert
+        assertThat(messages(errors)).containsExactly(
+                "node greeting, choice 1: encounter does not exist: missing");
+    }
+
+    @Test
+    void validateAll_ShouldRequireEncounterForStartAction() {
+        // Arrange
+        DialogueConfig dialogue = dialogue("farmer_help").startingAt("greeting")
+                .node("greeting", "Help me!", actionChoice("Yes", DialogueAction.START_ENCOUNTER))
+                .build();
+
+        // Act
+        var errors = validator.validateAll(List.of(dialogue), Set.of(), Set.of("farmer_rescue"));
+
+        // Assert
+        assertThat(messages(errors)).containsExactly(
+                "node greeting, choice 1: encounter is required for START_ENCOUNTER");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void validateAll_ShouldRejectBlankEncounterIds(String id) {
+        // Arrange
+        DialogueConfig dialogue = dialogue("farmer_help").startingAt("greeting")
+                .node("greeting", "Help me!", startEncounterChoice("Yes", id)).build();
+
+        // Act
+        var errors = validator.validateAll(List.of(dialogue), Set.of(), Set.of("farmer_rescue"));
+
+        // Assert
+        assertThat(messages(errors)).containsExactly("node greeting, choice 1: encounter must not be blank");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"CLOSE", "OPEN_QUESTS", "ACCEPT_QUEST", "next"})
+    void validateAll_ShouldRejectEncounterOnOtherChoices(String action) {
+        // Arrange
+        DialogueChoiceConfig choice = action.equals("next")
+                ? nextChoice("Continue", "greeting")
+                : actionChoice("Continue", DialogueAction.valueOf(action));
+        if (action.equals("ACCEPT_QUEST")) {
+            choice.setQuest("quest");
+        }
+        choice.setEncounter("farmer_rescue");
+        DialogueConfig dialogue = dialogue("farmer_help").startingAt("greeting")
+                .node("greeting", "Help me!", choice).build();
+
+        // Act
+        var errors = validator.validateAll(List.of(dialogue), Set.of("quest"), Set.of("farmer_rescue"));
+
+        // Assert
+        assertThat(messages(errors)).containsExactly(
+                "node greeting, choice 1: encounter is only allowed for START_ENCOUNTER");
+    }
 
     @Test
     void validateAll_ShouldAcceptValidQuestReference() {

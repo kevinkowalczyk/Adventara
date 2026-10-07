@@ -25,7 +25,37 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 
 class DialogueParserTest {
 
+    private final DialogueMapper mapper = new DialogueMapper();
     private final DialogueParser parser = new DialogueParserYamlImpl();
+
+    @Test
+    void parse_ShouldMapEncounterActionAndRetainChoiceOrderWithoutAQuest() {
+        // Arrange
+        InputStream input = yaml("""
+                id: farmer_help
+                start: greeting
+                nodes:
+                  greeting:
+                    text: Goblins are coming. Will you help?
+                    choices:
+                      - text: I'll help.
+                        action: START_ENCOUNTER
+                        encounter: farmer_rescue
+                      - text: Not now.
+                        action: CLOSE
+                """);
+
+        // Act
+        DialogueConfig config = parser.parse(input);
+        var choices = mapper.apply(config).nodes().get("greeting").choices();
+
+        // Assert
+        assertThat(choices).extracting(DialogueChoice::text).containsExactly("I'll help.", "Not now.");
+        assertThat(choices.getFirst().action()).isEqualTo(DialogueAction.START_ENCOUNTER);
+        assertThat(choices.getFirst().encounter()).isEqualTo("farmer_rescue");
+        assertThat(choices.getFirst().quest()).isNull();
+        assertThat(choices.getLast().encounter()).isNull();
+    }
 
     @Test
     void parse_ShouldMapMultipleConditionsAndRequireAllOfThem() {
@@ -54,7 +84,7 @@ class DialogueParserTest {
 
         // Act
         DialogueConfig config = parser.parse(dialogueYaml);
-        var choices = new DialogueMapper().apply(config).nodes().get("greeting").choices();
+        var choices = mapper.apply(config).nodes().get("greeting").choices();
         DialogueChoice conditional = choices.getFirst();
         ConditionContext eligible = new ConditionContext(
                 Map.of("earlier_quest", QuestStatus.COMPLETED), List.of(new Skill(3, 0, SkillType.COMBAT)));
