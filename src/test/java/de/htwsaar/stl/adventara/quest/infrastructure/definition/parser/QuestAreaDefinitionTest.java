@@ -13,6 +13,7 @@ import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -36,7 +37,15 @@ class QuestAreaDefinitionTest {
 
             // Assert
             assertThat(errors).isEmpty();
-            assertThat(objective.area()).contains(new QuestArea("world", 120, -340, 20));
+            assertThat(objective.area()).contains(
+                    new QuestArea(
+                            "world",
+                            120,
+                            -340,
+                            20,
+                            Optional.of("Oakwood Village")
+                    )
+            );
             assertThat(objective.amount()).isEqualTo(3);
         }
     }

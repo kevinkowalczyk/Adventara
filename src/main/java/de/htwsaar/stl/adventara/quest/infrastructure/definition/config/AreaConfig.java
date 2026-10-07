@@ -7,6 +7,7 @@ import lombok.Setter;
 @Getter
 @Setter
 public class AreaConfig {
+    private String displayName;
     private String world;
     private AreaCenterConfig center;
     private Double radius;

@@ -2,11 +2,24 @@ package de.htwsaar.stl.adventara.quest.domain.model.objective;
 
 import de.htwsaar.stl.adventara.quest.domain.model.WorldPosition;
 import java.util.Objects;
+import java.util.Optional;
 
 /** A horizontal circle in one world, including its boundary and ignoring height. */
-public record QuestArea(String worldName, double centerX, double centerZ, double radius) {
+public record QuestArea(
+        String worldName,
+        double centerX,
+        double centerZ,
+        double radius,
+        Optional<String> displayName
+) {
+
+    public QuestArea(String worldName, double centerX, double centerZ, double radius) {
+        this(worldName, centerX, centerZ, radius, Optional.empty());
+    }
 
     public QuestArea {
+        Objects.requireNonNull(displayName, "displayName");
+        displayName = displayName.map(String::strip).filter(name -> !name.isBlank());
         Objects.requireNonNull(worldName, "worldName");
         if (worldName.isBlank()) {
             throw new IllegalArgumentException("worldName must not be blank");

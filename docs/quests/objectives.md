@@ -29,6 +29,7 @@ zählt.
 | `npc`    | bei `DELIVERY`: NPC-ID, der die Gegenstände entgegennimmt           |
 | `item`   | bei `DELIVERY`: Minecraft-Materialschlüssel, zum Beispiel `oak_log` |
 | `amount` | benötigte Anzahl; sollte immer ausdrücklich gesetzt werden          |
+| `area`   | optionales Gebiet für Tötungsziele; Welt, Mittelpunkt und Radius     |
 
 `PROGRESS` benötigt `target`. `DELIVERY` benötigt `npc` und `item` und darf
 kein `target` enthalten. Die Validatoren prüfen diese Kombinationen beim Start.
@@ -57,30 +58,93 @@ Besuch. Die komplette Liste steht in der
 
 ## Tötungsziele auf ein Gebiet begrenzen
 
-Mit `area` kannst du ein Tötungsziel auf einen Kreis in einer Welt beschränken:
+Mit `area` kannst du ein Tötungsziel auf einen horizontalen Kreis in einer Welt
+beschränken. Dieses vollständige Beispiel kann als `quests/area_test.yml` im
+Datenordner des Plugins gespeichert werden:
 
 ```yaml
+id: area_test
+name: Defend Oakwood Village
+description: Defeat three zombies within Oakwood Village.
+questType: FIGHTING
+deprecated: false
+
 objectives:
-  - key: defend_village
-    title: Besiege Goblins im Dorf
+  - key: zombies_in_area
+    title: Defeat Zombies in Oakwood Village
     target: GOBLIN
-    amount: 20
+    amount: 3
     area:
+      displayName: Oakwood Village
       world: world
       center:
-        x: 120
-        z: -340
+        x: 70
+        z: 50
       radius: 20
+
+rewards:
+  - name: BREAD
+    amount: 2
+
+requirements: []
 ```
 
-`center` legt mit `x` und `z` den Mittelpunkt fest. `radius` ist der Abstand
-vom Mittelpunkt in Blöcken und muss größer als null sein. `world` enthält den
-Namen der Welt. Die Höhe spielt keine Rolle. Im Beispiel zählt der gesamte
-horizontale Kreis mit einem Radius von 20 Blöcken.
+`GOBLIN` steht für Zombies. Drei passende Tötungen erfüllen das Ziel; beim
+Abschluss erhält der Spieler zwei Brote. `requirements: []` macht die Quest
+unabhängig von anderen Quests, Skills oder NPC-Gesprächen. Passe den Weltnamen
+und die Position an deinen Server an, starte ihn neu und aktiviere die Quest
+über `/quests`.
 
-Entscheidend ist die Position des Gegners beim Tod, einschließlich der
-Kreisgrenze. Die Position des Spielers beeinflusst die Prüfung nicht.
-Ohne `area` zählt das Ziel passende Gegner weiterhin überall.
+### Felder des Gebiets
+
+| Feld          | Pflicht | Bedeutung                                             |
+|---------------|---------|-------------------------------------------------------|
+| `displayName` | nein    | sichtbarer Gebietsname im Quest-Journal               |
+| `world`       | ja      | Name der Welt, in der Gegner besiegt werden müssen    |
+| `center.x`    | ja      | X-Koordinate des Mittelpunkts                         |
+| `center.z`    | ja      | Z-Koordinate des Mittelpunkts                         |
+| `radius`      | ja      | Abstand vom Mittelpunkt in Blöcken; größer als null   |
+
+Mittelpunkt und Radius müssen vollständige, endliche Zahlen sein.
+Nachkommastellen sind erlaubt. Die Höhe spielt keine Rolle; eine Y-Koordinate
+wird nicht angegeben.
+
+Im Beispiel zählt der gesamte Kreis mit Mittelpunkt **X 70, Z 50** und
+**20 Blöcken Radius** in der Welt `world`. Entscheidend ist die Position des
+Gegners beim Tod. Die Kreisgrenze zählt mit; die Position des Spielers ist
+unerheblich. Beispielsweise zählt ein Zombie bei X 90, Z 50, während einer
+bei X 91, Z 50 außerhalb liegt. Gleiche Koordinaten in einer anderen Welt
+zählen ebenfalls nicht.
+
+### Anzeige im Quest-Journal
+
+Das Journal zeigt für jedes Ziel den Gegnertyp und den Fortschritt mit der
+benötigten Anzahl. Bei einem Gebiet mit `displayName` kommt der konfigurierte
+Name als Zielort hinzu. Für das Beispiel sieht die Anzeige zu Beginn so aus:
+
+```text
+Target: Goblin
+Location: Oakwood Village
+Progress: 0/3
+```
+
+`displayName` ist frei wählbar und dient nur der Anzeige. Der Name verweist
+nicht auf eine bestehende Struktur oder einen NPC und verändert das Gebiet
+nicht. Maßgeblich bleiben `world`, `center` und `radius`.
+
+Wenn du `displayName` weglässt oder einen leeren Namen angibst, zeigt das
+Journal stattdessen die Welt, den Mittelpunkt und den Radius:
+
+```text
+Target: Goblin
+World: world
+Center: X 70, Z 50
+Radius: 20 blocks
+Progress: 0/3
+```
+
+Ohne den gesamten `area`-Abschnitt zählt das Ziel passende Gegner weiterhin
+überall. Im Journal erscheint dann kein zusätzlicher Ortshinweis.
 
 Gebiete sind für alle Gegner- und Tier-Targets verfügbar, beispielsweise
 `GOBLIN`, `ARCHER` oder `COW`. Bei Ressourcen-, Erkundungs- und

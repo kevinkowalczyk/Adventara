@@ -30,6 +30,6 @@ public class ObjectiveFactory {
 
     private QuestArea mapArea(AreaConfig area) {
         return new QuestArea(area.getWorld(), area.getCenter().getX(), area.getCenter().getZ(),
-                area.getRadius());
+                area.getRadius(), Optional.ofNullable(area.getDisplayName()));
     }
 }
