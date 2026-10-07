@@ -215,8 +215,8 @@ public class BukkitEncounterEntitySpawner implements EncounterEntitySpawner, Lis
         AtomicReference<Entity> partialEntity = new AtomicReference<>();
         try {
             Entity entity = world.spawnEntity(location, type, SpawnReason.CUSTOM, spawned -> {
-                spawned.setVisibleByDefault(false);
                 partialEntity.set(spawned);
+                spawned.setVisibleByDefault(false);
                 assignSession(spawned, session);
             });
 
@@ -224,6 +224,7 @@ public class BukkitEncounterEntitySpawner implements EncounterEntitySpawner, Lis
                 throw new IllegalStateException("Encounter entity spawn was cancelled");
             }
             entities.put(entity.getUniqueId(), entity);
+            showToOwner(entity, session);
             if (session.entityIds().isEmpty()) {
                 log.debug("First enemy for encounter {} (session {}): {} in {} at {}, {}, {}; "
                                 + "difficulty {}",
@@ -237,13 +238,6 @@ public class BukkitEncounterEntitySpawner implements EncounterEntitySpawner, Lis
     }
 
     private void assignSession(Entity entity, EncounterSession session) {
-        var player = Bukkit.getPlayer(session.playerId());
-
-        if (player == null) {
-            return;
-        }
-
-        player.showEntity(plugin, entity);
         var data = entity.getPersistentDataContainer();
         data.set(sessionKey, PersistentDataType.STRING, session.id().toString());
         data.set(playerKey, PersistentDataType.STRING, session.playerId().toString());
@@ -252,7 +246,26 @@ public class BukkitEncounterEntitySpawner implements EncounterEntitySpawner, Lis
         entity.setPersistent(false);
         if (entity instanceof Mob mob) {
             mob.setRemoveWhenFarAway(false);
-            mob.setTarget(player);
+            Player player = Bukkit.getPlayer(session.playerId());
+            if (player != null && Bukkit.isOwnedByCurrentRegion(player)) {
+                mob.setTarget(player);
+            }
+        }
+    }
+
+    /** Schedules visibility on the owner's scheduler; an unavailable owner fails spawning. */
+    private void showToOwner(Entity entity, EncounterSession session) {
+        Player player = Bukkit.getPlayer(session.playerId());
+        UUID entityId = entity.getUniqueId();
+        if (player == null || !player.getScheduler().execute(plugin,
+                () -> {
+                    // Cleanup can finish before the player's queued callback executes.
+                    if (entities.get(entityId) == entity) {
+                        player.showEntity(plugin, entity);
+                    }
+                }, null, 1L)) {
+            throw new IllegalStateException("Encounter player is no longer available: "
+                    + session.playerId());
         }
     }
 
@@ -265,6 +278,7 @@ public class BukkitEncounterEntitySpawner implements EncounterEntitySpawner, Lis
             try {
                 // A partial spawn has not left its owning region yet.
                 entity.remove();
+                entities.remove(entity.getUniqueId(), entity);
             } catch (RuntimeException cleanupFailure) {
                 failure.addSuppressed(cleanupFailure);
                 entities.put(entity.getUniqueId(), entity);
