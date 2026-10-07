@@ -1,0 +1,23 @@
+id: farmer_help
+start: greeting
+
+nodes:
+  greeting:
+    text: "Goblins are gathering near my farm. Will you help me defend it?"
+    choices:
+      - text: "What are we facing?"
+        next: danger
+      - text: "I'll help you."
+        action: START_ENCOUNTER
+        encounter: farmer_rescue
+      - text: "Not now."
+        action: CLOSE
+
+  danger:
+    text: "Goblin fighters are coming first, followed by archers. Stay near the farm!"
+    choices:
+      - text: "I'm ready. Let's defend the farm."
+        action: START_ENCOUNTER
+        encounter: farmer_rescue
+      - text: "I need more time."
+        action: CLOSE

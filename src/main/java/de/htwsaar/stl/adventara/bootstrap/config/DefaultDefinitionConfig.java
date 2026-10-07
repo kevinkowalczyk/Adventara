@@ -8,7 +8,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 /**
- * Installs the quest and campaign definitions bundled with the plugin into the
+ * Installs bundled quest, campaign, dialogue and encounter definitions into the
  * data folder. Existing files are preserved so server owners can customize the
  * defaults without having their changes overwritten during an update.
  */
@@ -39,10 +39,13 @@ public class DefaultDefinitionConfig {
     );
 
     public static final List<String> DIALOGUE_FILES = List.of(
+            "farmer_help.yml",
             "miner_intro.yml",
             "miner_spare_tools.yml",
             "miner_supplies_for_the_watch.yml"
     );
+
+    public static final List<String> ENCOUNTER_FILES = List.of("farmer_rescue.yml");
 
     private final JavaPlugin plugin;
 
@@ -66,6 +69,18 @@ public class DefaultDefinitionConfig {
 
     public boolean isBundledDialogue(String fileName) {
         return DIALOGUE_FILES.contains(fileName);
+    }
+
+    public boolean isBundledEncounter(String fileName) {
+        return ENCOUNTER_FILES.contains(fileName);
+    }
+
+    /** Copies missing bundled encounter definitions into {@code encounters/}. */
+    public void saveDefaultEncounters(Path dataFolderPath) {
+        if (!isEnabled()) {
+            return;
+        }
+        saveMissingResources(dataFolderPath, "encounters", ENCOUNTER_FILES);
     }
 
     /** Copies every missing bundled quest definition into {@code quests/}. */

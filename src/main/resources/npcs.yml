@@ -18,3 +18,13 @@ npcs:
     y: 64.0
     z: -340.5
     yaw: 90.0
+
+  - id: oakwood_farmer
+    displayName: "Oakwood Farmer"
+    world: world
+    x: 122.0
+    y: 64.0
+    z: -338.0
+    yaw: 180.0
+    dialogues:
+      - farmer_help
