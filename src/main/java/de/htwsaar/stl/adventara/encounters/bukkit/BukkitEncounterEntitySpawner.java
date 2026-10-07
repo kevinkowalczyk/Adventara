@@ -9,6 +9,7 @@ import de.htwsaar.stl.adventara.encounters.domain.service.EncounterEntitySpawner
 import de.htwsaar.stl.adventara.quest.bukkit.mapper.registry.QuestTargetRegistry;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
@@ -17,15 +18,13 @@ import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.atomic.AtomicReference;
 import lombok.extern.slf4j.Slf4j;
 import org.bukkit.Bukkit;
-import org.bukkit.HeightMap;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
-import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Mob;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
@@ -45,6 +44,7 @@ public class BukkitEncounterEntitySpawner implements EncounterEntitySpawner, Lis
     private final PlatformTaskScheduler scheduler;
     private final QuestTargetRegistry targets;
     private final EncounterSpawnPositions positions;
+    private final EncounterSpawnLocationStrategy spawnLocations;
     private final NamespacedKey sessionKey;
     private final NamespacedKey playerKey;
     private final NamespacedKey encounterKey;
@@ -54,11 +54,13 @@ public class BukkitEncounterEntitySpawner implements EncounterEntitySpawner, Lis
             JavaPlugin plugin,
             QuestTargetRegistry targets,
             EncounterSpawnPositions positions,
+            EncounterSpawnLocationStrategy spawnLocations,
             PlatformTaskScheduler scheduler
     ) {
         this.plugin = plugin;
         this.targets = targets;
         this.positions = positions;
+        this.spawnLocations = spawnLocations;
         this.scheduler = scheduler;
         sessionKey = new NamespacedKey(plugin, "encounter_session");
         playerKey = new NamespacedKey(plugin, "encounter_player");
@@ -89,6 +91,48 @@ public class BukkitEncounterEntitySpawner implements EncounterEntitySpawner, Lis
             }
             EntityType type = resolveEntityType(target);
             findSpawnPosition(session, spawn, world, type, MAX_POSITION_ATTEMPTS, result);
+        } catch (RuntimeException failure) {
+            result.completeExceptionally(failure);
+        }
+        return result.minimalCompletionStage();
+    }
+
+    @Override
+    public CompletionStage<Void> remove(UUID entityId) {
+        Entity entity = entities.get(entityId);
+        if (entity == null) {
+            return CompletableFuture.completedStage(null);
+        }
+
+        CompletableFuture<Void> result = new CompletableFuture<>();
+        Runnable removed = () -> {
+            entities.remove(entityId, entity);
+            result.complete(null);
+        };
+        Runnable retired = () -> {
+            // Retired callbacks run in critical entity code. Dispatch future continuations away
+            // from that context: callers could otherwise start new encounters and load chunks.
+            entities.remove(entityId, entity);
+            try {
+                scheduler.executeAsync(() -> result.complete(null));
+            } catch (RuntimeException unavailableScheduler) {
+                // Removal is confirmed even during shutdown. Only settle the Java future here,
+                // using a fallback executor when the plugin's scheduler no longer accepts tasks.
+                result.completeAsync(() -> null);
+            }
+        };
+        try {
+            boolean scheduled = entity.getScheduler().execute(plugin, () -> {
+                try {
+                    entity.remove();
+                    removed.run();
+                } catch (RuntimeException failure) {
+                    result.completeExceptionally(failure);
+                }
+            }, retired, 1L);
+            if (!scheduled) {
+                retired.run();
+            }
         } catch (RuntimeException failure) {
             result.completeExceptionally(failure);
         }
@@ -133,14 +177,14 @@ public class BukkitEncounterEntitySpawner implements EncounterEntitySpawner, Lis
             }
             try {
                 Bukkit.getRegionScheduler().execute(plugin, world, blockX >> 4, blockZ >> 4,
-                        () -> spawnOnSurface(session, spawn, world, type, point, attempts, result));
+                        () -> spawnAtPosition(session, spawn, world, type, point, attempts, result));
             } catch (RuntimeException schedulingFailure) {
                 result.completeExceptionally(schedulingFailure);
             }
         });
     }
 
-    private void spawnOnSurface(
+    private void spawnAtPosition(
             EncounterSession session,
             EncounterSpawn spawn,
             World world,
@@ -150,47 +194,15 @@ public class BukkitEncounterEntitySpawner implements EncounterEntitySpawner, Lis
             CompletableFuture<UUID> result
     ) {
         try {
-            Location location = surfaceLocation(world, point);
-            if (location == null) {
+            Optional<Location> location = spawnLocations.resolve(world, point);
+            if (location.isEmpty()) {
                 findSpawnPosition(session, spawn, world, type, attempts - 1, result);
                 return;
             }
-            spawnEntity(session, world, type, location, result);
+            spawnEntity(session, world, type, location.orElseThrow(), result);
         } catch (RuntimeException failure) {
             result.completeExceptionally(failure);
         }
-    }
-
-    private Location surfaceLocation(World world, EncounterCenter point) {
-        int x = checkedBlockCoordinate(point.x());
-        int z = checkedBlockCoordinate(point.z());
-
-        int groundY = world.getHighestBlockYAt(x, z, HeightMap.MOTION_BLOCKING_NO_LEAVES);
-        if (groundY < world.getMinHeight() || groundY + 2 >= world.getMaxHeight()) {
-            return null;
-        }
-        Block ground = world.getBlockAt(x, groundY, z);
-        Block feet = world.getBlockAt(x, groundY + 1, z);
-        Block head = world.getBlockAt(x, groundY + 2, z);
-        if (!ground.getType().isOccluding() || isHazard(ground.getType())
-                || !isClear(feet) || !isClear(head)) {
-            return null;
-        }
-        // Keep the selected X/Z instead of snapping to block centers outside small radii.
-        Location location = new Location(world, point.x(), groundY + 1, point.z());
-        return world.getWorldBorder().isInside(location) ? location : null;
-    }
-
-    private boolean isClear(Block block) {
-        return block.isPassable() && !block.isLiquid() && !isHazard(block.getType());
-    }
-
-    private boolean isHazard(Material material) {
-        return switch (material) {
-            case MAGMA_BLOCK, CACTUS, CAMPFIRE, SOUL_CAMPFIRE, POWDER_SNOW,
-                    FIRE, SOUL_FIRE, WITHER_ROSE, SWEET_BERRY_BUSH -> true;
-            default -> false;
-        };
     }
 
     private void spawnEntity(
@@ -203,15 +215,17 @@ public class BukkitEncounterEntitySpawner implements EncounterEntitySpawner, Lis
         AtomicReference<Entity> partialEntity = new AtomicReference<>();
         try {
             Entity entity = world.spawnEntity(location, type, SpawnReason.CUSTOM, spawned -> {
+                spawned.setVisibleByDefault(false);
                 partialEntity.set(spawned);
                 assignSession(spawned, session);
             });
+
             if (!entity.isValid()) {
                 throw new IllegalStateException("Encounter entity spawn was cancelled");
             }
             entities.put(entity.getUniqueId(), entity);
             if (session.entityIds().isEmpty()) {
-                log.info("First enemy for encounter {} (session {}): {} in {} at {}, {}, {}; "
+                log.debug("First enemy for encounter {} (session {}): {} in {} at {}, {}, {}; "
                                 + "difficulty {}",
                         session.encounterId(), session.id(), type, world.getName(),
                         location.getX(), location.getY(), location.getZ(), world.getDifficulty());
@@ -223,6 +237,13 @@ public class BukkitEncounterEntitySpawner implements EncounterEntitySpawner, Lis
     }
 
     private void assignSession(Entity entity, EncounterSession session) {
+        var player = Bukkit.getPlayer(session.playerId());
+
+        if (player == null) {
+            return;
+        }
+
+        player.showEntity(plugin, entity);
         var data = entity.getPersistentDataContainer();
         data.set(sessionKey, PersistentDataType.STRING, session.id().toString());
         data.set(playerKey, PersistentDataType.STRING, session.playerId().toString());
@@ -231,6 +252,7 @@ public class BukkitEncounterEntitySpawner implements EncounterEntitySpawner, Lis
         entity.setPersistent(false);
         if (entity instanceof Mob mob) {
             mob.setRemoveWhenFarAway(false);
+            mob.setTarget(player);
         }
     }
 
@@ -252,48 +274,6 @@ public class BukkitEncounterEntitySpawner implements EncounterEntitySpawner, Lis
             }
         }
         result.completeExceptionally(failure);
-    }
-
-    @Override
-    public CompletionStage<Void> remove(UUID entityId) {
-        Entity entity = entities.get(entityId);
-        if (entity == null) {
-            return CompletableFuture.completedStage(null);
-        }
-
-        CompletableFuture<Void> result = new CompletableFuture<>();
-        Runnable removed = () -> {
-            entities.remove(entityId, entity);
-            result.complete(null);
-        };
-        Runnable retired = () -> {
-            // Retired callbacks run in critical entity code. Dispatch future continuations away
-            // from that context: callers could otherwise start new encounters and load chunks.
-            entities.remove(entityId, entity);
-            try {
-                scheduler.executeAsync(() -> result.complete(null));
-            } catch (RuntimeException unavailableScheduler) {
-                // Removal is confirmed even during shutdown. Only settle the Java future here,
-                // using a fallback executor when the plugin's scheduler no longer accepts tasks.
-                result.completeAsync(() -> null);
-            }
-        };
-        try {
-            boolean scheduled = entity.getScheduler().execute(plugin, () -> {
-                try {
-                    entity.remove();
-                    removed.run();
-                } catch (RuntimeException failure) {
-                    result.completeExceptionally(failure);
-                }
-            }, retired, 1L);
-            if (!scheduled) {
-                retired.run();
-            }
-        } catch (RuntimeException failure) {
-            result.completeExceptionally(failure);
-        }
-        return result.minimalCompletionStage();
     }
 
     private static int checkedBlockCoordinate(double coordinate) {

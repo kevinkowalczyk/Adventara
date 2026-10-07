@@ -41,11 +41,11 @@ final class EncounterSessionRuntime {
         return state == EncounterSessionState.STOPPING;
     }
 
-    synchronized boolean markRunning() {
-        if (isStopping()) {
+    synchronized boolean markRunning(EncounterWaveRuntime spawnedWave) {
+        if (wave != spawnedWave || state != EncounterSessionState.STARTING) {
             return false;
         }
-        state = EncounterSessionState.RUNNING;
+        transitionTo(EncounterSessionState.RUNNING);
         return true;
     }
 
@@ -61,10 +61,12 @@ final class EncounterSessionRuntime {
         return false;
     }
 
-    synchronized void beginSpawning(EncounterWaveRuntime startingWave) {
-        if (wave == startingWave && !isStopping()) {
-            state = EncounterSessionState.STARTING;
+    synchronized boolean beginSpawning(EncounterWaveRuntime startingWave) {
+        if (wave != startingWave || !state.canTransitionTo(EncounterSessionState.STARTING)) {
+            return false;
         }
+        transitionTo(EncounterSessionState.STARTING);
+        return true;
     }
 
     synchronized EncounterWaveRuntime claimNextWaveIfCleared() {
@@ -74,7 +76,7 @@ final class EncounterSessionRuntime {
         }
         wave = new EncounterWaveRuntime(wave.index + 1, encounter.waves().get(wave.index + 1));
         delayTask = null;
-        state = EncounterSessionState.WAITING;
+        transitionTo(EncounterSessionState.WAITING);
         return wave;
     }
 
@@ -94,7 +96,7 @@ final class EncounterSessionRuntime {
     }
 
     synchronized StopOperation beginStop() {
-        state = EncounterSessionState.STOPPING;
+        transitionTo(EncounterSessionState.STOPPING);
         boolean startsCleanup = cleanup == null;
         if (startsCleanup) {
             cleanup = new CompletableFuture<>();
@@ -113,5 +115,14 @@ final class EncounterSessionRuntime {
         if (cleanup == attempt) {
             cleanup = null;
         }
+    }
+
+    /** Applies validated transitions while callers hold the session lock. */
+    private void transitionTo(EncounterSessionState next) {
+        if (!state.canTransitionTo(next)) {
+            throw new IllegalStateException(
+                    "Illegal encounter transition: " + state + " -> " + next);
+        }
+        state = next;
     }
 }

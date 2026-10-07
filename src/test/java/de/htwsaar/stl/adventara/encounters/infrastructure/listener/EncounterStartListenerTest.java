@@ -43,9 +43,9 @@ class EncounterStartListenerTest {
             UUID.randomUUID(), "farmer", "rescue");
     private final EncounterRegistry registry = mock(EncounterRegistry.class);
     private final EncounterEntitySpawner spawner = mock(EncounterEntitySpawner.class);
-    private final EncounterServiceImpl actualService = new EncounterServiceImpl(
-            registry, spawner, new TestPlatformTaskScheduler());
     private final EventBus actualEvents = new EventBus();
+    private final EncounterServiceImpl actualService = new EncounterServiceImpl(
+            registry, spawner, new TestPlatformTaskScheduler(), actualEvents);
     private final EncounterStartListener actualListener = new EncounterStartListener(
             actualEvents, actualService, feedback);
 

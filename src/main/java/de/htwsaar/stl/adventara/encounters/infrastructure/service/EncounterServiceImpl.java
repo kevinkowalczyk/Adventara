@@ -1,7 +1,9 @@
 package de.htwsaar.stl.adventara.encounters.infrastructure.service;
 
+import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.TaskHandle;
+import de.htwsaar.stl.adventara.encounters.domain.events.EncounterSessionLifecycleEvent;
 import de.htwsaar.stl.adventara.encounters.domain.exception.EncounterSpawnException;
 import de.htwsaar.stl.adventara.encounters.domain.model.Encounter;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterEnemy;
@@ -40,15 +42,18 @@ public class EncounterServiceImpl implements EncounterService {
     private final EncounterRegistry registry;
     private final EncounterEntitySpawner spawner;
     private final PlatformTaskScheduler scheduler;
+    private final EventBus events;
 
     public EncounterServiceImpl(
             EncounterRegistry registry,
             EncounterEntitySpawner spawner,
-            PlatformTaskScheduler scheduler
+            PlatformTaskScheduler scheduler,
+            EventBus events
     ) {
         this.registry = Objects.requireNonNull(registry, "registry");
         this.spawner = Objects.requireNonNull(spawner, "spawner");
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
+        this.events = Objects.requireNonNull(events, "events");
     }
 
     @Override
@@ -71,13 +76,7 @@ public class EncounterServiceImpl implements EncounterService {
             return CompletableFuture.completedStage(EncounterStartResult.ALREADY_RUNNING);
         }
 
-        CompletableFuture<EncounterStartResult> result = new CompletableFuture<>();
-        EncounterWaveRuntime wave = session.wave();
-        spawnWave(session, wave).whenComplete((ignored, failure) ->
-                finishStart(session, wave, failure, result));
-
-        scheduleWave(session, wave);
-        return result.minimalCompletionStage();
+        return startWave(session, session.wave());
     }
 
     @Override
@@ -121,6 +120,21 @@ public class EncounterServiceImpl implements EncounterService {
                 .filter(session -> session.playerId().equals(playerId)).toList();
     }
 
+    /** Wires completion before notifying observers, so a reservation can safely be stopped. */
+    private CompletionStage<EncounterStartResult> startWave(
+            EncounterSessionRuntime session,
+            EncounterWaveRuntime wave
+    ) {
+        CompletableFuture<EncounterStartResult> result = new CompletableFuture<>();
+        spawnWave(session, wave).whenComplete((ignored, failure) ->
+                finishWave(session, wave, failure, result));
+        if (wave.index == 0) {
+            publishLifecycle(session, EncounterSessionLifecycleEvent.Type.RESERVED);
+        }
+        scheduleWave(session, wave);
+        return result.minimalCompletionStage();
+    }
+
     /** Spawns enemies sequentially after the delay; a failure prevents further spawns. */
     private CompletionStage<Void> spawnWave(EncounterSessionRuntime session,
                                             EncounterWaveRuntime wave) {
@@ -137,35 +151,16 @@ public class EncounterServiceImpl implements EncounterService {
     private void advanceIfCleared(EncounterSessionRuntime session) {
         EncounterWaveRuntime nextWave = session.claimNextWaveIfCleared();
         if (nextWave != null) {
-            spawnWave(session, nextWave).whenComplete((ignored, failure) ->
-                    finishLaterWave(session, nextWave, failure));
-            scheduleWave(session, nextWave);
+            startWave(session, nextWave).whenComplete((ignored, failure) -> {
+                if (failure != null) {
+                    log.error("Cannot clean up failed encounter {} (session {})",
+                            session.encounter.id(), session.id, failure);
+                }
+            });
         } else if (session.isCompleted()) {
             beginStop(session);
             log.info("Encounter {} completed (session {})", session.encounter.id(), session.id);
         }
-    }
-
-    /** Marks a later wave running, or waits for cleanup after failed or cancelled spawning. */
-    private void finishLaterWave(EncounterSessionRuntime session, EncounterWaveRuntime wave,
-                                 Throwable failure) {
-        if (failure == null && session.markRunning()) {
-            wave.spawningSettled.complete(null);
-            advanceIfCleared(session);
-            return;
-        }
-        if (!session.isStopping()) {
-            log.warn("Cannot spawn wave {} of encounter {} (session {})",
-                    wave.index + 1, session.encounter.id(), session.id, failure);
-        }
-        CompletableFuture<Boolean> cleanup = beginStop(session);
-        wave.spawningSettled.complete(null);
-        cleanup.whenComplete((ignored, cleanupFailure) -> {
-            if (cleanupFailure != null) {
-                log.error("Cannot clean up failed encounter {} (session {})",
-                        session.encounter.id(), session.id, cleanupFailure);
-            }
-        });
     }
 
     /** Skips stopped sessions and turns adapter failures into tracked asynchronous outcomes. */
@@ -212,8 +207,9 @@ public class EncounterServiceImpl implements EncounterService {
     /** Releases the wave delay gate and cancels scheduled tasks that no longer belong to it. */
     private void scheduleWave(EncounterSessionRuntime session, EncounterWaveRuntime wave) {
         Runnable startSpawning = () -> {
-            session.beginSpawning(wave);
-            wave.delayElapsed.complete(null);
+            if (session.beginSpawning(wave)) {
+                wave.delayElapsed.complete(null);
+            }
         };
         if (wave.definition.delaySeconds() == 0) {
             startSpawning.run();
@@ -231,24 +227,20 @@ public class EncounterServiceImpl implements EncounterService {
         }
     }
 
-    /** Reports the initial wave outcome; failures are reported only after cleanup settles. */
-    private void finishStart(
+    /** Settles every wave consistently; failed or cancelled spawning first waits for cleanup. */
+    private void finishWave(
             EncounterSessionRuntime session,
             EncounterWaveRuntime wave,
             Throwable failure,
             CompletableFuture<EncounterStartResult> result
     ) {
-        boolean started = failure == null && session.markRunning();
+        boolean started = failure == null && session.markRunning(wave);
         boolean aborted = session.isStopping();
 
         if (started) {
-            EncounterSession snapshot = session.snapshot();
-            var spawn = session.encounter.spawn();
-            log.info("Encounter {} started for player {}: {} entities in {} around X={}, Z={}, "
-                            + "radius={} (session {})",
-                    session.encounter.id(), snapshot.playerId(), snapshot.entityIds().size(),
-                    spawn.world(), spawn.center().x(), spawn.center().z(),
-                    spawn.radius(), session.id);
+            if (wave.index == 0) {
+                logEncounterStart(session);
+            }
             wave.spawningSettled.complete(null);
             result.complete(EncounterStartResult.STARTED);
             advanceIfCleared(session);
@@ -256,8 +248,9 @@ public class EncounterServiceImpl implements EncounterService {
         }
 
         if (failure != null && !aborted) {
-            log.warn("Encounter {} failed to start for player {} (session {})",
-                    session.encounter.id(), session.snapshot().playerId(), session.id, failure);
+            log.warn("Cannot spawn wave {} of encounter {} for player {} (session {})",
+                    wave.index + 1, session.encounter.id(), session.snapshot().playerId(),
+                    session.id, failure);
         }
 
         CompletableFuture<Boolean> cleanup = beginStop(session);
@@ -272,6 +265,16 @@ public class EncounterServiceImpl implements EncounterService {
                 );
             }
         });
+    }
+
+    /** Logs the initial spawn result with the configured area for server-side diagnostics. */
+    private void logEncounterStart(EncounterSessionRuntime session) {
+        EncounterSession snapshot = session.snapshot();
+        var spawn = session.encounter.spawn();
+        log.info("Encounter {} started for player {}: {} entities in {} around X={}, Z={}, "
+                        + "radius={} (session {})",
+                session.encounter.id(), snapshot.playerId(), snapshot.entityIds().size(),
+                spawn.world(), spawn.center().x(), spawn.center().z(), spawn.radius(), session.id);
     }
 
     /** Claims shared cleanup, closes the delay gate and cancels pending spawning delays. */
@@ -308,7 +311,9 @@ public class EncounterServiceImpl implements EncounterService {
         wave.spawningSettled.thenCompose(ignored -> removeEntities(session))
                 .whenComplete((ignored, failure) -> {
                     if (failure == null) {
-                        sessions.remove(session.encounter.id(), session);
+                        if (sessions.remove(session.encounter.id(), session)) {
+                            publishLifecycle(session, EncounterSessionLifecycleEvent.Type.RELEASED);
+                        }
                         attempt.complete(true);
                     } else {
                         session.allowCleanupRetry(attempt);
@@ -342,6 +347,18 @@ public class EncounterServiceImpl implements EncounterService {
     private static void requireIdentifier(String value, String name) {
         if (Objects.requireNonNull(value, name).isBlank()) {
             throw new IllegalArgumentException(name + " must not be blank");
+        }
+    }
+
+    /** Notifies observers outside session locks without allowing them to disrupt cleanup. */
+    private void publishLifecycle(
+            EncounterSessionRuntime session,
+            EncounterSessionLifecycleEvent.Type type
+    ) {
+        try {
+            events.post(new EncounterSessionLifecycleEvent(session.snapshot(), type));
+        } catch (RuntimeException failure) {
+            log.error("Cannot publish {} for encounter session {}", type, session.id, failure);
         }
     }
 }

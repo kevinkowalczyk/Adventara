@@ -2,7 +2,7 @@ package de.htwsaar.stl.adventara.encounters.bukkit;
 
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
-import de.htwsaar.stl.adventara.encounters.domain.events.EncounterStartRequestedEvent;
+import de.htwsaar.stl.adventara.encounters.domain.events.EncounterSessionLifecycleEvent;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterSession;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterSessionState;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterWaveProgress;
@@ -41,18 +41,26 @@ public class EncounterBossBarController implements Listener {
     }
 
     @Subscribe
-    public void onStartRequested(EncounterStartRequestedEvent event) {
-        Player player = Bukkit.getPlayer(event.player());
-        if (player != null) {
-            // Let the start listener reserve its session before querying, regardless of bus order.
-            player.getScheduler().execute(plugin,
-                    () -> showIfOwned(player, event.encounterId()), null, 1L);
+    public void onSessionLifecycle(EncounterSessionLifecycleEvent event) {
+        if (event.type() == EncounterSessionLifecycleEvent.Type.RESERVED) {
+            Player player = Bukkit.getPlayer(event.session().playerId());
+            if (player != null) {
+                player.getScheduler().execute(plugin,
+                        () -> showIfActive(player, event.session()), null, 1L);
+            }
+        } else {
+            View view = views.get(event.session().id());
+            if (view != null) {
+                view.player.getScheduler().execute(plugin, () -> hide(view),
+                        () -> views.remove(view.sessionId, view), 1L);
+            }
         }
     }
 
-    private void showIfOwned(Player player, String encounterId) {
-        encounters.findSession(encounterId)
-                .filter(session -> session.playerId().equals(player.getUniqueId()))
+    private void showIfActive(Player player, EncounterSession reserved) {
+        // Scheduler callbacks can outlive the reservation or observe a replacement session.
+        encounters.findSession(reserved.encounterId())
+                .filter(session -> session.id().equals(reserved.id()))
                 .ifPresent(session -> show(player, session));
     }
 
@@ -84,11 +92,19 @@ public class EncounterBossBarController implements Listener {
                 .filter(current -> current.id().equals(view.sessionId)).orElse(null);
         if (session == null || views.get(view.sessionId) != view) {
             task.cancel();
-            views.remove(view.sessionId, view);
-            view.player.hideBossBar(view.bar);
+            hide(view);
             return;
         }
         render(view, session);
+    }
+
+    private void hide(View view) {
+        if (views.remove(view.sessionId, view)) {
+            if (view.task != null) {
+                view.task.cancel();
+            }
+            view.player.hideBossBar(view.bar);
+        }
     }
 
     private void render(View view, EncounterSession session) {
