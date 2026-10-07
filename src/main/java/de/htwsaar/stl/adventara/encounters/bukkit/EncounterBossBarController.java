@@ -152,8 +152,12 @@ public class EncounterBossBarController implements Listener {
                 view.task.cancel();
             }
             try {
-                view.player.getScheduler().execute(plugin,
-                        () -> view.player.hideBossBar(view.bar), null, 1L);
+                if (Bukkit.isOwnedByCurrentRegion(view.player)) {
+                    view.player.hideBossBar(view.bar);
+                } else {
+                    view.player.getScheduler().execute(plugin,
+                            () -> view.player.hideBossBar(view.bar), null, 1L);
+                }
             } catch (RuntimeException unavailableScheduler) {
                 log.debug("Cannot hide encounter bossbar during shutdown", unavailableScheduler);
             }

@@ -13,6 +13,7 @@ import de.htwsaar.stl.adventara.encounters.domain.service.EncounterService;
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartResult;
 import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterRegistry;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import jakarta.annotation.PreDestroy;
 import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
@@ -39,6 +40,9 @@ public class EncounterServiceImpl implements EncounterService {
     private final ConcurrentMap<UUID, EncounterSessionRuntime> entitySessions =
             new ConcurrentHashMap<>();
 
+    private final Object lifecycleLock = new Object();
+    private boolean shuttingDown;
+
     private final EncounterRegistry registry;
     private final EncounterEntitySpawner spawner;
     private final PlatformTaskScheduler scheduler;
@@ -54,6 +58,22 @@ public class EncounterServiceImpl implements EncounterService {
         this.spawner = Objects.requireNonNull(spawner, "spawner");
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
         this.events = Objects.requireNonNull(events, "events");
+    }
+
+    /** Rejects new starts and requests cleanup without blocking owning platform threads. */
+    @PreDestroy
+    public void shutdown() {
+        List<EncounterSessionRuntime> activeSessions;
+        synchronized (lifecycleLock) {
+            shuttingDown = true;
+            activeSessions = List.copyOf(sessions.values());
+        }
+        activeSessions.forEach(session -> beginStop(session).whenComplete((removed, failure) -> {
+            if (failure != null) {
+                log.error("Cannot clean up encounter {} during shutdown (session {})",
+                        session.encounter.id(), session.id, failure);
+            }
+        }));
     }
 
     @Override
@@ -72,8 +92,13 @@ public class EncounterServiceImpl implements EncounterService {
         }
 
         EncounterSessionRuntime session = new EncounterSessionRuntime(encounter, playerId, npcId);
-        if (sessions.putIfAbsent(encounterId, session) != null) {
-            return CompletableFuture.completedStage(EncounterStartResult.ALREADY_RUNNING);
+        synchronized (lifecycleLock) {
+            if (shuttingDown) {
+                return CompletableFuture.completedStage(EncounterStartResult.ABORTED);
+            }
+            if (sessions.putIfAbsent(encounterId, session) != null) {
+                return CompletableFuture.completedStage(EncounterStartResult.ALREADY_RUNNING);
+            }
         }
 
         return startWave(session, session.wave());

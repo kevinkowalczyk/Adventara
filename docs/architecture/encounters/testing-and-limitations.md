@@ -82,13 +82,22 @@ administration or retry command in this package.
 | Player exclusivity  | A player can own multiple different encounter IDs                                                          |
 | Rewards and story   | No encounter completion rewards, persistent story flags or success-reason event                            |
 | Cleanup retry       | A later explicit `stop` retries failures; no automatic retry policy exists                                 |
-| Disable handling    | Bossbar destruction is implemented; no service-level shutdown drain guarantees removal of all live enemies |
+| Disable handling    | `@PreDestroy` stops all reservations and rejects new starts; removal in other Folia regions requires an available entity scheduler |
 | Configuration scale | No catalogue-level cap on wave count or total configured enemies                                           |
 
 Entities are marked nonpersistent, which prevents saving them as durable world
 state. It does not substitute for draining active sessions during plugin disable.
+On Paper, entities already owned by the disable thread are removed immediately,
+and bossbars are hidden directly when that thread owns the player. On Folia,
+disabling the plugin while other regions are still running can make their entity
+schedulers unavailable before asynchronous cleanup finishes. Failures are logged
+and reservations remain tracked; this implementation does not guarantee live
+plugin unload across regions. Shutdown never bypasses region ownership or blocks
+an owning thread waiting for its own scheduled tasks.
+
 Nonpersistent entities and in-memory indexes also cannot restore a run after a
-server restart.
+server restart. Quest cancellation is not an encounter lifecycle trigger: these
+sessions start independently of quests and currently have no quest association.
 
 Future extensions should retain the existing boundaries: lifecycle policy belongs
 in the coordinator, terrain suitability in strategies, platform execution in

@@ -7,13 +7,14 @@ import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityRemoveEvent;
-import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.springframework.stereotype.Component;
 
-/** Reports platform deaths and departure without making the spawner depend on its own service. */
+/** Reports enemy removal and player death to the platform-independent session lifecycle. */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -46,12 +47,12 @@ public class EncounterLifecycleListener implements Listener {
                 });
     }
 
-    @EventHandler
-    public void onPlayerQuit(PlayerQuitEvent event) {
-        encounters.findSessionsForPlayer(event.getPlayer().getUniqueId()).forEach(session ->
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPlayerDeath(PlayerDeathEvent event) {
+        encounters.findSessionsForPlayer(event.getEntity().getUniqueId()).forEach(session ->
                 encounters.stop(session.id()).whenComplete((ignored, failure) -> {
                     if (failure != null) {
-                        log.error("Cannot clean up encounter {} after player departure",
+                        log.error("Cannot clean up encounter {} after player death",
                                 session.encounterId(), failure);
                     }
                 }));

@@ -65,6 +65,24 @@ class EncounterServiceTest {
             new EncounterSpawn("world", new EncounterCenter(10, 20), 8);
 
     @Test
+    void shutdown_ShouldRemoveAnEnemyWhoseSpawnCompletesAfterShutdown() {
+        // Arrange
+        registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 2)));
+        CompletableFuture<UUID> pendingSpawn = new CompletableFuture<>();
+        when(spawner.spawn(any(), eq(spawn), any())).thenReturn(pendingSpawn);
+        when(spawner.remove(firstEntityId)).thenReturn(CompletableFuture.completedStage(null));
+        var started = service.start(playerId, "farmer", "rescue").toCompletableFuture();
+        // Act
+        service.shutdown();
+        pendingSpawn.complete(firstEntityId);
+        // Assert
+        assertEquals(EncounterStartResult.ABORTED, started.join());
+        assertTrue(service.findSession("rescue").isEmpty());
+        verify(spawner).spawn(any(), eq(spawn), eq(QuestTargetType.GOBLIN));
+        verify(spawner).remove(firstEntityId);
+    }
+
+    @Test
     void start_ShouldRejectUnknownEncounterWithoutSpawning() {
         // Arrange
         when(registry.getAll()).thenReturn(Map.of());

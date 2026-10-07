@@ -109,6 +109,32 @@ class EncounterServiceContextTest {
         }
     }
 
+    @Test
+    void closingContext_ShouldStopLiveSessionsThroughPreDestroy() {
+        // Arrange
+        Encounter encounter = new Encounter("rescue",
+                new EncounterSpawn("world", new EncounterCenter(10, 20), 8),
+                List.of(new EncounterWave(0,
+                        List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)))), 180);
+        when(registry.getAll()).thenReturn(Map.of(encounter.id(), encounter));
+        try (var context = new AnnotationConfigApplicationContext()) {
+            context.register(EncounterServiceImpl.class);
+            context.registerBean(EventBus.class, () -> events);
+            context.registerBean(EncounterRegistry.class, () -> registry);
+            context.registerBean(EncounterEntitySpawner.class, () -> integrationSpawner);
+            context.registerBean(PlatformTaskScheduler.class, () -> scheduler);
+            context.refresh();
+            EncounterService service = context.getBean(EncounterService.class);
+            UUID playerId = UUID.randomUUID();
+            service.start(playerId, "farmer", "rescue").toCompletableFuture().join();
+            // Act
+            context.close();
+            // Assert
+            assertTrue(service.findSessionsForPlayer(playerId).isEmpty());
+            assertTrue(integrationSpawner.spawnedEntities().isEmpty());
+        }
+    }
+
     @Subscribe
     public void onLifecycle(EncounterSessionLifecycleEvent event) {
         lifecycle.add(event);

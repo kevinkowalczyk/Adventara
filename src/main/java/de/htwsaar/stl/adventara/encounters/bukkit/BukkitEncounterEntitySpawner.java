@@ -121,15 +121,23 @@ public class BukkitEncounterEntitySpawner implements EncounterEntitySpawner, Lis
                 result.completeAsync(() -> null);
             }
         };
+        Runnable removeOnOwningRegion = () -> {
+            try {
+                entity.remove();
+                removed.run();
+            } catch (RuntimeException failure) {
+                result.completeExceptionally(failure);
+            }
+        };
         try {
-            boolean scheduled = entity.getScheduler().execute(plugin, () -> {
-                try {
-                    entity.remove();
-                    removed.run();
-                } catch (RuntimeException failure) {
-                    result.completeExceptionally(failure);
-                }
-            }, retired, 1L);
+            // During disable the plugin cannot schedule new tasks. Remove immediately when
+            // the caller already owns the entity; this also avoids a next-tick cleanup gap.
+            if (Bukkit.isOwnedByCurrentRegion(entity)) {
+                removeOnOwningRegion.run();
+                return result.minimalCompletionStage();
+            }
+            boolean scheduled = entity.getScheduler().execute(
+                    plugin, removeOnOwningRegion, retired, 1L);
             if (!scheduled) {
                 retired.run();
             }
