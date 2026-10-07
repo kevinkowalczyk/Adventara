@@ -11,7 +11,8 @@ public record EncounterSession(
         String npcId,
         String encounterId,
         EncounterSessionState state,
-        Set<UUID> entityIds
+        Set<UUID> entityIds,
+        EncounterWaveProgress wave
 ) {
     public EncounterSession {
         Objects.requireNonNull(id, "id");
@@ -20,5 +21,6 @@ public record EncounterSession(
         Objects.requireNonNull(encounterId, "encounterId");
         Objects.requireNonNull(state, "state");
         entityIds = Set.copyOf(entityIds);
+        Objects.requireNonNull(wave, "wave");
     }
 }

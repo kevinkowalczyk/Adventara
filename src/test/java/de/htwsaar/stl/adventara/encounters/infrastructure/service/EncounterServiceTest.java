@@ -578,6 +578,174 @@ class EncounterServiceTest {
         assertTrue(service.findSessionByEntity(firstEntityId).isEmpty());
     }
 
+    @Test
+    void enemyDefeated_ShouldWaitForWholeWaveThenHonorNextWaveDelay() {
+        // Arrange
+        registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 2)));
+        when(spawner.spawn(any(), any(), any())).thenAnswer(
+                ignored -> CompletableFuture.completedFuture(UUID.randomUUID()));
+        service.start(playerId, "farmer", "rescue").toCompletableFuture().join();
+        EncounterSession first = service.findSession("rescue").orElseThrow();
+        List<UUID> enemies = List.copyOf(first.entityIds());
+        // Act
+        service.enemyDefeated(enemies.getFirst());
+        // Assert
+        assertEquals(1, service.findSession("rescue").orElseThrow().entityIds().size());
+        assertEquals(EncounterSessionState.RUNNING,
+                service.findSession("rescue").orElseThrow().state());
+        service.enemyDefeated(enemies.getLast());
+        EncounterSession waiting = service.findSession("rescue").orElseThrow();
+        assertEquals(EncounterSessionState.WAITING, waiting.state());
+        assertEquals(2, waiting.wave().number());
+        assertEquals(4, waiting.wave().totalEnemies());
+        assertEquals(first.id(), waiting.id());
+        assertTrue(waiting.entityIds().isEmpty());
+        scheduler.advanceTimeBy(Duration.ofSeconds(4));
+        verify(spawner, times(2)).spawn(any(), any(), any());
+        scheduler.advanceTimeBy(Duration.ofSeconds(1));
+        EncounterSession second = service.findSession("rescue").orElseThrow();
+        assertEquals(EncounterSessionState.RUNNING, second.state());
+        assertEquals(4, second.entityIds().size());
+        assertEquals(0, second.wave().secondsUntilSpawn());
+        verify(spawner, times(4)).spawn(any(), any(), eq(QuestTargetType.ARCHER));
+        second.entityIds().forEach(service::enemyDefeated);
+        assertTrue(service.findSession("rescue").isEmpty());
+    }
+
+    @Test
+    void enemyDefeated_ShouldReleaseFinishedSessionAndIgnoreDuplicateDeaths() {
+        // Arrange
+        Encounter encounter = new Encounter("rescue", spawn,
+                List.of(new EncounterWave(0,
+                        List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)))),
+                180);
+        when(registry.getAll()).thenReturn(Map.of("rescue", encounter));
+        when(spawner.spawn(any(), any(), any())).thenReturn(
+                CompletableFuture.completedFuture(firstEntityId));
+        service.start(playerId, "farmer", "rescue").toCompletableFuture().join();
+        assertEquals(1, service.findSessionsForPlayer(playerId).size());
+        // Act
+        service.enemyDefeated(firstEntityId);
+        service.enemyDefeated(firstEntityId);
+        service.enemyDefeated(UUID.randomUUID());
+        // Assert
+        assertTrue(service.findSession("rescue").isEmpty());
+        assertTrue(service.findSessionByEntity(firstEntityId).isEmpty());
+        assertTrue(service.findSessionsForPlayer(playerId).isEmpty());
+        verify(spawner).spawn(any(), any(), any());
+        verify(spawner, never()).remove(any());
+    }
+
+    @Test
+    void stop_ShouldCancelWaitingWaveWithoutCreatingFurtherEnemies() {
+        // Arrange
+        startSingleEnemy();
+        UUID sessionId = service.findSession("rescue").orElseThrow().id();
+        service.enemyDefeated(firstEntityId);
+        // Act
+        boolean stopped = service.stop(sessionId).toCompletableFuture().join();
+        scheduler.advanceTimeBy(Duration.ofSeconds(10));
+        // Assert
+        assertTrue(stopped);
+        verify(spawner).spawn(any(), any(), any());
+        assertTrue(service.findSession("rescue").isEmpty());
+        verify(spawner, never()).remove(any());
+    }
+
+    @Test
+    void laterWave_ShouldRollbackPartialSpawnAndReleaseSessionOnFailure() {
+        // Arrange
+        registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)));
+        when(spawner.spawn(any(), any(), any())).thenReturn(
+                CompletableFuture.completedFuture(firstEntityId),
+                CompletableFuture.completedFuture(secondEntityId),
+                CompletableFuture.failedFuture(new IllegalStateException("second wave failed")));
+        when(spawner.remove(secondEntityId)).thenReturn(CompletableFuture.completedFuture(null));
+        service.start(playerId, "farmer", "rescue").toCompletableFuture().join();
+        // Act
+        service.enemyDefeated(firstEntityId);
+        scheduler.advanceTimeBy(Duration.ofSeconds(5));
+        // Assert
+        verify(spawner).remove(secondEntityId);
+        assertTrue(service.findSession("rescue").isEmpty());
+        assertTrue(service.findSessionByEntity(secondEntityId).isEmpty());
+    }
+
+    @Test
+    void enemyDefeated_ShouldNotAdvanceWhileInitialSpawningIsPending() {
+        // Arrange
+        registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 2)));
+        CompletableFuture<UUID> pendingSecondEnemy = new CompletableFuture<>();
+        when(spawner.spawn(any(), any(), any())).thenReturn(
+                CompletableFuture.completedFuture(firstEntityId), pendingSecondEnemy);
+        CompletableFuture<EncounterStartResult> start = service.start(playerId, "farmer", "rescue")
+                .toCompletableFuture();
+        // Act
+        service.enemyDefeated(firstEntityId);
+        // Assert
+        assertFalse(start.isDone());
+        assertEquals(1, service.findSession("rescue").orElseThrow().wave().number());
+        pendingSecondEnemy.complete(secondEntityId);
+        assertEquals(EncounterStartResult.STARTED, start.join());
+        assertEquals(Set.of(secondEntityId),
+                service.findSession("rescue").orElseThrow().entityIds());
+    }
+
+    @Test
+    void stop_ShouldWaitForPendingSpawnInLaterWaveAndRemoveLateEnemy() {
+        // Arrange
+        registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)));
+        CompletableFuture<UUID> pendingSpawn = new CompletableFuture<>();
+        when(spawner.spawn(any(), any(), any())).thenReturn(
+                CompletableFuture.completedFuture(firstEntityId), pendingSpawn);
+        when(spawner.remove(secondEntityId)).thenReturn(CompletableFuture.completedFuture(null));
+        service.start(playerId, "farmer", "rescue").toCompletableFuture().join();
+        UUID sessionId = service.findSession("rescue").orElseThrow().id();
+        service.enemyDefeated(firstEntityId);
+        scheduler.advanceTimeBy(Duration.ofSeconds(5));
+        // Act
+        CompletableFuture<Boolean> stop = service.stop(sessionId).toCompletableFuture();
+        // Assert
+        assertFalse(stop.isDone());
+        pendingSpawn.complete(secondEntityId);
+        assertTrue(stop.join());
+        verify(spawner).spawn(any(), any(), eq(QuestTargetType.ARCHER));
+        verify(spawner).remove(secondEntityId);
+        assertTrue(service.findSession("rescue").isEmpty());
+        assertTrue(service.findSessionByEntity(secondEntityId).isEmpty());
+    }
+
+    @Test
+    void enemyDefeated_ShouldAdvanceOnceForConcurrentFinalDeaths() throws Exception {
+        // Arrange
+        registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 2)));
+        when(spawner.spawn(any(), any(), any())).thenAnswer(
+                ignored -> CompletableFuture.completedFuture(UUID.randomUUID()));
+        service.start(playerId, "farmer", "rescue").toCompletableFuture().join();
+        List<UUID> enemies = List.copyOf(service.findSession("rescue").orElseThrow().entityIds());
+        CountDownLatch runTogether = new CountDownLatch(1);
+        // Act
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var firstDeath = executor.submit(() -> {
+                runTogether.await();
+                service.enemyDefeated(enemies.getFirst());
+                return null;
+            });
+            var lastDeath = executor.submit(() -> {
+                runTogether.await();
+                service.enemyDefeated(enemies.getLast());
+                return null;
+            });
+            runTogether.countDown();
+            firstDeath.get(10, TimeUnit.SECONDS);
+            lastDeath.get(10, TimeUnit.SECONDS);
+        }
+        scheduler.advanceTimeBy(Duration.ofSeconds(5));
+        // Assert
+        verify(spawner, times(4)).spawn(any(), any(), eq(QuestTargetType.ARCHER));
+        assertEquals(4, service.findSession("rescue").orElseThrow().entityIds().size());
+    }
+
     private void startSingleEnemy() {
         registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)));
         when(spawner.spawn(any(), any(), any())).thenReturn(

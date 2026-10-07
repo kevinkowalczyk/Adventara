@@ -5,7 +5,6 @@ import de.htwsaar.stl.adventara.TaskHandle;
 import de.htwsaar.stl.adventara.encounters.domain.exception.EncounterSpawnException;
 import de.htwsaar.stl.adventara.encounters.domain.model.Encounter;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterEnemy;
-import de.htwsaar.stl.adventara.encounters.domain.model.EncounterWave;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterSession;
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterEntitySpawner;
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterService;
@@ -13,6 +12,7 @@ import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartResult;
 import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterRegistry;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
 import java.time.Duration;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -72,10 +72,11 @@ public class EncounterServiceImpl implements EncounterService {
         }
 
         CompletableFuture<EncounterStartResult> result = new CompletableFuture<>();
-        spawnInitialWave(session).whenComplete((ignored, failure) ->
-                finishStart(session, failure, result));
+        EncounterWaveRuntime wave = session.wave();
+        spawnWave(session, wave).whenComplete((ignored, failure) ->
+                finishStart(session, wave, failure, result));
 
-        scheduleInitialWave(session);
+        scheduleWave(session, wave);
         return result.minimalCompletionStage();
     }
 
@@ -103,14 +104,65 @@ public class EncounterServiceImpl implements EncounterService {
                 .map(EncounterSessionRuntime::snapshot);
     }
 
-    private CompletionStage<Void> spawnInitialWave(EncounterSessionRuntime session) {
-        CompletionStage<Void> spawning = session.delayElapsed;
-        for (EncounterEnemy enemy : session.encounter.waves().getFirst().enemies()) {
+    @Override
+    public void enemyDefeated(UUID entityId) {
+        EncounterSessionRuntime session = entitySessions.remove(
+                Objects.requireNonNull(entityId, "entityId"));
+        if (session != null) {
+            session.removeEntity(entityId);
+            advanceIfCleared(session);
+        }
+    }
+
+    @Override
+    public List<EncounterSession> findSessionsForPlayer(UUID playerId) {
+        Objects.requireNonNull(playerId, "playerId");
+        return sessions.values().stream().map(EncounterSessionRuntime::snapshot)
+                .filter(session -> session.playerId().equals(playerId)).toList();
+    }
+
+    private CompletionStage<Void> spawnWave(EncounterSessionRuntime session,
+                                            EncounterWaveRuntime wave) {
+        CompletionStage<Void> spawning = wave.delayElapsed;
+        for (EncounterEnemy enemy : wave.definition.enemies()) {
             for (int count = 0; count < enemy.amount(); count++) {
                 spawning = spawning.thenCompose(ignored -> spawnEntity(session, enemy.target()));
             }
         }
         return spawning;
+    }
+
+    private void advanceIfCleared(EncounterSessionRuntime session) {
+        EncounterWaveRuntime nextWave = session.claimNextWaveIfCleared();
+        if (nextWave != null) {
+            spawnWave(session, nextWave).whenComplete((ignored, failure) ->
+                    finishLaterWave(session, nextWave, failure));
+            scheduleWave(session, nextWave);
+        } else if (session.isCompleted()) {
+            beginStop(session);
+            log.info("Encounter {} completed (session {})", session.encounter.id(), session.id);
+        }
+    }
+
+    private void finishLaterWave(EncounterSessionRuntime session, EncounterWaveRuntime wave,
+                                 Throwable failure) {
+        if (failure == null && session.markRunning()) {
+            wave.spawningSettled.complete(null);
+            advanceIfCleared(session);
+            return;
+        }
+        if (!session.isStopping()) {
+            log.warn("Cannot spawn wave {} of encounter {} (session {})",
+                    wave.index + 1, session.encounter.id(), session.id, failure);
+        }
+        CompletableFuture<Boolean> cleanup = beginStop(session);
+        wave.spawningSettled.complete(null);
+        cleanup.whenComplete((ignored, cleanupFailure) -> {
+            if (cleanupFailure != null) {
+                log.error("Cannot clean up failed encounter {} (session {})",
+                        session.encounter.id(), session.id, cleanupFailure);
+            }
+        });
     }
 
     private CompletionStage<Void> spawnEntity(
@@ -151,32 +203,30 @@ public class EncounterServiceImpl implements EncounterService {
         entitySessions.put(entityId, session);
     }
 
-    private void scheduleInitialWave(EncounterSessionRuntime session) {
-        EncounterWave wave = session.encounter.waves().getFirst();
-
-        if (wave.delaySeconds() == 0) {
-            session.delayElapsed.complete(null);
+    private void scheduleWave(EncounterSessionRuntime session, EncounterWaveRuntime wave) {
+        Runnable startSpawning = () -> {
+            session.beginSpawning(wave);
+            wave.delayElapsed.complete(null);
+        };
+        if (wave.definition.delaySeconds() == 0) {
+            startSpawning.run();
             return;
         }
-
         try {
-            TaskHandle task = Objects.requireNonNull(
-                    scheduler.scheduleAsync(
-                            Duration.ofSeconds(wave.delaySeconds()),
-                            () -> session.delayElapsed.complete(null)
-                    ),
-                    "scheduled task"
-            );
-            if (session.setDelayTask(task)) {
+            TaskHandle task = Objects.requireNonNull(scheduler.scheduleAsync(
+                    Duration.ofSeconds(wave.definition.delaySeconds()), startSpawning),
+                    "scheduled task");
+            if (session.setDelayTask(wave, task)) {
                 cancelDelayTask(session, task);
             }
         } catch (RuntimeException failure) {
-            session.delayElapsed.completeExceptionally(failure);
+            wave.delayElapsed.completeExceptionally(failure);
         }
     }
 
     private void finishStart(
             EncounterSessionRuntime session,
+            EncounterWaveRuntime wave,
             Throwable failure,
             CompletableFuture<EncounterStartResult> result
     ) {
@@ -189,9 +239,11 @@ public class EncounterServiceImpl implements EncounterService {
             log.info("Encounter {} started for player {}: {} entities in {} around X={}, Z={}, "
                             + "radius={} (session {})",
                     session.encounter.id(), snapshot.playerId(), snapshot.entityIds().size(),
-                    spawn.world(), spawn.center().x(), spawn.center().z(), spawn.radius(), session.id);
-            session.spawningSettled.complete(null);
+                    spawn.world(), spawn.center().x(), spawn.center().z(),
+                    spawn.radius(), session.id);
+            wave.spawningSettled.complete(null);
             result.complete(EncounterStartResult.STARTED);
+            advanceIfCleared(session);
             return;
         }
 
@@ -201,7 +253,7 @@ public class EncounterServiceImpl implements EncounterService {
         }
 
         CompletableFuture<Boolean> cleanup = beginStop(session);
-        session.spawningSettled.complete(null);
+        wave.spawningSettled.complete(null);
         cleanup.whenComplete((ignored, cleanupFailure) -> {
             if (cleanupFailure != null) {
                 result.completeExceptionally(cleanupFailure);
@@ -218,9 +270,10 @@ public class EncounterServiceImpl implements EncounterService {
         EncounterSessionRuntime.StopOperation operation = session.beginStop();
         // State transition and cleanup ownership are atomic; platform calls stay outside the lock.
         if (operation.startsCleanup()) {
-            cleanup(session, operation.completion());
+            cleanup(session, operation.wave(), operation.completion());
         }
-        session.delayElapsed.completeExceptionally(new CancellationException("Session stopped"));
+        operation.wave().delayElapsed.completeExceptionally(
+                new CancellationException("Session stopped"));
         if (operation.delayTask() != null) {
             cancelDelayTask(session, operation.delayTask());
         }
@@ -236,8 +289,9 @@ public class EncounterServiceImpl implements EncounterService {
         }
     }
 
-    private void cleanup(EncounterSessionRuntime session, CompletableFuture<Boolean> attempt) {
-        session.spawningSettled.thenCompose(ignored -> removeEntities(session))
+    private void cleanup(EncounterSessionRuntime session, EncounterWaveRuntime wave,
+                         CompletableFuture<Boolean> attempt) {
+        wave.spawningSettled.thenCompose(ignored -> removeEntities(session))
                 .whenComplete((ignored, failure) -> {
                     if (failure == null) {
                         sessions.remove(session.encounter.id(), session);

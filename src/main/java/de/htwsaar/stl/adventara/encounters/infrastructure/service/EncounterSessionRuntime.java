@@ -4,6 +4,7 @@ import de.htwsaar.stl.adventara.TaskHandle;
 import de.htwsaar.stl.adventara.encounters.domain.model.Encounter;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterSession;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterSessionState;
+import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterWaveProgress;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -14,8 +15,7 @@ final class EncounterSessionRuntime {
 
     final Encounter encounter;
     final UUID id = UUID.randomUUID();
-    final CompletableFuture<Void> delayElapsed = new CompletableFuture<>();
-    final CompletableFuture<Void> spawningSettled = new CompletableFuture<>();
+    private EncounterWaveRuntime wave;
     private final UUID playerId;
     private final String npcId;
     private final Set<UUID> entities = new LinkedHashSet<>();
@@ -27,10 +27,14 @@ final class EncounterSessionRuntime {
         this.encounter = encounter;
         this.playerId = playerId;
         this.npcId = npcId;
+        wave = new EncounterWaveRuntime(0, encounter.waves().getFirst());
     }
 
     synchronized EncounterSession snapshot() {
-        return new EncounterSession(id, playerId, npcId, encounter.id(), state, entities);
+        return new EncounterSession(id, playerId, npcId, encounter.id(), state, entities,
+                new EncounterWaveProgress(wave.index + 1, encounter.waves().size(),
+                        wave.totalEnemies, wave.definition.delaySeconds(),
+                        wave.secondsUntilSpawn()));
     }
 
     synchronized boolean isStopping() {
@@ -45,9 +49,38 @@ final class EncounterSessionRuntime {
         return true;
     }
 
-    synchronized boolean setDelayTask(TaskHandle handle) {
+    synchronized EncounterWaveRuntime wave() {
+        return wave;
+    }
+
+    synchronized boolean setDelayTask(EncounterWaveRuntime scheduledWave, TaskHandle handle) {
+        if (wave != scheduledWave || isStopping()) {
+            return true;
+        }
         delayTask = handle;
-        return isStopping();
+        return false;
+    }
+
+    synchronized void beginSpawning(EncounterWaveRuntime startingWave) {
+        if (wave == startingWave && !isStopping()) {
+            state = EncounterSessionState.STARTING;
+        }
+    }
+
+    synchronized EncounterWaveRuntime claimNextWaveIfCleared() {
+        if (state != EncounterSessionState.RUNNING || !entities.isEmpty()
+                || wave.index + 1 >= encounter.waves().size()) {
+            return null;
+        }
+        wave = new EncounterWaveRuntime(wave.index + 1, encounter.waves().get(wave.index + 1));
+        delayTask = null;
+        state = EncounterSessionState.WAITING;
+        return wave;
+    }
+
+    synchronized boolean isCompleted() {
+        return state == EncounterSessionState.RUNNING && entities.isEmpty()
+                && wave.index + 1 == encounter.waves().size();
     }
 
     synchronized void addEntity(UUID entityId) {
@@ -66,13 +99,14 @@ final class EncounterSessionRuntime {
         if (startsCleanup) {
             cleanup = new CompletableFuture<>();
         }
-        return new StopOperation(delayTask, cleanup, startsCleanup);
+        return new StopOperation(delayTask, cleanup, startsCleanup, wave);
     }
 
     record StopOperation(
             TaskHandle delayTask,
             CompletableFuture<Boolean> completion,
-            boolean startsCleanup
+            boolean startsCleanup,
+            EncounterWaveRuntime wave
     ) {}
 
     synchronized void allowCleanupRetry(CompletableFuture<Boolean> attempt) {

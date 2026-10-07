@@ -1,0 +1,162 @@
+package de.htwsaar.stl.adventara.encounters.bukkit;
+
+import com.google.common.eventbus.EventBus;
+import com.google.common.eventbus.Subscribe;
+import de.htwsaar.stl.adventara.encounters.domain.events.EncounterStartRequestedEvent;
+import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterSession;
+import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterSessionState;
+import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterWaveProgress;
+import de.htwsaar.stl.adventara.encounters.domain.service.EncounterService;
+import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import net.kyori.adventure.bossbar.BossBar;
+import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.plugin.java.JavaPlugin;
+
+/** Renders core snapshots using the original player's scheduler for every bossbar operation. */
+@Slf4j
+@org.springframework.stereotype.Component
+@RequiredArgsConstructor
+public class EncounterBossBarController implements Listener {
+    private static final long REFRESH_INTERVAL_TICKS = 5L;
+    private final ConcurrentMap<UUID, View> views = new ConcurrentHashMap<>();
+    private final JavaPlugin plugin;
+    private final EventBus events;
+    private final EncounterService encounters;
+
+    @PostConstruct
+    public void register() {
+        events.register(this);
+    }
+
+    @Subscribe
+    public void onStartRequested(EncounterStartRequestedEvent event) {
+        Player player = Bukkit.getPlayer(event.player());
+        if (player != null) {
+            // Let the start listener reserve its session before querying, regardless of bus order.
+            player.getScheduler().execute(plugin,
+                    () -> showIfOwned(player, event.encounterId()), null, 1L);
+        }
+    }
+
+    private void showIfOwned(Player player, String encounterId) {
+        encounters.findSession(encounterId)
+                .filter(session -> session.playerId().equals(player.getUniqueId()))
+                .ifPresent(session -> show(player, session));
+    }
+
+    private void show(Player player, EncounterSession session) {
+        BossBar bar = BossBar.bossBar(Component.empty(), 1f,
+                BossBar.Color.RED, BossBar.Overlay.PROGRESS);
+
+        View view = new View(player, session.id(), session.encounterId(), bar);
+        if (views.putIfAbsent(session.id(), view) != null) {
+            return;
+        }
+
+        render(view, session);
+        player.showBossBar(bar);
+        view.task = player.getScheduler().runAtFixedRate(
+                plugin,
+                task -> refresh(view, task), () -> views.remove(view.sessionId, view),
+                1L,
+                REFRESH_INTERVAL_TICKS
+        );
+
+        if (view.task == null) {
+            views.remove(session.id(), view);
+        }
+    }
+
+    private void refresh(View view, ScheduledTask task) {
+        EncounterSession session = encounters.findSession(view.encounterId)
+                .filter(current -> current.id().equals(view.sessionId)).orElse(null);
+        if (session == null || views.get(view.sessionId) != view) {
+            task.cancel();
+            views.remove(view.sessionId, view);
+            view.player.hideBossBar(view.bar);
+            return;
+        }
+        render(view, session);
+    }
+
+    private void render(View view, EncounterSession session) {
+        EncounterWaveProgress wave = session.wave();
+        String prefix = "Wave " + wave.number() + "/" + wave.count();
+        if (session.state() == EncounterSessionState.STOPPING) {
+            update(view.bar, "Cleaning up encounter…", 0f, BossBar.Color.WHITE);
+        } else if (session.state() == EncounterSessionState.WAITING
+                || wave.secondsUntilSpawn() > 0) {
+            float progress = wave.secondsUntilSpawn() / (float) Math.max(1, wave.delaySeconds());
+            update(view.bar, prefix + " starts in " + wave.secondsUntilSpawn() + "s",
+                    progress, BossBar.Color.BLUE);
+        } else if (session.state() == EncounterSessionState.STARTING) {
+            update(view.bar, prefix + " • Preparing enemies…", 1f, BossBar.Color.YELLOW);
+        } else {
+            int remaining = session.entityIds().size();
+            update(view.bar,
+                    prefix + " • Enemies remaining: " + remaining + "/" + wave.totalEnemies(),
+                    remaining / (float) Math.max(1, wave.totalEnemies()), BossBar.Color.RED);
+        }
+    }
+
+    private void update(BossBar bar, String title, float progress, BossBar.Color color) {
+        bar.name(Component.text(title));
+        bar.progress(Math.clamp(progress, 0f, 1f));
+        bar.color(color);
+    }
+
+    @EventHandler
+    public void onPlayerQuit(PlayerQuitEvent event) {
+        views.values().stream().filter(view -> view.player == event.getPlayer()).forEach(view -> {
+            views.remove(view.sessionId, view);
+            if (view.task != null) {
+                view.task.cancel();
+            }
+            event.getPlayer().hideBossBar(view.bar);
+        });
+    }
+
+    @PreDestroy
+    public void destroy() {
+        events.unregister(this);
+        views.values().forEach(view -> {
+            if (view.task != null) {
+                view.task.cancel();
+            }
+            try {
+                view.player.getScheduler().execute(plugin,
+                        () -> view.player.hideBossBar(view.bar), null, 1L);
+            } catch (RuntimeException unavailableScheduler) {
+                log.debug("Cannot hide encounter bossbar during shutdown", unavailableScheduler);
+            }
+        });
+        views.clear();
+    }
+
+    private static final class View {
+        private final Player player;
+        private final UUID sessionId;
+        private final String encounterId;
+        private final BossBar bar;
+        private volatile ScheduledTask task;
+
+        private View(Player player, UUID sessionId, String encounterId, BossBar bar) {
+            this.player = player;
+            this.sessionId = sessionId;
+            this.encounterId = encounterId;
+            this.bar = bar;
+        }
+    }
+}

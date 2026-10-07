@@ -30,6 +30,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntityRemoveEvent;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.springframework.stereotype.Component;
@@ -66,6 +67,11 @@ public class BukkitEncounterEntitySpawner implements EncounterEntitySpawner, Lis
 
     @EventHandler
     public void onEntityDeath(EntityDeathEvent event) {
+        entities.remove(event.getEntity().getUniqueId(), event.getEntity());
+    }
+
+    @EventHandler
+    public void onEntityRemoved(EntityRemoveEvent event) {
         entities.remove(event.getEntity().getUniqueId(), event.getEntity());
     }
 
@@ -254,6 +260,7 @@ public class BukkitEncounterEntitySpawner implements EncounterEntitySpawner, Lis
         if (entity == null) {
             return CompletableFuture.completedStage(null);
         }
+
         CompletableFuture<Void> result = new CompletableFuture<>();
         Runnable removed = () -> {
             entities.remove(entityId, entity);
