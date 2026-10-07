@@ -1,0 +1,97 @@
+# Testing, Diagnostics, and Current Limitations
+
+> Part of the [Encounter System documentation](index.md).
+
+## Automated test boundaries
+
+Tests follow the existing Arrange, Act and Assert conventions. They exercise raw
+configuration, domain invariants and asynchronous coordination without requiring
+a running Minecraft server.
+
+| Test area                                    | Coverage                                                                                            |
+|----------------------------------------------|-----------------------------------------------------------------------------------------------------|
+| `EncounterParserTest`                        | Kebab-case fields, raw values, malformed shapes/scalars and duplicate keys                          |
+| `EncounterLoaderTest`                        | Resource filtering, loading, empty documents, parse-error skip policy and I/O propagation           |
+| `EncounterValidatorTest`                     | Required fields, duplicate IDs, spawn data, wave/enemy structure and semantic targets               |
+| `EncounterMapperTest`, `EncounterDomainTest` | Typed mapping, omitted delay behavior, invariants and defensive copies                              |
+| `EncounterRegistryTest`                      | Catalogue publication and validation/I/O failure handling                                           |
+| `EncounterServiceTest`                       | Exclusive reservations, exact spawn calls, delays, rollback, stop races, retry and wave progression |
+| `EncounterSessionRuntimeTest`                | Transition guards, stale wave identity, terminal stopping and shared cleanup ownership              |
+| `EncounterServiceContextTest`                | Required dependency wiring and shared EventBus lifecycle from a direct service start                |
+| `EncounterStartListenerTest`                 | Request delegation, asynchronous feedback and failure handling                                      |
+| `EncounterSpawnPositionsTest`                | Horizontal sampling remains inside the configured disk                                              |
+
+`TestPlatformTaskScheduler` advances scheduled test work without real waiting.
+Pending `CompletableFuture` values model late spawns and removals. Concurrent
+tests coordinate callers with latches rather than relying on sleeps.
+
+`TestEncounterEntitySpawner` is an in-memory port implementation used in Spring
+integration tests. It records UUID ownership and removes entries without creating
+Bukkit entities. `TestEncounterStartFeedback` provides the corresponding feedback
+boundary in the shared test configuration.
+
+These tests do not establish live terrain suitability, other plugins' spawn-event
+behavior, entity retirement behavior or actual bossbar rendering on Paper/Folia.
+The Bukkit surface strategy and entity adapter require server verification for
+those platform behaviors.
+
+## Diagnostic paths
+
+Configuration failures should first be traced through parser logs and aggregated
+registry errors. A missing loaded-world name or unavailable Bukkit entity source
+instead appears as a runtime spawn failure.
+
+The adapter logs the first enemy's actual location, entity type and world difficulty.
+The service logs successful initial-wave spawning with player, encounter, session
+and configured spawn area. Wave-spawn, cleanup, cancellation and unexpected-removal
+failures include encounter/session context where available.
+
+The bossbar distinguishes waiting, spawning, combat and stopping. A cleanup
+message is not proof that the reservation is free: only successful
+cleanup removes it. Conversely, a start message confirms the first wave only;
+later waves can still fail.
+
+`findSession`, `findSessionByEntity` and `findSessionsForPlayer` expose detached
+snapshots for developer diagnostics. There is currently no separate encounter
+administration or retry command in this package.
+
+## Implemented guarantees
+
+- At most one reserved run exists per encounter definition ID.
+- Every successful or reported retained partial spawn is assigned to a session.
+- A wave advances only after its entire spawn chain settles and all tracked
+  enemies are defeated.
+- Concurrent final deaths do not schedule duplicate next waves.
+- Failed cleanup retains ownership and reservation for a later stop retry.
+- Delayed UI work validates session identity, and platform work uses explicit
+  region/entity scheduler boundaries.
+
+## Current limits
+
+| Concern             | Current behavior                                                                                           |
+|---------------------|------------------------------------------------------------------------------------------------------------|
+| Timeout             | `timeout-seconds` is parsed and validated but not scheduled                                                |
+| Persistence         | Definitions reload at startup; sessions and progress are memory-only                                       |
+| Combat ownership    | Any killer or damage source can clear a tracked enemy                                                      |
+| Visibility and AI   | Hidden by default and shown to the owner; target changes filtered, but no complete combat isolation                  |
+| NPC protection      | NPC identity is recorded, but NPC health, movement and survival are not encounter conditions               |
+| Collision policy | No encounter-specific collision or damage filter is configured |
+| Spawn containment   | Radius controls initial spawn points, not later enemy movement                                             |
+| Terrain policies    | Only the current surface strategy is implemented                                                           |
+| Spatial exclusivity | Different encounter IDs may overlap; reservations are keyed by ID, not region                              |
+| Player exclusivity  | A player can own multiple different encounter IDs                                                          |
+| Rewards and story   | No encounter completion rewards, persistent story flags or success-reason event                            |
+| Cleanup retry       | A later explicit `stop` retries failures; no automatic retry policy exists                                 |
+| Disable handling    | Bossbar destruction is implemented; no service-level shutdown drain guarantees removal of all live enemies |
+| Configuration scale | No catalogue-level cap on wave count or total configured enemies                                           |
+
+Entities are marked nonpersistent, which prevents saving them as durable world
+state. It does not substitute for draining active sessions during plugin disable.
+Nonpersistent entities and in-memory indexes also cannot restore a run after a
+server restart.
+
+Future extensions should retain the existing boundaries: lifecycle policy belongs
+in the coordinator, terrain suitability in strategies, platform execution in
+adapters, and presentation in player-scheduled consumers. A timeout or automatic
+retry must reuse the exact-session stop/cleanup path instead of freeing a
+reservation before pending spawning and entity removal have settled.

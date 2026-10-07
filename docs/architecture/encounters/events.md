@@ -1,0 +1,110 @@
+# Events and Dialogue Integration
+
+> Part of the [Encounter System documentation](index.md).
+
+## Request versus lifecycle
+
+The system distinguishes an explicit request from a committed reservation:
+
+| Event | Producer | Meaning |
+| --- | --- | --- |
+| `EncounterStartRequestedEvent` | `DialogueSessionService` | The player selected a `START_ENCOUNTER` action |
+| `EncounterSessionLifecycleEvent` with `RESERVED` | `EncounterServiceImpl` | This run has acquired the encounter ID |
+| `EncounterSessionLifecycleEvent` with `RELEASED` | `EncounterServiceImpl` | No owned entities remain and this run released the encounter ID |
+
+A request does not prove that a definition exists, that the area is free or that
+spawning will succeed. A reservation does not prove the first wave has spawned.
+Only the service's `STARTED` result confirms initial-wave spawning.
+
+## Dialogue reference validation
+
+An accepted dialogue choice can reference an encounter as follows:
+
+```yaml
+id: farmer_help
+start: greeting
+
+nodes:
+  greeting:
+    text: "Goblins are approaching the farm. Will you help?"
+    choices:
+      - text: "I'll help you."
+        action: START_ENCOUNTER
+        encounter: farmer_rescue
+      - text: "Not now."
+        action: CLOSE
+```
+
+`DialogueRegistry` passes the loaded encounter IDs to `DialogueValidatorImpl`.
+`DialogueEncountersRule` requires a nonblank, known `encounter` reference for
+`START_ENCOUNTER` and rejects encounter references on other actions. Existing
+dialogue rules continue to enforce valid choices and mutually exclusive outcomes.
+
+The dialogue mapper retains the reference in `DialogueChoice` and maps the action
+to `DialogueAction.START_ENCOUNTER`. A quest reference is not needed.
+
+## Confirmation flow
+
+After validating the currently selected visible choice, `DialogueSessionService`
+closes the conversation and releases its movement restriction. For a
+`START_ENCOUNTER` action it then posts `EncounterStartRequestedEvent` carrying the
+player UUID, originating NPC ID and configured encounter ID.
+
+`EncounterStartListener` subscribes to the shared EventBus and calls
+`EncounterService.start`. It attaches a completion handler instead of joining the
+stage. A normal result is sent through `EncounterStartFeedback`; synchronous
+service errors and exceptional completions are logged and reported as `FAILED`.
+
+A `CLOSE` choice emits no encounter request and creates no attackers. Repeated
+confirmations still pass through the service's exclusive reservation check.
+
+The listener registers during `@PostConstruct` and unregisters during
+`@PreDestroy`. Calling the service directly remains possible for other features;
+those callers are responsible for interpreting and presenting its start result.
+
+## Lifecycle publication
+
+The service publishes `RESERVED` after installing the initial wave's completion
+handler and before scheduling its delay. An observer can safely request a stop
+from that callback. It publishes `RELEASED` only after all removals succeed and
+conditional reservation removal succeeds.
+
+Unknown or competing start attempts do not emit a reservation event. Failed
+cleanup does not emit a release event. Natural completion, explicit stop and
+successful rollback all use the same release notification; it does not contain
+a gameplay success/failure reason.
+
+Each lifecycle event carries a detached `EncounterSession` and a type. The session
+UUID identifies the particular run, while the encounter ID identifies reusable
+content. Reusing only the encounter ID in delayed callbacks could affect a new run
+that acquired the same definition after cleanup.
+
+## Execution and ordering
+
+The shared Guava EventBus is synchronous: observers inherit the publisher's
+thread. Publishing events does not schedule Minecraft work. Reentrant posts and
+concurrent posting threads must not be interpreted as a globally ordered log.
+
+Consumers should remain small, avoid blocking and revalidate session identity
+inside their scheduled callbacks. The coordinator also catches runtime publication
+failures and logs them so presentation failure does not strand spawning or cleanup.
+
+The bossbar observes reservations and releases rather than dialogue requests.
+Enemy counts and countdowns still come from periodic service snapshots. There are
+currently no separate per-enemy, per-wave, completion-reason or timeout events.
+
+## Start feedback
+
+`BukkitEncounterStartFeedback` maps results to English chat components:
+
+| Result | Presentation |
+| --- | --- |
+| `STARTED` | Gold message that the attack has begun |
+| `ALREADY_RUNNING` | Yellow message that someone is already defending the area |
+| `UNKNOWN_ENCOUNTER`, `FAILED` | Red message that the attack could not start |
+| `ABORTED` | Gray cancellation message |
+
+Messages use the existing `NotificationManager`, normal priority and zero display
+duration. Player-scheduler dispatch belongs to that notification subsystem.
+Unexpected entity removal also reports `ABORTED` through this port after its stop
+attempt settles; cleanup failures are additionally logged.
