@@ -41,6 +41,7 @@ encounters/
 │   ├── mapper/         Validated config-to-domain conversion
 │   ├── registry/       Immutable startup catalogue
 │   ├── database/       jOOQ definition repository and player-status DAO
+│   ├── cache/          Thread-safe per-player outcome snapshots and dirty tracking
 │   ├── service/        Session bookkeeping, state transitions and wave workflow
 │   └── listener/       Dialogue request-to-service bridge
 └── bukkit/             Region/entity scheduling, spawning, listeners and presentation
@@ -122,3 +123,22 @@ are immutable snapshots. These synchronous database operations belong on the
 existing database executor when wired into player lifecycle or dialogue services;
 they must not run on Folia region threads. Catalogue synchronization, caching,
 automatic outcome updates and dialogue conditions are separate integration work.
+
+## Outcome cache
+
+`EncounterCache` follows the `CampaignCache` API and groups outcomes by player UUID
+and encounter definition key. `put` marks the existing `PlayerDataCache` dirty only
+when a status changes. `putAll` merges loaded data without overwriting cached
+values or creating a dirty mark; empty loads do not create a player entry.
+
+`EncounterCacheImpl` serializes mutations per player with `ConcurrentMap.compute`
+and publishes immutable inner maps. Reads and removal return detached immutable
+snapshots, and `getAllCached` also freezes the outer map. Each player's snapshot is
+consistent, but the combined snapshot is not globally atomic across players.
+Missing data returns an empty optional or map rather than a default outcome.
+
+Cache removal does not clear shared dirty tracking or save data. The player-data
+coordinator must own save-before-unload ordering and login generation checks.
+Persistence lifecycle integration remains a separate step; the cache performs no
+database or Minecraft operations. Cache tests cover concurrent writes, loading
+versus changes, duplicate changes and removal versus loading and snapshot reads.
