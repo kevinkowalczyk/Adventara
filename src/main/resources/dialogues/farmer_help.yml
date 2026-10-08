@@ -3,21 +3,59 @@ start: greeting
 
 nodes:
   greeting:
-    text: "Goblins are gathering near my farm. Will you help me defend it?"
+    text: "The watch posts are failing, and the raiders keep testing our fields. We need time to prepare before they strike Ashwood itself."
     choices:
-      - text: "What are we facing?"
-        next: danger
-      - text: "I'll help you."
-        action: START_ENCOUNTER
-        encounter: farmer_rescue
-      - text: "Not now."
+      - text: "I'll gather timber for the barricades."
+        action: ACCEPT_QUEST
+        quest: timber_for_the_barricades
+        condition:
+          quests:
+            - id: timber_for_the_barricades
+              status: LOCKED
+      - text: "The timber is ready. I'll take the logs to Bram."
+        action: CLOSE
+        condition:
+          quests:
+            - id: timber_for_the_barricades
+              status: COMPLETED
+            - id: supplies_for_the_watch
+              status: LOCKED
+      - text: "The raiders are at the Southfield. I'll defend the village."
+        action: ACCEPT_QUEST
+        quest: defend_ashwood
+        condition:
+          quests:
+            - id: timber_for_the_barricades
+              status: COMPLETED
+            - id: supplies_for_the_watch
+              status: COMPLETED
+            - id: routes_for_the_watch
+              status: COMPLETED
+            - id: creatures_at_the_treeline
+              status: COMPLETED
+            - id: defend_ashwood
+              status: LOCKED
+      - text: "The Southfield is clear. I'll report to the captain."
+        action: OPEN_QUESTS
+        condition:
+          quests:
+            - id: defend_ashwood
+              status: READY
+      - text: "Ashwood is safe for now. The scout says the Broken Banner has retreated north."
+        next: thanks
+        condition:
+          quests:
+            - id: defend_ashwood
+              status: COMPLETED
+      - text: "I can help with the harvest as well."
+        action: OPEN_QUESTS
+      - text: "I need time to prepare."
         action: CLOSE
 
-  danger:
-    text: "Goblin fighters are coming first, followed by archers. Stay near the farm!"
+  thanks:
+    text: "The village stands because everyone did their part. The scout is waiting by the northern road if you want to follow the raiders."
     choices:
-      - text: "I'm ready. Let's defend the farm."
-        action: START_ENCOUNTER
-        encounter: farmer_rescue
-      - text: "I need more time."
+      - text: "I'll find the scout."
         action: CLOSE
+      - text: "Show me my remaining work."
+        action: OPEN_QUESTS

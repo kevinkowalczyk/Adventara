@@ -1,63 +1,78 @@
 id: miner_supplies_for_the_watch
-start: greeting
-priority: 20
+priority: 10
 condition:
   quests:
-    - id: the_miners_spare_tools
-      status: COMPLETED
     - id: timber_for_the_barricades
       status: COMPLETED
+start: forge
 
 nodes:
-  greeting:
-    text: "The watch posts need sturdy supports. Can you bring me oak logs?"
+  forge:
+    text: "These logs will make solid supports for the watch posts. When Ashwood is safe, I'll need coal and iron to repair the weapons as well."
     choices:
-      - text: "I'll bring the logs."
+      - text: "I'll bring the watch-post timber."
         action: ACCEPT_QUEST
         quest: supplies_for_the_watch
         condition:
           quests:
+            - id: timber_for_the_barricades
+              status: COMPLETED
             - id: supplies_for_the_watch
               status: LOCKED
-      - text: "Are the supports ready?"
-        next: progress
+      - text: "The watch-post delivery is underway."
+        action: OPEN_QUESTS
         condition:
           quests:
             - id: supplies_for_the_watch
               status: ACTIVE
-      - text: "The logs are delivered."
-        next: ready
+      - text: "The watch-post timber is ready."
+        action: OPEN_QUESTS
         condition:
           quests:
             - id: supplies_for_the_watch
               status: READY
-      - text: "Did the watch get its supplies?"
-        next: completed
+      - text: "The watch posts are reinforced."
+        next: forge
         condition:
           quests:
             - id: supplies_for_the_watch
               status: COMPLETED
+      - text: "I'll prepare the arsenal."
+        action: ACCEPT_QUEST
+        quest: rebuild_the_arsenal
+        condition:
+          quests:
+            - id: defend_ashwood
+              status: COMPLETED
+            - id: rebuild_the_arsenal
+              status: LOCKED
+      - text: "I'm still gathering coal and iron."
+        action: OPEN_QUESTS
+        condition:
+          quests:
+            - id: rebuild_the_arsenal
+              status: ACTIVE
+      - text: "The arsenal is ready."
+        action: OPEN_QUESTS
+        condition:
+          quests:
+            - id: rebuild_the_arsenal
+              status: READY
+      - text: "The watch is equipped. The scout is waiting for you at the north road."
+        action: CLOSE
+        condition:
+          quests:
+            - id: rebuild_the_arsenal
+              status: COMPLETED
       - text: "Show me my quests."
         action: OPEN_QUESTS
-      - text: "I'll return later."
+      - text: "I'll keep working."
         action: CLOSE
 
-  progress:
-    text: "I still need eight oak logs to prepare the watch post supports."
+  supplies:
+    text: "The last supports are ready for the watch posts."
     choices:
-      - text: "I'll check my progress."
+      - text: "Good. I'll check on the captain."
+        action: CLOSE
+      - text: "Show me my quests."
         action: OPEN_QUESTS
-      - text: "I'll be back."
-        action: CLOSE
-
-  ready:
-    text: "Perfect. I'll get these supports to the watch right away."
-    choices:
-      - text: "Stay safe."
-        action: CLOSE
-
-  completed:
-    text: "The watch posts are reinforced, and the guards are grateful."
-    choices:
-      - text: "The village is safer now."
-        action: CLOSE

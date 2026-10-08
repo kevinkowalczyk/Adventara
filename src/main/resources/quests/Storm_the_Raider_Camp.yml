@@ -1,17 +1,34 @@
 id: storm_the_raider_camp
-name: Storm the Raider Camp
-description: Ashwood's scouts have found the enemy camp. Defeat its pillagers and axe-wielding enforcers.
+name: "Storm the Raider Camp"
+description: "The warband has fortified an old quarry. Defeat its guards, then report the tracks leading away from camp to the scout."
+method: DIALOGUE
 questType: FIGHTING
 deprecated: false
 objectives:
   - key: pillager_kills
-    title: Break the Pillager Line
+    title: "Defeat Raiders at the Old Quarry"
+    type: PROGRESS
     target: BANDIT
-    amount: 8
+    amount: 6
+    area:
+      displayName: "Old Quarry Camp"
+      world: world
+      center:
+        x: 260
+        z: -210
+      radius: 24
   - key: enforcer_kills
-    title: Defeat the Enforcers
+    title: "Defeat Enforcers at the Old Quarry"
+    type: PROGRESS
     target: CULTIST
-    amount: 3
+    amount: 2
+    area:
+      displayName: "Old Quarry Camp"
+      world: world
+      center:
+        x: 260
+        z: -210
+      radius: 24
 rewards:
   - name: DIAMOND
     amount: 2

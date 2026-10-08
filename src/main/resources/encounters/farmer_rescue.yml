@@ -3,18 +3,20 @@ id: farmer_rescue
 spawn:
   world: world
   center:
-    x: 122
-    z: -340
-  radius: 20
+    x: 300
+    z: -180
+  radius: 18
 
 waves:
   - enemies:
-      - target: GOBLIN
-        amount: 8
+      - target: BANDIT
+        amount: 6
 
   - delay-seconds: 5
     enemies:
-      - target: ARCHER
-        amount: 4
+      - target: BANDIT
+        amount: 6
+      - target: BEAST_OF_WAR
+        amount: 1
 
-timeout-seconds: 180
+timeout-seconds: 300

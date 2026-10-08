@@ -1,18 +1,20 @@
 id: timber_for_the_barricades
-name: Timber for the Barricades
-description: The farmer needs oak logs to reinforce Ashwood's watch posts. Speak to him, then chop wood and keep at least eight oak logs for the miner.
+name: "Timber for the Barricades"
+description: "Ashwood's watch posts are falling apart. Gather sturdy logs so the miner can reinforce them before the raiders return."
+method: DIALOGUE
 questType: FARMING
 deprecated: false
 objectives:
   - key: gather_timber
-    title: Chop Wood for the Watch
+    title: "Chop Wood for the Watch"
+    type: PROGRESS
     target: WOOD
-    amount: 8
+    amount: 12
 rewards:
   - name: BREAD
     amount: 6
   - name: SKILL_XP_WOODCUTTING
-    amount: 35
+    amount: 40
 requirements:
   - type: TALK_TO_NPC
     npc: farmer

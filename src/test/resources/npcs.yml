@@ -14,3 +14,19 @@ npcs:
     y: 64.0
     z: -340.5
     yaw: 90.0
+
+  - id: watch_captain
+    displayName: "Captain Elowen"
+    world: world
+    x: 105.5
+    y: 64.0
+    z: -325.5
+    yaw: 180.0
+
+  - id: woodcutter
+    displayName: "Woodcutter Hale"
+    world: world
+    x: 90.5
+    y: 64.0
+    z: -360.5
+    yaw: 90.0

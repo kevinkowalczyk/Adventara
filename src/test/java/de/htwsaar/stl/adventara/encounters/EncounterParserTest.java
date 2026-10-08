@@ -24,16 +24,16 @@ class EncounterParserTest {
 
             // Assert
             assertThat(config.getId()).isEqualTo("farmer_rescue");
-            assertThat(config.getSpawn().getCenter().getX()).isEqualTo(122.0);
-            assertThat(config.getSpawn().getCenter().getZ()).isEqualTo(-340.0);
-            assertThat(config.getSpawn().getRadius()).isEqualTo(20.0);
-            assertThat(config.getTimeoutSeconds()).isEqualTo(180);
+            assertThat(config.getSpawn().getCenter().getX()).isEqualTo(300.0);
+            assertThat(config.getSpawn().getCenter().getZ()).isEqualTo(-180.0);
+            assertThat(config.getSpawn().getRadius()).isEqualTo(18.0);
+            assertThat(config.getTimeoutSeconds()).isEqualTo(300);
             assertThat(config.getWaves()).hasSize(2);
             assertThat(config.getWaves().getFirst().getDelaySeconds()).isNull();
             assertThat(config.getWaves().getFirst().getEnemies().getFirst().getTarget())
-                    .isEqualTo("GOBLIN");
+                    .isEqualTo("BANDIT");
             assertThat(config.getWaves().get(1).getDelaySeconds()).isEqualTo(5);
-            assertThat(config.getWaves().get(1).getEnemies().getFirst().getAmount()).isEqualTo(4);
+            assertThat(config.getWaves().get(1).getEnemies().getFirst().getAmount()).isEqualTo(6);
         }
     }
 

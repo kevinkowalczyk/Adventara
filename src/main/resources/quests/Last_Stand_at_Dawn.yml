@@ -1,17 +1,34 @@
 id: last_stand_at_dawn
-name: Last Stand at Dawn
-description: The war chief launches one final assault. Defeat the remaining pillagers and their beast of war to end the threat.
+name: "Last Stand at Dawn"
+description: "The raider captain has gathered a final force at the old watchtower. Accept the captain's challenge and hold the line until dawn."
+method: DIALOGUE
 questType: FIGHTING
 deprecated: false
 objectives:
   - key: war_chief
-    title: Defeat the War Chief's Guard
+    title: "Defeat Raiders at the Old Watchtower"
+    type: PROGRESS
     target: BANDIT
     amount: 12
+    area:
+      displayName: "Old Watchtower"
+      world: world
+      center:
+        x: 300
+        z: -180
+      radius: 24
   - key: war_beast
-    title: Bring Down the War Beast
+    title: "Bring Down the War Beast at the Old Watchtower"
+    type: PROGRESS
     target: BEAST_OF_WAR
     amount: 1
+    area:
+      displayName: "Old Watchtower"
+      world: world
+      center:
+        x: 300
+        z: -180
+      radius: 24
 rewards:
   - name: EXCALIBUR
     amount: 1

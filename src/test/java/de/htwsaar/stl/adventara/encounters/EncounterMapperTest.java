@@ -30,17 +30,17 @@ class EncounterMapperTest {
 
             // Assert
             assertThat(encounter.id()).isEqualTo("farmer_rescue");
-            assertThat(encounter.spawn().center().x()).isEqualTo(122.0);
-            assertThat(encounter.spawn().center().z()).isEqualTo(-340.0);
+            assertThat(encounter.spawn().center().x()).isEqualTo(300.0);
+            assertThat(encounter.spawn().center().z()).isEqualTo(-180.0);
             assertThat(encounter.spawn().world()).isEqualTo("world");
-            assertThat(encounter.spawn().radius()).isEqualTo(20.0);
-            assertThat(encounter.timeoutSeconds()).isEqualTo(180);
+            assertThat(encounter.spawn().radius()).isEqualTo(18.0);
+            assertThat(encounter.timeoutSeconds()).isEqualTo(300);
             assertThat(encounter.waves()).extracting(wave -> wave.delaySeconds())
                     .containsExactly(0, 5);
             assertThat(encounter.waves().getFirst().enemies().getFirst().target())
-                    .isEqualTo(QuestTargetType.GOBLIN);
+                    .isEqualTo(QuestTargetType.BANDIT);
             assertThat(encounter.waves().get(1).enemies().getFirst().target())
-                    .isEqualTo(QuestTargetType.ARCHER);
+                    .isEqualTo(QuestTargetType.BANDIT);
         }
     }
 

@@ -1,19 +1,24 @@
 id: a_lumberjacks_day
-name: A Lumberjack's Day
-description: The sawmill always needs fresh timber. Spend a day gathering wood and clearing unwanted foliage.
+name: "A Lumberjack's Day"
+description: "The sawmill is behind on orders. Help the woodcutter gather timber and clear the overgrown path to the northern road."
 questType: FARMING
 deprecated: false
 objectives:
   - key: fresh_timber
-    title: Chop Fresh Timber
+    title: "Chop Fresh Timber"
+    type: PROGRESS
     target: WOOD
-    amount: 28
+    amount: 16
   - key: dense-leaves
-    title: Clear Dense Leaves
+    title: "Clear the Northern Path"
+    type: PROGRESS
     target: LEAVES
-    amount: 18
+    amount: 10
 rewards:
   - name: MONEY
     amount: 12
   - name: SKILL_XP_WOODCUTTING
     amount: 60
+requirements:
+  - type: TALK_TO_NPC
+    npc: woodcutter

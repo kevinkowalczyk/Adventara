@@ -1,30 +1,47 @@
 npcs:
+  - id: farmer
+    displayName: "Farmer Elin"
+    world: world
+    x: 95.0
+    y: 64.0
+    z: -340.5
+    yaw: 90.0
+    dialogues:
+      - farmer_help
+
   - id: miner
-    displayName: "Miner"
+    displayName: "Miner Bram"
     world: world
     x: 120.5
     y: 64.0
-    z: -340.5
+    z: -350.5
     yaw: 90.0
     dialogues:
-      - miner_intro
-      - miner_spare_tools
       - miner_supplies_for_the_watch
+      - miner_spare_tools
 
-  - id: farmer
-    displayName: "Farmer"
+  - id: watch_captain
+    displayName: "Captain Elowen"
     world: world
-    x: 122.0
+    x: 105.5
     y: 64.0
-    z: -340.5
-    yaw: 90.0
+    z: -325.5
+    yaw: 180.0
 
-  - id: oakwood_farmer
-    displayName: "Oakwood Farmer"
+  - id: watch_scout
+    displayName: "Scout Rowan"
     world: world
-    x: 122.0
+    x: 110.5
     y: 64.0
-    z: -338.0
+    z: -326.5
     yaw: 180.0
     dialogues:
-      - farmer_help
+      - watch_scout_briefing
+
+  - id: woodcutter
+    displayName: "Woodcutter Hale"
+    world: world
+    x: 90.5
+    y: 64.0
+    z: -360.5
+    yaw: 90.0

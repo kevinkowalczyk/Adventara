@@ -1,17 +1,34 @@
 id: scouts_on_the_road
-name: Scouts on the Road
-description: Follow the warband's trail and defeat the scouts guarding the road to their camp.
+name: "Scouts on the Road"
+description: "Follow the Broken Banner north. The scout needs the road cleared before Ashwood's watch can approach the raider camp."
+method: DIALOGUE
 questType: FIGHTING
 deprecated: false
 objectives:
   - key: goblin_kills
-    title: Defeat Roadside Goblins
+    title: "Defeat Goblins along the North Road"
+    type: PROGRESS
     target: GOBLIN
-    amount: 10
+    amount: 6
+    area:
+      displayName: "North Road"
+      world: world
+      center:
+        x: 210
+        z: -250
+      radius: 28
   - key: archer_kills
-    title: Defeat Raider Archers
+    title: "Silence Archers along the North Road"
+    type: PROGRESS
     target: ARCHER
-    amount: 8
+    amount: 4
+    area:
+      displayName: "North Road"
+      world: world
+      center:
+        x: 210
+        z: -250
+      radius: 28
 rewards:
   - name: EMERALD
     amount: 3

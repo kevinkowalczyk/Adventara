@@ -1,17 +1,34 @@
 id: creatures_at_the_treeline
-name: Creatures at the Treeline
-description: Scouts report goblins and giant spiders gathering beyond the fields. Thin their numbers before they reach Ashwood.
+name: "Creatures at the Treeline"
+description: "The scout has found goblins and spiders gathering north of Ashwood. Drive them away before the families leave for the safe villages."
+method: DIALOGUE
 questType: FIGHTING
 deprecated: false
 objectives:
   - key: goblin_kills
-    title: Defeat Goblin Scouts
+    title: "Defeat Goblins at the North Treeline"
+    type: PROGRESS
     target: GOBLIN
-    amount: 8
+    amount: 6
+    area:
+      displayName: "North Treeline"
+      world: world
+      center:
+        x: 160
+        z: -300
+      radius: 28
   - key: spider_kills
-    title: Clear the Giant Spiders
+    title: "Clear Spiders from the North Treeline"
+    type: PROGRESS
     target: SPIDER
-    amount: 5
+    amount: 4
+    area:
+      displayName: "North Treeline"
+      world: world
+      center:
+        x: 160
+        z: -300
+      radius: 28
 rewards:
   - name: MONEY
     amount: 18

@@ -1,61 +1,84 @@
 id: miner_spare_tools
-start: greeting
-priority: 10
+priority: 20
 condition:
   quests:
-    - id: miners_materials
+    - id: last_stand_at_dawn
       status: COMPLETED
+start: discovery
 
 nodes:
-  greeting:
-    text: "The forge is running again, but we're short on spare tools."
+  discovery:
+    text: "The raiders left fresh tool marks around the collapsed shaft. They were looking for the old iron seam. I need oak supports and stone before I can inspect it safely."
     choices:
-      - text: "I'll gather coal and stone."
+      - text: "I'll bring the mine supports."
+        action: ACCEPT_QUEST
+        quest: miners_materials
+        condition:
+          quests:
+            - id: last_stand_at_dawn
+              status: COMPLETED
+            - id: miners_materials
+              status: LOCKED
+      - text: "I'm still bringing the supports."
+        action: OPEN_QUESTS
+        condition:
+          quests:
+            - id: miners_materials
+              status: ACTIVE
+      - text: "The supports are ready."
+        action: OPEN_QUESTS
+        condition:
+          quests:
+            - id: miners_materials
+              status: READY
+      - text: "The tunnel is stable. What did the raiders want below?"
+        next: tools
+        condition:
+          quests:
+            - id: miners_materials
+              status: COMPLETED
+      - text: "I'll replace the tools for your inspection."
         action: ACCEPT_QUEST
         quest: the_miners_spare_tools
         condition:
           quests:
+            - id: miners_materials
+              status: COMPLETED
             - id: the_miners_spare_tools
               status: LOCKED
-      - text: "How are the repairs going?"
-        next: progress
+      - text: "I'm mining the materials for your tools."
+        action: OPEN_QUESTS
         condition:
           quests:
             - id: the_miners_spare_tools
               status: ACTIVE
-      - text: "I brought everything you needed."
-        next: ready
+      - text: "The tools are ready."
+        action: OPEN_QUESTS
         condition:
           quests:
             - id: the_miners_spare_tools
               status: READY
-      - text: "Are the tools helping?"
-        next: completed
+      - text: "The old seam is safe again. The raiders wanted iron, not Ashwood itself."
+        next: thanks
         condition:
           quests:
             - id: the_miners_spare_tools
               status: COMPLETED
       - text: "Show me my quests."
         action: OPEN_QUESTS
-      - text: "I'll return later."
+      - text: "Don't enter the shaft until the supports are in place."
         action: CLOSE
 
-  progress:
-    text: "The forge needs six coal and eight stone before I can finish the spare tools."
+  tools:
+    text: "Their tools were made for the deep seam. They needed iron to keep their own camp running after the winter stores ran out."
     choices:
-      - text: "I'll check my progress."
-        action: OPEN_QUESTS
-      - text: "I'll be back."
+      - text: "I'll help you finish the inspection."
+        next: discovery
+      - text: "I'll bring the spare tools."
         action: CLOSE
 
-  ready:
-    text: "Excellent. These tools will keep the forge working."
+  thanks:
+    text: "The seam is stable, and the village can keep its mine. We stopped the raiders without letting the tunnel claim anyone else."
     choices:
-      - text: "Glad to help."
-        action: CLOSE
-
-  completed:
-    text: "The spare tools have made a real difference at the forge."
-    choices:
-      - text: "Good luck with them."
+      - text: "We did it together."
         action: CLOSE

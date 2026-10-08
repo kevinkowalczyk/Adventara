@@ -1,22 +1,27 @@
 id: the_miners_spare_tools
-name: The Miner's Spare Tools
-description: The miner needs fresh coal and stone to keep the village forge working while the watch posts are repaired.
+name: "The Miner's Spare Tools"
+description: "The tunnel is stable, but the miner needs coal and iron to replace the worn tools used to inspect the old shaft."
+method: DIALOGUE
 questType: FARMING
 deprecated: false
 objectives:
   - key: mine_coal
-    title: Mine Coal for the Forge
+    title: "Mine Coal for the Forge"
+    type: PROGRESS
     target: COAL
+    amount: 10
+  - key: mine_iron
+    title: "Mine Iron for Spare Tools"
+    type: PROGRESS
+    target: IRON
     amount: 6
-  - key: mine_stone
-    title: Gather Stone for Repairs
-    target: STONE
-    amount: 8
 rewards:
   - name: IRON_INGOT
-    amount: 3
+    amount: 4
   - name: SKILL_XP_MINING
-    amount: 30
+    amount: 45
 requirements:
+  - type: QUEST
+    quest: miners_materials
   - type: TALK_TO_NPC
     npc: miner
