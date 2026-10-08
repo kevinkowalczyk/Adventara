@@ -5,6 +5,7 @@ import de.htwsaar.stl.adventara.exploration.infrastructure.cache.persistence.Pla
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.persistence.QuestProgressPersistenceService;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.persistence.QuestStatusPersistenceService;
 import de.htwsaar.stl.adventara.skills.infrastructure.cache.persistence.SkillPersistenceService;
+import de.htwsaar.stl.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceService;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -20,6 +21,7 @@ public class PluginShutdown {
     private final SkillPersistenceService skillPersistenceService;
     private final CampaignPersistenceService campaignPersistenceService;
     private final PlayerDiscoveryPersistenceService discoveryPersistenceService;
+    private final EncounterPersistenceService encounterPersistenceService;
 
     @PreDestroy
     public void preDestroy() {
@@ -54,6 +56,12 @@ public class PluginShutdown {
             discoveryPersistenceService.saveAll();
         } catch (Exception e) {
             log.error("Failed to save exploration discoveries during plugin shutdown.", e);
+        }
+
+        try {
+            encounterPersistenceService.saveAll();
+        } catch (Exception e) {
+            log.error("Failed to save encounter outcomes during plugin shutdown.", e);
         }
 
         log.info("Player data saving finished.");

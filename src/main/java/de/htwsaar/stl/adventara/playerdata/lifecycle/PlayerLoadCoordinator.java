@@ -9,6 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
+import java.util.function.BooleanSupplier;
 
 /**
  * Coordinates the asynchronous persistence lifecycle of player data.
@@ -127,9 +128,22 @@ public class PlayerLoadCoordinator {
      * @return {@code true} if the player was inactive and cleanup ran
      */
     public boolean applyIfInactive(UUID player, Runnable action) {
+        return applyIfInactive(player, () -> true, action);
+    }
+
+    /**
+     * Cleans an inactive player's caches only if the in-memory condition still permits it.
+     * A rejected condition retains the inactive session for later save retries.
+     *
+     * @param player the player whose inactive session should be checked
+     * @param condition a nonblocking cache check executed under the session guard
+     * @param action the cleanup to run when the condition succeeds
+     * @return whether cleanup ran
+     */
+    public boolean applyIfInactive(UUID player, BooleanSupplier condition, Runnable action) {
         AtomicBoolean applied = new AtomicBoolean();
         sessions.computeIfPresent(player, (ignored, state) -> {
-            if (state.active) {
+            if (state.active || !condition.getAsBoolean()) {
                 return state;
             }
             action.run();
@@ -151,9 +165,22 @@ public class PlayerLoadCoordinator {
      * @return {@code true} if the exact inactive session was cleaned up
      */
     public boolean applyIfInactive(Session session, Runnable action) {
+        return applyIfInactive(session, () -> true, action);
+    }
+
+    /**
+     * Conditionally cleans the exact inactive login while preserving retryable dirty data.
+     *
+     * @param session the login captured when logout began
+     * @param condition a nonblocking cache check executed under the generation guard
+     * @param action the cache cleanup to run if both guards permit it
+     * @return whether cleanup ran
+     */
+    public boolean applyIfInactive(Session session, BooleanSupplier condition, Runnable action) {
         AtomicBoolean applied = new AtomicBoolean();
         sessions.computeIfPresent(session.player(), (ignored, state) -> {
-            if (state.active || state.generation != session.generation()) {
+            if (state.active || state.generation != session.generation()
+                    || !condition.getAsBoolean()) {
                 return state;
             }
             action.run();

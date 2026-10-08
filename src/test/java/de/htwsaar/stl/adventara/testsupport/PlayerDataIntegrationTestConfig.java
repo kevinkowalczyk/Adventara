@@ -16,6 +16,8 @@ import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.QuestStatusCac
 import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.persistence.QuestStatusPersistenceServiceImpl;
 import de.htwsaar.stl.adventara.skills.infrastructure.cache.SkillCacheImpl;
 import de.htwsaar.stl.adventara.skills.infrastructure.cache.persistence.SkillPersistenceServiceImpl;
+import de.htwsaar.stl.adventara.encounters.infrastructure.cache.EncounterCacheImpl;
+import de.htwsaar.stl.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceServiceImpl;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -41,6 +43,8 @@ import java.util.concurrent.Executor;
         AchievementDaoJooqImpl.class,
         AchievementCacheImpl.class,
         AchievementPersistenceService.class,
+        EncounterCacheImpl.class,
+        EncounterPersistenceServiceImpl.class,
         PlayerDataPersistenceServiceImpl.class
 })
 public class PlayerDataIntegrationTestConfig {
@@ -80,4 +84,10 @@ public class PlayerDataIntegrationTestConfig {
     public Executor playerDiscoveryExecutor() {
         return Runnable::run;
     }
+    @Bean
+    @Qualifier("encounterExecutor")
+    public Executor encounterExecutor() {
+        return Runnable::run;
+    }
+
 }

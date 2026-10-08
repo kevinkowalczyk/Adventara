@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.encounters.infrastructure.database;
 
+import de.htwsaar.stl.adventara.encounters.domain.model.EncounterDefinitionRecord;
 import static de.htwsaar.stl.adventara.jooq.generated.Tables.ENCOUNTER_DEFINITIONS;
 
 import de.htwsaar.stl.adventara.encounters.domain.database.EncounterDefinitionRepository;

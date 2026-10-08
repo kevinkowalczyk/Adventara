@@ -3,6 +3,7 @@ package de.htwsaar.stl.adventara.playerdata.lifecycle;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.persistence.AchievementPersistenceService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.persistence.CampaignPersistenceService;
 import de.htwsaar.stl.adventara.exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceService;
+import de.htwsaar.stl.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceService;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCache;
 import de.htwsaar.stl.adventara.playerdata.persistence.PreparedPlayerDataLoad;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.persistence.QuestProgressPersistenceService;
@@ -33,6 +34,7 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
     private final PlayerDiscoveryPersistenceService discoveryPersistenceService;
 
     private final AchievementPersistenceService achievementPersistenceService;
+    private final EncounterPersistenceService encounterPersistenceService;
 
     private final PlayerDataCache playerDataCache;
 
@@ -59,7 +61,11 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
 
             CompletableFuture<PreparedPlayerDataLoad> achievements = achievementPersistenceService.prepareLoad(player);
 
-            return CompletableFuture.allOf(statuses, skills, progress, campaigns, discovered, achievements)
+            CompletableFuture<PreparedPlayerDataLoad> encounters =
+                    encounterPersistenceService.prepareLoad(player);
+
+            return CompletableFuture.allOf(
+                    statuses, skills, progress, campaigns, discovered, achievements, encounters)
                     .thenApply(ignored -> {
                         boolean applied = loadCoordinator.applyIfCurrent(session, () -> {
                             statuses.join().apply();
@@ -68,6 +74,7 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
                             campaigns.join().apply();
                             discovered.join().apply();
                             achievements.join().apply();
+                            encounters.join().apply();
                         });
                         return new PlayerDataLoadResult(player, session.generation(), applied);
                     });
@@ -114,13 +121,15 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
                 CompletableFuture.supplyAsync(() -> {
                     boolean saved = saveNow(player);
                     if (saved) {
-                        loadCoordinator.applyIfInactive(player, () -> remove(player));
+                        loadCoordinator.applyIfInactive(player,
+                                () -> !playerDataCache.isDirty(player), () -> remove(player));
                     }
                     return saved;
                 }, dbExecutor)
         );
     }
 
+    /** Persists a versioned snapshot; newer changes keep the player dirty for another save. */
     private boolean saveNow(UUID player) {
         long dirtyVersion = playerDataCache.getDirtyVersion(player);
 
@@ -131,6 +140,7 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
             campaignPersistenceService.savePlayer(player);
             discoveryPersistenceService.savePlayer(player);
             achievementPersistenceService.savePlayer(player);
+            encounterPersistenceService.savePlayer(player);
 
             playerDataCache.markClean(player, dirtyVersion);
 
@@ -154,6 +164,7 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
         campaignPersistenceService.unloadPlayer(player);
         discoveryPersistenceService.unloadPlayer(player);
         achievementPersistenceService.unloadPlayer(player);
+        encounterPersistenceService.unloadPlayer(player);
 
         playerDataCache.remove(player);
     }
@@ -169,7 +180,8 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
                 );
             }
 
-            loadCoordinator.applyIfInactive(session, () -> remove(player));
+            loadCoordinator.applyIfInactive(session,
+                    () -> !playerDataCache.isDirty(player), () -> remove(player));
         }, dbExecutor));
     }
 }

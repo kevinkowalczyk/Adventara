@@ -6,6 +6,7 @@ import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.persistence.
 import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.persistence.QuestStatusPersistenceService;
 import de.htwsaar.stl.adventara.skills.infrastructure.cache.persistence.SkillPersistenceService;
 import org.junit.jupiter.api.Test;
+import de.htwsaar.stl.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceService;
 
 import static org.mockito.Mockito.*;
 
@@ -21,12 +22,14 @@ class PluginShutdownTest {
         CampaignPersistenceService campaignService = mock(CampaignPersistenceService.class);
         PlayerDiscoveryPersistenceService discoveryService =
                 mock(PlayerDiscoveryPersistenceService.class);
+        EncounterPersistenceService encounters = mock(EncounterPersistenceService.class);
         PluginShutdown shutdown = new PluginShutdown(
                 progressService,
                 statusService,
                 skillService,
                 campaignService,
-                discoveryService
+                discoveryService,
+                encounters
         );
         doThrow(new IllegalStateException("status save failed"))
                 .when(statusService).saveAll();
@@ -38,5 +41,6 @@ class PluginShutdownTest {
         verify(skillService).saveAll();
         verify(campaignService).saveAll();
         verify(discoveryService).saveAll();
+        verify(encounters).saveAll();
     }
 }

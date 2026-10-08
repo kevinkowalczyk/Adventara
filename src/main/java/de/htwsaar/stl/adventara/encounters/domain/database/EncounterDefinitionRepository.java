@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.encounters.domain.database;
 
-import de.htwsaar.stl.adventara.encounters.infrastructure.database.EncounterDefinitionRecord;
+import de.htwsaar.stl.adventara.encounters.domain.model.EncounterDefinitionRecord;
 import java.util.Map;
 import java.util.OptionalLong;
 

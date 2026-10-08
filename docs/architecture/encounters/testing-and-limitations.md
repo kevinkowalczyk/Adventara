@@ -71,7 +71,7 @@ administration or retry command in this package.
 | Concern             | Current behavior                                                                                                                   |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------|
 | Timeout             | `timeout-seconds` is parsed and validated but not scheduled                                                                        |
-| Persistence         | Definition repository and player-status DAO exist; active sessions remain memory-only and do not automatically persist outcomes    |
+| Persistence         | Player outcomes load/save through PlayerData; active sessions remain memory-only and do not automatically change outcomes          |
 | Combat ownership    | Any killer or damage source can clear a tracked enemy                                                                              |
 | Visibility and AI   | Hidden by default and shown to the owner; target changes filtered, but no complete combat isolation                                |
 | NPC protection      | NPC identity is recorded, but NPC health, movement and survival are not encounter conditions                                       |
@@ -104,3 +104,10 @@ in the coordinator, terrain suitability in strategies, platform execution in
 adapters, and presentation in player-scheduled consumers. A timeout or automatic
 retry must reuse the exact-session stop/cleanup path instead of freeing a
 reservation before pending spawning and entity removal have settled.
+
+Encounter persistence tests use controlled executors to cover deferred cache
+publication, stale logins, leave-before-load completion, rejoin during saving,
+read/write failures, dirty snapshots and offline cleanup retries. SQLite integration
+tests exercise the actual join/save/leave/rejoin roundtrip, clean default loading
+and dirty saves. The full test suite also checks the domain/infrastructure boundary;
+`EncounterDefinitionRecord` belongs to the domain model.

@@ -42,6 +42,7 @@ encounters/
 │   ├── registry/       Immutable startup catalogue
 │   ├── database/       jOOQ definition repository and player-status DAO
 │   ├── cache/          Thread-safe per-player outcome snapshots and dirty tracking
+│   │   └── persistence/ Prepared loads, saves and player lifecycle integration
 │   ├── service/        Session bookkeeping, state transitions and wave workflow
 │   └── listener/       Dialogue request-to-service bridge
 └── bukkit/             Region/entity scheduling, spawning, listeners and presentation
@@ -84,8 +85,8 @@ snapshots and must schedule their own platform work.
 
 The Bukkit adapter hides enemies by default and shows them to the assigned player;
 a target listener restricts AI target changes to that player. The implementation
-provides database access for persistent outcomes, but the session lifecycle does
-not yet load or save them automatically. Automatic timeout and complete combat
+loads and saves player outcomes through the player-data lifecycle. Encounter
+session completion and interruption do not yet update those outcomes automatically. Automatic timeout and complete combat
 isolation are also not implemented.
 These boundaries
 are detailed in [testing and current limitations](testing-and-limitations.md).
@@ -121,8 +122,8 @@ changes in that call. Player creation happens before the status transaction.
 player statuses to `INCOMPLETE`. It does not create players or status rows. Results
 are immutable snapshots. These synchronous database operations belong on the
 existing database executor when wired into player lifecycle or dialogue services;
-they must not run on Folia region threads. Catalogue synchronization, caching,
-automatic outcome updates and dialogue conditions are separate integration work.
+they must not run on Folia region threads. Catalogue synchronization, automatic
+outcome updates and dialogue conditions are separate integration work.
 
 ## Outcome cache
 
@@ -139,6 +140,31 @@ Missing data returns an empty optional or map rather than a default outcome.
 
 Cache removal does not clear shared dirty tracking or save data. The player-data
 coordinator must own save-before-unload ordering and login generation checks.
-Persistence lifecycle integration remains a separate step; the cache performs no
-database or Minecraft operations. Cache tests cover concurrent writes, loading
+The cache performs no database or Minecraft operations; the persistence service
+and player-data coordinator own lifecycle integration. Cache tests cover concurrent writes, loading
 versus changes, duplicate changes and removal versus loading and snapshot reads.
+
+## Player lifecycle persistence
+
+`EncounterPersistenceService.prepareLoad` reads statuses on the qualified
+`encounterExecutor` and returns a `PreparedPlayerDataLoad` without mutating the
+cache. `PlayerDataPersistenceServiceImpl` waits for all prepared feature loads,
+then publishes them through `PlayerLoadCoordinator.applyIfCurrent`. A logout or
+new login invalidates the older generation. A failed read propagates instead of
+creating empty data or applying partial feature loads.
+
+Player saves run in the existing per-player queue on `playerDataExecutor`. The
+encounter service persists an immutable cache snapshot alongside the other feature
+services. Shared dirty versions prevent a save from marking newer changes clean.
+Logout removes caches only after a successful save and an exact inactive-generation
+check. The additional clean-state guard retains offline data changed during a save,
+including the inactive session token needed for later autosave cleanup. Save failures
+also retain dirty data for retry. A rejoin queues its load after the preceding save
+and prevents the old logout from removing the new session's caches.
+
+`PluginShutdown` invokes encounter `saveAll` through the established shutdown path.
+It dispatches database work to `encounterExecutor` and waits for completion only
+during shutdown. All cached players are attempted; failures are aggregated and
+logged. Pending player leave saves remain tracked by the existing
+`PlayerDataUnloader`. No new join/leave listeners, Bukkit dependencies or region
+scheduler calls are introduced for outcome persistence.

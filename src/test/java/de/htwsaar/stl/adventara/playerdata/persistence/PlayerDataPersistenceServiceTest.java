@@ -3,6 +3,7 @@ package de.htwsaar.stl.adventara.playerdata.persistence;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.persistence.AchievementPersistenceService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.persistence.CampaignPersistenceService;
 import de.htwsaar.stl.adventara.exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceService;
+import de.htwsaar.stl.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceService;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCache;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataLoadResult;
@@ -29,6 +30,7 @@ import static org.mockito.Mockito.*;
 class PlayerDataPersistenceServiceTest {
 
     private AchievementPersistenceService achievementPersistenceService;
+    private EncounterPersistenceService encounterPersistenceService;
     private PlayerDataCache playerDataCache;
     private QuestStatusPersistenceService statusPersistenceService;
     private QuestProgressPersistenceService progressPersistenceService;
@@ -50,6 +52,9 @@ class PlayerDataPersistenceServiceTest {
         achievementPersistenceService = mock(AchievementPersistenceService.class);
         when(achievementPersistenceService.prepareLoad(any(UUID.class)))
                 .thenReturn(CompletableFuture.completedFuture(() -> { }));
+        encounterPersistenceService = mock(EncounterPersistenceService.class);
+        when(encounterPersistenceService.prepareLoad(any(UUID.class)))
+                .thenReturn(CompletableFuture.completedFuture(() -> { }));
         loadCoordinator = new PlayerLoadCoordinator();
         playerDataCache = new PlayerDataCacheImpl();
         persistenceService = new PlayerDataPersistenceServiceImpl(
@@ -60,6 +65,7 @@ class PlayerDataPersistenceServiceTest {
                 campaignPersistenceService,
                 discoveryPersistenceService,
                 achievementPersistenceService,
+                encounterPersistenceService,
                 playerDataCache,
                 Runnable::run
         );
@@ -252,6 +258,7 @@ class PlayerDataPersistenceServiceTest {
                 campaignPersistenceService,
                 discoveryPersistenceService,
                 achievementPersistenceService,
+                encounterPersistenceService,
                 playerDataCache,
                 executor
         );
@@ -291,6 +298,7 @@ class PlayerDataPersistenceServiceTest {
                 campaignPersistenceService,
                 discoveryPersistenceService,
                 achievementPersistenceService,
+                encounterPersistenceService,
                 playerDataCache,
                 executor
         );
@@ -316,6 +324,7 @@ class PlayerDataPersistenceServiceTest {
                 campaignPersistenceService,
                 discoveryPersistenceService,
                 achievementPersistenceService,
+                encounterPersistenceService,
                 playerDataCache,
                 executor
         );

@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.encounters.infrastructure.database;
+package de.htwsaar.stl.adventara.encounters.domain.model;
 
 import java.util.Objects;
 

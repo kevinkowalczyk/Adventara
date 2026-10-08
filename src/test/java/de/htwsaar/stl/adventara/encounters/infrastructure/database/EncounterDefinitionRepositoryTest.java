@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.encounters.infrastructure.database;
 
+import de.htwsaar.stl.adventara.encounters.domain.model.EncounterDefinitionRecord;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
