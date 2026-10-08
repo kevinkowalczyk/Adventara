@@ -33,7 +33,8 @@ nodes:
         quest: the_miners_spare_tools
 ```
 
-`nodes` is a map keyed by author-chosen node names. A choice has exactly one outcome: `next` points to another node, or `action` ends the dialogue with `CLOSE`, `OPEN_QUESTS`, or `ACCEPT_QUEST`. The latter also needs a quest ID. Optional `condition` blocks can appear on the whole dialogue and on individual choices.
+`nodes` is a map keyed by author-chosen node names. A choice has exactly one outcome: `next` points to another node, or `action` ends the dialogue with `CLOSE`, `OPEN_QUESTS`, `ACCEPT_QUEST` or `START_ENCOUNTER`. Quest acceptance needs
+a quest ID; encounter start needs an encounter ID. Optional `condition` blocks can appear on the whole dialogue and on individual choices.
 
 ## Discovery and parsing
 
@@ -41,25 +42,27 @@ nodes:
 
 `DialogueLoaderYamlImpl` reads those files and delegates to `DialogueParserYamlImpl`. The parser binds YAML directly to mutable `DialogueConfig` beans using SnakeYAML's `Constructor`; `nodes` can therefore have arbitrary keys while their values still bind to `DialogueNodeConfig`. Duplicate YAML keys are rejected.
 
-The config beans retain `action`, quest `status`, and skill `type` as strings. An unknown value can pass parsing and receive a precise validation error at its dialogue or choice location. Binding these fields directly to enums would fail earlier with a less contextual parse exception. The runtime model still uses enums after validation.
+The config beans retain `action`, quest and encounter `status`, and skill `type` as strings. An unknown value can pass parsing and receive a precise validation error at its dialogue or choice location. Binding these fields directly to enums would fail earlier with a less contextual parse exception. The runtime model still uses enums after validation.
 
 Syntax or binding failures become `DialogueParseException`. The loader logs and skips such a file; file I/O errors propagate to the registry. A skipped dialogue referenced by an NPC will later fail repository construction as an unknown dialogue ID. An unreferenced malformed file can leave the server with an incomplete catalogue, so parse logs matter.
 
 ## Validation before mapping
 
-`DialogueRegistry` obtains the known quest IDs from `QuestService` and validates all loaded configs before invoking `DialogueMapper`. `DialogueValidatorImpl` gathers results from three rules:
+`DialogueRegistry` obtains known quest IDs from `QuestService` and encounter IDs
+from `EncounterRegistry`, then validates all loaded configs before invoking `DialogueMapper`. `DialogueValidatorImpl` gathers results from four rules:
 
 | Rule                     | Checks                                                                                                                                               |
 |--------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `DialogueIdentityRule`   | Nonblank and unique dialogue ID, start node, and nonempty node map.                                                                                  |
 | `DialogueNodesRule`      | Node and choice text, valid `next` targets, exactly one choice outcome, known action and quest references.                                           |
-| `DialogueConditionsRule` | Nonempty condition blocks, known quest IDs, valid status and skill names, positive levels, and no duplicate quest or skill entries within one block. |
+| `DialogueConditionsRule` | Nonempty condition blocks, known quest and encounter IDs, valid status and skill names, positive levels, and no duplicate quest, skill or encounter entries within one block. |
+| `DialogueEncountersRule` | Known encounter action references and association with `START_ENCOUNTER`. |
 
 Validation covers both dialogue-level and choice-level conditions. The registry aggregates semantic errors and throws `DialogueException` instead of publishing partially mapped definitions. It does not validate whether two eligible dialogues for the same NPC share a priority.
 
 ## Mapping and indexes
 
-`DialogueMapper` implements `Function<DialogueConfig, Dialogue>`. It converts action strings to `DialogueAction`, status strings to `QuestStatus`, and skill strings to `SkillType`. It also turns condition entries into `QuestCondition` and `SkillCondition` objects. The runtime records copy node, choice, and condition collections so a conversation does not depend on mutable SnakeYAML beans.
+`DialogueMapper` implements `Function<DialogueConfig, Dialogue>`. It converts action strings to `DialogueAction`, status strings to `QuestStatus` or `EncounterStatus`, and skill strings to `SkillType`. It also turns condition entries into `QuestCondition`, `SkillCondition` and `EncounterCondition` objects. The runtime records copy node, choice, and condition collections so a conversation does not depend on mutable SnakeYAML beans.
 
 `YamlDialogueRepository` builds two startup indexes: dialogue ID to `Dialogue`, and NPC ID to the NPC's candidate dialogue list. It rejects duplicate dialogue IDs and NPC references to missing dialogue IDs. These indexes avoid reparsing YAML on an NPC click. File changes require restarting or rebuilding this catalogue.
 

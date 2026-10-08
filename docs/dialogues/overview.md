@@ -80,7 +80,7 @@ Weitere Angaben zum Feld findest du im Abschnitt [`method` der Questdatei](../qu
 
 ## Antworten vom Queststatus abhängig machen
 
-Mit `condition` kannst du eine Antwort nur dann anzeigen lassen, wenn bestimmte Voraussetzungen erfüllt sind. Quest- und Skillbedingungen innerhalb einer Bedingung müssen alle zutreffen.
+Mit `condition` kannst du eine Antwort nur dann anzeigen lassen, wenn bestimmte Voraussetzungen erfüllt sind. Quest-, Skill- und Encounter-Bedingungen innerhalb einer Bedingung müssen alle zutreffen.
 
 ```yaml
 id: baker_delivery
@@ -177,6 +177,65 @@ dialogues:
 
 Der Folge-Dialog wird erst ausgewählt, wenn seine Bedingung erfüllt ist. Lass einen Dialog ohne oberste Bedingung als Standardgespräch bestehen, damit der NPC auch davor etwas zu sagen hat. Wenn kein Dialog passt, öffnet sich das normale Quest-Menü des NPCs.
 
+## Dialoge und Antworten vom Encounter-Status abhängig machen
+
+Mit `condition.encounters` kannst du den gespeicherten Encounter-Status eines
+Spielers prüfen. Als `id` verwendest du die ID aus einer Encounter-Datei in
+`encounters/`.
+
+| Status | Bedeutung |
+|--------|-----------|
+| `INCOMPLETE` | Für diesen Spieler ist noch kein Ergebnis gespeichert. |
+| `FAILED` | Ein fehlgeschlagener Versuch wurde gespeichert. |
+| `COMPLETED` | Ein erfolgreicher Abschluss wurde gespeichert. |
+
+Ein höher priorisierter Dialog kann nach einem erfolgreichen Abschluss erscheinen:
+
+```yaml
+id: farmer_thanks
+priority: 10
+start: greeting
+condition:
+  encounters:
+    - id: farmer_rescue
+      status: COMPLETED
+
+nodes:
+  greeting:
+    text: Danke, dass du den Hof verteidigt hast!
+    choices:
+      - text: Gern geschehen.
+        action: CLOSE
+```
+
+Verknüpfe ihn zusätzlich zum Standarddialog beim NPC unter `dialogues`. Für eine
+Antwort setzt du denselben Block direkt unter deren `condition`:
+
+```yaml
+choices:
+  - text: Ich versuche es noch einmal.
+    action: START_ENCOUNTER
+    encounter: farmer_rescue
+    condition:
+      encounters:
+        - id: farmer_rescue
+          status: FAILED
+  - text: Auf Wiedersehen.
+    action: CLOSE
+```
+
+Die Bedingungen prüfen den Status des jeweiligen Spielers. Mehrere Encounter-Einträge
+und zusätzliche Quest- oder Skillbedingungen müssen alle zutreffen. Der Status sagt
+nicht aus, ob gerade ein Angriff läuft. Fehlen geladene Statusdaten, wird die bedingte
+Antwort beziehungsweise der bedingte Dialog nicht angezeigt. Ein Standarddialog ohne
+Bedingung bleibt deshalb sinnvoll.
+
+::: info Aktueller Stand
+Die Bedingungen lesen gespeicherte Encounter-Ergebnisse. Die automatische Speicherung
+von `FAILED` oder `COMPLETED` beim Ende einer Angriffssession wird im nächsten Schritt
+angebunden.
+:::
+
 ## Antworten und Aktionen
 
 | YAML-Feld                                    | Wirkung                                                                   |
@@ -218,11 +277,8 @@ Erst die bestätigte Auswahl von „I'll help you.“ fordert den Start an.
 Das Öffnen des Gesprächs oder „Not now.“ löst keine Startanforderung aus.
 Fehlende, leere oder unbekannte Encounter-IDs werden beim Laden gemeldet.
 
-::: info Aktueller Stand
-Die Dialogreferenz und die Startanforderung sind vorbereitet. Das tatsächliche
-Starten von Angriffssessions und Spawnen der Gegner folgt mit der
-Encounter-Laufzeitlogik.
-:::
+Nach der Zustimmung startet die Encounter-Laufzeitlogik den Angriff. Ist bereits
+eine Session aktiv oder schlägt der Start fehl, erhält der Spieler eine Rückmeldung.
 
 ## Dialog testen
 

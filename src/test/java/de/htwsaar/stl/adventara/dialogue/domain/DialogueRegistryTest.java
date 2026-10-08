@@ -1,39 +1,46 @@
 package de.htwsaar.stl.adventara.dialogue.domain;
 
-import de.htwsaar.stl.adventara.dialogue.domain.exception.DialogueException;
-import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
-import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueAction;
-import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueConfig;
-import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueConditionConfig;
-import de.htwsaar.stl.adventara.dialogue.infrastructure.config.SkillStatusDefinitionConfig;
-import de.htwsaar.stl.adventara.dialogue.infrastructure.loader.DialogueLoader;
-import de.htwsaar.stl.adventara.dialogue.infrastructure.mapper.DialogueMapper;
-import de.htwsaar.stl.adventara.dialogue.infrastructure.registry.DialogueRegistry;
-import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.DialogueValidatorImpl;
-import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules.DialogueIdentityRule;
-import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules.DialogueEncountersRule;
-import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules.DialogueNodesRule;
-import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules.DialogueConditionsRule;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
-import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterRegistry;
-import de.htwsaar.stl.adventara.encounters.domain.model.Encounter;
-import java.util.Map;
 import static de.htwsaar.stl.adventara.dialogue.DialogueConfigBuilder.dialogue;
 import static de.htwsaar.stl.adventara.dialogue.DialogueConfigBuilder.startEncounterChoice;
-import org.junit.jupiter.api.Test;
-
-import java.io.IOException;
-import java.util.List;
-
 import static de.htwsaar.stl.adventara.dialogue.DialogueConfigBuilder.validDialogue;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import de.htwsaar.stl.adventara.dialogue.domain.exception.DialogueException;
+import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
+import de.htwsaar.stl.adventara.dialogue.domain.model.condition.EncounterCondition;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueAction;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueConditionConfig;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueConfig;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.config.SkillStatusDefinitionConfig;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.loader.DialogueLoader;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.mapper.DialogueMapper;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.parser.DialogueParserYamlImpl;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.registry.DialogueRegistry;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.DialogueValidatorImpl;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules.DialogueConditionsRule;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules.DialogueEncountersRule;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules.DialogueIdentityRule;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules.DialogueNodesRule;
+import de.htwsaar.stl.adventara.encounters.domain.model.Encounter;
+import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
+import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterRegistry;
+import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
 class DialogueRegistryTest {
 
     private static final List<String> RESOURCE_NAMES = List.of("miner.yml");
+    private final DialogueParserYamlImpl parser = new DialogueParserYamlImpl();
     private final DialogueLoader loader = mock(DialogueLoader.class);
     private final EncounterRegistry encounterRegistry = mock(EncounterRegistry.class);
     private final QuestService questService = mock(QuestService.class);
@@ -79,6 +86,73 @@ class DialogueRegistryTest {
         // Assert
         assertThat(thrown).isInstanceOf(DialogueException.class)
                 .hasMessageContaining("node greeting, choice 1: encounter does not exist: missing_encounter");
+    }
+
+    @Test
+    void loadValidatedDialogues_ShouldValidateAndMapParsedEncounterConditions() throws IOException {
+        // Arrange
+        String yaml = """
+                id: farmer_help
+                start: greeting
+                condition:
+                  encounters:
+                    - id: farmer_rescue
+                      status: COMPLETED
+                nodes:
+                  greeting:
+                    text: Thank you.
+                    choices:
+                      - text: Goodbye.
+                        action: CLOSE
+                        condition:
+                          encounters:
+                            - id: farmer_rescue
+                              status: COMPLETED
+                """;
+        DialogueConfig config = parser.parse(
+                new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8)));
+        when(loader.loadAll(RESOURCE_NAMES)).thenReturn(List.of(config));
+        when(encounterRegistry.getAll()).thenReturn(Map.of("farmer_rescue", mock(Encounter.class)));
+
+        // Act
+        var dialogues = registry.loadValidatedDialogues();
+
+        // Assert
+        assertThat(dialogues.getFirst().conditions()).containsExactly(
+                new EncounterCondition("farmer_rescue", EncounterStatus.COMPLETED));
+        assertThat(dialogues.getFirst().nodes().get("greeting").choices().getFirst().conditions())
+                .containsExactly(new EncounterCondition("farmer_rescue", EncounterStatus.COMPLETED));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"COMPLETED", "RUNNING"})
+    void loadValidatedDialogues_ShouldRejectParsedUnknownEncounterConditionBeforeMapping(String status)
+            throws IOException {
+        // Arrange
+        String yaml = """
+                id: farmer_help
+                start: greeting
+                condition:
+                  encounters:
+                    - id: missing
+                      status: %s
+                nodes:
+                  greeting:
+                    text: Hello.
+                """.formatted(status);
+        DialogueConfig config = parser.parse(
+                new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8)));
+        when(loader.loadAll(RESOURCE_NAMES)).thenReturn(List.of(config));
+
+        // Act
+        Throwable thrown = catchThrowable(registry::loadValidatedDialogues);
+
+        // Assert
+        assertThat(thrown).isInstanceOf(DialogueException.class)
+                .hasMessageContaining("condition.encounters[1].id does not exist: missing");
+        if (status.equals("RUNNING")) {
+            assertThat(thrown).hasMessageContaining("condition.encounters[1].status is unknown: RUNNING");
+        }
     }
 
     @Test

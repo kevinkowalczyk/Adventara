@@ -1,31 +1,35 @@
 package de.htwsaar.stl.adventara.dialogue.domain;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
+
 import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueChoice;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueNode;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.Condition;
+import de.htwsaar.stl.adventara.dialogue.domain.model.condition.EncounterCondition;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.QuestCondition;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.SkillCondition;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueAction;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.service.DialogueServiceImpl;
+import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
+import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStatusService;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.when;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class DialogueServiceTest {
@@ -36,12 +40,13 @@ class DialogueServiceTest {
 
     @Mock private SkillProgressionService skillService;
     @Mock private QuestStatusService statusService;
+    @Mock private EncounterStatusService encounterStatusService;
 
     private DialogueServiceImpl dialogueService;
 
     @BeforeEach
     void setUp() {
-        dialogueService = new DialogueServiceImpl(skillService, statusService);
+        dialogueService = new DialogueServiceImpl(skillService, statusService, encounterStatusService);
     }
 
     @Test
@@ -180,6 +185,119 @@ class DialogueServiceTest {
         assertThat(selected)
                 .as("an NPC without configured dialogues should have no selection")
                 .isEmpty();
+    }
+
+    @ParameterizedTest
+    @EnumSource(EncounterStatus.class)
+    void getPlayerChoices_ShouldMatchEncounterStatusAndKeepConfiguredOrder(EncounterStatus status) {
+        // Arrange
+        DialogueChoice leave = choice("Leave");
+        DialogueChoice incomplete = choice("Help",
+                new EncounterCondition("farmer_rescue", EncounterStatus.INCOMPLETE));
+        DialogueChoice failed = choice("Try again",
+                new EncounterCondition("farmer_rescue", EncounterStatus.FAILED));
+        DialogueChoice completed = choice("Thank you",
+                new EncounterCondition("farmer_rescue", EncounterStatus.COMPLETED));
+        givenPlayerProgress(Map.of());
+        when(encounterStatusService.getAllFor(PLAYER_ID))
+                .thenReturn(Map.of("farmer_rescue", status));
+
+        // Act
+        var choices = dialogueService.getPlayerChoices(PLAYER_ID,
+                node(incomplete, failed, leave, completed));
+
+        // Assert
+        switch (status) {
+            case INCOMPLETE -> assertThat(choices).containsExactly(incomplete, leave);
+            case FAILED -> assertThat(choices).containsExactly(failed, leave);
+            case COMPLETED -> assertThat(choices).containsExactly(leave, completed);
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(EncounterStatus.class)
+    void getPlayerDialogue_ShouldSelectHighestPriorityMatchingEncounterStatus(EncounterStatus status) {
+        // Arrange
+        Dialogue fallback = dialogue("fallback", 0);
+        Dialogue matching = dialogue("matching", 10,
+                new EncounterCondition("farmer_rescue", status));
+        Dialogue unrelated = dialogue("unrelated", 20,
+                new EncounterCondition("other_rescue", status));
+        givenPlayerProgress(Map.of());
+        when(encounterStatusService.getAllFor(PLAYER_ID))
+                .thenReturn(Map.of("farmer_rescue", status));
+
+        // Act
+        var selected = dialogueService.getPlayerDialogue(PLAYER_ID,
+                List.of(fallback, unrelated, matching));
+
+        // Assert
+        assertThat(selected).contains(matching);
+    }
+
+    @ParameterizedTest
+    @EnumSource(EncounterStatus.class)
+    void missingEncounterStatus_ShouldHideConditionalChoicesAndUseFallback(EncounterStatus status) {
+        // Arrange
+        Dialogue fallback = dialogue("fallback", 0);
+        Dialogue conditional = dialogue("conditional", 10,
+                new EncounterCondition("farmer_rescue", status));
+        DialogueChoice leave = choice("Leave");
+        DialogueChoice conditionalChoice = choice("Help",
+                new EncounterCondition("farmer_rescue", status));
+        givenPlayerProgress(Map.of());
+        when(encounterStatusService.getAllFor(PLAYER_ID)).thenReturn(Map.of());
+
+        // Act
+        var selected = dialogueService.getPlayerDialogue(PLAYER_ID, List.of(conditional, fallback));
+        var choices = dialogueService.getPlayerChoices(PLAYER_ID, node(conditionalChoice, leave));
+
+        // Assert
+        assertThat(selected).contains(fallback);
+        assertThat(choices).containsExactly(leave);
+    }
+
+    @Test
+    void encounterCondition_ShouldNotBypassQuestAndSkillConditions() {
+        // Arrange
+        Condition encounter = new EncounterCondition("farmer_rescue", EncounterStatus.COMPLETED);
+        DialogueChoice eligible = choice("Continue", encounter,
+                questStatus(MATERIALS_QUEST, QuestStatus.COMPLETED), skillLevel(SkillType.COMBAT, 3));
+        DialogueChoice wrongQuest = choice("Other quest", encounter,
+                questStatus(TOOLS_QUEST, QuestStatus.COMPLETED));
+        DialogueChoice wrongSkill = choice("Expert", encounter, skillLevel(SkillType.COMBAT, 4));
+        Dialogue unavailable = dialogue("unavailable", 20, encounter,
+                skillLevel(SkillType.COMBAT, 4));
+        givenPlayerProgress(Map.of(MATERIALS_QUEST, QuestStatus.COMPLETED), skill(SkillType.COMBAT, 3));
+        when(encounterStatusService.getAllFor(PLAYER_ID))
+                .thenReturn(Map.of("farmer_rescue", EncounterStatus.COMPLETED));
+
+        // Act
+        var choices = dialogueService.getPlayerChoices(PLAYER_ID, node(wrongQuest, eligible, wrongSkill));
+        var selected = dialogueService.getPlayerDialogue(PLAYER_ID, List.of(unavailable));
+
+        // Assert
+        assertThat(choices).containsExactly(eligible);
+        assertThat(selected).isEmpty();
+    }
+
+    @Test
+    void getPlayerChoices_ShouldReevaluateUpdatedEncounterProgress() {
+        // Arrange
+        DialogueChoice completed = choice("Thank you",
+                new EncounterCondition("farmer_rescue", EncounterStatus.COMPLETED));
+        givenPlayerProgress(Map.of());
+        when(encounterStatusService.getAllFor(PLAYER_ID)).thenReturn(
+                Map.of("farmer_rescue", EncounterStatus.INCOMPLETE),
+                Map.of("farmer_rescue", EncounterStatus.COMPLETED));
+
+        // Act
+        var before = dialogueService.getPlayerChoices(PLAYER_ID, node(completed));
+        var after = dialogueService.getPlayerChoices(PLAYER_ID, node(completed));
+
+        // Assert
+        assertThat(before).isEmpty();
+        assertThat(after).containsExactly(completed);
     }
 
     private void givenPlayerProgress(Map<String, QuestStatus> questStatuses, Skill... skills) {

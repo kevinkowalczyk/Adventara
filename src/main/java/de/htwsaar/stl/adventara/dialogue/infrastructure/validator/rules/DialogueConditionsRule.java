@@ -4,20 +4,21 @@ import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueChoiceCon
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueConditionConfig;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueConfig;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueNodeConfig;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.config.EncounterStatusDefinitionConfig;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.QuestStatusDefinitionConfig;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.SkillStatusDefinitionConfig;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.DialogueValidationResult;
+import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
-import org.apache.commons.lang3.EnumUtils;
-import org.apache.commons.lang3.StringUtils;
-import org.springframework.stereotype.Component;
-
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.apache.commons.lang3.EnumUtils;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.stereotype.Component;
 
 @Component
 public class DialogueConditionsRule implements DialogueValidationRule {
@@ -26,7 +27,7 @@ public class DialogueConditionsRule implements DialogueValidationRule {
     public List<DialogueValidationResult> validate(DialogueValidationContext context) {
         DialogueConfig dialogue = context.dialogue();
         List<DialogueValidationResult> errors = new ArrayList<>();
-        validateCondition(dialogue, "condition", dialogue.getCondition(), context.quests(), errors);
+        validateCondition(dialogue, "condition", dialogue.getCondition(), context, errors);
 
         if (dialogue.getNodes() != null) {
             for (Map.Entry<String, DialogueNodeConfig> entry : dialogue.getNodes().entrySet()) {
@@ -38,7 +39,7 @@ public class DialogueConditionsRule implements DialogueValidationRule {
                     DialogueChoiceConfig choice = node.getChoices().get(index);
                     if (choice != null) {
                         String location = "node " + entry.getKey() + ", choice " + (index + 1) + ", condition";
-                        validateCondition(dialogue, location, choice.getCondition(), context.quests(), errors);
+                        validateCondition(dialogue, location, choice.getCondition(), context, errors);
                     }
                 }
             }
@@ -51,7 +52,7 @@ public class DialogueConditionsRule implements DialogueValidationRule {
             DialogueConfig dialogue,
             String location,
             DialogueConditionConfig condition,
-            Set<String> questIds,
+            DialogueValidationContext context,
             List<DialogueValidationResult> errors
     ) {
         if (condition == null) {
@@ -60,13 +61,16 @@ public class DialogueConditionsRule implements DialogueValidationRule {
 
         List<QuestStatusDefinitionConfig> quests = condition.getQuests();
         List<SkillStatusDefinitionConfig> skills = condition.getSkills();
-        if ((quests == null || quests.isEmpty()) && (skills == null || skills.isEmpty())) {
-            errors.add(error(dialogue, location + ": at least one quest or skill is required"));
+        List<EncounterStatusDefinitionConfig> encounters = condition.getEncounters();
+        if ((quests == null || quests.isEmpty()) && (skills == null || skills.isEmpty())
+                && (encounters == null || encounters.isEmpty())) {
+            errors.add(error(dialogue, location + ": at least one quest, skill or encounter is required"));
             return;
         }
 
-        validateQuests(dialogue, location, quests, questIds, errors);
+        validateQuests(dialogue, location, quests, context.quests(), errors);
         validateSkills(dialogue, location, skills, errors);
+        validateEncounters(dialogue, location, encounters, context.encounters(), errors);
     }
 
     private void validateQuests(
@@ -102,6 +106,44 @@ public class DialogueConditionsRule implements DialogueValidationRule {
                 errors.add(error(dialogue, path + ".status must not be blank"));
             } else if (!EnumUtils.isValidEnum(QuestStatus.class, quest.getStatus())) {
                 errors.add(error(dialogue, path + ".status is unknown: " + quest.getStatus()));
+            }
+        }
+    }
+
+    /** Checks encounter references and result names before typed conditions are mapped. */
+    private void validateEncounters(
+            DialogueConfig dialogue,
+            String location,
+            List<EncounterStatusDefinitionConfig> encounters,
+            Set<String> encounterIds,
+            List<DialogueValidationResult> errors
+    ) {
+        if (encounters == null) {
+            return;
+        }
+
+        Set<String> seenIds = new HashSet<>();
+        for (int index = 0; index < encounters.size(); index++) {
+            String path = location + ".encounters[" + (index + 1) + "]";
+            EncounterStatusDefinitionConfig encounter = encounters.get(index);
+            if (encounter == null) {
+                errors.add(error(dialogue, path + ": definition must not be null"));
+                continue;
+            }
+            if (StringUtils.isBlank(encounter.getId())) {
+                errors.add(error(dialogue, path + ".id must not be blank"));
+            } else {
+                if (!encounterIds.contains(encounter.getId())) {
+                    errors.add(error(dialogue, path + ".id does not exist: " + encounter.getId()));
+                }
+                if (!seenIds.add(encounter.getId())) {
+                    errors.add(error(dialogue, path + ".id is duplicated: " + encounter.getId()));
+                }
+            }
+            if (StringUtils.isBlank(encounter.getStatus())) {
+                errors.add(error(dialogue, path + ".status must not be blank"));
+            } else if (!EnumUtils.isValidEnum(EncounterStatus.class, encounter.getStatus())) {
+                errors.add(error(dialogue, path + ".status is unknown: " + encounter.getStatus()));
             }
         }
     }

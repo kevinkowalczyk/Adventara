@@ -1,7 +1,11 @@
 package de.htwsaar.stl.adventara.dialogue.domain;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
+
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueChoice;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.ConditionContext;
+import de.htwsaar.stl.adventara.dialogue.domain.model.condition.EncounterCondition;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueAction;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueChoiceConfig;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueConfig;
@@ -9,19 +13,18 @@ import de.htwsaar.stl.adventara.dialogue.infrastructure.exception.DialogueParseE
 import de.htwsaar.stl.adventara.dialogue.infrastructure.mapper.DialogueMapper;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.parser.DialogueParser;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.parser.DialogueParserYamlImpl;
+import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
-import org.junit.jupiter.api.Test;
-
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.catchThrowable;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 class DialogueParserTest {
 
@@ -87,11 +90,11 @@ class DialogueParserTest {
         var choices = mapper.apply(config).nodes().get("greeting").choices();
         DialogueChoice conditional = choices.getFirst();
         ConditionContext eligible = new ConditionContext(
-                Map.of("earlier_quest", QuestStatus.COMPLETED), List.of(new Skill(3, 0, SkillType.COMBAT)));
+                Map.of("earlier_quest", QuestStatus.COMPLETED), List.of(new Skill(3, 0, SkillType.COMBAT)), Map.of());
         ConditionContext insufficientSkill = new ConditionContext(
-                Map.of("earlier_quest", QuestStatus.COMPLETED), List.of(new Skill(2, 0, SkillType.COMBAT)));
+                Map.of("earlier_quest", QuestStatus.COMPLETED), List.of(new Skill(2, 0, SkillType.COMBAT)), Map.of());
         ConditionContext wrongQuestStatus = new ConditionContext(
-                Map.of("earlier_quest", QuestStatus.ACTIVE), List.of(new Skill(3, 0, SkillType.COMBAT)));
+                Map.of("earlier_quest", QuestStatus.ACTIVE), List.of(new Skill(3, 0, SkillType.COMBAT)), Map.of());
 
         // Assert
         assertThat(conditional.conditions())
@@ -304,6 +307,80 @@ class DialogueParserTest {
         assertThat(thrown)
                 .as("duplicate node keys must not silently overwrite earlier dialogue content")
                 .isInstanceOf(DialogueParseException.class);
+    }
+
+    @ParameterizedTest
+    @EnumSource(EncounterStatus.class)
+    void parse_ShouldMapEncounterConditionsAtDialogueAndChoiceLevel(EncounterStatus status) {
+        // Arrange
+        InputStream input = yaml("""
+                id: farmer_help
+                start: greeting
+                condition:
+                  encounters:
+                    - id: farmer_rescue
+                      status: %s
+                nodes:
+                  greeting:
+                    text: Will you help?
+                    choices:
+                      - text: Yes.
+                        action: START_ENCOUNTER
+                        encounter: farmer_rescue
+                        condition:
+                          encounters:
+                            - id: farmer_rescue
+                              status: %s
+                          quests:
+                            - id: invitation
+                              status: COMPLETED
+                          skills:
+                            - type: COMBAT
+                              level: 3
+                """.formatted(status, status));
+
+        // Act
+        DialogueConfig config = parser.parse(input);
+        var dialogue = mapper.apply(config);
+        var choice = dialogue.nodes().get("greeting").choices().getFirst();
+
+        // Assert
+        assertThat(config.getCondition().getEncounters().getFirst().getStatus())
+                .isEqualTo(status.name());
+        assertThat(dialogue.conditions()).containsExactly(
+                new EncounterCondition("farmer_rescue", status));
+        assertThat(choice.conditions()).hasSize(3)
+                .contains(new EncounterCondition("farmer_rescue", status));
+        assertThat(choice.isAvailable(new ConditionContext(
+                Map.of("invitation", QuestStatus.COMPLETED),
+                List.of(new Skill(3, 0, SkillType.COMBAT)),
+                Map.of("farmer_rescue", status)))).isTrue();
+        assertThat(choice.isAvailable(new ConditionContext(
+                Map.of("invitation", QuestStatus.COMPLETED),
+                List.of(new Skill(3, 0, SkillType.COMBAT)), Map.of()))).isFalse();
+    }
+
+    @Test
+    void parse_ShouldRetainUnknownEncounterStatusForValidation() {
+        // Arrange
+        InputStream input = yaml("""
+                id: farmer_help
+                start: greeting
+                condition:
+                  encounters:
+                    - id: farmer_rescue
+                      status: RUNNING
+                nodes:
+                  greeting:
+                    text: Hello.
+                """);
+
+        // Act
+        DialogueConfig config = parser.parse(input);
+
+        // Assert
+        assertThat(config.getCondition().getEncounters().getFirst().getStatus())
+                .isEqualTo("RUNNING");
     }
 
     private InputStream yaml(String content) {
