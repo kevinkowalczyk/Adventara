@@ -26,6 +26,64 @@ class EncounterCacheTest {
     private final PlayerDataCache playerDataCache = new PlayerDataCacheImpl();
     private final EncounterCache cache = new EncounterCacheImpl(playerDataCache);
 
+    @Test
+    void compareAndSet_ShouldChangeOnlyTheExpectedExistingValue() {
+        // Arrange
+        cache.putAll(PLAYER_ID, Map.of(FARMER, EncounterStatus.INCOMPLETE,
+                GUARD, EncounterStatus.FAILED));
+        // Act
+        boolean updated = cache.compareAndSet(PLAYER_ID, FARMER,
+                EncounterStatus.INCOMPLETE, EncounterStatus.COMPLETED);
+        boolean stale = cache.compareAndSet(PLAYER_ID, FARMER,
+                EncounterStatus.INCOMPLETE, EncounterStatus.FAILED);
+        boolean equal = cache.compareAndSet(PLAYER_ID, FARMER,
+                EncounterStatus.COMPLETED, EncounterStatus.COMPLETED);
+        // Assert
+        assertThat(updated).isTrue();
+        assertThat(stale).isFalse();
+        assertThat(equal).isFalse();
+        assertThat(cache.get(PLAYER_ID, FARMER)).contains(EncounterStatus.COMPLETED);
+        assertThat(cache.get(PLAYER_ID, GUARD)).contains(EncounterStatus.FAILED);
+        assertThat(playerDataCache.getDirtyVersion(PLAYER_ID)).isEqualTo(1);
+    }
+
+    @Test
+    void compareAndSet_ShouldNotCreateMissingEntriesOrRecreateRemovedPlayers() {
+        // Arrange
+        cache.putAll(PLAYER_ID, Map.of(GUARD, EncounterStatus.FAILED));
+        // Act
+        boolean missingEncounter = cache.compareAndSet(PLAYER_ID, FARMER,
+                EncounterStatus.INCOMPLETE, EncounterStatus.COMPLETED);
+        cache.remove(PLAYER_ID);
+        boolean removedPlayer = cache.compareAndSet(PLAYER_ID, GUARD,
+                EncounterStatus.FAILED, EncounterStatus.COMPLETED);
+        // Assert
+        assertThat(missingEncounter).isFalse();
+        assertThat(removedPlayer).isFalse();
+        assertThat(cache.getAllCached()).isEmpty();
+        assertThat(playerDataCache.getDirtyPlayers()).isEmpty();
+    }
+
+    @Test
+    void compareAndSet_ShouldValidateInputsBeforeMutating() {
+        // Arrange
+        // Act / Assert
+        assertThatThrownBy(() -> cache.compareAndSet(null, FARMER,
+                EncounterStatus.INCOMPLETE, EncounterStatus.FAILED))
+                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> cache.compareAndSet(PLAYER_ID, null,
+                EncounterStatus.INCOMPLETE, EncounterStatus.FAILED))
+                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> cache.compareAndSet(PLAYER_ID, " ",
+                EncounterStatus.INCOMPLETE, EncounterStatus.FAILED))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> cache.compareAndSet(PLAYER_ID, FARMER,
+                null, EncounterStatus.FAILED)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> cache.compareAndSet(PLAYER_ID, FARMER,
+                EncounterStatus.INCOMPLETE, null)).isInstanceOf(NullPointerException.class);
+        assertThat(cache.getAllCached()).isEmpty();
+    }
+
     @ParameterizedTest
     @EnumSource(EncounterStatus.class)
     void put_ShouldStoreEveryStatusAndMarkPlayerDirty(EncounterStatus status) {

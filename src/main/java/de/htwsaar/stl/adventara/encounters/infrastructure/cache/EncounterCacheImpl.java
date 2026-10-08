@@ -42,6 +42,33 @@ public class EncounterCacheImpl implements EncounterCache {
     }
 
     @Override
+    public boolean compareAndSet(
+            UUID player,
+            String encounterId,
+            EncounterStatus expected,
+            EncounterStatus status
+    ) {
+        Objects.requireNonNull(player, "player");
+        requireEncounterId(encounterId);
+        Objects.requireNonNull(expected, "expected");
+        Objects.requireNonNull(status, "status");
+        boolean[] changed = {false};
+        cache.computeIfPresent(player, (ignored, existing) -> {
+            if (expected == status || existing.get(encounterId) != expected) {
+                return existing;
+            }
+            Map<String, EncounterStatus> updated = new HashMap<>(existing);
+            updated.put(encounterId, status);
+            changed[0] = true;
+            return Map.copyOf(updated);
+        });
+        if (changed[0]) {
+            markDirty(player);
+        }
+        return changed[0];
+    }
+
+    @Override
     public void putAll(UUID player, Map<String, EncounterStatus> statuses) {
         Objects.requireNonNull(player, "player");
         Map<String, EncounterStatus> loaded = Map.copyOf(

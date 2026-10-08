@@ -43,6 +43,8 @@ encounters/
 │   ├── database/       jOOQ definition repository and player-status DAO
 │   ├── cache/          Thread-safe per-player outcome snapshots and dirty tracking
 │   │   └── persistence/ Prepared loads, saves and player lifecycle integration
+│   ├── lifecycle/      Explicit result actions (success and failure)
+│   ├── status/service/ Cached outcome queries and guarded transitions
 │   ├── service/        Session bookkeeping, state transitions and wave workflow
 │   └── listener/       Dialogue request-to-service bridge
 └── bukkit/             Region/entity scheduling, spawning, listeners and presentation
@@ -168,3 +170,16 @@ during shutdown. All cached players are attempted; failures are aggregated and
 logged. Pending player leave saves remain tracked by the existing
 `PlayerDataUnloader`. No new join/leave listeners, Bukkit dependencies or region
 scheduler calls are introduced for outcome persistence.
+
+## Outcome lifecycle services
+
+`EncounterStatusService` supplies cached single outcomes, immutable player snapshots
+and immutable filtered definition-key sets. `EncounterLifecycleService` exposes
+explicit success and failure actions, checking the rules defined by `EncounterStatus`
+before requesting a single conditional update through the status service. A stale
+expected value returns `false` without retrying; successful changes mark the player
+dirty and publish `EncounterStatusUpdatedEvent`. These result services are distinct
+from the temporary session coordinator.
+
+See [Outcome lifecycle](outcome-lifecycle.md) for the transition matrix, concurrency
+contract, persistence flow and boundaries of future session/dialogue integration.

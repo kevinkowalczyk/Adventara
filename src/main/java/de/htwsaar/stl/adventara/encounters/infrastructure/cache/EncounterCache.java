@@ -17,6 +17,23 @@ public interface EncounterCache {
     void put(UUID player, String encounterId, EncounterStatus status);
 
     /**
+     * Replaces an existing outcome only when it still matches the expected value.
+     * Missing or equal values remain unchanged, and only a successful change marks dirty.
+     *
+     * @param player the nonnull player UUID
+     * @param encounterId the nonblank definition key
+     * @param expected the nonnull cached outcome required for the change
+     * @param status the nonnull replacement outcome
+     * @return whether an existing entry was changed
+     */
+    boolean compareAndSet(
+            UUID player,
+            String encounterId,
+            EncounterStatus expected,
+            EncounterStatus status
+    );
+
+    /**
      * Adds loaded statuses without replacing existing values or marking the player dirty.
      * Invalid input is rejected before any mutation; an empty map creates no cache entry.
      *
