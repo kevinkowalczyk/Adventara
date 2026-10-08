@@ -113,3 +113,20 @@ Messages use the existing `NotificationManager`, normal priority and zero displa
 duration. Player-scheduler dispatch belongs to that notification subsystem.
 Unexpected entity removal also reports `ABORTED` through this port after its stop
 attempt settles; cleanup failures are additionally logged.
+
+## Outcome feedback
+
+`EncounterNotificationListener` listens to `EncounterFinishedEvent` and queues a
+high-priority title through `NotificationManager`. Completed attempts show a green
+success title; failed attempts show a red failure title. The existing notification
+queue serializes titles and dispatches their title and sound on the player scheduler.
+
+The listener checks the originating login generation through `PlayerLoadCoordinator`
+and skips offline players and results from earlier logins. Notification delivery is
+independent of the lifecycle status transition: a failed attempt still reports failure
+when an earlier completion keeps the persistent status at `COMPLETED`.
+
+Titles, subtitles and sounds are configured under `notifications.encounter-completed`
+and `notifications.encounter-failed` in `messages.yml`. Both title and subtitle support
+the optional `<encounter>` placeholder containing the definition ID. Bundled defaults
+also apply to existing message files without these keys.

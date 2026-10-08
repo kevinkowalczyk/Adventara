@@ -2,6 +2,7 @@ package de.htwsaar.stl.adventara.notification.bukkit.factory;
 
 import de.htwsaar.stl.adventara.GuiTextFormat;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.AchievementRank;
+import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterOutcome;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
 import de.htwsaar.stl.adventara.notification.bukkit.Notification;
 import de.htwsaar.stl.adventara.notification.bukkit.NotificationPriority;
@@ -38,6 +39,15 @@ public class NotificationFactory {
                 messageService.getFloat(path + "sound.volume", 0.5f),
                 messageService.getFloat(path + "sound.pitch", 1.0f),
                 NotificationPriority.HIGH);
+    }
+
+    /** Creates the configured title for the final result of one encounter attempt. */
+    public Notification encounterFinished(String encounterName, EncounterOutcome outcome) {
+        String key = switch (outcome) {
+            case COMPLETED -> "encounter-completed";
+            case FAILED -> "encounter-failed";
+        };
+        return namedTitleNotification(key, "encounter", encounterName, NotificationPriority.HIGH);
     }
 
     public Notification campaignAvailable(String campaignName) {

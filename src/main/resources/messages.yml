@@ -1,4 +1,20 @@
 notifications:
+  encounter-completed:
+    title: "<green>✓ Encounter Completed"
+    subtitle: "<white>You defeated all attackers!"
+    sound:
+      type: "ui.toast.challenge_complete"
+      volume: 0.5
+      pitch: 1.1
+
+  encounter-failed:
+    title: "<red>✕ Encounter Failed"
+    subtitle: "<gray>The defense has ended. Try again!"
+    sound:
+      type: "block.note_block.bass"
+      volume: 0.4
+      pitch: 0.8
+
   achievement-unlocked:
     title: "<gold>✦ Achievement Unlocked"
     subtitle: "<white><achievement> <dark_gray>· <rank>"
