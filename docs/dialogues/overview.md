@@ -255,6 +255,10 @@ jeweiligen Aktion erlaubt.
 
 ### Hilfe anbieten und einen Encounter referenzieren
 
+Einen vollständigen Ablauf mit Gegnerwellen, NPC und Folgegesprächen findest du in
+der [Anleitung „Einen Hof verteidigen“](../guides/first-encounter.md). Die
+[Encounter-Datei](../encounters/definition.md) erklärt Spawngebiet und Zeitlimit.
+
 ```yaml
 id: farmer_help
 start: greeting
