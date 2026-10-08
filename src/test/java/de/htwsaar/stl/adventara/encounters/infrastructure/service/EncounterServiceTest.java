@@ -20,6 +20,7 @@ import static org.mockito.Mockito.when;
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.TaskHandle;
+import de.htwsaar.stl.adventara.TaskHandle;
 import de.htwsaar.stl.adventara.TestPlatformTaskScheduler;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterSessionLifecycleEvent;
 import de.htwsaar.stl.adventara.encounters.domain.exception.EncounterSpawnException;
@@ -46,6 +47,7 @@ import java.util.concurrent.CompletionStage;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BiFunction;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -152,6 +154,117 @@ class EncounterServiceTest {
         assertFalse(result.isDone());
         pendingSpawn.complete(firstEntityId);
         assertEquals(EncounterStartResult.STARTED, result.join());
+    }
+
+    @Test
+    void findSessionsForPlayer_ShouldExcludeAnotherPlayersRunningEncounter() {
+        UUID otherPlayer = UUID.randomUUID();
+        var first = new Encounter("rescue", spawn,
+                List.of(new EncounterWave(0,
+                        List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)))), 180);
+        var second = new Encounter("defend", spawn, first.waves(), 180);
+        when(registry.getAll()).thenReturn(Map.of("rescue", first, "defend", second));
+        when(spawner.spawn(any(), any(), any())).thenReturn(
+                CompletableFuture.completedStage(firstEntityId),
+                CompletableFuture.completedStage(secondEntityId));
+        service.start(playerId, "farmer", "rescue").toCompletableFuture().join();
+        service.start(otherPlayer, "guard", "defend").toCompletableFuture().join();
+
+        assertEquals(List.of(service.findSession("rescue").orElseThrow()),
+                service.findSessionsForPlayer(playerId));
+        assertEquals(List.of(service.findSession("defend").orElseThrow()),
+                service.findSessionsForPlayer(otherPlayer));
+        assertTrue(service.findSessionsForPlayer(UUID.randomUUID()).isEmpty());
+    }
+
+    @Test
+    void stop_ShouldCancelScheduledDelayAndTimeoutHandles() {
+        var delayHandle = mock(TaskHandle.class);
+        var timeoutHandle = mock(TaskHandle.class);
+        var delayedCallback = ArgumentCaptor.forClass(Runnable.class);
+        when(failingScheduler.scheduleAsync(any(), delayedCallback.capture()))
+                .thenReturn(delayHandle, timeoutHandle);
+        registerEncounter(5, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)));
+        when(spawner.spawn(any(), any(), any()))
+                .thenReturn(CompletableFuture.completedStage(firstEntityId));
+        when(spawner.remove(firstEntityId)).thenReturn(CompletableFuture.completedStage(null));
+
+        var start = delayedService.start(playerId, "farmer", "rescue").toCompletableFuture();
+        delayedCallback.getValue().run();
+        assertEquals(EncounterStartResult.STARTED, start.join());
+        var session = delayedService.findSession("rescue").orElseThrow();
+        assertTrue(delayedService.stop(session.id()).toCompletableFuture().join());
+
+        verify(delayHandle).cancel();
+        verify(timeoutHandle).cancel();
+        assertTrue(delayedService.findSession("rescue").isEmpty());
+        assertTrue(delayedService.findSessionByEntity(firstEntityId).isEmpty());
+    }
+
+    @Test
+    void start_ShouldCancelDelayHandleInstalledAfterTheAttemptWasStopped() {
+        registerEncounter(5, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)));
+        TaskHandle handle = mock(TaskHandle.class);
+        when(failingScheduler.scheduleAsync(any(), any())).thenAnswer(invocation -> {
+            UUID sessionId = delayedService.findSession("rescue").orElseThrow().id();
+            delayedService.stop(sessionId);
+            return handle;
+        });
+
+        var started = delayedService.start(playerId, "farmer", "rescue").toCompletableFuture();
+
+        assertEquals(EncounterStartResult.ABORTED, started.join());
+        verify(handle).cancel();
+        verifyNoInteractions(spawner);
+        assertTrue(delayedService.findSession("rescue").isEmpty());
+    }
+
+    @Test
+    void start_ShouldCancelTimeoutHandleInstalledAfterTheAttemptWasStopped() {
+        registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)));
+        TaskHandle handle = mock(TaskHandle.class);
+        when(spawner.spawn(any(), any(), any()))
+                .thenReturn(CompletableFuture.completedStage(firstEntityId));
+        when(spawner.remove(firstEntityId)).thenReturn(CompletableFuture.completedStage(null));
+        when(failingScheduler.scheduleAsync(any(), any())).thenAnswer(invocation -> {
+            UUID sessionId = delayedService.findSession("rescue").orElseThrow().id();
+            delayedService.stop(sessionId);
+            return handle;
+        });
+
+        delayedService.start(playerId, "farmer", "rescue").toCompletableFuture().join();
+
+        verify(handle).cancel();
+        verify(spawner).remove(firstEntityId);
+        assertTrue(delayedService.findSession("rescue").isEmpty());
+        assertTrue(delayedService.findSessionByEntity(firstEntityId).isEmpty());
+    }
+
+    @Test
+    void enemyDefeatedBeforeSpawnSettles_ShouldAdvanceAfterTheWaveCommits() {
+        registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)));
+        // Death can arrive after entity ownership is tracked but before the spawn stage settles.
+        var spawning = new CompletableFuture<UUID>() {
+            @Override
+            public <U> CompletableFuture<U> handle(
+                    BiFunction<? super UUID, Throwable, ? extends U> action) {
+                return super.handle(action).thenApply(result -> {
+                    service.enemyDefeated(firstEntityId);
+                    return result;
+                });
+            }
+        };
+        when(spawner.spawn(any(), any(), any())).thenReturn(spawning);
+        var started = service.start(playerId, "farmer", "rescue").toCompletableFuture();
+
+        spawning.complete(firstEntityId);
+
+        assertEquals(EncounterStartResult.STARTED, started.join());
+        assertTrue(service.findSessionByEntity(firstEntityId).isEmpty());
+        var nextWave = service.findSession("rescue").orElseThrow();
+        assertEquals(EncounterSessionState.WAITING, nextWave.state());
+        assertEquals(2, nextWave.wave().number());
+        assertTrue(nextWave.entityIds().isEmpty());
     }
 
     @Test
@@ -291,12 +404,13 @@ class EncounterServiceTest {
                 CompletableFuture.completedFuture(secondEntityId));
         service.start(playerId, "farmer", "rescue").toCompletableFuture().join();
         UUID sessionId = service.findSession("rescue").orElseThrow().id();
-        when(spawner.remove(firstEntityId)).thenThrow(new IllegalStateException("remove failed"));
+        var removalFailure = new IllegalStateException("remove failed");
+        when(spawner.remove(firstEntityId)).thenThrow(removalFailure);
         when(spawner.remove(secondEntityId)).thenReturn(CompletableFuture.completedFuture(null));
         // Act
         CompletableFuture<Boolean> stop = service.stop(sessionId).toCompletableFuture();
         // Assert
-        assertThrows(CompletionException.class, stop::join);
+        assertEquals(removalFailure, assertThrows(CompletionException.class, stop::join).getCause());
         assertEquals(Set.of(firstEntityId),
                 service.findSession("rescue").orElseThrow().entityIds());
         assertTrue(service.findSessionByEntity(firstEntityId).isPresent());

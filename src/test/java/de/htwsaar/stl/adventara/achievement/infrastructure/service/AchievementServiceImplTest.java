@@ -10,10 +10,12 @@ import static org.mockito.Mockito.when;
 
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
+import de.htwsaar.stl.adventara.achievement.domain.events.AchievementProgressChangedEvent;
 import de.htwsaar.stl.adventara.achievement.domain.events.AchievementUnlockedEvent;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.AchievementRank;
 import de.htwsaar.stl.adventara.achievement.domain.model.player.AchievementSnapshot;
+import de.htwsaar.stl.adventara.achievement.domain.model.player.PlayerAchievement;
 import de.htwsaar.stl.adventara.achievement.domain.model.progress.AchievementStatisticKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.progress.ActionStatisticType;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
@@ -49,6 +51,8 @@ class AchievementServiceImplTest {
             mock(AchievementRequirementService.class);
     private final EventBus bus = new EventBus();
     private final List<AchievementUnlockedEvent> events = new CopyOnWriteArrayList<>();
+    private final List<AchievementProgressChangedEvent> progressEvents =
+            new CopyOnWriteArrayList<>();
     private final AchievementRequirement requirement = new QuestRequirements.Completed(5);
 
     private AchievementServiceImpl service(Map<String, Achievement> definitions) {
@@ -56,6 +60,11 @@ class AchievementServiceImplTest {
             @Subscribe
             public void unlocked(AchievementUnlockedEvent event) {
                 events.add(event);
+            }
+
+            @Subscribe
+            public void progressChanged(AchievementProgressChangedEvent event) {
+                progressEvents.add(event);
             }
         });
         var registry = new AchievementRegistry(definitions);
@@ -74,8 +83,12 @@ class AchievementServiceImplTest {
         when(requirements.getProgress(player, requirement.progressKey())).thenReturn(5);
         service.completeLoad(player);
         service.completeLoad(player);
-        service.getProgress(player, "quests");
-        service.getAllAchievements(player);
+        assertThat(service.getProgress(player, "quests")).isEqualTo(5);
+        assertThat(service.getAllAchievements(player))
+                .containsExactly(new PlayerAchievement(player, "quests", time));
+        assertThat(service.getPlayerAchievement(player, "quests"))
+                .contains(new PlayerAchievement(player, "quests", time));
+        assertThat(service.getPlayerAchievement(player, "missing")).isEmpty();
         when(requirements.getProgress(player, requirement.progressKey())).thenReturn(0);
         service.sourceChanged(player,
                 new AchievementProgressKey(AchievementRequirementType.QUEST_COMPLETED,
@@ -97,6 +110,105 @@ class AchievementServiceImplTest {
                 () -> service.tryUnlockAchievement(player, "quests"));
         assertThat(events).hasSize(1);
         assertThat(cache.snapshot(player).unlocks()).containsEntry("quests", time);
+    }
+
+    @Test
+    void sourceChanged_ShouldUnlockNewlySatisfiedAchievementsAndNotifyOnlyAffectedProgress() {
+        var unrelated = new Achievement("Mining", "Reach level ten", AchievementRank.BRONZE,
+                new SkillRequirements.Level(SkillType.MINING, 10));
+        var service = service(Map.of("quests", definition(Set.of()), "mining", unrelated));
+        service.completeLoad(player);
+        when(requirements.getProgress(player, requirement.progressKey())).thenReturn(5);
+
+        service.sourceChanged(player, requirement.progressKey());
+
+        assertThat(service.getPlayerAchievement(player, "quests"))
+                .contains(new PlayerAchievement(player, "quests", time));
+        assertThat(service.getPlayerAchievement(player, "mining")).isEmpty();
+        assertThat(events).containsExactly(new AchievementUnlockedEvent(player, "quests", time));
+        assertThat(progressEvents).containsExactly(
+                new AchievementProgressChangedEvent(player, "quests"));
+        assertThat(dirty.isDirty(player)).isTrue();
+    }
+
+    @Test
+    void queries_ShouldReflectLoadingRequirementsAndBlockedPrerequisites() {
+        var service = service(Map.of(
+                "first", definition(Set.of()), "second", definition(Set.of("first"))));
+        when(requirements.getProgress(player, requirement.progressKey())).thenReturn(4);
+        assertThat(service.isReady(player)).isFalse();
+        assertThat(service.overview(player).ready()).isFalse();
+        assertThat(service.overview(player).entries()).isEmpty();
+        assertThat(service.checkRequirementsForAchievement(player, "first")).isFalse();
+
+        service.completeLoad(player);
+
+        assertThat(service.isReady(player)).isTrue();
+        assertThat(service.checkRequirementsForAchievement(player, "first")).isFalse();
+        var overview = service.overview(player);
+        assertThat(overview.ready()).isTrue();
+        assertThat(overview.entries()).hasSize(2).allSatisfy(entry -> {
+            assertThat(entry.progress()).isEqualTo(4);
+            assertThat(entry.unlockedAt()).isNull();
+            assertThat(entry.prerequisitesMet()).isEqualTo(entry.achievementId().equals("first"));
+        });
+        when(requirements.getProgress(player, requirement.progressKey())).thenReturn(5);
+        assertThat(service.checkRequirementsForAchievement(player, "first")).isTrue();
+        assertThat(service.checkRequirementsForAchievement(player, "second")).isFalse();
+        assertThatThrownBy(() -> service.getProgress(player, "missing"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("missing");
+    }
+
+    @Test
+    void completeLoad_ShouldClearFailureAfterSuccessfulRetry() {
+        var service = service(Map.of("quests", definition(Set.of())));
+        cache.withPlayer(player, state -> {
+            state.setLoadFailed(true);
+            return null;
+        });
+        assertThat(service.overview(player).failed()).isTrue();
+
+        service.completeLoad(player);
+
+        assertThat(service.isReady(player)).isTrue();
+        boolean loadFailed = cache.withPlayer(player, state -> state.loadFailed());
+        assertThat(loadFailed).isFalse();
+        assertThat(service.overview(player).failed()).isFalse();
+    }
+
+    @Test
+    void tryUnlock_ShouldReturnTheUnlockAndEvaluateDependentsImmediately() {
+        var service = service(Map.of(
+                "first", definition(Set.of()), "second", definition(Set.of("first"))));
+        service.completeLoad(player);
+        when(requirements.getProgress(player, requirement.progressKey())).thenReturn(5);
+
+        assertThat(service.tryUnlockAchievement(player, "first"))
+                .contains(new PlayerAchievement(player, "first", time));
+
+        assertThat(service.getAllAchievements(player)).containsExactlyInAnyOrder(
+                new PlayerAchievement(player, "first", time),
+                new PlayerAchievement(player, "second", time));
+        assertThat(events).extracting(AchievementUnlockedEvent::achievementId)
+                .containsExactly("first", "second");
+    }
+
+    @Test
+    void unlock_ShouldReturnTheUnlockAndEvaluateDependentsImmediately() {
+        var service = service(Map.of(
+                "first", definition(Set.of()), "second", definition(Set.of("first"))));
+        service.completeLoad(player);
+        when(requirements.getProgress(player, requirement.progressKey())).thenReturn(5);
+
+        assertThat(service.unlockAchievement(player, "first"))
+                .isEqualTo(new PlayerAchievement(player, "first", time));
+
+        assertThat(service.getAllAchievements(player)).containsExactlyInAnyOrder(
+                new PlayerAchievement(player, "first", time),
+                new PlayerAchievement(player, "second", time));
+        assertThat(events).extracting(AchievementUnlockedEvent::achievementId)
+                .containsExactly("first", "second");
     }
 
     @Test
@@ -127,7 +239,9 @@ class AchievementServiceImplTest {
         assertThat(dirty.isDirty(player)).isFalse();
 
         service.completeLoad(player);
-        assertThat(cache.snapshot(player).statistics()).containsEntry(key, 10L);
+        assertThat(cache.snapshot(player).statistics())
+                .containsEntry(key, 10L)
+                .containsEntry(key.aggregate(), 2L);
         assertThat(dirty.isDirty(player)).isTrue();
     }
 
