@@ -2,19 +2,19 @@ package de.htwsaar.stl.adventara;
 
 import de.htwsaar.stl.adventara.blocktracker.bukkit.PluginInitializer;
 import de.htwsaar.stl.adventara.bukkit.commands.CommandHolder;
+import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterDefinitionRegistrar;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.QuestDefinitionCleanupMode;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.QuestDefinitionSynchronizer;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
+import java.io.InputStream;
+import java.net.URL;
+import java.util.logging.Level;
 import org.bukkit.Bukkit;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.flywaydb.core.Flyway;
 import org.jspecify.annotations.NonNull;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
-
-import java.io.InputStream;
-import java.net.URL;
-import java.util.logging.Level;
 
 public final class Adventara extends JavaPlugin {
 
@@ -62,6 +62,7 @@ public final class Adventara extends JavaPlugin {
                     QuestDefinitionCleanupMode.fromConfigValue(configuredMode);
 
             ctx.getBean(QuestDefinitionSynchronizer.class).synchronize(mode);
+            ctx.getBean(EncounterDefinitionRegistrar.class).registerDefinitions();
 
             // 1 - Register Plugin, see PluginInitializer doc for more info
             ctx.getBean(PluginInitializer.class).initialize();

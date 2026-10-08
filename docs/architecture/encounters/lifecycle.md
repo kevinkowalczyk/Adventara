@@ -135,3 +135,14 @@ The encounter advances when a tracked enemy dies, regardless of killer, damage
 source or distance from the configured spawn area. The assigned player is not
 checked by `enemyDefeated`. Quest kill attribution and objective-area checks apply
 separately in the quest subsystem.
+
+## Terminal outcomes and timeout
+
+First-wave `markRunning` defines the successful-start boundary. The runtime claims
+a terminal outcome together with `STOPPING` under one lock; rejected starts and
+initial rollbacks produce no outcome. A session-wide timeout starts at this
+boundary and is cancelled on stop. Results are applied before entity cleanup
+finishes; the persistent lifecycle never treats `RELEASED` as success.
+
+See [Outcome lifecycle](outcome-lifecycle.md) for the acknowledged result event,
+player cache-generation ownership and logout/shutdown persistence barriers.

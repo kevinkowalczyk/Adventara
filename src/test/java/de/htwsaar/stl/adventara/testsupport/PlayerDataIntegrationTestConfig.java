@@ -17,11 +17,13 @@ import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.persistence.Qu
 import de.htwsaar.stl.adventara.skills.infrastructure.cache.SkillCacheImpl;
 import de.htwsaar.stl.adventara.skills.infrastructure.cache.persistence.SkillPersistenceServiceImpl;
 import de.htwsaar.stl.adventara.encounters.infrastructure.cache.EncounterCacheImpl;
+import de.htwsaar.stl.adventara.encounters.domain.service.EncounterService;
 import de.htwsaar.stl.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceServiceImpl;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Profile;
 
 import java.util.concurrent.Executor;
 
@@ -48,6 +50,12 @@ import java.util.concurrent.Executor;
         PlayerDataPersistenceServiceImpl.class
 })
 public class PlayerDataIntegrationTestConfig {
+
+    @Bean
+    @Profile("player-data-persistence-test")
+    public EncounterService encounters() {
+        return EncounterTestSupport.noActiveEncounters();
+    }
 
     @Bean
     @Qualifier("skillExecutor")

@@ -9,6 +9,7 @@ import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataLoadResult;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataPersistenceServiceImpl;
+import de.htwsaar.stl.adventara.testsupport.EncounterTestSupport;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.persistence.QuestProgressPersistenceService;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.persistence.QuestStatusPersistenceService;
@@ -66,6 +67,7 @@ class PlayerDataPersistenceServiceTest {
                 discoveryPersistenceService,
                 achievementPersistenceService,
                 encounterPersistenceService,
+                EncounterTestSupport.noActiveEncounters(),
                 playerDataCache,
                 Runnable::run
         );
@@ -259,6 +261,7 @@ class PlayerDataPersistenceServiceTest {
                 discoveryPersistenceService,
                 achievementPersistenceService,
                 encounterPersistenceService,
+                EncounterTestSupport.noActiveEncounters(),
                 playerDataCache,
                 executor
         );
@@ -299,6 +302,7 @@ class PlayerDataPersistenceServiceTest {
                 discoveryPersistenceService,
                 achievementPersistenceService,
                 encounterPersistenceService,
+                EncounterTestSupport.noActiveEncounters(),
                 playerDataCache,
                 executor
         );
@@ -325,6 +329,7 @@ class PlayerDataPersistenceServiceTest {
                 discoveryPersistenceService,
                 achievementPersistenceService,
                 encounterPersistenceService,
+                EncounterTestSupport.noActiveEncounters(),
                 playerDataCache,
                 executor
         );

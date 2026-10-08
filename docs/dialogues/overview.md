@@ -230,11 +230,11 @@ nicht aus, ob gerade ein Angriff läuft. Fehlen geladene Statusdaten, wird die b
 Antwort beziehungsweise der bedingte Dialog nicht angezeigt. Ein Standarddialog ohne
 Bedingung bleibt deshalb sinnvoll.
 
-::: info Aktueller Stand
-Die Bedingungen lesen gespeicherte Encounter-Ergebnisse. Die automatische Speicherung
-von `FAILED` oder `COMPLETED` beim Ende einer Angriffssession wird im nächsten Schritt
-angebunden.
-:::
+Nach dem erfolgreichen Besiegen aller Wellen erhält der Spieler für diesen Encounter
+`COMPLETED`. Ein gestarteter Versuch, der abgebrochen wird oder dessen Timeout
+abläuft, erhält `FAILED`. Ein späterer Fehlschlag setzt einen bereits gespeicherten
+Abschluss nicht zurück. Abgelehnte Anfragen und fehlgeschlagene Starts vor dem
+vollständigen Spawnen der ersten Welle verändern den Status nicht.
 
 ## Antworten und Aktionen
 

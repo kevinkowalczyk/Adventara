@@ -124,11 +124,12 @@ ignores untracked UUIDs. It does not filter by killer. For an owned entity remov
 for a nondeath cause, the listener stops its session unless it is already
 `STOPPING`. This prevents an unexpected disappearance from blocking the next wave.
 
-`EncounterPlayerLifecycleListener` subscribes to the domain `PlayerLeftEvent` and
-requests stop for all reservations assigned to that player. The Bukkit listener
-also stops the player's sessions on `PlayerDeathEvent`. Both paths reuse exact
-session IDs, log removal failures and leave other players' sessions untouched.
-Cleanup remains asynchronous and may continue after the player has left.
+`PlayerDataUnloader` handles the domain `PlayerLeftEvent` through the coordinated
+player-data save path. That path stops the exact departing login and awaits its
+result application before saving and unloading caches. The Bukkit listener also
+stops sessions on `PlayerDeathEvent`. Cleanup stays asynchronous and can continue
+after the player leaves; result processing does not wait for entity removal.
+See [Outcome lifecycle](outcome-lifecycle.md) for login-generation guards.
 
 `EncounterServiceImpl.shutdown()` is a `@PreDestroy` callback. It rejects further
 starts and stops every reserved session, including pending wave delays. It does

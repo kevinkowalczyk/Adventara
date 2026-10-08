@@ -34,6 +34,7 @@ import de.htwsaar.stl.adventara.encounters.domain.service.EncounterEntitySpawner
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartResult;
 import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterRegistry;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.testsupport.EncounterTestSupport;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -54,10 +55,12 @@ class EncounterServiceTest {
     private final EncounterEntitySpawner spawner = mock(EncounterEntitySpawner.class);
     private final TestPlatformTaskScheduler scheduler = new TestPlatformTaskScheduler();
     private final EncounterServiceImpl service =
-            new EncounterServiceImpl(registry, spawner, scheduler, events);
+            new EncounterServiceImpl(registry, spawner, scheduler, events, EncounterTestSupport.loadedPlayers(),
+                    event -> CompletableFuture.completedStage(null));
     private final PlatformTaskScheduler failingScheduler = mock(PlatformTaskScheduler.class);
     private final EncounterServiceImpl delayedService =
-            new EncounterServiceImpl(registry, spawner, failingScheduler, events);
+            new EncounterServiceImpl(registry, spawner, failingScheduler, events, EncounterTestSupport.loadedPlayers(),
+                    event -> CompletableFuture.completedStage(null));
     private final UUID playerId = UUID.randomUUID();
     private final UUID firstEntityId = UUID.randomUUID();
     private final UUID secondEntityId = UUID.randomUUID();

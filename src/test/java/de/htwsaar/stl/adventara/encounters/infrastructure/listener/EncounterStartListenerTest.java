@@ -24,6 +24,7 @@ import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartResult;
 import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterRegistry;
 import de.htwsaar.stl.adventara.encounters.infrastructure.service.EncounterServiceImpl;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.testsupport.EncounterTestSupport;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -45,7 +46,8 @@ class EncounterStartListenerTest {
     private final EncounterEntitySpawner spawner = mock(EncounterEntitySpawner.class);
     private final EventBus actualEvents = new EventBus();
     private final EncounterServiceImpl actualService = new EncounterServiceImpl(
-            registry, spawner, new TestPlatformTaskScheduler(), actualEvents);
+            registry, spawner, new TestPlatformTaskScheduler(), actualEvents, EncounterTestSupport.loadedPlayers(),
+            event -> CompletableFuture.completedStage(null));
     private final EncounterStartListener actualListener = new EncounterStartListener(
             actualEvents, actualService, feedback);
 

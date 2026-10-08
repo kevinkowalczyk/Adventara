@@ -11,7 +11,7 @@ public interface EncounterService {
     /**
      * Reserves an encounter and spawns its first wave after that wave's configured delay.
      * Each later wave starts after the previous wave is defeated and its own delay elapses.
-     * Automatic timeout handling is not part of this lifecycle yet.
+     * The session timeout begins once the first wave has successfully started.
      * Concurrent calls for the same encounter cannot create a second session.
      *
      * @param playerId the single player assigned to the session
@@ -32,6 +32,24 @@ public interface EncounterService {
      *         exceptional if any removal fails
      */
     CompletionStage<Boolean> stop(UUID sessionId);
+
+    /**
+     * Aborts attempts owned by one login and waits only for their result processing.
+     * Entity cleanup continues independently and never delays the persistence barrier.
+     *
+     * @param playerId the departing player
+     * @param playerGeneration the exact login generation being saved
+     * @return completion after all results for that login were applied or rejected
+     */
+    CompletionStage<Void> stopForPlayer(UUID playerId, long playerGeneration);
+
+    /**
+     * Rejects new starts, aborts live attempts and waits only for result processing.
+     *
+     * @return completion before the final player-progress snapshot may be saved;
+     *         entity cleanup continues on owning platform schedulers
+     */
+    CompletionStage<Void> shutdownSessions();
 
     /**
      * Records the death of a tracked enemy. Duplicate and unrelated deaths are ignored.

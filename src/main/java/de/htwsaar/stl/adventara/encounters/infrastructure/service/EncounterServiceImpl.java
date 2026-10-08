@@ -3,15 +3,19 @@ package de.htwsaar.stl.adventara.encounters.infrastructure.service;
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.TaskHandle;
+import de.htwsaar.stl.adventara.encounters.domain.events.EncounterFinishedEvent;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterSessionLifecycleEvent;
 import de.htwsaar.stl.adventara.encounters.domain.exception.EncounterSpawnException;
 import de.htwsaar.stl.adventara.encounters.domain.model.Encounter;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterEnemy;
+import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterOutcome;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterSession;
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterEntitySpawner;
+import de.htwsaar.stl.adventara.encounters.domain.service.EncounterOutcomePublisher;
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterService;
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartResult;
 import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterRegistry;
+import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
 import jakarta.annotation.PreDestroy;
 import java.time.Duration;
@@ -25,6 +29,7 @@ import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
+import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -40,6 +45,9 @@ public class EncounterServiceImpl implements EncounterService {
     private final ConcurrentMap<UUID, EncounterSessionRuntime> entitySessions =
             new ConcurrentHashMap<>();
 
+    private final ConcurrentMap<UUID, EncounterSessionRuntime> pendingOutcomes =
+            new ConcurrentHashMap<>();
+
     private final Object lifecycleLock = new Object();
     private boolean shuttingDown;
 
@@ -47,33 +55,73 @@ public class EncounterServiceImpl implements EncounterService {
     private final EncounterEntitySpawner spawner;
     private final PlatformTaskScheduler scheduler;
     private final EventBus events;
+    private final PlayerLoadCoordinator playerLoads;
+    private final EncounterOutcomePublisher outcomes;
 
     public EncounterServiceImpl(
             EncounterRegistry registry,
             EncounterEntitySpawner spawner,
             PlatformTaskScheduler scheduler,
-            EventBus events
+            EventBus events,
+            PlayerLoadCoordinator playerLoads,
+            EncounterOutcomePublisher outcomes
     ) {
         this.registry = Objects.requireNonNull(registry, "registry");
         this.spawner = Objects.requireNonNull(spawner, "spawner");
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
         this.events = Objects.requireNonNull(events, "events");
+        this.playerLoads = Objects.requireNonNull(playerLoads, "playerLoads");
+        this.outcomes = Objects.requireNonNull(outcomes, "outcomes");
     }
 
-    /** Rejects new starts and requests cleanup without blocking owning platform threads. */
+    /** Starts nonblocking fallback cleanup; explicit shutdown persistence awaits results first. */
     @PreDestroy
     public void shutdown() {
+        shutdownSessions().whenComplete((ignored, failure) -> {
+            if (failure != null) {
+                log.error("Cannot apply encounter outcomes during shutdown", failure);
+            }
+        });
+    }
+
+    @Override
+    public CompletionStage<Void> shutdownSessions() {
         List<EncounterSessionRuntime> activeSessions;
         synchronized (lifecycleLock) {
             shuttingDown = true;
-            activeSessions = List.copyOf(sessions.values());
+            activeSessions = allAttempts();
         }
-        activeSessions.forEach(session -> beginStop(session).whenComplete((removed, failure) -> {
+        return stopAttempts(activeSessions);
+    }
+
+    @Override
+    public CompletionStage<Void> stopForPlayer(UUID playerId, long playerGeneration) {
+        Objects.requireNonNull(playerId, "playerId");
+        List<EncounterSessionRuntime> attempts;
+        synchronized (lifecycleLock) {
+            attempts = allAttempts().stream()
+                    .filter(session -> session.playerGeneration == playerGeneration
+                            && session.snapshot().playerId().equals(playerId)).toList();
+        }
+        return stopAttempts(attempts);
+    }
+
+    /** Includes released sessions awaiting result delivery and retained cleanup reservations. */
+    private List<EncounterSessionRuntime> allAttempts() {
+        return Stream.concat(sessions.values().stream(),
+                pendingOutcomes.values().stream()).distinct().toList();
+    }
+
+    /** Declares failures now and waits for result application, never for entity removals. */
+    private CompletionStage<Void> stopAttempts(List<EncounterSessionRuntime> attempts) {
+        attempts.forEach(session -> beginStop(session).whenComplete((removed, failure) -> {
             if (failure != null) {
-                log.error("Cannot clean up encounter {} during shutdown (session {})",
+                log.error("Cannot clean up encounter {} (session {})",
                         session.encounter.id(), session.id, failure);
             }
         }));
+        return CompletableFuture.allOf(attempts.stream().map(session -> session.outcomeApplied)
+                .toArray(CompletableFuture<?>[]::new)).minimalCompletionStage();
     }
 
     @Override
@@ -91,14 +139,29 @@ public class EncounterServiceImpl implements EncounterService {
             return CompletableFuture.completedStage(EncounterStartResult.UNKNOWN_ENCOUNTER);
         }
 
-        EncounterSessionRuntime session = new EncounterSessionRuntime(encounter, playerId, npcId);
-        synchronized (lifecycleLock) {
-            if (shuttingDown) {
-                return CompletableFuture.completedStage(EncounterStartResult.ABORTED);
+        Optional<PlayerLoadCoordinator.Session> login = playerLoads.currentSession(playerId);
+        if (login.isEmpty()) {
+            return CompletableFuture.completedStage(EncounterStartResult.FAILED);
+        }
+        EncounterSessionRuntime session = new EncounterSessionRuntime(
+                encounter, playerId, npcId, login.get().generation());
+        EncounterStartResult[] rejection = new EncounterStartResult[1];
+        boolean current = playerLoads.applyIfCurrent(login.get(), () -> {
+            synchronized (lifecycleLock) {
+                if (shuttingDown) {
+                    rejection[0] = EncounterStartResult.ABORTED;
+                } else if (sessions.putIfAbsent(encounterId, session) != null) {
+                    rejection[0] = EncounterStartResult.ALREADY_RUNNING;
+                } else {
+                    pendingOutcomes.put(session.id, session);
+                    session.outcomeApplied.whenComplete((ignored, failure) ->
+                            pendingOutcomes.remove(session.id, session));
+                }
             }
-            if (sessions.putIfAbsent(encounterId, session) != null) {
-                return CompletableFuture.completedStage(EncounterStartResult.ALREADY_RUNNING);
-            }
+        });
+        if (!current || rejection[0] != null) {
+            return CompletableFuture.completedStage(current
+                    ? rejection[0] : EncounterStartResult.FAILED);
         }
 
         return startWave(session, session.wave());
@@ -182,9 +245,8 @@ public class EncounterServiceImpl implements EncounterService {
                             session.encounter.id(), session.id, failure);
                 }
             });
-        } else if (session.isCompleted()) {
-            beginStop(session);
-            log.info("Encounter {} completed (session {})", session.encounter.id(), session.id);
+        } else {
+            beginStop(session, EncounterOutcome.COMPLETED);
         }
     }
 
@@ -265,6 +327,18 @@ public class EncounterServiceImpl implements EncounterService {
         if (started) {
             if (wave.index == 0) {
                 logEncounterStart(session);
+                if (!scheduleTimeout(session)) {
+                    CompletableFuture<Boolean> cleanup = beginStop(session);
+                    wave.spawningSettled.complete(null);
+                    cleanup.whenComplete((ignored, cleanupFailure) -> {
+                        if (cleanupFailure == null) {
+                            result.complete(EncounterStartResult.FAILED);
+                        } else {
+                            result.completeExceptionally(cleanupFailure);
+                        }
+                    });
+                    return;
+                }
             }
             wave.spawningSettled.complete(null);
             result.complete(EncounterStartResult.STARTED);
@@ -292,6 +366,23 @@ public class EncounterServiceImpl implements EncounterService {
         });
     }
 
+    /** Starts one timeout for the entire attempt after the first wave commits successfully. */
+    private boolean scheduleTimeout(EncounterSessionRuntime session) {
+        try {
+            TaskHandle task = Objects.requireNonNull(scheduler.scheduleAsync(
+                    Duration.ofSeconds(session.encounter.timeoutSeconds()),
+                    () -> beginStop(session)),
+                    "timeout task");
+            if (session.setTimeoutTask(task)) {
+                cancelDelayTask(session, task);
+            }
+            return true;
+        } catch (RuntimeException failure) {
+            log.error("Cannot schedule timeout for encounter session {}", session.id, failure);
+            return false;
+        }
+    }
+
     /** Logs the initial spawn result with the configured area for server-side diagnostics. */
     private void logEncounterStart(EncounterSessionRuntime session) {
         EncounterSession snapshot = session.snapshot();
@@ -304,7 +395,19 @@ public class EncounterServiceImpl implements EncounterService {
 
     /** Claims shared cleanup, closes the delay gate and cancels pending spawning delays. */
     private CompletableFuture<Boolean> beginStop(EncounterSessionRuntime session) {
-        EncounterSessionRuntime.StopOperation operation = session.beginStop();
+        return beginStop(session, EncounterOutcome.FAILED);
+    }
+
+    /** Claims the terminal result and cleanup atomically; platform calls remain outside locks. */
+    private CompletableFuture<Boolean> beginStop(
+            EncounterSessionRuntime session, EncounterOutcome requestedOutcome) {
+        EncounterSessionRuntime.StopOperation operation = session.beginStop(requestedOutcome);
+        if (operation == null) {
+            return CompletableFuture.completedFuture(false);
+        }
+        if (operation.firstStop()) {
+            publishOutcome(session, operation.outcome());
+        }
         // State transition and cleanup ownership are atomic; platform calls stay outside the lock.
         if (operation.startsCleanup()) {
             cleanup(session, operation.wave(), operation.completion());
@@ -314,7 +417,35 @@ public class EncounterServiceImpl implements EncounterService {
         if (operation.delayTask() != null) {
             cancelDelayTask(session, operation.delayTask());
         }
+        if (operation.timeoutTask() != null) {
+            cancelDelayTask(session, operation.timeoutTask());
+        }
         return operation.completion();
+    }
+
+    /** Acknowledges rolled-back starts immediately, or publishes the once-only terminal result. */
+    private void publishOutcome(EncounterSessionRuntime session, EncounterOutcome outcome) {
+        if (outcome == null) {
+            session.outcomeApplied.complete(null);
+            return;
+        }
+        EncounterSession snapshot = session.snapshot();
+        try {
+            outcomes.publish(new EncounterFinishedEvent(session.id, snapshot.playerId(),
+                    session.encounter.id(), session.playerGeneration, outcome))
+                    .whenComplete((ignored, failure) -> {
+                        if (failure == null) {
+                            session.outcomeApplied.complete(null);
+                        } else {
+                            log.error("Cannot apply encounter result for session {}",
+                                    session.id, failure);
+                            session.outcomeApplied.completeExceptionally(failure);
+                        }
+                    });
+        } catch (RuntimeException failure) {
+            session.outcomeApplied.completeExceptionally(failure);
+            log.error("Cannot publish encounter result for session {}", session.id, failure);
+        }
     }
 
     /** Attempts scheduler cancellation; a closed delay gate still prevents further spawning. */

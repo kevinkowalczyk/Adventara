@@ -14,6 +14,7 @@ import de.htwsaar.stl.adventara.encounters.domain.model.EncounterCenter;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterEnemy;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterSpawn;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterWave;
+import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterOutcome;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterSessionState;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
 import java.util.List;
@@ -27,7 +28,7 @@ class EncounterSessionRuntimeTest {
                     new EncounterWave(5, List.of(new EncounterEnemy(QuestTargetType.ARCHER, 1)))),
             180);
     private final EncounterSessionRuntime session =
-            new EncounterSessionRuntime(encounter, UUID.randomUUID(), "farmer");
+            new EncounterSessionRuntime(encounter, UUID.randomUUID(), "farmer", 1);
     private final UUID entityId = UUID.randomUUID();
     private final TaskHandle delayTask = mock(TaskHandle.class);
 
@@ -78,8 +79,8 @@ class EncounterSessionRuntimeTest {
         EncounterWaveRuntime wave = session.wave();
         session.setDelayTask(wave, delayTask);
         // Act
-        EncounterSessionRuntime.StopOperation firstStop = session.beginStop();
-        EncounterSessionRuntime.StopOperation repeatedStop = session.beginStop();
+        EncounterSessionRuntime.StopOperation firstStop = session.beginStop(EncounterOutcome.FAILED);
+        EncounterSessionRuntime.StopOperation repeatedStop = session.beginStop(EncounterOutcome.FAILED);
         // Assert
         assertTrue(firstStop.startsCleanup());
         assertFalse(repeatedStop.startsCleanup());
@@ -106,5 +107,22 @@ class EncounterSessionRuntimeTest {
         assertFalse(repeatedCompletion);
         assertEquals(EncounterSessionState.RUNNING, session.snapshot().state());
         assertEquals(1, session.snapshot().entityIds().size());
+    }
+
+    @Test
+    void lateCompletion_ShouldNotRetryFailedCleanupAfterAnAbort() {
+        // Arrange
+        session.markRunning(session.wave());
+        var aborted = session.beginStop(EncounterOutcome.FAILED);
+        session.allowCleanupRetry(aborted.completion());
+        // Act
+        var lateCompletion = session.beginStop(EncounterOutcome.COMPLETED);
+        var explicitRetry = session.beginStop(EncounterOutcome.FAILED);
+        // Assert
+        assertNull(lateCompletion);
+        assertTrue(explicitRetry.startsCleanup());
+        assertFalse(explicitRetry.firstStop());
+        assertNull(explicitRetry.outcome());
+        assertEquals(EncounterOutcome.FAILED, aborted.outcome());
     }
 }

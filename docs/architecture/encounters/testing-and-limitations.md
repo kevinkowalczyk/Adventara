@@ -70,8 +70,8 @@ administration or retry command in this package.
 
 | Concern             | Current behavior                                                                                                                   |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------|
-| Timeout             | `timeout-seconds` is parsed and validated but not scheduled                                                                        |
-| Persistence         | Player outcomes load/save through PlayerData; active sessions remain memory-only and do not automatically change outcomes          |
+| Timeout             | One timeout covers the attempt after the first wave successfully spawns                                                            |
+| Persistence         | Session outcomes update cached player status and are persisted through PlayerData; active sessions remain memory-only              |
 | Combat ownership    | Any killer or damage source can clear a tracked enemy                                                                              |
 | Visibility and AI   | Hidden by default and shown to the owner; target changes filtered, but no complete combat isolation                                |
 | NPC protection      | NPC identity is recorded, but NPC health, movement and survival are not encounter conditions                                       |
@@ -80,7 +80,7 @@ administration or retry command in this package.
 | Terrain policies    | Only the current surface strategy is implemented                                                                                   |
 | Spatial exclusivity | Different encounter IDs may overlap; reservations are keyed by ID, not region                                                      |
 | Player exclusivity  | A player can own multiple different encounter IDs                                                                                  |
-| Rewards and story   | No encounter completion rewards, persistent story flags or success-reason event                                                    |
+| Rewards and story   | Terminal outcome events exist; no encounter completion rewards or additional persistent story flags                                |
 | Cleanup retry       | A later explicit `stop` retries failures; no automatic retry policy exists                                                         |
 | Disable handling    | `@PreDestroy` stops all reservations and rejects new starts; removal in other Folia regions requires an available entity scheduler |
 | Configuration scale | No catalogue-level cap on wave count or total configured enemies                                                                   |
@@ -101,7 +101,7 @@ sessions start independently of quests and currently have no quest association.
 
 Future extensions should retain the existing boundaries: lifecycle policy belongs
 in the coordinator, terrain suitability in strategies, platform execution in
-adapters, and presentation in player-scheduled consumers. A timeout or automatic
+adapters, and presentation in player-scheduled consumers. Automatic
 retry must reuse the exact-session stop/cleanup path instead of freeing a
 reservation before pending spawning and entity removal have settled.
 
@@ -111,3 +111,8 @@ read/write failures, dirty snapshots and offline cleanup retries. SQLite integra
 tests exercise the actual join/save/leave/rejoin roundtrip, clean default loading
 and dirty saves. The full test suite also checks the domain/infrastructure boundary;
 `EncounterDefinitionRecord` belongs to the domain model.
+
+Outcome tests additionally exercise exactly-once terminal claims, first versus
+later wave failure, timeout, deferred nested EventBus delivery, cache-generation
+handover, definition registration and result persistence before shutdown entity
+removal. Result application is independent of platform cleanup success.

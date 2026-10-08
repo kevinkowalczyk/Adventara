@@ -49,9 +49,9 @@ including on the first wave. Wave and enemy-group order are retained. The spawn
 area is a horizontal disk in a named world; its Y coordinate is determined from
 terrain at runtime. It is independent of the requesting NPC's position.
 
-`timeout-seconds` is currently required and validated, but the runtime service
-does not yet schedule an automatic timeout. Its presence must not be interpreted
-as implemented termination behavior.
+`timeout-seconds` is required and validated. A single runtime timeout begins once
+the first wave has completely spawned, covers the whole attempt, and aborts it
+with `FAILED` if it expires. It does not start during the initial wave delay.
 
 ## Raw beans and parser
 

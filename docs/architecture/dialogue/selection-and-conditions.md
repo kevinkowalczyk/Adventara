@@ -45,11 +45,12 @@ when a choice is rechecked before applying it.
 
 The runtime `EncounterService` manages active attack sessions and is deliberately
 not used to read persistent outcomes. An outcome does not indicate whether a
-session is currently running. Session-result handling through the encounter
-lifecycle is a separate integration; these conditions observe whatever outcomes
-are already in the player's cache. Definitions must be registered in the outcome
-database so the existing player load can populate them; missing definition
-registration is not repaired by dialogue evaluation.
+session is currently running. Started sessions publish terminal results through the encounter lifecycle,
+which updates cached outcomes before leave/shutdown persistence. Validated YAML
+IDs are registered after database migration and before player listeners start.
+Dialogue evaluation only reads these cached outcomes; it does not repair missing
+data or write to the database. See the encounter
+[outcome lifecycle](../encounters/outcome-lifecycle.md) for ordering guarantees.
 
 ## Choosing a dialogue
 

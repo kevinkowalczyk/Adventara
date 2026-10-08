@@ -18,14 +18,18 @@ import de.htwsaar.stl.adventara.encounters.domain.model.EncounterEnemy;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterSpawn;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterWave;
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterEntitySpawner;
+import de.htwsaar.stl.adventara.encounters.domain.service.EncounterOutcomePublisher;
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterService;
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartResult;
 import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterRegistry;
+import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.testsupport.EncounterTestSupport;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.UnsatisfiedDependencyException;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
@@ -44,6 +48,9 @@ class EncounterServiceContextTest {
         try (var context = new AnnotationConfigApplicationContext()) {
             context.register(EncounterServiceImpl.class);
             context.registerBean(EventBus.class, () -> events);
+            context.registerBean(PlayerLoadCoordinator.class, EncounterTestSupport::loadedPlayers);
+            context.registerBean(EncounterOutcomePublisher.class,
+                    () -> event -> CompletableFuture.completedStage(null));
             context.registerBean(EncounterRegistry.class, () -> registry);
             context.registerBean(PlatformTaskScheduler.class, () -> scheduler);
             // Act
@@ -61,6 +68,9 @@ class EncounterServiceContextTest {
         try (var context = new AnnotationConfigApplicationContext()) {
             context.register(EncounterServiceImpl.class);
             context.registerBean(EventBus.class, () -> events);
+            context.registerBean(PlayerLoadCoordinator.class, EncounterTestSupport::loadedPlayers);
+            context.registerBean(EncounterOutcomePublisher.class,
+                    () -> event -> CompletableFuture.completedStage(null));
             context.registerBean(EncounterRegistry.class, () -> registry);
             context.registerBean(EncounterEntitySpawner.class, () -> spawner);
             context.registerBean(PlatformTaskScheduler.class, () -> scheduler);
@@ -86,6 +96,9 @@ class EncounterServiceContextTest {
         try (var context = new AnnotationConfigApplicationContext()) {
             context.register(EncounterServiceImpl.class);
             context.registerBean(EventBus.class, () -> events);
+            context.registerBean(PlayerLoadCoordinator.class, EncounterTestSupport::loadedPlayers);
+            context.registerBean(EncounterOutcomePublisher.class,
+                    () -> event -> CompletableFuture.completedStage(null));
             context.registerBean(EncounterRegistry.class, () -> registry);
             context.registerBean(EncounterEntitySpawner.class, () -> integrationSpawner);
             context.registerBean(PlatformTaskScheduler.class, () -> scheduler);
@@ -120,6 +133,9 @@ class EncounterServiceContextTest {
         try (var context = new AnnotationConfigApplicationContext()) {
             context.register(EncounterServiceImpl.class);
             context.registerBean(EventBus.class, () -> events);
+            context.registerBean(PlayerLoadCoordinator.class, EncounterTestSupport::loadedPlayers);
+            context.registerBean(EncounterOutcomePublisher.class,
+                    () -> event -> CompletableFuture.completedStage(null));
             context.registerBean(EncounterRegistry.class, () -> registry);
             context.registerBean(EncounterEntitySpawner.class, () -> integrationSpawner);
             context.registerBean(PlatformTaskScheduler.class, () -> scheduler);

@@ -44,7 +44,7 @@ encounters/
 │   ├── cache/          Thread-safe per-player outcome snapshots and dirty tracking
 │   │   └── persistence/ Prepared loads, saves and player lifecycle integration
 │   ├── lifecycle/      Explicit result actions (success and failure)
-│   ├── status/service/ Cached outcome queries and guarded transitions
+│   ├── status/service/ Cached outcome queries and conditional updates
 │   ├── service/        Session bookkeeping, state transitions and wave workflow
 │   └── listener/       Dialogue request-to-service bridge
 └── bukkit/             Region/entity scheduling, spawning, listeners and presentation
@@ -88,10 +88,10 @@ snapshots and must schedule their own platform work.
 The Bukkit adapter hides enemies by default and shows them to the assigned player;
 a target listener restricts AI target changes to that player. The implementation
 loads and saves player outcomes through the player-data lifecycle. Encounter
-session completion and interruption do not yet update those outcomes automatically. Automatic timeout and complete combat
-isolation are also not implemented.
-These boundaries
-are detailed in [testing and current limitations](testing-and-limitations.md).
+session completion and interruption update those outcomes automatically through
+acknowledged result events. A session-wide timeout begins at the first successful
+wave. Complete combat isolation remains outside this implementation.
+These boundaries are detailed in [testing and current limitations](testing-and-limitations.md).
 
 ## Documentation map
 
@@ -124,8 +124,9 @@ changes in that call. Player creation happens before the status transaction.
 player statuses to `INCOMPLETE`. It does not create players or status rows. Results
 are immutable snapshots. These synchronous database operations belong on the
 existing database executor when wired into player lifecycle or dialogue services;
-they must not run on Folia region threads. Catalogue synchronization, automatic
-outcome updates and dialogue conditions are separate integration work.
+they must not run on Folia region threads. Catalogue registration runs explicitly
+after Flyway migration. Result events update cached outcomes, which can be used
+by dialogue conditions without database access.
 
 ## Outcome cache
 

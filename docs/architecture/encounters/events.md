@@ -10,6 +10,8 @@ The system distinguishes an explicit request from a committed reservation:
 | --- | --- | --- |
 | `EncounterStartRequestedEvent` | `DialogueSessionService` | The player selected a `START_ENCOUNTER` action |
 | `EncounterSessionLifecycleEvent` with `RESERVED` | `EncounterServiceImpl` | This run has acquired the encounter ID |
+| `EncounterFinishedEvent` | `EncounterServiceImpl` through `EncounterOutcomePublisher` | One terminal result for a started attempt and its originating login |
+| `EncounterStatusUpdatedEvent` | `EncounterStatusServiceImpl` | A committed change to cached player progress |
 | `EncounterSessionLifecycleEvent` with `RELEASED` | `EncounterServiceImpl` | No owned entities remain and this run released the encounter ID |
 
 A request does not prove that a definition exists, that the area is free or that
@@ -91,7 +93,10 @@ failures and logs them so presentation failure does not strand spawning or clean
 
 The bossbar observes reservations and releases rather than dialogue requests.
 Enemy counts and countdowns still come from periodic service snapshots. There are
-currently no separate per-enemy, per-wave, completion-reason or timeout events.
+no separate per-enemy or per-wave events. Terminal outcomes use
+`EncounterFinishedEvent`; `EncounterOutcomeListener` delegates them to the lifecycle
+and acknowledges processing before leave/shutdown snapshots. `RELEASED` remains
+independent of that acknowledgement. See [Outcome lifecycle](outcome-lifecycle.md).
 
 ## Start feedback
 

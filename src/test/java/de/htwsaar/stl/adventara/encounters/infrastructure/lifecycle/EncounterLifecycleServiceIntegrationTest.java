@@ -22,7 +22,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.context.ActiveProfiles;
 
+@ActiveProfiles("player-data-persistence-test")
 @ContextConfiguration(classes = EncounterLifecycleServiceIntegrationTest.TestConfig.class)
 class EncounterLifecycleServiceIntegrationTest extends DatabaseIntegrationTest {
     private final UUID player = UUID.randomUUID();
