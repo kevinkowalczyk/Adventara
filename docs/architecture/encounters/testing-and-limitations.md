@@ -68,22 +68,22 @@ administration or retry command in this package.
 
 ## Current limits
 
-| Concern             | Current behavior                                                                                           |
-|---------------------|------------------------------------------------------------------------------------------------------------|
-| Timeout             | `timeout-seconds` is parsed and validated but not scheduled                                                |
-| Persistence         | Definitions reload at startup; sessions and progress are memory-only                                       |
-| Combat ownership    | Any killer or damage source can clear a tracked enemy                                                      |
-| Visibility and AI   | Hidden by default and shown to the owner; target changes filtered, but no complete combat isolation                  |
-| NPC protection      | NPC identity is recorded, but NPC health, movement and survival are not encounter conditions               |
-| Collision policy | No encounter-specific collision or damage filter is configured |
-| Spawn containment   | Radius controls initial spawn points, not later enemy movement                                             |
-| Terrain policies    | Only the current surface strategy is implemented                                                           |
-| Spatial exclusivity | Different encounter IDs may overlap; reservations are keyed by ID, not region                              |
-| Player exclusivity  | A player can own multiple different encounter IDs                                                          |
-| Rewards and story   | No encounter completion rewards, persistent story flags or success-reason event                            |
-| Cleanup retry       | A later explicit `stop` retries failures; no automatic retry policy exists                                 |
+| Concern             | Current behavior                                                                                                                   |
+|---------------------|------------------------------------------------------------------------------------------------------------------------------------|
+| Timeout             | `timeout-seconds` is parsed and validated but not scheduled                                                                        |
+| Persistence         | Definition repository and player-status DAO exist; active sessions remain memory-only and do not automatically persist outcomes    |
+| Combat ownership    | Any killer or damage source can clear a tracked enemy                                                                              |
+| Visibility and AI   | Hidden by default and shown to the owner; target changes filtered, but no complete combat isolation                                |
+| NPC protection      | NPC identity is recorded, but NPC health, movement and survival are not encounter conditions                                       |
+| Collision policy    | No encounter-specific collision or damage filter is configured                                                                     |
+| Spawn containment   | Radius controls initial spawn points, not later enemy movement                                                                     |
+| Terrain policies    | Only the current surface strategy is implemented                                                                                   |
+| Spatial exclusivity | Different encounter IDs may overlap; reservations are keyed by ID, not region                                                      |
+| Player exclusivity  | A player can own multiple different encounter IDs                                                                                  |
+| Rewards and story   | No encounter completion rewards, persistent story flags or success-reason event                                                    |
+| Cleanup retry       | A later explicit `stop` retries failures; no automatic retry policy exists                                                         |
 | Disable handling    | `@PreDestroy` stops all reservations and rejects new starts; removal in other Folia regions requires an available entity scheduler |
-| Configuration scale | No catalogue-level cap on wave count or total configured enemies                                           |
+| Configuration scale | No catalogue-level cap on wave count or total configured enemies                                                                   |
 
 Entities are marked nonpersistent, which prevents saving them as durable world
 state. It does not substitute for draining active sessions during plugin disable.

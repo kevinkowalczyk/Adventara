@@ -14,7 +14,8 @@ The encounters package owns:
 - exclusive reservations, session identity and wave progression;
 - delayed spawning, entity ownership and retryable cleanup;
 - the Bukkit spawn adapter and surface-position strategy;
-- lifecycle events, start feedback and the player's encounter bossbar.
+- lifecycle events, start feedback and the player's encounter bossbar;
+- database definitions and per-player encounter outcome storage.
 
 The dialogue package owns NPC conversation choices and explicit consent. The quest
 package supplies the shared semantic enemy target vocabulary, but encounter
@@ -28,6 +29,7 @@ encounters/
 ├── domain/
 │   ├── model/          Immutable definitions, spawn area and enemy groups
 │   │   └── session/    Detached session snapshots, states and wave progress
+│   ├── database/       Definition and player-status persistence contracts
 │   ├── service/        Coordination, spawn and feedback contracts
 │   ├── events/         Dialogue requests and reservation lifecycle events
 │   └── exception/      Definition failures and retained partial spawns
@@ -38,6 +40,7 @@ encounters/
 │   ├── validator/      Semantic rules and contextual errors
 │   ├── mapper/         Validated config-to-domain conversion
 │   ├── registry/       Immutable startup catalogue
+│   ├── database/       jOOQ definition repository and player-status DAO
 │   ├── service/        Session bookkeeping, state transitions and wave workflow
 │   └── listener/       Dialogue request-to-service bridge
 └── bukkit/             Region/entity scheduling, spawning, listeners and presentation
@@ -80,7 +83,9 @@ snapshots and must schedule their own platform work.
 
 The Bukkit adapter hides enemies by default and shows them to the assigned player;
 a target listener restricts AI target changes to that player. The implementation
-still has no persisted progress, automatic timeout or complete combat isolation.
+provides database access for persistent outcomes, but the session lifecycle does
+not yet load or save them automatically. Automatic timeout and complete combat
+isolation are also not implemented.
 These boundaries
 are detailed in [testing and current limitations](testing-and-limitations.md).
 
@@ -97,3 +102,23 @@ are detailed in [testing and current limitations](testing-and-limitations.md).
 Related guides describe [NPC dialogues](../dialogue/index.md),
 [platform execution contexts](../execution-contexts.md) and
 [notification delivery](../notifications.md).
+
+## Persistent outcomes
+
+`EncounterDefinitionRepository` stores stable YAML keys and resolves their numeric
+database IDs. Repeated upserts preserve the existing ID and player statuses.
+`EncounterDao` stores one `INCOMPLETE`, `FAILED` or `COMPLETED` outcome per player
+and definition. Migration `V10__encounters.sql` enforces that identity, valid status
+values and cascading foreign keys.
+
+`savePlayer` upserts only supplied, registered definitions. Omitted statuses remain
+unchanged; unknown keys are ignored. Empty effective saves do not create players.
+The status batch is transactional, so a failed statement rolls back all status
+changes in that call. Player creation happens before the status transaction.
+
+`readPlayerEncounters` returns every registered definition and defaults missing
+player statuses to `INCOMPLETE`. It does not create players or status rows. Results
+are immutable snapshots. These synchronous database operations belong on the
+existing database executor when wired into player lifecycle or dialogue services;
+they must not run on Folia region threads. Catalogue synchronization, caching,
+automatic outcome updates and dialogue conditions are separate integration work.

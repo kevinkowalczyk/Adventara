@@ -1,0 +1,103 @@
+package de.htwsaar.stl.adventara.encounters.infrastructure.database;
+
+import static de.htwsaar.stl.adventara.jooq.generated.Tables.ENCOUNTER_DEFINITIONS;
+import static de.htwsaar.stl.adventara.jooq.generated.Tables.ENCOUNTER_STATUS;
+
+import de.htwsaar.stl.adventara.encounters.domain.database.EncounterDao;
+import de.htwsaar.stl.adventara.encounters.domain.database.EncounterDefinitionRepository;
+import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
+import de.htwsaar.stl.adventara.playerdata.persistence.PlayerRepository;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.OptionalLong;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.jooq.DSLContext;
+import org.jooq.Query;
+import org.jooq.impl.DSL;
+import org.springframework.stereotype.Repository;
+
+/** Persists one status per player and encounter while keeping reads free of writes. */
+@Repository
+@RequiredArgsConstructor
+public class EncounterDaoJooqImpl implements EncounterDao {
+    private final DSLContext dsl;
+    private final EncounterDefinitionRepository definitionRepository;
+    private final PlayerRepository playerRepository;
+
+    @Override
+    public void savePlayer(UUID playerId, Map<String, EncounterStatus> statuses) {
+        Objects.requireNonNull(playerId, "playerId");
+
+        Map<String, EncounterStatus> snapshot = Map.copyOf(statuses);
+        if (snapshot.isEmpty()) {
+            return;
+        }
+
+        Map<Long, EncounterStatus> knownStatuses = resolveKnownStatuses(snapshot);
+        if (knownStatuses.isEmpty()) {
+            return;
+        }
+
+        long player = playerRepository.getOrCreate(playerId);
+
+        dsl.transaction(configuration -> {
+            DSLContext transaction = DSL.using(configuration);
+            List<Query> queries = new ArrayList<>(knownStatuses.size());
+            knownStatuses.forEach((definitionId, status) -> queries.add(
+                    transaction.insertInto(ENCOUNTER_STATUS,
+                                    ENCOUNTER_STATUS.PLAYER_ID,
+                                    ENCOUNTER_STATUS.ENCOUNTER_DEFINITION_ID,
+                                    ENCOUNTER_STATUS.ENCOUNTER_STATUS_)
+                            .values(player, definitionId, status.name())
+                            .onConflict(ENCOUNTER_STATUS.PLAYER_ID,
+                                    ENCOUNTER_STATUS.ENCOUNTER_DEFINITION_ID)
+                            .doUpdate()
+                            .set(ENCOUNTER_STATUS.ENCOUNTER_STATUS_, status.name())));
+            transaction.batch(queries).execute();
+        });
+    }
+
+    @Override
+    public Map<String, EncounterStatus> readPlayerEncounters(UUID playerId) {
+        Objects.requireNonNull(playerId, "playerId");
+
+        OptionalLong player = playerRepository.findId(playerId);
+        Map<String, EncounterStatus> statuses = new LinkedHashMap<>();
+
+        dsl.select(ENCOUNTER_DEFINITIONS.ENCOUNTER_KEY, ENCOUNTER_STATUS.ENCOUNTER_STATUS_)
+                .from(ENCOUNTER_DEFINITIONS)
+                .leftJoin(ENCOUNTER_STATUS)
+                .on(ENCOUNTER_STATUS.ENCOUNTER_DEFINITION_ID.eq(ENCOUNTER_DEFINITIONS.ID))
+                .and(player.isPresent()
+                        ? ENCOUNTER_STATUS.PLAYER_ID.eq(player.getAsLong())
+                        : DSL.falseCondition())
+                .fetch()
+                .forEach(record -> {
+                            String status = record.get(ENCOUNTER_STATUS.ENCOUNTER_STATUS_);
+                            statuses.put(record.get(ENCOUNTER_DEFINITIONS.ENCOUNTER_KEY),
+                                    status == null
+                                            ? EncounterStatus.INCOMPLETE
+                                            : EncounterStatus.valueOf(status)
+                            );
+                        }
+                );
+
+        return Map.copyOf(statuses);
+    }
+
+    /** Resolves registered definitions and ignores keys that have not been persisted. */
+    private Map<Long, EncounterStatus> resolveKnownStatuses(Map<String, EncounterStatus> statuses) {
+        Map<Long, EncounterStatus> knownStatuses = new LinkedHashMap<>();
+        definitionRepository.getIdsWithNames().forEach((id, key) -> {
+            EncounterStatus status = statuses.get(key);
+            if (status != null) {
+                knownStatuses.put(id, status);
+            }
+        });
+        return knownStatuses;
+    }
+}
