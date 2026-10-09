@@ -1,16 +1,20 @@
 package de.htwsaar.stl.adventara.encounters.infrastructure.validator.rules;
 
-import de.htwsaar.stl.adventara.encounters.domain.model.EncounterEnemy;
 import de.htwsaar.stl.adventara.encounters.infrastructure.config.EnemyConfig;
 import de.htwsaar.stl.adventara.encounters.infrastructure.config.WaveConfig;
 import de.htwsaar.stl.adventara.encounters.infrastructure.validator.EncounterValidationResult;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
+import de.htwsaar.stl.adventara.quest.application.port.QuestSourceCatalog;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class EncounterWavesRule implements EncounterValidationRule {
+    private final QuestSourceCatalog sourceCatalog;
+
     @Override
     public List<EncounterValidationResult> validate(EncounterValidationContext context) {
         List<WaveConfig> waves = context.encounter().getWaves();
@@ -24,7 +28,8 @@ public class EncounterWavesRule implements EncounterValidationRule {
         return errors;
     }
 
-    private static void validateWave(WaveConfig wave, String field,
+    /** Validates one wave before inspecting its individual enemy groups. */
+    private void validateWave(WaveConfig wave, String field,
             EncounterValidationContext context, List<EncounterValidationResult> errors) {
         if (wave == null) {
             errors.add(context.error(field, "definition must not be null"));
@@ -44,7 +49,8 @@ public class EncounterWavesRule implements EncounterValidationRule {
         }
     }
 
-    private static void validateEnemy(EnemyConfig enemy, String field,
+    /** Checks canonical enemy keys against the platform catalog and positive group sizes. */
+    private void validateEnemy(EnemyConfig enemy, String field,
             EncounterValidationContext context, List<EncounterValidationResult> errors) {
         if (enemy == null) {
             errors.add(context.error(field, "definition must not be null"));
@@ -55,12 +61,12 @@ public class EncounterWavesRule implements EncounterValidationRule {
             errors.add(context.error(field + ".target", "must not be blank"));
         } else {
             try {
-                if (!EncounterEnemy.supportsTarget(QuestTargetType.valueOf(target))) {
+                if (!sourceCatalog.supportsEnemy(new EnemyKey(target))) {
                     errors.add(context.error(field + ".target",
-                            "must be an entity target: " + target));
+                            "unknown or unsupported enemy key: " + target));
                 }
             } catch (IllegalArgumentException exception) {
-                errors.add(context.error(field + ".target", "unknown entity target: " + target));
+                errors.add(context.error(field + ".target", "invalid canonical enemy key: " + target));
             }
         }
         if (enemy.getAmount() == null || enemy.getAmount() <= 0) {

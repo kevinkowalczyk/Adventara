@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import de.htwsaar.stl.adventara.TestQuestSourceCatalog;
 import de.htwsaar.stl.adventara.encounters.domain.exception.EncounterException;
 import de.htwsaar.stl.adventara.encounters.infrastructure.loader.EncounterLoader;
 import de.htwsaar.stl.adventara.encounters.infrastructure.mapper.EncounterMapper;
@@ -22,7 +23,7 @@ class EncounterRegistryTest {
     private final EncounterLoader loader = mock(EncounterLoader.class);
     private final EncounterMapper mapper = new EncounterMapper();
     private final EncounterValidatorImpl validator = new EncounterValidatorImpl(List.of(
-            new EncounterFieldsRule(), new EncounterSpawnRule(), new EncounterWavesRule()));
+            new EncounterFieldsRule(), new EncounterSpawnRule(), new EncounterWavesRule(TestQuestSourceCatalog.vanilla())));
 
     @Test
     void load_ShouldIndexValidatedDomainDefinitionsById() throws IOException {

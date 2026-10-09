@@ -3,13 +3,14 @@ package de.htwsaar.stl.adventara.encounters;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
+import de.htwsaar.stl.adventara.TestQuestSourceCatalog;
 import de.htwsaar.stl.adventara.encounters.infrastructure.mapper.EncounterMapper;
 import de.htwsaar.stl.adventara.encounters.infrastructure.parser.EncounterParserYamlImpl;
 import de.htwsaar.stl.adventara.encounters.infrastructure.validator.EncounterValidatorImpl;
 import de.htwsaar.stl.adventara.encounters.infrastructure.validator.rules.EncounterFieldsRule;
 import de.htwsaar.stl.adventara.encounters.infrastructure.validator.rules.EncounterSpawnRule;
 import de.htwsaar.stl.adventara.encounters.infrastructure.validator.rules.EncounterWavesRule;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -19,7 +20,7 @@ class EncounterMapperTest {
         // Arrange
         var parser = new EncounterParserYamlImpl();
         var validator = new EncounterValidatorImpl(List.of(new EncounterFieldsRule(),
-                new EncounterSpawnRule(), new EncounterWavesRule()));
+                new EncounterSpawnRule(), new EncounterWavesRule(TestQuestSourceCatalog.vanilla())));
         var mapper = new EncounterMapper();
         try (var input = getClass().getResourceAsStream("/encounters/farmer_rescue.yml")) {
             var config = parser.parse(input);
@@ -38,9 +39,9 @@ class EncounterMapperTest {
             assertThat(encounter.waves()).extracting(wave -> wave.delaySeconds())
                     .containsExactly(0, 5);
             assertThat(encounter.waves().getFirst().enemies().getFirst().target())
-                    .isEqualTo(QuestTargetType.BANDIT);
+                    .isEqualTo(EnemyKey.minecraft("pillager"));
             assertThat(encounter.waves().get(1).enemies().getFirst().target())
-                    .isEqualTo(QuestTargetType.BANDIT);
+                    .isEqualTo(EnemyKey.minecraft("pillager"));
         }
     }
 

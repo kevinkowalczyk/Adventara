@@ -20,7 +20,7 @@ final class EncounterConfigFixture {
         spawn.setCenter(center);
         spawn.setRadius(20.0);
         var enemy = new EnemyConfig();
-        enemy.setTarget("GOBLIN");
+        enemy.setTarget("minecraft:zombie");
         enemy.setAmount(8);
         var wave = new WaveConfig();
         wave.setEnemies(List.of(enemy));

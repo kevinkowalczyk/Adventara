@@ -31,7 +31,7 @@ class EncounterParserTest {
             assertThat(config.getWaves()).hasSize(2);
             assertThat(config.getWaves().getFirst().getDelaySeconds()).isNull();
             assertThat(config.getWaves().getFirst().getEnemies().getFirst().getTarget())
-                    .isEqualTo("BANDIT");
+                    .isEqualTo("minecraft:pillager");
             assertThat(config.getWaves().get(1).getDelaySeconds()).isEqualTo(5);
             assertThat(config.getWaves().get(1).getEnemies().getFirst().getAmount()).isEqualTo(6);
         }

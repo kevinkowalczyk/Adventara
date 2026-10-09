@@ -8,7 +8,7 @@ import de.htwsaar.stl.adventara.encounters.domain.model.EncounterCenter;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterEnemy;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterSpawn;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterWave;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -19,7 +19,7 @@ class EncounterDomainTest {
     @Test
     void constructors_ShouldCopyCallerOwnedCollections() {
         // Arrange
-        var enemies = new ArrayList<>(List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 8)));
+        var enemies = new ArrayList<>(List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 8)));
         var wave = new EncounterWave(0, enemies);
         var waves = new ArrayList<>(List.of(wave));
         var spawn = new EncounterSpawn("world", new EncounterCenter(0, 0), 20);
@@ -49,14 +49,14 @@ class EncounterDomainTest {
 
     private static List<Runnable> invalidDefinitions() {
         var spawn = new EncounterSpawn("world", new EncounterCenter(0, 0), 20);
-        var enemy = new EncounterEnemy(QuestTargetType.GOBLIN, 8);
+        var enemy = new EncounterEnemy(EnemyKey.minecraft("zombie"), 8);
         var wave = new EncounterWave(0, List.of(enemy));
         return List.of(
                 () -> new EncounterCenter(Double.NaN, 0),
                 () -> new EncounterSpawn("world", new EncounterCenter(0, 0), 0),
                 () -> new EncounterSpawn(" ", new EncounterCenter(0, 0), 20),
-                () -> new EncounterEnemy(QuestTargetType.WOOD, 1),
-                () -> new EncounterEnemy(QuestTargetType.GOBLIN, 0),
+                () -> new EncounterEnemy(EnemyKey.minecraft("INVALID"), 1),
+                () -> new EncounterEnemy(EnemyKey.minecraft("zombie"), 0),
                 () -> new EncounterWave(-1, List.of(enemy)),
                 () -> new EncounterWave(0, List.of()),
                 () -> new Encounter(" ", spawn, List.of(wave), 180),

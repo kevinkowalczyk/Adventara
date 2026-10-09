@@ -7,7 +7,7 @@ import de.htwsaar.stl.adventara.encounters.domain.model.EncounterSpawn;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterWave;
 import de.htwsaar.stl.adventara.encounters.infrastructure.config.EncounterConfig;
 import de.htwsaar.stl.adventara.encounters.infrastructure.config.WaveConfig;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import java.util.function.Function;
 import org.springframework.stereotype.Component;
 
@@ -33,6 +33,6 @@ public class EncounterMapper implements Function<EncounterConfig, Encounter> {
     private EncounterWave mapWave(WaveConfig config) {
         return new EncounterWave(config.getDelaySeconds() == null ? 0 : config.getDelaySeconds(),
                 config.getEnemies().stream().map(enemy -> new EncounterEnemy(
-                        QuestTargetType.valueOf(enemy.getTarget()), enemy.getAmount())).toList());
+                        new EnemyKey(enemy.getTarget()), enemy.getAmount())).toList());
     }
 }

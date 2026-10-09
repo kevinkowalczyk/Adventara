@@ -2,7 +2,7 @@ package de.htwsaar.stl.adventara.encounters.domain.service;
 
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterSpawn;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterSession;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import java.util.UUID;
 import java.util.concurrent.CompletionStage;
 
@@ -26,7 +26,7 @@ public interface EncounterEntitySpawner {
     CompletionStage<UUID> spawn(
             EncounterSession session,
             EncounterSpawn spawn,
-            QuestTargetType target
+            EnemyKey target
     );
 
     /**

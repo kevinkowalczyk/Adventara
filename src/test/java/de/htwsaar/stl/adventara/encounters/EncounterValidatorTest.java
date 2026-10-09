@@ -2,6 +2,7 @@ package de.htwsaar.stl.adventara.encounters;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import de.htwsaar.stl.adventara.TestQuestSourceCatalog;
 import de.htwsaar.stl.adventara.encounters.infrastructure.config.EncounterConfig;
 import de.htwsaar.stl.adventara.encounters.infrastructure.config.EnemyConfig;
 import de.htwsaar.stl.adventara.encounters.infrastructure.validator.EncounterValidatorImpl;
@@ -16,7 +17,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class EncounterValidatorTest {
     private final EncounterValidatorImpl validator = new EncounterValidatorImpl(List.of(
-            new EncounterFieldsRule(), new EncounterSpawnRule(), new EncounterWavesRule()));
+            new EncounterFieldsRule(), new EncounterSpawnRule(), new EncounterWavesRule(TestQuestSourceCatalog.vanilla())));
 
     @Test
     void validateAll_ShouldAcceptValidSurfaceSpawnWithoutAWorldLookup() {
@@ -61,7 +62,8 @@ class EncounterValidatorTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"MAGIC", "WOOD", "VILLAGE", " "})
+    @ValueSource(strings = {"GOBLIN", "minecraft:missing_enemy", "minecraft:player",
+            "minecraft:arrow", "minecraft:stone", "Minecraft:zombie", " "})
     void validateAll_ShouldRejectUnknownOrNonEntityTargets(String target) {
         // Arrange
         var config = EncounterConfigFixture.valid();
