@@ -97,6 +97,7 @@ export default defineConfig({
           { text: 'Dialogues', link: '/architecture/dialogue/' },
           { text: 'Exploration', link: '/architecture/exploration/' },
           { text: 'Quest definitions and delivery', link: '/architecture/quests/' },
+          { text: 'Reward delivery', link: '/architecture/rewards/' },
           { text: 'Progress', link: '/architecture/progress/' },
           { text: 'Skills', link: '/architecture/skills/' },
           { text: 'Status', link: '/architecture/status/' }
