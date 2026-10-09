@@ -6,12 +6,13 @@ Voraussetzungen und Belohnungen.
 
 Ein Objective hat einen der folgenden Typen:
 
-- `PROGRESS`: wird durch ein passendes Ereignis im Spiel erhöht, zum Beispiel
-  beim Ernten, Abbauen, Besiegen oder Entdecken.
+- `BLOCK_BREAK`: zählt einen konkreten Blocktyp oder die Mitglieder eines Block-Tags.
+- `ENTITY_KILL`: zählt einen konkreten Minecraft-Gegnertyp.
+- `DISCOVER_STRUCTURE`: zählt neue Entdeckungen eines unterstützten Strukturtyps.
 - `DELIVERY`: wird erhöht, wenn der Spieler passende Gegenstände bei einem
   festgelegten NPC abgibt. Auch Teilabgaben zählen.
 
-Beispiele und die Felder beider Typen stehen unter
+Beispiele und die Felder der vier Typen stehen unter
 [Objectives und Ziele](./objectives.md).
 
 ## Standalone oder Kampagnenquest

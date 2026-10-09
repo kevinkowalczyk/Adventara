@@ -1,79 +1,57 @@
 # Quest-Typen und Ziele
 
-Alle Werte werden in YAML exakt in Großbuchstaben geschrieben.
+`questType` ordnet eine Quest für die Anzeige ein: `FARMING`, `FIGHTING` oder
+`EXPLORATION`. Was der Spieler tatsächlich tun muss, bestimmt der ausdrücklich
+angegebene `type` des einzelnen Objectives.
 
-## Quest-Typen
+| Objective-Typ | Zieldefinition | Beispiel |
+| --- | --- | --- |
+| `BLOCK_BREAK` | `target` mit einem Blockschlüssel | `minecraft:stone` |
+| `BLOCK_BREAK` | alternativ `tag` mit einem Block-Tag | `minecraft:logs` |
+| `ENTITY_KILL` | `target` mit einem lebenden Entity-Typ | `minecraft:zombie` |
+| `DISCOVER_STRUCTURE` | `target` mit einem unterstützten Strukturtyp | `VILLAGE` |
+| `DELIVERY` | `npc` und `item` | `miner` und `oak_log` |
 
-- `FARMING`
-- `FIGHTING`
-- `EXPLORATION`
+Minecraft-Schlüssel und Tags sind vollständig und kleingeschrieben. Es gibt
+keine zusätzliche Liste von Adventara-Aliasnamen für Blöcke oder Gegner.
+Strukturtypen und Aktionstypen werden weiterhin in Großbuchstaben geschrieben.
 
-Der Quest-Typ klassifiziert die Quest. Welche Aktion Fortschritt erzeugt, legt
-der `type` und bei `PROGRESS` das `target` des jeweiligen Objectives fest.
-`DELIVERY`-Objectives verwenden stattdessen einen NPC und einen Materialnamen;
-sie haben kein `target` (siehe [Objectives](../quests/objectives.md)).
+## Vorhandene Ziele suchen
 
-## Gegner
+Das Kommando `/targets` bietet drei Kategorien:
 
-`GOBLIN`, `ORC`, `ORC_RAIDER`, `DESERT_GOBLIN`, `ARCHER`, `FROST_ARCHER`,
-`DARK_ARCHER`, `SPIDER`, `VENOM_SPIDER`, `ALIEN`, `WRAITH`, `SWARM_MITE`,
-`HAG`, `OOZE`, `EMBER_OOZE`, `FLAME_SPIRIT`, `SPECTER`, `BOAR_BEAST`,
-`MERFOLK`, `NIGHT_STALKER`, `SEA_SENTINEL`, `SEA_TITAN`, `VAULT_KEEPER`,
-`SPRITE`, `CULTIST`, `WARLOCK`, `BANDIT`, `BEAST_OF_WAR`, `SWARM_BUG`,
-`ANCIENT_HORROR`, `DEMON_LORD`, `DRAGON`
+```text
+/targets BLOCK_BREAK
+/targets BLOCK_BREAK iron
+/targets BLOCK_BREAK iron 2
+/targets ENTITY_KILL zombie
+/targets DISCOVER_STRUCTURE
+```
 
-Einige Namen bilden Minecraft-Entities auf eine erzählerische Bezeichnung ab;
-beispielsweise steht `GOBLIN` für einen Zombie. Verwende beim Erstellen neuer
-Inhalte deshalb die von Adventara implementierte Bezeichnung.
+Die Ausgabe ist alphabetisch sortiert und enthält höchstens 15 Einträge pro
+Seite. Die Zahl am Ende wählt die Seite der gefilterten Liste.
+Für `BLOCK_BREAK` werden Blöcke und Block-Tags angezeigt. Ein vorangestelltes
+`#` markiert **in dieser Ausgabe** einen Tag. In der Quest-YAML schreibst du
+beispielsweise `tag: minecraft:logs` ohne dieses Zeichen.
+Wenn der Filter einen vollständigen Schlüssel enthält, setze ihn in
+Anführungszeichen: `/targets BLOCK_BREAK "minecraft:iron"`.
 
-Beispiele:
+## Häufig verwendete Block-Tags
 
-| Target   | Zählt             |
-|----------|-------------------|
-| `GOBLIN` | getötete Zombies  |
-| `BANDIT` | getötete Pillager |
-| `ARCHER` | getötete Skelette |
+- `minecraft:logs`: Holzstämme und die im Tag enthaltenen Holzvarianten
+- `minecraft:leaves`: Blätter
+- `minecraft:wool`: Wollblöcke
+- `minecraft:coal_ores`, `minecraft:iron_ores`, `minecraft:gold_ores`
+- `minecraft:diamond_ores`, `minecraft:emerald_ores`, `minecraft:redstone_ores`
+- `minecraft:lapis_ores`
 
-## Passive und neutrale Kreaturen
+Die tatsächlich verfügbaren Tags und ihre Mitglieder hängen von Serverversion
+und Datapacks ab. Ein Tag muss als Block-Tag vorhanden sein.
 
-`COW`, `PIG`, `SHEEP`, `CHICKEN`, `RABBIT`, `HORSE`, `WOLF`, `CAT`,
-`VILLAGER`, `BEE`, `FOX`, `PANDA`, `TURTLE`, `DOLPHIN`, `SQUID`,
-`POLAR_BEAR`, `LLAMA`, `PARROT`, `OCELOT`, `MUSHROOM_COW`
+## Strukturen
 
-## Blöcke und Ressourcen
+Adventara unterstützt derzeit `VILLAGE` und `ANCIENT_CITY`. Eine konkrete
+Struktur zählt beim ersten Entdecken, nicht bei jedem Besuch.
 
-`WOOD`, `STONE`, `COAL`, `IRON`, `GOLD`, `DIAMOND`, `EMERALD`, `REDSTONE`,
-`LAPIS`, `NETHERITE`, `SAND`, `DIRT`, `GRAVEL`, `CLAY`, `ICE`, `OBSIDIAN`,
-`LEAVES`, `WOOL`
-
-Vom Spieler platzierte Blöcke werden nicht als natürlich abgebaute Ressourcen
-gezählt. Das verhindert einfaches Platzieren und erneutes Abbauen zum Farmen von
-Questfortschritt.
-
-Beispiele:
-
-| Target  | Zählt                                        |
-|---------|----------------------------------------------|
-| `WOOD`  | abgebaute Holzstämme verschiedener Baumarten |
-| `STONE` | Stein, Bruchstein und Tiefenschiefer         |
-| `COAL`  | Kohleerz und Tiefenschiefer-Kohleerz         |
-
-## Pflanzen
-
-`WHEAT`, `CARROT`, `POTATO`, `BEETROOT`, `PUMPKIN`, `MELON`, `SUGAR_CANE`,
-`CACTUS`, `MUSHROOM`, `NETHER_WART`
-
-Bei Pflanzen mit Wachstumsstadien zählt nur eine vollständig ausgewachsene
-Pflanze als Fortschritt.
-
-Beispiele: `WHEAT` zählt ausgewachsenen Weizen, `CARROT` ausgewachsene Karotten
-und `POTATO` ausgewachsene Kartoffeln.
-
-## Exploration
-
-- `ANCIENT_CITY`
-- `VILLAGE`
-
-Exploration zählt konkrete Strukturen, nicht bloß Chunk-Besuche. Eine bereits
-entdeckte Struktur löst für denselben Spieler kein weiteres Discovery-Ereignis
-aus.
+Ausführliche Beispiele, Gebietsdefinitionen und Abgaben stehen unter
+[Objectives und Ziele](../quests/objectives.md).
