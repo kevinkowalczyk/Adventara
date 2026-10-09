@@ -70,7 +70,13 @@ DamageEffect list
 
 ## Permanent passive effects
 
-`AbilityApplier` reacts to `LevelUpEvent`, resolves every applicable configured ability value, and delegates supported Bukkit effects through `AbilityEffectRegistry`.
+`AbilityApplier` is now a platform-free level-up event bridge in
+`skills.infrastructure.ability.passive`. It delegates threshold selection to
+`PassiveAbilityService`, which submits UUID/ability/value assignments through
+`PassiveEffectPort`. `BukkitPassiveEffectAdapter` resolves the existing
+`AbilityEffectRegistry` and applies each registered effect in the player entity
+scheduler, reporting execution, disconnect/retirement, unsupported abilities or
+failures. See [the complete contract](passive-effects.md).
 
 Current permanent effects are:
 

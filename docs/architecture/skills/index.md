@@ -31,7 +31,8 @@ skills/
 │   ├── progression/    XP calculation and experience curves
 │   └── ability/        Definitions, registry, rolls, activation, cooldowns
 ├── application/
-│   ├── port/           Neutral block/enemy reward contracts
+│   ├── port/           Neutral reward and passive effect contracts
+│   ├── passive/        Desired-state selection and per-effect outcomes
 │   └── reward/         Pure vanilla XP definitions and fallback rules
 └── infrastructure/
     ├── listener/       EventBus adapters
@@ -40,6 +41,7 @@ skills/
 
 skills/bukkit/
 ├── adapter/reward/     Platform bindings for neutral reward ports
+├── adapter/passive/    Player-scheduled attribute application
 ├── passive/            Bukkit attribute effects
 ├── progressbar/        XP feedback
 └── registries/         Block, mining, woodcutting, and combat behavior
@@ -90,6 +92,7 @@ Skills and quest progress independently consume normalized block and entity even
 
 - [Progression domain](backend.md)
 - [Ability system](abilities.md)
+- [Passive effect selection and application](passive-effects.md)
 - [Events and cross-feature integration](events.md)
 - [Persistence and player-data lifecycle](persistence.md)
 - [Concurrency and runtime state](concurrency.md)

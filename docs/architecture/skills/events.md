@@ -37,7 +37,8 @@ Published when one award increases the level by one or more. It contains the old
 Direct consumers include:
 
 - quest lifecycle, which re-evaluates skill requirements;
-- passive Bukkit effects, which apply the highest current ability values;
+- passive effect selection, which submits highest-reached definition values through
+  a UUID-based effect port; the Bukkit adapter schedules registered effects for the player;
 - notifications and skill feedback.
 
 ### `AbilityUpgradeEvent`

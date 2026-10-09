@@ -4,7 +4,12 @@
 
 ## Execution contexts
 
-Normal XP awards and Bukkit ability behavior run on the main thread. Database loading and saving run on dedicated executors. Guava `EventBus` subscribers inherit the publisher's thread.
+Guava `EventBus` subscribers inherit the publisher's thread; Folia has multiple
+player/region contexts. Passive ability selection uses immutable definitions and
+can run on the publishing thread. Its effect adapter always schedules attribute
+access on the recipient's entity scheduler. Database loading and saving run on
+dedicated executors. Other Bukkit-facing subscribers still require their own
+context handling.
 
 The important concurrency boundary is therefore mutable cached `Skill` state versus asynchronous persistence.
 
@@ -13,8 +18,8 @@ The important concurrency boundary is therefore mutable cached `Skill` state ver
 `Skill.addExperience`, `Skill.setLevel`, and `Skill.snapshot` synchronize on the same entity instance. A persistence snapshot cannot observe the level after an increment with the experience value from before it.
 
 ```text
-main thread                    persistence executor
------------                    --------------------
+owning gameplay context        persistence executor
+-----------------------        --------------------
 addExperience ── lock Skill
 update XP and level
 release Skill

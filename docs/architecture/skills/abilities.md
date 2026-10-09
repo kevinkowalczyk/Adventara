@@ -6,13 +6,14 @@
 
 `AbilityConfigLoader` parses a hierarchy of skill, ability, and level values. It validates enum names, numeric values, levels of at least one, non-empty level maps, and a level-one baseline.
 
-`AbilityRegistry` stores definitions as:
+`AbilityRegistry` delegates to the framework-independent `AbilityDefinitionIndex`,
+also used by the passive application service. The index snapshots definitions as:
 
 ```text
 SkillType -> AbilityType -> sorted level -> AbilityValue
 ```
 
-A lookup uses `floorEntry(playerLevel)`, returning the highest configured threshold the player has reached. Sparse configuration is therefore inherited until the next threshold.
+A lookup uses `floorEntry(playerLevel)`, returning the highest configured threshold the player has reached (not the numerically largest value). Sparse configuration is therefore inherited until the next threshold. Duplicate skill/ability definitions retain the existing last-definition-wins behavior. Threshold maps and exposed views are now immutable startup snapshots.
 
 The loader's reported line counter is approximate when YAML comments occupy their own lines; configuration paths remain the reliable part of an error message.
 
@@ -29,7 +30,9 @@ The loader's reported line counter is approximate when YAML comments occupy thei
 
 Not every configured type has a Minecraft effect implementation. The registry describes values; concrete handlers decide which values affect gameplay.
 
-## Passive resolution
+For scheduled player attributes, see [Passive effect selection and application](passive-effects.md).
+
+## Gameplay value resolution
 
 `AbilityService` provides domain-level queries:
 
