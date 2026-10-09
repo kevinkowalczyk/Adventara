@@ -6,8 +6,7 @@ import de.htwsaar.stl.adventara.encounters.domain.model.EncounterCenter;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterSpawn;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterSession;
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterEntitySpawner;
-import de.htwsaar.stl.adventara.quest.bukkit.mapper.registry.QuestTargetRegistry;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -42,7 +41,6 @@ public class BukkitEncounterEntitySpawner implements EncounterEntitySpawner, Lis
     private static final int MAX_POSITION_ATTEMPTS = 16;
     private final JavaPlugin plugin;
     private final PlatformTaskScheduler scheduler;
-    private final QuestTargetRegistry targets;
     private final EncounterSpawnPositions positions;
     private final EncounterSpawnLocationStrategy spawnLocations;
     private final NamespacedKey sessionKey;
@@ -52,13 +50,11 @@ public class BukkitEncounterEntitySpawner implements EncounterEntitySpawner, Lis
 
     public BukkitEncounterEntitySpawner(
             JavaPlugin plugin,
-            QuestTargetRegistry targets,
             EncounterSpawnPositions positions,
             EncounterSpawnLocationStrategy spawnLocations,
             PlatformTaskScheduler scheduler
     ) {
         this.plugin = plugin;
-        this.targets = targets;
         this.positions = positions;
         this.spawnLocations = spawnLocations;
         this.scheduler = scheduler;
@@ -81,7 +77,7 @@ public class BukkitEncounterEntitySpawner implements EncounterEntitySpawner, Lis
     public CompletionStage<UUID> spawn(
             EncounterSession session,
             EncounterSpawn spawn,
-            QuestTargetType target
+            EnemyKey target
     ) {
         CompletableFuture<UUID> result = new CompletableFuture<>();
         try {
@@ -147,13 +143,16 @@ public class BukkitEncounterEntitySpawner implements EncounterEntitySpawner, Lis
         return result.minimalCompletionStage();
     }
 
-    private EntityType resolveEntityType(QuestTargetType target) {
-        List<EntityType> sources = targets.getEntitySources(target);
-        if (sources.isEmpty() || !sources.getFirst().isSpawnable()) {
-            throw new IllegalArgumentException(
-                    "No spawnable entity for encounter target: " + target);
+    /** Resolves the configured key directly and rejects non-living or non-spawnable entities. */
+    private EntityType resolveEntityType(EnemyKey target) {
+        for (EntityType type : EntityType.values()) {
+            if (type != EntityType.UNKNOWN && type != EntityType.PLAYER
+                    && type.isAlive() && type.isSpawnable()
+                    && type.getKey().toString().equals(target.namespacedKey())) {
+                return type;
+            }
         }
-        return sources.getFirst();
+        throw new IllegalArgumentException("No spawnable entity for encounter target: " + target);
     }
 
     private void findSpawnPosition(

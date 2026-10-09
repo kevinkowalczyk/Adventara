@@ -22,8 +22,8 @@ import de.htwsaar.stl.adventara.encounters.domain.service.EncounterOutcomePublis
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterService;
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartResult;
 import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterRegistry;
+import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
 import de.htwsaar.stl.adventara.testsupport.EncounterTestSupport;
 import java.util.ArrayList;
 import java.util.List;
@@ -90,7 +90,7 @@ class EncounterServiceContextTest {
         Encounter encounter = new Encounter("rescue",
                 new EncounterSpawn("world", new EncounterCenter(10, 20), 8),
                 List.of(new EncounterWave(0,
-                        List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)))), 180);
+                        List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)))), 180);
         when(registry.getAll()).thenReturn(Map.of(encounter.id(), encounter));
         events.register(this);
         try (var context = new AnnotationConfigApplicationContext()) {
@@ -128,7 +128,7 @@ class EncounterServiceContextTest {
         Encounter encounter = new Encounter("rescue",
                 new EncounterSpawn("world", new EncounterCenter(10, 20), 8),
                 List.of(new EncounterWave(0,
-                        List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)))), 180);
+                        List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)))), 180);
         when(registry.getAll()).thenReturn(Map.of(encounter.id(), encounter));
         try (var context = new AnnotationConfigApplicationContext()) {
             context.register(EncounterServiceImpl.class);

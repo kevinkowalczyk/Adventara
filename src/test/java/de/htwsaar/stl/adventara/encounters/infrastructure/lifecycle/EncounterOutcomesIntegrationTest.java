@@ -13,6 +13,7 @@ import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.PluginShutdown;
 import de.htwsaar.stl.adventara.TestEncounterEntitySpawner;
 import de.htwsaar.stl.adventara.TestPlatformTaskScheduler;
+import de.htwsaar.stl.adventara.TestQuestSourceCatalog;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.persistence.AchievementPersistenceService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.persistence.CampaignPersistenceService;
 import de.htwsaar.stl.adventara.encounters.domain.database.EncounterDao;
@@ -235,14 +236,14 @@ class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
                       radius: 8
                     waves:
                       - enemies:
-                          - target: GOBLIN
+                          - target: minecraft:zombie
                             amount: 1
                     timeout-seconds: 180
                     """;
             var parser = new EncounterParserYamlImpl();
             return new EncounterRegistry(names -> List.of(parser.parse(new ByteArrayInputStream(
                     yaml.getBytes(StandardCharsets.UTF_8)))), new EncounterValidatorImpl(List.of(
-                    new EncounterFieldsRule(), new EncounterSpawnRule(), new EncounterWavesRule())),
+                    new EncounterFieldsRule(), new EncounterSpawnRule(), new EncounterWavesRule(TestQuestSourceCatalog.vanilla()))),
                     new EncounterMapper(), List.of("rescue.yml"));
         }
 

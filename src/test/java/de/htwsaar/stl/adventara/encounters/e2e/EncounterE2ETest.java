@@ -1,5 +1,7 @@
 package de.htwsaar.stl.adventara.encounters.e2e;
 
+import de.htwsaar.stl.adventara.quest.application.port.QuestSourceCatalog;
+import de.htwsaar.stl.adventara.TestQuestSourceCatalog;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -44,6 +46,7 @@ import de.htwsaar.stl.adventara.encounters.infrastructure.validator.rules.Encoun
 import de.htwsaar.stl.adventara.encounters.infrastructure.validator.rules.EncounterSpawnRule;
 import de.htwsaar.stl.adventara.encounters.infrastructure.validator.rules.EncounterWavesRule;
 import de.htwsaar.stl.adventara.exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceService;
+import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCache;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerJoinedEvent;
@@ -52,7 +55,6 @@ import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataLoader;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataPersistenceServiceImpl;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataUnloader;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
 import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.persistence.QuestProgressPersistenceService;
@@ -148,7 +150,7 @@ class EncounterE2ETest extends DatabaseIntegrationTest {
             assertThat(request.session.id()).isEqualTo(reserved.id());
             assertThat(request.session.playerId()).isEqualTo(player);
             assertThat(request.session.npcId()).isEqualTo("farmer");
-            assertThat(request.target).isEqualTo(QuestTargetType.GOBLIN);
+            assertThat(request.target).isEqualTo(EnemyKey.minecraft("zombie"));
             assertThat(request.spawn).isEqualTo(new EncounterSpawn("world",
                     new EncounterCenter(10, 20), 8));
         });
@@ -278,7 +280,7 @@ class EncounterE2ETest extends DatabaseIntegrationTest {
         public CompletionStage<UUID> spawn(
                 EncounterSession session,
                 EncounterSpawn spawn,
-                QuestTargetType target
+                EnemyKey target
         ) {
             CompletableFuture<UUID> completion = new CompletableFuture<>();
             requests.add(new SpawnRequest(session, spawn, target, completion));
@@ -315,7 +317,7 @@ class EncounterE2ETest extends DatabaseIntegrationTest {
         }
 
         record SpawnRequest(EncounterSession session, EncounterSpawn spawn,
-                            QuestTargetType target, CompletableFuture<UUID> completion) {}
+                            EnemyKey target, CompletableFuture<UUID> completion) {}
     }
 
     static class SubscriberFailures {
@@ -334,6 +336,11 @@ class EncounterE2ETest extends DatabaseIntegrationTest {
             EncounterFieldsRule.class, EncounterSpawnRule.class, EncounterWavesRule.class,
             EncounterMapper.class, EncounterRegistry.class})
     static class TestConfig {
+        @Bean
+        QuestSourceCatalog questSourceCatalog() {
+            return TestQuestSourceCatalog.vanilla();
+        }
+
         @Bean
         SubscriberFailures subscriberFailures() {
             return new SubscriberFailures();
@@ -384,11 +391,11 @@ class EncounterE2ETest extends DatabaseIntegrationTest {
                     waves:
                       - delay-seconds: 2
                         enemies:
-                          - target: GOBLIN
+                          - target: minecraft:zombie
                             amount: 2
                       - delay-seconds: 3
                         enemies:
-                          - target: ARCHER
+                          - target: minecraft:skeleton
                             amount: 1
                     timeout-seconds: 5
                     """);

@@ -20,7 +20,6 @@ import static org.mockito.Mockito.when;
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.TaskHandle;
-import de.htwsaar.stl.adventara.TaskHandle;
 import de.htwsaar.stl.adventara.TestPlatformTaskScheduler;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterSessionLifecycleEvent;
 import de.htwsaar.stl.adventara.encounters.domain.exception.EncounterSpawnException;
@@ -34,7 +33,7 @@ import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterSession
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterEntitySpawner;
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartResult;
 import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterRegistry;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import de.htwsaar.stl.adventara.testsupport.EncounterTestSupport;
 import java.time.Duration;
 import java.util.List;
@@ -72,7 +71,7 @@ class EncounterServiceTest {
     @Test
     void shutdown_ShouldRemoveAnEnemyWhoseSpawnCompletesAfterShutdown() {
         // Arrange
-        registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 2)));
+        registerEncounter(0, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 2)));
         CompletableFuture<UUID> pendingSpawn = new CompletableFuture<>();
         when(spawner.spawn(any(), eq(spawn), any())).thenReturn(pendingSpawn);
         when(spawner.remove(firstEntityId)).thenReturn(CompletableFuture.completedStage(null));
@@ -83,7 +82,7 @@ class EncounterServiceTest {
         // Assert
         assertEquals(EncounterStartResult.ABORTED, started.join());
         assertTrue(service.findSession("rescue").isEmpty());
-        verify(spawner).spawn(any(), eq(spawn), eq(QuestTargetType.GOBLIN));
+        verify(spawner).spawn(any(), eq(spawn), eq(EnemyKey.minecraft("zombie")));
         verify(spawner).remove(firstEntityId);
     }
 
@@ -103,8 +102,8 @@ class EncounterServiceTest {
     @Test
     void start_ShouldSpawnExactInitialWaveAndAssignSession() {
         // Arrange
-        registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 2),
-                new EncounterEnemy(QuestTargetType.ARCHER, 1)));
+        registerEncounter(0, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 2),
+                new EncounterEnemy(EnemyKey.minecraft("skeleton"), 1)));
         UUID archerId = UUID.randomUUID();
         when(spawner.spawn(any(), eq(spawn), any())).thenReturn(
                 CompletableFuture.completedFuture(firstEntityId),
@@ -116,8 +115,8 @@ class EncounterServiceTest {
         // Assert
         assertEquals(EncounterStartResult.STARTED, result);
         var order = inOrder(spawner);
-        order.verify(spawner, times(2)).spawn(any(), eq(spawn), eq(QuestTargetType.GOBLIN));
-        order.verify(spawner).spawn(any(), eq(spawn), eq(QuestTargetType.ARCHER));
+        order.verify(spawner, times(2)).spawn(any(), eq(spawn), eq(EnemyKey.minecraft("zombie")));
+        order.verify(spawner).spawn(any(), eq(spawn), eq(EnemyKey.minecraft("skeleton")));
         order.verifyNoMoreInteractions();
         EncounterSession session = service.findSession("rescue").orElseThrow();
         assertEquals(playerId, session.playerId());
@@ -138,7 +137,7 @@ class EncounterServiceTest {
     @Test
     void start_ShouldWaitForInitialDelayAndSpawnCompletion() {
         // Arrange
-        registerEncounter(5, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)));
+        registerEncounter(5, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)));
         CompletableFuture<UUID> pendingSpawn = new CompletableFuture<>();
         when(spawner.spawn(any(), any(), any())).thenReturn(pendingSpawn);
         // Act
@@ -161,7 +160,7 @@ class EncounterServiceTest {
         UUID otherPlayer = UUID.randomUUID();
         var first = new Encounter("rescue", spawn,
                 List.of(new EncounterWave(0,
-                        List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)))), 180);
+                        List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)))), 180);
         var second = new Encounter("defend", spawn, first.waves(), 180);
         when(registry.getAll()).thenReturn(Map.of("rescue", first, "defend", second));
         when(spawner.spawn(any(), any(), any())).thenReturn(
@@ -184,7 +183,7 @@ class EncounterServiceTest {
         var delayedCallback = ArgumentCaptor.forClass(Runnable.class);
         when(failingScheduler.scheduleAsync(any(), delayedCallback.capture()))
                 .thenReturn(delayHandle, timeoutHandle);
-        registerEncounter(5, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)));
+        registerEncounter(5, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)));
         when(spawner.spawn(any(), any(), any()))
                 .thenReturn(CompletableFuture.completedStage(firstEntityId));
         when(spawner.remove(firstEntityId)).thenReturn(CompletableFuture.completedStage(null));
@@ -203,7 +202,7 @@ class EncounterServiceTest {
 
     @Test
     void start_ShouldCancelDelayHandleInstalledAfterTheAttemptWasStopped() {
-        registerEncounter(5, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)));
+        registerEncounter(5, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)));
         TaskHandle handle = mock(TaskHandle.class);
         when(failingScheduler.scheduleAsync(any(), any())).thenAnswer(invocation -> {
             UUID sessionId = delayedService.findSession("rescue").orElseThrow().id();
@@ -221,7 +220,7 @@ class EncounterServiceTest {
 
     @Test
     void start_ShouldCancelTimeoutHandleInstalledAfterTheAttemptWasStopped() {
-        registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)));
+        registerEncounter(0, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)));
         TaskHandle handle = mock(TaskHandle.class);
         when(spawner.spawn(any(), any(), any()))
                 .thenReturn(CompletableFuture.completedStage(firstEntityId));
@@ -242,7 +241,7 @@ class EncounterServiceTest {
 
     @Test
     void enemyDefeatedBeforeSpawnSettles_ShouldAdvanceAfterTheWaveCommits() {
-        registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)));
+        registerEncounter(0, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)));
         // Death can arrive after entity ownership is tracked but before the spawn stage settles.
         var spawning = new CompletableFuture<UUID>() {
             @Override
@@ -270,7 +269,7 @@ class EncounterServiceTest {
     @Test
     void start_ShouldReserveEncounterAcrossConcurrentPlayers() throws Exception {
         // Arrange
-        registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)));
+        registerEncounter(0, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)));
         CompletableFuture<UUID> pendingSpawn = new CompletableFuture<>();
         when(spawner.spawn(any(), any(), any())).thenReturn(pendingSpawn);
         CountDownLatch startTogether = new CountDownLatch(1);
@@ -299,7 +298,7 @@ class EncounterServiceTest {
     @Test
     void start_ShouldRollbackOnAsynchronousSpawnFailureAndAllowRetry() {
         // Arrange
-        registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 2)));
+        registerEncounter(0, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 2)));
         when(spawner.spawn(any(), any(), any())).thenReturn(
                 CompletableFuture.completedFuture(firstEntityId),
                 CompletableFuture.failedFuture(new IllegalStateException("chunk unavailable")));
@@ -321,7 +320,7 @@ class EncounterServiceTest {
     @Test
     void start_ShouldReleaseReservationOnSynchronousSpawnFailure() {
         // Arrange
-        registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)));
+        registerEncounter(0, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)));
         when(spawner.spawn(any(), any(), any()))
                 .thenThrow(new IllegalStateException("spawn failed"));
         // Act
@@ -336,7 +335,7 @@ class EncounterServiceTest {
     @Test
     void stop_ShouldWaitForPendingSpawnAndRemoveLateEntityWithoutSpawningNextEnemy() {
         // Arrange
-        registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 2)));
+        registerEncounter(0, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 2)));
         CompletableFuture<UUID> pendingSpawn = new CompletableFuture<>();
         when(spawner.spawn(any(), any(), any())).thenReturn(pendingSpawn);
         when(spawner.remove(firstEntityId)).thenReturn(CompletableFuture.completedFuture(null));
@@ -359,7 +358,7 @@ class EncounterServiceTest {
     @Test
     void stop_ShouldCancelPendingDelayAndSettleStartWithoutSpawning() {
         // Arrange
-        registerEncounter(5, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)));
+        registerEncounter(5, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)));
         CompletionStage<EncounterStartResult> start = service.start(playerId, "farmer", "rescue");
         UUID sessionId = service.findSession("rescue").orElseThrow().id();
         // Act
@@ -398,7 +397,7 @@ class EncounterServiceTest {
     @Test
     void stop_ShouldRetainFailedEntitiesAndRetryOnlyFailedRemovals() {
         // Arrange
-        registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 2)));
+        registerEncounter(0, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 2)));
         when(spawner.spawn(any(), any(), any())).thenReturn(
                 CompletableFuture.completedFuture(firstEntityId),
                 CompletableFuture.completedFuture(secondEntityId));
@@ -427,7 +426,7 @@ class EncounterServiceTest {
     @Test
     void start_ShouldRetainReservationWhenRollbackFails() {
         // Arrange
-        registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 2)));
+        registerEncounter(0, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 2)));
         when(spawner.spawn(any(), any(), any())).thenReturn(
                 CompletableFuture.completedFuture(firstEntityId),
                 CompletableFuture.failedFuture(new IllegalStateException("spawn failed")));
@@ -448,7 +447,7 @@ class EncounterServiceTest {
     @Test
     void start_ShouldContinueWhenCallerCancelsReturnedFuture() {
         // Arrange
-        registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)));
+        registerEncounter(0, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)));
         CompletableFuture<UUID> pendingSpawn = new CompletableFuture<>();
         when(spawner.spawn(any(), any(), any())).thenReturn(pendingSpawn);
         // Act
@@ -499,7 +498,7 @@ class EncounterServiceTest {
     @Test
     void start_ShouldReleaseReservationWhenDelaySchedulingFails() {
         // Arrange
-        registerEncounter(5, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)));
+        registerEncounter(5, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)));
         when(failingScheduler.scheduleAsync(any(), any()))
                 .thenThrow(new IllegalStateException("shutdown"));
         // Act
@@ -514,7 +513,7 @@ class EncounterServiceTest {
     @Test
     void stop_ShouldNotAutomaticallyRetryFailedCleanupWhileStartIsPending() {
         // Arrange
-        registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 2)));
+        registerEncounter(0, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 2)));
         CompletableFuture<UUID> pendingSpawn = new CompletableFuture<>();
         when(spawner.spawn(any(), any(), any())).thenReturn(pendingSpawn);
         when(spawner.remove(firstEntityId)).thenReturn(
@@ -535,7 +534,7 @@ class EncounterServiceTest {
     @Test
     void stop_ShouldFinishCleanupEvenWhenTaskCancellationThrows() {
         // Arrange
-        registerEncounter(5, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)));
+        registerEncounter(5, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)));
         TaskHandle handle = mock(TaskHandle.class);
         ArgumentCaptor<Runnable> delayedTask = ArgumentCaptor.forClass(Runnable.class);
         when(failingScheduler.scheduleAsync(any(), delayedTask.capture())).thenReturn(handle);
@@ -558,7 +557,7 @@ class EncounterServiceTest {
         // Arrange
         Encounter first = new Encounter("rescue", spawn,
                 List.of(new EncounterWave(0,
-                        List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)))),
+                        List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)))),
                 180);
         Encounter second = new Encounter("ambush", spawn, first.waves(), 180);
         when(registry.getAll()).thenReturn(Map.of(first.id(), first, second.id(), second));
@@ -582,7 +581,7 @@ class EncounterServiceTest {
     @Test
     void stop_ShouldWaitForEveryRemovalEvenIfAnotherRemovalFails() {
         // Arrange
-        registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 2)));
+        registerEncounter(0, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 2)));
         when(spawner.spawn(any(), any(), any())).thenReturn(
                 CompletableFuture.completedFuture(firstEntityId),
                 CompletableFuture.completedFuture(secondEntityId));
@@ -641,7 +640,7 @@ class EncounterServiceTest {
                 String encounterId = "rescue_" + iteration;
                 Encounter encounter = new Encounter(encounterId, spawn,
                         List.of(new EncounterWave(0,
-                                List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)))), 180);
+                                List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)))), 180);
                 when(registry.getAll()).thenReturn(Map.of(encounterId, encounter));
                 CompletableFuture<UUID> pendingSpawn = new CompletableFuture<>();
                 when(spawner.spawn(any(), any(), any())).thenReturn(pendingSpawn);
@@ -679,7 +678,7 @@ class EncounterServiceTest {
     @Test
     void start_ShouldTrackPartialSpawnWhenAdapterRollbackFails() {
         // Arrange
-        registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)));
+        registerEncounter(0, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)));
         when(spawner.spawn(any(), any(), any())).thenReturn(CompletableFuture.failedFuture(
                 new EncounterSpawnException(firstEntityId,
                         new IllegalStateException("partial spawn"))));
@@ -702,7 +701,7 @@ class EncounterServiceTest {
     @Test
     void start_ShouldCleanSynchronousPartialSpawnFailureBeforeReleasingSession() {
         // Arrange
-        registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)));
+        registerEncounter(0, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)));
         when(spawner.spawn(any(), any(), any())).thenThrow(
                 new EncounterSpawnException(firstEntityId,
                         new IllegalStateException("partial spawn")));
@@ -720,7 +719,7 @@ class EncounterServiceTest {
     @Test
     void enemyDefeated_ShouldWaitForWholeWaveThenHonorNextWaveDelay() {
         // Arrange
-        registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 2)));
+        registerEncounter(0, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 2)));
         when(spawner.spawn(any(), any(), any())).thenAnswer(
                 ignored -> CompletableFuture.completedFuture(UUID.randomUUID()));
         service.start(playerId, "farmer", "rescue").toCompletableFuture().join();
@@ -746,7 +745,7 @@ class EncounterServiceTest {
         assertEquals(EncounterSessionState.RUNNING, second.state());
         assertEquals(4, second.entityIds().size());
         assertEquals(0, second.wave().secondsUntilSpawn());
-        verify(spawner, times(4)).spawn(any(), any(), eq(QuestTargetType.ARCHER));
+        verify(spawner, times(4)).spawn(any(), any(), eq(EnemyKey.minecraft("skeleton")));
         second.entityIds().forEach(service::enemyDefeated);
         assertTrue(service.findSession("rescue").isEmpty());
     }
@@ -756,7 +755,7 @@ class EncounterServiceTest {
         // Arrange
         Encounter encounter = new Encounter("rescue", spawn,
                 List.of(new EncounterWave(0,
-                        List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)))),
+                        List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)))),
                 180);
         when(registry.getAll()).thenReturn(Map.of("rescue", encounter));
         when(spawner.spawn(any(), any(), any())).thenReturn(
@@ -794,7 +793,7 @@ class EncounterServiceTest {
     @Test
     void laterWave_ShouldRollbackPartialSpawnAndReleaseSessionOnFailure() {
         // Arrange
-        registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)));
+        registerEncounter(0, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)));
         when(spawner.spawn(any(), any(), any())).thenReturn(
                 CompletableFuture.completedFuture(firstEntityId),
                 CompletableFuture.completedFuture(secondEntityId),
@@ -813,7 +812,7 @@ class EncounterServiceTest {
     @Test
     void enemyDefeated_ShouldNotAdvanceWhileInitialSpawningIsPending() {
         // Arrange
-        registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 2)));
+        registerEncounter(0, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 2)));
         CompletableFuture<UUID> pendingSecondEnemy = new CompletableFuture<>();
         when(spawner.spawn(any(), any(), any())).thenReturn(
                 CompletableFuture.completedFuture(firstEntityId), pendingSecondEnemy);
@@ -833,7 +832,7 @@ class EncounterServiceTest {
     @Test
     void stop_ShouldWaitForPendingSpawnInLaterWaveAndRemoveLateEnemy() {
         // Arrange
-        registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)));
+        registerEncounter(0, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)));
         CompletableFuture<UUID> pendingSpawn = new CompletableFuture<>();
         when(spawner.spawn(any(), any(), any())).thenReturn(
                 CompletableFuture.completedFuture(firstEntityId), pendingSpawn);
@@ -848,7 +847,7 @@ class EncounterServiceTest {
         assertFalse(stop.isDone());
         pendingSpawn.complete(secondEntityId);
         assertTrue(stop.join());
-        verify(spawner).spawn(any(), any(), eq(QuestTargetType.ARCHER));
+        verify(spawner).spawn(any(), any(), eq(EnemyKey.minecraft("skeleton")));
         verify(spawner).remove(secondEntityId);
         assertTrue(service.findSession("rescue").isEmpty());
         assertTrue(service.findSessionByEntity(secondEntityId).isEmpty());
@@ -857,7 +856,7 @@ class EncounterServiceTest {
     @Test
     void enemyDefeated_ShouldAdvanceOnceForConcurrentFinalDeaths() throws Exception {
         // Arrange
-        registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 2)));
+        registerEncounter(0, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 2)));
         when(spawner.spawn(any(), any(), any())).thenAnswer(
                 ignored -> CompletableFuture.completedFuture(UUID.randomUUID()));
         service.start(playerId, "farmer", "rescue").toCompletableFuture().join();
@@ -881,14 +880,14 @@ class EncounterServiceTest {
         }
         scheduler.advanceTimeBy(Duration.ofSeconds(5));
         // Assert
-        verify(spawner, times(4)).spawn(any(), any(), eq(QuestTargetType.ARCHER));
+        verify(spawner, times(4)).spawn(any(), any(), eq(EnemyKey.minecraft("skeleton")));
         assertEquals(4, service.findSession("rescue").orElseThrow().entityIds().size());
     }
 
     @Test
     void start_ShouldPublishReservationBeforeSpawningAndOnlyOnceForRepeatedStarts() {
         // Arrange
-        registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)));
+        registerEncounter(0, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)));
         CompletableFuture<UUID> pendingSpawn = new CompletableFuture<>();
         when(spawner.spawn(any(), any(), any())).thenReturn(pendingSpawn);
         ArgumentCaptor<EncounterSessionLifecycleEvent> lifecycle =
@@ -961,7 +960,7 @@ class EncounterServiceTest {
     @Test
     void start_ShouldAllowObserverToStopReservationWithoutSpawningOrStrandingCleanup() {
         // Arrange
-        registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)));
+        registerEncounter(0, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)));
         doAnswer(invocation -> {
             EncounterSessionLifecycleEvent event = invocation.getArgument(0);
             if (event.type() == EncounterSessionLifecycleEvent.Type.RESERVED) {
@@ -982,7 +981,7 @@ class EncounterServiceTest {
     @Test
     void lifecycle_ShouldNotLetObserverFailuresInterruptSpawningOrCleanup() {
         // Arrange
-        registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)));
+        registerEncounter(0, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)));
         when(spawner.spawn(any(), any(), any())).thenReturn(
                 CompletableFuture.completedFuture(firstEntityId));
         when(spawner.remove(firstEntityId)).thenReturn(CompletableFuture.completedFuture(null));
@@ -1000,7 +999,7 @@ class EncounterServiceTest {
     }
 
     private void startSingleEnemy() {
-        registerEncounter(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)));
+        registerEncounter(0, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)));
         when(spawner.spawn(any(), any(), any())).thenReturn(
                 CompletableFuture.completedFuture(firstEntityId));
         service.start(playerId, "farmer", "rescue").toCompletableFuture().join();
@@ -1010,7 +1009,7 @@ class EncounterServiceTest {
         Encounter encounter = new Encounter("rescue", spawn,
                 List.of(new EncounterWave(delaySeconds, enemies),
                         new EncounterWave(5,
-                                List.of(new EncounterEnemy(QuestTargetType.ARCHER, 4)))),
+                                List.of(new EncounterEnemy(EnemyKey.minecraft("skeleton"), 4)))),
                 180);
         when(registry.getAll()).thenReturn(Map.of(encounter.id(), encounter));
     }

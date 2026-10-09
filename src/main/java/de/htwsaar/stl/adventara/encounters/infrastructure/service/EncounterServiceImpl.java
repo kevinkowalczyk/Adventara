@@ -15,8 +15,8 @@ import de.htwsaar.stl.adventara.encounters.domain.service.EncounterOutcomePublis
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterService;
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartResult;
 import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterRegistry;
+import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
 import jakarta.annotation.PreDestroy;
 import java.time.Duration;
 import java.util.List;
@@ -253,7 +253,7 @@ public class EncounterServiceImpl implements EncounterService {
     /** Skips stopped sessions and turns adapter failures into tracked asynchronous outcomes. */
     private CompletionStage<Void> spawnEntity(
             EncounterSessionRuntime session,
-            QuestTargetType target
+            EnemyKey target
     ) {
         if (session.isStopping()) {
             return CompletableFuture.failedFuture(new CancellationException("Session stopped"));

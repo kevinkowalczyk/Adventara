@@ -16,7 +16,7 @@ import de.htwsaar.stl.adventara.encounters.domain.model.EncounterSpawn;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterWave;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterOutcome;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterSessionState;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -24,8 +24,8 @@ import org.junit.jupiter.api.Test;
 class EncounterSessionRuntimeTest {
     private final Encounter encounter = new Encounter("rescue",
             new EncounterSpawn("world", new EncounterCenter(10, 20), 8),
-            List.of(new EncounterWave(0, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1))),
-                    new EncounterWave(5, List.of(new EncounterEnemy(QuestTargetType.ARCHER, 1)))),
+            List.of(new EncounterWave(0, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1))),
+                    new EncounterWave(5, List.of(new EncounterEnemy(EnemyKey.minecraft("skeleton"), 1)))),
             180);
     private final EncounterSessionRuntime session =
             new EncounterSessionRuntime(encounter, UUID.randomUUID(), "farmer", 1);

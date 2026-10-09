@@ -3,7 +3,7 @@ package de.htwsaar.stl.adventara;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterSpawn;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterSession;
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterEntitySpawner;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -17,7 +17,7 @@ public class TestEncounterEntitySpawner implements EncounterEntitySpawner {
 
     @Override
     public CompletionStage<UUID> spawn(EncounterSession session, EncounterSpawn spawn,
-                                       QuestTargetType target) {
+                                       EnemyKey target) {
         UUID entityId = UUID.randomUUID();
         entities.put(entityId, session);
         return CompletableFuture.completedStage(entityId);

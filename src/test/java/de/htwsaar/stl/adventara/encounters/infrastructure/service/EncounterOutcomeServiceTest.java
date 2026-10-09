@@ -28,9 +28,9 @@ import de.htwsaar.stl.adventara.encounters.infrastructure.lifecycle.EncounterLif
 import de.htwsaar.stl.adventara.encounters.infrastructure.listener.EncounterOutcomeListener;
 import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterRegistry;
 import de.htwsaar.stl.adventara.encounters.infrastructure.status.service.EncounterStatusServiceImpl;
+import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
 import de.htwsaar.stl.adventara.testsupport.ConcurrentTestActions;
 import java.time.Duration;
 import java.util.List;
@@ -276,6 +276,6 @@ class EncounterOutcomeServiceTest {
     }
 
     private EncounterWave wave(int delay) {
-        return new EncounterWave(delay, List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)));
+        return new EncounterWave(delay, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)));
     }
 }

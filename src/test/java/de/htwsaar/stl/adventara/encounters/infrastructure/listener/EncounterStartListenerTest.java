@@ -23,7 +23,7 @@ import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartFeedback
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartResult;
 import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterRegistry;
 import de.htwsaar.stl.adventara.encounters.infrastructure.service.EncounterServiceImpl;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import de.htwsaar.stl.adventara.testsupport.EncounterTestSupport;
 import java.util.List;
 import java.util.Map;
@@ -120,10 +120,10 @@ class EncounterStartListenerTest {
         // Arrange
         EncounterSpawn spawn = new EncounterSpawn("world", new EncounterCenter(10, 20), 8);
         Encounter definition = new Encounter("rescue", spawn, List.of(new EncounterWave(0,
-                List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)))), 180);
+                List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)))), 180);
         when(registry.getAll()).thenReturn(Map.of(definition.id(), definition));
         CompletableFuture<UUID> pendingSpawn = new CompletableFuture<>();
-        when(spawner.spawn(any(), eq(spawn), eq(QuestTargetType.GOBLIN))).thenReturn(pendingSpawn);
+        when(spawner.spawn(any(), eq(spawn), eq(EnemyKey.minecraft("zombie")))).thenReturn(pendingSpawn);
         actualListener.register();
         UUID otherPlayer = UUID.randomUUID();
         // Act
@@ -131,7 +131,7 @@ class EncounterStartListenerTest {
         actualEvents.post(new EncounterStartRequestedEvent(otherPlayer, "farmer", "rescue"));
         // Assert
         verify(feedback).send(otherPlayer, EncounterStartResult.ALREADY_RUNNING);
-        verify(spawner).spawn(any(), eq(spawn), eq(QuestTargetType.GOBLIN));
+        verify(spawner).spawn(any(), eq(spawn), eq(EnemyKey.minecraft("zombie")));
         assertEquals(request.player(),
                 actualService.findSession("rescue").orElseThrow().playerId());
         pendingSpawn.complete(UUID.randomUUID());
