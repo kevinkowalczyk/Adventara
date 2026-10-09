@@ -1,40 +1,42 @@
 package de.htwsaar.stl.adventara.quest.domain.progress.service.integration;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.adventara.TestConfig;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
 import de.htwsaar.stl.adventara.exploration.infrastructure.events.StructureDiscoveredEvent;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockTagKey;
+import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerJoinedEvent;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.BlockBrokenEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.EntityKillEvent;
-import de.htwsaar.stl.adventara.quest.domain.model.WorldPosition;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.ObjectiveProgressMilestoneEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.ProgressUpdatedEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.NpcInteractionEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestInteractionEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestReadyEvent;
+import de.htwsaar.stl.adventara.quest.domain.model.WorldPosition;
 import de.htwsaar.stl.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
 import de.htwsaar.stl.adventara.quest.domain.progress.model.QuestProgress;
 import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import de.htwsaar.stl.testconfig.DaoIntegrationQuestTestConfig;
+import java.util.*;
 import lombok.Getter;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
-
-import java.util.*;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 @ExtendWith(SpringExtension.class)
 @ContextConfiguration(classes = {
@@ -122,7 +124,7 @@ class QuestProgressServiceIntegrationTest {
     void entityKill_ShouldIncreaseProgressForMatchingObjective() {
         prepareActiveDefendQuest();
 
-        entityProgress(QuestTargetType.GOBLIN, UPDATED_PATROL_PROGRESS);
+        entityProgress(EnemyKey.minecraft("zombie"), UPDATED_PATROL_PROGRESS);
 
         assertThat(progressService.getProgress(player, DEFEND_WATCH_QUEST_ID))
                 .containsExactlyInAnyOrderEntriesOf(Map.of(
@@ -138,7 +140,7 @@ class QuestProgressServiceIntegrationTest {
     void completedQuest_ShouldBecomeReadyAndRemoveProgress() {
         activateTimberQuest();
 
-        blockProgress(QuestTargetType.WOOD, REQUIRED_TIMBER_PROGRESS);
+        blockProgress(new BlockTagKey("minecraft:logs"), REQUIRED_TIMBER_PROGRESS);
 
         assertThat(progressService.getProgress(player, GATHER_TIMBER_QUEST_ID)).isEmpty();
         assertThat(statusService.getQuestStatus(player, GATHER_TIMBER_QUEST_ID))
@@ -152,7 +154,7 @@ class QuestProgressServiceIntegrationTest {
     void progressAtHalf_ShouldStoreMilestoneAndPublishEvent() {
         activateTimberQuest();
 
-        blockProgress(QuestTargetType.WOOD, HALF_TIMBER_PROGRESS);
+        blockProgress(new BlockTagKey("minecraft:logs"), HALF_TIMBER_PROGRESS);
 
         QuestProgress questProgress = progressService
                 .getTracker(player, GATHER_TIMBER_QUEST_ID)
@@ -172,7 +174,7 @@ class QuestProgressServiceIntegrationTest {
     void incompleteQuest_ShouldRemainActiveAndKeepProgress() {
         prepareActiveDefendQuest();
 
-        entityProgress(QuestTargetType.GOBLIN, PARTIAL_PATROL_PROGRESS);
+        entityProgress(EnemyKey.minecraft("zombie"), PARTIAL_PATROL_PROGRESS);
 
         assertThat(statusService.getQuestStatus(player, DEFEND_WATCH_QUEST_ID))
                 .isEqualTo(QuestStatus.ACTIVE);
@@ -183,7 +185,7 @@ class QuestProgressServiceIntegrationTest {
 
     @Test
     void progressEvent_ShouldNotCreateProgressForQuestThatIsNotActive() {
-        blockProgress(QuestTargetType.WOOD, PARTIAL_TIMBER_PROGRESS);
+        blockProgress(new BlockTagKey("minecraft:logs"), PARTIAL_TIMBER_PROGRESS);
 
         assertThat(progressService.getProgress(player, GATHER_TIMBER_QUEST_ID)).isEmpty();
         assertThat(eventListener.getProgressUpdatedEvents()).isEmpty();
@@ -232,7 +234,7 @@ class QuestProgressServiceIntegrationTest {
         prepareActiveDefendQuest();
 
         // Act
-        progressService.handleEntityKill(player, QuestTargetType.GOBLIN,
+        progressService.handleEntityKill(player, EnemyKey.minecraft("zombie"),
                 new WorldPosition(world, x, z));
 
         // Assert
@@ -251,7 +253,7 @@ class QuestProgressServiceIntegrationTest {
 
         // Act
         for (int kill = 0; kill < 7; kill++) {
-            progressService.handleEntityKill(player, QuestTargetType.GOBLIN, position);
+            progressService.handleEntityKill(player, EnemyKey.minecraft("zombie"), position);
         }
 
         // Assert
@@ -286,16 +288,16 @@ class QuestProgressServiceIntegrationTest {
         progressService.createProgress(player, DEFEND_WATCH_QUEST_ID);
     }
 
-    private void entityProgress(QuestTargetType type, int amount) {
+    private void entityProgress(EnemyKey type, int amount) {
         for (int progress = INITIAL_PROGRESS; progress < amount; progress++) {
-            eventBus.post(new EntityKillEvent(player, Optional.of(type), Optional.empty(),
+            eventBus.post(new EntityKillEvent(player, type,
                     new WorldPosition("world", 0, 0)));
         }
     }
 
-    private void blockProgress(QuestTargetType type, int amount) {
+    private void blockProgress(BlockTagKey type, int amount) {
         for (int progress = INITIAL_PROGRESS; progress < amount; progress++) {
-            eventBus.post(new BlockBrokenEvent(player, Optional.of(type), Optional.empty()));
+            eventBus.post(new BlockBrokenEvent(player, new BlockSource(BlockKey.minecraft("oak_log"), true, false)));
         }
     }
 

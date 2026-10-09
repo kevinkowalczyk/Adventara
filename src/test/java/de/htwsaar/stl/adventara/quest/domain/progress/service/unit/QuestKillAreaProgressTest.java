@@ -5,11 +5,11 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.google.common.eventbus.EventBus;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.EntityKillEvent;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.WorldPosition;
-import de.htwsaar.stl.adventara.quest.domain.model.objective.ProgressObjective;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.EntityKillObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.QuestArea;
 import de.htwsaar.stl.adventara.quest.domain.progress.milestone.ProgressMileStoneChecker;
 import de.htwsaar.stl.adventara.quest.domain.progress.model.QuestProgress;
@@ -23,8 +23,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -65,18 +65,18 @@ class QuestKillAreaProgressTest {
         UUID player = UUID.randomUUID();
         var quest = new Quest();
         quest.setObjectives(List.of(
-                scoped("village", QuestTargetType.GOBLIN, new QuestArea("world", 0, 0, 10)),
-                scoped("overlap", QuestTargetType.GOBLIN, new QuestArea("world", 0, 0, 10)),
-                scoped("completed", QuestTargetType.GOBLIN, new QuestArea("world", 0, 0, 10)),
-                scoped("forest", QuestTargetType.GOBLIN, new QuestArea("world", 25, 25, 5)),
-                scoped("archer", QuestTargetType.ARCHER, new QuestArea("world", 0, 0, 10)),
-                new ProgressObjective("anywhere", "Any goblin", QuestTargetType.GOBLIN, 20)));
+                scoped("village", EnemyKey.minecraft("zombie"), new QuestArea("world", 0, 0, 10)),
+                scoped("overlap", EnemyKey.minecraft("zombie"), new QuestArea("world", 0, 0, 10)),
+                scoped("completed", EnemyKey.minecraft("zombie"), new QuestArea("world", 0, 0, 10)),
+                scoped("forest", EnemyKey.minecraft("zombie"), new QuestArea("world", 25, 25, 5)),
+                scoped("archer", EnemyKey.minecraft("skeleton"), new QuestArea("world", 0, 0, 10)),
+                new EntityKillObjective("anywhere", "Any goblin", EnemyKey.minecraft("zombie"), 20)));
         var progress = new QuestProgress(new HashMap<>(Map.of("completed", 20)), new HashMap<>());
         var secondQuest = new Quest();
 
         secondQuest.setObjectives(
                 List.of(
-                        scoped("second", QuestTargetType.GOBLIN, new QuestArea("other", 0, 0, 10))
+                        scoped("second", EnemyKey.minecraft("zombie"), new QuestArea("other", 0, 0, 10))
                 )
         );
 
@@ -86,7 +86,7 @@ class QuestKillAreaProgressTest {
         when(quests.getQuest("second")).thenReturn(secondQuest);
 
         // Act
-        bus.post(new EntityKillEvent(player, Optional.of(QuestTargetType.GOBLIN), Optional.empty(),
+        bus.post(new EntityKillEvent(player, EnemyKey.minecraft("zombie"),
                 new WorldPosition(world, x, z)));
 
         // Assert
@@ -100,21 +100,21 @@ class QuestKillAreaProgressTest {
     }
 
     @Test
-    void registerProgress_ShouldKeepScopedObjectivesUnchangedWithoutPosition() {
+    void matches_ShouldKeepScopedObjectivesUnchangedWithoutPosition() {
         // Arrange
-        var objective = scoped("village", QuestTargetType.GOBLIN,
+        var objective = scoped("village", EnemyKey.minecraft("zombie"),
                 new QuestArea("world", 0, 0, 10));
         var progress = new QuestProgress(new HashMap<>(), new HashMap<>());
 
         // Act
-        boolean changed = progress.registerProgress(QuestTargetType.GOBLIN, List.of(objective));
+        boolean changed = objective.matches(EnemyKey.minecraft("zombie"), null);
 
         // Assert
         assertThat(changed).isFalse();
         assertThat(progress.getProgress("village")).isZero();
     }
 
-    private ProgressObjective scoped(String key, QuestTargetType target, QuestArea area) {
-        return new ProgressObjective(key, key, target, 20, Optional.of(area));
+    private EntityKillObjective scoped(String key, EnemyKey target, QuestArea area) {
+        return new EntityKillObjective(key, key, target, 20, Optional.of(area));
     }
 }

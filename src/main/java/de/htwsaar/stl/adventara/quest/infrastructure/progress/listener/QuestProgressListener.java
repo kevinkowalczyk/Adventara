@@ -21,24 +21,15 @@ public class QuestProgressListener {
         eventBus.register(this);
     }
 
+    /** Uses the immutable death snapshot to check identity and area in one update. */
     @Subscribe
     private void onEntityKillEvent(EntityKillEvent event) {
-        event.getTargetType().ifPresent(questTargetType ->
-                progressService.handleEntityKill(
-                        event.getPlayer(),
-                        questTargetType,
-                        event.getPosition()
-                )
-        );
+        progressService.handleEntityKill(event.getPlayer(), event.getSource(), event.getPosition());
     }
 
+    /** Sends a single block update covering exact identity and tag objectives together. */
     @Subscribe
     private void onBlockBrokeEvent(BlockBrokenEvent event) {
-        event.getTargetType().ifPresent(targetType ->
-                progressService.handleProgress(
-                        event.getPlayer(),
-                        targetType
-                )
-        );
+        progressService.handleBlockBreak(event.getPlayer(), event.getSource());
     }
 }

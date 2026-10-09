@@ -1,17 +1,24 @@
 package de.htwsaar.stl.adventara.quest.domain.progress.service.unit;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
+
 import com.google.common.eventbus.EventBus;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
+import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.ObjectiveProgressMilestoneEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.ProgressUpdatedEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestReadyEvent;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
+import de.htwsaar.stl.adventara.quest.domain.model.WorldPosition;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.DeliveryObjective;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.EntityKillObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
-import de.htwsaar.stl.adventara.quest.domain.model.objective.ProgressObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.QuestArea;
-import org.junit.jupiter.params.provider.CsvSource;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import de.htwsaar.stl.adventara.quest.domain.progress.milestone.ProgressMileStoneChecker;
 import de.htwsaar.stl.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
 import de.htwsaar.stl.adventara.quest.domain.progress.model.QuestProgress;
@@ -19,23 +26,17 @@ import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.database.QuestProgressDao;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.service.QuestProgressServiceImpl;
+import java.util.*;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
-import de.htwsaar.stl.adventara.quest.domain.model.WorldPosition;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.util.*;
-import java.util.stream.Collectors;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class QuestProgressServiceUnitTest {
@@ -70,7 +71,7 @@ class QuestProgressServiceUnitTest {
     void createProgress_ShouldCreateZeroProgressAndNoMilestonesForAllObjectives() {
         // Arrange
         UUID playerId = UUID.randomUUID();
-        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, QuestTargetType.GOBLIN);
+        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, EnemyKey.minecraft("zombie"));
         when(questService.getQuest(QUEST_KEY)).thenReturn(quest);
 
         // Act
@@ -134,13 +135,13 @@ class QuestProgressServiceUnitTest {
     void handleProgress_ShouldMarkDirtyAndPublishUpdateWhenObjectiveProgressChanges(boolean entityKill) {
         // Arrange
         UUID playerId = UUID.randomUUID();
-        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, QuestTargetType.GOBLIN);
+        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, EnemyKey.minecraft("zombie"));
         QuestProgress progress = progressMockFor(quest, false, true, false, entityKill);
         when(milestoneChecker.check(any(Integer.class), eq(REQUIRED_PROGRESS))).thenReturn(Optional.empty());
         givenActiveProgress(playerId, quest, progress);
 
         // Act
-        handleProgress(playerId, QuestTargetType.GOBLIN, entityKill);
+        handleProgress(playerId, EnemyKey.minecraft("zombie"), entityKill);
 
         // Assert
         verify(questProgressCache).markDirty(playerId);
@@ -152,7 +153,7 @@ class QuestProgressServiceUnitTest {
     void handleProgress_ShouldMarkDirtyAndPublishMilestoneWhenMilestoneChanges(boolean entityKill) {
         // Arrange
         UUID playerId = UUID.randomUUID();
-        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, QuestTargetType.GOBLIN);
+        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, EnemyKey.minecraft("zombie"));
         QuestProgress progress = progressMockFor(quest, false, false, false, entityKill);
         when(progress.getProgress(OBJECTIVE_KEY)).thenReturn(HALF_PROGRESS);
         when(progress.hasReachedMilestone(OBJECTIVE_KEY, QuestProgressMileStone.HALF)).thenReturn(false);
@@ -161,7 +162,7 @@ class QuestProgressServiceUnitTest {
         givenActiveProgress(playerId, quest, progress);
 
         // Act
-        handleProgress(playerId, QuestTargetType.GOBLIN, entityKill);
+        handleProgress(playerId, EnemyKey.minecraft("zombie"), entityKill);
 
         // Assert
         verify(progress).updateMilestone(OBJECTIVE_KEY, QuestProgressMileStone.HALF);
@@ -174,13 +175,13 @@ class QuestProgressServiceUnitTest {
     void handleProgress_ShouldPublishReadyOnceWhenProgressCompletesQuest(boolean entityKill) {
         // Arrange
         UUID playerId = UUID.randomUUID();
-        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, QuestTargetType.GOBLIN);
+        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, EnemyKey.minecraft("zombie"));
         QuestProgress progress = progressMockFor(quest, false, true, true, entityKill);
         when(milestoneChecker.check(any(Integer.class), eq(REQUIRED_PROGRESS))).thenReturn(Optional.empty());
         givenActiveProgress(playerId, quest, progress);
 
         // Act
-        handleProgress(playerId, QuestTargetType.GOBLIN, entityKill);
+        handleProgress(playerId, EnemyKey.minecraft("zombie"), entityKill);
 
         // Assert
         verify(questProgressCache).markDirty(playerId);
@@ -192,13 +193,13 @@ class QuestProgressServiceUnitTest {
     void handleProgress_ShouldNotMarkDirtyOrPublishEventsWhenNothingChanges(boolean entityKill) {
         // Arrange
         UUID playerId = UUID.randomUUID();
-        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, QuestTargetType.GOBLIN);
+        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, EnemyKey.minecraft("zombie"));
         QuestProgress progress = progressMockFor(quest, false, false, false, entityKill);
         when(milestoneChecker.check(any(Integer.class), eq(REQUIRED_PROGRESS))).thenReturn(Optional.empty());
         givenActiveProgress(playerId, quest, progress);
 
         // Act
-        handleProgress(playerId, QuestTargetType.ARCHER, entityKill);
+        handleProgress(playerId, EnemyKey.minecraft("skeleton"), entityKill);
 
         // Assert
         verify(questProgressCache, never()).markDirty(playerId);
@@ -215,7 +216,7 @@ class QuestProgressServiceUnitTest {
         when(questService.getQuest(QUEST_KEY)).thenReturn(null);
 
         // Act
-        handleProgress(playerId, QuestTargetType.GOBLIN, entityKill);
+        handleProgress(playerId, EnemyKey.minecraft("zombie"), entityKill);
 
         // Assert
         verifyNoInteractions(orphanedProgress, milestoneChecker, eventBus);
@@ -516,7 +517,7 @@ class QuestProgressServiceUnitTest {
         givenActiveProgress(playerId, quest, progress);
 
         // Act
-        questProgressService.handleProgress(playerId, QuestTargetType.WOOD);
+        questProgressService.handleBlockBreak(playerId, new BlockSource(BlockKey.minecraft("oak_log"), true, false));
 
         // Assert
         assertThat(progress.getProgress(OBJECTIVE_KEY)).isEqualTo(INITIAL_PROGRESS);
@@ -561,15 +562,15 @@ class QuestProgressServiceUnitTest {
             String world, double x, double z, int expected) {
         // Arrange
         UUID playerId = UUID.randomUUID();
-        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, QuestTargetType.GOBLIN);
-        quest.setObjectives(List.of(new ProgressObjective(OBJECTIVE_KEY, "Village",
-                QuestTargetType.GOBLIN, REQUIRED_PROGRESS,
+        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, EnemyKey.minecraft("zombie"));
+        quest.setObjectives(List.of(new EntityKillObjective(OBJECTIVE_KEY, "Village",
+                EnemyKey.minecraft("zombie"), REQUIRED_PROGRESS,
                 Optional.of(new QuestArea("world", 0, 0, 10)))));
         QuestProgress progress = progressWith(OBJECTIVE_KEY, INITIAL_PROGRESS);
         givenActiveProgress(playerId, quest, progress);
 
         // Act
-        questProgressService.handleEntityKill(playerId, QuestTargetType.GOBLIN,
+        questProgressService.handleEntityKill(playerId, EnemyKey.minecraft("zombie"),
                 new WorldPosition(world, x, z));
 
         // Assert
@@ -589,7 +590,7 @@ class QuestProgressServiceUnitTest {
 
         // Act / Assert
         assertThatThrownBy(() -> questProgressService.handleEntityKill(
-                playerId, QuestTargetType.GOBLIN, null))
+                playerId, EnemyKey.minecraft("zombie"), null))
                 .isInstanceOf(NullPointerException.class)
                 .hasMessage("deathPosition");
         verifyNoInteractions(questProgressCache, eventBus);
@@ -623,7 +624,7 @@ class QuestProgressServiceUnitTest {
     void completeObjective_ShouldIgnoreUnknownObjectives() {
         // Arrange
         UUID playerId = UUID.randomUUID();
-        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, QuestTargetType.GOBLIN);
+        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, EnemyKey.minecraft("zombie"));
         when(questService.getQuest(QUEST_KEY)).thenReturn(quest);
 
         // Act
@@ -633,11 +634,11 @@ class QuestProgressServiceUnitTest {
         verifyNoInteractions(questProgressCache, eventBus);
     }
 
-    private void handleProgress(UUID player, QuestTargetType target, boolean entityKill) {
+    private void handleProgress(UUID player, EnemyKey target, boolean entityKill) {
         if (entityKill) {
             questProgressService.handleEntityKill(player, target, DEATH_POSITION);
         } else {
-            questProgressService.handleProgress(player, target);
+            questProgressService.handleBlockBreak(player, new BlockSource(BlockKey.minecraft("oak_log"), true, false));
         }
     }
 
@@ -651,14 +652,18 @@ class QuestProgressServiceUnitTest {
         QuestProgress progress = org.mockito.Mockito.mock(QuestProgress.class);
         when(progress.isCompleted(quest.getObjectives()))
                 .thenReturn(completedBeforeUpdate, completedAfterUpdate);
-        when(progress.registerProgress(any(QuestTargetType.class), eq(quest.getObjectives()),
-                eq(entityKill ? DEATH_POSITION : null)))
-                .thenReturn(progressChanged);
+        if (entityKill) {
+            when(progress.registerEntityKill(any(EnemyKey.class), eq(quest.getObjectives()),
+                    eq(DEATH_POSITION))).thenReturn(progressChanged);
+        } else {
+            when(progress.registerBlockBreak(any(BlockSource.class), eq(quest.getObjectives())))
+                    .thenReturn(progressChanged);
+        }
         return progress;
     }
 
-    private Quest questWithObjective(String objectiveKey, int requiredProgress, QuestTargetType targetType) {
-        Objective objective = new ProgressObjective(objectiveKey, "Test objective", targetType, requiredProgress);
+    private Quest questWithObjective(String objectiveKey, int requiredProgress, EnemyKey targetType) {
+        Objective objective = new EntityKillObjective(objectiveKey, "Test objective", targetType, requiredProgress);
 
         Quest quest = new Quest();
         quest.setId(QUEST_KEY);

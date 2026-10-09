@@ -2,8 +2,9 @@ package de.htwsaar.stl.adventara.quest.domain.progress.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
-import de.htwsaar.stl.adventara.quest.domain.model.objective.ProgressObjective;
+import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
+import de.htwsaar.stl.adventara.quest.domain.model.WorldPosition;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.EntityKillObjective;
 import de.htwsaar.stl.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
 import java.util.HashMap;
 import java.util.List;
@@ -13,16 +14,16 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class QuestProgressTest {
-    private final ProgressObjective objective =
-            new ProgressObjective("kill", "Goblins", QuestTargetType.GOBLIN, 5);
+    private final EntityKillObjective objective =
+            new EntityKillObjective("kill", "Goblins", EnemyKey.minecraft("zombie"), 5);
 
     @Test
-    void registerProgress_ShouldReportAnUnrestrictedProgressChange() {
+    void registerEntityKill_ShouldReportAnUnrestrictedProgressChange() {
         // Arrange
         var progress = tracker(0);
 
         // Act
-        boolean changed = progress.registerProgress(QuestTargetType.GOBLIN, List.of(objective));
+        boolean changed = progress.registerEntityKill(EnemyKey.minecraft("zombie"), List.of(objective), new WorldPosition("world", 0, 0));
 
         // Assert
         assertThat(changed).isTrue();

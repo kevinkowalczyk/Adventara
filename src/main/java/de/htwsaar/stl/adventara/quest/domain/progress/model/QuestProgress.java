@@ -1,15 +1,22 @@
 package de.htwsaar.stl.adventara.quest.domain.progress.model;
 
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
+import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
+import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.BlockObjective;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.EntityKillObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.WorldPosition;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
-import de.htwsaar.stl.adventara.quest.domain.model.objective.ProgressObjective;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.BlockTagObjective;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.StructureObjective;
 import de.htwsaar.stl.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
 import lombok.RequiredArgsConstructor;
 
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.function.Predicate;
 
 @RequiredArgsConstructor
 public class QuestProgress {
@@ -40,35 +47,44 @@ public class QuestProgress {
         return true;
     }
 
-    public synchronized boolean registerProgress(QuestTargetType target, List<Objective> objectives) {
-        return registerProgress(target, objectives, null);
+    /** Applies one block snapshot to exact identities and captured tag memberships. */
+    public synchronized boolean registerBlockBreak(BlockSource source, List<Objective> objectives) {
+        Objects.requireNonNull(source, "source");
+        return advanceMatching(objectives, objective -> switch (objective) {
+            case BlockObjective block -> block.target().equals(source.key());
+            case BlockTagObjective blockTag -> source.tags().contains(blockTag.tag());
+            default -> false;
+        });
     }
 
-    public synchronized boolean registerProgress(
-            QuestTargetType target,
-            List<Objective> objectives,
-            WorldPosition position
+    /** Applies one kill snapshot to exact enemy identities and their optional death area. */
+    public synchronized boolean registerEntityKill(
+            EnemyKey source, List<Objective> objectives, WorldPosition deathPosition
     ) {
+        Objects.requireNonNull(source, "source");
+        Objects.requireNonNull(deathPosition, "deathPosition");
+        return advanceMatching(objectives, objective -> objective instanceof EntityKillObjective enemy
+                && enemy.matches(source, deathPosition));
+    }
+
+    /** Advances each objective for the discovered structure type exactly once. */
+    public synchronized boolean registerStructureDiscovery(
+            StructureType structure, List<Objective> objectives
+    ) {
+        Objects.requireNonNull(structure, "structure");
+        return advanceMatching(objectives, objective -> objective instanceof StructureObjective discovery
+                && discovery.target() == structure);
+    }
+
+    /** Visits each objective once and caps matching progress at the required amount. */
+    private boolean advanceMatching(List<Objective> objectives, Predicate<Objective> matches) {
         boolean changed = false;
-
         for (Objective objective : objectives) {
-
-            if (!(objective instanceof ProgressObjective progressObjective)) {
-                continue;
+            if (matches.test(objective) && !isDone(objective)) {
+                progress.merge(objective.getKey(), 1, Integer::sum);
+                changed = true;
             }
-
-            if (!progressObjective.matches(target, position)) {
-                continue;
-            }
-
-            if (getProgress(objective.getKey()) >= objective.getAmount()) {
-                continue;
-            }
-
-            progress.merge(objective.getKey(), 1, Integer::sum);
-            changed = true;
         }
-
         return changed;
     }
 

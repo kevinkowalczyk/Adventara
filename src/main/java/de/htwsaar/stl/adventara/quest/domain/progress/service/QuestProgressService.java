@@ -1,6 +1,8 @@
 package de.htwsaar.stl.adventara.quest.domain.progress.service;
 
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
+import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
+import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
 import de.htwsaar.stl.adventara.quest.domain.model.WorldPosition;
 import de.htwsaar.stl.adventara.quest.domain.progress.model.QuestProgress;
 import java.util.Map;
@@ -9,10 +11,32 @@ import java.util.UUID;
 
 public interface QuestProgressService {
 
+    /**
+     * Reads the cached progress of one objective, returning zero when no tracker exists.
+     *
+     * @param player owner of the quest progress
+     * @param questKey quest definition identity
+     * @param objectiveKey objective identity within the quest
+     * @return current objective count, or zero when absent
+     */
     int currentProgress(UUID player, String questKey, String objectiveKey);
 
+    /**
+     * Adds positive progress to one tracked objective, capped at its required amount.
+     *
+     * @param player owner of the quest progress
+     * @param questKey quest definition identity
+     * @param objectiveKey objective identity within the quest
+     * @param amount positive increment; non-positive amounts are ignored
+     */
     void addObjectiveProgress(UUID player, String questKey, String objectiveKey, int amount);
 
+    /**
+     * Removes a quest tracker from cache and persistence.
+     *
+     * @param player owner of the quest progress
+     * @param questKey quest definition identity to remove
+     */
     void deleteProgress(UUID player, String questKey);
 
     /**
@@ -50,8 +74,12 @@ public interface QuestProgressService {
     Map<String, QuestProgress> getQuestProgress(UUID player);
 
     /**
-     *  Returns {@code true} if the specified objective of the quest is completed,
-     *  {@code false} otherwise.
+     * Checks whether one known objective has reached its required amount.
+     *
+     * @param player owner of the quest progress
+     * @param questKey quest definition identity
+     * @param objectiveKey objective identity within the quest
+     * @return true for completed objectives; false for missing quests, objectives or trackers
      */
     boolean isCompleted(UUID player, String questKey, String objectiveKey);
 
@@ -59,25 +87,35 @@ public interface QuestProgressService {
      * Completes one objective immediately and publishes the same progress,
      * milestone and quest-ready events as regular incremental progress.
      * Missing quests, objectives or progress trackers are ignored.
+     *
+     * @param player owner of the quest progress
+     * @param questKey quest definition identity
+     * @param objectiveKey objective identity to complete
      */
     void completeObjective(UUID player, String questKey, String objectiveKey);
 
     /**
-     * Updates unrestricted objectives for matching quests. Area-scoped objectives
-     * require a kill event with its death position and are skipped by this method.
+     * Applies a block snapshot to matching exact-key and tag objectives once each.
      *
-     * @param player to update
-     * @param target quest target type to handle
+     * @param player player credited with the block break
+     * @param source immutable identity and tag membership captured before removal
      */
-    void handleProgress(UUID player, QuestTargetType target);
+    void handleBlockBreak(UUID player, BlockSource source);
 
     /**
-     * Applies one attributed kill to each matching objective in the player's tracked quests.
-     * Objectives with an area use the enemy's death position; unscoped objectives match by target.
+     * Applies a kill snapshot to matching enemy objectives and optional areas.
      *
-     * @param player the player credited with the kill
-     * @param target the mapped enemy target type
-     * @param deathPosition the enemy's world and horizontal position at death
+     * @param player player credited with the kill
+     * @param source immutable enemy identity captured at death
+     * @param deathPosition enemy world and horizontal position at death
      */
-    void handleEntityKill(UUID player, QuestTargetType target, WorldPosition deathPosition);
+    void handleEntityKill(UUID player, EnemyKey source, WorldPosition deathPosition);
+
+    /**
+     * Advances matching discovery objectives for one newly discovered structure.
+     *
+     * @param player player who discovered the structure
+     * @param structure discovered platform-independent structure type
+     */
+    void handleStructureDiscovery(UUID player, StructureType structure);
 }

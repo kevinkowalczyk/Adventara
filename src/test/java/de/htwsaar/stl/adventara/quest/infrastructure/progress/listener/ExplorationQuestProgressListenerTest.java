@@ -1,17 +1,14 @@
 package de.htwsaar.stl.adventara.quest.infrastructure.progress.listener;
 
+import static org.mockito.Mockito.*;
+
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
 import de.htwsaar.stl.adventara.exploration.infrastructure.events.StructureDiscoveredEvent;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
 import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
-import de.htwsaar.stl.adventara.quest.infrastructure.progress.mapper.ExplorationMapper;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
-import java.util.UUID;
-
-import static org.mockito.Mockito.*;
 
 class ExplorationQuestProgressListenerTest {
 
@@ -29,7 +26,6 @@ class ExplorationQuestProgressListenerTest {
         progressService = mock(QuestProgressService.class);
         listener = new ExplorationQuestProgressListener(
                 progressService,
-                new ExplorationMapper(),
                 eventBus
         );
         listener.init();
@@ -46,7 +42,7 @@ class ExplorationQuestProgressListenerTest {
         ));
 
         // Assert
-        verify(progressService).handleProgress(PLAYER_ID, QuestTargetType.ANCIENT_CITY);
+        verify(progressService).handleStructureDiscovery(PLAYER_ID, StructureType.ANCIENT_CITY);
     }
 
     @Test
