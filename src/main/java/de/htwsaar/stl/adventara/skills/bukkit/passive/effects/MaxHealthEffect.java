@@ -18,13 +18,14 @@ public class MaxHealthEffect implements AbilityEffect {
     }
 
     @Override
-    public void apply(Player player, AbilityValue value) {
+    public boolean apply(Player player, AbilityValue value) {
         AttributeInstance attribute = player.getAttribute(Attribute.MAX_HEALTH);
 
         if (attribute == null) {
-            return;
+            return false;
         }
 
         attribute.setBaseValue(BASE_HEALTH * value.value());
+        return true;
     }
 }

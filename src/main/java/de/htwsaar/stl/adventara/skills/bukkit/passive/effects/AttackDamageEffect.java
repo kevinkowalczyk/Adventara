@@ -18,13 +18,14 @@ public class AttackDamageEffect implements AbilityEffect {
     }
 
     @Override
-    public void apply(Player player, AbilityValue value) {
+    public boolean apply(Player player, AbilityValue value) {
         AttributeInstance attribute = player.getAttribute(Attribute.ATTACK_DAMAGE);
 
         if (attribute == null) {
-            return;
+            return false;
         }
 
         attribute.setBaseValue(BASE_DAMAGE * value.value());
+        return true;
     }
 }
