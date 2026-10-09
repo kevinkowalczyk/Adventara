@@ -24,8 +24,8 @@ import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.Achieveme
 import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.CompletedQuestCategoriesProvider;
 import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.CompletedQuestsProvider;
 import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.SkillLevelProvider;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
@@ -133,7 +133,7 @@ class AchievementLoadReconciliationTest {
                 new AchievementRequirementService(List.of()), Clock.systemUTC(),
                 new PlayerDataCacheImpl(), new EventBus(), new AchievementEvaluator(registry));
         var actionKey = new AchievementProgressKey(AchievementRequirementType.BLOCK_BROKEN,
-                new AchievementTarget.Block(QuestTargetType.STONE));
+                new AchievementTarget.Block(BlockKey.minecraft("stone")));
         assertThatThrownBy(() -> service.observeSource(UUID.randomUUID(), actionKey, "fake", 500))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("recordAction");
     }

@@ -28,8 +28,8 @@ import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCach
 import de.htwsaar.stl.adventara.achievement.infrastructure.evaluation.AchievementEvaluator;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.AchievementRequirementService;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.testsupport.ConcurrentTestActions;
 import java.time.Clock;
@@ -229,11 +229,11 @@ class AchievementServiceImplTest {
     void eventsDuringLoad_ShouldWaitAndApplyToLoadedCounters() {
         var service = service(Map.of("quests", definition(Set.of())));
         service.recordAction(player, new AchievementStatisticKey(ActionStatisticType.BLOCK_BROKEN,
-                new AchievementTarget.Block(QuestTargetType.WOOD)));
+                new AchievementTarget.Block(BlockKey.minecraft("oak_log"))));
         service.recordAction(player, new AchievementStatisticKey(ActionStatisticType.BLOCK_BROKEN,
-                new AchievementTarget.Block(QuestTargetType.WOOD)));
+                new AchievementTarget.Block(BlockKey.minecraft("oak_log"))));
         var key = new AchievementStatisticKey(ActionStatisticType.BLOCK_BROKEN,
-                new AchievementTarget.Block(QuestTargetType.WOOD));
+                new AchievementTarget.Block(BlockKey.minecraft("oak_log")));
         cache.replace(player, new AchievementSnapshot(Map.of(), Map.of(key, 8L)));
         assertThat(events).isEmpty();
         assertThat(dirty.isDirty(player)).isFalse();
