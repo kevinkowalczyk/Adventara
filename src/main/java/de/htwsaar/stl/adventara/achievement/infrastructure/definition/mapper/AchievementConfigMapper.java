@@ -15,7 +15,9 @@ import de.htwsaar.stl.adventara.achievement.infrastructure.definition.config.Ach
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.config.AchievementFileConfig;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.config.AchievementRequirementConfig;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockTagKey;
+import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import java.util.Collections;
@@ -78,12 +80,15 @@ public class AchievementConfigMapper {
                     : new StructureRequirements.OfType(StructureType.valueOf(target), amount);
             case BLOCK_BROKEN -> aggregate
                     ? new BlockRequirements.Broken(amount)
-                    : new BlockRequirements.OfType(
-                            new AchievementTarget.Block(QuestTargetType.valueOf(target)), amount);
+                    : target.startsWith("#")
+                            ? new BlockRequirements.OfTag(
+                                    new AchievementTarget.BlockTag(new BlockTagKey(target.substring(1))), amount)
+                            : new BlockRequirements.OfType(
+                                    new AchievementTarget.Block(new BlockKey(target)), amount);
             case ENTITY_KILLED -> aggregate
                     ? new EntityRequirements.Killed(amount)
                     : new EntityRequirements.OfType(
-                            new AchievementTarget.Entity(QuestTargetType.valueOf(target)), amount);
+                            new AchievementTarget.Entity(new EnemyKey(target)), amount);
         };
     }
 }
