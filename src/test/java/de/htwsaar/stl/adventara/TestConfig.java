@@ -16,6 +16,8 @@ import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardDeliveryRe
 import de.htwsaar.stl.adventara.quest.rewards.application.port.EconomyRewardPort;
 import de.htwsaar.stl.adventara.quest.rewards.application.port.InventoryRewardPort;
 import de.htwsaar.stl.adventara.quest.application.port.QuestSourceCatalog;
+import de.htwsaar.stl.adventara.skills.application.passive.PassiveEffectResult;
+import de.htwsaar.stl.adventara.skills.application.port.PassiveEffectPort;
 import de.htwsaar.stl.adventara.skills.application.port.BlockSkillRewardResolver;
 import de.htwsaar.stl.adventara.skills.application.port.EnemySkillRewardResolver;
 import de.htwsaar.stl.adventara.skills.application.reward.VanillaBlockSkillRewards;
@@ -33,6 +35,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.logging.Logger;
 import java.util.stream.Stream;
@@ -81,6 +84,12 @@ public class TestConfig {
     public EconomyRewardPort economyRewardPort() {
         return (playerId, amount) ->
                 RewardDeliveryResult.success();
+    }
+
+    @Bean
+    public PassiveEffectPort passiveEffectPort() {
+        return (playerId, ability, value) -> CompletableFuture.completedStage(
+                PassiveEffectResult.applied());
     }
 
     @Bean
