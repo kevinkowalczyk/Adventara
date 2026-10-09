@@ -1,11 +1,14 @@
 package de.htwsaar.stl.adventara.quest.domain.lifecycle.unit;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.*;
+
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
-import de.htwsaar.stl.adventara.quest.domain.lifecycle.AcceptanceResult;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestActivatedEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestUnlockedEvent;
+import de.htwsaar.stl.adventara.quest.domain.lifecycle.AcceptanceResult;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.CompletedQuestRequirement;
@@ -19,19 +22,15 @@ import de.htwsaar.stl.adventara.quest.infrastructure.lifecycle.QuestLifecycleSer
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
+import java.util.*;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
-
-import java.util.*;
-
-import static org.mockito.Mockito.*;
-import static org.assertj.core.api.Assertions.assertThat;
 
 @ExtendWith(MockitoExtension.class)
 class QuestLifecycleServiceUnitTest {
