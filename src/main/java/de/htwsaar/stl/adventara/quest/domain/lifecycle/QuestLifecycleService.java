@@ -31,10 +31,12 @@ public interface QuestLifecycleService {
     /**
      * Completes a quest after the player submits a quest that is ready.
      * <p>
-     * READY -> COMPLETED
+     * READY -> COMPLETED. The caller must own the connected player's execution context,
+     * because completion synchronously publishes an event that grants inventory and money
+     * rewards before dependent quests are unlocked. Delivery failures do not revert completion.
      *
-     * @param player the player
-     * @param questKey the name of the quest
+     * @param player the UUID of the recipient whose execution context the caller owns
+     * @param questKey the identifier of the ready quest
      */
     void completeQuest(UUID player, String questKey);
 

@@ -12,6 +12,9 @@ import de.htwsaar.stl.adventara.delivery.infrastructure.PlayerItemGateway;
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
 import de.htwsaar.stl.adventara.npc.infrastructure.loader.NpcLoader;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.QuestDefinitionSynchronizer;
+import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardDeliveryResult;
+import de.htwsaar.stl.adventara.quest.rewards.application.port.EconomyRewardPort;
+import de.htwsaar.stl.adventara.quest.rewards.application.port.InventoryRewardPort;
 import de.htwsaar.stl.adventara.quest.application.port.QuestSourceCatalog;
 import de.htwsaar.stl.adventara.skills.application.port.BlockSkillRewardResolver;
 import de.htwsaar.stl.adventara.skills.application.port.EnemySkillRewardResolver;
@@ -68,6 +71,17 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
         }
 )
 public class TestConfig {
+
+    @Bean
+    public InventoryRewardPort inventoryRewardPort() {
+        return new TestInventoryRewardPort();
+    }
+
+    @Bean
+    public EconomyRewardPort economyRewardPort() {
+        return (playerId, amount) ->
+                RewardDeliveryResult.success();
+    }
 
     @Bean
     public QuestSourceCatalog questSourceCatalog() {
