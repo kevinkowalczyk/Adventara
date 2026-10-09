@@ -37,8 +37,7 @@ public class ObjectiveAreaRule implements QuestValidationRule {
     ) {
         String field = "Objective '" + objective.getKey() + "': area";
         AreaConfig area = objective.getArea();
-        if (objective.getType() == ObjectiveType.DELIVERY || objective.getTarget() == null
-                || !objective.getTarget().isEntityTarget()) {
+        if (!supportsArea(objective)) {
             addError(context, errors, field + " is only supported for entity kill targets");
         }
         if (area.getWorld() == null || area.getWorld().isBlank()) {
@@ -49,6 +48,11 @@ public class ObjectiveAreaRule implements QuestValidationRule {
                 || area.getRadius() <= 0) {
             addError(context, errors, field + ".radius must be a finite positive number");
         }
+    }
+
+    /** Only entity kill objectives can restrict progress by a death position. */
+    private boolean supportsArea(ObjectiveConfig objective) {
+        return objective.getType() == ObjectiveType.ENTITY_KILL;
     }
 
     private void validateCenter(QuestValidationContext context, List<ValidationResult> errors,

@@ -12,6 +12,7 @@ import org.springframework.util.CollectionUtils;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -38,6 +39,7 @@ public class ObjectivesUniqueKeyRule implements QuestValidationRule {
         final List<ValidationResult> errors = new ArrayList<>();
 
         final Map<String, Long> occurrences = objectives.stream()
+                .filter(Objects::nonNull)
                 .map(ObjectiveConfig::getKey)
                 .filter(StringUtils::isNotEmpty)
                 .collect(Collectors.groupingBy(
@@ -46,6 +48,9 @@ public class ObjectivesUniqueKeyRule implements QuestValidationRule {
                 ));
 
         for (ObjectiveConfig objective : objectives) {
+            if (objective == null) {
+                continue;
+            }
             final String key = objective.getKey();
 
             if (StringUtils.isEmpty(key)) {

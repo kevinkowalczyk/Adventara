@@ -1,6 +1,8 @@
 package de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.objectives;
 
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.ObjectiveType;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.config.ObjectiveConfig;
@@ -9,13 +11,10 @@ import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.QuestV
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.ValidationResult;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectiveValidationMessages;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectivesRule;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
 import java.util.List;
 import java.util.Set;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 class ObjectivesRuleTest {
 
@@ -38,7 +37,8 @@ class ObjectivesRuleTest {
         testObjective = new ObjectiveConfig();
         testObjective.setKey("key");
         testObjective.setTitle("Objective_1: Kill 10 spiders");
-        testObjective.setTarget(QuestTargetType.SPIDER);
+        testObjective.setType(ObjectiveType.ENTITY_KILL);
+        testObjective.setTarget("minecraft:spider");
         testObjective.setAmount(10);
 
         quest.setObjectives(List.of(testObjective));
@@ -219,7 +219,8 @@ class ObjectivesRuleTest {
         ObjectiveConfig secondObjective = new ObjectiveConfig();
         secondObjective.setKey("key2");
         secondObjective.setTitle("Objective_2: Kill 5 wolves");
-        secondObjective.setTarget(QuestTargetType.WOLF);
+        secondObjective.setType(ObjectiveType.ENTITY_KILL);
+        secondObjective.setTarget("minecraft:wolf");
         secondObjective.setAmount(5);
 
         quest.setObjectives(List.of(
@@ -238,6 +239,7 @@ class ObjectivesRuleTest {
         ObjectiveConfig secondObjective = new ObjectiveConfig();
         secondObjective.setKey("key2");
         secondObjective.setTitle("");
+        secondObjective.setType(ObjectiveType.ENTITY_KILL);
         secondObjective.setTarget(null);
         secondObjective.setAmount(0);
 
@@ -247,8 +249,6 @@ class ObjectivesRuleTest {
         ));
 
         List<ValidationResult> errors = validate();
-
-        System.out.println(errors);
 
         assertThat(errors)
                 .hasSize(3);
