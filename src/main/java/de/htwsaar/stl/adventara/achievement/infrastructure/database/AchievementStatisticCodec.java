@@ -4,9 +4,11 @@ import de.htwsaar.stl.adventara.achievement.domain.model.progress.AchievementSta
 import de.htwsaar.stl.adventara.achievement.domain.model.progress.ActionStatisticType;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.ActionStatisticTarget;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockTagKey;
+import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 
-/** Compatibility boundary for the historical string representation of action counters. */
+/** Persistence boundary for canonical source keys, prefixed block tags and aggregate counters. */
 public final class AchievementStatisticCodec {
     private AchievementStatisticCodec() {
     }
@@ -18,10 +20,11 @@ public final class AchievementStatisticCodec {
             if (targetValue.equals("*")) {
                 target = AchievementTarget.All.INSTANCE;
             } else {
-                QuestTargetType value = QuestTargetType.valueOf(targetValue);
                 target = switch (type) {
-                    case BLOCK_BROKEN -> new AchievementTarget.Block(value);
-                    case ENTITY_KILLED -> new AchievementTarget.Entity(value);
+                    case BLOCK_BROKEN -> targetValue.startsWith("#")
+                            ? new AchievementTarget.BlockTag(new BlockTagKey(targetValue.substring(1)))
+                            : new AchievementTarget.Block(new BlockKey(targetValue));
+                    case ENTITY_KILLED -> new AchievementTarget.Entity(new EnemyKey(targetValue));
                 };
             }
             return new AchievementStatisticKey(type, target);
@@ -34,8 +37,9 @@ public final class AchievementStatisticCodec {
     public static String encodeTarget(ActionStatisticTarget target) {
         return switch (target) {
             case AchievementTarget.All ignored -> "*";
-            case AchievementTarget.Block block -> block.value().name();
-            case AchievementTarget.Entity entity -> entity.value().name();
+            case AchievementTarget.Block block -> block.value().namespacedKey();
+            case AchievementTarget.BlockTag tag -> "#" + tag.value().namespacedKey();
+            case AchievementTarget.Entity entity -> entity.value().namespacedKey();
         };
     }
 }

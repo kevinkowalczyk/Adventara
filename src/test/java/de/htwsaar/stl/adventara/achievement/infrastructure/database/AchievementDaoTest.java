@@ -6,7 +6,7 @@ import de.htwsaar.stl.adventara.achievement.domain.model.player.AchievementSnaps
 import de.htwsaar.stl.adventara.achievement.domain.model.progress.AchievementStatisticKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.progress.ActionStatisticType;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
 import de.htwsaar.stl.adventara.testsupport.DatabaseIntegrationTest;
 import de.htwsaar.stl.adventara.testsupport.DatabaseIntegrationTestConfig;
 import java.time.Instant;
@@ -26,7 +26,7 @@ class AchievementDaoTest extends DatabaseIntegrationTest {
         UUID player = UUID.randomUUID();
         Instant unlockedAt = Instant.parse("2026-10-05T12:00:00Z");
         var key = new AchievementStatisticKey(ActionStatisticType.BLOCK_BROKEN,
-                new AchievementTarget.Block(QuestTargetType.WOOD));
+                new AchievementTarget.Block(BlockKey.minecraft("oak_log")));
         dao.save(player, new AchievementSnapshot(Map.of("historical_removed_id", unlockedAt),
                 Map.of(key, 3L)));
         dao.save(player, new AchievementSnapshot(Map.of("historical_removed_id",
@@ -49,7 +49,7 @@ class AchievementDaoTest extends DatabaseIntegrationTest {
         UUID progressingPlayer = UUID.randomUUID();
         Instant unlockedAt = Instant.parse("2026-10-05T12:00:00Z");
         var key = new AchievementStatisticKey(ActionStatisticType.BLOCK_BROKEN,
-                new AchievementTarget.Block(QuestTargetType.WOOD));
+                new AchievementTarget.Block(BlockKey.minecraft("oak_log")));
         var unlocksOnly = new AchievementSnapshot(Map.of("first", unlockedAt), Map.of());
         var statisticsOnly = new AchievementSnapshot(Map.of(), Map.of(key, 3L));
 

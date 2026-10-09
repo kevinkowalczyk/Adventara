@@ -24,7 +24,7 @@ public final class EntityRequirements {
         }
     }
 
-    /** Requires a cumulative count of eligible kills of one entity classification. */
+    /** Requires a cumulative count of eligible kills of one exact enemy key. */
     public record OfType(AchievementTarget.Entity entity, int requiredProgress)
             implements AchievementRequirement {
 

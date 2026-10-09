@@ -4,7 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
+import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import java.util.HashMap;
@@ -40,10 +41,10 @@ class AchievementRequirementTest {
                 new StructureRequirements.Discovered(3),
                 new StructureRequirements.OfType(StructureType.VILLAGE, 3),
                 new BlockRequirements.Broken(3),
-                new BlockRequirements.OfType(new AchievementTarget.Block(QuestTargetType.WOOD), 3),
+                new BlockRequirements.OfType(new AchievementTarget.Block(BlockKey.minecraft("oak_log")), 3),
                 new EntityRequirements.Killed(3),
                 new EntityRequirements.OfType(
-                        new AchievementTarget.Entity(QuestTargetType.GOBLIN), 3));
+                        new AchievementTarget.Entity(EnemyKey.minecraft("zombie")), 3));
     }
 
     @Test

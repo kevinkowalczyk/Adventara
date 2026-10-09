@@ -2,6 +2,8 @@ package de.htwsaar.stl.adventara.achievement.domain.model.progress;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
 import java.util.Objects;
 
 /** Immutable input buffered while a player's coordinated load is unfinished. */
@@ -15,6 +17,19 @@ public sealed interface AchievementChange {
         @Override
         public AchievementProgressKey progressKey() {
             return statistic.progressKey();
+        }
+    }
+
+    /** One block action carries all tag memberships so its aggregate counter advances once. */
+    record BlockAction(BlockSource source) implements AchievementChange {
+        public BlockAction {
+            Objects.requireNonNull(source, "source");
+        }
+
+        @Override
+        public AchievementProgressKey progressKey() {
+            return new AchievementProgressKey(AchievementRequirementType.BLOCK_BROKEN,
+                    new AchievementTarget.Block(source.key()));
         }
     }
 

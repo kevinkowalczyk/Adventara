@@ -1,10 +1,11 @@
 package de.htwsaar.stl.adventara.achievement.domain.model.requirement;
 
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockTagKey;
+import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
-import java.util.EnumSet;
 import java.util.Objects;
 
 /** A source-specific measurement target. Raw configuration values never enter this model. */
@@ -53,21 +54,21 @@ public sealed interface AchievementTarget
         }
     }
 
-    record Block(QuestTargetType value) implements ActionStatisticTarget {
+    record Block(BlockKey value) implements ActionStatisticTarget {
         public Block {
             Objects.requireNonNull(value);
-            if (!EnumSet.range(QuestTargetType.WOOD, QuestTargetType.NETHER_WART).contains(value)) {
-                throw new IllegalArgumentException("Not a block target: " + value);
-            }
         }
     }
 
-    record Entity(QuestTargetType value) implements ActionStatisticTarget {
+    record BlockTag(BlockTagKey value) implements ActionStatisticTarget {
+        public BlockTag {
+            Objects.requireNonNull(value);
+        }
+    }
+
+    record Entity(EnemyKey value) implements ActionStatisticTarget {
         public Entity {
             Objects.requireNonNull(value);
-            if (!value.isEntityTarget()) {
-                throw new IllegalArgumentException("Not an entity target: " + value);
-            }
         }
     }
 }
