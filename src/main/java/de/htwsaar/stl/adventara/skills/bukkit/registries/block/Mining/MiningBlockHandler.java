@@ -1,9 +1,9 @@
 package de.htwsaar.stl.adventara.skills.bukkit.registries.block.Mining;
 
-import de.htwsaar.stl.adventara.quest.domain.progress.mapping.BlockBreakMapping;
 import de.htwsaar.stl.adventara.skills.bukkit.registries.block.BlockBreakHandler;
 import de.htwsaar.stl.adventara.skills.domain.ability.AbilityService;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
+import de.htwsaar.stl.adventara.skills.domain.model.SkillExperienceReward;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
 import lombok.RequiredArgsConstructor;
@@ -20,14 +20,12 @@ public class MiningBlockHandler implements BlockBreakHandler {
     private final SkillProgressionService skillProgressionService;
 
     @Override
-    public boolean supports(BlockBreakMapping mapping) {
-        return mapping.abilityGain()
-                .map(gain -> gain.skillType() == SkillType.MINING)
-                .orElse(false);
+    public boolean supports(SkillExperienceReward reward) {
+        return reward.skillType() == SkillType.MINING;
     }
 
     @Override
-    public void handle(Player player, Block block, BlockBreakMapping mapping) {
+    public void handle(Player player, Block block, SkillExperienceReward reward) {
         int playerLevel = skillProgressionService.getLevel(player.getUniqueId(), SkillType.MINING);
 
         if (abilityService.rollChance(SkillType.MINING, AbilityType.DOUBLE_DROP_CHANCE, playerLevel)) {
@@ -35,6 +33,7 @@ public class MiningBlockHandler implements BlockBreakHandler {
         }
     }
 
+    /** Adds the extra drops granted by the successful double-drop roll. */
     private void increaseDrops(Player player, Block block) {
         ItemStack tool = player.getInventory().getItemInMainHand();
 
