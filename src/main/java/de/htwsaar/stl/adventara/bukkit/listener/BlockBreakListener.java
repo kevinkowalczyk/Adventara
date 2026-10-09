@@ -4,7 +4,8 @@ import de.htwsaar.stl.adventara.blocktracker.bukkit.BlockTrackerService;
 import de.htwsaar.stl.adventara.blocktracker.domain.BlockPlacementStatus;
 import de.htwsaar.stl.adventara.debug.CorrelationContext;
 import de.htwsaar.stl.adventara.debug.CorrelationScope;
-import de.htwsaar.stl.adventara.quest.bukkit.mapper.BlockMapper;
+import de.htwsaar.stl.adventara.gameplay.bukkit.adapter.BukkitBlockSourceFactory;
+import de.htwsaar.stl.adventara.skills.application.port.BlockSkillRewardResolver;
 import de.htwsaar.stl.adventara.skills.bukkit.registries.block.BlockBreakHandlerRegistry;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Chunk;
@@ -26,7 +27,8 @@ public class BlockBreakListener implements Listener {
     private final BlockBreakEventPublisher blockBreakEventPublisher;
     private final BlockTrackerService trackerService;
     private final BlockBreakHandlerRegistry handlerRegistry;
-    private final BlockMapper mapper;
+    private final BukkitBlockSourceFactory sourceFactory;
+    private final BlockSkillRewardResolver skillRewards;
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBlockBreak(BlockBreakEvent event) {
@@ -48,17 +50,14 @@ public class BlockBreakListener implements Listener {
 
             Player player = event.getPlayer();
 
-            mapper.resolve(block.getType()).ifPresent(mapping -> {
-                        handlerRegistry.handle(
-                                player, block, mapping
-                        );
-
-                        blockBreakEventPublisher.publish(player, block);
-                    }
-            );
+            var source = sourceFactory.capture(block.getType());
+            skillRewards.resolve(source).ifPresent(reward ->
+                    handlerRegistry.handle(player, block, reward));
+            blockBreakEventPublisher.publish(player, source);
         }
     }
 
+    /** Reads crop maturity before any block-changing skill handler is invoked. */
     private boolean isFullyGrown(Block block) {
         if (!(block.getBlockData() instanceof Ageable ageable)) {
             return false;

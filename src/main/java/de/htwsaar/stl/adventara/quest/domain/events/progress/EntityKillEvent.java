@@ -1,26 +1,28 @@
 package de.htwsaar.stl.adventara.quest.domain.events.progress;
 
 import de.htwsaar.stl.adventara.debug.DebuggableEvent;
+import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerEvent;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
 import de.htwsaar.stl.adventara.quest.domain.model.WorldPosition;
-import de.htwsaar.stl.adventara.quest.domain.progress.mapping.EntityKillMapping;
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
-
-import java.util.Optional;
+import java.util.Objects;
 import java.util.UUID;
+import lombok.Getter;
 
+/** One attributed kill with its original enemy identity and death-time position. */
 @Getter
-@RequiredArgsConstructor
 public class EntityKillEvent implements PlayerEvent, DebuggableEvent {
     private final UUID player;
-    private final Optional<QuestTargetType> targetType;
-    private final Optional<EntityKillMapping.AbilityGain> abilityGain;
+    private final EnemyKey source;
     private final WorldPosition position;
+
+    public EntityKillEvent(UUID player, EnemyKey source, WorldPosition position) {
+        this.player = Objects.requireNonNull(player, "player");
+        this.source = Objects.requireNonNull(source, "source");
+        this.position = Objects.requireNonNull(position, "position");
+    }
 
     @Override
     public String debugDescription() {
-        return "target=%s, abilitygain=%s".formatted(targetType.orElse(null), abilityGain.orElse(null));
+        return "source=%s".formatted(source.namespacedKey());
     }
 }

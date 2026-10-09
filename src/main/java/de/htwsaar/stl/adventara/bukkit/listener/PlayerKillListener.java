@@ -1,8 +1,7 @@
 package de.htwsaar.stl.adventara.bukkit.listener;
 
-import com.google.common.eventbus.EventBus;
-import de.htwsaar.stl.adventara.quest.bukkit.mapper.EntityKillMapper;
-import de.htwsaar.stl.adventara.quest.domain.events.progress.EntityKillEvent;
+import de.htwsaar.stl.adventara.gameplay.application.GameplayProgressService;
+import de.htwsaar.stl.adventara.gameplay.bukkit.adapter.BukkitEnemyKeyFactory;
 import de.htwsaar.stl.adventara.quest.domain.model.WorldPosition;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Location;
@@ -17,8 +16,8 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class PlayerKillListener implements Listener {
 
-    private final EventBus eventBus;
-    private final EntityKillMapper mapper;
+    private final GameplayProgressService progress;
+    private final BukkitEnemyKeyFactory sourceFactory;
 
     @EventHandler
     public void onEntityDeath(EntityDeathEvent event) {
@@ -31,15 +30,11 @@ public class PlayerKillListener implements Listener {
 
         Location location = event.getEntity().getLocation();
 
-        mapper.resolve(entity.getType()).ifPresent(mapping ->
-                eventBus.post(
-                        new EntityKillEvent(
-                                player.getUniqueId(),
-                                mapping.questTargetType(),
-                                mapping.abilityGain(),
-                                new WorldPosition(location.getWorld().getName(), location.getX(), location.getZ())
-                ))
+        var source = sourceFactory.capture(entity.getType());
+        var position = new WorldPosition(
+                location.getWorld().getName(), location.getX(), location.getZ()
         );
+        source.ifPresent(key -> progress.recordEntityKill(player.getUniqueId(), key, position));
 
     }
 }
