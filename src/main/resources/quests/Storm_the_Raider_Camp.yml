@@ -7,8 +7,8 @@ deprecated: false
 objectives:
   - key: pillager_kills
     title: "Defeat Raiders at the Old Quarry"
-    type: PROGRESS
-    target: BANDIT
+    type: ENTITY_KILL
+    target: minecraft:pillager
     amount: 6
     area:
       displayName: "Old Quarry Camp"
@@ -19,8 +19,8 @@ objectives:
       radius: 24
   - key: enforcer_kills
     title: "Defeat Enforcers at the Old Quarry"
-    type: PROGRESS
-    target: CULTIST
+    type: ENTITY_KILL
+    target: minecraft:vindicator
     amount: 2
     area:
       displayName: "Old Quarry Camp"

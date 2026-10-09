@@ -7,8 +7,8 @@ deprecated: false
 objectives:
   - key: war_chief
     title: "Defeat Raiders at the Old Watchtower"
-    type: PROGRESS
-    target: BANDIT
+    type: ENTITY_KILL
+    target: minecraft:pillager
     amount: 12
     area:
       displayName: "Old Watchtower"
@@ -19,8 +19,8 @@ objectives:
       radius: 24
   - key: war_beast
     title: "Bring Down the War Beast at the Old Watchtower"
-    type: PROGRESS
-    target: BEAST_OF_WAR
+    type: ENTITY_KILL
+    target: minecraft:ravager
     amount: 1
     area:
       displayName: "Old Watchtower"

@@ -6,13 +6,13 @@ deprecated: false
 objectives:
   - key: wheat_harvest
     title: "Harvest Mature Wheat"
-    type: PROGRESS
-    target: WHEAT
+    type: BLOCK_BREAK
+    target: minecraft:wheat
     amount: 8
   - key: potato_harvest
     title: "Harvest Mature Potatoes"
-    type: PROGRESS
-    target: POTATO
+    type: BLOCK_BREAK
+    target: minecraft:potatoes
     amount: 6
 rewards:
   - name: BREAD

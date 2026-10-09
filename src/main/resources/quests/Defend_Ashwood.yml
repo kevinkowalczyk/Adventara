@@ -7,8 +7,8 @@ deprecated: false
 objectives:
   - key: goblin_horde
     title: "Repel Goblins at the Southfield"
-    type: PROGRESS
-    target: GOBLIN
+    type: ENTITY_KILL
+    target: minecraft:zombie
     amount: 8
     area:
       displayName: "Southfield"
@@ -19,8 +19,8 @@ objectives:
       radius: 20
   - key: archer_kills
     title: "Defeat Archers at the Southfield"
-    type: PROGRESS
-    target: ARCHER
+    type: ENTITY_KILL
+    target: minecraft:skeleton
     amount: 4
     area:
       displayName: "Southfield"

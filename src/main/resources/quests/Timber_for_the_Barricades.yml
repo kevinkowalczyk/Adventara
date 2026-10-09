@@ -7,8 +7,8 @@ deprecated: false
 objectives:
   - key: gather_timber
     title: "Chop Wood for the Watch"
-    type: PROGRESS
-    target: WOOD
+    type: BLOCK_BREAK
+    tag: minecraft:logs
     amount: 12
 rewards:
   - name: BREAD

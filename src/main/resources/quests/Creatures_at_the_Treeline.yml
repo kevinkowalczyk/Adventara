@@ -7,8 +7,8 @@ deprecated: false
 objectives:
   - key: goblin_kills
     title: "Defeat Goblins at the North Treeline"
-    type: PROGRESS
-    target: GOBLIN
+    type: ENTITY_KILL
+    target: minecraft:zombie
     amount: 6
     area:
       displayName: "North Treeline"
@@ -19,8 +19,8 @@ objectives:
       radius: 28
   - key: spider_kills
     title: "Clear Spiders from the North Treeline"
-    type: PROGRESS
-    target: SPIDER
+    type: ENTITY_KILL
+    target: minecraft:spider
     amount: 4
     area:
       displayName: "North Treeline"

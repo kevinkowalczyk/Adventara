@@ -7,13 +7,13 @@ deprecated: false
 objectives:
   - key: mine_fuel
     title: "Gather Coal for the Forge"
-    type: PROGRESS
-    target: COAL
+    type: BLOCK_BREAK
+    tag: minecraft:coal_ores
     amount: 12
   - key: mine_iron
     title: "Mine Iron for New Blades"
-    type: PROGRESS
-    target: IRON
+    type: BLOCK_BREAK
+    tag: minecraft:iron_ores
     amount: 8
 rewards:
   - name: IRON_INGOT

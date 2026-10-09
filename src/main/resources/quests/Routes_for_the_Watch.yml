@@ -6,7 +6,7 @@ deprecated: false
 objectives:
   - key: discover_safe_havens
     title: "Discover Two Nearby Villages"
-    type: PROGRESS
+    type: DISCOVER_STRUCTURE
     target: VILLAGE
     amount: 2
 rewards:

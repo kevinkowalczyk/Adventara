@@ -6,13 +6,13 @@ deprecated: false
 objectives:
   - key: fresh_timber
     title: "Chop Fresh Timber"
-    type: PROGRESS
-    target: WOOD
+    type: BLOCK_BREAK
+    tag: minecraft:logs
     amount: 16
   - key: dense-leaves
     title: "Clear the Northern Path"
-    type: PROGRESS
-    target: LEAVES
+    type: BLOCK_BREAK
+    tag: minecraft:leaves
     amount: 10
 rewards:
   - name: MONEY
