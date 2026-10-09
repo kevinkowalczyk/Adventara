@@ -7,7 +7,8 @@ deprecated: false
 objectives:
   - key: zombies_in_area
     title: Defeat Zombies in Oakwood Village
-    target: GOBLIN
+    type: ENTITY_KILL
+    target: minecraft:zombie
     amount: 3
     area:
       displayName: Oakwood Village

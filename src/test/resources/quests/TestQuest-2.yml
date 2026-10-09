@@ -5,11 +5,13 @@ questType: FARMING
 objectives:
   - key: farm_wood
     title: Farm wood.
-    target: WOOD
+    type: BLOCK_BREAK
+    tag: minecraft:logs
     amount: 10
   - key: farm_stone
     title: Farm stone.
-    target: STONE
+    type: BLOCK_BREAK
+    target: minecraft:stone
     amount: 20
 rewards:
   - name: MONEY

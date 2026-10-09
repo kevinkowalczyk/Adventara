@@ -7,7 +7,7 @@ objectives:
   - key: barricade_supplies
     title: Deliver Oak Logs to the Miner
     type: DELIVERY
-    target: WOOD
+
     npc: miner
     item: oak_log
     amount: 12

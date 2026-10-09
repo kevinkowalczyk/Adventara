@@ -6,7 +6,8 @@ deprecated: false
 objectives:
   - key: night_patrol
     title: Defeat Zombies Near the Gate
-    target: GOBLIN
+    type: ENTITY_KILL
+    target: minecraft:zombie
     amount: 6
     area:
       world: world

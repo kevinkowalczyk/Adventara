@@ -6,7 +6,8 @@ deprecated: false
 objectives:
   - key: oak_logs
     title: Gather Oak Logs
-    target: WOOD
+    type: BLOCK_BREAK
+    tag: minecraft:logs
     amount: 12
 rewards:
   - name: MONEY
