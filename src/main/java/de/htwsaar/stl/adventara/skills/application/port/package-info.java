@@ -1,2 +1,2 @@
-/** Application-owned skill reward contracts; inputs and results are platform-independent. */
+/** Neutral skill reward resolution and player-scheduled passive effect application contracts. */
 package de.htwsaar.stl.adventara.skills.application.port;
