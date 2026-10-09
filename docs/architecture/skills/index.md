@@ -2,7 +2,7 @@
 
 The skills system turns gameplay activity and quest rewards into persistent player progression. It owns skill levels, experience curves, configurable ability values, active ability state, and the events used by Minecraft presentation and quest requirements.
 
-The domain is independent of Bukkit. Minecraft-specific listeners and effects live under `minecraft.skills` and consume the domain API.
+The domain is independent of Bukkit. Minecraft-specific listeners and effects live under `skills.bukkit` and consume the domain API.
 
 ## Responsibilities
 
@@ -17,7 +17,7 @@ The system owns:
 
 It does not own:
 
-- mapping raw blocks or entities to XP values;
+- reading live Bukkit blocks or entities;
 - quest progress;
 - Bukkit attributes, drops, particles, or boss bars;
 - player login/logout scheduling.
@@ -30,12 +30,16 @@ skills/
 │   ├── model/          Skill state and immutable snapshots
 │   ├── progression/    XP calculation and experience curves
 │   └── ability/        Definitions, registry, rolls, activation, cooldowns
+├── application/
+│   ├── port/           Neutral block/enemy reward contracts
+│   └── reward/         Pure vanilla XP definitions and fallback rules
 └── infrastructure/
     ├── listener/       EventBus adapters
     ├── cache/          Runtime player skills
     └── database/       Synchronous and asynchronous DAO APIs
 
-minecraft/skills/
+skills/bukkit/
+├── adapter/reward/     Platform bindings for neutral reward ports
 ├── passive/            Bukkit attribute effects
 ├── progressbar/        XP feedback
 └── registries/         Block, mining, woodcutting, and combat behavior
@@ -47,10 +51,12 @@ minecraft/skills/
 Bukkit gameplay event
         │
         ▼
-normalized BlockBrokenEvent / EntityKillEvent
+captured BlockSource / EnemyKey
         │
         ▼
-SkillsListener
+GameplayProgressService
+    ├─ independent quest target -> quest event
+    └─ skill reward resolver
         │
         ▼
 SkillProgressionService.addExperience

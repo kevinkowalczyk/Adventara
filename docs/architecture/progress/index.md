@@ -10,7 +10,7 @@ The subsystem owns:
 
 - one `QuestProgress` tracker per player and active quest;
 - one counter and one notification milestone per objective key;
-- matching normalized `QuestTargetType` values to quest objectives;
+- matching source keys, captured block tags and structure types to quest objectives;
 - progress, milestone, and ready events;
 - loading, snapshotting, saving, and removing progress data.
 
@@ -35,6 +35,9 @@ progress/
 ├── listener/       EventBus adapters for gameplay and exploration events
 └── mapper/         Exploration structure-to-target translation
 ```
+
+The incoming classification and independent XP coordination are described in
+[target resolution](target-resolution.md).
 
 ## End-to-end flow
 

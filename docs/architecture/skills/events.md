@@ -6,18 +6,23 @@
 
 Skill events use Guava `EventBus`, which invokes subscribers synchronously on the posting thread. It separates features but does not switch execution contexts.
 
-Gameplay events normally originate on the Bukkit main thread. `SkillFeedbackListener` still schedules its Bukkit UI work through the Paper scheduler, making its thread requirement explicit.
+Gameplay actions retain the incoming Bukkit entity or region context. `GameplayProgressService` introduces no scheduler switch. Subscribers touching another entity must retain their own explicit scheduler boundary.
 
-## Consumed gameplay events
+## Gameplay coordination
 
-`SkillsListener` consumes:
+`GameplayProgressService` resolves source snapshots through separate block/enemy
+skill-reward ports and calls `SkillProgressionService.addExperience` with
+`BLOCK_BREAK` or `ENTITY_KILL`. Quest targets are resolved independently and
+published as quest events for quest and achievement consumers.
 
-- `BlockBrokenEvent`, using an optional mapped skill/XP gain and source `BLOCK_BREAK`;
-- `EntityKillEvent`, using an optional mapped skill/XP gain and source `ENTITY_KILL`.
+The old `SkillsListener` and the XP fields in quest events have been removed.
+Reposting a quest event therefore cannot award XP again. Unsupported sources and
+passive animals without combat rewards do not trigger an XP call. XP assignment
+failures are logged without stopping an already eligible synthetic break,
+preserving the former EventBus subscriber isolation.
 
-Events without an ability gain are ignored. Raw Bukkit materials and entity types are mapped before reaching the skills package.
-
-The same events are independently consumed by the [Quest Progress system](../progress/events.md). One normalized gameplay fact can therefore advance both systems without direct coupling.
+`ExperienceGainEvent` remains the result of an actual progression mutation, not
+a request to award XP. See [target resolution](../progress/target-resolution.md).
 
 ## Published progression events
 
