@@ -14,7 +14,8 @@ import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignAvailable
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignCompletedEvent;
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.BlockBrokenEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.ProgressUpdatedEvent;
@@ -24,7 +25,7 @@ import de.htwsaar.stl.adventara.quest.domain.events.status.QuestReadyEvent;
 import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
-import de.htwsaar.stl.adventara.quest.domain.model.objective.ProgressObjective;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.BlockObjective;
 import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
@@ -110,7 +111,7 @@ class CampaignEndToEndTest {
         eventRecorder.clear();
 
         // Act
-        postBlockBroken(QuestTargetType.WOOD);
+        postBlockBroken(BlockKey.minecraft("oak_log"));
 
         // Assert
         assertThat(questStatusService.getQuestStatus(playerId, FOREST_QUEST))
@@ -170,7 +171,7 @@ class CampaignEndToEndTest {
         eventRecorder.clear();
 
         // Act
-        postBlockBroken(QuestTargetType.WOOD);
+        postBlockBroken(BlockKey.minecraft("oak_log"));
 
         // Assert
         assertThat(questStatusService.getQuestStatus(playerId, FOREST_QUEST))
@@ -200,7 +201,7 @@ class CampaignEndToEndTest {
         eventRecorder.clear();
 
         // Act
-        postBlockBroken(QuestTargetType.STONE);
+        postBlockBroken(BlockKey.minecraft("stone"));
 
         // Assert
         assertThat(questStatusService.getQuestStatus(playerId, FOREST_QUEST))
@@ -226,8 +227,8 @@ class CampaignEndToEndTest {
         eventBus.post(new QuestInteractionEvent(playerId, questName));
     }
 
-    private void postBlockBroken(QuestTargetType targetType) {
-        eventBus.post(new BlockBrokenEvent(playerId, Optional.of(targetType), Optional.empty()));
+    private void postBlockBroken(BlockKey sourceKey) {
+        eventBus.post(new BlockBrokenEvent(playerId, new BlockSource(sourceKey, sourceKey.equals(BlockKey.minecraft("oak_log")), false)));
     }
 
     /**
@@ -250,10 +251,10 @@ class CampaignEndToEndTest {
         @Primary
         QuestService questService() {
             return new InMemoryQuestService(List.of(
-                    quest(FOREST_QUEST, FOREST_OBJECTIVE, QuestTargetType.WOOD),
-                    quest(BUILDER_QUEST, BUILDER_OBJECTIVE, QuestTargetType.WOOD),
-                    quest(FOLLOW_UP_QUEST, FOLLOW_UP_OBJECTIVE, QuestTargetType.STONE),
-                    quest(STANDALONE_QUEST, STANDALONE_OBJECTIVE, QuestTargetType.STONE)
+                    quest(FOREST_QUEST, FOREST_OBJECTIVE, BlockKey.minecraft("oak_log")),
+                    quest(BUILDER_QUEST, BUILDER_OBJECTIVE, BlockKey.minecraft("oak_log")),
+                    quest(FOLLOW_UP_QUEST, FOLLOW_UP_OBJECTIVE, BlockKey.minecraft("stone")),
+                    quest(STANDALONE_QUEST, STANDALONE_OBJECTIVE, BlockKey.minecraft("stone"))
             ));
         }
 
@@ -292,10 +293,10 @@ class CampaignEndToEndTest {
         private static Quest quest(
                 String questName,
                 String objectiveTitle,
-                QuestTargetType targetType
+                BlockKey sourceKey
         ) {
-            Objective objective = new ProgressObjective(objectiveTitle, objectiveTitle,
-                    targetType, REQUIRED_BLOCKS);
+            Objective objective = new BlockObjective(objectiveTitle, objectiveTitle,
+                    sourceKey, REQUIRED_BLOCKS);
 
 
             Quest quest = new Quest();

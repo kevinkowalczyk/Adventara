@@ -6,7 +6,8 @@ import de.htwsaar.stl.adventara.campaign.infrastructure.parser.YamlCampaignParse
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
 import de.htwsaar.stl.adventara.npc.infrastructure.parser.NpcParser;
 import de.htwsaar.stl.adventara.npc.infrastructure.parser.NpcParserImpl;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.TestQuestSourceCatalog;
+import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectiveSourceRule;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.ObjectiveType;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.RequirementType;
@@ -63,6 +64,7 @@ class DefaultQuestContentTest {
                 new SimpleFieldsRule(),
                 new UniqueNameRule(),
                 new ObjectivesRule(),
+                new ObjectiveSourceRule(TestQuestSourceCatalog.vanilla()),
                 new ObjectivesUniqueTargetRule(),
                 new ObjectivesUniqueKeyRule(),
                 new RequirementTypeRule(),
@@ -112,7 +114,7 @@ class DefaultQuestContentTest {
                 .as("the quest should advance only when the player discovers villages")
                 .singleElement()
                 .satisfies(objective -> {
-                    assertThat(objective.getTarget()).isEqualTo(QuestTargetType.VILLAGE);
+                    assertThat(objective.getTarget()).isEqualTo("VILLAGE");
                     assertThat(objective.getAmount()).isEqualTo(2);
                 });
     }
@@ -130,7 +132,7 @@ class DefaultQuestContentTest {
                     assertThat(requirement.getNpc()).isEqualTo("farmer");
                 });
         assertThat(timber.getObjectives())
-                .anySatisfy(objective -> assertThat(objective.getTarget()).isEqualTo(QuestTargetType.WOOD));
+                .anySatisfy(objective -> assertThat(objective.getTag()).isEqualTo("minecraft:logs"));
         assertThat(delivery.getRequirements())
                 .anySatisfy(requirement -> {
                     assertThat(requirement.getType()).isEqualTo(RequirementType.QUEST);

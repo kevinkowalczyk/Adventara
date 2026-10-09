@@ -18,7 +18,7 @@ import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignServiceImpl;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCache;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
@@ -182,7 +182,7 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
         Instant unlockedAt = Instant.parse("2026-10-05T10:15:30.123456789Z");
         AchievementStatisticKey statistic
                 = new AchievementStatisticKey(ActionStatisticType.BLOCK_BROKEN,
-                new AchievementTarget.Block(QuestTargetType.STONE));
+                new AchievementTarget.Block(BlockKey.minecraft("stone")));
         AchievementSnapshot snapshot = new AchievementSnapshot(
                 Map.of("historical-achievement", unlockedAt), Map.of(statistic, 42L));
         achievementCache.replace(player, snapshot);

@@ -12,6 +12,11 @@ import de.htwsaar.stl.adventara.delivery.infrastructure.PlayerItemGateway;
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
 import de.htwsaar.stl.adventara.npc.infrastructure.loader.NpcLoader;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.QuestDefinitionSynchronizer;
+import de.htwsaar.stl.adventara.quest.application.port.QuestSourceCatalog;
+import de.htwsaar.stl.adventara.skills.application.port.BlockSkillRewardResolver;
+import de.htwsaar.stl.adventara.skills.application.port.EnemySkillRewardResolver;
+import de.htwsaar.stl.adventara.skills.application.reward.VanillaBlockSkillRewards;
+import de.htwsaar.stl.adventara.skills.application.reward.VanillaEnemySkillRewards;
 import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterDefinitionRegistrar;
 import de.htwsaar.stl.adventara.skills.domain.ability.definition.AbilityDefinition;
 import de.htwsaar.stl.adventara.skills.domain.progression.experience.ExperienceCurve;
@@ -63,6 +68,21 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
         }
 )
 public class TestConfig {
+
+    @Bean
+    public QuestSourceCatalog questSourceCatalog() {
+        return TestQuestSourceCatalog.vanilla();
+    }
+
+    @Bean
+    public BlockSkillRewardResolver blockSkillRewardResolver() {
+        return new VanillaBlockSkillRewards()::resolve;
+    }
+
+    @Bean
+    public EnemySkillRewardResolver enemySkillRewardResolver() {
+        return new VanillaEnemySkillRewards()::resolve;
+    }
 
     @Bean
     public PlatformTaskScheduler platformTaskScheduler() {

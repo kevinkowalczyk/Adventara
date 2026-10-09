@@ -30,11 +30,36 @@ class LayerDependencyRulesTest {
                             "org.jooq..",
                             "org.springframework..",
                             "..bukkit..",
+                            "..application..",
                             "..cache..",
                             "..database..",
                             "..persistence.."
                     )
                     .because("domain packages form the framework-independent feature core");
+
+    @ArchTest
+    static final ArchRule applicationShouldNotDependOnPlatformAdapters =
+            noClasses()
+                    .that().resideInAPackage("..application..")
+                    .should().dependOnClassesThat()
+                    .resideInAnyPackage(
+                            "org.bukkit..", "io.papermc.paper..", "net.milkbowl.vault..",
+                            "..bukkit..", "..infrastructure..")
+                    .because("applications use neutral contracts, not concrete platform adapters");
+
+    @ArchTest
+    static final ArchRule questTargetRecognitionShouldNotDependOnSkills =
+            noClasses()
+                    .that().resideInAPackage("..quest.application..")
+                    .should().dependOnClassesThat().resideInAPackage("..skills..")
+                    .because("quest target recognition is independent of skill rewards");
+
+    @ArchTest
+    static final ArchRule skillRewardRecognitionShouldNotDependOnQuests =
+            noClasses()
+                    .that().resideInAPackage("..skills.application..")
+                    .should().dependOnClassesThat().resideInAPackage("..quest..")
+                    .because("skill rewards are independent of quest targets");
 
     @ArchTest
     static final ArchRule databaseAdaptersShouldNotDependOnHigherLayers =
