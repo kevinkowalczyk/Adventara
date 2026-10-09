@@ -35,23 +35,38 @@ public class AbilityApplier {
     @Subscribe
     public void onLevelUp(LevelUpEvent event) {
         passiveAbilities.applyEffects(event.getPlayer(), event.getSkillType(), event.getNewLevel())
-                .forEach((ability, result) -> result.whenComplete((outcome, failure) -> {
-                    if (failure != null) {
-                        log.error("Passive effect {} failed for player {}", ability,
-                                event.getPlayer(), failure);
-                    } else {
-                        reportOutcome(event, ability, outcome);
-                    }
-                }));
+                .forEach((ability, result) ->
+                        result.whenComplete((outcome, failure) -> {
+                                    if (failure != null) {
+                                        log.error(
+                                                "Passive effect {} failed for player {}",
+                                                ability,
+                                                event.getPlayer(),
+                                                failure
+                                        );
+                                    } else {
+                                        reportOutcome(event, ability, outcome);
+                                    }
+                                }
+                        )
+                );
     }
 
     /** Makes failed or unavailable applications visible without treating unrelated abilities as errors. */
     private void reportOutcome(LevelUpEvent event, AbilityType ability, PassiveEffectResult outcome) {
         if (outcome.status() == PassiveEffectStatus.FAILED) {
-            log.warn("Passive effect {} failed for player {}: {}", ability,
-                    event.getPlayer(), outcome.detail());
+            log.warn(
+                    "Passive effect {} failed for player {}: {}",
+                    ability,
+                    event.getPlayer(),
+                    outcome.detail()
+            );
         } else if (outcome.status() == PassiveEffectStatus.PLAYER_UNAVAILABLE) {
-            log.debug("Passive effect {} skipped for unavailable player {}", ability, event.getPlayer());
+            log.debug(
+                    "Passive effect {} skipped for unavailable player {}",
+                    ability,
+                    event.getPlayer()
+            );
         }
     }
 }

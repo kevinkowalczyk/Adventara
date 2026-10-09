@@ -91,10 +91,20 @@ public class RewardGrantServiceImpl implements RewardGrantService {
     }
 
     /** Records exceptions without assuming side-effect rollback or re-executing an attempt. */
-    private RewardDeliveryResult failedAttempt(UUID playerId, int index, RewardGrantRequest reward,
-            RuntimeException exception) {
-        log.error("Reward attempt failed for player {}, entry {} ({} x{})", playerId, index,
-                reward.type(), reward.amount(), exception);
+    private RewardDeliveryResult failedAttempt(
+            UUID playerId,
+            int index,
+            RewardGrantRequest reward,
+            RuntimeException exception
+    ) {
+        log.error(
+                "Reward attempt failed for player {}, entry {} ({} x{})",
+                playerId,
+                index,
+                reward.type(),
+                reward.amount(),
+                exception
+        );
         return RewardDeliveryResult.failed("Reward operation threw "
                 + exception.getClass().getSimpleName() + "; side effects may already have occurred");
     }

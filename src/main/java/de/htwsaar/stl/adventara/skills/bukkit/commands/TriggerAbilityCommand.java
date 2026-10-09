@@ -34,7 +34,8 @@ public class TriggerAbilityCommand implements CommandHolder {
     public TriggerAbilityCommand(
             CooldownService cooldownService,
             AbilityActivationService activationService,
-            List<SkillAbility> abilityList) {
+            List<SkillAbility> abilityList
+    ) {
         this.cooldownService = cooldownService;
         this.activationService = activationService;
         this.abilities = abilityList.stream()

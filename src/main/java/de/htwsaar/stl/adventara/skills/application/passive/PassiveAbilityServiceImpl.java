@@ -25,7 +25,8 @@ public class PassiveAbilityServiceImpl implements PassiveAbilityService {
 
     public PassiveAbilityServiceImpl(
             List<AbilityDefinition> definitions,
-            PassiveEffectPort passiveEffectPort) {
+            PassiveEffectPort passiveEffectPort
+    ) {
         this.abilityDefinitions = new AbilityDefinitionIndex(definitions);
         this.passiveEffectPort = Objects.requireNonNull(passiveEffectPort, "passiveEffectPort");
     }
@@ -44,7 +45,10 @@ public class PassiveAbilityServiceImpl implements PassiveAbilityService {
 
     @Override
     public Map<AbilityType, CompletionStage<PassiveEffectResult>> applyEffects(
-            UUID player, SkillType skill, int level) {
+            UUID player,
+            SkillType skill,
+            int level
+    ) {
         Objects.requireNonNull(player, "player");
         Objects.requireNonNull(skill, "skill");
 
@@ -57,7 +61,10 @@ public class PassiveAbilityServiceImpl implements PassiveAbilityService {
 
     /** Normalizes synchronous, asynchronous and malformed port failures independently per ability. */
     private CompletionStage<PassiveEffectResult> applyEffect(
-            UUID player, AbilityType abilityType, AbilityValue value) {
+            UUID player,
+            AbilityType abilityType,
+            AbilityValue value
+    ) {
         try {
             CompletionStage<PassiveEffectResult> outcome =
                     passiveEffectPort.apply(player, abilityType, value);
@@ -68,10 +75,7 @@ public class PassiveAbilityServiceImpl implements PassiveAbilityService {
                 if (failure != null) {
                     return PassiveEffectResult.failed(messageFor(failure));
                 }
-                if (result == null) {
-                    return PassiveEffectResult.failed("Passive effect port returned no result");
-                }
-                return result;
+                return Objects.requireNonNullElseGet(result, () -> PassiveEffectResult.failed("Passive effect port returned no result"));
             });
         } catch (RuntimeException failure) {
             return failedResult(messageFor(failure));

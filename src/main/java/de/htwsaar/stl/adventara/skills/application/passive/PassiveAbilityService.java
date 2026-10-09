@@ -34,5 +34,8 @@ public interface PassiveAbilityService {
      *         empty when nothing applies, with no guarantee about callback execution context
      */
     Map<AbilityType, CompletionStage<PassiveEffectResult>> applyEffects(
-            UUID playerId, SkillType skill, int level);
+            UUID playerId,
+            SkillType skill,
+            int level
+    );
 }
