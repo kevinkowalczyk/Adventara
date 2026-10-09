@@ -1,5 +1,8 @@
 package de.htwsaar.stl.adventara.quest.infrastructure.status.database;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.*;
+
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
@@ -8,21 +11,17 @@ import de.htwsaar.stl.adventara.quest.infrastructure.persistence.QuestDefinition
 import de.htwsaar.stl.adventara.quest.infrastructure.status.database.model.QuestStatusSqlRecord;
 import de.htwsaar.stl.adventara.testsupport.DatabaseIntegrationTest;
 import de.htwsaar.stl.adventara.testsupport.DatabaseIntegrationTestConfig;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
-import java.util.stream.Collectors;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
 
 @ContextConfiguration(classes = DatabaseIntegrationTestConfig.class)
 class QuestStatusDaoTest extends DatabaseIntegrationTest {

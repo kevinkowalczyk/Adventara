@@ -1,5 +1,7 @@
 package de.htwsaar.stl.adventara.quest.infrastructure.persistence.integration;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import de.htwsaar.stl.adventara.TestConfig;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.DeliveryObjective;
@@ -10,8 +12,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Verifies the DAO with actual quest definitions. The fixture quests model a

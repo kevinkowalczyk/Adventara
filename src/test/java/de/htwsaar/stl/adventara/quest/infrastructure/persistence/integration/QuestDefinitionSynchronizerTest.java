@@ -1,5 +1,7 @@
 package de.htwsaar.stl.adventara.quest.infrastructure.persistence.integration;
 
+import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
+
 import de.htwsaar.stl.adventara.TestConfig;
 import de.htwsaar.stl.adventara.quest.domain.definition.registry.QuestRegistry;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
@@ -11,6 +13,12 @@ import de.htwsaar.stl.adventara.quest.infrastructure.definition.QuestDefinitionS
 import de.htwsaar.stl.adventara.quest.infrastructure.persistence.QuestDefinitionRecord;
 import de.htwsaar.stl.adventara.quest.infrastructure.persistence.QuestDefinitionRepository;
 import de.htwsaar.stl.testconfig.DaoIntegrationQuestTestConfig;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,15 +26,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
-
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.List;
-import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
-
-import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
 @ExtendWith(SpringExtension.class)
 @ContextConfiguration(classes = {

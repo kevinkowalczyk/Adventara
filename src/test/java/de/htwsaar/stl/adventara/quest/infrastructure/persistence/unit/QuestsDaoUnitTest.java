@@ -1,24 +1,23 @@
 package de.htwsaar.stl.adventara.quest.infrastructure.persistence.unit;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.when;
+
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockTagKey;
 import de.htwsaar.stl.adventara.quest.domain.definition.registry.QuestRegistry;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.BlockTagObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
-import de.htwsaar.stl.adventara.quest.domain.model.objective.ProgressObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.Requirement;
 import de.htwsaar.stl.adventara.quest.infrastructure.persistence.QuestsDaoImpl;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class QuestsDaoUnitTest {
@@ -133,7 +132,7 @@ class QuestsDaoUnitTest {
     }
 
     private Objective objective(String title) {
-        return new ProgressObjective(title, title, QuestTargetType.WOOD, 1);
+        return new BlockTagObjective(title, title, new BlockTagKey("minecraft:logs"), 1);
     }
 
 }

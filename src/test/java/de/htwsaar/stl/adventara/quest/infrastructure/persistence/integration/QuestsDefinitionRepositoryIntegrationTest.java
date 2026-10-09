@@ -1,18 +1,17 @@
 package de.htwsaar.stl.adventara.quest.infrastructure.persistence.integration;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.quest.infrastructure.persistence.QuestDefinitionRecord;
 import de.htwsaar.stl.adventara.quest.infrastructure.persistence.QuestDefinitionRepository;
 import de.htwsaar.stl.adventara.testsupport.DatabaseIntegrationTest;
 import de.htwsaar.stl.adventara.testsupport.DatabaseIntegrationTestConfig;
+import java.util.OptionalLong;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-
-import java.util.OptionalLong;
-import java.util.Set;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 @ContextConfiguration(classes = DatabaseIntegrationTestConfig.class)
 class QuestsDefinitionRepositoryIntegrationTest extends DatabaseIntegrationTest {
