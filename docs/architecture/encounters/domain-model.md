@@ -13,7 +13,7 @@ state, Bukkit objects or references to active entities.
 | `EncounterSpawn` | Nonblank world name, horizontal center and positive finite radius |
 | `EncounterCenter` | Finite X and Z coordinates |
 | `EncounterWave` | Nonnegative delay and a nonempty ordered list of enemy groups |
-| `EncounterEnemy` | Supported `QuestTargetType` entity target and positive amount |
+| `EncounterEnemy` | Canonical `EnemyKey` target and positive amount |
 
 ```text
 Encounter
@@ -27,9 +27,9 @@ Lists are copied with `List.copyOf`. A loaded definition can safely be shared
 between sessions without exposing mutable SnakeYAML configuration. The world
 name remains a string because it identifies server content, not a fixed enum.
 
-The enemy vocabulary currently reuses `QuestTargetType`. This dependency keeps
-semantic names consistent with the existing kill mapping. It does not make an
-encounter a quest or require quest activation.
+Enemy definitions use the shared, platform-neutral `EnemyKey`. The encounter
+model has no dependency on a quest target enum or alias registry. The platform
+adapter resolves the actual entity type only at its spawn boundary.
 
 ## Identity and ownership
 

@@ -23,24 +23,20 @@ The definition's `id`, rather than its file name, is the runtime lookup key.
 
 ```yaml
 id: farmer_rescue
-
 spawn:
   world: world
   center:
     x: 122
     z: -340
   radius: 20
-
 waves:
-  - enemies:
-      - target: GOBLIN
-        amount: 8
-
-  - delay-seconds: 5
-    enemies:
-      - target: ARCHER
-        amount: 4
-
+- enemies:
+  - target: minecraft:zombie
+    amount: 8
+- delay-seconds: 5
+  enemies:
+  - target: minecraft:skeleton
+    amount: 4
 timeout-seconds: 180
 ```
 
@@ -89,10 +85,10 @@ current raw definition and the complete catalogue.
 | `EncounterSpawnRule` | Spawn object, nonblank world, complete center, finite X/Z and positive finite radius |
 | `EncounterWavesRule` | Nonempty waves and enemy lists, nonnull entries, nonnegative delays, supported entity targets and positive counts |
 
-Target names are resolved with `QuestTargetType.valueOf`, making their spelling
-case-sensitive. `EncounterEnemy.supportsTarget` rejects targets representing
-blocks or exploration objectives. This is a domain check: it does not load worlds
-or query the Bukkit target registry.
+Targets are canonical namespaced enemy keys. The application-owned
+`QuestSourceCatalog` checks that the configured key identifies a supported living
+enemy on the active platform. Invalid syntax, unknown keys, players and nonliving
+entities produce field-specific validation errors without domain platform types.
 
 `EncounterValidationResult` identifies the encounter, YAML field path and reason.
 Paths use one-based wave and enemy positions, such as
@@ -108,7 +104,7 @@ Paths use one-based wave and enemy positions, such as
 4. map accepted definitions with `EncounterMapper`;
 5. publish an unmodifiable map indexed by encounter ID.
 
-The mapper converts target strings to `QuestTargetType`, missing delays to zero,
+The mapper converts target strings to `EnemyKey`, missing delays to zero,
 and nested beans to immutable domain records. The domain constructors additionally
 enforce their own invariants and defensively copy collections. Mapping is not an
 alternative to contextual validation.

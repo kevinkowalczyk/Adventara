@@ -23,9 +23,10 @@ scheduler boundary. See [platform execution contexts](../execution-contexts.md).
 ## Enemy resolution
 
 The adapter resolves the configured world by name and fails if it is not loaded.
-It asks `QuestTargetRegistry` for Bukkit entity sources matching the semantic
-`QuestTargetType`. The first source is used and must be spawnable; an absent or
-nonspawnable first source fails the operation.
+It resolves the configured `EnemyKey` directly to a matching Bukkit `EntityType`.
+The adapter checks that it is a living, spawnable type before creating the entity.
+There is no quest-target catalog or alias selection order. A failed lookup still
+uses the existing session rollback and cleanup behavior.
 
 This creates ordinary Bukkit entities associated with the existing semantic
 targets. It does not construct packet-only enemies or add custom equipment,
