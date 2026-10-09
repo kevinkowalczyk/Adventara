@@ -9,14 +9,14 @@ spawn:
 
 waves:
   - enemies:
-      - target: BANDIT
+      - target: minecraft:pillager
         amount: 6
 
   - delay-seconds: 5
     enemies:
-      - target: BANDIT
+      - target: minecraft:pillager
         amount: 6
-      - target: BEAST_OF_WAR
+      - target: minecraft:ravager
         amount: 1
 
 timeout-seconds: 300

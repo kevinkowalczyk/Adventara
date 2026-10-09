@@ -78,7 +78,7 @@ achievements:
     rank: BRONZE
     requirement:
       type: BLOCK_BROKEN
-      target: STONE
+      target: minecraft:stone
       amount: 100
 
   STONE_EXPERT:
@@ -89,7 +89,7 @@ achievements:
     prerequisites: [STONE_BREAKER]
     requirement:
       type: BLOCK_BROKEN
-      target: STONE
+      target: minecraft:stone
       amount: 1000
 
   GOBLIN_HUNTER:
@@ -99,5 +99,5 @@ achievements:
     rank: SILVER
     requirement:
       type: ENTITY_KILLED
-      target: GOBLIN
+      target: minecraft:zombie
       amount: 25
