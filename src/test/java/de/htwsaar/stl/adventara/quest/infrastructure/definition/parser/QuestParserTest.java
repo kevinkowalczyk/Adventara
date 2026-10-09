@@ -1,21 +1,20 @@
 package de.htwsaar.stl.adventara.quest.infrastructure.definition.parser;
 
+import static org.assertj.core.api.AssertionsForClassTypes.catchThrowable;
+import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
+
 import de.htwsaar.stl.adventara.TestConfig;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.config.QuestConfig;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.exception.QuestParseException;
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
-
-import java.io.ByteArrayInputStream;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-
-import static org.assertj.core.api.AssertionsForClassTypes.catchThrowable;
-import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
 @ExtendWith(SpringExtension.class)
 @ContextConfiguration(classes = {TestConfig.class})

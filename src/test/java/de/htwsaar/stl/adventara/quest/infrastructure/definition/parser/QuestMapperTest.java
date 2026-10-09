@@ -1,22 +1,21 @@
 package de.htwsaar.stl.adventara.quest.infrastructure.definition.parser;
 
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockTagKey;
 import de.htwsaar.stl.adventara.quest.domain.enums.RewardType;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.BlockTagObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.DeliveryObjective;
-import de.htwsaar.stl.adventara.quest.domain.model.objective.ProgressObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.CompletedQuestRequirement;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.SkillLevelRequirement;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.TalkToNpcRequirement;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.config.ObjectiveConfig;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.config.QuestConfig;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.config.RequirementConfig;
-import org.junit.jupiter.api.Test;
-
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.Test;
 
 class QuestMapperTest {
 
@@ -37,7 +36,8 @@ class QuestMapperTest {
                 objectives:
                   - key: %s
                     title: Gather logs
-                    target: WOOD
+                    type: BLOCK_BREAK
+                    tag: minecraft:logs
                     amount: %d
                   - key: %s
                     title: Deliver logs
@@ -68,7 +68,7 @@ class QuestMapperTest {
         Quest quest = new QuestMapper(new ObjectiveFactory(), new RequirementFactory()).map(config);
 
         assertThat(quest.getObjectives()).containsExactly(
-                new ProgressObjective(PROGRESS_KEY, "Gather logs", QuestTargetType.WOOD, REQUIRED_AMOUNT),
+                new BlockTagObjective(PROGRESS_KEY, "Gather logs", new BlockTagKey("minecraft:logs"), REQUIRED_AMOUNT),
                 new DeliveryObjective(DELIVERY_KEY, "Deliver logs", NPC_KEY, ITEM_KEY, REQUIRED_AMOUNT));
         assertThat(quest.getRequirements()).containsExactly(
                 new CompletedQuestRequirement("earlier_quest"),

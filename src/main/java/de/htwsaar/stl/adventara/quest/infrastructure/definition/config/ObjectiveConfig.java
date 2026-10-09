@@ -1,6 +1,5 @@
 package de.htwsaar.stl.adventara.quest.infrastructure.definition.config;
 
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.ObjectiveType;
 import lombok.Getter;
 import lombok.Setter;
@@ -11,9 +10,14 @@ public class ObjectiveConfig {
     private String key;
     private String title;
     private ObjectiveType type;
-    private QuestTargetType target;
+    private String target;
+    private String tag;
     private String npc;
     private String item;
     private int amount = 1;
     private AreaConfig area;
+    public void setTarget(String target) {
+        this.target = target;
+    }
+
 }
