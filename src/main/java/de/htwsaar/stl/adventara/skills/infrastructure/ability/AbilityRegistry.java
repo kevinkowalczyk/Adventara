@@ -1,49 +1,36 @@
 package de.htwsaar.stl.adventara.skills.infrastructure.ability;
 
 import de.htwsaar.stl.adventara.skills.domain.ability.definition.AbilityDefinition;
+import de.htwsaar.stl.adventara.skills.domain.ability.definition.AbilityDefinitionIndex;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityValue;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
+import java.util.List;
+import java.util.NavigableMap;
+import java.util.Optional;
+import java.util.Set;
 import org.springframework.stereotype.Component;
 
-import java.util.*;
-
+/** Spring facade over the same immutable definition lookup used by passive-effect selection. */
 @Component
 public class AbilityRegistry {
 
-    private final Map<SkillType, Map<AbilityType, NavigableMap<Integer, AbilityValue>>> abilitiesBySkill;
+    private final AbilityDefinitionIndex definitions;
 
     public AbilityRegistry(List<AbilityDefinition> definitions) {
-        this.abilitiesBySkill = new EnumMap<>(SkillType.class);
-
-        for (AbilityDefinition def : definitions) {
-            abilitiesBySkill
-                    .computeIfAbsent(def.skill(), k -> new EnumMap<>(AbilityType.class))
-                    .put(def.ability(), def.levels());
-        }
+        this.definitions = new AbilityDefinitionIndex(definitions);
     }
 
-    public NavigableMap<Integer, AbilityValue> levelsFor(SkillType skillType, AbilityType abilityType) {
-        return abilitiesBySkill
-                .getOrDefault(skillType, Map.of())
-                .getOrDefault(abilityType, new TreeMap<>());
+    public NavigableMap<Integer, AbilityValue> levelsFor(SkillType skill, AbilityType ability) {
+        return definitions.levelsFor(skill, ability);
     }
 
-    public Set<AbilityType> abilityTypesFor(SkillType skillType) {
-        return abilitiesBySkill.getOrDefault(skillType, Map.of()).keySet();
+    public Set<AbilityType> abilityTypesFor(SkillType skill) {
+        return definitions.abilityTypesFor(skill);
     }
 
-    public Optional<AbilityValue> highestApplicableAbility(SkillType skillType, AbilityType abilityType, int playerLevel) {
-        NavigableMap<Integer, AbilityValue> levelMap = abilitiesBySkill
-                .getOrDefault(skillType, Map.of())
-                .get(abilityType);
-
-        if (levelMap == null) {
-            return Optional.empty();
-        }
-
-        return Optional.ofNullable(
-                levelMap.floorEntry(playerLevel))
-                .map(Map.Entry::getValue);
+    public Optional<AbilityValue> highestApplicableAbility(
+            SkillType skill, AbilityType ability, int level) {
+        return definitions.highestApplicableAbility(skill, ability, level);
     }
 }
