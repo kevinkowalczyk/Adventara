@@ -52,65 +52,53 @@ Für `STRUCTURE_DISCOVERED`:
 - `ANCIENT_CITY`
 - `*` für beide unterstützten Strukturtypen zusammen
 
-## Blöcke und Pflanzen
+## Blöcke, Pflanzen und Block-Tags
 
-Für `BLOCK_BROKEN` sind `*` und die folgenden Werte erlaubt. Die Namen sind
-fachliche Adventara-Targets; sie können mehrere Minecraft-Materialien bündeln.
-Zum Beispiel zählt `WOOD` Holzstämme verschiedener Baumarten.
+`BLOCK_BROKEN` akzeptiert einen konkreten Blockschlüssel, einen vorhandenen
+Block-Tag mit `#`-Präfix oder `*` für alle zulässigen Blockaktionen:
 
-`WOOD`, `STONE`, `COAL`, `IRON`, `GOLD`, `DIAMOND`, `EMERALD`, `REDSTONE`, `LAPIS`,
-`NETHERITE`, `SAND`, `DIRT`, `GRAVEL`, `CLAY`, `ICE`, `OBSIDIAN`, `LEAVES`, `WOOL`
+```yaml
+requirement:
+  type: BLOCK_BROKEN
+  target: minecraft:stone
+  amount: 100
+```
 
-`WHEAT`, `CARROT`, `POTATO`, `BEETROOT`, `PUMPKIN`, `MELON`, `SUGAR_CANE`, `CACTUS`,
-`MUSHROOM`, `NETHER_WART`
+```yaml
+requirement:
+  type: BLOCK_BROKEN
+  target: "#minecraft:logs"
+  amount: 100
+```
+
+Ein Tag zählt seine Mitglieder, ein konkreter Schlüssel ausschließlich den
+angegebenen Block. Das `#` muss in YAML in Anführungszeichen stehen, weil es
+sonst einen Kommentar einleitet. Dies unterscheidet die Achievement-Schreibweise
+von Questzielen mit einem eigenen `tag`-Feld.
+
+Eine zulässige Blockaktion erhöht den Gesamtzähler nur einmal, auch wenn der
+Block mehrere Tags erfüllt. Verschiedene passende Achievements können dadurch
+jeweils Fortschritt erhalten. Die bisherigen Reife- und Placement-Regeln gelten
+weiterhin. `/targets BLOCK_BREAK` zeigt vorhandene Schlüssel und Block-Tags.
+
+`WOOD_QUEST_COMPLETED` zählt abgeschlossene Quests mit einem Ziel
+`type: BLOCK_BREAK` und `tag: minecraft:logs`. Ein ausschließlich auf
+`minecraft:oak_log` gerichtetes Einzelziel wird dadurch nicht automatisch zu
+einer Holzgruppenquest.
 
 ## Kreaturen
 
-Für `ENTITY_KILLED` sind `*` und die folgenden Werte erlaubt. Verwende die
-Adventara-Namen, beispielsweise `GOBLIN` für Zombies; `ZOMBIE` ist kein gültiges
-Target. Die erste Tabelle nennt die erzählerischen Namen und ihre Zuordnung.
+`ENTITY_KILLED` akzeptiert einen konkreten Schlüssel wie `minecraft:zombie`
+oder `minecraft:skeleton`, alternativ `*` für alle zugeordneten Tötungen.
+Spieler und nicht lebende Entities sind keine gültigen Kreaturenziele.
 
-| Target           | Minecraft-Kreatur |
-|------------------|-------------------|
-| `GOBLIN`         | Zombie            |
-| `ORC`            | Zombified Piglin  |
-| `ORC_RAIDER`     | Piglin            |
-| `DESERT_GOBLIN`  | Husk              |
-| `ARCHER`         | Skeleton          |
-| `FROST_ARCHER`   | Stray             |
-| `DARK_ARCHER`    | Wither Skeleton   |
-| `SPIDER`         | Spider            |
-| `VENOM_SPIDER`   | Cave Spider       |
-| `ALIEN`          | Creeper           |
-| `WRAITH`         | Enderman          |
-| `SWARM_MITE`     | Endermite         |
-| `HAG`            | Witch             |
-| `OOZE`           | Slime             |
-| `EMBER_OOZE`     | Magma Cube        |
-| `FLAME_SPIRIT`   | Blaze             |
-| `SPECTER`        | Ghast             |
-| `BOAR_BEAST`     | Hoglin            |
-| `MERFOLK`        | Drowned           |
-| `NIGHT_STALKER`  | Phantom           |
-| `SEA_SENTINEL`   | Guardian          |
-| `SEA_TITAN`      | Elder Guardian    |
-| `VAULT_KEEPER`   | Shulker           |
-| `SPRITE`         | Vex               |
-| `CULTIST`        | Vindicator        |
-| `WARLOCK`        | Evoker            |
-| `BANDIT`         | Pillager          |
-| `BEAST_OF_WAR`   | Ravager           |
-| `SWARM_BUG`      | Silverfish        |
-| `ANCIENT_HORROR` | Warden            |
-| `DEMON_LORD`     | Wither            |
-| `DRAGON`         | Ender Dragon      |
+```yaml
+requirement:
+  type: ENTITY_KILLED
+  target: minecraft:zombie
+  amount: 20
+```
 
-Außerdem sind diese passiven und neutralen Kreaturen-Targets erlaubt:
-
-`COW`, `PIG`, `SHEEP`, `CHICKEN`, `RABBIT`, `HORSE`, `WOLF`, `CAT`, `VILLAGER`, `BEE`,
-`FOX`, `PANDA`, `TURTLE`, `DOLPHIN`, `SQUID`, `POLAR_BEAR`, `LLAMA`, `PARROT`, `OCELOT`,
-`MUSHROOM_COW`
-
-Block- und Kreaturen-Targets sind getrennte Mengen: `STONE` ist für
-`ENTITY_KILLED` ungültig und `GOBLIN` für `BLOCK_BROKEN`. Struktur-Targets wie
-`VILLAGE` gehören zu `STRUCTURE_DISCOVERED` und sind keine Block-Targets.
+Die Namen `GOBLIN`, `ARCHER` und andere frühere Aliase sind keine gültigen
+Targets mehr. Du kannst sie weiterhin in sichtbaren Titeln und Beschreibungen
+verwenden. `/targets ENTITY_KILL` zeigt die verfügbaren Gegnerschlüssel.

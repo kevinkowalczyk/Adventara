@@ -14,26 +14,22 @@ Lege `plugins/Adventara/encounters/oakwood_defense.yml` an:
 
 ```yaml
 id: oakwood_defense
-
 spawn:
   world: world
   center:
     x: 122
     z: -340
   radius: 20
-
 waves:
-  - enemies:
-      - target: GOBLIN
-        amount: 6
-
-  - delay-seconds: 8
-    enemies:
-      - target: GOBLIN
-        amount: 4
-      - target: ARCHER
-        amount: 2
-
+- enemies:
+  - target: minecraft:zombie
+    amount: 6
+- delay-seconds: 8
+  enemies:
+  - target: minecraft:zombie
+    amount: 4
+  - target: minecraft:skeleton
+    amount: 2
 timeout-seconds: 180
 ```
 
