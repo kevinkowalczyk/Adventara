@@ -12,6 +12,7 @@ import de.htwsaar.stl.adventara.delivery.infrastructure.PlayerItemGateway;
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
 import de.htwsaar.stl.adventara.npc.infrastructure.loader.NpcLoader;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.QuestDefinitionSynchronizer;
+import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterDefinitionRegistrar;
 import de.htwsaar.stl.adventara.skills.domain.ability.definition.AbilityDefinition;
 import de.htwsaar.stl.adventara.skills.domain.progression.experience.ExperienceCurve;
 import de.htwsaar.stl.adventara.skills.infrastructure.ability.definition.AbilityConfigLoader;
@@ -66,6 +67,16 @@ public class TestConfig {
     @Bean
     public PlatformTaskScheduler platformTaskScheduler() {
         return new TestPlatformTaskScheduler();
+    }
+
+    @Bean
+    public TestEncounterEntitySpawner encounterEntitySpawner() {
+        return new TestEncounterEntitySpawner();
+    }
+
+    @Bean
+    public TestEncounterStartFeedback encounterStartFeedback() {
+        return new TestEncounterStartFeedback();
     }
 
     @Bean
@@ -142,13 +153,17 @@ public class TestConfig {
         return flyway;
     }
 
-    /** Mirrors plugin startup: quest definitions exist before player data is loaded. */
+    /** Mirrors plugin startup: quest and encounter definitions precede player data loading. */
     @Bean
     @DependsOn("flyway")
-    public SmartInitializingSingleton synchronizeQuestDefinitions(
-            QuestDefinitionSynchronizer synchronizer
+    public SmartInitializingSingleton synchronizeDefinitions(
+            QuestDefinitionSynchronizer synchronizer,
+            EncounterDefinitionRegistrar encounters
     ) {
-        return synchronizer::synchronize;
+        return () -> {
+            synchronizer.synchronize();
+            encounters.registerDefinitions();
+        };
     }
 
     @Bean
@@ -216,6 +231,12 @@ public class TestConfig {
     @Qualifier("dialogueResourceNames")
     public List<String> dialogueResourceNames(Path dataFolderPath) throws IOException {
         return yamlResourceNames(dataFolderPath.resolve("dialogues"));
+    }
+
+    @Bean
+    @Qualifier("encounterResourceNames")
+    public List<String> encounterResourceNames(Path dataFolderPath) throws IOException {
+        return yamlResourceNames(dataFolderPath.resolve("encounters"));
     }
 
     @Bean

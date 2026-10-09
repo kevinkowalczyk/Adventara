@@ -81,4 +81,13 @@ public class ExecutorsConfig {
             return t;
         });
     }
+    @Bean(name = "encounterExecutor", destroyMethod = "shutdown")
+    public Executor encounterExecutor() {
+        return newSingleThreadExecutor(task -> {
+            Thread thread = new Thread(task, "Adventara--Encounter-DB");
+            thread.setDaemon(true);
+            return thread;
+        });
+    }
+
 }

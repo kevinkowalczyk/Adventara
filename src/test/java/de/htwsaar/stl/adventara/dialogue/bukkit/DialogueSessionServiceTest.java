@@ -1,6 +1,13 @@
 package de.htwsaar.stl.adventara.dialogue.bukkit;
 
 import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
+import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.adventara.encounters.domain.events.EncounterStartRequestedEvent;
+import de.htwsaar.stl.adventara.encounters.domain.service.EncounterService;
+import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartFeedback;
+import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartResult;
+import de.htwsaar.stl.adventara.encounters.infrastructure.listener.EncounterStartListener;
+import java.util.concurrent.CompletableFuture;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueChoice;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueNode;
 import de.htwsaar.stl.adventara.dialogue.domain.service.DialogueService;
@@ -44,13 +51,20 @@ class DialogueSessionServiceTest {
     @Mock private Input heldInput;
     @Mock private QuestLifecycleService questLifecycleService;
     @Mock private DialogueService dialogueService;
+    @Mock private EventBus eventBus;
+    @Mock private EncounterService encounters;
+    @Mock private EncounterStartFeedback feedback;
+
+    private final EventBus encounterEvents = new EventBus();
+    private EncounterStartListener encounterListener;
 
     private DialogueSessionService sessions;
 
     @BeforeEach
     void setUp() {
         sessions = new DialogueSessionService(questLifecycleService, dialogueRepository, npcRepository,
-                display, freezeManager, questMenu, dialogueService);
+                display, freezeManager, questMenu, dialogueService, eventBus);
+        encounterListener = new EncounterStartListener(encounterEvents, encounters, feedback);
     }
 
     @Test
@@ -291,6 +305,70 @@ class DialogueSessionServiceTest {
             assertThat(sessions.isActive(PLAYER_ID))
                     .as("moving to the next node should keep the conversation active")
                     .isTrue();
+        }
+    }
+
+    @Test
+    void encounterConfirmation_ShouldStartOnceAfterReleasingThePlayer() {
+        // Arrange
+        encounterListener.register();
+        when(encounters.start(PLAYER_ID, NPC_ID, "farmer_rescue"))
+                .thenReturn(CompletableFuture.completedStage(EncounterStartResult.STARTED));
+        doAnswer(invocation -> {
+            encounterEvents.post(invocation.getArgument(0));
+            return null;
+        }).when(eventBus).post(any());
+        DialogueChoice accept = new DialogueChoice("Help", null, null, "farmer_rescue",
+                DialogueAction.START_ENCOUNTER, List.of());
+        givenDialogueIsReady(accept);
+        givenPlayerCanStartDialogue();
+        givenAllChoicesAvailable();
+        when(freezeManager.isFrozen(PLAYER_ID)).thenReturn(true);
+
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getPlayer(PLAYER_ID)).thenReturn(player);
+
+            // Act
+            sessions.start(PLAYER_ID, NPC_ID);
+
+            // Assert
+            verifyNoInteractions(eventBus);
+
+            // Act
+            sessions.handleInput(PLAYER_ID, false, false, true, false);
+            sessions.handleInput(PLAYER_ID, false, false, true, false);
+
+            // Assert
+            var order = inOrder(freezeManager, eventBus);
+            order.verify(freezeManager).unfreeze(PLAYER_ID);
+            order.verify(eventBus).post(new EncounterStartRequestedEvent(
+                    PLAYER_ID, NPC_ID, "farmer_rescue"));
+            verify(eventBus, times(1)).post(any());
+            verify(encounters).start(PLAYER_ID, NPC_ID, "farmer_rescue");
+            verify(feedback).send(PLAYER_ID, EncounterStartResult.STARTED);
+            verifyNoInteractions(questLifecycleService);
+            assertThat(sessions.isActive(PLAYER_ID)).isFalse();
+        }
+    }
+
+    @Test
+    void declinedEncounter_ShouldCloseWithoutPublishingARequest() {
+        // Arrange
+        givenDialogueIsReady(new DialogueChoice("Not now", null, null, DialogueAction.CLOSE));
+        givenPlayerCanStartDialogue();
+        givenAllChoicesAvailable();
+        when(freezeManager.isFrozen(PLAYER_ID)).thenReturn(true);
+
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getPlayer(PLAYER_ID)).thenReturn(player);
+
+            // Act
+            sessions.start(PLAYER_ID, NPC_ID);
+            sessions.handleInput(PLAYER_ID, false, false, true, false);
+
+            // Assert
+            verifyNoInteractions(eventBus, questLifecycleService, encounters, feedback);
+            assertThat(sessions.isActive(PLAYER_ID)).isFalse();
         }
     }
 

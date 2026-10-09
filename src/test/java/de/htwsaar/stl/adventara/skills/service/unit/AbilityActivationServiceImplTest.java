@@ -1,6 +1,8 @@
 package de.htwsaar.stl.adventara.skills.service.unit;
 
 import com.google.common.eventbus.EventBus;
+import com.google.common.eventbus.Subscribe;
+import de.htwsaar.stl.adventara.skills.domain.events.AbilityActivatedEvent;
 import de.htwsaar.stl.adventara.skills.domain.ability.SkillAbility;
 import de.htwsaar.stl.adventara.skills.domain.ability.activation.ActivationResult;
 import de.htwsaar.stl.adventara.skills.domain.ability.cooldown.CooldownService;
@@ -12,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -28,13 +31,15 @@ class AbilityActivationServiceImplTest {
     private SkillAbility ability;
     private AbilityActivationServiceImpl activationService;
     private EventBus eventBus;
+    private final List<AbilityActivatedEvent> activationEvents = new ArrayList<>();
 
     @BeforeEach
     void setUp() {
         cooldownService = mock(CooldownService.class);
         progressionService = mock(SkillProgressionService.class);
         ability = mock(SkillAbility.class);
-        eventBus = mock(EventBus.class);
+        eventBus = new EventBus();
+        eventBus.register(this);
         when(ability.abilityType()).thenReturn(ABILITY_TYPE);
         activationService = new AbilityActivationServiceImpl(
                 eventBus, cooldownService, progressionService, List.of(ability));
@@ -53,6 +58,7 @@ class AbilityActivationServiceImplTest {
                 .isEqualTo(ActivationResult.ABILITY_NOT_FOUND);
         verifyNoInteractions(cooldownService, progressionService);
         verify(ability, never()).activate(any());
+        assertThat(activationEvents).isEmpty();
     }
 
     @Test
@@ -71,6 +77,7 @@ class AbilityActivationServiceImplTest {
                 .isEqualTo(ActivationResult.LOCKED);
         verifyNoInteractions(cooldownService);
         verify(ability, never()).activate(any());
+        assertThat(activationEvents).isEmpty();
     }
 
     @Test
@@ -88,6 +95,7 @@ class AbilityActivationServiceImplTest {
                 .isEqualTo(ActivationResult.ON_COOLDOWN);
         verify(ability, never()).activate(any());
         verify(cooldownService, never()).trigger(any(), any(), any());
+        assertThat(activationEvents).isEmpty();
     }
 
     @Test
@@ -95,9 +103,11 @@ class AbilityActivationServiceImplTest {
         // Arrange
         UUID playerId = UUID.randomUUID();
         Duration cooldown = Duration.ofSeconds(30);
+        Duration activeDuration = Duration.ofSeconds(10);
         givenUnlockedAbility(playerId);
         when(cooldownService.isAvailable(playerId, ABILITY_TYPE)).thenReturn(true);
         when(ability.getCooldown(50)).thenReturn(cooldown);
+        when(ability.getActiveDuration()).thenReturn(activeDuration);
 
         // Act
         ActivationResult result = activationService.activate(playerId, ABILITY_TYPE);
@@ -108,6 +118,16 @@ class AbilityActivationServiceImplTest {
         var order = inOrder(ability, cooldownService);
         order.verify(ability).activate(playerId);
         order.verify(cooldownService).trigger(playerId, ABILITY_TYPE, cooldown);
+        assertThat(activationEvents).singleElement().satisfies(event -> {
+            assertThat(event.getPlayerId()).isEqualTo(playerId);
+            assertThat(event.getAbilityType()).isEqualTo(ABILITY_TYPE);
+            assertThat(event.getDuration()).isEqualTo(activeDuration);
+        });
+    }
+
+    @Subscribe
+    public void onActivated(AbilityActivatedEvent event) {
+        activationEvents.add(event);
     }
 
     /** Makes the configured ability available at a fixed level for activation tests. */

@@ -9,6 +9,7 @@ import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectivesUniqueTargetRule;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.ObjectiveType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -143,6 +144,20 @@ class ObjectivesUniqueTargetRuleTest {
                         ObjectiveValidationMessages
                                 .objectiveHasNoUniqueTarget("Goblin 2")
                 );
+    }
+
+    @Test
+    void validate_ShouldIgnoreDeliveryTargetsWhenCountingUnrestrictedObjectives() {
+        // Arrange
+        ObjectiveConfig delivery = objective("Delivery", QuestTargetType.GOBLIN);
+        delivery.setType(ObjectiveType.DELIVERY);
+        quest.setObjectives(List.of(delivery, objective("Kill", QuestTargetType.GOBLIN)));
+
+        // Act
+        List<ValidationResult> errors = validate();
+
+        // Assert
+        assertThat(errors).isEmpty();
     }
 
     private ObjectiveConfig objective(

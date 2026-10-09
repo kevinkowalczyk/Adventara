@@ -1,29 +1,29 @@
 id: miners_materials
-name: Miners Materials
-description: The mine collapsed. Help the Miner gather new Materials.
+name: "Materials for the Old Mine"
+description: "After the raiders retreat, the miner finds fresh tool marks around a collapsed shaft. Bring him stone and oak supports so he can inspect the tunnel safely."
 method: DIALOGUE
 questType: FARMING
 deprecated: false
 objectives:
   - key: deliver_oak_logs
-    title: Deliver Oak Logs to the Miner
+    title: "Deliver Oak Logs to the Miner"
     type: DELIVERY
     npc: miner
     item: oak_log
-    amount: 8
+    amount: 12
   - key: deliver_stone
-    title: Deliver Stone to the Miner
+    title: "Deliver Stone for the Mine Supports"
     type: DELIVERY
     npc: miner
     item: stone
     amount: 16
-
 rewards:
   - name: MONEY
-    amount: 12
+    amount: 18
   - name: SKILL_XP_WOODCUTTING
     amount: 60
   - name: SKILL_XP_MINING
     amount: 60
-
-requirements: []
+requirements:
+  - type: QUEST
+    quest: last_stand_at_dawn

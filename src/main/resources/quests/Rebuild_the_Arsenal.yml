@@ -1,19 +1,27 @@
 id: rebuild_the_arsenal
-name: Rebuild the Arsenal
-description: The raiders escaped, but Ashwood's weapons are badly damaged. Mine fresh ore so the smith can prepare a pursuit.
+name: "Rebuild the Arsenal"
+description: "Ashwood held the gate, but its weapons are damaged. Gather coal and iron so the miner can prepare the watch for a pursuit."
+method: DIALOGUE
 questType: FARMING
 deprecated: false
 objectives:
   - key: mine_fuel
-    title: Mine Fuel for the Forge
+    title: "Gather Coal for the Forge"
+    type: PROGRESS
     target: COAL
-    amount: 18
-  - key: mine_iron
-    title: Mine Iron for New Blades
-    target: IRON
     amount: 12
+  - key: mine_iron
+    title: "Mine Iron for New Blades"
+    type: PROGRESS
+    target: IRON
+    amount: 8
 rewards:
   - name: IRON_INGOT
     amount: 6
   - name: SKILL_XP_MINING
     amount: 65
+requirements:
+  - type: QUEST
+    quest: defend_ashwood
+  - type: TALK_TO_NPC
+    npc: miner

@@ -1,4 +1,4 @@
-# Selection, Conditions, and Quest Integration
+# Selection, Conditions, and Progress Integration
 
 > Part of the [NPC Dialogue System documentation](index.md).
 
@@ -11,13 +11,46 @@ The same condition model is used at two levels:
 - dialogue conditions decide which conversation may start for a player;
 - choice conditions decide which answers are visible inside the selected conversation.
 
-`DialogueServiceImpl` reads all quest statuses from `QuestStatusService` and skills from `SkillProgressionService` into a `ConditionContext` for each evaluation. This keeps player-owned progress out of shared dialogue definitions.
+`DialogueServiceImpl` reads quest statuses from `QuestStatusService`, skills from
+`SkillProgressionService`, and cached encounter outcomes from `EncounterStatusService`
+into a `ConditionContext` for each evaluation. This keeps player-owned progress out of shared dialogue definitions.
 
 ## Why `Condition` is an interface
 
-The sealed `Condition` interface defines `isMet(ConditionContext)`. `QuestCondition` checks a specific `QuestStatus`; an absent status is treated as `LOCKED`. `SkillCondition` finds the matching skill and requires at least the configured level. Both a dialogue and a choice use `allMatch`, so multiple requirements have AND semantics; an empty condition list means unconditional availability.
+The sealed `Condition` interface defines `isMet(ConditionContext)`. `QuestCondition` checks a specific `QuestStatus`; an absent status is treated as `LOCKED`. `SkillCondition` finds the matching skill and requires at least the configured level.
+`EncounterCondition` matches an explicit `EncounterStatus` for its encounter ID;
+an absent cache entry satisfies no status, including `INCOMPLETE`. Unlike the quest
+condition, it has no fallback because missing data can indicate an unloaded player
+or a definition without cached progress. Both a dialogue and a choice use `allMatch`, so multiple requirements have AND semantics; an empty condition list means unconditional availability.
 
 This behavior-oriented boundary keeps the selection service independent of a growing switch over YAML condition types. To add a condition kind, a developer must extend the sealed permits list, provide the needed data in `ConditionContext`, add YAML config and validation, and map the validated input into the new implementation. The sealed interface makes the supported set explicit.
+
+## Encounter outcome conditions
+
+Both dialogue and choice config beans support `condition.encounters`:
+
+```yaml
+condition:
+  encounters:
+    - id: farmer_rescue
+      status: COMPLETED
+```
+
+The mapper produces `EncounterCondition("farmer_rescue", EncounterStatus.COMPLETED)`.
+Accepted outcomes are `INCOMPLETE`, `FAILED` and `COMPLETED`. Quest, skill and encounter
+entries in the same block are combined with AND semantics. The status service
+supplies an immutable cached map; selection does not load the database, create
+entries or change outcomes. Each evaluation obtains a fresh snapshot, including
+when a choice is rechecked before applying it.
+
+The runtime `EncounterService` manages active attack sessions and is deliberately
+not used to read persistent outcomes. An outcome does not indicate whether a
+session is currently running. Started sessions publish terminal results through the encounter lifecycle,
+which updates cached outcomes before leave/shutdown persistence. Validated YAML
+IDs are registered after database migration and before player listeners start.
+Dialogue evaluation only reads these cached outcomes; it does not repair missing
+data or write to the database. See the encounter
+[outcome lifecycle](../encounters/outcome-lifecycle.md) for ordering guarantees.
 
 ## Choosing a dialogue
 

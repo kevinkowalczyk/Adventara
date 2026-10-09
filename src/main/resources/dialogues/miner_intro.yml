@@ -1,59 +1,168 @@
-id: miner_intro
-start: greeting
+id: watch_scout_briefing
+start: briefing
 
 nodes:
-  greeting:
-    text: "The mine collapsed. Can you help?"
+  briefing:
+    text: "The northern treeline has gone quiet. Too quiet. If you've finished preparing the safe routes, help me find out what is gathering out there."
     choices:
-      - text: "I'd like to help."
+      - text: "I'll clear the treeline."
         action: ACCEPT_QUEST
-        quest: miners_materials
+        quest: creatures_at_the_treeline
         condition:
           quests:
-            - id: miners_materials
-              status: LOCKED
-          skills:
-            - type: COMBAT
-              level: 3
-      - text: "How is the work going?"
-        next: progress
-        condition:
-          quests:
-            - id: miners_materials
-              status: ACTIVE
-      - text: "The supplies are ready."
-        next: ready
-        condition:
-          quests:
-            - id: miners_materials
-              status: READY
-      - text: "We did it!"
-        next: completed
-        condition:
-          quests:
-            - id: miners_materials
+            - id: routes_for_the_watch
               status: COMPLETED
-      - text: "I'd like to see my quests."
+            - id: creatures_at_the_treeline
+              status: LOCKED
+      - text: "I can check my treeline report."
         action: OPEN_QUESTS
-      - text: "Not now."
-        action: CLOSE
-
-  progress:
-    text: "We still need oak logs and stone for the collapsed tunnel."
-    choices:
-      - text: "Let me deliver what I've collected."
+        condition:
+          quests:
+            - id: creatures_at_the_treeline
+              status: ACTIVE
+      - text: "The treeline is clear."
         action: OPEN_QUESTS
-      - text: "I'll be back."
+        condition:
+          quests:
+            - id: creatures_at_the_treeline
+              status: READY
+      - text: "The creatures were only the beginning."
+        next: road
+        condition:
+          quests:
+            - id: creatures_at_the_treeline
+              status: COMPLETED
+      - text: "I'll follow the Broken Banner."
+        action: ACCEPT_QUEST
+        quest: scouts_on_the_road
+        condition:
+          quests:
+            - id: rebuild_the_arsenal
+              status: COMPLETED
+            - id: scouts_on_the_road
+              status: LOCKED
+      - text: "I'll check my report from the road."
+        action: OPEN_QUESTS
+        condition:
+          quests:
+            - id: scouts_on_the_road
+              status: ACTIVE
+      - text: "I've marked the raider camp."
+        action: OPEN_QUESTS
+        condition:
+          quests:
+            - id: scouts_on_the_road
+              status: READY
+      - text: "The camp lies beyond the quarry. We should move before they can regroup."
+        next: camp
+        condition:
+          quests:
+            - id: scouts_on_the_road
+              status: COMPLETED
+      - text: "I'll lead the strike on the quarry camp."
+        action: ACCEPT_QUEST
+        quest: storm_the_raider_camp
+        condition:
+          quests:
+            - id: scouts_on_the_road
+              status: COMPLETED
+            - id: storm_the_raider_camp
+              status: LOCKED
+      - text: "I'll check the quarry report."
+        action: OPEN_QUESTS
+        condition:
+          quests:
+            - id: storm_the_raider_camp
+              status: ACTIVE
+      - text: "The quarry is secure."
+        action: OPEN_QUESTS
+        condition:
+          quests:
+            - id: storm_the_raider_camp
+              status: READY
+      - text: "Their camp was aimed at the old watchtower, not the village stores."
+        next: clue
+        condition:
+          quests:
+            - id: storm_the_raider_camp
+              status: COMPLETED
+      - text: "I'll take command of the last defense."
+        action: ACCEPT_QUEST
+        quest: last_stand_at_dawn
+        condition:
+          quests:
+            - id: storm_the_raider_camp
+              status: COMPLETED
+            - id: last_stand_at_dawn
+              status: LOCKED
+      - text: "The captain is gathering us at the watchtower. Start the defense."
+        action: START_ENCOUNTER
+        encounter: farmer_rescue
+        condition:
+          quests:
+            - id: last_stand_at_dawn
+              status: ACTIVE
+          encounters:
+            - id: farmer_rescue
+              status: INCOMPLETE
+      - text: "We'll try the watchtower again."
+        action: START_ENCOUNTER
+        encounter: farmer_rescue
+        condition:
+          quests:
+            - id: last_stand_at_dawn
+              status: ACTIVE
+          encounters:
+            - id: farmer_rescue
+              status: FAILED
+      - text: "We held the watchtower. Report to the captain to claim your reward."
+        action: OPEN_QUESTS
+        condition:
+          quests:
+            - id: last_stand_at_dawn
+              status: READY
+          encounters:
+            - id: farmer_rescue
+              status: COMPLETED
+      - text: "We won, but the miner has found marks around the collapsed shaft."
+        next: aftermath
+        condition:
+          quests:
+            - id: last_stand_at_dawn
+              status: COMPLETED
+      - text: "Show me my available quests."
+        action: OPEN_QUESTS
+      - text: "I'll be careful."
         action: CLOSE
 
-  ready:
-    text: "That's everything we need. The mine is safe again."
+  road:
+    text: "I found their trail crossing the northern road. They left a guard behind to slow us down. The miner says our weapons need repairs before we follow it."
     choices:
-      - text: "Good to hear."
+      - text: "I'll return after the arsenal is ready."
+        action: CLOSE
+      - text: "Show me my quests."
+        action: OPEN_QUESTS
+
+  camp:
+    text: "The quarry used to supply stone for the old watchtower. The raiders have made a camp there, but their tracks lead farther toward the collapsed mine."
+    choices:
+      - text: "Let's take the camp."
+        next: briefing
+      - text: "I should check my supplies first."
         action: CLOSE
 
-  completed:
-    text: "Thanks for your help. I can keep the forge running again."
+  clue:
+    text: "They were looking for a way beneath the old mine. We have stopped their attack, but the miner should inspect the tunnel before anyone goes near it."
     choices:
-      - text: "You're welcome."
+      - text: "I'll speak with the miner."
         action: CLOSE
+      - text: "Show me my quests."
+        action: OPEN_QUESTS
+
+  aftermath:
+    text: "The Broken Banner is scattered, but the miner believes their real target was the iron seam beneath Ashwood."
+    choices:
+      - text: "I'll find out what lies below."
+        action: CLOSE
+      - text: "Show me my quests."
+        action: OPEN_QUESTS

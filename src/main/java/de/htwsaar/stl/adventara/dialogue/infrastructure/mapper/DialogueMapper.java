@@ -4,22 +4,23 @@ import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueChoice;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueNode;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.Condition;
+import de.htwsaar.stl.adventara.dialogue.domain.model.condition.EncounterCondition;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.QuestCondition;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.SkillCondition;
-import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueChoiceConfig;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueAction;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueChoiceConfig;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueConditionConfig;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueConfig;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueNodeConfig;
+import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
-import org.springframework.stereotype.Component;
-
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import org.springframework.stereotype.Component;
 
 @Component
 public class DialogueMapper implements Function<DialogueConfig, Dialogue> {
@@ -49,6 +50,10 @@ public class DialogueMapper implements Function<DialogueConfig, Dialogue> {
             config.getSkills().forEach(skill ->
                     conditions.add(new SkillCondition(SkillType.valueOf(skill.getType()), skill.getLevel())));
         }
+        if (config.getEncounters() != null) {
+            config.getEncounters().forEach(encounter -> conditions.add(new EncounterCondition(
+                    encounter.getId(), EncounterStatus.valueOf(encounter.getStatus()))));
+        }
         return List.copyOf(conditions);
     }
 
@@ -62,6 +67,7 @@ public class DialogueMapper implements Function<DialogueConfig, Dialogue> {
                 config.getText(),
                 config.getNext(),
                 config.getQuest(),
+                config.getEncounter(),
                 config.getAction() == null
                         ? null
                         : DialogueAction.valueOf(config.getAction()),

@@ -1,0 +1,85 @@
+package de.htwsaar.stl.adventara.encounters.infrastructure.listener;
+
+import com.google.common.eventbus.EventBus;
+import com.google.common.eventbus.Subscribe;
+import de.htwsaar.stl.adventara.encounters.domain.events.EncounterFinishedEvent;
+import de.htwsaar.stl.adventara.encounters.domain.service.EncounterLifecycleService;
+import de.htwsaar.stl.adventara.encounters.domain.service.EncounterOutcomePublisher;
+import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+/** Bridges result events to the lifecycle and acknowledges deferred EventBus delivery. */
+@Component
+@RequiredArgsConstructor
+public class EncounterOutcomeListener implements EncounterOutcomePublisher {
+    private final EventBus events;
+    private final EncounterLifecycleService lifecycle;
+    private final PlayerLoadCoordinator playerLoads;
+    private final ConcurrentMap<UUID, CompletableFuture<Void>> pending = new ConcurrentHashMap<>();
+
+    @PostConstruct
+    public void register() {
+        events.register(this);
+    }
+
+    @PreDestroy
+    public void unregister() {
+        events.unregister(this);
+    }
+
+    @Override
+    public CompletionStage<Void> publish(EncounterFinishedEvent event) {
+        Objects.requireNonNull(event, "event");
+        CompletableFuture<Void> applied = new CompletableFuture<>();
+        if (pending.putIfAbsent(event.sessionId(), applied) != null) {
+            throw new IllegalStateException(
+                    "Encounter result is already pending: " + event.sessionId());
+        }
+        try {
+            events.post(event);
+        } catch (RuntimeException failure) {
+            pending.remove(event.sessionId(), applied);
+            applied.completeExceptionally(failure);
+        }
+        return applied.minimalCompletionStage();
+    }
+
+    @Subscribe
+    public void onFinished(EncounterFinishedEvent event) {
+        CompletableFuture<Void> applied = pending.get(event.sessionId());
+        try {
+            playerLoads.applyIfSameSession(new PlayerLoadCoordinator.Session(
+                    event.playerId(), event.playerGeneration()), () -> applyOutcome(event));
+            if (applied != null) {
+                applied.complete(null);
+            }
+        } catch (RuntimeException failure) {
+            if (applied != null) {
+                applied.completeExceptionally(failure);
+            } else {
+                throw failure;
+            }
+        } finally {
+            if (applied != null) {
+                pending.remove(event.sessionId(), applied);
+            }
+        }
+    }
+
+    /** Applies an explicit terminal action without touching platform entities or the database. */
+    private void applyOutcome(EncounterFinishedEvent event) {
+        switch (event.outcome()) {
+            case COMPLETED -> lifecycle.completeEncounter(event.playerId(), event.encounterId());
+            case FAILED -> lifecycle.failEncounter(event.playerId(), event.encounterId());
+        }
+    }
+}

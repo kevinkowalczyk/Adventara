@@ -3,6 +3,7 @@ package de.htwsaar.stl.adventara.quest.domain.events.progress;
 import de.htwsaar.stl.adventara.debug.DebuggableEvent;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerEvent;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.quest.domain.model.WorldPosition;
 import de.htwsaar.stl.adventara.quest.domain.progress.mapping.EntityKillMapping;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +17,7 @@ public class EntityKillEvent implements PlayerEvent, DebuggableEvent {
     private final UUID player;
     private final Optional<QuestTargetType> targetType;
     private final Optional<EntityKillMapping.AbilityGain> abilityGain;
+    private final WorldPosition position;
 
     @Override
     public String debugDescription() {

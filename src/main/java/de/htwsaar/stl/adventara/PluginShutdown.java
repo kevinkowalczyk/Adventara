@@ -1,6 +1,8 @@
 package de.htwsaar.stl.adventara;
 
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.persistence.CampaignPersistenceService;
+import de.htwsaar.stl.adventara.encounters.domain.service.EncounterService;
+import de.htwsaar.stl.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceService;
 import de.htwsaar.stl.adventara.exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceService;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.persistence.QuestProgressPersistenceService;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.persistence.QuestStatusPersistenceService;
@@ -20,11 +22,20 @@ public class PluginShutdown {
     private final SkillPersistenceService skillPersistenceService;
     private final CampaignPersistenceService campaignPersistenceService;
     private final PlayerDiscoveryPersistenceService discoveryPersistenceService;
+    private final EncounterPersistenceService encounterPersistenceService;
+    private final EncounterService encounters;
 
     @PreDestroy
     public void preDestroy() {
         log.info("Plugin Shutdown called..");
         log.info("Saving Players data..");
+
+        try {
+            // Only cache-result application is awaited; entity cleanup stays on its schedulers.
+            encounters.shutdownSessions().toCompletableFuture().join();
+        } catch (Exception failure) {
+            log.error("Failed to apply encounter outcomes before shutdown saving", failure);
+        }
 
         try {
             statusPersistenceService.saveAll();
@@ -54,6 +65,12 @@ public class PluginShutdown {
             discoveryPersistenceService.saveAll();
         } catch (Exception e) {
             log.error("Failed to save exploration discoveries during plugin shutdown.", e);
+        }
+
+        try {
+            encounterPersistenceService.saveAll();
+        } catch (Exception e) {
+            log.error("Failed to save encounter outcomes during plugin shutdown.", e);
         }
 
         log.info("Player data saving finished.");

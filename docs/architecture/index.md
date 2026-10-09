@@ -12,6 +12,7 @@ systems work. Pages describe the implementation and its design trade-offs.
 
 - [Campaigns](./campaign/index.md)
 - [NPC dialogues](./dialogue/index.md)
+- [Encounters](./encounters/index.md)
 - [Exploration](./exploration/index.md)
 - [Progress](./progress/index.md)
 - [Quest definitions and delivery objectives](./quests/index.md)

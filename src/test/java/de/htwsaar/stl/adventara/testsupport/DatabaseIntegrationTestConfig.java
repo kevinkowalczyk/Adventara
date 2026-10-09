@@ -9,6 +9,8 @@ import de.htwsaar.stl.adventara.quest.infrastructure.persistence.QuestsDefinitio
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.database.QuestProgressDaoJooqImpl;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.database.QuestStatusDaoJooqImpl;
 import de.htwsaar.stl.adventara.skills.infrastructure.database.SkillsDaoJooqImpl;
+import de.htwsaar.stl.adventara.encounters.infrastructure.database.EncounterDaoJooqImpl;
+import de.htwsaar.stl.adventara.encounters.infrastructure.database.EncounterDefinitionRepositoryJooqImpl;
 import org.flywaydb.core.Flyway;
 import org.jooq.DSLContext;
 import org.jooq.SQLDialect;
@@ -30,7 +32,9 @@ import javax.sql.DataSource;
         QuestProgressDaoJooqImpl.class,
         SkillsDaoJooqImpl.class,
         WorldRepositoryJooqImpl.class,
-        ExplorationDaoJooqImpl.class
+        ExplorationDaoJooqImpl.class,
+        EncounterDaoJooqImpl.class,
+        EncounterDefinitionRepositoryJooqImpl.class
 })
 public class DatabaseIntegrationTestConfig {
 

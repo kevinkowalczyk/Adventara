@@ -29,6 +29,7 @@ zählt.
 | `npc`    | bei `DELIVERY`: NPC-ID, der die Gegenstände entgegennimmt           |
 | `item`   | bei `DELIVERY`: Minecraft-Materialschlüssel, zum Beispiel `oak_log` |
 | `amount` | benötigte Anzahl; sollte immer ausdrücklich gesetzt werden          |
+| `area`   | optionales Gebiet für Tötungsziele; Welt, Mittelpunkt und Radius     |
 
 `PROGRESS` benötigt `target`. `DELIVERY` benötigt `npc` und `item` und darf
 kein `target` enthalten. Die Validatoren prüfen diese Kombinationen beim Start.
@@ -54,6 +55,100 @@ platzierte Blöcke zählen bei Ressourcen-Zielen nicht. Ziele wie `VILLAGE`
 zählen die Entdeckung unterschiedlicher Strukturen, nicht jeden erneuten
 Besuch. Die komplette Liste steht in der
 [Target-Referenz](../reference/quest-targets.md).
+
+## Tötungsziele auf ein Gebiet begrenzen
+
+Mit `area` kannst du ein Tötungsziel auf einen horizontalen Kreis in einer Welt
+beschränken. Dieses vollständige Beispiel kann als `quests/area_test.yml` im
+Datenordner des Plugins gespeichert werden:
+
+```yaml
+id: area_test
+name: Defend Oakwood Village
+description: Defeat three zombies within Oakwood Village.
+questType: FIGHTING
+deprecated: false
+
+objectives:
+  - key: zombies_in_area
+    title: Defeat Zombies in Oakwood Village
+    target: GOBLIN
+    amount: 3
+    area:
+      displayName: Oakwood Village
+      world: world
+      center:
+        x: 70
+        z: 50
+      radius: 20
+
+rewards:
+  - name: BREAD
+    amount: 2
+
+requirements: []
+```
+
+`GOBLIN` steht für Zombies. Drei passende Tötungen erfüllen das Ziel; beim
+Abschluss erhält der Spieler zwei Brote. `requirements: []` macht die Quest
+unabhängig von anderen Quests, Skills oder NPC-Gesprächen. Passe den Weltnamen
+und die Position an deinen Server an, starte ihn neu und aktiviere die Quest
+über `/quests`.
+
+### Felder des Gebiets
+
+| Feld          | Pflicht | Bedeutung                                             |
+|---------------|---------|-------------------------------------------------------|
+| `displayName` | nein    | sichtbarer Gebietsname im Quest-Journal               |
+| `world`       | ja      | Name der Welt, in der Gegner besiegt werden müssen    |
+| `center.x`    | ja      | X-Koordinate des Mittelpunkts                         |
+| `center.z`    | ja      | Z-Koordinate des Mittelpunkts                         |
+| `radius`      | ja      | Abstand vom Mittelpunkt in Blöcken; größer als null   |
+
+Mittelpunkt und Radius müssen vollständige, endliche Zahlen sein.
+Nachkommastellen sind erlaubt. Die Höhe spielt keine Rolle; eine Y-Koordinate
+wird nicht angegeben.
+
+Im Beispiel zählt der gesamte Kreis mit Mittelpunkt **X 70, Z 50** und
+**20 Blöcken Radius** in der Welt `world`. Entscheidend ist die Position des
+Gegners beim Tod. Die Kreisgrenze zählt mit; die Position des Spielers ist
+unerheblich. Beispielsweise zählt ein Zombie bei X 90, Z 50, während einer
+bei X 91, Z 50 außerhalb liegt. Gleiche Koordinaten in einer anderen Welt
+zählen ebenfalls nicht.
+
+### Anzeige im Quest-Journal
+
+Das Journal zeigt für jedes Ziel den Gegnertyp und den Fortschritt mit der
+benötigten Anzahl. Bei einem Gebiet mit `displayName` kommt der konfigurierte
+Name als Zielort hinzu. Für das Beispiel sieht die Anzeige zu Beginn so aus:
+
+```text
+Target: Goblin
+Location: Oakwood Village
+Progress: 0/3
+```
+
+`displayName` ist frei wählbar und dient nur der Anzeige. Der Name verweist
+nicht auf eine bestehende Struktur oder einen NPC und verändert das Gebiet
+nicht. Maßgeblich bleiben `world`, `center` und `radius`.
+
+Wenn du `displayName` weglässt oder einen leeren Namen angibst, zeigt das
+Journal stattdessen die Welt, den Mittelpunkt und den Radius:
+
+```text
+Target: Goblin
+World: world
+Center: X 70, Z 50
+Radius: 20 blocks
+Progress: 0/3
+```
+
+Ohne den gesamten `area`-Abschnitt zählt das Ziel passende Gegner weiterhin
+überall. Im Journal erscheint dann kein zusätzlicher Ortshinweis.
+
+Gebiete sind für alle Gegner- und Tier-Targets verfügbar, beispielsweise
+`GOBLIN`, `ARCHER` oder `COW`. Bei Ressourcen-, Erkundungs- und
+`DELIVERY`-Zielen ist `area` nicht erlaubt.
 
 ## DELIVERY: Gegenstände bei einem NPC abgeben
 
@@ -100,11 +195,12 @@ objectives:
 Die Quest wechselt erst zu `READY`, wenn alle Objectives erfüllt sind. In einer
 Quest können `PROGRESS`- und `DELIVERY`-Objectives kombiniert werden.
 
-Jedes `PROGRESS`-Objective einer Quest benötigt einen eigenen `target`-Wert.
-Zwei getrennte Fortschrittsziele mit demselben Target in einer Quest werden bei
-der Validierung abgelehnt. Erstelle dafür ein gemeinsames Objective mit der
-gewünschten Gesamtmenge. Mehrere `DELIVERY`-Objectives dürfen dagegen eigene
-Abgaben definieren.
+Für Ziele ohne Gebiet darf jeder `target`-Wert innerhalb einer Quest nur einmal
+vorkommen. Ziele mit `area` dürfen denselben Gegnertyp verwenden und werden
+jeweils unabhängig geprüft. Liegt ein getöteter Gegner in mehreren passenden
+Gebieten, erhöht er jedes dieser Ziele einmal. Ein zusätzliches Ziel ohne
+Gebietsbegrenzung zählt dieselbe Tötung ebenfalls.
+Mehrere `DELIVERY`-Objectives dürfen eigene Abgaben definieren.
 
 ## Kategorien
 

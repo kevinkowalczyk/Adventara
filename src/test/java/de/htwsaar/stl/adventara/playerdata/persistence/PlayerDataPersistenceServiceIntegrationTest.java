@@ -45,7 +45,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.context.ActiveProfiles;
 
+@ActiveProfiles("player-data-persistence-test")
 @ContextConfiguration(classes = PlayerDataIntegrationTestConfig.class)
 class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTest {
 

@@ -26,6 +26,30 @@ class AppConfigTest {
     private final AppConfig appConfig = new AppConfig();
 
     @Test
+    void encounterResourceNames_ShouldDiscoverYamlFilesInSortedOrder() throws IOException {
+        // Arrange
+        createDefinition("encounters", "second.yaml");
+        createDefinition("encounters", "first.yml");
+        createDefinition("encounters", "notes.txt");
+
+        // Act
+        var names = appConfig.encounterResourceNames(dataFolderPath, disabledDefaultDefinitions());
+
+        // Assert
+        assertThat(names).containsExactly("first.yml", "second.yaml");
+    }
+
+    @Test
+    void encounterResourceNames_ShouldCreateAnEmptyDirectoryForFreshServers() throws IOException {
+        // Act
+        var names = appConfig.encounterResourceNames(dataFolderPath, disabledDefaultDefinitions());
+
+        // Assert
+        assertThat(names).isEmpty();
+        assertThat(dataFolderPath.resolve("encounters")).isDirectory();
+    }
+
+    @Test
     void questResourceNames_ShouldLoadOnlyCustomQuestsWhenDefaultContentIsDisabled()
             throws IOException {
         // Arrange

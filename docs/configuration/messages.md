@@ -32,3 +32,14 @@ Benenne die vorhandenen Abschnitte `campaign-available`, `campaign-activated`,
 `campaign-completed`, `quest-unlocked`, `quest-activate`, `quest-ready` und
 `quest-completed` nicht um. Adventara erkennt diese Schlüssel anhand ihres
 festgelegten Namens.
+
+## Encounters
+
+Die Abschnitte `encounter-completed` und `encounter-failed` bestimmen Titel,
+Untertitel und Sound nach einem erfolgreichen beziehungsweise fehlgeschlagenen
+Angriff. Du kannst dieselben Farbeinstellungen wie in den übrigen Meldungen
+verwenden. Der optionale Platzhalter `<encounter>` enthält die Encounter-ID,
+beispielsweise `oakwood_defense`.
+
+Ein vollständiges Beispiel mit deutschen Abschlussmeldungen findest du unter
+[„Einen Hof verteidigen“](../guides/first-encounter.md#die-abschlussmeldungen-auf-deutsch-anzeigen).

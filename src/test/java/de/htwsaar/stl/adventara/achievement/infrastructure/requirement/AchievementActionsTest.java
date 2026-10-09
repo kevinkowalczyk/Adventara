@@ -19,6 +19,7 @@ import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.BlockBrokenEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.EntityKillEvent;
+import de.htwsaar.stl.adventara.quest.domain.model.WorldPosition;
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
@@ -43,7 +44,8 @@ class AchievementActionsTest {
         service.completeLoad(player);
 
         bus.post(new BlockBrokenEvent(player, Optional.empty(), Optional.empty()));
-        bus.post(new EntityKillEvent(null, Optional.of(QuestTargetType.GOBLIN), Optional.empty()));
+        bus.post(new EntityKillEvent(null, Optional.of(QuestTargetType.GOBLIN), Optional.empty(),
+                    new WorldPosition("world", 0, 0)));
         var eligible = new BlockBrokenEvent(player, Optional.of(QuestTargetType.WOOD),
                 Optional.empty());
         bus.post(eligible);

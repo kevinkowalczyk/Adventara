@@ -61,12 +61,7 @@
                         <param>de.htwsaar.stl.adventara.skills.infrastructure.ability.SuperBreakerAbility</param>
                     </targetClasses>
                     <targetTests>
-                        <param>de.htwsaar.stl.adventara.*.database.*</param>
-                        <param>de.htwsaar.stl.adventara.*.service.*</param>
-                        <param>de.htwsaar.stl.adventara.*.lifecycle.*</param>
-                        <param>de.htwsaar.stl.adventara.*.persistence.*</param>
-                        <param>de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleServiceTest</param>
-                        <param>de.htwsaar.stl.adventara.dialogue.domain.DialogueServiceTest</param>
+                        <param>de.htwsaar.stl.adventara.*</param>
                     </targetTests>
                     <excludedClasses>
                         <param>de.htwsaar.stl.adventara.*.bukkit.*</param>

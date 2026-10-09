@@ -71,4 +71,10 @@ public final class DialogueConfigBuilder {
         choice.setQuest(questId);
         return choice;
     }
+    public static DialogueChoiceConfig startEncounterChoice(String text, String encounterId) {
+        DialogueChoiceConfig choice = actionChoice(text, DialogueAction.START_ENCOUNTER);
+        choice.setEncounter(encounterId);
+        return choice;
+    }
+
 }

@@ -41,4 +41,25 @@ class AchievementDaoTest extends DatabaseIntegrationTest {
     void load_ShouldReturnAnEmptySnapshotForANewPlayer() {
         assertThat(dao.load(UUID.randomUUID())).isEqualTo(AchievementSnapshot.empty());
     }
+
+    @Test
+    void save_ShouldPersistUnlocksAndStatisticsIndependentlyWithoutCreatingEmptyPlayers() {
+        UUID emptyPlayer = UUID.randomUUID();
+        UUID unlockedPlayer = UUID.randomUUID();
+        UUID progressingPlayer = UUID.randomUUID();
+        Instant unlockedAt = Instant.parse("2026-10-05T12:00:00Z");
+        var key = new AchievementStatisticKey(ActionStatisticType.BLOCK_BROKEN,
+                new AchievementTarget.Block(QuestTargetType.WOOD));
+        var unlocksOnly = new AchievementSnapshot(Map.of("first", unlockedAt), Map.of());
+        var statisticsOnly = new AchievementSnapshot(Map.of(), Map.of(key, 3L));
+
+        dao.save(emptyPlayer, AchievementSnapshot.empty());
+        dao.save(unlockedPlayer, unlocksOnly);
+        dao.save(progressingPlayer, statisticsOnly);
+
+        assertThat(dao.load(unlockedPlayer)).isEqualTo(unlocksOnly);
+        assertThat(dao.load(progressingPlayer)).isEqualTo(statisticsOnly);
+        assertThat(dsl.fetchCount(dsl.selectFrom("players"))).isEqualTo(2);
+        assertThat(dao.load(emptyPlayer)).isEqualTo(AchievementSnapshot.empty());
+    }
 }

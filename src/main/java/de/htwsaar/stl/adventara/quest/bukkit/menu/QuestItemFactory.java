@@ -9,6 +9,7 @@ import de.htwsaar.stl.adventara.quest.domain.model.Reward;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.DeliveryObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.ProgressObjective;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.QuestArea;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.Requirement;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.RequirementContext;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.TalkToNpcRequirement;
@@ -22,6 +23,7 @@ import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -275,6 +277,28 @@ public class QuestItemFactory {
 
         objectives.add(Component.text("  Target: ", NamedTextColor.GOLD)
                 .append(Component.text(target, NamedTextColor.GRAY)));
+        objective.area().ifPresent(area -> addAreaText(objectives, area));
+    }
+
+    private void addAreaText(List<Component> objectives, QuestArea area) {
+        if (area.displayName().isPresent()) {
+            objectives.add(Component.text("  Location: ", NamedTextColor.GOLD)
+                    .append(Component.text(area.displayName().orElseThrow(), NamedTextColor.YELLOW)));
+            return;
+        }
+
+        objectives.add(Component.text("  World: ", NamedTextColor.GOLD)
+                .append(Component.text(area.worldName(), NamedTextColor.YELLOW)));
+        objectives.add(Component.text("  Center: ", NamedTextColor.GOLD)
+                .append(Component.text("X " + formatAreaNumber(area.centerX())
+                        + ", Z " + formatAreaNumber(area.centerZ()), NamedTextColor.GRAY)));
+        objectives.add(Component.text("  Radius: ", NamedTextColor.GOLD)
+                .append(Component.text(formatAreaNumber(area.radius()) + " blocks",
+                        NamedTextColor.GRAY)));
+    }
+
+    private String formatAreaNumber(double value) {
+        return BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
     }
 
     private void addDeliveryObjectiveText(

@@ -9,6 +9,7 @@ import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerJoinedEvent;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.BlockBrokenEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.EntityKillEvent;
+import de.htwsaar.stl.adventara.quest.domain.model.WorldPosition;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.ObjectiveProgressMilestoneEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.ProgressUpdatedEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.NpcInteractionEvent;
@@ -24,6 +25,8 @@ import lombok.Getter;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
@@ -220,6 +223,46 @@ class QuestProgressServiceIntegrationTest {
                 .contains(DISCOVER_ANCIENT_CITY_QUEST_ID);
     }
 
+    @ParameterizedTest
+    @CsvSource({"world, 0, 0, 1", "world, 6, 8, 1", "world, 10.01, 0, 0",
+            "world, 8, 8, 0", "other, 0, 0, 0"})
+    void handleEntityKill_ShouldCheckTheConfiguredArea(
+            String world, double x, double z, int expected) {
+        // Arrange
+        prepareActiveDefendQuest();
+
+        // Act
+        progressService.handleEntityKill(player, QuestTargetType.GOBLIN,
+                new WorldPosition(world, x, z));
+
+        // Assert
+        assertThat(progressService.currentProgress(player, DEFEND_WATCH_QUEST_ID,
+                NIGHT_PATROL_OBJECTIVE_KEY)).isEqualTo(expected);
+        assertThat(eventListener.getProgressUpdatedEvents()).hasSize(expected);
+        assertThat(statusService.getQuestStatus(player, DEFEND_WATCH_QUEST_ID))
+                .isEqualTo(QuestStatus.ACTIVE);
+    }
+
+    @Test
+    void handleEntityKill_ShouldCompleteQuestAndPublishReadyOnce() {
+        // Arrange
+        prepareActiveDefendQuest();
+        WorldPosition position = new WorldPosition("world", 0, 0);
+
+        // Act
+        for (int kill = 0; kill < 7; kill++) {
+            progressService.handleEntityKill(player, QuestTargetType.GOBLIN, position);
+        }
+
+        // Assert
+        assertThat(statusService.getQuestStatus(player, DEFEND_WATCH_QUEST_ID))
+                .isEqualTo(QuestStatus.READY);
+        assertThat(progressService.getProgress(player, DEFEND_WATCH_QUEST_ID)).isEmpty();
+        assertThat(eventListener.getProgressUpdatedEvents()).hasSize(6);
+        assertThat(eventListener.getReadyEvents()).extracting(QuestReadyEvent::getQuestKey)
+                .containsExactly(DEFEND_WATCH_QUEST_ID);
+    }
+
     private void activateTimberQuest() {
         eventBus.post(new NpcInteractionEvent(
                 player,
@@ -245,7 +288,8 @@ class QuestProgressServiceIntegrationTest {
 
     private void entityProgress(QuestTargetType type, int amount) {
         for (int progress = INITIAL_PROGRESS; progress < amount; progress++) {
-            eventBus.post(new EntityKillEvent(player, Optional.of(type), Optional.empty()));
+            eventBus.post(new EntityKillEvent(player, Optional.of(type), Optional.empty(),
+                    new WorldPosition("world", 0, 0)));
         }
     }
 

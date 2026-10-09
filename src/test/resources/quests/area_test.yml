@@ -1,0 +1,24 @@
+id: area_test
+name: Defend Oakwood Village
+description: Defeat three zombies within Oakwood Village.
+questType: FIGHTING
+deprecated: false
+
+objectives:
+  - key: zombies_in_area
+    title: Defeat Zombies in Oakwood Village
+    target: GOBLIN
+    amount: 3
+    area:
+      displayName: Oakwood Village
+      world: world
+      center:
+        x: 120
+        z: -340
+      radius: 20
+
+rewards:
+  - name: BREAD
+    amount: 2
+
+requirements: []

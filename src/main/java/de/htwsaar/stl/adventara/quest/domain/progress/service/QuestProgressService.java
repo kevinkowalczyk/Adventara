@@ -1,8 +1,8 @@
 package de.htwsaar.stl.adventara.quest.domain.progress.service;
 
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.quest.domain.model.WorldPosition;
 import de.htwsaar.stl.adventara.quest.domain.progress.model.QuestProgress;
-
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -63,10 +63,21 @@ public interface QuestProgressService {
     void completeObjective(UUID player, String questKey, String objectiveKey);
 
     /**
-     * Updates the progress for matching quests.
+     * Updates unrestricted objectives for matching quests. Area-scoped objectives
+     * require a kill event with its death position and are skipped by this method.
      *
      * @param player to update
      * @param target quest target type to handle
      */
     void handleProgress(UUID player, QuestTargetType target);
+
+    /**
+     * Applies one attributed kill to each matching objective in the player's tracked quests.
+     * Objectives with an area use the enemy's death position; unscoped objectives match by target.
+     *
+     * @param player the player credited with the kill
+     * @param target the mapped enemy target type
+     * @param deathPosition the enemy's world and horizontal position at death
+     */
+    void handleEntityKill(UUID player, QuestTargetType target, WorldPosition deathPosition);
 }

@@ -1,0 +1,95 @@
+package de.htwsaar.stl.adventara.encounters.infrastructure.lifecycle;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.adventara.encounters.domain.database.EncounterDao;
+import de.htwsaar.stl.adventara.encounters.domain.database.EncounterDefinitionRepository;
+import de.htwsaar.stl.adventara.encounters.domain.model.EncounterDefinitionRecord;
+import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
+import de.htwsaar.stl.adventara.encounters.domain.service.EncounterLifecycleService;
+import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStatusService;
+import de.htwsaar.stl.adventara.encounters.infrastructure.cache.EncounterCache;
+import de.htwsaar.stl.adventara.encounters.infrastructure.status.service.EncounterStatusServiceImpl;
+import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
+import de.htwsaar.stl.adventara.testsupport.DatabaseIntegrationTest;
+import de.htwsaar.stl.adventara.testsupport.PlayerDataIntegrationTestConfig;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.context.ActiveProfiles;
+
+@ActiveProfiles("player-data-persistence-test")
+@ContextConfiguration(classes = EncounterLifecycleServiceIntegrationTest.TestConfig.class)
+class EncounterLifecycleServiceIntegrationTest extends DatabaseIntegrationTest {
+    private final UUID player = UUID.randomUUID();
+    @Autowired
+    private EncounterLifecycleService lifecycle;
+    @Autowired
+    private EncounterStatusService statuses;
+    @Autowired
+    private PlayerDataPersistenceService persistence;
+    @Autowired
+    private EncounterDefinitionRepository definitions;
+    @Autowired
+    private EncounterDao dao;
+    @Autowired
+    private EncounterCache cache;
+
+    @BeforeEach
+    void setUp() {
+        cache.getAllCached().keySet().forEach(persistence::remove);
+        definitions.upsert(new EncounterDefinitionRecord("rescue"));
+    }
+
+    @Test
+    void lifecycleOutcomes_ShouldPersistThroughLeaveAndRejoin() {
+        // Arrange
+        persistence.load(player).join();
+        // Act
+        boolean failed = lifecycle.failEncounter(player, "rescue");
+        persistence.saveDirtyPlayers().join();
+        var failedPersisted = dao.readPlayerEncounters(player);
+        boolean completed = lifecycle.completeEncounter(player, "rescue");
+        persistence.saveAndRemove(player).join();
+        persistence.load(player).join();
+        boolean downgraded = lifecycle.failEncounter(player, "rescue");
+        // Assert
+        assertThat(failed).isTrue();
+        assertThat(failedPersisted).containsEntry("rescue", EncounterStatus.FAILED);
+        assertThat(completed).isTrue();
+        assertThat(downgraded).isFalse();
+        assertThat(statuses.getEncounterStatus(player, "rescue")).contains(EncounterStatus.COMPLETED);
+        assertThat(statuses.getEncountersWithStatus(player, EncounterStatus.COMPLETED))
+                .containsExactly("rescue");
+        assertThat(dao.readPlayerEncounters(player)).containsEntry("rescue", EncounterStatus.COMPLETED);
+    }
+
+    @Test
+    void unloadedPlayer_ShouldNotBeRecreatedByLateOutcome() {
+        // Arrange
+        persistence.load(player).join();
+        persistence.saveAndRemove(player).join();
+        // Act
+        boolean completed = lifecycle.completeEncounter(player, "rescue");
+        // Assert
+        assertThat(completed).isFalse();
+        assertThat(statuses.getAllFor(player)).isEmpty();
+        assertThat(dsl.fetchCount(dsl.selectFrom("encounter_status"))).isZero();
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    @Import({PlayerDataIntegrationTestConfig.class,
+            EncounterStatusServiceImpl.class, EncounterLifecycleServiceImpl.class})
+    static class TestConfig {
+        @Bean
+        EventBus eventBus() {
+            return new EventBus();
+        }
+    }
+}

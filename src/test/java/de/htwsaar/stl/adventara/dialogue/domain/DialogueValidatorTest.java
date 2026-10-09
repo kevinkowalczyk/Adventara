@@ -1,26 +1,36 @@
 package de.htwsaar.stl.adventara.dialogue.domain;
 
+import static de.htwsaar.stl.adventara.dialogue.DialogueConfigBuilder.acceptQuestChoice;
+import static de.htwsaar.stl.adventara.dialogue.DialogueConfigBuilder.actionChoice;
+import static de.htwsaar.stl.adventara.dialogue.DialogueConfigBuilder.dialogue;
+import static de.htwsaar.stl.adventara.dialogue.DialogueConfigBuilder.nextChoice;
+import static de.htwsaar.stl.adventara.dialogue.DialogueConfigBuilder.startEncounterChoice;
+import static de.htwsaar.stl.adventara.dialogue.DialogueConfigBuilder.validDialogue;
+import static org.assertj.core.api.Assertions.assertThat;
+
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueAction;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueChoiceConfig;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueConditionConfig;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueConfig;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueNodeConfig;
-import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueConditionConfig;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.config.EncounterStatusDefinitionConfig;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.QuestStatusDefinitionConfig;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.SkillStatusDefinitionConfig;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.DialogueValidationResult;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.DialogueValidator;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.DialogueValidatorImpl;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules.DialogueConditionsRule;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules.DialogueEncountersRule;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules.DialogueIdentityRule;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules.DialogueNodesRule;
-import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules.DialogueConditionsRule;
-import org.junit.jupiter.api.Test;
-
+import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
-import java.util.Arrays;
-
-import static de.htwsaar.stl.adventara.dialogue.DialogueConfigBuilder.*;
-import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class DialogueValidatorTest {
 
@@ -28,8 +38,88 @@ class DialogueValidatorTest {
             new DialogueValidatorImpl(List.of(
                     new DialogueIdentityRule(),
                     new DialogueNodesRule(),
-                    new DialogueConditionsRule()
+                    new DialogueConditionsRule(), new DialogueEncountersRule()
             ));
+
+    @Test
+    void validateAll_ShouldAcceptAnEncounterWithoutAQuest() {
+        // Arrange
+        DialogueConfig dialogue = dialogue("farmer_help").startingAt("greeting")
+                .node("greeting", "Help me!", startEncounterChoice("Yes", "farmer_rescue"))
+                .build();
+
+        // Act
+        var errors = validator.validateAll(List.of(dialogue), Set.of(), Set.of("farmer_rescue"));
+
+        // Assert
+        assertThat(errors).isEmpty();
+    }
+
+    @Test
+    void validateAll_ShouldReportUnknownEncounterReference() {
+        // Arrange
+        DialogueConfig dialogue = dialogue("farmer_help").startingAt("greeting")
+                .node("greeting", "Help me!", startEncounterChoice("Yes", "missing"))
+                .build();
+
+        // Act
+        var errors = validator.validateAll(List.of(dialogue), Set.of(), Set.of("farmer_rescue"));
+
+        // Assert
+        assertThat(messages(errors)).containsExactly(
+                "node greeting, choice 1: encounter does not exist: missing");
+    }
+
+    @Test
+    void validateAll_ShouldRequireEncounterForStartAction() {
+        // Arrange
+        DialogueConfig dialogue = dialogue("farmer_help").startingAt("greeting")
+                .node("greeting", "Help me!", actionChoice("Yes", DialogueAction.START_ENCOUNTER))
+                .build();
+
+        // Act
+        var errors = validator.validateAll(List.of(dialogue), Set.of(), Set.of("farmer_rescue"));
+
+        // Assert
+        assertThat(messages(errors)).containsExactly(
+                "node greeting, choice 1: encounter is required for START_ENCOUNTER");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void validateAll_ShouldRejectBlankEncounterIds(String id) {
+        // Arrange
+        DialogueConfig dialogue = dialogue("farmer_help").startingAt("greeting")
+                .node("greeting", "Help me!", startEncounterChoice("Yes", id)).build();
+
+        // Act
+        var errors = validator.validateAll(List.of(dialogue), Set.of(), Set.of("farmer_rescue"));
+
+        // Assert
+        assertThat(messages(errors)).containsExactly("node greeting, choice 1: encounter must not be blank");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"CLOSE", "OPEN_QUESTS", "ACCEPT_QUEST", "next"})
+    void validateAll_ShouldRejectEncounterOnOtherChoices(String action) {
+        // Arrange
+        DialogueChoiceConfig choice = action.equals("next")
+                ? nextChoice("Continue", "greeting")
+                : actionChoice("Continue", DialogueAction.valueOf(action));
+        if (action.equals("ACCEPT_QUEST")) {
+            choice.setQuest("quest");
+        }
+        choice.setEncounter("farmer_rescue");
+        DialogueConfig dialogue = dialogue("farmer_help").startingAt("greeting")
+                .node("greeting", "Help me!", choice).build();
+
+        // Act
+        var errors = validator.validateAll(List.of(dialogue), Set.of("quest"), Set.of("farmer_rescue"));
+
+        // Assert
+        assertThat(messages(errors)).containsExactly(
+                "node greeting, choice 1: encounter is only allowed for START_ENCOUNTER");
+    }
 
     @Test
     void validateAll_ShouldAcceptValidQuestReference() {
@@ -319,7 +409,7 @@ class DialogueValidatorTest {
                         "condition.quests[3]: definition must not be null",
                         "condition.skills[2].type is duplicated: COMBAT",
                         "condition.skills[3]: definition must not be null",
-                        "node greeting, choice 1, condition: at least one quest or skill is required");
+                        "node greeting, choice 1, condition: at least one quest, skill or encounter is required");
     }
 
     @Test
@@ -358,6 +448,106 @@ class DialogueValidatorTest {
         assertThat(messages(errors))
                 .as("a present but blank action should not pass as a valid outcome")
                 .containsExactly("node greeting, choice 1: action must not be blank");
+    }
+
+    @ParameterizedTest
+    @EnumSource(EncounterStatus.class)
+    void validateAll_ShouldAcceptEncounterOnlyConditionsAtBothLevels(EncounterStatus status) {
+        // Arrange
+        DialogueConfig dialogue = validDialogue("farmer_help").build();
+        dialogue.setCondition(encounterCondition(encounterStatus("farmer_rescue", status.name())));
+        dialogue.getNodes().get("greeting").getChoices().getFirst()
+                .setCondition(encounterCondition(encounterStatus("farmer_rescue", status.name())));
+
+        // Act
+        var errors = validator.validateAll(List.of(dialogue), Set.of(), Set.of("farmer_rescue"));
+
+        // Assert
+        assertThat(errors).isEmpty();
+    }
+
+    @Test
+    void validateAll_ShouldReportUnknownEncounterAndStatusAtBothLevels() {
+        // Arrange
+        DialogueConfig dialogue = validDialogue("farmer_help").build();
+        dialogue.setCondition(encounterCondition(encounterStatus("missing", "RUNNING")));
+        dialogue.getNodes().get("greeting").getChoices().getFirst()
+                .setCondition(encounterCondition(encounterStatus("other_missing", "ACTIVE")));
+
+        // Act
+        var errors = validator.validateAll(List.of(dialogue), Set.of(), Set.of("farmer_rescue"));
+
+        // Assert
+        assertThat(errors).extracting(DialogueValidationResult::dialogueId)
+                .containsOnly("farmer_help");
+        assertThat(messages(errors)).containsExactly(
+                "condition.encounters[1].id does not exist: missing",
+                "condition.encounters[1].status is unknown: RUNNING",
+                "node greeting, choice 1, condition.encounters[1].id does not exist: other_missing",
+                "node greeting, choice 1, condition.encounters[1].status is unknown: ACTIVE");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " ", "\t\n"})
+    void validateAll_ShouldRejectBlankEncounterFields(String value) {
+        // Arrange
+        DialogueConfig dialogue = validDialogue("farmer_help").build();
+        dialogue.setCondition(encounterCondition(encounterStatus(value, value)));
+
+        // Act
+        var errors = validator.validateAll(List.of(dialogue), Set.of(), Set.of("farmer_rescue"));
+
+        // Assert
+        assertThat(messages(errors)).containsExactly(
+                "condition.encounters[1].id must not be blank",
+                "condition.encounters[1].status must not be blank");
+    }
+
+    @Test
+    void validateAll_ShouldRejectNullDuplicateAndIncompleteEncounterEntries() {
+        // Arrange
+        DialogueConfig dialogue = validDialogue("farmer_help").build();
+        dialogue.setCondition(encounterCondition(
+                encounterStatus("farmer_rescue", "FAILED"),
+                encounterStatus("farmer_rescue", "COMPLETED"),
+                null, encounterStatus(null, null)));
+
+        // Act
+        var errors = validator.validateAll(List.of(dialogue), Set.of(), Set.of("farmer_rescue"));
+
+        // Assert
+        assertThat(messages(errors)).containsExactly(
+                "condition.encounters[2].id is duplicated: farmer_rescue",
+                "condition.encounters[3]: definition must not be null",
+                "condition.encounters[4].id must not be blank",
+                "condition.encounters[4].status must not be blank");
+    }
+
+    @Test
+    void validateAll_ShouldRejectAnExplicitlyEmptyEncounterCondition() {
+        // Arrange
+        DialogueConfig dialogue = validDialogue("farmer_help").build();
+        dialogue.setCondition(encounterCondition());
+
+        // Act
+        var errors = validator.validateAll(List.of(dialogue), Set.of(), Set.of("farmer_rescue"));
+
+        // Assert
+        assertThat(messages(errors)).containsExactly(
+                "condition: at least one quest, skill or encounter is required");
+    }
+
+    private DialogueConditionConfig encounterCondition(EncounterStatusDefinitionConfig... encounters) {
+        DialogueConditionConfig config = new DialogueConditionConfig();
+        config.setEncounters(Arrays.asList(encounters));
+        return config;
+    }
+
+    private EncounterStatusDefinitionConfig encounterStatus(String id, String status) {
+        EncounterStatusDefinitionConfig config = new EncounterStatusDefinitionConfig();
+        config.setId(id);
+        config.setStatus(status);
+        return config;
     }
 
     private DialogueConditionConfig condition(List<QuestStatusDefinitionConfig> quests,

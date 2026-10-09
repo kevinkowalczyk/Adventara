@@ -12,6 +12,8 @@ plugins/Adventara/
 ├── xpcurve.yml
 ├── dialogues/
 │   └── eigenes_gespraech.yml
+├── encounters/
+│   └── eigener_angriff.yml
 ├── quests/
 │   └── eigene_quest.yml
 └── campaigns/
@@ -28,13 +30,14 @@ Der Ordnername folgt derzeit dem technischen Plugin-Namen `Adventara` aus
 | `abilities.yml`    | Stärke von Fähigkeiten auf bestimmten Skill-Leveln        |
 | `achievements.yml` | Definition der Achievements                               |
 | `npcs.yml`         | IDs, Namen und Positionen der NPCs                        |
+| `encounters/`      | Gebiete, Gegner und Wellen für NPC-Begegnungen             |
 | `dialogues/`       | Gespräche und Antworten für NPCs                          |
 | `xpcurve.yml`      | benötigte Erfahrung pro Skill-Level                       |
 | `quests/`          | eine YAML-Datei pro Quest                                 |
 | `campaigns/`       | eine YAML-Datei pro Kampagne                              |
 
 Dateinamen erleichtern die Orientierung. Intern referenziert Adventara Quests,
-Kampagnen und NPCs jedoch über ihre jeweilige `id`.
+Kampagnen, Encounters und NPCs jedoch über ihre jeweilige `id`.
 
 ::: warning IDs nach Veröffentlichung nicht leichtfertig ändern
 Eine neue ID wird als neuer Inhalt behandelt. Bereits gespeicherter

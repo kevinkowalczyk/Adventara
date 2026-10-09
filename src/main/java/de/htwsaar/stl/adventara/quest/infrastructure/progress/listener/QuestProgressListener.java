@@ -24,9 +24,10 @@ public class QuestProgressListener {
     @Subscribe
     private void onEntityKillEvent(EntityKillEvent event) {
         event.getTargetType().ifPresent(questTargetType ->
-                progressService.handleProgress(
+                progressService.handleEntityKill(
                         event.getPlayer(),
-                        questTargetType
+                        questTargetType,
+                        event.getPosition()
                 )
         );
     }

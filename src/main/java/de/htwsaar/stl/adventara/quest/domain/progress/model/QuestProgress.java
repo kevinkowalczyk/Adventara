@@ -1,6 +1,7 @@
 package de.htwsaar.stl.adventara.quest.domain.progress.model;
 
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.quest.domain.model.WorldPosition;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.ProgressObjective;
 import de.htwsaar.stl.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
@@ -40,6 +41,14 @@ public class QuestProgress {
     }
 
     public synchronized boolean registerProgress(QuestTargetType target, List<Objective> objectives) {
+        return registerProgress(target, objectives, null);
+    }
+
+    public synchronized boolean registerProgress(
+            QuestTargetType target,
+            List<Objective> objectives,
+            WorldPosition position
+    ) {
         boolean changed = false;
 
         for (Objective objective : objectives) {
@@ -48,7 +57,7 @@ public class QuestProgress {
                 continue;
             }
 
-            if (progressObjective.target() != target) {
+            if (!progressObjective.matches(target, position)) {
                 continue;
             }
 

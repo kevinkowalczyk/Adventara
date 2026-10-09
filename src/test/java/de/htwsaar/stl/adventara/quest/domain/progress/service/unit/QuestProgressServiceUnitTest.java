@@ -9,6 +9,9 @@ import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.DeliveryObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.ProgressObjective;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.QuestArea;
+import org.junit.jupiter.params.provider.CsvSource;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import de.htwsaar.stl.adventara.quest.domain.progress.milestone.ProgressMileStoneChecker;
 import de.htwsaar.stl.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
 import de.htwsaar.stl.adventara.quest.domain.progress.model.QuestProgress;
@@ -17,6 +20,9 @@ import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.QuestProgres
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.database.QuestProgressDao;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.service.QuestProgressServiceImpl;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import de.htwsaar.stl.adventara.quest.domain.model.WorldPosition;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
@@ -33,6 +39,8 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class QuestProgressServiceUnitTest {
+
+    private static final WorldPosition DEATH_POSITION = new WorldPosition("world", 0, 0);
 
     private static final String QUEST_KEY = "defend_the_village_watch";
     private static final String OBJECTIVE_KEY = "night_patrol";
@@ -121,29 +129,31 @@ class QuestProgressServiceUnitTest {
         verify(questProgressDao).removeProgress(playerId, QUEST_KEY);
     }
 
-    @Test
-    void handleProgress_ShouldMarkDirtyAndPublishUpdateWhenObjectiveProgressChanges() {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void handleProgress_ShouldMarkDirtyAndPublishUpdateWhenObjectiveProgressChanges(boolean entityKill) {
         // Arrange
         UUID playerId = UUID.randomUUID();
         Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, QuestTargetType.GOBLIN);
-        QuestProgress progress = progressMockFor(quest, false, true, false);
+        QuestProgress progress = progressMockFor(quest, false, true, false, entityKill);
         when(milestoneChecker.check(any(Integer.class), eq(REQUIRED_PROGRESS))).thenReturn(Optional.empty());
         givenActiveProgress(playerId, quest, progress);
 
         // Act
-        questProgressService.handleProgress(playerId, QuestTargetType.GOBLIN);
+        handleProgress(playerId, QuestTargetType.GOBLIN, entityKill);
 
         // Assert
         verify(questProgressCache).markDirty(playerId);
         assertPublishedEvents(ProgressUpdatedEvent.class);
     }
 
-    @Test
-    void handleProgress_ShouldMarkDirtyAndPublishMilestoneWhenMilestoneChanges() {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void handleProgress_ShouldMarkDirtyAndPublishMilestoneWhenMilestoneChanges(boolean entityKill) {
         // Arrange
         UUID playerId = UUID.randomUUID();
         Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, QuestTargetType.GOBLIN);
-        QuestProgress progress = progressMockFor(quest, false, false, false);
+        QuestProgress progress = progressMockFor(quest, false, false, false, entityKill);
         when(progress.getProgress(OBJECTIVE_KEY)).thenReturn(HALF_PROGRESS);
         when(progress.hasReachedMilestone(OBJECTIVE_KEY, QuestProgressMileStone.HALF)).thenReturn(false);
         when(milestoneChecker.check(HALF_PROGRESS, REQUIRED_PROGRESS))
@@ -151,7 +161,7 @@ class QuestProgressServiceUnitTest {
         givenActiveProgress(playerId, quest, progress);
 
         // Act
-        questProgressService.handleProgress(playerId, QuestTargetType.GOBLIN);
+        handleProgress(playerId, QuestTargetType.GOBLIN, entityKill);
 
         // Assert
         verify(progress).updateMilestone(OBJECTIVE_KEY, QuestProgressMileStone.HALF);
@@ -159,42 +169,45 @@ class QuestProgressServiceUnitTest {
         assertPublishedEvents(ObjectiveProgressMilestoneEvent.class);
     }
 
-    @Test
-    void handleProgress_ShouldPublishReadyOnceWhenProgressCompletesQuest() {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void handleProgress_ShouldPublishReadyOnceWhenProgressCompletesQuest(boolean entityKill) {
         // Arrange
         UUID playerId = UUID.randomUUID();
         Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, QuestTargetType.GOBLIN);
-        QuestProgress progress = progressMockFor(quest, false, true, true);
+        QuestProgress progress = progressMockFor(quest, false, true, true, entityKill);
         when(milestoneChecker.check(any(Integer.class), eq(REQUIRED_PROGRESS))).thenReturn(Optional.empty());
         givenActiveProgress(playerId, quest, progress);
 
         // Act
-        questProgressService.handleProgress(playerId, QuestTargetType.GOBLIN);
+        handleProgress(playerId, QuestTargetType.GOBLIN, entityKill);
 
         // Assert
         verify(questProgressCache).markDirty(playerId);
         assertPublishedEvents(ProgressUpdatedEvent.class, QuestReadyEvent.class);
     }
 
-    @Test
-    void handleProgress_ShouldNotMarkDirtyOrPublishEventsWhenNothingChanges() {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void handleProgress_ShouldNotMarkDirtyOrPublishEventsWhenNothingChanges(boolean entityKill) {
         // Arrange
         UUID playerId = UUID.randomUUID();
         Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, QuestTargetType.GOBLIN);
-        QuestProgress progress = progressMockFor(quest, false, false, false);
+        QuestProgress progress = progressMockFor(quest, false, false, false, entityKill);
         when(milestoneChecker.check(any(Integer.class), eq(REQUIRED_PROGRESS))).thenReturn(Optional.empty());
         givenActiveProgress(playerId, quest, progress);
 
         // Act
-        questProgressService.handleProgress(playerId, QuestTargetType.ARCHER);
+        handleProgress(playerId, QuestTargetType.ARCHER, entityKill);
 
         // Assert
         verify(questProgressCache, never()).markDirty(playerId);
         verifyNoInteractions(eventBus);
     }
 
-    @Test
-    void handleProgress_ShouldIgnoreCachedProgressWithoutQuestDefinition() {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void handleProgress_ShouldIgnoreCachedProgressWithoutQuestDefinition(boolean entityKill) {
         // Arrange
         UUID playerId = UUID.randomUUID();
         QuestProgress orphanedProgress = org.mockito.Mockito.mock(QuestProgress.class);
@@ -202,7 +215,7 @@ class QuestProgressServiceUnitTest {
         when(questService.getQuest(QUEST_KEY)).thenReturn(null);
 
         // Act
-        questProgressService.handleProgress(playerId, QuestTargetType.GOBLIN);
+        handleProgress(playerId, QuestTargetType.GOBLIN, entityKill);
 
         // Assert
         verifyNoInteractions(orphanedProgress, milestoneChecker, eventBus);
@@ -541,16 +554,105 @@ class QuestProgressServiceUnitTest {
         );
     }
 
+    @ParameterizedTest
+    @CsvSource({"world, 0, 0, 1", "world, 6, 8, 1", "world, 10.01, 0, 0",
+            "world, 8, 8, 0", "other, 0, 0, 0"})
+    void handleEntityKill_ShouldUpdateOnlyMatchingAreaObjectives(
+            String world, double x, double z, int expected) {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, QuestTargetType.GOBLIN);
+        quest.setObjectives(List.of(new ProgressObjective(OBJECTIVE_KEY, "Village",
+                QuestTargetType.GOBLIN, REQUIRED_PROGRESS,
+                Optional.of(new QuestArea("world", 0, 0, 10)))));
+        QuestProgress progress = progressWith(OBJECTIVE_KEY, INITIAL_PROGRESS);
+        givenActiveProgress(playerId, quest, progress);
+
+        // Act
+        questProgressService.handleEntityKill(playerId, QuestTargetType.GOBLIN,
+                new WorldPosition(world, x, z));
+
+        // Assert
+        assertThat(progress.getProgress(OBJECTIVE_KEY)).isEqualTo(expected);
+        verify(questProgressCache, times(expected)).markDirty(playerId);
+        if (expected == 1) {
+            assertPublishedEvents(ProgressUpdatedEvent.class);
+        } else {
+            verifyNoInteractions(eventBus);
+        }
+    }
+
+    @Test
+    void handleEntityKill_ShouldRejectMissingDeathPosition() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+
+        // Act / Assert
+        assertThatThrownBy(() -> questProgressService.handleEntityKill(
+                playerId, QuestTargetType.GOBLIN, null))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessage("deathPosition");
+        verifyNoInteractions(questProgressCache, eventBus);
+    }
+
+    @Test
+    void addObjectiveProgress_ShouldIgnoreMissingQuestDefinitions() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+
+        // Act
+        questProgressService.addObjectiveProgress(playerId, QUEST_KEY, OBJECTIVE_KEY, 1);
+
+        // Assert
+        verifyNoInteractions(questProgressCache, eventBus);
+    }
+
+    @Test
+    void completeObjective_ShouldIgnoreMissingQuestDefinitions() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+
+        // Act
+        questProgressService.completeObjective(playerId, QUEST_KEY, OBJECTIVE_KEY);
+
+        // Assert
+        verifyNoInteractions(questProgressCache, eventBus);
+    }
+
+    @Test
+    void completeObjective_ShouldIgnoreUnknownObjectives() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, QuestTargetType.GOBLIN);
+        when(questService.getQuest(QUEST_KEY)).thenReturn(quest);
+
+        // Act
+        questProgressService.completeObjective(playerId, QUEST_KEY, "missing");
+
+        // Assert
+        verifyNoInteractions(questProgressCache, eventBus);
+    }
+
+    private void handleProgress(UUID player, QuestTargetType target, boolean entityKill) {
+        if (entityKill) {
+            questProgressService.handleEntityKill(player, target, DEATH_POSITION);
+        } else {
+            questProgressService.handleProgress(player, target);
+        }
+    }
+
     private QuestProgress progressMockFor(
             Quest quest,
             boolean completedBeforeUpdate,
             boolean progressChanged,
-            boolean completedAfterUpdate
+            boolean completedAfterUpdate,
+            boolean entityKill
     ) {
         QuestProgress progress = org.mockito.Mockito.mock(QuestProgress.class);
         when(progress.isCompleted(quest.getObjectives()))
                 .thenReturn(completedBeforeUpdate, completedAfterUpdate);
-        when(progress.registerProgress(any(QuestTargetType.class), eq(quest.getObjectives())))
+        when(progress.registerProgress(any(QuestTargetType.class), eq(quest.getObjectives()),
+                eq(entityKill ? DEATH_POSITION : null)))
                 .thenReturn(progressChanged);
         return progress;
     }

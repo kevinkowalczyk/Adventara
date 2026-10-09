@@ -1,11 +1,12 @@
 id: supplies_for_the_watch
-name: Supplies for the Watch
-description: The miner can turn your oak logs into sturdy supports for Ashwood's watch posts. Bring him eight oak logs.
+name: "Supplies for the Watch"
+description: "The miner can turn oak logs into strong watch-post supports. Deliver the timber before the captain sends scouts out."
+method: DIALOGUE
 questType: FARMING
 deprecated: false
 objectives:
   - key: deliver_oak_logs
-    title: Deliver Oak Logs to the Miner
+    title: "Deliver Oak Logs to the Miner"
     type: DELIVERY
     npc: miner
     item: oak_log
@@ -18,6 +19,5 @@ rewards:
 requirements:
   - type: QUEST
     quest: timber_for_the_barricades
-
   - type: TALK_TO_NPC
     npc: miner

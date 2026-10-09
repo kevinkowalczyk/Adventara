@@ -1,6 +1,6 @@
 id: broken_banner
 name: "The Broken Banner"
-description: "Pursue the retreating raiders, dismantle their camp, and end the threat to Ashwood."
+description: "Follow the retreating warband, strike its camp and survive its final attack at dawn."
 
 requirements:
   - type: CAMPAIGN_COMPLETED

@@ -86,6 +86,16 @@ public class QuestStatusServiceUnitTest {
     }
 
     @Test
+    void getAllFor_ShouldReturnEveryCachedStatusForTheRequestedPlayer() {
+        UUID player = UUID.randomUUID();
+        var statuses = Map.of("active", QuestStatus.ACTIVE, "done", QuestStatus.COMPLETED);
+        when(questStatusCache.getAll(player)).thenReturn(statuses);
+
+        assertThat(questStatusService.getAllFor(player)).containsExactlyInAnyOrderEntriesOf(statuses);
+        assertThat(questStatusService.getAllFor(UUID.randomUUID())).isEmpty();
+    }
+
+    @Test
     void getQuestsWithStatus_ShouldReturnEmptySet() {
         UUID player = UUID.randomUUID();
 

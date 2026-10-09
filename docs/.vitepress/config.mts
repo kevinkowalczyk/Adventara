@@ -31,7 +31,8 @@ export default defineConfig({
           { text: 'Erste Quest', link: '/guides/first-quest' },
           { text: 'Erste Kampagne', link: '/guides/first-campaign' },
           { text: 'Quest mit NPC', link: '/guides/npc-quest' },
-          { text: 'Quest mit Teilabgabe', link: '/guides/delivery-quest' }
+          { text: 'Quest mit Teilabgabe', link: '/guides/delivery-quest' },
+          { text: 'Einen Hof verteidigen', link: '/guides/first-encounter' }
         ]
       },
       {
@@ -52,6 +53,13 @@ export default defineConfig({
           { text: 'Kampagnen-Datei', link: '/campaigns/definition' },
           { text: 'NPCs', link: '/npcs/overview' },
           { text: 'Dialoge für NPCs', link: '/dialogues/overview' }
+        ]
+      },
+      {
+        text: 'Encounters',
+        items: [
+          { text: 'Überblick', link: '/encounters/overview' },
+          { text: 'Encounter-Datei', link: '/encounters/definition' }
         ]
       },
       {

@@ -1,6 +1,6 @@
 # NPC Dialogue System
 
-The dialogue system turns YAML definitions into NPC conversations selected for each player. It separates shared story content from the player's quest status, skills, and short-lived conversation state.
+The dialogue system turns YAML definitions into NPC conversations selected for each player. It separates shared story content from the player's quest status, skills, encounter outcomes and short-lived conversation state.
 
 ## Responsibilities
 
@@ -12,7 +12,7 @@ The dialogue package owns:
 - filtering choices for the current player;
 - managing conversation input, presentation, and cleanup.
 
-It delegates quest transitions to the quest lifecycle, reads quest status and skills from their existing services, and uses the NPC subsystem for identity and the quest menu. Dialogue sessions do not persist a separate story state.
+It delegates quest transitions to the quest lifecycle, reads quest status, skills and encounter outcomes from their existing services, and uses the NPC subsystem for identity and the quest menu. Dialogue sessions do not persist a separate story state.
 
 ## Package map
 
@@ -49,7 +49,7 @@ npcs.yml ─► NPC dialogue IDs ───────────────�
                                                        │
 NPC click ─► select by conditions and priority ─► player session
                                                        │
-                          quest status + skills ─► visible choices
+                          quest status + skills + encounter outcomes ─► visible choices
                                                        │
                              input ─► next node / quest action / close
 ```

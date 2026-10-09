@@ -1,0 +1,22 @@
+id: farmer_rescue
+
+spawn:
+  world: world
+  center:
+    x: 300
+    z: -180
+  radius: 18
+
+waves:
+  - enemies:
+      - target: BANDIT
+        amount: 6
+
+  - delay-seconds: 5
+    enemies:
+      - target: BANDIT
+        amount: 6
+      - target: BEAST_OF_WAR
+        amount: 1
+
+timeout-seconds: 300

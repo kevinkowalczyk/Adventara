@@ -1,0 +1,94 @@
+package de.htwsaar.stl.adventara.notification.bukkit.listener;
+
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.adventara.encounters.domain.events.EncounterFinishedEvent;
+import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterOutcome;
+import de.htwsaar.stl.adventara.notification.bukkit.Notification;
+import de.htwsaar.stl.adventara.notification.bukkit.NotificationManager;
+import de.htwsaar.stl.adventara.notification.bukkit.factory.NotificationFactory;
+import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+@ExtendWith(MockitoExtension.class)
+class EncounterNotificationListenerTest {
+
+    private static final UUID PLAYER_ID = UUID.randomUUID();
+    private static final String ENCOUNTER_ID = "farmer_rescue";
+
+    @Mock
+    private NotificationManager notifications;
+    @Mock
+    private NotificationFactory factory;
+    @Mock
+    private Notification notification;
+
+    private final EventBus events = new EventBus();
+    private final PlayerLoadCoordinator playerLoads = new PlayerLoadCoordinator();
+    private EncounterNotificationListener listener;
+
+    private PlayerLoadCoordinator.Session login;
+
+    @BeforeEach
+    void setUp() {
+        login = playerLoads.beginSession(PLAYER_ID);
+        listener = new EncounterNotificationListener(notifications, factory, playerLoads, events);
+        listener.init();
+    }
+
+    @ParameterizedTest
+    @EnumSource(EncounterOutcome.class)
+    void finished_ShouldEnqueueNotificationForTheOriginatingLogin(EncounterOutcome outcome) {
+        // Arrange
+        when(factory.encounterFinished(ENCOUNTER_ID, outcome)).thenReturn(notification);
+        var event = finished(outcome);
+
+        // Act
+        events.post(event);
+
+        // Assert
+        verify(notifications).enqueue(PLAYER_ID, notification);
+    }
+
+    @Test
+    void finished_ShouldIgnoreAnOfflinePlayer() {
+        // Arrange
+        var event = finished(EncounterOutcome.FAILED);
+        playerLoads.endCurrentSession(PLAYER_ID);
+
+        // Act
+        events.post(event);
+
+        // Assert
+        verifyNoInteractions(notifications, factory);
+    }
+
+    @Test
+    void finished_ShouldIgnoreResultsFromAnEarlierLogin() {
+        // Arrange
+        var event = finished(EncounterOutcome.COMPLETED);
+        playerLoads.beginSession(PLAYER_ID);
+
+        // Act
+        events.post(event);
+
+        // Assert
+        verifyNoInteractions(notifications, factory);
+    }
+
+    /** Creates a result belonging to the login under test. */
+    private EncounterFinishedEvent finished(EncounterOutcome outcome) {
+        return new EncounterFinishedEvent(UUID.randomUUID(), PLAYER_ID, ENCOUNTER_ID,
+                login.generation(), outcome);
+    }
+}

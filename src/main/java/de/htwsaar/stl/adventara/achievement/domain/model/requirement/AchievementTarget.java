@@ -65,8 +65,7 @@ public sealed interface AchievementTarget
     record Entity(QuestTargetType value) implements ActionStatisticTarget {
         public Entity {
             Objects.requireNonNull(value);
-            if (!EnumSet.range(QuestTargetType.GOBLIN, QuestTargetType.MUSHROOM_COW)
-                    .contains(value)) {
+            if (!value.isEntityTarget()) {
                 throw new IllegalArgumentException("Not an entity target: " + value);
             }
         }

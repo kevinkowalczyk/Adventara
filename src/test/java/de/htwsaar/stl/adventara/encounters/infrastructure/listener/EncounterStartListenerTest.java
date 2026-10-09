@@ -1,0 +1,140 @@
+package de.htwsaar.stl.adventara.encounters.infrastructure.listener;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.adventara.TestPlatformTaskScheduler;
+import de.htwsaar.stl.adventara.encounters.domain.events.EncounterStartRequestedEvent;
+import de.htwsaar.stl.adventara.encounters.domain.model.Encounter;
+import de.htwsaar.stl.adventara.encounters.domain.model.EncounterCenter;
+import de.htwsaar.stl.adventara.encounters.domain.model.EncounterEnemy;
+import de.htwsaar.stl.adventara.encounters.domain.model.EncounterSpawn;
+import de.htwsaar.stl.adventara.encounters.domain.model.EncounterWave;
+import de.htwsaar.stl.adventara.encounters.domain.service.EncounterEntitySpawner;
+import de.htwsaar.stl.adventara.encounters.domain.service.EncounterService;
+import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartFeedback;
+import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartResult;
+import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterRegistry;
+import de.htwsaar.stl.adventara.encounters.infrastructure.service.EncounterServiceImpl;
+import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.testsupport.EncounterTestSupport;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+
+class EncounterStartListenerTest {
+    private final EventBus events = new EventBus();
+    private final EncounterService encounters = mock(EncounterService.class);
+    private final EncounterStartFeedback feedback = mock(EncounterStartFeedback.class);
+    private final EncounterStartListener listener =
+            new EncounterStartListener(events, encounters, feedback);
+    private final EncounterStartRequestedEvent request = new EncounterStartRequestedEvent(
+            UUID.randomUUID(), "farmer", "rescue");
+    private final EncounterRegistry registry = mock(EncounterRegistry.class);
+    private final EncounterEntitySpawner spawner = mock(EncounterEntitySpawner.class);
+    private final EventBus actualEvents = new EventBus();
+    private final EncounterServiceImpl actualService = new EncounterServiceImpl(
+            registry, spawner, new TestPlatformTaskScheduler(), actualEvents, EncounterTestSupport.loadedPlayers(),
+            event -> CompletableFuture.completedStage(null));
+    private final EncounterStartListener actualListener = new EncounterStartListener(
+            actualEvents, actualService, feedback);
+
+    @BeforeEach
+    void setUp() {
+        listener.register();
+    }
+
+    @ParameterizedTest
+    @EnumSource(EncounterStartResult.class)
+    void request_ShouldStartReferencedEncounterAndReportEachOutcome(EncounterStartResult result) {
+        // Arrange
+        when(encounters.start(request.player(), request.npcId(), request.encounterId()))
+                .thenReturn(CompletableFuture.completedStage(result));
+        // Act
+        events.post(request);
+        // Assert
+        verify(encounters).start(request.player(), request.npcId(), request.encounterId());
+        verify(feedback).send(request.player(), result);
+    }
+
+    @Test
+    void request_ShouldReturnWithoutBlockingAndWaitForCompletedStart() {
+        // Arrange
+        CompletableFuture<EncounterStartResult> pendingStart = new CompletableFuture<>();
+        when(encounters.start(any(), any(), any())).thenReturn(pendingStart);
+        // Act
+        events.post(request);
+        // Assert
+        assertFalse(pendingStart.isDone());
+        verifyNoInteractions(feedback);
+        pendingStart.complete(EncounterStartResult.STARTED);
+        verify(feedback).send(request.player(), EncounterStartResult.STARTED);
+    }
+
+    @Test
+    void request_ShouldReportAsynchronousFailure() {
+        // Arrange
+        when(encounters.start(any(), any(), any())).thenReturn(
+                CompletableFuture.failedStage(new IllegalStateException("cleanup failed")));
+        // Act
+        events.post(request);
+        // Assert
+        verify(feedback).send(request.player(), EncounterStartResult.FAILED);
+    }
+
+    @Test
+    void request_ShouldReportSynchronousFailure() {
+        // Arrange
+        when(encounters.start(any(), any(), any()))
+                .thenThrow(new IllegalStateException("shutdown"));
+        // Act
+        events.post(request);
+        // Assert
+        verify(feedback).send(request.player(), EncounterStartResult.FAILED);
+    }
+
+    @Test
+    void unregister_ShouldDisconnectDialogueRequests() {
+        // Arrange
+        listener.unregister();
+        // Act
+        events.post(request);
+        // Assert
+        verifyNoInteractions(encounters, feedback);
+    }
+
+    @Test
+    void repeatedRequests_ShouldReserveOnceAndReportBusyToOtherPlayer() {
+        // Arrange
+        EncounterSpawn spawn = new EncounterSpawn("world", new EncounterCenter(10, 20), 8);
+        Encounter definition = new Encounter("rescue", spawn, List.of(new EncounterWave(0,
+                List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)))), 180);
+        when(registry.getAll()).thenReturn(Map.of(definition.id(), definition));
+        CompletableFuture<UUID> pendingSpawn = new CompletableFuture<>();
+        when(spawner.spawn(any(), eq(spawn), eq(QuestTargetType.GOBLIN))).thenReturn(pendingSpawn);
+        actualListener.register();
+        UUID otherPlayer = UUID.randomUUID();
+        // Act
+        actualEvents.post(request);
+        actualEvents.post(new EncounterStartRequestedEvent(otherPlayer, "farmer", "rescue"));
+        // Assert
+        verify(feedback).send(otherPlayer, EncounterStartResult.ALREADY_RUNNING);
+        verify(spawner).spawn(any(), eq(spawn), eq(QuestTargetType.GOBLIN));
+        assertEquals(request.player(),
+                actualService.findSession("rescue").orElseThrow().playerId());
+        pendingSpawn.complete(UUID.randomUUID());
+        verify(feedback).send(request.player(), EncounterStartResult.STARTED);
+    }
+}

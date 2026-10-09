@@ -1,21 +1,25 @@
 package de.htwsaar.stl.adventara.playerdata.lifecycle;
 
-import org.springframework.stereotype.Component;
-
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
+import org.springframework.stereotype.Component;
 
 /**
  * Coordinates the asynchronous persistence lifecycle of player data.
  *
  * <p>Every login receives a monotonically increasing session generation. A
  * result produced for an older generation may finish, but it is not allowed to
- * modify the caches or run post-load work for a newer login.</p>
+ * publish loaded data or run post-load work for a newer login. Terminal outcomes
+ * can still update their original cached data while a queued logout save is
+ * pending. Cache ownership changes only when the new login publishes or adopts
+ * its data through {@link #applyLoadedData(Session, Runnable)}.</p>
  *
  * <p>Load, autosave and unload operations are additionally placed in a
  * per-player queue. Operations for the same player therefore run in submission
@@ -43,6 +47,7 @@ public class PlayerLoadCoordinator {
     private static final class SessionState {
         private final long generation;
         private volatile boolean active;
+        private volatile long cacheGeneration;
 
         private SessionState(long generation, boolean active) {
             this.generation = generation;
@@ -59,15 +64,67 @@ public class PlayerLoadCoordinator {
      * same player.
      *
      * <p>Already running work is not cancelled. Its generation checks will
-     * prevent it from applying stale cache updates.</p>
+     * prevent it from publishing stale loads. Cached data retains its previous
+     * owner until the queued load publishes or adopts the next generation.</p>
      *
      * @param player the player who logged in
      * @return the newly created active session
      */
-    public Session beginSession(UUID player) {
+    public synchronized Session beginSession(UUID player) {
         long generation = generationCounter.incrementAndGet();
-        sessions.compute(player, (ignored, previous) -> new SessionState(generation, true));
+        sessions.compute(player, (ignored, previous) -> {
+            SessionState next = new SessionState(generation, true);
+            next.cacheGeneration = previous == null ? 0 : previous.cacheGeneration;
+            return next;
+        });
         return new Session(player, generation);
+    }
+
+    /**
+     * Captures the active login only after its cached data has been published.
+     *
+     * @param player the player whose login is captured
+     * @return the loaded active login, or empty while absent, offline or still loading
+     */
+    public Optional<Session> currentSession(UUID player) {
+        SessionState state = sessions.get(player);
+        return state == null || !state.active || state.cacheGeneration != state.generation
+                ? Optional.empty() : Optional.of(new Session(player, state.generation));
+    }
+
+    /**
+     * Applies a terminal result to the login that still owns the cached data.
+     * Unlike inactive cleanup, this operation never removes or creates a login entry.
+     *
+     * @param session the login that owns the result
+     * @param action the nonblocking cache action, performed under the generation guard
+     * @return whether the originating cache generation still existed and the action ran
+     */
+    public boolean applyIfSameSession(Session session, Runnable action) {
+        AtomicBoolean applied = new AtomicBoolean();
+        sessions.computeIfPresent(session.player(), (ignored, state) -> {
+            if (state.cacheGeneration == session.generation()) {
+                action.run();
+                applied.set(true);
+            }
+            return state;
+        });
+        return applied.get();
+    }
+
+    /**
+     * Publishes or adopts cache data for a current login after preceding queued saves finish.
+     * Previous login outcomes cannot touch these caches after this atomic adoption.
+     *
+     * @param session the login receiving the loaded or retained cache data
+     * @param action the nonblocking cache publication action
+     * @return whether publication and cache ownership adoption succeeded
+     */
+    public boolean applyLoadedData(Session session, Runnable action) {
+        return applyIfCurrent(session, () -> {
+            action.run();
+            sessions.get(session.player()).cacheGeneration = session.generation();
+        });
     }
 
     /**
@@ -127,9 +184,22 @@ public class PlayerLoadCoordinator {
      * @return {@code true} if the player was inactive and cleanup ran
      */
     public boolean applyIfInactive(UUID player, Runnable action) {
+        return applyIfInactive(player, () -> true, action);
+    }
+
+    /**
+     * Cleans an inactive player's caches only if the in-memory condition still permits it.
+     * A rejected condition retains the inactive session for later save retries.
+     *
+     * @param player the player whose inactive session should be checked
+     * @param condition a nonblocking cache check executed under the session guard
+     * @param action the cleanup to run when the condition succeeds
+     * @return whether cleanup ran
+     */
+    public boolean applyIfInactive(UUID player, BooleanSupplier condition, Runnable action) {
         AtomicBoolean applied = new AtomicBoolean();
         sessions.computeIfPresent(player, (ignored, state) -> {
-            if (state.active) {
+            if (state.active || !condition.getAsBoolean()) {
                 return state;
             }
             action.run();
@@ -151,9 +221,22 @@ public class PlayerLoadCoordinator {
      * @return {@code true} if the exact inactive session was cleaned up
      */
     public boolean applyIfInactive(Session session, Runnable action) {
+        return applyIfInactive(session, () -> true, action);
+    }
+
+    /**
+     * Conditionally cleans the exact inactive login while preserving retryable dirty data.
+     *
+     * @param session the login captured when logout began
+     * @param condition a nonblocking cache check executed under the generation guard
+     * @param action the cache cleanup to run if both guards permit it
+     * @return whether cleanup ran
+     */
+    public boolean applyIfInactive(Session session, BooleanSupplier condition, Runnable action) {
         AtomicBoolean applied = new AtomicBoolean();
         sessions.computeIfPresent(session.player(), (ignored, state) -> {
-            if (state.active || state.generation != session.generation()) {
+            if (state.active || state.generation != session.generation()
+                    || !condition.getAsBoolean()) {
                 return state;
             }
             action.run();
@@ -177,21 +260,24 @@ public class PlayerLoadCoordinator {
      * @param <T> the operation result type
      * @return a future that preserves the operation's result or failure
      */
-    public synchronized <T> CompletableFuture<T> enqueue(
+    public <T> CompletableFuture<T> enqueue(
             UUID player,
             Supplier<CompletableFuture<T>> action
     ) {
-        CompletableFuture<Void> previous = operationTails.getOrDefault(
-                player,
-                CompletableFuture.completedFuture(null)
-        );
-
-        CompletableFuture<T> operation = previous
-                .handle((ignored, failure) -> null)
-                .thenCompose(ignored -> invoke(action));
-        CompletableFuture<Void> tail = operation.handle((ignored, failure) -> null);
-        operationTails.put(player, tail);
-        tail.whenComplete((ignored, failure) -> removeTail(player, tail));
+        CompletableFuture<Void> submitted = new CompletableFuture<>();
+        CompletableFuture<T> operation;
+        synchronized (this) {
+            CompletableFuture<Void> previous = operationTails.getOrDefault(
+                    player, CompletableFuture.completedFuture(null));
+            // Keep queue bookkeeping atomic, but never invoke potentially blocking work here.
+            operation = previous.handle((ignored, failure) -> null)
+                    .thenCombine(submitted, (previousResult, submission) -> null)
+                    .thenCompose(ignored -> invoke(action));
+            CompletableFuture<Void> tail = operation.handle((ignored, failure) -> null);
+            operationTails.put(player, tail);
+            tail.whenComplete((ignored, failure) -> removeTail(player, tail));
+        }
+        submitted.complete(null);
         return operation;
     }
 
