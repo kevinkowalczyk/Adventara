@@ -1,19 +1,18 @@
 package de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.cyclic;
 
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.ObjectiveType;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.RequirementType;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.config.ObjectiveConfig;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.config.QuestConfig;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.config.RequirementConfig;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
 import java.util.ArrayList;
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class CyclicDependencyValidatorTest {
 
@@ -32,7 +31,8 @@ public class CyclicDependencyValidatorTest {
 
         ObjectiveConfig testObjective = new ObjectiveConfig();
         testObjective.setTitle("Objective_1: Kill 10 spiders");
-        testObjective.setTarget(QuestTargetType.SPIDER);
+        testObjective.setType(ObjectiveType.ENTITY_KILL);
+        testObjective.setTarget("minecraft:spider");
         testObjective.setAmount(10);
 
         quest.setObjectives(List.of(testObjective));
@@ -47,7 +47,8 @@ public class CyclicDependencyValidatorTest {
 
         ObjectiveConfig testObjective1 = new ObjectiveConfig();
         testObjective1.setTitle("Objective_1: Kill 10 spiders");
-        testObjective1.setTarget(QuestTargetType.SPIDER);
+        testObjective1.setType(ObjectiveType.ENTITY_KILL);
+        testObjective1.setTarget("minecraft:spider");
         testObjective1.setAmount(10);
 
         quest2.setObjectives(List.of(testObjective1));
@@ -68,7 +69,8 @@ public class CyclicDependencyValidatorTest {
 
         ObjectiveConfig testObjective2 = new ObjectiveConfig();
         testObjective2.setTitle("Objective_1: Kill 10 spiders");
-        testObjective2.setTarget(QuestTargetType.SPIDER);
+        testObjective2.setType(ObjectiveType.ENTITY_KILL);
+        testObjective2.setTarget("minecraft:spider");
         testObjective2.setAmount(10);
 
         quest3.setObjectives(List.of(testObjective2));

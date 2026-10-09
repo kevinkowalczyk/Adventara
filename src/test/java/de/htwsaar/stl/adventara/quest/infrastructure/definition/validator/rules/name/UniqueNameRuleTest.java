@@ -1,17 +1,16 @@
 package de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.name;
 
+import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
+
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.config.QuestConfig;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.QuestValidationContext;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.ValidationResult;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
-
-import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 class UniqueNameRuleTest {
 
