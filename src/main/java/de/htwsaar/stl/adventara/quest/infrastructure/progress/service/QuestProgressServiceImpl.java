@@ -1,9 +1,8 @@
 package de.htwsaar.stl.adventara.quest.infrastructure.progress.service;
 
-import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
 import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
-import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.ObjectiveProgressMilestoneEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.ProgressUpdatedEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestReadyEvent;
@@ -17,13 +16,14 @@ import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressServi
 import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.database.QuestProgressDao;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.BooleanSupplier;
 import java.util.function.BiPredicate;
+import java.util.function.BooleanSupplier;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -36,7 +36,7 @@ public class QuestProgressServiceImpl implements QuestProgressService {
     private final QuestProgressCache cache;
     private final QuestProgressDao questProgressDao;
     private final QuestService questService;
-    private final EventBus eventBus;
+    private final DomainEventPublisher eventPublisher;
     private final ProgressMileStoneChecker milestoneChecker;
 
     @Override
@@ -250,11 +250,11 @@ public class QuestProgressServiceImpl implements QuestProgressService {
         }
 
         if (changed) {
-            eventBus.post(new ProgressUpdatedEvent(player, questKey));
+            eventPublisher.publish(new ProgressUpdatedEvent(player, questKey));
         }
 
         if (!wasCompleted && isCompleted) {
-            eventBus.post(new QuestReadyEvent(player, questKey));
+            eventPublisher.publish(new QuestReadyEvent(player, questKey));
         }
     }
 
@@ -275,7 +275,7 @@ public class QuestProgressServiceImpl implements QuestProgressService {
             progress.updateMilestone(objective.getKey(), milestone.get());
             changed = true;
 
-            eventBus.post(new ObjectiveProgressMilestoneEvent(
+            eventPublisher.publish(new ObjectiveProgressMilestoneEvent(
                     player, quest.getId(), objective.getKey(),
                     currentProgress, requiredProgress, milestone.get()
             ));

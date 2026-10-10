@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.EntityKillEvent;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
@@ -18,11 +17,16 @@ import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.QuestProgres
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.database.QuestProgressDao;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.listener.QuestProgressListener;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.service.QuestProgressServiceImpl;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.greenrobot.eventbus.EventBus;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -33,12 +37,18 @@ class QuestKillAreaProgressTest {
     private final QuestProgressCache cache = mock(QuestProgressCache.class);
     private final QuestService quests = mock(QuestService.class);
     private final QuestProgressServiceImpl service = new QuestProgressServiceImpl(
-            cache, mock(QuestProgressDao.class), quests, bus, mock(ProgressMileStoneChecker.class));
-    private final QuestProgressListener listener = new QuestProgressListener(bus, service);
+            cache, mock(QuestProgressDao.class), quests,
+            new GreenrobotDomainEventPublisher(bus), mock(ProgressMileStoneChecker.class));
+    private final QuestProgressListener listener = new QuestProgressListener(mock(DomainEventSubscriptions.class), service);
 
     @BeforeEach
     void setUp() {
-        listener.init();
+        bus.register(listener);
+    }
+
+    @AfterEach
+    void tearDown() {
+        bus.unregister(listener);
     }
 
     @ParameterizedTest

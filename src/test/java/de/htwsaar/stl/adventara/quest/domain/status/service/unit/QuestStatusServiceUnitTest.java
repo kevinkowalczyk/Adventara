@@ -3,7 +3,6 @@ package de.htwsaar.stl.adventara.quest.domain.status.service.unit;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
-import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestStatusUpdatedEvent;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
@@ -11,6 +10,7 @@ import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.QuestStatusCache;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.database.QuestStatusDao;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.service.QuestStatusServiceImpl;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -39,7 +39,7 @@ public class QuestStatusServiceUnitTest {
     QuestStatusCache questStatusCache;
 
     @Mock
-    EventBus eventBus;
+    DomainEventPublisher eventPublisher;
 
     @Mock
     Logger logger;
@@ -118,7 +118,7 @@ public class QuestStatusServiceUnitTest {
 
         ArgumentCaptor<QuestStatusUpdatedEvent> captor = ArgumentCaptor.forClass(QuestStatusUpdatedEvent.class);
 
-        verify(eventBus).post(captor.capture());
+        verify(eventPublisher).publish(captor.capture());
 
         assertThat(captor.getValue().getPlayer()).isEqualTo(player);
         assertThat(captor.getValue().getNewStatus()).isEqualTo(status);

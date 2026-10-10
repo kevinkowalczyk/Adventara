@@ -3,7 +3,6 @@ package de.htwsaar.stl.adventara.quest.domain.status.service.integration;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.TestConfig;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerJoinedEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestInteractionEvent;
@@ -11,6 +10,7 @@ import de.htwsaar.stl.adventara.quest.domain.events.status.QuestReadyEvent;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import java.util.UUID;
+import org.greenrobot.eventbus.EventBus;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,7 +18,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
-
 
 @ExtendWith(SpringExtension.class)
 @ContextConfiguration(classes = {TestConfig.class})
@@ -52,7 +51,6 @@ class QuestStatusServiceTest {
         assertEquals(QuestStatus.LOCKED, service.getQuestStatus(player, "TestQuest-2"));
     }
 
-
     @Test
     void playerCanAcceptUnlockedQuest() {
 
@@ -63,7 +61,6 @@ class QuestStatusServiceTest {
         assertEquals(QuestStatus.ACTIVE, service.getQuestStatus(player, "TestQuest-1"));
     }
 
-
     @Test
     void playerCannotAcceptLockedQuest() {
 
@@ -71,10 +68,8 @@ class QuestStatusServiceTest {
 
         eventBus.post(new QuestInteractionEvent(player, "TestQuest-2"));
 
-
         assertEquals(QuestStatus.LOCKED, service.getQuestStatus(player, "TestQuest-2"));
     }
-
 
     @Test
     void completedRequirementsShouldSetQuestReady() {
@@ -90,7 +85,6 @@ class QuestStatusServiceTest {
         assertEquals(QuestStatus.READY, service.getQuestStatus(player, "TestQuest-1"));
     }
 
-
     @Test
     void playerCanCompleteReadyQuest() {
 
@@ -104,7 +98,6 @@ class QuestStatusServiceTest {
         assertEquals(QuestStatus.COMPLETED, service.getQuestStatus(player, "TestQuest-1"));
     }
 
-
     @Test
     void completingQuestUnlocksDependentQuests() {
 
@@ -116,10 +109,8 @@ class QuestStatusServiceTest {
 
         assertEquals(QuestStatus.COMPLETED, service.getQuestStatus(player, "TestQuest-1"));
 
-
         assertEquals(QuestStatus.UNLOCKED, service.getQuestStatus(player, "TestQuest-2"));
     }
-
 
     @Test
     void emptyShouldRemoveDatabaseAndCache() {

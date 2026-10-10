@@ -6,7 +6,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
-import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
 import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
@@ -26,6 +25,8 @@ import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.database.QuestProgressDao;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.service.QuestProgressServiceImpl;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
+import de.htwsaar.stl.adventara.shared.domain.DomainEvent;
 import java.util.*;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
@@ -56,7 +57,7 @@ class QuestProgressServiceUnitTest {
     private QuestProgressCache questProgressCache;
 
     @Mock
-    private EventBus eventBus;
+    private DomainEventPublisher eventPublisher;
 
     @Mock
     private QuestProgressDao questProgressDao;
@@ -203,7 +204,7 @@ class QuestProgressServiceUnitTest {
 
         // Assert
         verify(questProgressCache, never()).markDirty(playerId);
-        verifyNoInteractions(eventBus);
+        verifyNoInteractions(eventPublisher);
     }
 
     @ParameterizedTest
@@ -219,7 +220,7 @@ class QuestProgressServiceUnitTest {
         handleProgress(playerId, EnemyKey.minecraft("zombie"), entityKill);
 
         // Assert
-        verifyNoInteractions(orphanedProgress, milestoneChecker, eventBus);
+        verifyNoInteractions(orphanedProgress, milestoneChecker, eventPublisher);
         verify(questProgressCache, never()).markDirty(playerId);
     }
 
@@ -267,7 +268,7 @@ class QuestProgressServiceUnitTest {
 
         // Assert
         verify(questProgressCache, never()).markDirty(playerId);
-        verifyNoInteractions(eventBus);
+        verifyNoInteractions(eventPublisher);
     }
 
     @Test
@@ -301,7 +302,7 @@ class QuestProgressServiceUnitTest {
         questProgressService.addObjectiveProgress(playerId, QUEST_KEY, "missing_objective", HALF_PROGRESS);
 
         verify(questProgressCache, never()).markDirty(playerId);
-        verifyNoInteractions(eventBus);
+        verifyNoInteractions(eventPublisher);
     }
 
     @Test
@@ -397,7 +398,7 @@ class QuestProgressServiceUnitTest {
                 .as("zero delivery should leave objective progress unchanged")
                 .isZero();
         verify(questProgressCache, never()).markDirty(playerId);
-        verifyNoInteractions(eventBus);
+        verifyNoInteractions(eventPublisher);
     }
 
     @Test
@@ -416,7 +417,7 @@ class QuestProgressServiceUnitTest {
         // Assert
         verify(progress).completeObjective(quest.getObjectives().getFirst());
         verify(questProgressCache, never()).markDirty(playerId);
-        verifyNoInteractions(eventBus);
+        verifyNoInteractions(eventPublisher);
     }
 
     @Test
@@ -522,7 +523,7 @@ class QuestProgressServiceUnitTest {
         // Assert
         assertThat(progress.getProgress(OBJECTIVE_KEY)).isEqualTo(INITIAL_PROGRESS);
         verify(questProgressCache, never()).markDirty(playerId);
-        verifyNoInteractions(eventBus);
+        verifyNoInteractions(eventPublisher);
     }
 
     private void givenActiveProgress(UUID playerId, Quest quest, QuestProgress progress) {
@@ -579,7 +580,7 @@ class QuestProgressServiceUnitTest {
         if (expected == 1) {
             assertPublishedEvents(ProgressUpdatedEvent.class);
         } else {
-            verifyNoInteractions(eventBus);
+            verifyNoInteractions(eventPublisher);
         }
     }
 
@@ -593,7 +594,7 @@ class QuestProgressServiceUnitTest {
                 playerId, EnemyKey.minecraft("zombie"), null))
                 .isInstanceOf(NullPointerException.class)
                 .hasMessage("deathPosition");
-        verifyNoInteractions(questProgressCache, eventBus);
+        verifyNoInteractions(questProgressCache, eventPublisher);
     }
 
     @Test
@@ -605,7 +606,7 @@ class QuestProgressServiceUnitTest {
         questProgressService.addObjectiveProgress(playerId, QUEST_KEY, OBJECTIVE_KEY, 1);
 
         // Assert
-        verifyNoInteractions(questProgressCache, eventBus);
+        verifyNoInteractions(questProgressCache, eventPublisher);
     }
 
     @Test
@@ -617,7 +618,7 @@ class QuestProgressServiceUnitTest {
         questProgressService.completeObjective(playerId, QUEST_KEY, OBJECTIVE_KEY);
 
         // Assert
-        verifyNoInteractions(questProgressCache, eventBus);
+        verifyNoInteractions(questProgressCache, eventPublisher);
     }
 
     @Test
@@ -631,7 +632,7 @@ class QuestProgressServiceUnitTest {
         questProgressService.completeObjective(playerId, QUEST_KEY, "missing");
 
         // Assert
-        verifyNoInteractions(questProgressCache, eventBus);
+        verifyNoInteractions(questProgressCache, eventPublisher);
     }
 
     private void handleProgress(UUID player, EnemyKey target, boolean entityKill) {
@@ -687,8 +688,8 @@ class QuestProgressServiceUnitTest {
     }
 
     private void assertPublishedEvents(Class<?>... expectedEventTypes) {
-        ArgumentCaptor<Object> eventCaptor = ArgumentCaptor.forClass(Object.class);
-        verify(eventBus, times(expectedEventTypes.length)).post(eventCaptor.capture());
+        ArgumentCaptor<DomainEvent> eventCaptor = ArgumentCaptor.forClass(DomainEvent.class);
+        verify(eventPublisher, times(expectedEventTypes.length)).publish(eventCaptor.capture());
 
         List<Class<?>> actualEventTypes = eventCaptor.getAllValues().stream()
                 .map(event -> (Class<?>) event.getClass())

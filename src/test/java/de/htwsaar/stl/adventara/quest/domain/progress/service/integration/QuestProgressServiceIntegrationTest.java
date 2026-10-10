@@ -2,8 +2,6 @@ package de.htwsaar.stl.adventara.quest.domain.progress.service.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.adventara.TestConfig;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
 import de.htwsaar.stl.adventara.exploration.infrastructure.events.StructureDiscoveredEvent;
@@ -28,6 +26,8 @@ import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import de.htwsaar.stl.testconfig.DaoIntegrationQuestTestConfig;
 import java.util.*;
 import lombok.Getter;
+import org.greenrobot.eventbus.EventBus;
+import org.greenrobot.eventbus.Subscribe;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -43,7 +43,7 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
         TestConfig.class,
         DaoIntegrationQuestTestConfig.class
 })
-class QuestProgressServiceIntegrationTest {
+public class QuestProgressServiceIntegrationTest {
 
     private static final String GATHER_TIMBER_QUEST_ID =
             DaoIntegrationQuestTestConfig.GATHER_TIMBER_QUEST_ID;
@@ -311,7 +311,7 @@ class QuestProgressServiceIntegrationTest {
     }
 
     @Getter
-    private static final class ProgressEventListener {
+    public static final class ProgressEventListener {
 
         private final List<QuestReadyEvent> readyEvents = new ArrayList<>();
         private final List<ProgressUpdatedEvent> progressUpdatedEvents = new ArrayList<>();

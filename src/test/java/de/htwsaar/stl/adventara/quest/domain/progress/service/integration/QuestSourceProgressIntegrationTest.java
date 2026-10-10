@@ -7,8 +7,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.adventara.gameplay.application.GameplayProgressService;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
@@ -32,6 +30,9 @@ import de.htwsaar.stl.adventara.quest.infrastructure.progress.database.QuestProg
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.listener.QuestProgressListener;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.milestone.ProgressMileStoneImpl;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.service.QuestProgressServiceImpl;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import de.htwsaar.stl.adventara.skills.application.reward.VanillaBlockSkillRewards;
 import de.htwsaar.stl.adventara.skills.application.reward.VanillaEnemySkillRewards;
 import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
@@ -39,10 +40,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.greenrobot.eventbus.EventBus;
+import org.greenrobot.eventbus.Subscribe;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-class QuestSourceProgressIntegrationTest {
+public class QuestSourceProgressIntegrationTest {
 
     private static final String QUEST_ID = "source_targets";
     private final UUID player = UUID.randomUUID();
@@ -55,14 +59,22 @@ class QuestSourceProgressIntegrationTest {
     private final QuestService questService = mock(QuestService.class);
     private final QuestProgressCacheImpl cache = new QuestProgressCacheImpl(playerDataCache);
     private final QuestProgressServiceImpl progressService = new QuestProgressServiceImpl(
-            cache, mock(QuestProgressDao.class), questService, eventBus, new ProgressMileStoneImpl());
-    private final QuestProgressListener progressListener = new QuestProgressListener(eventBus, progressService);
+            cache, mock(QuestProgressDao.class), questService,
+            new GreenrobotDomainEventPublisher(eventBus), new ProgressMileStoneImpl());
+    private final QuestProgressListener progressListener =
+            new QuestProgressListener(mock(DomainEventSubscriptions.class), progressService);
     private final CollectedEvents events = new CollectedEvents();
 
     @BeforeEach
     void setUp() {
-        progressListener.init();
+        eventBus.register(progressListener);
         eventBus.register(events);
+    }
+
+    @AfterEach
+    void tearDown() {
+        eventBus.unregister(progressListener);
+        eventBus.unregister(events);
     }
 
     @Test

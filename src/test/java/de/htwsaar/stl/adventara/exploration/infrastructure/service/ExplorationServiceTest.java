@@ -1,24 +1,24 @@
 package de.htwsaar.stl.adventara.exploration.infrastructure.service;
 
-import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.*;
+
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureLocation;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
 import de.htwsaar.stl.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
 import de.htwsaar.stl.adventara.exploration.infrastructure.cache.PlayerDiscoveryCacheImpl;
 import de.htwsaar.stl.adventara.exploration.infrastructure.events.StructureDiscoveredEvent;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCache;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.greenrobot.eventbus.EventBus;
+import org.greenrobot.eventbus.Subscribe;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.*;
-
-class ExplorationServiceTest {
+public class ExplorationServiceTest {
 
     private static final UUID PLAYER_ID = UUID.fromString("e761db2c-71b9-4790-882a-fb70bb29fcf4");
     private static final UUID WORLD_ID = UUID.fromString("9298de69-2142-4e2a-b90f-88f364f5e53d");
@@ -40,7 +40,7 @@ class ExplorationServiceTest {
         EventBus eventBus = new EventBus();
         eventListener = new RecordingDiscoveryListener();
         eventBus.register(eventListener);
-        service = new ExplorationServiceImpl(playerDataCache, discoveryCache, eventBus);
+        service = new ExplorationServiceImpl(playerDataCache, discoveryCache, new GreenrobotDomainEventPublisher(eventBus));
     }
 
     @Test
@@ -104,7 +104,7 @@ class ExplorationServiceTest {
                 .hasSize(2);
     }
 
-    private static final class RecordingDiscoveryListener {
+    public static final class RecordingDiscoveryListener {
 
         private final List<StructureDiscoveredEvent> events = new ArrayList<>();
 

@@ -1,15 +1,14 @@
 package de.htwsaar.stl.adventara.exploration.infrastructure.service;
 
-import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureDiscovery;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureLocation;
 import de.htwsaar.stl.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
 import de.htwsaar.stl.adventara.exploration.infrastructure.events.StructureDiscoveredEvent;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCache;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -17,7 +16,7 @@ public class ExplorationServiceImpl implements ExplorationService {
 
     private final PlayerDataCache playerDataCache;
     private final PlayerDiscoveryCache discoveryCache;
-    private final EventBus eventBus;
+    private final DomainEventPublisher eventPublisher;
 
     @Override
     public boolean discover(UUID player, UUID worldId, StructureLocation structure) {
@@ -36,7 +35,7 @@ public class ExplorationServiceImpl implements ExplorationService {
 
         playerDataCache.markDirty(player);
 
-        eventBus.post(
+        eventPublisher.publish(
                 new StructureDiscoveredEvent(
                         player,
                         worldId,
