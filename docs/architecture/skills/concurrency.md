@@ -4,8 +4,9 @@
 
 ## Execution contexts
 
-Guava `EventBus` subscribers inherit the publisher's thread; Folia has multiple
-player/region contexts. Passive ability selection uses immutable definitions and
+greenrobot `EventBus` subscribers inherit the publisher's thread; Folia has multiple
+player/region contexts. Native `POSTING` handlers may run concurrently when events are
+published on different threads; there is no transport-level handler lock. Passive ability selection uses immutable definitions and
 can run on the publishing thread. Its effect adapter always schedules attribute
 access on the recipient's entity scheduler. Database loading and saving run on
 dedicated executors. Other Bukkit-facing subscribers still require their own

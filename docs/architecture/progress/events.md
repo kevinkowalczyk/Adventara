@@ -4,7 +4,9 @@
 
 ## Event execution model
 
-The project uses Guava `EventBus`. Calls to `post` are synchronous: subscribers run on the thread that posts the event. The bus is a decoupling mechanism, not a thread switch.
+Core progress services publish through `DomainEventPublisher`; progress listeners
+declare `@Subscribe` methods registered through their own lifecycle hooks.
+The shared greenrobot adapters deliver synchronously on the publishing thread. The bus is a decoupling mechanism, not a thread switch.
 
 Bukkit gameplay events enter in their owning entity or region context. `StructureDiscoveredEvent` is produced from the player movement path. A producer determines the execution context of every synchronous subscriber; publishing an event does not transfer it to a player scheduler.
 

@@ -1,174 +1,43 @@
 # Quest GUI System
 
-## Responsibility
+The quest journal displays quests, objectives, rewards and their current status. Its
+inventory rendering is separate from quest lifecycle decisions and event transport.
 
-Manages the quest inventory shown to players.
+## Components and dependencies
 
-The GUI system is responsible for creating, caching and updating quest menus.
-It reacts to player interactions, requests quest data from the backend and renders
-the current quest state inside the inventory.
+- `QuestGuiController` coordinates opening, clicks and refreshes. It uses
+  `DomainEventPublisher` for `QuestInteractionEvent`, the GUI manager and service,
+  the quest tracker and `PlatformTaskScheduler`.
+- `QuestGuiManager` stores the current inventory holder by player UUID. Each opening
+  creates a fresh holder; closing removes only the matching instance.
+- `QuestGuiService` selects quests through `PlayerQuestScopeService`, reads cached
+  statuses and uses `QuestViewAssembler` to prepare the rendering data.
+- `QuestGuiMenu` renders that data and maintains filter, pagination and slot mappings.
+- `QuestGuiClickListener` and `QuestGuiCloseListener` forward Bukkit inventory events
+  to the controller.
 
-## Responsibilities
+## Opening and refreshing
 
-- Create and cache quest menus
-- Open and close quest inventories
-- Handle inventory click events
-- Request quest data
-- Render quest updates
-- Publish quest interaction events
+The controller schedules opening in the player's execution context. It checks that the
+player is available, creates the menu, renders it through the GUI service and opens the
+inventory. Filter and page clicks rerender the current menu through the same service;
+there is no request/response event exchange for loading GUI data.
 
-## Components
+## Player interaction
 
-```text
-QuestGuiController
-│
-├── Handles GUI workflow
-├── Receives QuestResponse
-├── Opens quest menus
-├── Handles menu refresh
-└── Publishes GUI events
+Left-clicking a quest publishes `QuestInteractionEvent` through the domain event port
+and then refreshes the menu. `QuestLifecycleServiceImpl` declares the corresponding `@Subscribe`
+and decides whether to activate or complete that quest. The controller has no Guava
+registration and does not own subscription handles.
 
-QuestGuiManager
-│
-├── Stores active QuestGuiMenu instances
-└── Creates menus on demand
+Right-clicking a quest toggles tracking. Left and right clicks on filter buttons cycle
+filters in the corresponding direction. Pagination buttons change the current page.
+Scheduled clicks first verify that their inventory holder is still the current menu,
+so callbacks for an already closed or replaced inventory cannot update its successor.
 
-QuestGuiMenu
-│
-├── Renders quests
-├── Stores slot mappings
-└── Represents the inventory view
+## Execution and ownership
 
-QuestGuiClickListener
-│
-└── Forwards inventory clicks to the controller
-
-QuestGuiCloseListener
-│
-└── Removes menus when inventories are closed
-
-QuestGuiService
-│
-├── Receives QuestRequest
-├── Loads quest data
-└── Publishes QuestResponse
-```
-
-## Dependencies
-
-```text
-QuestGuiController
-│
-├── EventBus
-└── QuestGuiManager
-
-QuestGuiManager
-│
-└── (none)
-
-QuestGuiService
-│
-├── EventBus
-├── QuestService
-├── QuestProgressService
-└── QuestStatusCache
-```
-
-## Events
-
-### Receives
-
-- `QuestRequest`
-- `QuestResponse`
-- `RefreshQuestMenuEvent`
-
-### Publishes
-
-- `QuestRequest`
-- `QuestResponse`
-- `QuestInteractionEvent`
-- `RefreshQuestMenuEvent`
-
-## GUI Lifecycle
-
-```text
-Player executes command
-        │
-        ▼
-QuestGuiController
-        │
-        ▼
-QuestGuiManager
-        │
-        ▼
-Get or create QuestGuiMenu
-        │
-        ▼
-Open inventory
-        │
-        ▼
-Publish QuestRequest
-```
-
-## Menu Refresh
-
-```text
-QuestRequest
-        │
-        ▼
-QuestGuiService
-        │
-        ├── Load quests
-        ├── Read cached statuses
-        └── Publish QuestResponse
-                 │
-                 ▼
-        QuestGuiController
-                 │
-                 ▼
-        Render QuestGuiMenu
-```
-
-## Player Interaction
-
-```text
-InventoryClickEvent
-        │
-        ▼
-QuestGuiClickListener
-        │
-        ▼
-QuestGuiController
-        │
-        ├── Determine clicked quest
-        ├── Publish QuestInteractionEvent
-        └── Publish RefreshQuestMenuEvent
-```
-
-## Closing the Menu
-
-```text
-InventoryCloseEvent
-        │
-        ▼
-QuestGuiCloseListener
-        │
-        ▼
-QuestGuiController
-        │
-        ▼
-QuestGuiManager
-        │
-        ▼
-Remove cached QuestGuiMenu
-```
-
-## Design
-
-Only a single `QuestGuiController` is registered on the `EventBus`.
-
-Each player's inventory is stored inside the `QuestGuiManager` and looked up by
-their `UUID`.
-
-This avoids registering one listener per opened inventory, reduces event
-dispatching overhead and keeps the GUI classes free from event handling logic.
+Creation, rendering and opening run through the player's scheduler. Closing already
+arrives in the player context and removes only the exact holder. Event publication
+itself performs no scheduler switch; the shared transport adapter owns Guava dispatch.
+Menus never register individual event subscriptions.

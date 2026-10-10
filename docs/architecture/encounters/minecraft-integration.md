@@ -189,5 +189,6 @@ reservation, providing a fallback for stale event delivery.
 
 Player quit removes that player's views. A retired refresh callback removes the
 Java view entry without performing player operations. Controller destruction
-unregisters the observer, cancels refresh tasks and attempts scheduled hiding.
+unregisters its `@Subscribe` handlers, then cancels refresh tasks and attempts
+scheduled hiding.
 This presentation cleanup does not itself stop or remove encounter enemies.

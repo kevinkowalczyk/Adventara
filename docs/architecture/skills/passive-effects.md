@@ -50,7 +50,8 @@ introduce clearing on configuration reload, respec or skill removal.
 ## Events and restoration boundary
 
 The existing trigger remains `LevelUpEvent`; `AbilityApplier` now only binds that
-event to the application service and observes outcomes. It unregisters on shutdown.
+event to the application service and observes outcomes. The listener registers its native
+`@Subscribe` handlers in `@PostConstruct` and unregisters them in `@PreDestroy`.
 The new level determines the selected state; existing XP/level-up/ability-upgrade
 publication rules are unchanged.
 

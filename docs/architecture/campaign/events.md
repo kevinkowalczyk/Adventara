@@ -4,7 +4,9 @@
 
 ## Event execution
 
-Campaign events use Guava `EventBus`. Posting is synchronous and subscribers execute on the posting thread. The event bus decouples features, but it does not provide asynchronous execution or a Bukkit main-thread transfer.
+Campaign services publish through `DomainEventPublisher`; listeners declare
+`@Subscribe` methods registered through their own lifecycle hooks. The shared greenrobot transport delivers synchronously on the
+publishing thread. The event bus decouples features, but it does not provide asynchronous execution or a Bukkit main-thread transfer.
 
 Campaign menu interaction and quest completion normally originate on the Bukkit main thread. Login-time eligibility evaluation is explicitly scheduled through `PlatformTaskScheduler` after asynchronous player-data loading.
 

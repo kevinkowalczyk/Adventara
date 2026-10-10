@@ -98,7 +98,7 @@ completion stage acknowledging application or rejection; processing failures
 complete it exceptionally. The immutable event itself carries no callbacks or
 mutable futures.
 
-This acknowledgement is necessary because Guava defers a reentrant event until
+This acknowledgement is necessary because greenrobot defers a reentrant event until
 the current event's subscribers return. For example, stopping an encounter inside
 `PlayerLeftEvent` posts its result, but a fast database executor could otherwise
 save and remove player data before the result listener runs.

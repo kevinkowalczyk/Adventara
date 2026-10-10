@@ -87,7 +87,7 @@ existing entry points. Tree Feller excludes its triggering block, and additional
 blocks use the shared publisher. Super Breaker uses the same path. Publication
 still precedes `breakNaturally`; eligibility and ability behavior are unchanged.
 
-Guava dispatch is synchronous. This change introduces no worker or scheduler
+Native greenrobot `POSTING` dispatch runs on the publishing thread. This change introduces no worker or scheduler
 transfer. Pre-existing Folia concerns remain: Tree Feller accesses neighboring
 loaded blocks without explicit region transfer; synchronous level-up subscribers
 can access a player while entity death runs in another entity's region.

@@ -86,7 +86,7 @@ The runtime and events use quest and objective keys. The DAO resolves them to nu
 
 ### Synchronous domain-event reactions
 
-Guava `EventBus` invokes subscribers on the posting thread. A progress update can therefore immediately make a quest ready, and the lifecycle can remove its tracker before the original call returns.
+greenrobot `EventBus` invokes subscribers on the posting thread. A progress update can therefore immediately make a quest ready, and the lifecycle can remove its tracker before the original call returns.
 
 **Why:** the transition is deterministic and ordering is simple.
 

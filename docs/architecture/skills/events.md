@@ -4,7 +4,9 @@
 
 ## Execution model
 
-Skill events use Guava `EventBus`, which invokes subscribers synchronously on the posting thread. It separates features but does not switch execution contexts.
+Skill services publish through `DomainEventPublisher`; listeners declare
+`@Subscribe` methods registered through their own lifecycle hooks. The shared greenrobot transport invokes handlers synchronously
+on the publishing thread. It separates features but does not switch execution contexts.
 
 Gameplay actions retain the incoming Bukkit entity or region context. `GameplayProgressService` introduces no scheduler switch. Subscribers touching another entity must retain their own explicit scheduler boundary.
 

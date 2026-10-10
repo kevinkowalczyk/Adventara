@@ -66,7 +66,7 @@ PlayerDiscoveryCache.add(...)
       └── true
              │
              ├── PlayerDataCache.markDirty(player)
-             └── EventBus.post(StructureDiscoveredEvent)
+             └── DomainEventPublisher.publish(StructureDiscoveredEvent)
 ```
 
 The cache mutation happens before event publication. Consumers can therefore

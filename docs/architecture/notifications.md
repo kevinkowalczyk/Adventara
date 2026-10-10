@@ -69,7 +69,9 @@ removes the queue and cancels its timer. A callback already submitted to Paper c
 be canceled through the current port, but becomes harmless after queue removal.
 A rejoin gets a new state, which stale callbacks cannot consume or delete.
 `@PreDestroy` prevents new admissions, clears all queues and cancels their timers;
-the EventBus listener unregisters separately.
+each notification listener unregisters its native event subscription through the
+registration port during its own `@PreDestroy`, while queue cleanup remains in the
+notification service.
 
 Unavailable recipients discard the sequence. Sending failures are logged and processing
 continues after the message's reserved duration, covering a partial title/sound failure.
