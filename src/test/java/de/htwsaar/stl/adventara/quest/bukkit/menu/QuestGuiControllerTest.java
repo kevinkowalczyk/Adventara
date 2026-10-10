@@ -1,6 +1,11 @@
 package de.htwsaar.stl.adventara.quest.bukkit.menu;
 
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.testsupport.TestPlatformTaskScheduler;
@@ -20,6 +25,9 @@ class QuestGuiControllerTest {
 
     private static final UUID PLAYER_ID = UUID.fromString("91f2d98d-e9eb-41fb-a599-c5d2c5fdc21e");
     private static final int SCOPE_FILTER_SLOT = 48;
+    private static final int GUIDANCE_SLOT = 49;
+    private static final int PREVIOUS_PAGE_SLOT = 45;
+    private static final int NEXT_PAGE_SLOT = 53;
 
     @Mock
     private DomainEventPublisher eventPublisher;
@@ -66,6 +74,66 @@ class QuestGuiControllerTest {
         verify(menu).backwardScopeFilter();
         verify(service).renderMenu(menu, PLAYER_ID);
         verifyNoInteractions(eventPublisher, trackerService);
+    }
+
+    @Test
+    void handleLeftClick_ShouldOpenGuidanceDetailsWithoutQuestActions() {
+        // Arrange
+        givenOpenMenu();
+        when(menu.isGuidanceButton(GUIDANCE_SLOT)).thenReturn(true);
+
+        // Act
+        controller.handleLeftClick(PLAYER_ID, menu, GUIDANCE_SLOT);
+
+        // Assert
+        verify(menu).openGuidanceDetails();
+        verify(service).renderMenu(menu, PLAYER_ID);
+        verifyNoInteractions(eventPublisher, trackerService);
+    }
+
+    @Test
+    void handleLeftClick_ShouldReturnFromGuidanceDetailsWithoutQuestActions() {
+        // Arrange
+        givenOpenMenu();
+        when(menu.isShowingGuidanceDetails()).thenReturn(true);
+        when(menu.isGuidanceBackButton(GUIDANCE_SLOT)).thenReturn(true);
+
+        // Act
+        controller.handleLeftClick(PLAYER_ID, menu, GUIDANCE_SLOT);
+
+        // Assert
+        verify(menu).closeGuidanceDetails();
+        verify(service).renderMenu(menu, PLAYER_ID);
+        verifyNoInteractions(eventPublisher, trackerService);
+    }
+
+    @Test
+    void handleLeftClick_ShouldPageGuidanceDetailsWithoutQuestActions() {
+        // Arrange
+        givenOpenMenu();
+        when(menu.isShowingGuidanceDetails()).thenReturn(true);
+        when(menu.isPageButton(NEXT_PAGE_SLOT)).thenReturn(true);
+
+        // Act
+        controller.handleLeftClick(PLAYER_ID, menu, NEXT_PAGE_SLOT);
+
+        // Assert
+        verify(menu).changePage(NEXT_PAGE_SLOT);
+        verify(service).renderMenu(menu, PLAYER_ID);
+        verifyNoInteractions(eventPublisher, trackerService);
+    }
+
+    @Test
+    void handleRightClick_ShouldIgnoreQuestActionsWhileViewingGuidanceDetails() {
+        // Arrange
+        givenOpenMenu();
+        when(menu.isShowingGuidanceDetails()).thenReturn(true);
+
+        // Act
+        controller.handleRightClick(PLAYER_ID, menu, 0);
+
+        // Assert
+        verifyNoInteractions(eventPublisher, trackerService, service);
     }
 
     @Test
@@ -119,6 +187,11 @@ class QuestGuiControllerTest {
     /** Marks the supplied slot as the scope control and exposes this menu through the manager. */
     private void givenOpenScopeFilter() {
         when(menu.isScopeFilterButton(SCOPE_FILTER_SLOT)).thenReturn(true);
+        when(manager.get(PLAYER_ID)).thenReturn(Optional.of(menu));
+    }
+
+    /** Exposes the supplied menu as the player's current menu. */
+    private void givenOpenMenu() {
         when(manager.get(PLAYER_ID)).thenReturn(Optional.of(menu));
     }
 }
