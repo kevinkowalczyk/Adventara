@@ -2,7 +2,6 @@ package de.htwsaar.stl.adventara.dialogue.domain.model;
 
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.Condition;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.ConditionContext;
-import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueAction;
 
 import java.util.List;
 

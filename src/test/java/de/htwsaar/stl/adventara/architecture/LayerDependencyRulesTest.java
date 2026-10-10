@@ -29,6 +29,10 @@ class LayerDependencyRulesTest {
                             "net.milkbowl.vault..",
                             "org.jooq..",
                             "org.springframework..",
+                            "net.kyori.adventure..",
+                            "java.sql..",
+                            "javax.sql..",
+                            "..infrastructure..",
                             "..bukkit..",
                             "..application..",
                             "..cache..",
@@ -44,6 +48,7 @@ class LayerDependencyRulesTest {
                     .should().dependOnClassesThat()
                     .resideInAnyPackage(
                             "org.bukkit..", "io.papermc.paper..", "net.milkbowl.vault..",
+                            "net.kyori.adventure..", "org.jooq..", "java.sql..", "javax.sql..",
                             "..bukkit..", "..infrastructure..")
                     .because("applications use neutral contracts, not concrete platform adapters");
 

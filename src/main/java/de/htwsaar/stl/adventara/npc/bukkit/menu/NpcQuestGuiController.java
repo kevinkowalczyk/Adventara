@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.npc.bukkit.menu;
 
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
-import de.htwsaar.stl.adventara.delivery.application.service.QuestDeliveryService;
+import de.htwsaar.stl.adventara.delivery.application.port.inbound.QuestDeliveryService;
 import de.htwsaar.stl.adventara.delivery.domain.DeliveryResult;
 import de.htwsaar.stl.adventara.quest.bukkit.tracker.QuestTrackerService;
 import de.htwsaar.stl.adventara.quest.domain.events.status.NpcInteractionEvent;

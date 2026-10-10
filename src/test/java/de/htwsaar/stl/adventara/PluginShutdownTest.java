@@ -3,7 +3,7 @@ package de.htwsaar.stl.adventara;
 import static org.mockito.Mockito.*;
 
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.persistence.CampaignPersistenceService;
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterService;
+import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterService;
 import de.htwsaar.stl.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceService;
 import de.htwsaar.stl.adventara.exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceService;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.persistence.QuestProgressPersistenceService;

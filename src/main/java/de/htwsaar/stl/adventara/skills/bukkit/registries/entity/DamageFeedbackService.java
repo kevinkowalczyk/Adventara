@@ -1,6 +1,7 @@
 package de.htwsaar.stl.adventara.skills.bukkit.registries.entity;
 
 import de.htwsaar.stl.adventara.skills.bukkit.registries.entity.model.DamageContext;
+import java.util.concurrent.ThreadLocalRandom;
 import lombok.RequiredArgsConstructor;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -12,8 +13,6 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
 import org.bukkit.plugin.java.JavaPlugin;
-
-import java.util.concurrent.ThreadLocalRandom;
 
 @org.springframework.stereotype.Component
 @RequiredArgsConstructor

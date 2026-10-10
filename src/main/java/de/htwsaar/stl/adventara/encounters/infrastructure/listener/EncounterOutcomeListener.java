@@ -1,8 +1,8 @@
 package de.htwsaar.stl.adventara.encounters.infrastructure.listener;
 
+import de.htwsaar.stl.adventara.encounters.application.port.EncounterOutcomePublisher;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterFinishedEvent;
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterLifecycleService;
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterOutcomePublisher;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;

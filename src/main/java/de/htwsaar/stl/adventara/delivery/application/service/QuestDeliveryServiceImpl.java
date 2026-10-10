@@ -1,19 +1,19 @@
 package de.htwsaar.stl.adventara.delivery.application.service;
 
+import de.htwsaar.stl.adventara.delivery.application.port.PlayerItemGateway;
+import de.htwsaar.stl.adventara.delivery.application.port.inbound.QuestDeliveryService;
 import de.htwsaar.stl.adventara.delivery.domain.DeliveryResult;
 import de.htwsaar.stl.adventara.delivery.domain.ItemKey;
 import de.htwsaar.stl.adventara.delivery.domain.RemovalResult;
-import de.htwsaar.stl.adventara.delivery.application.port.PlayerItemGateway;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.DeliveryObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
 import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
 import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor

@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.testsupport;
 
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartFeedback;
+import de.htwsaar.stl.adventara.encounters.application.port.EncounterStartFeedback;
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartResult;
 import java.util.List;
 import java.util.UUID;

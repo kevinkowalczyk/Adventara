@@ -30,9 +30,13 @@ encounters/
 │   ├── model/          Immutable definitions, spawn area and enemy groups
 │   │   └── session/    Detached session snapshots, states and wave progress
 │   ├── database/       Definition and player-status persistence contracts
-│   ├── service/        Coordination, spawn and feedback contracts
+│   ├── service/        Outcome transition/query contracts and start result
 │   ├── events/         Dialogue requests and reservation lifecycle events
 │   └── exception/      Definition failures and retained partial spawns
+├── application/
+│   ├── port/           Definition, spawn, feedback and outcome capabilities
+│   │   └── inbound/    Encounter session use-case contract
+│   └── service/        Session bookkeeping, state transitions and wave workflow
 ├── infrastructure/
 │   ├── config/         Mutable raw SnakeYAML beans
 │   ├── parser/         YAML binding and structural checks
@@ -45,9 +49,9 @@ encounters/
 │   │   └── persistence/ Prepared loads, saves and player lifecycle integration
 │   ├── lifecycle/      Explicit result actions (success and failure)
 │   ├── status/service/ Cached outcome queries and conditional updates
-│   ├── service/        Session bookkeeping, state transitions and wave workflow
 │   └── listener/       Dialogue request-to-service bridge
-└── bukkit/             Region/entity scheduling, spawning, listeners and presentation
+└── bukkit/             Incoming listeners and progress presentation
+    └── adapter/        Region/entity scheduling, spawning and start feedback
 ```
 
 ## Main flow

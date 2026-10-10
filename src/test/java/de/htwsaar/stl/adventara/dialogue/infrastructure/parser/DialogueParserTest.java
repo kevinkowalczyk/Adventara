@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueChoice;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.ConditionContext;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.EncounterCondition;
-import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueAction;
+import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueAction;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueChoiceConfig;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueConfig;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.exception.DialogueParseException;

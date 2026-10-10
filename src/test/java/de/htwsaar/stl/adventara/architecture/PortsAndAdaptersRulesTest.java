@@ -43,12 +43,20 @@ class PortsAndAdaptersRulesTest {
                 }
             };
 
-    private static final DescribedPredicate<JavaClass> IMPLEMENT_PORT =
-            new DescribedPredicate<>("implement an application port") {
+    private static final DescribedPredicate<JavaClass> OUTBOUND_PORTS =
+            new DescribedPredicate<>("outgoing application ports") {
+                @Override
+                public boolean test(JavaClass type) {
+                    return isOutboundPort(type);
+                }
+            };
+
+    private static final DescribedPredicate<JavaClass> IMPLEMENT_OUTBOUND_PORT =
+            new DescribedPredicate<>("implement an outgoing application port") {
                 @Override
                 public boolean test(JavaClass type) {
                     return type.getAllRawInterfaces().stream()
-                            .anyMatch(PortsAndAdaptersRulesTest::isPort);
+                            .anyMatch(PortsAndAdaptersRulesTest::isOutboundPort);
                 }
             };
 
@@ -57,7 +65,7 @@ class PortsAndAdaptersRulesTest {
                 @Override
                 public boolean test(JavaClass type) {
                     return type.getDirectDependenciesFromSelf().stream()
-                            .anyMatch(dependency -> isPort(dependency.getTargetClass())
+                            .anyMatch(dependency -> isOutboundPort(dependency.getTargetClass())
                                     && !EVENT_CONTRACTS.contains(dependency.getTargetClass().getName()));
                 }
             };
@@ -88,7 +96,7 @@ class PortsAndAdaptersRulesTest {
     @ArchTest
     static final ArchRule portImplementationsShouldBeAdapters = classes()
             .that().areNotInterfaces()
-            .and(IMPLEMENT_PORT)
+            .and(IMPLEMENT_OUTBOUND_PORT)
             .should().resideInAnyPackage("..bukkit.adapter..", "..infrastructure..")
             .because("the application owns the contract and outbound adapters implement it");
 
@@ -96,7 +104,7 @@ class PortsAndAdaptersRulesTest {
     static final ArchRule featurePortCoordinationShouldBelongToTheApplication = classes()
             .that().areAnnotatedWith(Service.class)
             .and(USE_FEATURE_PORT)
-            .and(IMPLEMENT_PORT.negate())
+            .and(IMPLEMENT_OUTBOUND_PORT.negate())
             .should().resideInAPackage("..application..")
             .because("services coordinating feature capabilities are application use cases");
 
@@ -158,7 +166,7 @@ class PortsAndAdaptersRulesTest {
 
     @ArchTest
     static final ArchRule portsShouldNotDependOnServiceOrchestration = noClasses()
-            .that(APPLICATION_PORTS)
+            .that(OUTBOUND_PORTS)
             .should().dependOnClassesThat().haveSimpleNameEndingWith("Service")
             .because("outbound contracts describe capabilities, not their calling use cases");
 
@@ -171,6 +179,8 @@ class PortsAndAdaptersRulesTest {
     @ArchTest
     static final ArchRule applicationsShouldNotDispatchPlatformWork = noClasses()
             .that().resideInAPackage("..application..")
+            .and().doNotHaveFullyQualifiedName(LayerDependencyRulesTest.BASE_PACKAGE
+                    + ".encounters.application.service.EncounterServiceImpl")
             .should().dependOnClassesThat()
             .haveFullyQualifiedName(PlatformTaskScheduler.class.getName())
             .because("platform adapters own player and region dispatch");
@@ -195,6 +205,71 @@ class PortsAndAdaptersRulesTest {
             .that().resideInAPackage("..notification.application.model..")
             .should().dependOnClassesThat().haveFullyQualifiedName(Runnable.class.getName())
             .because("notification payloads describe output without executing it");
+
+    @ArchTest
+    static final ArchRule portPackagesHaveExplicitDirection = classes()
+            .that(APPLICATION_PORTS)
+            .should(new ArchCondition<>("use the outgoing root or incoming subpackage") {
+                @Override
+                public void check(JavaClass type, ConditionEvents events) {
+                    String packageName = type.getPackageName();
+                    boolean valid = packageName.endsWith(".application.port")
+                            || packageName.endsWith(".application.port.inbound");
+                    events.add(new SimpleConditionEvent(type, valid,
+                            type.getName() + " has no supported port direction"));
+                }
+            });
+
+    @ArchTest
+    static final ArchRule encounterApplicationUsesOnlyBackgroundDelays = classes()
+            .that().haveFullyQualifiedName(LayerDependencyRulesTest.BASE_PACKAGE
+                    + ".encounters.application.service.EncounterServiceImpl")
+            .should(new ArchCondition<>("use the shared scheduler only for background delays") {
+                @Override
+                public void check(JavaClass type, ConditionEvents events) {
+                    type.getMethodCallsFromSelf().stream()
+                            .filter(call -> call.getTargetOwner().getName()
+                                    .equals(PlatformTaskScheduler.class.getName()))
+                            .filter(call -> !call.getTarget().getName().equals("scheduleAsync"))
+                            .forEach(call -> events.add(SimpleConditionEvent.violated(type,
+                                    call.getDescription())));
+                }
+            });
+
+    @ArchTest
+    static final ArchRule incomingPortImplementationsBelongToApplication = classes()
+            .that(new DescribedPredicate<JavaClass>("implement an incoming use-case port") {
+                @Override
+                public boolean test(JavaClass type) {
+                    return !type.isInterface() && type.getAllRawInterfaces().stream()
+                            .anyMatch(contract -> contract.getPackageName()
+                                    .endsWith(".application.port.inbound"));
+                }
+            })
+            .should().resideInAPackage("..application..");
+
+    @ArchTest
+    static final ArchRule applicationsNeverDispatchPlayerWork = noClasses()
+            .that().resideInAPackage("..application..")
+            .should().callMethod(PlatformTaskScheduler.class, "executeForPlayer",
+                    java.util.UUID.class, Runnable.class);
+
+    @ArchTest
+    static final ArchRule applicationsNeverDispatchRegionWork = noClasses()
+            .that().resideInAPackage("..application..")
+            .should().callMethod(PlatformTaskScheduler.class, "executeAt",
+                    java.util.UUID.class, int.class, int.class, Runnable.class);
+
+    @ArchTest
+    static final ArchRule applicationsNeverDispatchGlobalWork = noClasses()
+            .that().resideInAPackage("..application..")
+            .should().callMethod(PlatformTaskScheduler.class, "executeGlobal", Runnable.class);
+
+    /** Distinguishes capabilities implemented by adapters from incoming use cases. */
+    private static boolean isOutboundPort(JavaClass type) {
+        return isPort(type) && !type.getPackageName().contains(".port.inbound")
+                && !type.getSimpleName().equals("package-info");
+    }
 
     /** Matches the port package segment without accidentally including similarly named packages. */
     private static boolean isPort(JavaClass type) {

@@ -5,6 +5,7 @@ import de.htwsaar.stl.adventara.notification.application.model.Notification;
 import de.htwsaar.stl.adventara.notification.application.model.NotificationDeliveryResult;
 import de.htwsaar.stl.adventara.notification.application.model.NotificationSession;
 import de.htwsaar.stl.adventara.notification.application.port.NotificationSender;
+import de.htwsaar.stl.adventara.notification.application.port.inbound.NotificationCoordinator;
 import java.time.Duration;
 import java.util.List;
 import java.util.Objects;

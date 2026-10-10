@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.encounters.infrastructure.registry;
 
+import de.htwsaar.stl.adventara.encounters.application.port.EncounterDefinitionSource;
 import de.htwsaar.stl.adventara.encounters.domain.exception.EncounterException;
 import de.htwsaar.stl.adventara.encounters.domain.model.Encounter;
 import de.htwsaar.stl.adventara.encounters.infrastructure.loader.EncounterLoader;
@@ -15,7 +16,7 @@ import org.springframework.stereotype.Component;
 
 /** Loads and validates encounter definitions once, without starting any sessions. */
 @Component
-public class EncounterRegistry {
+public class EncounterRegistry implements EncounterDefinitionSource {
     private final Map<String, Encounter> encounters;
 
     public EncounterRegistry(
@@ -41,6 +42,7 @@ public class EncounterRegistry {
     }
 
     /** Returns the immutable catalogue indexed by encounter ID. */
+    @Override
     public Map<String, Encounter> getAll() {
         return encounters;
     }

@@ -9,16 +9,14 @@ import static org.mockito.Mockito.when;
 
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.PluginShutdown;
-import de.htwsaar.stl.adventara.testsupport.TestEncounterEntitySpawner;
-import de.htwsaar.stl.adventara.testsupport.TestPlatformTaskScheduler;
-import de.htwsaar.stl.adventara.testsupport.TestQuestSourceCatalog;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.persistence.AchievementPersistenceService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.persistence.CampaignPersistenceService;
+import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterService;
+import de.htwsaar.stl.adventara.encounters.application.service.EncounterServiceImpl;
 import de.htwsaar.stl.adventara.encounters.domain.database.EncounterDao;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterFinishedEvent;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterOutcome;
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterService;
 import de.htwsaar.stl.adventara.encounters.infrastructure.cache.EncounterCacheImpl;
 import de.htwsaar.stl.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceServiceImpl;
 import de.htwsaar.stl.adventara.encounters.infrastructure.listener.EncounterOutcomeListener;
@@ -26,7 +24,6 @@ import de.htwsaar.stl.adventara.encounters.infrastructure.mapper.EncounterMapper
 import de.htwsaar.stl.adventara.encounters.infrastructure.parser.EncounterParserYamlImpl;
 import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterDefinitionRegistrar;
 import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterRegistry;
-import de.htwsaar.stl.adventara.encounters.infrastructure.service.EncounterServiceImpl;
 import de.htwsaar.stl.adventara.encounters.infrastructure.status.service.EncounterStatusServiceImpl;
 import de.htwsaar.stl.adventara.encounters.infrastructure.validator.EncounterValidatorImpl;
 import de.htwsaar.stl.adventara.encounters.infrastructure.validator.rules.EncounterFieldsRule;
@@ -49,6 +46,9 @@ import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEv
 import de.htwsaar.stl.adventara.skills.infrastructure.cache.persistence.SkillPersistenceService;
 import de.htwsaar.stl.adventara.testsupport.DatabaseIntegrationTest;
 import de.htwsaar.stl.adventara.testsupport.DatabaseIntegrationTestConfig;
+import de.htwsaar.stl.adventara.testsupport.TestEncounterEntitySpawner;
+import de.htwsaar.stl.adventara.testsupport.TestPlatformTaskScheduler;
+import de.htwsaar.stl.adventara.testsupport.TestQuestSourceCatalog;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;

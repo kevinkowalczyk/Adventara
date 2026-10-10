@@ -11,11 +11,15 @@ in a duplicate interface. Legacy features are migrated incrementally.
 <feature>/
   domain/                 Rules, state and neutral domain contracts
   application/
-    port/                 Public outbound interfaces
+    port/                 Public outbound capability interfaces
+      inbound/            Public incoming use-case interfaces
     service/              Use-case coordination, where needed
   bukkit/adapter/         Minecraft implementations and technical helper classes
   infrastructure/         Persistence and other external implementations
 ```
+
+`dialogue.domain.model.DialogueAction` is a domain action vocabulary. Configuration
+parsing may map to it, but domain dialogue choices must never import configuration beans.
 
 Ports may use domain values, neutral application requests/results and Java types. They
 must not expose Bukkit, Paper, Vault, Adventure components, SQL/jOOQ, Spring or concrete
@@ -34,14 +38,89 @@ The NPC presentation port lives in `npc.application.port`; its snapshots, result
 coordination remain in `npc.application`. Delivery coordination now lives in
 `delivery.application.service`, with inventory access in `delivery.application.port`.
 
+## Incoming ports and an existing use case
+
+Incoming ports live **only** in `<feature>.application.port.inbound`. Outgoing ports
+remain directly in `<feature>.application.port`; there is no second wrapper for an
+existing capability. An incoming port describes what a caller can accomplish, whereas
+an outgoing port describes what the use case needs from an external system.
+Implementations of incoming ports belong to the application, implementations of
+outgoing ports to adapters. Domain rules do not reference either application package.
+
+Delivery illustrates the direction:
+
+```mermaid
+flowchart LR
+    A["Bukkit interaction adapter"] --> B["QuestDeliveryService · incoming port"]
+    B --> C["QuestDeliveryServiceImpl · application"]
+    C --> D["PlayerItemGateway · outgoing port"]
+    E["BukkitPlayerItemGateway · outgoing adapter"] -. implements .-> D
+    C --> F["Quest rules and immutable domain values"]
+```
+
+The interaction adapter snapshots the NPC/player identity and invokes the delivery
+use case in the owning player context. The use case checks the quest and coordinates
+item removal through `PlayerItemGateway`. The inventory adapter creates and examines
+Minecraft item stacks; the application works with item keys and delivery results.
+Partial submissions retain the existing progress semantics. The domain describes
+requirements and progress, without knowing the inventory or its scheduler.
+
+For encounters, `EncounterService` is the incoming port. `EncounterServiceImpl` and
+its package-private wave/session runtimes live in `encounters.application.service`.
+`EncounterDefinitionSource` reads the immutable validated catalogue supplied by
+`EncounterRegistry`; the use case does not depend on the concrete loader or registry.
+`EncounterEntitySpawner`, `EncounterStartFeedback` and `EncounterOutcomePublisher`
+are outgoing ports. The first two have implementations in `encounters.bukkit.adapter`.
+The outcome implementation remains an infrastructure event bridge: it acknowledges
+result application, rather than merely acknowledging publication.
+
+An incoming event adapter can live in `infrastructure.listener` when it processes
+neutral events. A Bukkit listener lives in `bukkit`; it captures live values during
+the original event. Commands follow the same rule. Neither type should pass live
+entities to application or query a removed entity later from its UUID.
+
+## Existing boundaries and migration exceptions
+
+The following choices are intentional and concrete; they do not exempt an entire
+feature from the domain/application dependency rules:
+
+| Existing boundary | Classification and remaining migration |
+| --- | --- |
+| `delivery.application.port.PlayerItemGateway` | Outgoing inventory capability, reused directly. |
+| `encounters.application.port.EncounterEntitySpawner` | Outgoing spawning/removal capability; adapters own all live access. |
+| `encounters.domain.database.EncounterDefinitionRepository`, `EncounterDao` | Existing neutral persistence contracts remain domain contracts. Their implementations stay in infrastructure; no duplicate repository port is introduced. |
+| Root `PlatformTaskScheduler`, `TaskHandle` | Shared neutral execution/cancellation contracts retain their public package for compatibility. `bukkit.BukkitPlatformTaskScheduler` is the existing outgoing adapter. A shared-package migration must update all feature consumers together. |
+| `encounters.application.service.EncounterServiceImpl` | The sole application exception for depending on `PlatformTaskScheduler`, exclusively for `scheduleAsync` wave delays/timeouts. ArchUnit still forbids player, region and global dispatch here. Remove this exception when shared background scheduling is separated from platform dispatch; do not create an encounter-only scheduler duplicate. |
+| `encounters.infrastructure.lifecycle.EncounterLifecycleServiceImpl`, `encounters.infrastructure.status.service.EncounterStatusServiceImpl` | Existing cache-based progress transition/query implementations remain legacy orchestration. A later feature migration must expose cache capabilities through contracts before moving these implementations. They do not gain permission to be dependencies of application packages. |
+| `encounters.infrastructure.cache.persistence.EncounterPersistenceServiceImpl` | Legacy player load/save coordination stays with cache persistence until that lifecycle is migrated as a whole. Database and cache implementations are not exposed to the new session application. |
+| `playerdata.lifecycle.PlayerLoadCoordinator` | Existing neutral login-generation guard, reused by encounter coordination to reject stale work. No Minecraft access is introduced through it. |
+| Native greenrobot `@Subscribe` / `ThreadMode` | Deliberate listener metadata exception. Transport operations still use event ports. |
+
+Other features that have not yet gained `application` packages keep their existing
+layout. Moving them is a feature migration, not a reason to relax the rules for
+already migrated domain/application packages. New capability coordination must follow
+the convention immediately.
+
 ## Execution and outcomes
 
 Platform adapters own player/entity/region scheduler dispatch. Application code must
-not call `PlatformTaskScheduler` to perform platform work. Neutral classification does
+not call `PlatformTaskScheduler` to perform platform work. The exact temporary exception
+for encounter background delays is described below. Neutral classification does
 not require a scheduler change.
 
 A stage represents actual completion when an operation may be deferred. Synchronous
-calculations and cache lookups retain direct results. Interfaces document execution
+calculations and cache lookups retain direct results. A completion callback has no implicit player/region ownership. Scheduler acceptance
+alone does not prove execution: a player may disconnect before an accepted task runs.
+Adapters must distinguish unavailable recipients from failures and actual successful
+completion. Login-generation checks prevent old work from reaching a new login.
+
+Synchronous inventory ports (`PlayerItemGateway`, `InventoryRewardPort`) require the
+caller to establish the player context. `NotificationSender` follows that same rule;
+its Bukkit driver owns dispatch. Asynchronous NPC, passive-effect and encounter entity
+ports accept calls from any thread and own their dispatch themselves. These choices are
+part of each contract, rather than an assumption that every interface is Folia-safe.
+
+Interfaces document execution
 context, failure outcomes, partial success and repeatability. No automatic retry should
 be introduced for side effects without a safe idempotency strategy.
 
@@ -101,7 +180,9 @@ details.
 - native subscription handlers use the supported posting-thread execution mode;
 - no service-orchestration contracts in outbound ports;
 - no concrete Spring service dependencies in adapter packages;
-- no platform scheduler dispatch from application packages.
+- incoming port implementations belong to the application;
+- no player, region or global dispatch from application packages;
+- no application dependency on the platform scheduler except the documented encounter timer.
 
 The existing `LayerDependencyRulesTest` separately protects domain independence,
 application/adapter boundaries, cache and persistence responsibilities, and domain cycles.

@@ -4,7 +4,7 @@ import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.TaskHandle;
 import de.htwsaar.stl.adventara.notification.application.model.Notification;
 import de.htwsaar.stl.adventara.notification.application.model.NotificationSession;
-import de.htwsaar.stl.adventara.notification.application.service.NotificationCoordinator;
+import de.htwsaar.stl.adventara.notification.application.port.inbound.NotificationCoordinator;
 import jakarta.annotation.PreDestroy;
 import java.time.Duration;
 import java.util.Objects;

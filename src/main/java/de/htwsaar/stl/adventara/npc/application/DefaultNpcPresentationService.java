@@ -1,6 +1,7 @@
 package de.htwsaar.stl.adventara.npc.application;
 
 import de.htwsaar.stl.adventara.npc.application.port.NpcPresentationPort;
+import de.htwsaar.stl.adventara.npc.application.port.inbound.NpcPresentationService;
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
 import de.htwsaar.stl.adventara.npc.domain.repository.NpcRepository;
 import java.util.ArrayDeque;

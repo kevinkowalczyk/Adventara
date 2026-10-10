@@ -11,7 +11,7 @@ import static org.mockito.Mockito.when;
 import de.htwsaar.stl.adventara.dialogue.domain.exception.DialogueException;
 import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.EncounterCondition;
-import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueAction;
+import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueAction;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueConditionConfig;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueConfig;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.SkillStatusDefinitionConfig;

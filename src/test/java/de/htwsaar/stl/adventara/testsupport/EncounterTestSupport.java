@@ -4,7 +4,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterService;
+import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterService;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import java.util.Optional;
 import java.util.UUID;

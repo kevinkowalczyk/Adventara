@@ -3,12 +3,12 @@ package de.htwsaar.stl.adventara.npc.bukkit.menu;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
-import de.htwsaar.stl.adventara.testsupport.TestPlatformTaskScheduler;
-import de.htwsaar.stl.adventara.delivery.application.service.QuestDeliveryService;
+import de.htwsaar.stl.adventara.delivery.application.port.inbound.QuestDeliveryService;
 import de.htwsaar.stl.adventara.delivery.domain.DeliveryResult;
 import de.htwsaar.stl.adventara.quest.bukkit.tracker.QuestTrackerService;
 import de.htwsaar.stl.adventara.quest.domain.events.status.NpcInteractionEvent;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
+import de.htwsaar.stl.adventara.testsupport.TestPlatformTaskScheduler;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;

@@ -1,8 +1,8 @@
 package de.htwsaar.stl.adventara.npc.bukkit;
 
 import de.htwsaar.stl.adventara.npc.application.NpcPresentationResult;
-import de.htwsaar.stl.adventara.npc.application.NpcPresentationService;
 import de.htwsaar.stl.adventara.npc.application.NpcPresentationStatus;
+import de.htwsaar.stl.adventara.npc.application.port.inbound.NpcPresentationService;
 import de.htwsaar.stl.adventara.npc.bukkit.adapter.BukkitNpcPresentationAdapter;
 import jakarta.annotation.PreDestroy;
 import java.util.Map;

@@ -8,7 +8,7 @@ import static de.htwsaar.stl.adventara.dialogue.DialogueConfigBuilder.startEncou
 import static de.htwsaar.stl.adventara.dialogue.DialogueConfigBuilder.validDialogue;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueAction;
+import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueAction;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueChoiceConfig;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueConditionConfig;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueConfig;

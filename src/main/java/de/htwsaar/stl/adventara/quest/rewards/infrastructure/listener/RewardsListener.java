@@ -5,7 +5,7 @@ import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardDeliverySt
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardGrantEntry;
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardGrantReport;
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardGrantRequest;
-import de.htwsaar.stl.adventara.quest.rewards.application.service.RewardGrantService;
+import de.htwsaar.stl.adventara.quest.rewards.application.port.inbound.RewardGrantService;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;

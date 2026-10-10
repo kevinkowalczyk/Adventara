@@ -9,6 +9,10 @@ public interface TaskHandle {
      */
     void cancel();
 
-    /** Whether cancellation has prevented pending or future executions. */
+    /**
+     * Checks cancellation state from any thread, without awaiting a running invocation.
+     *
+     * @return whether cancellation has prevented pending or future executions
+     */
     boolean isCancelled();
 }

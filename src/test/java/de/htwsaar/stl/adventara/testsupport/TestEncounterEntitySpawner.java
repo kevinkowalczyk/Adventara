@@ -1,8 +1,8 @@
 package de.htwsaar.stl.adventara.testsupport;
 
+import de.htwsaar.stl.adventara.encounters.application.port.EncounterEntitySpawner;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterSpawn;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterSession;
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterEntitySpawner;
 import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import java.util.Map;
 import java.util.UUID;

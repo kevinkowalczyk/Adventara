@@ -1,9 +1,9 @@
 package de.htwsaar.stl.adventara.skills.infrastructure.ability.passive;
 
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
-import de.htwsaar.stl.adventara.skills.application.passive.PassiveAbilityService;
 import de.htwsaar.stl.adventara.skills.application.passive.PassiveEffectResult;
 import de.htwsaar.stl.adventara.skills.application.passive.PassiveEffectStatus;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.PassiveAbilityService;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
 import de.htwsaar.stl.adventara.skills.domain.events.LevelUpEvent;
 import jakarta.annotation.PostConstruct;

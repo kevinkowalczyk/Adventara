@@ -1,0 +1,294 @@
+package de.htwsaar.stl.adventara.encounters.application.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.when;
+
+import de.htwsaar.stl.adventara.PlatformTaskScheduler;
+import de.htwsaar.stl.adventara.encounters.application.service.EncounterServiceImpl;
+import de.htwsaar.stl.adventara.encounters.domain.events.EncounterFinishedEvent;
+import de.htwsaar.stl.adventara.encounters.domain.events.EncounterStatusUpdatedEvent;
+import de.htwsaar.stl.adventara.encounters.domain.model.Encounter;
+import de.htwsaar.stl.adventara.encounters.domain.model.EncounterCenter;
+import de.htwsaar.stl.adventara.encounters.domain.model.EncounterEnemy;
+import de.htwsaar.stl.adventara.encounters.domain.model.EncounterSpawn;
+import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
+import de.htwsaar.stl.adventara.encounters.domain.model.EncounterWave;
+import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterOutcome;
+import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartResult;
+import de.htwsaar.stl.adventara.encounters.infrastructure.cache.EncounterCacheImpl;
+import de.htwsaar.stl.adventara.encounters.infrastructure.lifecycle.EncounterLifecycleServiceImpl;
+import de.htwsaar.stl.adventara.encounters.infrastructure.listener.EncounterOutcomeListener;
+import de.htwsaar.stl.adventara.encounters.application.port.EncounterDefinitionSource;
+import de.htwsaar.stl.adventara.encounters.infrastructure.status.service.EncounterStatusServiceImpl;
+import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
+import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
+import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
+import de.htwsaar.stl.adventara.testsupport.ConcurrentTestActions;
+import de.htwsaar.stl.adventara.testsupport.TestEncounterEntitySpawner;
+import de.htwsaar.stl.adventara.testsupport.TestPlatformTaskScheduler;
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import java.util.Queue;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import org.greenrobot.eventbus.EventBus;
+import org.greenrobot.eventbus.Subscribe;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+
+public class EncounterOutcomeServiceTest {
+    private final UUID player = UUID.randomUUID();
+    private final EventBus events = new EventBus();
+    private final PlayerLoadCoordinator playerLoads = new PlayerLoadCoordinator();
+    private final PlayerDataCacheImpl dirty = new PlayerDataCacheImpl();
+    private final EncounterCacheImpl cache = new EncounterCacheImpl(dirty);
+    private final EncounterDefinitionSource registry = mock(EncounterDefinitionSource.class);
+    private final TestEncounterEntitySpawner spawner = spy(new TestEncounterEntitySpawner());
+    private final TestPlatformTaskScheduler scheduler = new TestPlatformTaskScheduler();
+    private final EncounterStatusServiceImpl statuses =
+            new EncounterStatusServiceImpl(cache, new GreenrobotDomainEventPublisher(events));
+    private final EncounterLifecycleServiceImpl lifecycle =
+            new EncounterLifecycleServiceImpl(statuses);
+    private final EncounterOutcomeListener listener =
+            new EncounterOutcomeListener(mock(DomainEventSubscriptions.class),
+                    new GreenrobotDomainEventPublisher(events), lifecycle, playerLoads);
+    private final EncounterServiceImpl encounters = new EncounterServiceImpl(
+            registry, spawner, scheduler, new GreenrobotDomainEventPublisher(events), playerLoads,
+            listener);
+    private final PlatformTaskScheduler failingScheduler = mock(PlatformTaskScheduler.class);
+    private final EncounterServiceImpl timeoutFailingService = new EncounterServiceImpl(
+            registry, spawner, failingScheduler, new GreenrobotDomainEventPublisher(events),
+            playerLoads, listener);
+    private final Queue<EncounterFinishedEvent> results = new ConcurrentLinkedQueue<>();
+    private final Queue<EncounterStatusUpdatedEvent> changes = new ConcurrentLinkedQueue<>();
+    private PlayerLoadCoordinator.Session login;
+
+    @BeforeEach
+    void setUp() {
+        events.register(listener);
+        events.register(this);
+        login = playerLoads.beginSession(player);
+        playerLoads.applyLoadedData(login, () -> cache.putAll(player,
+                Map.of("rescue", EncounterStatus.INCOMPLETE)));
+        when(registry.getAll()).thenReturn(Map.of("rescue", definition(List.of(wave(0)))));
+    }
+
+    @AfterEach
+    void tearDown() {
+        events.unregister(listener);
+        events.unregister(this);
+    }
+
+    @Test
+    void allWavesDefeated_ShouldPublishCompletionOnceAndCancelTimeout() {
+        // Arrange
+        when(registry.getAll()).thenReturn(Map.of("rescue", definition(List.of(wave(0), wave(5)))));
+        encounters.start(player, "farmer", "rescue").toCompletableFuture().join();
+        UUID sessionId = encounters.findSession("rescue").orElseThrow().id();
+        // Act
+        defeatCurrentWave();
+        scheduler.advanceTimeBy(Duration.ofSeconds(4));
+        var waiting = cache.get(player, "rescue");
+        scheduler.advanceTimeBy(Duration.ofSeconds(1));
+        defeatCurrentWave();
+        encounters.stop(sessionId).toCompletableFuture().join();
+        scheduler.advanceTimeBy(Duration.ofSeconds(200));
+        // Assert
+        assertThat(waiting).contains(EncounterStatus.INCOMPLETE);
+        assertThat(results).containsExactly(new EncounterFinishedEvent(
+                sessionId, player, "rescue", login.generation(), EncounterOutcome.COMPLETED));
+        assertThat(cache.get(player, "rescue")).contains(EncounterStatus.COMPLETED);
+        assertThat(changes).hasSize(1);
+        assertThat(dirty.getDirtyVersion(player)).isEqualTo(1);
+        assertThat(encounters.findSession("rescue")).isEmpty();
+    }
+
+    @ParameterizedTest
+    @EnumSource(EncounterStatus.class)
+    void explicitStop_ShouldFailStartedAttemptAndPreserveCompletedStatus(EncounterStatus status) {
+        // Arrange
+        cache.remove(player);
+        cache.putAll(player, Map.of("rescue", status));
+        encounters.start(player, "farmer", "rescue").toCompletableFuture().join();
+        UUID sessionId = encounters.findSession("rescue").orElseThrow().id();
+        // Act
+        encounters.stop(sessionId).toCompletableFuture().join();
+        encounters.stop(sessionId).toCompletableFuture().join();
+        // Assert
+        assertThat(results).extracting(EncounterFinishedEvent::outcome)
+                .containsExactly(EncounterOutcome.FAILED);
+        assertThat(cache.get(player, "rescue")).contains(
+                status == EncounterStatus.COMPLETED
+                        ? EncounterStatus.COMPLETED : EncounterStatus.FAILED);
+        assertThat(changes).hasSize(status == EncounterStatus.INCOMPLETE ? 1 : 0);
+        assertThat(spawner.spawnedEntities()).isEmpty();
+    }
+
+    @Test
+    void failedInitialWave_ShouldRollbackWithoutAnOutcome() {
+        // Arrange
+        doThrow(new IllegalStateException("spawn failed")).when(spawner).spawn(any(), any(), any());
+        // Act
+        var result = encounters.start(player, "farmer", "rescue").toCompletableFuture().join();
+        // Assert
+        assertThat(result).isEqualTo(EncounterStartResult.FAILED);
+        assertThat(results).isEmpty();
+        assertThat(changes).isEmpty();
+        assertThat(cache.get(player, "rescue")).contains(EncounterStatus.INCOMPLETE);
+        assertThat(dirty.isDirty(player)).isFalse();
+    }
+
+    @Test
+    void laterWaveSpawnFailure_ShouldFailTheStartedAttempt() {
+        // Arrange
+        when(registry.getAll()).thenReturn(Map.of("rescue", definition(List.of(wave(0), wave(0)))));
+        encounters.start(player, "farmer", "rescue").toCompletableFuture().join();
+        doThrow(new IllegalStateException("second wave failed"))
+                .when(spawner).spawn(any(), any(), any());
+        // Act
+        defeatCurrentWave();
+        // Assert
+        assertThat(results).extracting(EncounterFinishedEvent::outcome)
+                .containsExactly(EncounterOutcome.FAILED);
+        assertThat(cache.get(player, "rescue")).contains(EncounterStatus.FAILED);
+        assertThat(encounters.findSession("rescue")).isEmpty();
+    }
+
+    @Test
+    void timeout_ShouldFailTheAttemptAtItsConfiguredDeadline() {
+        // Arrange
+        encounters.start(player, "farmer", "rescue").toCompletableFuture().join();
+        // Act
+        scheduler.advanceTimeBy(Duration.ofSeconds(179));
+        var before = cache.get(player, "rescue");
+        scheduler.advanceTimeBy(Duration.ofSeconds(1));
+        // Assert
+        assertThat(before).contains(EncounterStatus.INCOMPLETE);
+        assertThat(cache.get(player, "rescue")).contains(EncounterStatus.FAILED);
+        assertThat(results).hasSize(1);
+        assertThat(spawner.spawnedEntities()).isEmpty();
+    }
+
+    @Test
+    void timeoutSchedulingFailure_ShouldFailTheCommittedAttemptAndReportFailedStart() {
+        // Arrange
+        when(failingScheduler.scheduleAsync(any(), any()))
+                .thenThrow(new IllegalStateException("scheduler unavailable"));
+        // Act
+        var result = timeoutFailingService.start(player, "farmer", "rescue")
+                .toCompletableFuture().join();
+        // Assert
+        assertThat(result).isEqualTo(EncounterStartResult.FAILED);
+        assertThat(results).extracting(EncounterFinishedEvent::outcome)
+                .containsExactly(EncounterOutcome.FAILED);
+        assertThat(cache.get(player, "rescue")).contains(EncounterStatus.FAILED);
+        assertThat(spawner.spawnedEntities()).isEmpty();
+        assertThat(timeoutFailingService.findSession("rescue")).isEmpty();
+    }
+
+    @Test
+    void cleanupFailure_ShouldPublishBeforeRemovalAndRetryWithoutAnotherOutcome() {
+        // Arrange
+        encounters.start(player, "farmer", "rescue").toCompletableFuture().join();
+        UUID sessionId = encounters.findSession("rescue").orElseThrow().id();
+        doThrow(new IllegalStateException("remove failed")).when(spawner).remove(any());
+        // Act
+        var cleanup = encounters.stop(sessionId).toCompletableFuture();
+        var committed = cache.get(player, "rescue");
+        doReturn(CompletableFuture.completedStage(null)).when(spawner).remove(any());
+        encounters.stopForPlayer(player, login.generation()).toCompletableFuture().join();
+        // Assert
+        assertThat(cleanup).isCompletedExceptionally();
+        assertThat(committed).contains(EncounterStatus.FAILED);
+        assertThat(results).hasSize(1);
+        assertThat(changes).hasSize(1);
+        assertThat(encounters.findSession("rescue")).isEmpty();
+    }
+
+    @Test
+    void cancelledPendingFirstSpawn_ShouldNotDelayOutcomeBarrierOrRecordFailure() {
+        // Arrange
+        CompletableFuture<UUID> spawn = new CompletableFuture<>();
+        doReturn(spawn).when(spawner).spawn(any(), any(), any());
+        var start = encounters.start(player, "farmer", "rescue").toCompletableFuture();
+        // Act
+        var applied = encounters.stopForPlayer(player, login.generation()).toCompletableFuture();
+        // Assert
+        assertThat(applied).isCompleted();
+        assertThat(start).isNotDone();
+        assertThat(results).isEmpty();
+        spawn.complete(UUID.randomUUID());
+        assertThat(start.join()).isEqualTo(EncounterStartResult.ABORTED);
+        assertThat(cache.get(player, "rescue")).contains(EncounterStatus.INCOMPLETE);
+    }
+
+    @Test
+    void simultaneousCompletionAndAbort_ShouldCommitExactlyOneTerminalResult() throws Exception {
+        // Arrange
+        encounters.start(player, "farmer", "rescue").toCompletableFuture().join();
+        var session = encounters.findSession("rescue").orElseThrow();
+        // Act
+        ConcurrentTestActions.runConcurrently(
+                () -> encounters.enemyDefeated(session.entityIds().iterator().next()),
+                () -> encounters.stop(session.id()).toCompletableFuture().join());
+        // Assert
+        assertThat(results).hasSize(1);
+        assertThat(changes).hasSize(1);
+        assertThat(dirty.getDirtyVersion(player)).isEqualTo(1);
+        EncounterOutcome outcome = results.element().outcome();
+        assertThat(cache.get(player, "rescue")).contains(outcome == EncounterOutcome.COMPLETED
+                ? EncounterStatus.COMPLETED : EncounterStatus.FAILED);
+    }
+
+    @Test
+    void missingLoadedLogin_ShouldRejectStartWithoutSpawning() {
+        // Arrange
+        playerLoads.beginSession(player);
+        // Act
+        var result = encounters.start(player, "farmer", "rescue").toCompletableFuture().join();
+        // Assert
+        assertThat(result).isEqualTo(EncounterStartResult.FAILED);
+        assertThat(spawner.spawnedEntities()).isEmpty();
+        assertThat(results).isEmpty();
+    }
+
+    @Subscribe
+    public void onFinished(EncounterFinishedEvent event) {
+        results.add(event);
+    }
+
+    @Subscribe
+    public void onChanged(EncounterStatusUpdatedEvent event) {
+        changes.add(event);
+    }
+
+    /** Simulates platform death before reporting the tracked enemy to the coordinator. */
+    private void defeatCurrentWave() {
+        var session = encounters.findSession("rescue").orElseThrow();
+        session.entityIds().forEach(entity -> {
+            spawner.remove(entity).toCompletableFuture().join();
+            encounters.enemyDefeated(entity);
+        });
+    }
+
+    private Encounter definition(List<EncounterWave> waves) {
+        return new Encounter("rescue",
+                new EncounterSpawn("world", new EncounterCenter(10, 20), 8), waves, 180);
+    }
+
+    private EncounterWave wave(int delay) {
+        return new EncounterWave(delay, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)));
+    }
+}

@@ -1,6 +1,7 @@
 package de.htwsaar.stl.adventara.skills.application.passive;
 
 import de.htwsaar.stl.adventara.skills.application.port.PassiveEffectPort;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.PassiveAbilityService;
 import de.htwsaar.stl.adventara.skills.domain.ability.definition.AbilityDefinition;
 import de.htwsaar.stl.adventara.skills.domain.ability.definition.AbilityDefinitionIndex;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;

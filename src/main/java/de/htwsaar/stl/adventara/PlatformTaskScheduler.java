@@ -17,12 +17,17 @@ public interface PlatformTaskScheduler {
 
     /**
      * Schedules work for global state, without access to player or local world state.
+     *
+     * @param task non-null work to dispatch; return does not acknowledge execution
      */
     void executeGlobal(Runnable task);
 
     /**
      * Schedules independent background work as soon as possible.
      * Async submissions have no ordering or mutual-exclusion guarantee.
+     *
+     * @param task non-null background work
+     * @return cancellation handle; acceptance does not acknowledge completion
      */
     TaskHandle executeAsync(Runnable task);
 
@@ -30,6 +35,10 @@ public interface PlatformTaskScheduler {
      * Schedules background work after a non-negative elapsed-time delay.
      * A zero delay is equivalent to executeAsync. Delays are independent of ticks.
      * Durations must fit in a signed long number of nanoseconds.
+     *
+     * @param delay non-null, non-negative elapsed-time delay
+     * @param task non-null background work
+     * @return cancellation handle; cancellation does not undo completed work
      */
     TaskHandle scheduleAsync(Duration delay, Runnable task);
 
@@ -38,6 +47,11 @@ public interface PlatformTaskScheduler {
      * must be non-negative and the period strictly positive. Durations must fit
      * in a signed long number of nanoseconds. Cancel the returned handle to stop
      * future runs. Callers needing serialization must provide their own coordination.
+     *
+     * @param initialDelay non-null, non-negative delay before the first run
+     * @param period non-null, strictly positive interval between runs
+     * @param task non-null background work
+     * @return handle used to cancel future runs
      */
     TaskHandle scheduleAsyncAtFixedRate(Duration initialDelay, Duration period, Runnable task);
 
@@ -45,6 +59,8 @@ public interface PlatformTaskScheduler {
      * Schedules work in the context owning the currently connected player.
      * Execution follows that player when its owning context changes.
      *
+     * @param playerId non-null identifier of the connected player
+     * @param task non-null work accessing only state owned by that player context
      * @return whether the task was accepted; false if the player is unavailable.
      * An accepted task may still be dropped if the player leaves before execution.
      */
@@ -55,6 +71,10 @@ public interface PlatformTaskScheduler {
      * Coordinates are integral world coordinates, not region identifiers.
      * This context must not be used for a player that can move elsewhere.
      *
+     * @param worldId non-null identifier of the world
+     * @param x block X coordinate
+     * @param z block Z coordinate
+     * @param task non-null work accessing only state owned by this position
      * @return whether the task was accepted; false if the world is unavailable.
      */
     boolean executeAt(UUID worldId, int x, int z, Runnable task);

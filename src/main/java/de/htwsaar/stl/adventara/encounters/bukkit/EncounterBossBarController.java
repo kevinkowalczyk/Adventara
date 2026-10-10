@@ -1,10 +1,10 @@
 package de.htwsaar.stl.adventara.encounters.bukkit;
 
+import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterService;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterSessionLifecycleEvent;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterSession;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterSessionState;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterWaveProgress;
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterService;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import jakarta.annotation.PostConstruct;

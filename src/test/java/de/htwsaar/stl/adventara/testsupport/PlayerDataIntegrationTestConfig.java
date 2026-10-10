@@ -1,10 +1,13 @@
 package de.htwsaar.stl.adventara.testsupport;
 
-import de.htwsaar.stl.adventara.achievement.infrastructure.database.AchievementDaoJooqImpl;
-import de.htwsaar.stl.adventara.achievement.infrastructure.cache.persistence.AchievementPersistenceService;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
+import de.htwsaar.stl.adventara.achievement.infrastructure.cache.persistence.AchievementPersistenceService;
+import de.htwsaar.stl.adventara.achievement.infrastructure.database.AchievementDaoJooqImpl;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.CampaignCacheImpl;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.persistence.CampaignPersistenceServiceImpl;
+import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterService;
+import de.htwsaar.stl.adventara.encounters.infrastructure.cache.EncounterCacheImpl;
+import de.htwsaar.stl.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceServiceImpl;
 import de.htwsaar.stl.adventara.exploration.infrastructure.cache.PlayerDiscoveryCacheImpl;
 import de.htwsaar.stl.adventara.exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceServiceImpl;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
@@ -16,16 +19,12 @@ import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.QuestStatusCac
 import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.persistence.QuestStatusPersistenceServiceImpl;
 import de.htwsaar.stl.adventara.skills.infrastructure.cache.SkillCacheImpl;
 import de.htwsaar.stl.adventara.skills.infrastructure.cache.persistence.SkillPersistenceServiceImpl;
-import de.htwsaar.stl.adventara.encounters.infrastructure.cache.EncounterCacheImpl;
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterService;
-import de.htwsaar.stl.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceServiceImpl;
+import java.util.concurrent.Executor;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Profile;
-
-import java.util.concurrent.Executor;
 
 @Configuration(proxyBeanMethods = false)
 @Import({
