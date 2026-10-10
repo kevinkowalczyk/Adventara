@@ -1,5 +1,7 @@
-package de.htwsaar.stl.adventara.npc.application;
+package de.htwsaar.stl.adventara.npc.application.port;
 
+import de.htwsaar.stl.adventara.npc.application.NpcPresentation;
+import de.htwsaar.stl.adventara.npc.application.NpcPresentationResult;
 import java.util.concurrent.CompletionStage;
 
 /**

@@ -11,7 +11,7 @@ visibility and client-side NPCs remain separate features.
 |-------------------------------------------------|-------------------------------------------------------------------------------------|
 | `npc.domain.repository.NpcRepository`           | Loaded definitions indexed by world and chunk                                       |
 | `npc.application.NpcPresentation`               | Immutable identity, display name and position snapshot                              |
-| `npc.application.NpcPresentationPort`           | Ensure/remove contract with actual asynchronous outcomes                            |
+| `npc.application.port.NpcPresentationPort`           | Ensure/remove contract with actual asynchronous outcomes                            |
 | `npc.application.DefaultNpcPresentationService` | Chunk-level definition selection and per-ID request ordering                        |
 | `npc.bukkit.adapter.BukkitNpcPresentationPort`  | Live entity association and owner-context operations                                |
 | `npc.bukkit.NpcSpawner`                         | Startup and incoming chunk lifecycle binding                                        |

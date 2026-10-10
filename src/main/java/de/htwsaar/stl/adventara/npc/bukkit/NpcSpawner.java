@@ -3,7 +3,7 @@ package de.htwsaar.stl.adventara.npc.bukkit;
 import de.htwsaar.stl.adventara.npc.application.NpcPresentationResult;
 import de.htwsaar.stl.adventara.npc.application.NpcPresentationService;
 import de.htwsaar.stl.adventara.npc.application.NpcPresentationStatus;
-import de.htwsaar.stl.adventara.npc.bukkit.adapter.BukkitNpcPresentationPort;
+import de.htwsaar.stl.adventara.npc.bukkit.adapter.BukkitNpcPresentationAdapter;
 import jakarta.annotation.PreDestroy;
 import java.util.Map;
 import java.util.concurrent.CompletionStage;
@@ -26,7 +26,7 @@ import org.springframework.stereotype.Component;
 public class NpcSpawner implements Listener {
 
     private final NpcPresentationService presentationService;
-    private final BukkitNpcPresentationPort presentationAdapter;
+    private final BukkitNpcPresentationAdapter presentationAdapter;
 
     /** Initializes already loaded chunks after this listener has been registered. */
     public void initialize() {

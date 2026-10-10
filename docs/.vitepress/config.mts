@@ -93,6 +93,7 @@ export default defineConfig({
         collapsed: true,
         items: [
           { text: 'Architektur', link: '/architecture/' },
+          { text: 'Ports and adapters', link: '/architecture/ports-and-adapters' },
           { text: 'Campaign', link: '/architecture/campaign/' },
           { text: 'Dialogues', link: '/architecture/dialogue/' },
           { text: 'Exploration', link: '/architecture/exploration/' },

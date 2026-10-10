@@ -3,6 +3,7 @@ package de.htwsaar.stl.adventara.npc.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import de.htwsaar.stl.adventara.npc.application.port.NpcPresentationPort;
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
 import de.htwsaar.stl.adventara.npc.domain.repository.NpcRepository;
 import de.htwsaar.stl.adventara.testsupport.ConcurrentTestActions;

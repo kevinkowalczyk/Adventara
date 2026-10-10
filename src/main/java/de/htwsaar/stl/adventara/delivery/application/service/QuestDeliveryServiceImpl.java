@@ -1,10 +1,9 @@
-package de.htwsaar.stl.adventara.delivery.infrastructure.service;
+package de.htwsaar.stl.adventara.delivery.application.service;
 
 import de.htwsaar.stl.adventara.delivery.domain.DeliveryResult;
 import de.htwsaar.stl.adventara.delivery.domain.ItemKey;
 import de.htwsaar.stl.adventara.delivery.domain.RemovalResult;
 import de.htwsaar.stl.adventara.delivery.application.port.PlayerItemGateway;
-import de.htwsaar.stl.adventara.delivery.domain.service.QuestDeliveryService;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.DeliveryObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
@@ -25,6 +24,7 @@ public class QuestDeliveryServiceImpl implements QuestDeliveryService {
     private final QuestService questService;
     private final PlayerItemGateway itemGateway;
 
+    @Override
     public DeliveryResult deliver(
             UUID playerId,
             String npcId,
@@ -93,6 +93,7 @@ public class QuestDeliveryServiceImpl implements QuestDeliveryService {
         return DeliveryResult.SUCCESS;
     }
 
+    /** Converts an inventory rejection without updating the objective or retrying removal. */
     private DeliveryResult mapRemovalFailure(RemovalResult removal) {
         switch (removal) {
             case PLAYER_NOT_AVAILABLE -> {

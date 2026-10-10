@@ -3,7 +3,7 @@ package de.htwsaar.stl.adventara.npc.bukkit.menu;
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.TestPlatformTaskScheduler;
 import de.htwsaar.stl.adventara.delivery.domain.DeliveryResult;
-import de.htwsaar.stl.adventara.delivery.domain.service.QuestDeliveryService;
+import de.htwsaar.stl.adventara.delivery.application.service.QuestDeliveryService;
 import de.htwsaar.stl.adventara.quest.bukkit.tracker.QuestTrackerService;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;

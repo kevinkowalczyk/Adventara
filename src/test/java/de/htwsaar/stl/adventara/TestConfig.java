@@ -10,7 +10,7 @@ import de.htwsaar.stl.adventara.delivery.domain.ItemKey;
 import de.htwsaar.stl.adventara.delivery.domain.RemovalResult;
 import de.htwsaar.stl.adventara.delivery.application.port.PlayerItemGateway;
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
-import de.htwsaar.stl.adventara.npc.application.NpcPresentationPort;
+import de.htwsaar.stl.adventara.npc.application.port.NpcPresentationPort;
 import de.htwsaar.stl.adventara.npc.infrastructure.loader.NpcLoader;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.QuestDefinitionSynchronizer;
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardDeliveryResult;

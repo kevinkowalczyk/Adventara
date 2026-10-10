@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
+import de.htwsaar.stl.adventara.shared.domain.DomainEvent;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
 import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
@@ -21,7 +21,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -33,7 +32,6 @@ class GameplayProgressServiceTest {
     private static final EnemyKey ENEMY = EnemyKey.minecraft("zombie");
     private static final WorldPosition DEATH = new WorldPosition("death_world", 13.5, -27.25);
 
-    private final EventBus bus = new EventBus();
     private final CapturedActions actions = new CapturedActions();
     private final RecordingSkills skills = new RecordingSkills();
     private Optional<SkillExperienceReward> blockReward = Optional.empty();
@@ -41,7 +39,7 @@ class GameplayProgressServiceTest {
     private BlockSource rewardedBlock;
     private EnemyKey rewardedEnemy;
     private final GameplayProgressService service = new GameplayProgressService(
-            bus,
+            actions,
             source -> {
                 rewardedBlock = source;
                 return blockReward;
@@ -50,11 +48,6 @@ class GameplayProgressServiceTest {
                 rewardedEnemy = source;
                 return enemyReward;
             }, skills);
-
-    @BeforeEach
-    void setUp() {
-        bus.register(actions);
-    }
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
@@ -112,8 +105,8 @@ class GameplayProgressServiceTest {
         // Act
         service.recordBlockBreak(PLAYER, BLOCK);
         service.recordEntityKill(PLAYER, ENEMY, DEATH);
-        bus.post(actions.blocks.getFirst());
-        bus.post(actions.kills.getFirst());
+        actions.publish(actions.blocks.getFirst());
+        actions.publish(actions.kills.getFirst());
 
         // Assert
         assertThat(skills.awards).containsExactly(
@@ -154,18 +147,17 @@ class GameplayProgressServiceTest {
         assertThat(actions.kills).isEmpty();
     }
 
-    private static final class CapturedActions {
+    private static final class CapturedActions implements DomainEventPublisher {
         private final List<BlockBrokenEvent> blocks = new ArrayList<>();
         private final List<EntityKillEvent> kills = new ArrayList<>();
 
-        @Subscribe
-        public void onBlock(BlockBrokenEvent event) {
-            blocks.add(event);
-        }
-
-        @Subscribe
-        public void onKill(EntityKillEvent event) {
-            kills.add(event);
+        @Override
+        public void publish(DomainEvent event) {
+            if (event instanceof BlockBrokenEvent block) {
+                blocks.add(block);
+            } else if (event instanceof EntityKillEvent kill) {
+                kills.add(kill);
+            }
         }
     }
 

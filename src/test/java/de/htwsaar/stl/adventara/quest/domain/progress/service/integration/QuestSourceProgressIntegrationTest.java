@@ -49,7 +49,7 @@ class QuestSourceProgressIntegrationTest {
     private final EventBus eventBus = new EventBus();
     private final SkillProgressionService skills = mock(SkillProgressionService.class);
     private final GameplayProgressService gameplay = new GameplayProgressService(
-            eventBus,
+            eventBus::post,
             new VanillaBlockSkillRewards()::resolve, new VanillaEnemySkillRewards()::resolve, skills);
     private final PlayerDataCache playerDataCache = mock(PlayerDataCache.class);
     private final QuestService questService = mock(QuestService.class);

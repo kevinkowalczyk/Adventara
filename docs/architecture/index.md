@@ -5,6 +5,7 @@ systems work. Pages describe the implementation and its design trade-offs.
 
 ## Feature guides
 
+- [Ports and adapters conventions](./ports-and-adapters.md)
 - [Shared cache concurrency decisions](./cache-concurrency.md)
 - [Platform execution contexts](./execution-contexts.md)
 - [Notification delivery](./notifications.md)

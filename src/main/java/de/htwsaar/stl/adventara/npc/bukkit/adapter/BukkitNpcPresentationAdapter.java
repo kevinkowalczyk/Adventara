@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.npc.bukkit.adapter;
 
 import de.htwsaar.stl.adventara.npc.application.NpcPresentation;
-import de.htwsaar.stl.adventara.npc.application.NpcPresentationPort;
+import de.htwsaar.stl.adventara.npc.application.port.NpcPresentationPort;
 import de.htwsaar.stl.adventara.npc.application.NpcPresentationResult;
 import de.htwsaar.stl.adventara.npc.bukkit.NpcKeys;
 import io.papermc.paper.threadedregions.scheduler.EntityScheduler;
@@ -32,9 +32,9 @@ import org.slf4j.LoggerFactory;
  * cleanup-pending handle until removal or entity retirement confirms its absence.
  */
 @org.springframework.stereotype.Component
-public final class BukkitNpcPresentationPort implements NpcPresentationPort {
+public final class BukkitNpcPresentationAdapter implements NpcPresentationPort {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(BukkitNpcPresentationPort.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BukkitNpcPresentationAdapter.class);
 
     private final JavaPlugin plugin;
     private final NamespacedKey npcIdKey;
@@ -42,7 +42,7 @@ public final class BukkitNpcPresentationPort implements NpcPresentationPort {
     private final ConcurrentMap<String, Lane> lanes = new ConcurrentHashMap<>();
     private volatile boolean accepting = true;
 
-    public BukkitNpcPresentationPort(JavaPlugin plugin) {
+    public BukkitNpcPresentationAdapter(JavaPlugin plugin) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
         this.npcIdKey = NpcKeys.npcId(plugin);
     }

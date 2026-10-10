@@ -1,11 +1,11 @@
 package de.htwsaar.stl.adventara.gameplay.application;
 
-import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
 import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.BlockBrokenEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.EntityKillEvent;
 import de.htwsaar.stl.adventara.quest.domain.model.WorldPosition;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import de.htwsaar.stl.adventara.skills.application.port.BlockSkillRewardResolver;
 import de.htwsaar.stl.adventara.skills.application.port.EnemySkillRewardResolver;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillExperienceReward;
@@ -23,7 +23,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class GameplayProgressService {
 
-    private final EventBus eventBus;
+    private final DomainEventPublisher events;
     private final BlockSkillRewardResolver blockRewards;
     private final EnemySkillRewardResolver enemyRewards;
     private final SkillProgressionService skills;
@@ -39,7 +39,7 @@ public class GameplayProgressService {
         Objects.requireNonNull(player, "player");
         Objects.requireNonNull(source, "source");
         var reward = blockRewards.resolve(source);
-        eventBus.post(new BlockBrokenEvent(player, source));
+        events.publish(new BlockBrokenEvent(player, source));
         reward.ifPresent(value -> awardExperience(player, value, XpSource.BLOCK_BREAK));
     }
 
@@ -56,7 +56,7 @@ public class GameplayProgressService {
         Objects.requireNonNull(source, "source");
         Objects.requireNonNull(position, "position");
         var reward = enemyRewards.resolve(source);
-        eventBus.post(new EntityKillEvent(player, source, position));
+        events.publish(new EntityKillEvent(player, source, position));
         reward.ifPresent(value -> awardExperience(player, value, XpSource.ENTITY_KILL));
     }
 
