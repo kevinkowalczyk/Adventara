@@ -1,33 +1,32 @@
 package de.htwsaar.stl.adventara.skills.infrastructure.ability;
 
-import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.TaskHandle;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerJoinedEvent;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLeftEvent;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.skills.domain.ability.ActiveEffectService;
 import de.htwsaar.stl.adventara.skills.domain.ability.cooldown.CooldownService;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-
 import java.time.Duration;
-import java.util.Map;
 import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.*;
+import lombok.extern.slf4j.Slf4j;
+import org.greenrobot.eventbus.Subscribe;
+import org.springframework.stereotype.Service;
 
 @Slf4j
 @Service
 public class CooldownCleanup {
 
+    private final DomainEventSubscriptions eventSubscriptions;
+
     private final PlatformTaskScheduler taskScheduler;
 
     private final ActiveEffectService activeEffectService;
     private final CooldownService cooldownService;
-    private final EventBus eventBus;
 
     private final Map<UUID, PendingCleanup> pending = new HashMap<>();
 
@@ -35,24 +34,24 @@ public class CooldownCleanup {
             PlatformTaskScheduler taskScheduler,
             ActiveEffectService activeEffectService,
             CooldownService cooldownService,
-            EventBus eventBus
+            DomainEventSubscriptions eventSubscriptions
     ) {
+        this.eventSubscriptions = eventSubscriptions;
         this.taskScheduler = taskScheduler;
         this.activeEffectService = activeEffectService;
         this.cooldownService = cooldownService;
-        this.eventBus = eventBus;
-    }
-
-    @PostConstruct
-    public void init() {
-        eventBus.register(this);
     }
 
     @PreDestroy
     public synchronized void destroy() {
-        eventBus.unregister(this);
+        eventSubscriptions.unregister(this);
         pending.values().forEach(task -> task.future.cancel());
         pending.clear();
+    }
+
+    @PostConstruct
+    public void registerEventHandlers() {
+        eventSubscriptions.register(this);
     }
 
     @Subscribe

@@ -1,27 +1,27 @@
 package de.htwsaar.stl.adventara.skills.service.unit;
 
-import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
-import de.htwsaar.stl.adventara.skills.domain.events.AbilityActivatedEvent;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.*;
+
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import de.htwsaar.stl.adventara.skills.domain.ability.SkillAbility;
 import de.htwsaar.stl.adventara.skills.domain.ability.activation.ActivationResult;
 import de.htwsaar.stl.adventara.skills.domain.ability.cooldown.CooldownService;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
+import de.htwsaar.stl.adventara.skills.domain.events.AbilityActivatedEvent;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
 import de.htwsaar.stl.adventara.skills.infrastructure.ability.activation.AbilityActivationServiceImpl;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.greenrobot.eventbus.EventBus;
+import org.greenrobot.eventbus.Subscribe;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.*;
-
-class AbilityActivationServiceImplTest {
+public class AbilityActivationServiceImplTest {
 
     private static final AbilityType ABILITY_TYPE = AbilityType.SUPER_BREAKER;
     private static final SkillType SKILL_TYPE = SkillType.MINING;
@@ -42,7 +42,7 @@ class AbilityActivationServiceImplTest {
         eventBus.register(this);
         when(ability.abilityType()).thenReturn(ABILITY_TYPE);
         activationService = new AbilityActivationServiceImpl(
-                eventBus, cooldownService, progressionService, List.of(ability));
+                new GreenrobotDomainEventPublisher(eventBus), cooldownService, progressionService, List.of(ability));
     }
 
     @Test

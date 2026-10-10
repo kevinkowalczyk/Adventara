@@ -1,10 +1,17 @@
 package de.htwsaar.stl.adventara.skills.service.unit;
 
-import com.google.common.eventbus.EventBus;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.mock;
+
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.TaskHandle;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerJoinedEvent;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLeftEvent;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import de.htwsaar.stl.adventara.skills.domain.ability.SkillAbility;
 import de.htwsaar.stl.adventara.skills.domain.ability.activation.ActivationResult;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
@@ -15,21 +22,18 @@ import de.htwsaar.stl.adventara.skills.infrastructure.ability.InMemoryActiveEffe
 import de.htwsaar.stl.adventara.skills.infrastructure.ability.activation.AbilityActivationServiceImpl;
 import de.htwsaar.stl.adventara.skills.infrastructure.ability.cooldown.InMemoryCooldownServiceImpl;
 import de.htwsaar.stl.adventara.testsupport.MutableClock;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.RejectedExecutionException;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.mockito.Mockito.*;
+import org.greenrobot.eventbus.EventBus;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /** Uses real time-based stores and a captured scheduler so leave/rejoin races need no sleeps. */
 class CooldownCleanupTest {
@@ -57,8 +61,14 @@ class CooldownCleanupTest {
             tasks.add(new PlannedTask(call.getArgument(1), clock.instant().plus(duration), handle));
             return handle;
         });
-        cleanup = new CooldownCleanup(scheduler, effects, cooldowns, events);
-        cleanup.init();
+        cleanup = new CooldownCleanup(
+                scheduler, effects, cooldowns, mock(DomainEventSubscriptions.class));
+        events.register(cleanup);
+    }
+
+    @AfterEach
+    void tearDown() {
+        events.unregister(cleanup);
     }
 
     @ParameterizedTest
@@ -285,11 +295,12 @@ class CooldownCleanupTest {
     }
 
     @Test
-    void destroy_ShouldCancelTasksAndUnregisterFromEvents() {
+    void shutdown_ShouldCancelTasksAndStopDeliveries() {
         // Arrange
         events.post(new PlayerLeftEvent(playerId));
 
         // Act
+        events.unregister(cleanup);
         cleanup.destroy();
         tasks.getFirst().command().run();
         events.post(new PlayerLeftEvent(UUID.randomUUID()));
@@ -314,7 +325,9 @@ class CooldownCleanupTest {
         when(progression.getLevel(playerId, SkillType.MINING)).thenReturn(50);
         when(ability.isUnlocked(50)).thenReturn(true);
         when(ability.getCooldown(50)).thenReturn(Duration.ofSeconds(30));
-        AbilityActivationServiceImpl activation = new AbilityActivationServiceImpl(events, cooldowns, progression, List.of(ability));
+        AbilityActivationServiceImpl activation = new AbilityActivationServiceImpl(
+                new GreenrobotDomainEventPublisher(events), cooldowns, progression,
+                List.of(ability));
         activation.activate(playerId, AbilityType.SUPER_BREAKER);
         events.post(new PlayerLeftEvent(playerId));
 

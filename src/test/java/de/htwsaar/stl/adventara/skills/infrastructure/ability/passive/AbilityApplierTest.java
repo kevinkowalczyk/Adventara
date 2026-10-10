@@ -1,8 +1,10 @@
 package de.htwsaar.stl.adventara.skills.infrastructure.ability.passive;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
-import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import de.htwsaar.stl.adventara.skills.application.passive.PassiveAbilityServiceImpl;
 import de.htwsaar.stl.adventara.skills.application.passive.PassiveEffectResult;
 import de.htwsaar.stl.adventara.skills.application.port.PassiveEffectPort;
@@ -18,6 +20,8 @@ import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
+import org.greenrobot.eventbus.EventBus;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 class AbilityApplierTest {
@@ -29,12 +33,17 @@ class AbilityApplierTest {
             new AbilityDefinition(SkillType.COMBAT, AbilityType.MAX_HEALTH,
                     new TreeMap<>(Map.of(1, new AbilityValue(1.0), 5, new AbilityValue(1.25))))),
             effectPort);
-    private final AbilityApplier applier = new AbilityApplier(eventBus, service);
+    private final AbilityApplier applier = new AbilityApplier(mock(DomainEventSubscriptions.class), service);
+
+    @AfterEach
+    void tearDown() {
+        eventBus.unregister(applier);
+    }
 
     @Test
     void onLevelUp_ShouldDelegateTheNewLevelWithoutAccessingBukkit() {
         // Arrange
-        applier.init();
+        eventBus.register(applier);
 
         // Act
         eventBus.post(new LevelUpEvent(player, SkillType.COMBAT, 4, 5));
@@ -45,10 +54,10 @@ class AbilityApplierTest {
     }
 
     @Test
-    void destroy_ShouldRemoveTheEventBinding() {
+    void registrationHandle_ShouldRemoveTheEventBinding() {
         // Arrange
-        applier.init();
-        applier.destroy();
+        eventBus.register(applier);
+        eventBus.unregister(applier);
 
         // Act
         eventBus.post(new LevelUpEvent(player, SkillType.COMBAT, 4, 5));
@@ -60,7 +69,7 @@ class AbilityApplierTest {
     @Test
     void onLevelUp_ShouldAcceptEventsFromBackgroundPublishers() {
         // Arrange
-        applier.init();
+        eventBus.register(applier);
 
         // Act
         CompletableFuture.runAsync(() -> eventBus.post(

@@ -1,7 +1,6 @@
 package de.htwsaar.stl.adventara.skills.infrastructure.ability.passive;
 
-import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.skills.application.passive.PassiveAbilityService;
 import de.htwsaar.stl.adventara.skills.application.passive.PassiveEffectResult;
 import de.htwsaar.stl.adventara.skills.application.passive.PassiveEffectStatus;
@@ -11,6 +10,7 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.greenrobot.eventbus.Subscribe;
 import org.springframework.stereotype.Component;
 
 /** Thin level-up subscriber; selection and player scheduling belong to the service and effect port. */
@@ -19,17 +19,13 @@ import org.springframework.stereotype.Component;
 @Slf4j
 public class AbilityApplier {
 
-    private final EventBus eventBus;
+    private final DomainEventSubscriptions eventSubscriptions;
+
     private final PassiveAbilityService passiveAbilities;
 
     @PostConstruct
-    public void init() {
-        eventBus.register(this);
-    }
-
-    @PreDestroy
-    public void destroy() {
-        eventBus.unregister(this);
+    public void registerEventHandlers() {
+        eventSubscriptions.register(this);
     }
 
     @Subscribe
@@ -68,5 +64,10 @@ public class AbilityApplier {
                     event.getPlayer()
             );
         }
+    }
+
+    @PreDestroy
+    public void unregisterEventHandlers() {
+        eventSubscriptions.unregister(this);
     }
 }
