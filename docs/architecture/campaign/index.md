@@ -105,6 +105,7 @@ Campaign quest membership is indexed once at startup. Reads can therefore answer
 - [Definitions and repository indexes](definitions.md)
 - [Lifecycle, tracking, and quest scopes](lifecycle.md)
 - [Campaign guidance queries](guidance.md)
+- [Transition notifications](transition-notifications.md)
 - [Events and subsystem integration](events.md)
 - [Persistence and concurrency](persistence.md)
 - [Minecraft menu integration](minecraft-integration.md)

@@ -120,3 +120,28 @@ vollständigen Freischaltungstest am besten einen frischen Testspieler.
 
 Das sind vorgesehene Serverprüfungen. Die YAML- und Referenzprüfung ersetzt
 keinen tatsächlichen Durchlauf im Spiel.
+
+## Wenn die nächsten Schritte fehlen
+
+Im Kampagnenmenü liegen die Hinweise im Buch **Next steps** in der unteren
+Leiste. Klicke darauf, um alle Schritte zu lesen. Die Orientierung bezieht sich
+auf die Kampagne, die du gerade verfolgst: Starte eine verfügbare Kampagne oder
+wähle eine bereits laufende Kampagne erneut aus. Im Quest-Journal zeigt der
+Filter **Standalone Only** bewusst keine Kampagnenhinweise; wechsle beispielsweise
+zu **Current Campaign Only**.
+
+Mit den aktuellen Beispielen sollte nach dem Start von `ashwood_alarm` ein
+Hinweis auf Farmer Elin erscheinen. Nach ihrer Freischaltung von
+`timber_for_the_barricades` empfiehlt das Menü die Annahme im Journal. Nach dem
+Start von `broken_banner` führt es zu Miner Bram und `rebuild_the_arsenal`.
+
+Falls Elin stattdessen sofort ihren Encounter-Dialog öffnet, vergleiche deine
+Datei `dialogues/farmer_help.yml` mit dem aktuellen Beispiel: Ihr Hilfe-Dialog
+wird erst nach Abschluss der Holzquest verfügbar. Ein früher erreichbarer
+Dialog kann das normale Questmenü verdecken. Prüfe auch die Kampagnen- und
+Questdateien im Plugin-Datenordner; ein neues JAR ersetzt diese Dateien nicht.
+
+Ein abgeschlossener Spielstand wird durch das Austauschen der Beispiele nicht
+zurückgesetzt. Für den ganzen Ablauf eignet sich ein frischer Testspieler.
+Die Anleitung beschreibt erwartetes Verhalten; einen tatsächlichen Durchlauf
+auf deinem Server musst du weiterhin selbst prüfen.
