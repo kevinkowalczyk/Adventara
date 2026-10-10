@@ -1,12 +1,11 @@
 package de.htwsaar.stl.adventara.encounters.bukkit;
 
-import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterSessionLifecycleEvent;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterSession;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterSessionState;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterWaveProgress;
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterService;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
@@ -23,21 +22,44 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.greenrobot.eventbus.Subscribe;
 
 /** Renders core snapshots using the original player's scheduler for every bossbar operation. */
 @Slf4j
 @org.springframework.stereotype.Component
 @RequiredArgsConstructor
 public class EncounterBossBarController implements Listener {
+
+    private final DomainEventSubscriptions eventSubscriptions;
     private static final long REFRESH_INTERVAL_TICKS = 5L;
     private final ConcurrentMap<UUID, View> views = new ConcurrentHashMap<>();
     private final JavaPlugin plugin;
-    private final EventBus events;
     private final EncounterService encounters;
 
+    @PreDestroy
+    public synchronized void destroy() {
+        eventSubscriptions.unregister(this);
+        views.values().forEach(view -> {
+            if (view.task != null) {
+                view.task.cancel();
+            }
+            try {
+                if (Bukkit.isOwnedByCurrentRegion(view.player)) {
+                    view.player.hideBossBar(view.bar);
+                } else {
+                    view.player.getScheduler().execute(plugin,
+                            () -> view.player.hideBossBar(view.bar), null, 1L);
+                }
+            } catch (RuntimeException unavailableScheduler) {
+                log.debug("Cannot hide encounter bossbar during shutdown", unavailableScheduler);
+            }
+        });
+        views.clear();
+    }
+
     @PostConstruct
-    public void register() {
-        events.register(this);
+    public void registerEventHandlers() {
+        eventSubscriptions.register(this);
     }
 
     @Subscribe
@@ -142,27 +164,6 @@ public class EncounterBossBarController implements Listener {
             }
             event.getPlayer().hideBossBar(view.bar);
         });
-    }
-
-    @PreDestroy
-    public void destroy() {
-        events.unregister(this);
-        views.values().forEach(view -> {
-            if (view.task != null) {
-                view.task.cancel();
-            }
-            try {
-                if (Bukkit.isOwnedByCurrentRegion(view.player)) {
-                    view.player.hideBossBar(view.bar);
-                } else {
-                    view.player.getScheduler().execute(plugin,
-                            () -> view.player.hideBossBar(view.bar), null, 1L);
-                }
-            } catch (RuntimeException unavailableScheduler) {
-                log.debug("Cannot hide encounter bossbar during shutdown", unavailableScheduler);
-            }
-        });
-        views.clear();
     }
 
     private static final class View {
