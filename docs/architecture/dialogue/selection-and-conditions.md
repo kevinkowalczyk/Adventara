@@ -13,7 +13,8 @@ The same condition model is used at two levels:
 
 `DialogueServiceImpl` reads quest statuses from `QuestStatusService`, skills from
 `SkillProgressionService`, and cached encounter outcomes from `EncounterStatusService`
-into a `ConditionContext` for each evaluation. This keeps player-owned progress out of shared dialogue definitions.
+into a `ConditionContext` for each evaluation. Skills are captured as immutable
+`SkillSnapshot` records so later level changes do not alter an ongoing evaluation. This keeps player-owned progress out of shared dialogue definitions.
 
 ## Why `Condition` is an interface
 
@@ -69,3 +70,25 @@ If no dialogue is eligible, `DialogueSessionService.start` returns `false` and `
 Quest definitions use `method: DEFAULT` when the field is omitted. `method: DIALOGUE` removes a locked dialogue quest from the ordinary global unlock path. The quest GUI and NPC quest GUI hide dialogue quests until their status is `ACTIVE`, `READY`, or `COMPLETED`; `PlayerQuestScopeService` provides that started-quest set. This lets a conversation introduce a quest while the existing menus continue to show its progress and delivery actions afterward.
 
 Dialogue conditions and quest requirements are distinct. A dialogue condition controls presentation, and `ACCEPT_QUEST` delegates status transitions to the quest lifecycle. In the current implementation, accepting a `LOCKED` quest through dialogue does not re-evaluate that quest's requirements; content authors must place the intended prerequisites on the dialogue or choice.
+
+
+## Read-only quest offers
+
+`dialogue.application.port.inbound.DialogueQuestOfferQuery.findReachableOffers`
+returns immutable `(npcId, questId)` offers without opening a dialogue session or
+performing an action. The existing `DialogueRepository` contract lives in
+`dialogue.application.port`; its YAML implementation stays in infrastructure.
+
+The query captures one `ConditionContext`, selects the same highest-priority eligible
+conversation as an actual interaction, and filters every visited choice using the same
+`DialogueService` rules. It starts at the selected start node and follows only available
+`next` links without an action. Terminal `ACCEPT_QUEST` choices produce offers; other
+actions and action-bearing transitions are not crossed. This conservative traversal
+does not predict effects of accepting a quest or starting an encounter.
+
+A visited-node set bounds cycles and an insertion-ordered set deduplicates each NPC/quest
+pair. Configured choice order and breadth-first traversal give deterministic results.
+The same definition used by two NPCs retains both actual NPC identities across calls.
+This is a synchronous cache-only query that may run from any thread. Callers must ensure
+player data is ready before interpreting it as campaign guidance; the actual interaction
+always rechecks current conditions. No database access, state changes or events occur.
