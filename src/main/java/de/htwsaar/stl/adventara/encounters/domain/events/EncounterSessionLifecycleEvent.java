@@ -1,6 +1,7 @@
 package de.htwsaar.stl.adventara.encounters.domain.events;
 
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterSession;
+import de.htwsaar.stl.adventara.shared.domain.DomainEvent;
 import java.util.Objects;
 
 /**
@@ -8,7 +9,8 @@ import java.util.Objects;
  * Observers must not block and must dispatch platform operations to their owning scheduler.
  * Concurrent delivery can be stale; consumers must identify sessions by UUID, not definition ID.
  */
-public record EncounterSessionLifecycleEvent(EncounterSession session, Type type) {
+public record EncounterSessionLifecycleEvent(EncounterSession session, Type type)
+        implements DomainEvent {
     public EncounterSessionLifecycleEvent {
         Objects.requireNonNull(session, "session");
         Objects.requireNonNull(type, "type");
