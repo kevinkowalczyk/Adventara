@@ -341,12 +341,11 @@ public class QuestItemFactory {
                 .append(Component.text(current + "/" + required, color));
     }
 
+    /** Preserves the configured NPC name, including capitalization, for delivery objectives. */
     private String questViewNpcName(QuestView view, DeliveryObjective objective) {
         String npcId = objective.npc();
 
-        return GuiTextFormat.formatEnumName(
-                view.npcDisplayNames().getOrDefault(npcId, npcId)
-        );
+        return view.npcDisplayNames().getOrDefault(npcId, npcId);
     }
 
     private List<Component> getRewardsText(QuestView view) {
@@ -414,7 +413,7 @@ public class QuestItemFactory {
                     requirements.add(
                             Component.text("✦ ", NamedTextColor.GOLD)
                                     .append(Component.text("Talk to ", NamedTextColor.GRAY))
-                                    .append(Component.text(GuiTextFormat.formatEnumName(npcName), NamedTextColor.YELLOW))
+                                    .append(Component.text(npcName, NamedTextColor.YELLOW))
                                     .append(Component.text(", to unlock this quest.", NamedTextColor.GRAY))
                     );
                 });
