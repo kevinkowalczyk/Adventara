@@ -100,6 +100,7 @@ export default defineConfig({
           { text: 'Reward delivery', link: '/architecture/rewards/' },
           { text: 'Progress', link: '/architecture/progress/' },
           { text: 'Skills', link: '/architecture/skills/' },
+          { text: 'Static NPC presentation', link: '/architecture/npc/' },
           { text: 'Status', link: '/architecture/status/' }
         ]
       }

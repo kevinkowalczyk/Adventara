@@ -11,6 +11,7 @@ systems work. Pages describe the implementation and its design trade-offs.
 - [Blocktracker lifecycle and persistence](./blocktracker.md)
 
 - [Campaigns](./campaign/index.md)
+- [Static NPC presentation](./npc/index.md)
 - [NPC dialogues](./dialogue/index.md)
 - [Encounters](./encounters/index.md)
 - [Exploration](./exploration/index.md)
