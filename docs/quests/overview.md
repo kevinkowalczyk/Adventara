@@ -37,6 +37,14 @@ Eine Quest durchläuft diese Zustände:
 Diese Statuswerte werden nicht direkt in der Konfiguration verwendet. Adventara
 verwaltet sie pro Spieler und speichert sie in der Datenbank.
 
+## Mitgelieferte Beispiele
+
+Die Standardinhalte enthalten neun Standalone-Quests und zwei kleine Kampagnen
+mit jeweils zwei Quests. Alle Aufgaben werden im Quest-Journal angenommen;
+NPC-Gespräche sind keine Voraussetzung. Die Abgaben bei Miner Bram und der
+optionale Angriff bei Farmer Elin sind in der
+[Testanleitung für die mitgelieferten Quests](../guides/bundled-quests.md) beschrieben.
+
 ## Weiterführende Seiten
 
 - [Aufbau einer Questdatei](./definition.md)

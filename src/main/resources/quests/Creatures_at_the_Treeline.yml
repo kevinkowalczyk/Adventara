@@ -1,7 +1,6 @@
 id: creatures_at_the_treeline
 name: "Creatures at the Treeline"
-description: "The scout has found goblins and spiders gathering north of Ashwood. Drive them away before the families leave for the safe villages."
-method: DIALOGUE
+description: "Accept this patrol in your Quest Journal. Defeat zombies and spiders inside the North Treeline area, then claim your reward in the journal."
 questType: FIGHTING
 deprecated: false
 objectives:
@@ -34,6 +33,4 @@ rewards:
     amount: 18
   - name: SKILL_XP_COMBAT
     amount: 55
-requirements:
-  - type: QUEST
-    quest: routes_for_the_watch
+requirements: []

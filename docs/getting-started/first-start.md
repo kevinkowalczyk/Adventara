@@ -27,8 +27,10 @@ werden weiterhin geladen.
 - `/quests` öffnet das Questmenü.
 - `/skills` öffnet das Skillmenü.
 
-Die mitgelieferte Kampagne „The Ashwood Alarm“ zeigt beispielhaft, wie Ziele,
-Voraussetzungen und Belohnungen zusammenspielen.
+Die Standardinhalte bieten neun unabhängige Quests und zwei kleine Kampagnen.
+Starte eine Kampagne, um ihre beiden Aufgaben im Journal zu sehen. Für die
+Annahme ist kein NPC-Gespräch nötig. Die
+[Testanleitung](../guides/bundled-quests.md) beschreibt die Aufgaben und Orte.
 
 ## 4. Änderungen übernehmen
 

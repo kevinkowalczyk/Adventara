@@ -1,7 +1,6 @@
 id: timber_for_the_barricades
 name: "Timber for the Barricades"
-description: "Ashwood's watch posts are falling apart. Gather sturdy logs so the miner can reinforce them before the raiders return."
-method: DIALOGUE
+description: "Accept this job in your Quest Journal and chop fresh logs for the Southfield barricades. Complete the quest in the journal; no NPC conversation is required."
 questType: FARMING
 deprecated: false
 objectives:
@@ -15,6 +14,4 @@ rewards:
     amount: 6
   - name: SKILL_XP_WOODCUTTING
     amount: 40
-requirements:
-  - type: TALK_TO_NPC
-    npc: farmer
+requirements: []

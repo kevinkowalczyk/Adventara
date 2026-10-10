@@ -1,7 +1,6 @@
 id: defend_ashwood
 name: "Defend Ashwood"
-description: "The raiders are at the Southfield. Speak with the farmer, accept the defense and defeat every attacker before they reach the village."
-method: DIALOGUE
+description: "Accept this quest in your Quest Journal before fighting at the Southfield. Farmer Elin can start an optional attack there when you explicitly agree to help."
 questType: FIGHTING
 deprecated: false
 objectives:
@@ -36,6 +35,4 @@ rewards:
     amount: 24
   - name: SKILL_XP_COMBAT
     amount: 90
-requirements:
-  - type: QUEST
-    quest: creatures_at_the_treeline
+requirements: []

@@ -1,7 +1,6 @@
 id: last_stand_at_dawn
 name: "Last Stand at Dawn"
-description: "The raider captain has gathered a final force at the old watchtower. Accept the captain's challenge and hold the line until dawn."
-method: DIALOGUE
+description: "Accept this challenge in your Quest Journal. Defeat pillagers and a ravager inside the Old Watchtower area, then claim your reward in the journal. This quest does not start an encounter."
 questType: FIGHTING
 deprecated: false
 objectives:
@@ -36,6 +35,4 @@ rewards:
     amount: 8
   - name: SKILL_XP_COMBAT
     amount: 150
-requirements:
-  - type: QUEST
-    quest: storm_the_raider_camp
+requirements: []

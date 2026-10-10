@@ -1,7 +1,6 @@
 id: rebuild_the_arsenal
 name: "Rebuild the Arsenal"
-description: "Ashwood held the gate, but its weapons are damaged. Gather coal and iron so the miner can prepare the watch for a pursuit."
-method: DIALOGUE
+description: "Accept this job in your Quest Journal and mine fresh coal and iron ore for the village forge. Complete the quest in the journal when the materials are gathered."
 questType: FARMING
 deprecated: false
 objectives:
@@ -20,8 +19,4 @@ rewards:
     amount: 6
   - name: SKILL_XP_MINING
     amount: 65
-requirements:
-  - type: QUEST
-    quest: defend_ashwood
-  - type: TALK_TO_NPC
-    npc: miner
+requirements: []

@@ -1,7 +1,6 @@
 id: scouts_on_the_road
 name: "Scouts on the Road"
-description: "Follow the Broken Banner north. The scout needs the road cleared before Ashwood's watch can approach the raider camp."
-method: DIALOGUE
+description: "Accept this patrol in your Quest Journal. Defeat zombies and skeletons inside the North Road area, then claim your reward in the journal."
 questType: FIGHTING
 deprecated: false
 objectives:
@@ -34,6 +33,4 @@ rewards:
     amount: 3
   - name: SKILL_XP_COMBAT
     amount: 70
-requirements:
-  - type: QUEST
-    quest: rebuild_the_arsenal
+requirements: []

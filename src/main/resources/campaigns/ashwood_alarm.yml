@@ -1,14 +1,11 @@
 id: ashwood_alarm
 name: "The Ashwood Alarm"
-description: "Prepare the village, protect its people and hold the Southfield against the raiders."
+description: "Two independent jobs at the Southfield: gather timber and defend Ashwood. Accept either quest from your journal after starting this campaign."
 
 requirements: []
 
 quests:
   - timber_for_the_barricades
-  - supplies_for_the_watch
-  - routes_for_the_watch
-  - creatures_at_the_treeline
   - defend_ashwood
 
 completion:

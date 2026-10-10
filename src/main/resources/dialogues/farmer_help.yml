@@ -3,59 +3,37 @@ start: greeting
 
 nodes:
   greeting:
-    text: "The watch posts are failing, and the raiders keep testing our fields. We need time to prepare before they strike Ashwood itself."
+    text: "Goblins and archers are gathering at the Southfield. If you want to help, accept Defend Ashwood in your Quest Journal before we face them. I will only call them in when you say you are ready."
     choices:
-      - text: "I'll gather timber for the barricades."
-        action: ACCEPT_QUEST
-        quest: timber_for_the_barricades
-        condition:
-          quests:
-            - id: timber_for_the_barricades
-              status: LOCKED
-      - text: "The timber is ready. I'll take the logs to Bram."
-        action: CLOSE
-        condition:
-          quests:
-            - id: timber_for_the_barricades
-              status: COMPLETED
-            - id: supplies_for_the_watch
-              status: LOCKED
-      - text: "The raiders are at the Southfield. I'll defend the village."
-        action: ACCEPT_QUEST
-        quest: defend_ashwood
-        condition:
-          quests:
-            - id: timber_for_the_barricades
-              status: COMPLETED
-            - id: supplies_for_the_watch
-              status: COMPLETED
-            - id: routes_for_the_watch
-              status: COMPLETED
-            - id: creatures_at_the_treeline
-              status: COMPLETED
-            - id: defend_ashwood
-              status: LOCKED
-      - text: "The Southfield is clear. I'll report to the captain."
+      - text: "Show me my quests first."
         action: OPEN_QUESTS
+      - text: "I'm ready. Let's defend the Southfield."
+        action: START_ENCOUNTER
+        encounter: farmer_rescue
         condition:
-          quests:
-            - id: defend_ashwood
-              status: READY
-      - text: "Ashwood is safe for now. The scout says the Broken Banner has retreated north."
+          encounters:
+            - id: farmer_rescue
+              status: INCOMPLETE
+      - text: "Let's try the defense again."
+        action: START_ENCOUNTER
+        encounter: farmer_rescue
+        condition:
+          encounters:
+            - id: farmer_rescue
+              status: FAILED
+      - text: "How did the defense go?"
         next: thanks
         condition:
-          quests:
-            - id: defend_ashwood
+          encounters:
+            - id: farmer_rescue
               status: COMPLETED
-      - text: "I can help with the harvest as well."
-        action: OPEN_QUESTS
-      - text: "I need time to prepare."
+      - text: "Not yet. I need to prepare."
         action: CLOSE
 
   thanks:
-    text: "The village stands because everyone did their part. The scout is waiting by the northern road if you want to follow the raiders."
+    text: "The Southfield is safe. If you accepted Defend Ashwood before the fight, check your Quest Journal and claim your reward once both objectives are complete."
     choices:
-      - text: "I'll find the scout."
-        action: CLOSE
-      - text: "Show me my remaining work."
+      - text: "Show me my quests."
         action: OPEN_QUESTS
+      - text: "I'm glad I could help."
+        action: CLOSE

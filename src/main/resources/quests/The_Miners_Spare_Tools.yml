@@ -1,7 +1,6 @@
 id: the_miners_spare_tools
 name: "The Miner's Spare Tools"
-description: "The tunnel is stable, but the miner needs coal and iron to replace the worn tools used to inspect the old shaft."
-method: DIALOGUE
+description: "Accept this job in your Quest Journal and mine fresh coal and iron ore for replacement tools. Complete the quest in the journal; no earlier quest is required."
 questType: FARMING
 deprecated: false
 objectives:
@@ -20,8 +19,4 @@ rewards:
     amount: 4
   - name: SKILL_XP_MINING
     amount: 45
-requirements:
-  - type: QUEST
-    quest: miners_materials
-  - type: TALK_TO_NPC
-    npc: miner
+requirements: []
