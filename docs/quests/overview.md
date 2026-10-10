@@ -59,8 +59,10 @@ nur die angezeigten Karten; sie nehmen keine Aufgaben an.
 ## Mitgelieferte Beispiele
 
 Die Standardinhalte enthalten neun Standalone-Quests und zwei kleine Kampagnen
-mit jeweils zwei Quests. Alle Aufgaben werden im Quest-Journal angenommen;
-NPC-Gespräche sind keine Voraussetzung. Die Abgaben bei Miner Bram und der
+mit jeweils zwei Quests. Die zweite Kampagne setzt den Abschluss der ersten
+voraus. Drei Aufgaben werden zuerst bei Farmer Elin oder Miner Bram freigeschaltet;
+die Annahme bleibt danach ein eigener Schritt. Nur zwei Standalone-Kampfquests
+verwenden feste Gebiete, die Kampagnenquests zählen Gegner überall. Die Abgaben bei Miner Bram und der
 optionale Angriff bei Farmer Elin sind in der
 [Testanleitung für die mitgelieferten Quests](../guides/bundled-quests.md) beschrieben.
 

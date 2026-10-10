@@ -1,6 +1,6 @@
 id: rebuild_the_arsenal
 name: "Rebuild the Arsenal"
-description: "Accept this job in your Quest Journal and mine fresh coal and iron ore for the village forge. Complete the quest in the journal when the materials are gathered."
+description: "After completing The Ashwood Alarm and starting The Broken Banner, visit Miner Bram to unlock this job in his quest menu. Accept it in your Quest Journal, then mine fresh coal and iron ore anywhere."
 questType: FARMING
 deprecated: false
 objectives:
@@ -19,4 +19,6 @@ rewards:
     amount: 6
   - name: SKILL_XP_MINING
     amount: 65
-requirements: []
+requirements:
+  - type: TALK_TO_NPC
+    npc: miner

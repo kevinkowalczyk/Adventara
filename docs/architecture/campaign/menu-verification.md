@@ -8,19 +8,22 @@ change the example story.
 ## Current bundled definitions
 
 Use a fresh test player, or account for already saved quest and campaign states.
-The current Ashwood examples offer journal acceptance directly. They do **not**
-require an initial conversation with Farmer Elin. Elin's existing dialogue starts
-an optional encounter, not a campaign quest offer. Do not expect an automatically
-invented conversation hint for it.
+The current Ashwood examples require unlocking the timber quest in Farmer Elin's
+NPC menu, followed by explicit acceptance. Her encounter dialogue only becomes
+available after completing that quest, so it cannot hide the initial menu offer.
+The second campaign requires completion of Ashwood and starts with a normal
+NPC-menu unlock at Miner Bram. Combat objectives in both campaigns have no area.
 
 1. Open `/campaigns`. Available campaigns explain their start action. Start
-   `ashwood_alarm`; inspect **Next steps**. It should offer the currently unlocked
-   quests through the Quest Journal.
+   `ashwood_alarm`; inspect **Next steps**. It should lead to Farmer Elin's quest
+   menu. Unlock and explicitly accept the timber quest, complete it, then accept
+   the newly unlocked defense quest through the journal.
 2. Open the guidance detail view. Use its previous/next buttons when several pages
    exist, then return to the campaign list. These clicks must not accept a quest,
    start an encounter or produce an acceptance notification.
-3. Start `broken_banner`, then select each running campaign in turn. Verify its
-   tracked marker and hints belong to that campaign. An untracked campaign card
+3. Verify `broken_banner` is locked before Ashwood is completed. Finish Ashwood,
+   then start Broken Banner and inspect its Miner Bram unlock hint. With temporary
+   parallel-running test campaigns, select each in turn and verify its hints. An untracked campaign card
    should explain tracking, without borrowing another campaign's next steps.
 4. Open `/quests` before accepting an Ashwood quest. The campaign-related scopes
    show the same tracked-campaign guidance. Switch to **Standalone**: no campaign
@@ -37,7 +40,7 @@ invented conversation hint for it.
 
 ## NPC and long-text cases
 
-The simplified bundled story does not exercise all offer routes. For these checks,
+The bundled story exercises normal NPC-menu offers but not dialogue-only quest acceptance. For these checks,
 use temporary test definitions based on the existing
 [dialogue](../../dialogues/overview.md), [NPC](../../npcs/overview.md) and
 [quest](../../quests/definition.md) configuration. Restore your normal definitions

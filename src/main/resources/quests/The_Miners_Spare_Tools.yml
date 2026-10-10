@@ -1,6 +1,6 @@
 id: the_miners_spare_tools
 name: "The Miner's Spare Tools"
-description: "Accept this job in your Quest Journal and mine fresh coal and iron ore for replacement tools. Complete the quest in the journal; no earlier quest is required."
+description: "Visit Miner Bram and select this job in his quest menu to unlock it. Then accept it in your Quest Journal and mine fresh coal and iron ore anywhere. No campaign is required."
 questType: FARMING
 deprecated: false
 objectives:
@@ -19,4 +19,6 @@ rewards:
     amount: 4
   - name: SKILL_XP_MINING
     amount: 45
-requirements: []
+requirements:
+  - type: TALK_TO_NPC
+    npc: miner

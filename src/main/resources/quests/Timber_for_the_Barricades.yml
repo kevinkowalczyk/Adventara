@@ -1,6 +1,6 @@
 id: timber_for_the_barricades
 name: "Timber for the Barricades"
-description: "Accept this job in your Quest Journal and chop fresh logs for the Southfield barricades. Complete the quest in the journal; no NPC conversation is required."
+description: "Visit Farmer Elin and select this job in her quest menu to unlock it. Then accept it in your Quest Journal, chop fresh logs anywhere, and claim your reward in the journal."
 questType: FARMING
 deprecated: false
 objectives:
@@ -14,4 +14,6 @@ rewards:
     amount: 6
   - name: SKILL_XP_WOODCUTTING
     amount: 40
-requirements: []
+requirements:
+  - type: TALK_TO_NPC
+    npc: farmer

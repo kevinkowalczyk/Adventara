@@ -1,8 +1,10 @@
 id: broken_banner
 name: "The Broken Banner"
-description: "Prepare the village forge and challenge the raiders at the old watchtower. Both jobs are accepted from your journal; no earlier campaign is required."
+description: "After The Ashwood Alarm, visit Miner Bram to unlock the forge job. Complete it to unlock the final battle. Accept and complete each quest in your journal; combat targets count anywhere."
 
-requirements: []
+requirements:
+  - type: CAMPAIGN_COMPLETED
+    campaign: ashwood_alarm
 
 quests:
   - rebuild_the_arsenal

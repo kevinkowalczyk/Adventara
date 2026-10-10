@@ -1,13 +1,17 @@
 id: farmer_help
+condition:
+  quests:
+    - id: timber_for_the_barricades
+      status: COMPLETED
 start: greeting
 
 nodes:
   greeting:
-    text: "Goblins and archers are gathering at the Southfield. If you want to help, accept Defend Ashwood in your Quest Journal before we face them. I will only call them in when you say you are ready."
+    text: "Thank you for the timber. Goblins and archers are gathering near my farm. Accept Defend Ashwood in your Quest Journal before we face them. I will only call them in when you say you are ready."
     choices:
-      - text: "Show me my quests first."
-        action: OPEN_QUESTS
-      - text: "I'm ready. Let's defend the Southfield."
+      - text: "I will accept the defense quest in my journal first."
+        action: CLOSE
+      - text: "I'm ready. Let's defend the farm."
         action: START_ENCOUNTER
         encounter: farmer_rescue
         condition:
@@ -31,9 +35,9 @@ nodes:
         action: CLOSE
 
   thanks:
-    text: "The Southfield is safe. If you accepted Defend Ashwood before the fight, check your Quest Journal and claim your reward once both objectives are complete."
+    text: "The farm is safe. If you accepted Defend Ashwood before the fight, check your Quest Journal and claim your reward once both objectives are complete."
     choices:
-      - text: "Show me my quests."
-        action: OPEN_QUESTS
+      - text: "I will claim my reward in my Quest Journal."
+        action: CLOSE
       - text: "I'm glad I could help."
         action: CLOSE

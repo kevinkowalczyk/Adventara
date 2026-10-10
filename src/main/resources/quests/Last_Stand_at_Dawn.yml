@@ -1,33 +1,19 @@
 id: last_stand_at_dawn
 name: "Last Stand at Dawn"
-description: "Accept this challenge in your Quest Journal. Defeat pillagers and a ravager inside the Old Watchtower area, then claim your reward in the journal. This quest does not start an encounter."
+description: "After completing Rebuild the Arsenal, accept this challenge in your Quest Journal. Defeat pillagers and a ravager anywhere, then claim your reward in the journal. This quest does not start an encounter."
 questType: FIGHTING
 deprecated: false
 objectives:
   - key: war_chief
-    title: "Defeat Raiders at the Old Watchtower"
+    title: "Defeat Raiders"
     type: ENTITY_KILL
     target: minecraft:pillager
     amount: 12
-    area:
-      displayName: "Old Watchtower"
-      world: world
-      center:
-        x: 300
-        z: -180
-      radius: 24
   - key: war_beast
-    title: "Bring Down the War Beast at the Old Watchtower"
+    title: "Bring Down the War Beast"
     type: ENTITY_KILL
     target: minecraft:ravager
     amount: 1
-    area:
-      displayName: "Old Watchtower"
-      world: world
-      center:
-        x: 300
-        z: -180
-      radius: 24
 rewards:
   - name: EXCALIBUR
     amount: 1
@@ -35,4 +21,6 @@ rewards:
     amount: 8
   - name: SKILL_XP_COMBAT
     amount: 150
-requirements: []
+requirements:
+  - type: QUEST
+    quest: rebuild_the_arsenal
