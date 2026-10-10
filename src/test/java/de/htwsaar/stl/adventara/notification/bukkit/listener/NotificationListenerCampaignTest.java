@@ -17,9 +17,10 @@ import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignAvailable
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignCompletedEvent;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
 import de.htwsaar.stl.adventara.exploration.infrastructure.events.StructureDiscoveredEvent;
-import de.htwsaar.stl.adventara.notification.bukkit.Notification;
-import de.htwsaar.stl.adventara.notification.bukkit.NotificationManager;
-import de.htwsaar.stl.adventara.notification.bukkit.factory.NotificationFactory;
+import de.htwsaar.stl.adventara.notification.application.model.Notification;
+import de.htwsaar.stl.adventara.notification.application.model.NotificationPriority;
+import de.htwsaar.stl.adventara.notification.application.service.NotificationFactory;
+import de.htwsaar.stl.adventara.notification.bukkit.adapter.NotificationManager;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.QuestDisplayNameResolver;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
@@ -52,8 +53,8 @@ class NotificationListenerCampaignTest {
     private NotificationFactory notificationFactory;
     @Mock
     private CampaignRepository campaignRepository;
-    @Mock
-    private Notification notification;
+    private final Notification notification = new Notification.ConfiguredTitle(
+            "fixture", "subject", "Fixture", NotificationPriority.NORMAL);
     @Mock
     private QuestDisplayNameResolver resolver;
 

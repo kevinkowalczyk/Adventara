@@ -6,8 +6,8 @@ import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignActivated
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignAvailableEvent;
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignCompletedEvent;
 import de.htwsaar.stl.adventara.exploration.infrastructure.events.StructureDiscoveredEvent;
-import de.htwsaar.stl.adventara.notification.bukkit.NotificationManager;
-import de.htwsaar.stl.adventara.notification.bukkit.factory.NotificationFactory;
+import de.htwsaar.stl.adventara.notification.application.service.NotificationFactory;
+import de.htwsaar.stl.adventara.notification.bukkit.adapter.NotificationManager;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLeftEvent;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.QuestDisplayNameResolver;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.ObjectiveProgressMilestoneEvent;

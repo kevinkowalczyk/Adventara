@@ -7,9 +7,10 @@ import static org.mockito.Mockito.when;
 
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterFinishedEvent;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterOutcome;
-import de.htwsaar.stl.adventara.notification.bukkit.Notification;
-import de.htwsaar.stl.adventara.notification.bukkit.NotificationManager;
-import de.htwsaar.stl.adventara.notification.bukkit.factory.NotificationFactory;
+import de.htwsaar.stl.adventara.notification.application.model.Notification;
+import de.htwsaar.stl.adventara.notification.application.model.NotificationPriority;
+import de.htwsaar.stl.adventara.notification.application.service.NotificationFactory;
+import de.htwsaar.stl.adventara.notification.bukkit.adapter.NotificationManager;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
@@ -34,8 +35,8 @@ class EncounterNotificationListenerTest {
     private NotificationManager notifications;
     @Mock
     private NotificationFactory factory;
-    @Mock
-    private Notification notification;
+    private final Notification notification = new Notification.ConfiguredTitle(
+            "encounter-completed", "encounter", ENCOUNTER_ID, NotificationPriority.HIGH);
 
     private final EventBus events = new EventBus();
     private final PlayerLoadCoordinator playerLoads = new PlayerLoadCoordinator();

@@ -1,8 +1,8 @@
 package de.htwsaar.stl.adventara.notification.bukkit.listener;
 
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterFinishedEvent;
-import de.htwsaar.stl.adventara.notification.bukkit.NotificationManager;
-import de.htwsaar.stl.adventara.notification.bukkit.factory.NotificationFactory;
+import de.htwsaar.stl.adventara.notification.application.service.NotificationFactory;
+import de.htwsaar.stl.adventara.notification.bukkit.adapter.NotificationManager;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import jakarta.annotation.PostConstruct;
