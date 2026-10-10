@@ -1,29 +1,28 @@
 package de.htwsaar.stl.adventara;
 
-import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.loader.AchievementLoader;
 import de.htwsaar.stl.adventara.bootstrap.config.AppConfig;
 import de.htwsaar.stl.adventara.bootstrap.config.ExecutorsConfig;
 import de.htwsaar.stl.adventara.bootstrap.config.ScheduledExecutorConfig;
+import de.htwsaar.stl.adventara.delivery.application.port.PlayerItemGateway;
 import de.htwsaar.stl.adventara.delivery.domain.ItemKey;
 import de.htwsaar.stl.adventara.delivery.domain.RemovalResult;
-import de.htwsaar.stl.adventara.delivery.application.port.PlayerItemGateway;
-import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
+import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterDefinitionRegistrar;
 import de.htwsaar.stl.adventara.npc.application.port.NpcPresentationPort;
+import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
 import de.htwsaar.stl.adventara.npc.infrastructure.loader.NpcLoader;
+import de.htwsaar.stl.adventara.quest.application.port.QuestSourceCatalog;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.QuestDefinitionSynchronizer;
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardDeliveryResult;
 import de.htwsaar.stl.adventara.quest.rewards.application.port.EconomyRewardPort;
 import de.htwsaar.stl.adventara.quest.rewards.application.port.InventoryRewardPort;
-import de.htwsaar.stl.adventara.quest.application.port.QuestSourceCatalog;
 import de.htwsaar.stl.adventara.skills.application.passive.PassiveEffectResult;
-import de.htwsaar.stl.adventara.skills.application.port.PassiveEffectPort;
 import de.htwsaar.stl.adventara.skills.application.port.BlockSkillRewardResolver;
 import de.htwsaar.stl.adventara.skills.application.port.EnemySkillRewardResolver;
+import de.htwsaar.stl.adventara.skills.application.port.PassiveEffectPort;
 import de.htwsaar.stl.adventara.skills.application.reward.VanillaBlockSkillRewards;
 import de.htwsaar.stl.adventara.skills.application.reward.VanillaEnemySkillRewards;
-import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterDefinitionRegistrar;
 import de.htwsaar.stl.adventara.skills.domain.ability.definition.AbilityDefinition;
 import de.htwsaar.stl.adventara.skills.domain.progression.experience.ExperienceCurve;
 import de.htwsaar.stl.adventara.skills.infrastructure.ability.definition.AbilityConfigLoader;
@@ -42,6 +41,7 @@ import java.util.logging.Logger;
 import java.util.stream.Stream;
 import javax.sql.DataSource;
 import org.flywaydb.core.Flyway;
+import org.greenrobot.eventbus.EventBus;
 import org.jooq.DSLContext;
 import org.jooq.SQLDialect;
 import org.jooq.impl.DSL;
@@ -310,6 +310,6 @@ public class TestConfig {
 
     @Bean
     public EventBus eventBus() {
-        return new EventBus();
+        return new AppConfig().eventBus();
     }
 }
