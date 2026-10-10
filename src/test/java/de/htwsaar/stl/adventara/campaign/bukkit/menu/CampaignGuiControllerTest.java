@@ -1,20 +1,19 @@
 package de.htwsaar.stl.adventara.campaign.bukkit.menu;
 
-import com.google.common.eventbus.EventBus;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.*;
+
 import de.htwsaar.stl.adventara.TestPlatformTaskScheduler;
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignInteractionEvent;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
+import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.util.Optional;
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class CampaignGuiControllerTest {
@@ -30,7 +29,7 @@ class CampaignGuiControllerTest {
     @Mock
     private CampaignGuiService service;
     @Mock
-    private EventBus eventBus;
+    private DomainEventPublisher eventPublisher;
     @Mock
     private CampaignGuiMenu menu;
 
@@ -39,7 +38,8 @@ class CampaignGuiControllerTest {
     @BeforeEach
     void setUp() {
         when(manager.get(PLAYER_ID)).thenReturn(Optional.of(menu));
-        controller = new CampaignGuiController(manager, service, eventBus, new TestPlatformTaskScheduler());
+        controller = new CampaignGuiController(
+                manager, service, eventPublisher, new TestPlatformTaskScheduler());
     }
 
     @Test
@@ -54,7 +54,7 @@ class CampaignGuiControllerTest {
         controller.handleLeftClick(PLAYER_ID, menu, CAMPAIGN_SLOT);
 
         // Assert
-        verify(eventBus).post(eventCaptor.capture());
+        verify(eventPublisher).publish(eventCaptor.capture());
         CampaignInteractionEvent interactionEvent = eventCaptor.getValue();
         assertThat(interactionEvent.getPlayer())
                 .as("interaction event should belong to the player who clicked")
@@ -74,7 +74,7 @@ class CampaignGuiControllerTest {
         controller.handleLeftClick(PLAYER_ID, menu, NON_SELECTABLE_SLOT);
 
         // Assert
-        verifyNoInteractions(eventBus, service);
+        verifyNoInteractions(eventPublisher, service);
         verify(menu, never()).previousPage();
         verify(menu, never()).nextPage();
     }
@@ -89,6 +89,6 @@ class CampaignGuiControllerTest {
 
         // Assert
         verify(menu).nextPage();
-        verifyNoInteractions(eventBus, service);
+        verifyNoInteractions(eventPublisher, service);
     }
 }

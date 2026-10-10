@@ -1,6 +1,5 @@
 package de.htwsaar.stl.adventara.campaign.infrastructure;
 
-import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
@@ -10,11 +9,11 @@ import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignAvailable
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignCompletedEvent;
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
 import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import java.util.List;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
 
 /**
  * Enforces campaign state transitions. A campaign can start only from
@@ -29,7 +28,7 @@ public class CampaignLifecycleServiceImpl implements CampaignLifecycleService {
     private final CampaignService campaignService;
     private final CampaignRepository campaignRepository;
     private final QuestLifecycleService questLifecycleService;
-    private final EventBus eventBus;
+    private final DomainEventPublisher eventPublisher;
 
     @Override
     public void selectCampaign(UUID playerId, String campaignId) {
@@ -71,7 +70,7 @@ public class CampaignLifecycleServiceImpl implements CampaignLifecycleService {
                     .filter(campaignId::equals)
                     .ifPresent(ignored -> campaignService.clearTrackedCampaign(player));
 
-            eventBus.post(
+            eventPublisher.publish(
                     new CampaignCompletedEvent(player, campaignId)
             );
 
@@ -89,7 +88,7 @@ public class CampaignLifecycleServiceImpl implements CampaignLifecycleService {
 
                     campaignService.updateStatus(player, campaign.getId(), CampaignStatus.AVAILABLE);
 
-                    eventBus.post(
+                    eventPublisher.publish(
                             new CampaignAvailableEvent(player, campaign.getId())
                     );
                 });
@@ -123,7 +122,7 @@ public class CampaignLifecycleServiceImpl implements CampaignLifecycleService {
     private void startCampaign(UUID playerId, String campaignId) {
         campaignService.updateStatus(playerId, campaignId, CampaignStatus.IN_PROGRESS);
         campaignService.trackCampaign(playerId, campaignId);
-        eventBus.post(new CampaignActivatedEvent(playerId, campaignId));
+        eventPublisher.publish(new CampaignActivatedEvent(playerId, campaignId));
         questLifecycleService.unlockQuests(
                 playerId,
                 campaignRepository.getQuestKeys(campaignId)

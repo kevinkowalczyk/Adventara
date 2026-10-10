@@ -1,6 +1,9 @@
 package de.htwsaar.stl.adventara.campaign.integration;
 
-import com.google.common.eventbus.EventBus;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.mock;
+
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
@@ -27,17 +30,17 @@ import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.QuestStatusCac
 import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.QuestStatusCacheImpl;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.database.QuestStatusDao;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.service.QuestStatusServiceImpl;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
+import java.util.*;
+import org.greenrobot.eventbus.EventBus;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-
-import java.util.*;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.*;
 
 /**
  * Integrates the real campaign service/cache, quest status service/cache,
@@ -63,10 +66,11 @@ class CampaignQuestLifecycleIntegrationTest {
     private QuestLifecycleService questLifecycleService;
     private CampaignLifecycleService campaignLifecycleService;
     private CampaignListener campaignListener;
+    private EventBus eventBus;
 
     @BeforeEach
     void setUp() {
-        EventBus eventBus = new EventBus();
+        eventBus = new EventBus();
         PlayerDataCache playerDataCache = new PlayerDataCacheImpl();
         campaignRepository = mock(CampaignRepository.class);
         questService = mock(QuestService.class);
@@ -82,37 +86,39 @@ class CampaignQuestLifecycleIntegrationTest {
                 questService,
                 mock(QuestStatusDao.class),
                 questStatusCache,
-                eventBus
+                new GreenrobotDomainEventPublisher(eventBus)
         );
 
         SkillProgressionService skillService = mock(SkillProgressionService.class);
         when(skillService.getSkills(PLAYER_ID)).thenReturn(List.of());
-        questLifecycleService = new QuestLifecycleServiceImpl(
+        questLifecycleService = new QuestLifecycleServiceImpl(mock(DomainEventSubscriptions.class),
                 skillService,
                 questStatusService,
                 mock(QuestProgressService.class),
                 questService,
                 campaignService,
-                eventBus
+                new GreenrobotDomainEventPublisher(eventBus)
         );
         campaignLifecycleService = new CampaignLifecycleServiceImpl(
                 campaignService,
                 campaignRepository,
                 questLifecycleService,
-                eventBus
+                new GreenrobotDomainEventPublisher(eventBus)
         );
-        campaignListener = new CampaignListener(
+        campaignListener = new CampaignListener(mock(DomainEventSubscriptions.class),
                 campaignLifecycleService,
                 campaignService,
-                campaignRepository,
-                eventBus
+                campaignRepository
         );
-        campaignListener.init();
+        var subscriptions = new GreenrobotDomainEventSubscriptions(eventBus);
+        subscriptions.register(campaignListener);
+        subscriptions.register(questLifecycleService);
     }
 
     @AfterEach
     void tearDown() {
-        campaignListener.destroy();
+        eventBus.unregister(campaignListener);
+        eventBus.unregister(questLifecycleService);
     }
 
     @Test

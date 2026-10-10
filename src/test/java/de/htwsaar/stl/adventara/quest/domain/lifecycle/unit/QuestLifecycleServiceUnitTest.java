@@ -3,10 +3,10 @@ package de.htwsaar.stl.adventara.quest.domain.lifecycle.unit;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
-import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestActivatedEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
+import de.htwsaar.stl.adventara.quest.domain.events.status.QuestReadyEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestUnlockedEvent;
 import de.htwsaar.stl.adventara.quest.domain.lifecycle.AcceptanceResult;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
@@ -19,10 +19,13 @@ import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import de.htwsaar.stl.adventara.quest.infrastructure.lifecycle.QuestLifecycleServiceImpl;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
 import java.util.*;
+import org.greenrobot.eventbus.EventBus;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -30,7 +33,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 class QuestLifecycleServiceUnitTest {
@@ -51,7 +53,7 @@ class QuestLifecycleServiceUnitTest {
     SkillProgressionService skillProgressionService;
 
     @Mock
-    EventBus eventBus;
+    DomainEventPublisher eventPublisher;
 
     @Mock
     CampaignService campaignService;
@@ -152,7 +154,7 @@ class QuestLifecycleServiceUnitTest {
 
         questLifecycleService.completeQuest(player, questName);
 
-        verifyNoInteractions(statusService, questService, progressService, eventBus);
+        verifyNoInteractions(statusService, questService, progressService, eventPublisher);
     }
 
     @Test
@@ -372,15 +374,22 @@ class QuestLifecycleServiceUnitTest {
     }
 
     @Test
-    void lifecycleCallbacks_ShouldRegisterAndUnregisterEventListener() {
+    void annotatedRegistration_ShouldDispatchUntilItsHandleIsClosed() {
+        // Arrange
+        EventBus eventBus = new EventBus();
+        UUID player = UUID.randomUUID();
+        String questKey = "event_quest";
+        when(statusService.getQuestStatus(player, questKey)).thenReturn(QuestStatus.ACTIVE);
+
         // Act
-        ReflectionTestUtils.invokeMethod(questLifecycleService, "init");
-        ReflectionTestUtils.invokeMethod(questLifecycleService, "destroy");
+        eventBus.register(questLifecycleService);
+        eventBus.post(new QuestReadyEvent(player, questKey));
+        eventBus.unregister(questLifecycleService);
+        eventBus.post(new QuestReadyEvent(player, questKey));
 
         // Assert
-        var order = inOrder(eventBus);
-        order.verify(eventBus).register(questLifecycleService);
-        order.verify(eventBus).unregister(questLifecycleService);
+        verify(statusService).updateStatus(player, questKey, QuestStatus.READY);
+        verify(progressService).deleteProgress(player, questKey);
     }
 
     @Test
@@ -397,7 +406,7 @@ class QuestLifecycleServiceUnitTest {
         verify(statusService).updateStatus(playerId, questKey, QuestStatus.ACTIVE);
         verify(progressService).createProgress(playerId, questKey);
         var eventCaptor = org.mockito.ArgumentCaptor.forClass(QuestActivatedEvent.class);
-        verify(eventBus).post(eventCaptor.capture());
+        verify(eventPublisher).publish(eventCaptor.capture());
         assertThat(eventCaptor.getValue().getPlayer()).as("activation event should identify the player")
                 .isEqualTo(playerId);
         assertThat(eventCaptor.getValue().getQuestKey()).as("activation event should identify the quest")
@@ -422,8 +431,8 @@ class QuestLifecycleServiceUnitTest {
         order.verify(statusService).updateStatus(playerId, questKey, QuestStatus.UNLOCKED);
         order.verify(statusService).updateStatus(playerId, questKey, QuestStatus.ACTIVE);
         verify(progressService).createProgress(playerId, questKey);
-        verify(eventBus).post(isA(QuestUnlockedEvent.class));
-        verify(eventBus).post(isA(QuestActivatedEvent.class));
+        verify(eventPublisher).publish(isA(QuestUnlockedEvent.class));
+        verify(eventPublisher).publish(isA(QuestActivatedEvent.class));
     }
 
     @Test
@@ -443,7 +452,7 @@ class QuestLifecycleServiceUnitTest {
         // Assert
         verify(statusService).updateStatus(playerId, questKey, QuestStatus.COMPLETED);
         var eventCaptor = org.mockito.ArgumentCaptor.forClass(QuestCompletedEvent.class);
-        verify(eventBus).post(eventCaptor.capture());
+        verify(eventPublisher).publish(eventCaptor.capture());
         assertThat(eventCaptor.getValue().getPlayer()).as("completion event should identify the player")
                 .isEqualTo(playerId);
         assertThat(eventCaptor.getValue().getQuest()).as("completion event should contain the completed quest")
@@ -471,7 +480,7 @@ class QuestLifecycleServiceUnitTest {
         assertThat(result).as("existing quest status should produce the corresponding acceptance result")
                 .isEqualTo(expected);
         verify(statusService, never()).updateStatus(any(), any(), any());
-        verifyNoInteractions(progressService, eventBus);
+        verifyNoInteractions(progressService, eventPublisher);
     }
 
     @Test
@@ -486,7 +495,7 @@ class QuestLifecycleServiceUnitTest {
         // Assert
         assertThat(result).as("an unknown quest should not be accepted")
                 .isEqualTo(AcceptanceResult.QUEST_NOT_FOUND);
-        verifyNoInteractions(progressService, eventBus);
+        verifyNoInteractions(progressService, eventPublisher);
     }
 
     @Test
@@ -505,7 +514,7 @@ class QuestLifecycleServiceUnitTest {
         // Assert
         verify(statusService).updateStatus(playerId, questKey, QuestStatus.UNLOCKED);
         var captor = org.mockito.ArgumentCaptor.forClass(QuestUnlockedEvent.class);
-        verify(eventBus).post(captor.capture());
+        verify(eventPublisher).publish(captor.capture());
         assertThat(captor.getValue().getQuestKey())
                 .as("unlock event should identify the eligible quest")
                 .isEqualTo(questKey);
@@ -523,7 +532,7 @@ class QuestLifecycleServiceUnitTest {
 
         // Assert
         verify(statusService, never()).updateStatus(any(), any(), any());
-        verifyNoInteractions(eventBus);
+        verifyNoInteractions(eventPublisher);
     }
 
     @Test
@@ -539,7 +548,7 @@ class QuestLifecycleServiceUnitTest {
         // Assert
         verify(statusService).updateStatus(playerId, questKey, QuestStatus.UNLOCKED);
         var captor = org.mockito.ArgumentCaptor.forClass(QuestUnlockedEvent.class);
-        verify(eventBus).post(captor.capture());
+        verify(eventPublisher).publish(captor.capture());
         assertThat(captor.getValue().getQuestKey())
                 .as("NPC unlock event should identify the matching quest")
                 .isEqualTo(questKey);
@@ -561,7 +570,7 @@ class QuestLifecycleServiceUnitTest {
         // Assert
         verify(statusService).updateStatus(playerId, questKey, QuestStatus.COMPLETED);
         var eventCaptor = org.mockito.ArgumentCaptor.forClass(QuestCompletedEvent.class);
-        verify(eventBus).post(eventCaptor.capture());
+        verify(eventPublisher).publish(eventCaptor.capture());
         assertThat(eventCaptor.getValue().getQuest().getId())
                 .as("a ready NPC quest should publish its completion")
                 .isEqualTo(questKey);
@@ -581,7 +590,7 @@ class QuestLifecycleServiceUnitTest {
         verify(statusService).updateStatus(playerId, questKey, QuestStatus.ACTIVE);
         verify(progressService).createProgress(playerId, questKey);
         var eventCaptor = org.mockito.ArgumentCaptor.forClass(QuestActivatedEvent.class);
-        verify(eventBus).post(eventCaptor.capture());
+        verify(eventPublisher).publish(eventCaptor.capture());
         assertThat(eventCaptor.getValue().getQuestKey())
                 .as("an unlocked NPC quest should publish its activation")
                 .isEqualTo(questKey);

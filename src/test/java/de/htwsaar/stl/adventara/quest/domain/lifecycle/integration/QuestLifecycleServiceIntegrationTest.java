@@ -2,7 +2,6 @@ package de.htwsaar.stl.adventara.quest.domain.lifecycle.integration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.TestConfig;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerJoinedEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestInteractionEvent;
@@ -10,6 +9,7 @@ import de.htwsaar.stl.adventara.quest.domain.events.status.QuestReadyEvent;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import java.util.UUID;
+import org.greenrobot.eventbus.EventBus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
