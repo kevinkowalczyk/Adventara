@@ -1,7 +1,10 @@
 package de.htwsaar.stl.adventara.campaign.bukkit.menu;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import de.htwsaar.stl.adventara.testsupport.TestPlatformTaskScheduler;
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignInteractionEvent;
@@ -21,6 +24,7 @@ class CampaignGuiControllerTest {
     private static final UUID PLAYER_ID = UUID.fromString("c5eeaebb-1e32-43d3-898f-a780d25baab0");
     private static final String RUNNING_CAMPAIGN_ID = "forest_story";
     private static final int CAMPAIGN_SLOT = 1;
+    private static final int GUIDANCE_SLOT = 38;
     private static final int NON_SELECTABLE_SLOT = 10;
     private static final int NEXT_PAGE_SLOT = 53;
 
@@ -32,6 +36,8 @@ class CampaignGuiControllerTest {
     private DomainEventPublisher eventPublisher;
     @Mock
     private CampaignGuiMenu menu;
+    @Mock
+    private CampaignGuiMenu replacementMenu;
 
     private CampaignGuiController controller;
 
@@ -82,13 +88,40 @@ class CampaignGuiControllerTest {
     @Test
     void handleLeftClick_ShouldNavigateWithoutPublishingCampaignInteraction() {
         // Arrange
-        when(menu.isNextPage(NEXT_PAGE_SLOT)).thenReturn(true);
+        when(menu.isPageButton(NEXT_PAGE_SLOT)).thenReturn(true);
 
         // Act
         controller.handleLeftClick(PLAYER_ID, menu, NEXT_PAGE_SLOT);
 
         // Assert
-        verify(menu).nextPage();
+        verify(menu).changePage(NEXT_PAGE_SLOT);
         verifyNoInteractions(eventPublisher, service);
+    }
+
+    @Test
+    void handleLeftClick_ShouldToggleGuidanceWithoutQueryingOrPublishing() {
+        // Arrange
+        when(menu.isGuidanceButton(GUIDANCE_SLOT)).thenReturn(true);
+
+        // Act
+        controller.handleLeftClick(PLAYER_ID, menu, GUIDANCE_SLOT);
+
+        // Assert
+        verify(menu).toggleGuidancePage();
+        verifyNoInteractions(eventPublisher, service);
+        verify(menu, never()).getSelectableCampaignId(GUIDANCE_SLOT);
+    }
+
+    @Test
+    void handleLeftClick_ShouldNotMutateAStaleMenuHolder() {
+        // Arrange
+        when(manager.get(PLAYER_ID)).thenReturn(Optional.of(replacementMenu));
+
+        // Act
+        controller.handleLeftClick(PLAYER_ID, menu, GUIDANCE_SLOT);
+
+        // Assert
+        verifyNoInteractions(menu, eventPublisher, service);
+        verify(replacementMenu, never()).toggleGuidancePage();
     }
 }
