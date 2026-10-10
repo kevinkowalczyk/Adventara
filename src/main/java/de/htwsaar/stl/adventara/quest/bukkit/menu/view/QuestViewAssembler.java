@@ -14,7 +14,14 @@ import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionServic
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.*;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -54,9 +61,33 @@ public final class QuestViewAssembler {
                         statuses.getOrDefault(quest.getId(), QuestStatus.LOCKED),
                         QuestProgress.asMapOrEmpty(progress.get(quest.getId())),
                         context,
-                        npcDisplayNames(quest, npcNames)
+                        npcDisplayNames(quest, npcNames),
+                        Optional.empty()
                 ))
                 .toList();
+    }
+
+    /** Builds journal cards with action guidance prepared for their current quest statuses. */
+    public List<QuestView> assembleForJournal(
+            UUID player,
+            Collection<Quest> quests,
+            Map<String, QuestStatus> statuses,
+            Optional<String> activatedViaNpc
+    ) {
+        return assemble(player, quests, statuses, activatedViaNpc).stream()
+                .map(view -> view.withJournalActionText(journalActionText(view.status())))
+                .toList();
+    }
+
+    /** Suggests only actions the quest journal can perform in the current status. */
+    private Optional<String> journalActionText(QuestStatus status) {
+        return switch (status) {
+            case UNLOCKED -> Optional.of("Left click in your Quest Journal to accept this quest.");
+            case ACTIVE -> Optional.of("Complete the objectives to finish this quest.");
+            case READY -> Optional.of(
+                    "Left click in your Quest Journal to complete this quest and claim its rewards.");
+            case LOCKED, COMPLETED -> Optional.empty();
+        };
     }
 
     private Map<String, String> npcDisplayNames(Quest quest, Map<String, String> resolvedNames) {

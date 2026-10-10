@@ -22,7 +22,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class QuestViewAssemblerTest {
@@ -88,6 +90,30 @@ class QuestViewAssemblerTest {
         assertThat(view.progress()).isEmpty();
         assertThat(view.requirementContext().activatedViaNpc()).isEmpty();
         assertThat(view.npcDisplayNames()).containsEntry(NPC_ID, NPC_ID);
+    }
+
+    @Test
+    void assembleForJournal_ShouldExplainRewardClaimWithoutChangingNpcCards() {
+        // Arrange
+        Quest quest = deliveryQuest();
+        when(npcRepository.find(NPC_ID)).thenReturn(Optional.empty());
+        when(skillService.getSkills(PLAYER_ID)).thenReturn(List.of());
+        when(progressService.getQuestProgress(PLAYER_ID)).thenReturn(Map.of());
+        QuestViewAssembler assembler =
+                new QuestViewAssembler(progressService, skillService, npcRepository);
+        Map<String, QuestStatus> statuses = Map.of(QUEST_KEY, QuestStatus.READY);
+
+        // Act
+        QuestView journal = assembler.assembleForJournal(
+                PLAYER_ID, List.of(quest), statuses, Optional.empty()).getFirst();
+        QuestView npc = assembler.assemble(
+                PLAYER_ID, List.of(quest), statuses, Optional.of(NPC_ID)).getFirst();
+
+        // Assert
+        assertThat(journal.journalActionText()).contains(
+                "Left click in your Quest Journal to complete this quest and claim its rewards.");
+        assertThat(npc.journalActionText()).isEmpty();
+        assertThat(npc.requirementContext().activatedViaNpc()).contains(NPC_ID);
     }
 
     private Quest deliveryQuest() {
