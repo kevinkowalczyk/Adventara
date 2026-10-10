@@ -12,6 +12,8 @@ import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterDefi
 import de.htwsaar.stl.adventara.npc.application.port.NpcPresentationPort;
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
 import de.htwsaar.stl.adventara.npc.infrastructure.loader.NpcLoader;
+import de.htwsaar.stl.adventara.notification.application.model.NotificationDeliveryResult;
+import de.htwsaar.stl.adventara.notification.application.port.NotificationSender;
 import de.htwsaar.stl.adventara.quest.application.port.QuestSourceCatalog;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.QuestDefinitionSynchronizer;
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardDeliveryResult;
@@ -81,6 +83,11 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
         }
 )
 public class TestConfig {
+
+    @Bean
+    public NotificationSender notificationSender() {
+        return (playerId, notification) -> NotificationDeliveryResult.DELIVERED;
+    }
 
     @Bean
     public NpcPresentationPort npcPresentationPort() {
