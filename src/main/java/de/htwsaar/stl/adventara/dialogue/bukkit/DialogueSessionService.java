@@ -1,28 +1,27 @@
 package de.htwsaar.stl.adventara.dialogue.bukkit;
 
 import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
-import com.google.common.eventbus.EventBus;
-import de.htwsaar.stl.adventara.encounters.domain.events.EncounterStartRequestedEvent;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueChoice;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueNode;
 import de.htwsaar.stl.adventara.dialogue.domain.service.DialogueService;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueAction;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.repository.DialogueRepository;
+import de.htwsaar.stl.adventara.encounters.domain.events.EncounterStartRequestedEvent;
 import de.htwsaar.stl.adventara.npc.bukkit.menu.NpcQuestGuiController;
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
 import de.htwsaar.stl.adventara.npc.domain.repository.NpcRepository;
 import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Input;
 import org.bukkit.entity.Player;
 import org.springframework.stereotype.Service;
-
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 
 @Service
 public class DialogueSessionService {
@@ -34,7 +33,7 @@ public class DialogueSessionService {
     private final DialogueFreezeManager freezeManager;
     private final NpcQuestGuiController questMenu;
     private final DialogueService dialogueService;
-    private final EventBus eventBus;
+    private final DomainEventPublisher eventPublisher;
     private final Map<UUID, Session> sessions = new ConcurrentHashMap<>();
 
     public DialogueSessionService(
@@ -45,7 +44,7 @@ public class DialogueSessionService {
             DialogueFreezeManager freezeManager,
             NpcQuestGuiController questMenu,
             DialogueService dialogueService,
-            EventBus eventBus
+            DomainEventPublisher eventPublisher
     ) {
         this.questLifecycleService = questLifecycleService;
         this.dialogueRepository = dialogueRepository;
@@ -54,7 +53,7 @@ public class DialogueSessionService {
         this.freezeManager = freezeManager;
         this.questMenu = questMenu;
         this.dialogueService = dialogueService;
-        this.eventBus = eventBus;
+        this.eventPublisher = eventPublisher;
     }
 
     /** Returns false when this NPC has no dialogue, so the caller can open the quest menu. */
@@ -171,7 +170,7 @@ public class DialogueSessionService {
         }
 
         if (choice.action() == DialogueAction.START_ENCOUNTER) {
-            eventBus.post(
+            eventPublisher.publish(
                     new EncounterStartRequestedEvent(playerId, session.npcId(), choice.encounter()));
         }
     }

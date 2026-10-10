@@ -1,6 +1,5 @@
 package de.htwsaar.stl.adventara.quest.bukkit.commands;
 
-import com.google.common.eventbus.EventBus;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -19,7 +18,6 @@ import org.springframework.stereotype.Component;
 @Component
 public class QuestStatusCommand implements CommandHolder {
 
-    private final EventBus eventBus;
     private final QuestStatusService service;
 
     @Override

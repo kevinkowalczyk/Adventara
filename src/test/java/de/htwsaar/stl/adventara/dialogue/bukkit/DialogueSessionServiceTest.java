@@ -1,40 +1,44 @@
 package de.htwsaar.stl.adventara.dialogue.bukkit;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.mock;
+
 import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
-import com.google.common.eventbus.EventBus;
-import de.htwsaar.stl.adventara.encounters.domain.events.EncounterStartRequestedEvent;
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterService;
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartFeedback;
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartResult;
-import de.htwsaar.stl.adventara.encounters.infrastructure.listener.EncounterStartListener;
-import java.util.concurrent.CompletableFuture;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueChoice;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueNode;
 import de.htwsaar.stl.adventara.dialogue.domain.service.DialogueService;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueAction;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.repository.DialogueRepository;
+import de.htwsaar.stl.adventara.encounters.domain.events.EncounterStartRequestedEvent;
+import de.htwsaar.stl.adventara.encounters.domain.service.EncounterService;
+import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartFeedback;
+import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartResult;
+import de.htwsaar.stl.adventara.encounters.infrastructure.listener.EncounterStartListener;
 import de.htwsaar.stl.adventara.npc.bukkit.menu.NpcQuestGuiController;
 import de.htwsaar.stl.adventara.npc.domain.repository.NpcRepository;
 import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
-import org.bukkit.Bukkit;
-import org.bukkit.Input;
-import org.bukkit.entity.Player;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.MockedStatic;
-import org.mockito.ArgumentCaptor;
-import org.mockito.junit.jupiter.MockitoExtension;
-
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import java.util.concurrent.CompletableFuture;
+import org.bukkit.Bukkit;
+import org.bukkit.Input;
+import org.bukkit.entity.Player;
+import org.greenrobot.eventbus.EventBus;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.MockedStatic;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class DialogueSessionServiceTest {
@@ -51,7 +55,7 @@ class DialogueSessionServiceTest {
     @Mock private Input heldInput;
     @Mock private QuestLifecycleService questLifecycleService;
     @Mock private DialogueService dialogueService;
-    @Mock private EventBus eventBus;
+    @Mock private DomainEventPublisher eventPublisher;
     @Mock private EncounterService encounters;
     @Mock private EncounterStartFeedback feedback;
 
@@ -63,8 +67,14 @@ class DialogueSessionServiceTest {
     @BeforeEach
     void setUp() {
         sessions = new DialogueSessionService(questLifecycleService, dialogueRepository, npcRepository,
-                display, freezeManager, questMenu, dialogueService, eventBus);
-        encounterListener = new EncounterStartListener(encounterEvents, encounters, feedback);
+                display, freezeManager, questMenu, dialogueService, eventPublisher);
+        encounterListener = new EncounterStartListener(mock(DomainEventSubscriptions.class), encounters, feedback);
+        encounterEvents.register(encounterListener);
+    }
+
+    @AfterEach
+    void tearDown() {
+        encounterEvents.unregister(encounterListener);
     }
 
     @Test
@@ -311,13 +321,12 @@ class DialogueSessionServiceTest {
     @Test
     void encounterConfirmation_ShouldStartOnceAfterReleasingThePlayer() {
         // Arrange
-        encounterListener.register();
         when(encounters.start(PLAYER_ID, NPC_ID, "farmer_rescue"))
                 .thenReturn(CompletableFuture.completedStage(EncounterStartResult.STARTED));
         doAnswer(invocation -> {
             encounterEvents.post(invocation.getArgument(0));
             return null;
-        }).when(eventBus).post(any());
+        }).when(eventPublisher).publish(any());
         DialogueChoice accept = new DialogueChoice("Help", null, null, "farmer_rescue",
                 DialogueAction.START_ENCOUNTER, List.of());
         givenDialogueIsReady(accept);
@@ -332,18 +341,18 @@ class DialogueSessionServiceTest {
             sessions.start(PLAYER_ID, NPC_ID);
 
             // Assert
-            verifyNoInteractions(eventBus);
+            verifyNoInteractions(eventPublisher);
 
             // Act
             sessions.handleInput(PLAYER_ID, false, false, true, false);
             sessions.handleInput(PLAYER_ID, false, false, true, false);
 
             // Assert
-            var order = inOrder(freezeManager, eventBus);
+            var order = inOrder(freezeManager, eventPublisher);
             order.verify(freezeManager).unfreeze(PLAYER_ID);
-            order.verify(eventBus).post(new EncounterStartRequestedEvent(
+            order.verify(eventPublisher).publish(new EncounterStartRequestedEvent(
                     PLAYER_ID, NPC_ID, "farmer_rescue"));
-            verify(eventBus, times(1)).post(any());
+            verify(eventPublisher, times(1)).publish(any());
             verify(encounters).start(PLAYER_ID, NPC_ID, "farmer_rescue");
             verify(feedback).send(PLAYER_ID, EncounterStartResult.STARTED);
             verifyNoInteractions(questLifecycleService);
@@ -367,7 +376,7 @@ class DialogueSessionServiceTest {
             sessions.handleInput(PLAYER_ID, false, false, true, false);
 
             // Assert
-            verifyNoInteractions(eventBus, questLifecycleService, encounters, feedback);
+            verifyNoInteractions(eventPublisher, questLifecycleService, encounters, feedback);
             assertThat(sessions.isActive(PLAYER_ID)).isFalse();
         }
     }

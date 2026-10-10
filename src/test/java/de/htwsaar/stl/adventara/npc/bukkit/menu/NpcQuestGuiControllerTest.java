@@ -1,10 +1,17 @@
 package de.htwsaar.stl.adventara.npc.bukkit.menu;
 
-import com.google.common.eventbus.EventBus;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.*;
+
 import de.htwsaar.stl.adventara.TestPlatformTaskScheduler;
-import de.htwsaar.stl.adventara.delivery.domain.DeliveryResult;
 import de.htwsaar.stl.adventara.delivery.application.service.QuestDeliveryService;
+import de.htwsaar.stl.adventara.delivery.domain.DeliveryResult;
 import de.htwsaar.stl.adventara.quest.bukkit.tracker.QuestTrackerService;
+import de.htwsaar.stl.adventara.quest.domain.events.status.NpcInteractionEvent;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
@@ -19,13 +26,6 @@ import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.*;
-
 @ExtendWith(MockitoExtension.class)
 class NpcQuestGuiControllerTest {
 
@@ -38,7 +38,7 @@ class NpcQuestGuiControllerTest {
     private static final String STONE_OBJECTIVE = "deliver_stone";
 
     @Mock
-    private EventBus eventBus;
+    private DomainEventPublisher eventPublisher;
     @Mock
     private NpcQuestGuiManager manager;
     @Mock
@@ -56,7 +56,7 @@ class NpcQuestGuiControllerTest {
     void setUp() {
         when(manager.get(PLAYER_ID)).thenReturn(Optional.of(menu));
         controller = new NpcQuestGuiController(
-                eventBus,
+                eventPublisher,
                 manager,
                 service,
                 trackerService,
@@ -76,7 +76,27 @@ class NpcQuestGuiControllerTest {
         // Assert
         verify(menu).changePage(NEXT_PAGE_SLOT);
         verify(service).renderMenu(menu, PLAYER_ID);
-        verifyNoInteractions(eventBus, trackerService);
+        verifyNoInteractions(eventPublisher, trackerService);
+    }
+
+    @Test
+    void handleLeftClick_ShouldPublishInteractionForQuestAction() {
+        // Arrange
+        when(menu.isPageButton(QUEST_SLOT)).thenReturn(false);
+        when(menu.getNpcId()).thenReturn(NPC_ID);
+        when(menu.getActionForSlot(QUEST_SLOT))
+                .thenReturn(Optional.of(new NpcMenuAction.QuestInteraction(QUEST_KEY)));
+
+        // Act
+        controller.handleLeftClick(PLAYER_ID, menu, QUEST_SLOT);
+
+        // Assert
+        ArgumentCaptor<NpcInteractionEvent> eventCaptor =
+                ArgumentCaptor.forClass(NpcInteractionEvent.class);
+        verify(eventPublisher).publish(eventCaptor.capture());
+        assertThat(eventCaptor.getValue().getPlayer()).isEqualTo(PLAYER_ID);
+        assertThat(eventCaptor.getValue().getQuestKey()).isEqualTo(QUEST_KEY);
+        assertThat(eventCaptor.getValue().getNpcId()).isEqualTo(NPC_ID);
     }
 
     @Test
@@ -105,7 +125,7 @@ class NpcQuestGuiControllerTest {
         verify(player).sendMessage(message.capture());
         assertThat(PlainTextComponentSerializer.plainText().serialize(message.getValue()))
                 .contains("Items delivered", "You have no matching items to deliver");
-        verifyNoInteractions(eventBus, trackerService);
+        verifyNoInteractions(eventPublisher, trackerService);
     }
 
     @ParameterizedTest
