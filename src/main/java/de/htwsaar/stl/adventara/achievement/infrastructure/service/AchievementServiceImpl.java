@@ -1,6 +1,5 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.service;
 
-import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.achievement.domain.events.AchievementProgressChangedEvent;
 import de.htwsaar.stl.adventara.achievement.domain.events.AchievementUnlockedEvent;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
@@ -21,6 +20,7 @@ import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementR
 import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.AchievementRequirementService;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCache;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -43,7 +43,7 @@ public class AchievementServiceImpl implements AchievementService {
     private final AchievementRequirementService requirements;
     private final Clock clock;
     private final PlayerDataCache playerData;
-    private final EventBus events;
+    private final DomainEventPublisher events;
     private final AchievementEvaluator evaluator;
 
     @Override
@@ -266,7 +266,7 @@ public class AchievementServiceImpl implements AchievementService {
             Set<String> affected = new LinkedHashSet<>();
             counters.forEach(counter -> affected.addAll(registry.forRequirement(counter.progressKey())));
             evaluate(playerId, state, affected);
-            affected.forEach(id -> events.post(new AchievementProgressChangedEvent(playerId, id)));
+            affected.forEach(id -> events.publish(new AchievementProgressChangedEvent(playerId, id)));
         }
     }
 
@@ -303,7 +303,7 @@ public class AchievementServiceImpl implements AchievementService {
         evaluate(playerId, state, affectedAchievementIds);
 
         affectedAchievementIds.forEach(achievementId ->
-                events.post(new AchievementProgressChangedEvent(playerId, achievementId)));
+                events.publish(new AchievementProgressChangedEvent(playerId, achievementId)));
     }
 
     private static void observe(
@@ -344,7 +344,7 @@ public class AchievementServiceImpl implements AchievementService {
         state.unlocks().put(achievementId, time);
         playerData.markDirty(playerId);
 
-        events.post(
+        events.publish(
                 new AchievementUnlockedEvent(
                         playerId, achievementId, time
                 )

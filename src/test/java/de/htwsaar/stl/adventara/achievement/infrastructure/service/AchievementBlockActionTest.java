@@ -1,9 +1,8 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
-import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.adventara.achievement.domain.events.AchievementProgressChangedEvent;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.AchievementRank;
@@ -22,18 +21,23 @@ import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockTagKey;
 import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
+import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.EntityKillEvent;
 import de.htwsaar.stl.adventara.quest.domain.model.WorldPosition;
-import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.greenrobot.eventbus.EventBus;
+import org.greenrobot.eventbus.Subscribe;
 import org.junit.jupiter.api.Test;
 
-class AchievementBlockActionTest {
+public class AchievementBlockActionTest {
 
     private final UUID player = UUID.randomUUID();
     private final BlockKey oak = BlockKey.minecraft("oak_log");
@@ -52,7 +56,8 @@ class AchievementBlockActionTest {
                     new BlockRequirements.Broken(2))));
     private final AchievementServiceImpl service = new AchievementServiceImpl(cache, registry,
             new AchievementRequirementService(List.of(new BrokenBlocksProvider(cache))),
-            Clock.systemUTC(), playerData, bus, new AchievementEvaluator(registry));
+            Clock.systemUTC(), playerData, new GreenrobotDomainEventPublisher(bus),
+            new AchievementEvaluator(registry));
 
     @Test
     void blockAction_ShouldRecordExactAllTagsAndOneAggregateBeforeEvaluating() {
@@ -133,8 +138,8 @@ class AchievementBlockActionTest {
     void killEvent_ShouldCountPreviouslyUnmappedEnemyAndAggregateOnce() {
         // Arrange
         service.completeLoad(player);
-        var listener = new AchievementProgressListener(service, bus);
-        listener.init();
+        var listener = new AchievementProgressListener(mock(DomainEventSubscriptions.class), service);
+        bus.register(listener);
         EnemyKey bat = EnemyKey.minecraft("bat");
 
         // Act
@@ -146,7 +151,7 @@ class AchievementBlockActionTest {
                         new AchievementTarget.Entity(bat)), 1L,
                 new AchievementStatisticKey(ActionStatisticType.ENTITY_KILLED,
                         AchievementTarget.All.INSTANCE), 1L));
-        listener.destroy();
+        bus.unregister(listener);
     }
 
     /** Builds a persisted counter identity without coupling expectations to service internals. */

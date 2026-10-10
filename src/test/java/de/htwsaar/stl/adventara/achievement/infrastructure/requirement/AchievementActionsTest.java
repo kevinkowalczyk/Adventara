@@ -2,8 +2,8 @@ package de.htwsaar.stl.adventara.achievement.infrastructure.requirement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
 
-import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.AchievementRank;
 import de.htwsaar.stl.adventara.achievement.domain.model.progress.AchievementStatisticKey;
@@ -22,10 +22,14 @@ import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.BlockBrokenEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.EntityKillEvent;
 import de.htwsaar.stl.adventara.quest.domain.model.WorldPosition;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.greenrobot.eventbus.EventBus;
 import org.junit.jupiter.api.Test;
 
 class AchievementActionsTest {
@@ -39,9 +43,10 @@ class AchievementActionsTest {
                 new BrokenBlocksProvider(cache), new KilledEntitiesProvider(cache)));
         var bus = new EventBus();
         var service = new AchievementServiceImpl(cache, registry, requirements, Clock.systemUTC(),
-                new PlayerDataCacheImpl(), bus, new AchievementEvaluator(registry));
-        var listener = new AchievementProgressListener(service, bus);
-        listener.init();
+                new PlayerDataCacheImpl(), new GreenrobotDomainEventPublisher(bus),
+                new AchievementEvaluator(registry));
+        var listener = new AchievementProgressListener(mock(DomainEventSubscriptions.class), service);
+        bus.register(listener);
         service.completeLoad(player);
 
         var eligible = new BlockBrokenEvent(player, new BlockSource(BlockKey.minecraft("oak_log"), true, false));
@@ -58,7 +63,7 @@ class AchievementActionsTest {
                 new BlockRequirements.OfType(
                         new AchievementTarget.Block(BlockKey.minecraft("oak_log")), 100)
                         .progressKey())).isEqualTo(3);
-        listener.destroy();
+        bus.unregister(listener);
     }
 
     @Test

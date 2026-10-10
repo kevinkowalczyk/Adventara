@@ -8,8 +8,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.adventara.achievement.domain.events.AchievementProgressChangedEvent;
 import de.htwsaar.stl.adventara.achievement.domain.events.AchievementUnlockedEvent;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
@@ -30,6 +28,7 @@ import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementR
 import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.AchievementRequirementService;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.testsupport.ConcurrentTestActions;
 import java.time.Clock;
@@ -40,9 +39,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
+import org.greenrobot.eventbus.EventBus;
+import org.greenrobot.eventbus.Subscribe;
 import org.junit.jupiter.api.Test;
 
-class AchievementServiceImplTest {
+public class AchievementServiceImplTest {
     private final UUID player = UUID.randomUUID();
     private final Instant time = Instant.parse("2026-10-05T12:00:00Z");
     private final AchievementCacheImpl cache = new AchievementCacheImpl();
@@ -56,25 +57,37 @@ class AchievementServiceImplTest {
     private final AchievementRequirement requirement = new QuestRequirements.Completed(5);
 
     private AchievementServiceImpl service(Map<String, Achievement> definitions) {
-        bus.register(new Object() {
-            @Subscribe
-            public void unlocked(AchievementUnlockedEvent event) {
-                events.add(event);
-            }
-
-            @Subscribe
-            public void progressChanged(AchievementProgressChangedEvent event) {
-                progressEvents.add(event);
-            }
-        });
+        bus.register(new EventRecorder(events, progressEvents));
         var registry = new AchievementRegistry(definitions);
         return new AchievementServiceImpl(cache, registry, requirements,
-                Clock.fixed(time, ZoneOffset.UTC), dirty, bus, new AchievementEvaluator(registry));
+                Clock.fixed(time, ZoneOffset.UTC), dirty, new GreenrobotDomainEventPublisher(bus), new AchievementEvaluator(registry));
     }
 
     private Achievement definition(Set<String> prerequisites) {
         return new Achievement("Quests", "Complete quests", "Quests", AchievementRank.BRONZE,
                 0, requirement, prerequisites);
+    }
+
+    public static final class EventRecorder {
+        private final List<AchievementUnlockedEvent> unlockedEvents;
+        private final List<AchievementProgressChangedEvent> progressEvents;
+
+        private EventRecorder(
+                List<AchievementUnlockedEvent> unlockedEvents,
+                List<AchievementProgressChangedEvent> progressEvents) {
+            this.unlockedEvents = unlockedEvents;
+            this.progressEvents = progressEvents;
+        }
+
+        @Subscribe
+        public void unlocked(AchievementUnlockedEvent event) {
+            unlockedEvents.add(event);
+        }
+
+        @Subscribe
+        public void progressChanged(AchievementProgressChangedEvent event) {
+            progressEvents.add(event);
+        }
     }
 
     @Test

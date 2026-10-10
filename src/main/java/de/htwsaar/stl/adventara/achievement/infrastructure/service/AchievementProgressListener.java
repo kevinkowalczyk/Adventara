@@ -1,7 +1,5 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.service;
 
-import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.adventara.achievement.domain.model.progress.AchievementStatisticKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.progress.ActionStatisticType;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
@@ -16,26 +14,24 @@ import de.htwsaar.stl.adventara.quest.domain.events.progress.BlockBrokenEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.EntityKillEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.BlockTagObjective;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.skills.domain.events.LevelUpEvent;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
+import org.greenrobot.eventbus.Subscribe;
 import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
 public class AchievementProgressListener {
+
+    private final DomainEventSubscriptions eventSubscriptions;
     private final AchievementService achievements;
-    private final EventBus events;
 
     @PostConstruct
-    public void init() {
-        events.register(this);
-    }
-
-    @PreDestroy
-    public void destroy() {
-        events.unregister(this);
+    public void registerEventHandlers() {
+        eventSubscriptions.register(this);
     }
 
     @Subscribe
@@ -101,5 +97,10 @@ public class AchievementProgressListener {
         achievements.recordAction(event.getPlayer(),
                 new AchievementStatisticKey(ActionStatisticType.ENTITY_KILLED,
                         new AchievementTarget.Entity(event.getSource())));
+    }
+
+    @PreDestroy
+    public void unregisterEventHandlers() {
+        eventSubscriptions.unregister(this);
     }
 }
