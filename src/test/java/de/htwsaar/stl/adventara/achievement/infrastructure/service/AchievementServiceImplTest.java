@@ -56,11 +56,14 @@ public class AchievementServiceImplTest {
             new CopyOnWriteArrayList<>();
     private final AchievementRequirement requirement = new QuestRequirements.Completed(5);
 
-    private AchievementServiceImpl service(Map<String, Achievement> definitions) {
+    private AchievementServiceImpl service;
+
+    private void givenService(Map<String, Achievement> definitions) {
         bus.register(new EventRecorder(events, progressEvents));
         var registry = new AchievementRegistry(definitions);
-        return new AchievementServiceImpl(cache, registry, requirements,
-                Clock.fixed(time, ZoneOffset.UTC), dirty, new GreenrobotDomainEventPublisher(bus), new AchievementEvaluator(registry));
+        service = new AchievementServiceImpl(cache, registry, requirements,
+                Clock.fixed(time, ZoneOffset.UTC), dirty,
+                new GreenrobotDomainEventPublisher(bus), new AchievementEvaluator(registry));
     }
 
     private Achievement definition(Set<String> prerequisites) {
@@ -92,7 +95,7 @@ public class AchievementServiceImplTest {
 
     @Test
     void completeLoad_ShouldUnlockFromExistingSourcesWithoutGuiAndRetainHistory() {
-        var service = service(Map.of("quests", definition(Set.of())));
+        givenService(Map.of("quests", definition(Set.of())));
         when(requirements.getProgress(player, requirement.progressKey())).thenReturn(5);
         service.completeLoad(player);
         service.completeLoad(player);
@@ -114,7 +117,7 @@ public class AchievementServiceImplTest {
 
     @Test
     void unlock_ShouldProduceOneTransitionUnderConcurrentAttempts() throws Exception {
-        var service = service(Map.of("quests", definition(Set.of())));
+        givenService(Map.of("quests", definition(Set.of())));
         service.completeLoad(player);
         when(requirements.getProgress(player, requirement.progressKey())).thenReturn(5);
 
@@ -129,7 +132,7 @@ public class AchievementServiceImplTest {
     void sourceChanged_ShouldUnlockNewlySatisfiedAchievementsAndNotifyOnlyAffectedProgress() {
         var unrelated = new Achievement("Mining", "Reach level ten", AchievementRank.BRONZE,
                 new SkillRequirements.Level(SkillType.MINING, 10));
-        var service = service(Map.of("quests", definition(Set.of()), "mining", unrelated));
+        givenService(Map.of("quests", definition(Set.of()), "mining", unrelated));
         service.completeLoad(player);
         when(requirements.getProgress(player, requirement.progressKey())).thenReturn(5);
 
@@ -146,7 +149,7 @@ public class AchievementServiceImplTest {
 
     @Test
     void queries_ShouldReflectLoadingRequirementsAndBlockedPrerequisites() {
-        var service = service(Map.of(
+        givenService(Map.of(
                 "first", definition(Set.of()), "second", definition(Set.of("first"))));
         when(requirements.getProgress(player, requirement.progressKey())).thenReturn(4);
         assertThat(service.isReady(player)).isFalse();
@@ -175,7 +178,7 @@ public class AchievementServiceImplTest {
 
     @Test
     void completeLoad_ShouldClearFailureAfterSuccessfulRetry() {
-        var service = service(Map.of("quests", definition(Set.of())));
+        givenService(Map.of("quests", definition(Set.of())));
         cache.withPlayer(player, state -> {
             state.setLoadFailed(true);
             return null;
@@ -192,7 +195,7 @@ public class AchievementServiceImplTest {
 
     @Test
     void tryUnlock_ShouldReturnTheUnlockAndEvaluateDependentsImmediately() {
-        var service = service(Map.of(
+        givenService(Map.of(
                 "first", definition(Set.of()), "second", definition(Set.of("first"))));
         service.completeLoad(player);
         when(requirements.getProgress(player, requirement.progressKey())).thenReturn(5);
@@ -209,7 +212,7 @@ public class AchievementServiceImplTest {
 
     @Test
     void unlock_ShouldReturnTheUnlockAndEvaluateDependentsImmediately() {
-        var service = service(Map.of(
+        givenService(Map.of(
                 "first", definition(Set.of()), "second", definition(Set.of("first"))));
         service.completeLoad(player);
         when(requirements.getProgress(player, requirement.progressKey())).thenReturn(5);
@@ -228,7 +231,7 @@ public class AchievementServiceImplTest {
     void completeLoad_ShouldReevaluateDependentsAndNeverReplayStoredUnlocks() {
         cache.replace(player, new AchievementSnapshot(
                 Map.of("first", time.minusSeconds(60)), Map.of()));
-        var service = service(Map.of(
+        givenService(Map.of(
                 "first", definition(Set.of()), "second", definition(Set.of("first"))));
         when(requirements.getProgress(player, requirement.progressKey())).thenReturn(5);
         service.completeLoad(player);
@@ -240,7 +243,7 @@ public class AchievementServiceImplTest {
 
     @Test
     void eventsDuringLoad_ShouldWaitAndApplyToLoadedCounters() {
-        var service = service(Map.of("quests", definition(Set.of())));
+        givenService(Map.of("quests", definition(Set.of())));
         service.recordAction(player, new AchievementStatisticKey(ActionStatisticType.BLOCK_BROKEN,
                 new AchievementTarget.Block(BlockKey.minecraft("oak_log"))));
         service.recordAction(player, new AchievementStatisticKey(ActionStatisticType.BLOCK_BROKEN,
@@ -260,7 +263,7 @@ public class AchievementServiceImplTest {
 
     @Test
     void tryUnlock_ShouldPropagateSourceFailuresRatherThanTreatThemAsUnmetRequirements() {
-        var service = service(Map.of("quests", definition(Set.of())));
+        givenService(Map.of("quests", definition(Set.of())));
         service.completeLoad(player);
         when(requirements.getProgress(player, requirement.progressKey()))
                 .thenThrow(new IllegalStateException("Source unavailable"));
@@ -274,7 +277,7 @@ public class AchievementServiceImplTest {
 
     @Test
     void unlock_ShouldRejectIncompleteLoadAndUnmetPrerequisites() {
-        var service = service(Map.of(
+        givenService(Map.of(
                 "first", definition(Set.of()), "second", definition(Set.of("first"))));
         when(requirements.getProgress(player, requirement.progressKey())).thenReturn(5);
         assertThatThrownBy(() -> service.unlockAchievement(player, "second"))
@@ -292,7 +295,7 @@ public class AchievementServiceImplTest {
                 new QuestRequirements.Completed(3));
         var second = new Achievement("Second", "Complete more quests", AchievementRank.SILVER,
                 new QuestRequirements.Completed(5));
-        var service = service(Map.of("first", first, "second", second));
+        givenService(Map.of("first", first, "second", second));
         var key = first.requirement().progressKey();
         when(requirements.getProgress(player, key)).thenReturn(3);
 
@@ -309,7 +312,7 @@ public class AchievementServiceImplTest {
         var skill = new SkillRequirements.Level(SkillType.MINING, 10);
         var dependent = new Achievement("Mining", "Reach level ten", "Skills",
                 AchievementRank.BRONZE, 0, skill, Set.of("first"));
-        var service = service(Map.of("first", definition(Set.of()), "dependent", dependent));
+        givenService(Map.of("first", definition(Set.of()), "dependent", dependent));
         when(requirements.getProgress(player, requirement.progressKey())).thenReturn(0);
         when(requirements.getProgress(player, skill.progressKey()))
                 .thenThrow(new IllegalStateException("Skill source unavailable"));
@@ -325,7 +328,7 @@ public class AchievementServiceImplTest {
     void storedUnlock_ShouldBypassUnreadableSourcesAndRetainHistoricalIdentifiers() {
         cache.replace(player, new AchievementSnapshot(
                 Map.of("quests", time, "removed-definition", time.minusSeconds(60)), Map.of()));
-        var service = service(Map.of("quests", definition(Set.of())));
+        givenService(Map.of("quests", definition(Set.of())));
         when(requirements.getProgress(player, requirement.progressKey()))
                 .thenThrow(new IllegalStateException("Quest source unavailable"));
 

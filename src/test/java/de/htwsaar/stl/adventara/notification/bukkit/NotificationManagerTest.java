@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.notification.bukkit;
 
 import de.htwsaar.stl.adventara.TaskHandle;
-import de.htwsaar.stl.adventara.TestPlatformTaskScheduler;
+import de.htwsaar.stl.adventara.testsupport.TestPlatformTaskScheduler;
 import de.htwsaar.stl.adventara.testsupport.ConcurrentTestActions;
 import org.bukkit.entity.Player;
 import org.junit.jupiter.api.BeforeEach;

@@ -9,8 +9,8 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
-import de.htwsaar.stl.adventara.TestEncounterEntitySpawner;
-import de.htwsaar.stl.adventara.TestPlatformTaskScheduler;
+import de.htwsaar.stl.adventara.testsupport.TestEncounterEntitySpawner;
+import de.htwsaar.stl.adventara.testsupport.TestPlatformTaskScheduler;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterFinishedEvent;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterStatusUpdatedEvent;
 import de.htwsaar.stl.adventara.encounters.domain.model.Encounter;

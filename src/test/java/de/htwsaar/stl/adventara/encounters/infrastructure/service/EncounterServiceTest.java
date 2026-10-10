@@ -19,7 +19,7 @@ import static org.mockito.Mockito.when;
 
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.TaskHandle;
-import de.htwsaar.stl.adventara.TestPlatformTaskScheduler;
+import de.htwsaar.stl.adventara.testsupport.TestPlatformTaskScheduler;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterSessionLifecycleEvent;
 import de.htwsaar.stl.adventara.encounters.domain.exception.EncounterSpawnException;
 import de.htwsaar.stl.adventara.encounters.domain.model.Encounter;

@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.achievement;
 
-import de.htwsaar.stl.adventara.TestQuestSourceCatalog;
+import de.htwsaar.stl.adventara.testsupport.TestQuestSourceCatalog;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
 import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import java.util.Set;

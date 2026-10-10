@@ -3,7 +3,7 @@ package de.htwsaar.stl.adventara.achievement.infrastructure.menu;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import de.htwsaar.stl.adventara.TaskHandle;
-import de.htwsaar.stl.adventara.TestPlatformTaskScheduler;
+import de.htwsaar.stl.adventara.testsupport.TestPlatformTaskScheduler;
 import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.ArrayList;

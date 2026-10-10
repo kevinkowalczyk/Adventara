@@ -15,7 +15,6 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-
 class ObjectivesUniqueKeyRuleTest {
 
     private static final String QUEST_NAME = "TestQuest";

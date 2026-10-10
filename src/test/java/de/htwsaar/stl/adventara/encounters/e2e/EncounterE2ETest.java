@@ -5,9 +5,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import de.htwsaar.stl.adventara.TestEncounterStartFeedback;
-import de.htwsaar.stl.adventara.TestPlatformTaskScheduler;
-import de.htwsaar.stl.adventara.TestQuestSourceCatalog;
+import de.htwsaar.stl.adventara.testsupport.TestEncounterStartFeedback;
+import de.htwsaar.stl.adventara.testsupport.TestPlatformTaskScheduler;
+import de.htwsaar.stl.adventara.testsupport.TestQuestSourceCatalog;
 import de.htwsaar.stl.adventara.achievement.domain.service.AchievementService;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.persistence.AchievementPersistenceService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleService;

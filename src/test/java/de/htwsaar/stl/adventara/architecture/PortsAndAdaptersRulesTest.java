@@ -123,6 +123,20 @@ class PortsAndAdaptersRulesTest {
             .because("publication and subscription mechanics belong to the event transport");
 
     @ArchTest
+    static final ArchRule concreteEventBusShouldOnlyBeUsedByItsAdaptersAndConfiguration = noClasses()
+            .that().doNotHaveFullyQualifiedName(LayerDependencyRulesTest.BASE_PACKAGE
+                    + ".shared.infrastructure.adapter.GreenrobotDomainEventPublisher")
+            .and().doNotHaveFullyQualifiedName(LayerDependencyRulesTest.BASE_PACKAGE
+                    + ".shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions")
+            .and().doNotHaveFullyQualifiedName(LayerDependencyRulesTest.BASE_PACKAGE
+                    + ".bootstrap.config.AppConfig")
+            .should().dependOnClassesThat()
+            .haveNameMatching("org\\.greenrobot\\.eventbus\\.EventBus(Builder)?")
+            .because("all consumers publish and register through DomainEventPublisher and "
+                    + "DomainEventSubscriptions; only the two transport adapters and AppConfig "
+                    + "access the concrete bus, including its builder and global default instance");
+
+    @ArchTest
     static final ArchRule coreShouldUseOnlyNativeSubscriberAnnotations = classes()
             .that().resideOutsideOfPackages(
                     LayerDependencyRulesTest.BASE_PACKAGE + ".bootstrap..",

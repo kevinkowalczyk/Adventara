@@ -1,6 +1,5 @@
 package de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.objectives;
 
-
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
 import de.htwsaar.stl.adventara.quest.domain.model.objective.ObjectiveType;

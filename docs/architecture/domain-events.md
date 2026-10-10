@@ -7,18 +7,25 @@ or reflection-based dispatch layer maintained by Adventara.
 
 ## Contracts and implementations
 
-| Type | Responsibility |
-|------|----------------|
-| `shared.domain.DomainEvent` | Neutral marker for published domain events |
-| `shared.application.port.DomainEventPublisher` | Publish an event without knowing the bus |
-| `shared.application.port.DomainEventSubscriptions` | Register a native annotated listener |
-| `shared.infrastructure.adapter.GreenrobotDomainEventPublisher` | Delegate publication to greenrobot |
+| Type                                                               | Responsibility                             |
+|--------------------------------------------------------------------|--------------------------------------------|
+| `shared.domain.DomainEvent`                                        | Neutral marker for published domain events |
+| `shared.application.port.DomainEventPublisher`                     | Publish an event without knowing the bus   |
+| `shared.application.port.DomainEventSubscriptions`                 | Register a native annotated listener       |
+| `shared.infrastructure.adapter.GreenrobotDomainEventPublisher`     | Delegate publication to greenrobot         |
 | `shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions` | Own native registration and unregistration |
 
 Both adapters share one bootstrap-configured bus. The publisher and registration ports
 remain transport-neutral, but listener annotations deliberately depend on greenrobot.
 Replacing the backend also requires changing those annotations and their supported
 semantics. The core never accesses a concrete bus, its builder or a global default bus.
+
+ArchUnit enforces this boundary for all production classes, including Bukkit listeners and
+other infrastructure code. Only `GreenrobotDomainEventPublisher`,
+`GreenrobotDomainEventSubscriptions` and `bootstrap.config.AppConfig` may depend on
+`EventBus` or `EventBusBuilder`. This is an explicit class allowlist, not a package-wide
+exception. Consumers use `DomainEventPublisher` and `DomainEventSubscriptions`; native
+`@Subscribe` annotations remain allowed.
 
 ## Publication and handler declarations
 

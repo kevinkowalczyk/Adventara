@@ -3,7 +3,7 @@ package de.htwsaar.stl.adventara.npc.bukkit.menu;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
-import de.htwsaar.stl.adventara.TestPlatformTaskScheduler;
+import de.htwsaar.stl.adventara.testsupport.TestPlatformTaskScheduler;
 import de.htwsaar.stl.adventara.delivery.application.service.QuestDeliveryService;
 import de.htwsaar.stl.adventara.delivery.domain.DeliveryResult;
 import de.htwsaar.stl.adventara.quest.bukkit.tracker.QuestTrackerService;

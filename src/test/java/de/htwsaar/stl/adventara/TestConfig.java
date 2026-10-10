@@ -27,6 +27,12 @@ import de.htwsaar.stl.adventara.skills.domain.ability.definition.AbilityDefiniti
 import de.htwsaar.stl.adventara.skills.domain.progression.experience.ExperienceCurve;
 import de.htwsaar.stl.adventara.skills.infrastructure.ability.definition.AbilityConfigLoader;
 import de.htwsaar.stl.adventara.skills.infrastructure.progression.experience.ExperienceCurveConfigLoader;
+import de.htwsaar.stl.adventara.testsupport.TestEncounterEntitySpawner;
+import de.htwsaar.stl.adventara.testsupport.TestEncounterStartFeedback;
+import de.htwsaar.stl.adventara.testsupport.TestInventoryRewardPort;
+import de.htwsaar.stl.adventara.testsupport.TestNpcPresentationPort;
+import de.htwsaar.stl.adventara.testsupport.TestPlatformTaskScheduler;
+import de.htwsaar.stl.adventara.testsupport.TestQuestSourceCatalog;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;

@@ -3,7 +3,7 @@ package de.htwsaar.stl.adventara.campaign.bukkit.menu;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
-import de.htwsaar.stl.adventara.TestPlatformTaskScheduler;
+import de.htwsaar.stl.adventara.testsupport.TestPlatformTaskScheduler;
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignInteractionEvent;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import java.util.Optional;

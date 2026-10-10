@@ -9,9 +9,9 @@ import static org.mockito.Mockito.when;
 
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.PluginShutdown;
-import de.htwsaar.stl.adventara.TestEncounterEntitySpawner;
-import de.htwsaar.stl.adventara.TestPlatformTaskScheduler;
-import de.htwsaar.stl.adventara.TestQuestSourceCatalog;
+import de.htwsaar.stl.adventara.testsupport.TestEncounterEntitySpawner;
+import de.htwsaar.stl.adventara.testsupport.TestPlatformTaskScheduler;
+import de.htwsaar.stl.adventara.testsupport.TestQuestSourceCatalog;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.persistence.AchievementPersistenceService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.persistence.CampaignPersistenceService;
 import de.htwsaar.stl.adventara.encounters.domain.database.EncounterDao;

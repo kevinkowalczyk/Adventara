@@ -3,7 +3,7 @@ package de.htwsaar.stl.adventara.quest.bukkit.menu;
 import static org.mockito.Mockito.*;
 
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
-import de.htwsaar.stl.adventara.TestPlatformTaskScheduler;
+import de.htwsaar.stl.adventara.testsupport.TestPlatformTaskScheduler;
 import de.htwsaar.stl.adventara.quest.bukkit.tracker.QuestTrackerService;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import java.util.Optional;

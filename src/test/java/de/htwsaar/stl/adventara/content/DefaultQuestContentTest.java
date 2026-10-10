@@ -6,7 +6,7 @@ import de.htwsaar.stl.adventara.campaign.infrastructure.parser.YamlCampaignParse
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
 import de.htwsaar.stl.adventara.npc.infrastructure.parser.NpcParser;
 import de.htwsaar.stl.adventara.npc.infrastructure.parser.NpcParserImpl;
-import de.htwsaar.stl.adventara.TestQuestSourceCatalog;
+import de.htwsaar.stl.adventara.testsupport.TestQuestSourceCatalog;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectiveSourceRule;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.ObjectiveType;
