@@ -56,6 +56,12 @@ notifications:
       volume: 0.7
       pitch: 1.0
 
+  campaign-tracking-changed:
+    title: "<green>✦ Campaign Selected"
+    subtitle: "<white><campaign>"
+
+    sound: null
+
   campaign-completed:
     title: "<gold>✓ Campaign Completed"
     subtitle: "<white><campaign>"

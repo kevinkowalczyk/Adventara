@@ -6,6 +6,7 @@ import de.htwsaar.stl.adventara.notification.application.model.NotificationPrior
 import de.htwsaar.stl.adventara.notification.bukkit.adapter.chat.AbilityChatNotification;
 import de.htwsaar.stl.adventara.notification.bukkit.adapter.chat.QuestChatNotification;
 import de.htwsaar.stl.adventara.notification.bukkit.adapter.title.TitleNotification;
+import de.htwsaar.stl.adventara.notification.bukkit.adapter.title.GuidedTitleNotification;
 import de.htwsaar.stl.adventara.notification.bukkit.messages.MessageService;
 import java.time.Duration;
 import java.util.Locale;
@@ -33,6 +34,7 @@ public class NotificationPresenter {
     public RenderedNotification render(Notification notification) {
         return switch (notification) {
             case Notification.ConfiguredTitle title -> configuredTitle(title);
+            case Notification.GuidedTitle title -> guidedTitle(title);
             case Notification.AchievementUnlocked achievement -> achievementUnlocked(achievement);
             case Notification.LevelUp levelUp -> levelUp(levelUp);
             case Notification.AbilityUpgrade upgrade -> new AbilityChatNotification(
@@ -53,6 +55,21 @@ public class NotificationPresenter {
         String path = "notifications." + notification.key() + ".";
         TagResolver subject = Placeholder.unparsed(notification.subjectPlaceholder(), displayName);
         return title(path, subject, notification.priority());
+    }
+
+    /** Keeps a transition's configured title and renders its next step as a separate chat hint. */
+    private RenderedNotification guidedTitle(Notification.GuidedTitle notification) {
+        TagResolver subject = Placeholder.unparsed(
+                notification.subjectPlaceholder(), notification.displayName());
+        String path = "notifications." + notification.key() + ".";
+        TitleNotification title = new TitleNotification(
+                messageService.getMessage(path + "title", subject),
+                messageService.getMessage(path + "subtitle", subject),
+                messageService.getSound(path + "sound.type"),
+                messageService.getFloat(path + "sound.volume", 0.5f),
+                messageService.getFloat(path + "sound.pitch", 1.0f),
+                notification.priority());
+        return new GuidedTitleNotification(title, notification.guidance());
     }
 
     /** Resolves the configured rank component separately from the literal achievement name. */

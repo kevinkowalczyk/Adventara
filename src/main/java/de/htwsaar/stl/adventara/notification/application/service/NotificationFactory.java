@@ -47,6 +47,12 @@ public class NotificationFactory {
                 NotificationPriority.HIGH);
     }
 
+    /** Creates the configured title for a deliberate tracked-campaign change. */
+    public Notification campaignTrackingChanged(String campaignName) {
+        return configuredTitle("campaign-tracking-changed", "campaign", campaignName,
+                NotificationPriority.NORMAL);
+    }
+
     /** Creates chat feedback for an ability value change. */
     public Notification abilityUpgraded(AbilityType abilityType, double before, double after) {
         return new Notification.AbilityUpgrade(abilityType, before, after);
@@ -71,6 +77,13 @@ public class NotificationFactory {
     /** Creates the configured title for a ready quest. */
     public Notification questReady(String questName) {
         return questTitle("quest-ready", questName, NotificationPriority.HIGH);
+    }
+
+    /** Creates an existing configured transition title with one current guidance sentence. */
+    public Notification guidedTitle(String key, String subjectPlaceholder, String displayName,
+                                    String guidance, NotificationPriority priority) {
+        return new Notification.GuidedTitle(key, subjectPlaceholder, displayName, guidance,
+                priority);
     }
 
     /** Creates the configured title for an activated quest. */
