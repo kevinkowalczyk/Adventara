@@ -11,6 +11,7 @@ import de.htwsaar.stl.adventara.campaign.domain.model.CampaignType;
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignActivatedEvent;
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignAvailableEvent;
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignCompletedEvent;
+import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignTrackingChangedEvent;
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
 import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
@@ -92,7 +93,9 @@ class CampaignLifecycleServiceTest {
         when(campaignService.getCampaignStatus(PLAYER_ID, CAMPAIGN_ID))
                 .thenReturn(Optional.of(CampaignStatus.IN_PROGRESS));
         when(campaignService.getTrackedCampaign(PLAYER_ID))
-                .thenReturn(Optional.of(OTHER_CAMPAIGN_ID));
+                .thenReturn(Optional.of(OTHER_CAMPAIGN_ID), Optional.of(CAMPAIGN_ID));
+        ArgumentCaptor<CampaignTrackingChangedEvent> trackingEventCaptor =
+                ArgumentCaptor.forClass(CampaignTrackingChangedEvent.class);
 
         // Act
         lifecycleService.selectCampaign(PLAYER_ID, CAMPAIGN_ID);
@@ -100,7 +103,11 @@ class CampaignLifecycleServiceTest {
         // Assert
         verify(campaignService).trackCampaign(PLAYER_ID, CAMPAIGN_ID);
         verify(campaignService, never()).updateStatus(any(), any(), any());
-        verifyNoInteractions(campaignRepository, questLifecycleService, eventPublisher);
+        verifyNoInteractions(campaignRepository, questLifecycleService);
+        verify(eventPublisher).publish(trackingEventCaptor.capture());
+        assertThat(trackingEventCaptor.getValue().getPreviousCampaignId())
+                .contains(OTHER_CAMPAIGN_ID);
+        assertThat(trackingEventCaptor.getValue().getCampaignId()).isEqualTo(CAMPAIGN_ID);
     }
 
     @ParameterizedTest
@@ -117,6 +124,7 @@ class CampaignLifecycleServiceTest {
         verify(campaignService, never()).trackCampaign(any(), any());
         verify(campaignService, never()).updateStatus(any(), any(), any());
         verifyNoInteractions(campaignRepository, questLifecycleService, eventPublisher);
+        verify(eventPublisher, never()).publish(any(CampaignTrackingChangedEvent.class));
     }
 
     @Test
@@ -131,6 +139,7 @@ class CampaignLifecycleServiceTest {
         // Assert
         verify(campaignService, never()).trackCampaign(any(), any());
         verifyNoInteractions(campaignRepository, questLifecycleService, eventPublisher);
+        verify(eventPublisher, never()).publish(any(CampaignTrackingChangedEvent.class));
     }
 
     @Test
@@ -147,6 +156,7 @@ class CampaignLifecycleServiceTest {
         // Assert
         verify(campaignService, never()).trackCampaign(any(), any());
         verifyNoInteractions(campaignRepository, questLifecycleService, eventPublisher);
+        verify(eventPublisher, never()).publish(any(CampaignTrackingChangedEvent.class));
     }
 
     @ParameterizedTest

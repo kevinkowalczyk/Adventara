@@ -7,10 +7,12 @@ import de.htwsaar.stl.adventara.campaign.domain.model.CampaignRequirement;
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignActivatedEvent;
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignAvailableEvent;
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignCompletedEvent;
+import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignTrackingChangedEvent;
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
 import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -39,13 +41,16 @@ public class CampaignLifecycleServiceImpl implements CampaignLifecycleService {
             return;
         }
 
-        if (campaignService.getTrackedCampaign(playerId)
-                .filter(campaignId::equals)
-                .isPresent()) {
+        Optional<String> previousCampaign = campaignService.getTrackedCampaign(playerId);
+        if (previousCampaign.filter(campaignId::equals).isPresent()) {
             return;
         }
 
         campaignService.trackCampaign(playerId, campaignId);
+        if (campaignService.getTrackedCampaign(playerId).filter(campaignId::equals).isPresent()) {
+            eventPublisher.publish(new CampaignTrackingChangedEvent(
+                    playerId, previousCampaign, campaignId));
+        }
     }
 
     @Override
