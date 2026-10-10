@@ -6,8 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.TestEncounterEntitySpawner;
 import de.htwsaar.stl.adventara.TestPlatformTaskScheduler;
@@ -24,17 +22,23 @@ import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartResult;
 import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterRegistry;
 import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import de.htwsaar.stl.adventara.testsupport.EncounterTestSupport;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import org.greenrobot.eventbus.EventBus;
+import org.greenrobot.eventbus.Subscribe;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.UnsatisfiedDependencyException;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
-class EncounterServiceContextTest {
+public class EncounterServiceContextTest {
     private final EncounterRegistry registry = mock(EncounterRegistry.class);
     private final EncounterEntitySpawner spawner = mock(EncounterEntitySpawner.class);
     private final PlatformTaskScheduler scheduler = new TestPlatformTaskScheduler();
@@ -48,6 +52,7 @@ class EncounterServiceContextTest {
         try (var context = new AnnotationConfigApplicationContext()) {
             context.register(EncounterServiceImpl.class);
             context.registerBean(EventBus.class, () -> events);
+            registerDomainEventPorts(context);
             context.registerBean(PlayerLoadCoordinator.class, EncounterTestSupport::loadedPlayers);
             context.registerBean(EncounterOutcomePublisher.class,
                     () -> event -> CompletableFuture.completedStage(null));
@@ -68,6 +73,7 @@ class EncounterServiceContextTest {
         try (var context = new AnnotationConfigApplicationContext()) {
             context.register(EncounterServiceImpl.class);
             context.registerBean(EventBus.class, () -> events);
+            registerDomainEventPorts(context);
             context.registerBean(PlayerLoadCoordinator.class, EncounterTestSupport::loadedPlayers);
             context.registerBean(EncounterOutcomePublisher.class,
                     () -> event -> CompletableFuture.completedStage(null));
@@ -96,6 +102,7 @@ class EncounterServiceContextTest {
         try (var context = new AnnotationConfigApplicationContext()) {
             context.register(EncounterServiceImpl.class);
             context.registerBean(EventBus.class, () -> events);
+            registerDomainEventPorts(context);
             context.registerBean(PlayerLoadCoordinator.class, EncounterTestSupport::loadedPlayers);
             context.registerBean(EncounterOutcomePublisher.class,
                     () -> event -> CompletableFuture.completedStage(null));
@@ -133,6 +140,7 @@ class EncounterServiceContextTest {
         try (var context = new AnnotationConfigApplicationContext()) {
             context.register(EncounterServiceImpl.class);
             context.registerBean(EventBus.class, () -> events);
+            registerDomainEventPorts(context);
             context.registerBean(PlayerLoadCoordinator.class, EncounterTestSupport::loadedPlayers);
             context.registerBean(EncounterOutcomePublisher.class,
                     () -> event -> CompletableFuture.completedStage(null));
@@ -149,6 +157,13 @@ class EncounterServiceContextTest {
             assertTrue(service.findSessionsForPlayer(playerId).isEmpty());
             assertTrue(integrationSpawner.spawnedEntities().isEmpty());
         }
+    }
+
+    private void registerDomainEventPorts(AnnotationConfigApplicationContext context) {
+        context.registerBean(DomainEventPublisher.class,
+                () -> new GreenrobotDomainEventPublisher(events));
+        context.registerBean(DomainEventSubscriptions.class,
+                () -> new GreenrobotDomainEventSubscriptions(events));
     }
 
     @Subscribe

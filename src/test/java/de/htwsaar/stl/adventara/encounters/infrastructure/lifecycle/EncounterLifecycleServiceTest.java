@@ -6,8 +6,6 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
-import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterStatusUpdatedEvent;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterLifecycleService;
@@ -15,26 +13,29 @@ import de.htwsaar.stl.adventara.encounters.infrastructure.cache.EncounterCache;
 import de.htwsaar.stl.adventara.encounters.infrastructure.cache.EncounterCacheImpl;
 import de.htwsaar.stl.adventara.encounters.infrastructure.status.service.EncounterStatusServiceImpl;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import de.htwsaar.stl.adventara.testsupport.ConcurrentTestActions;
 import java.util.Map;
 import java.util.Queue;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.stream.Stream;
+import org.greenrobot.eventbus.EventBus;
+import org.greenrobot.eventbus.Subscribe;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-class EncounterLifecycleServiceTest {
+public class EncounterLifecycleServiceTest {
     private final UUID player = UUID.randomUUID();
     private final PlayerDataCacheImpl dirty = new PlayerDataCacheImpl();
     private final EncounterCache cache = spy(new EncounterCacheImpl(dirty));
     private final EventBus events = new EventBus();
     private final Queue<EncounterStatusUpdatedEvent> updates = new ConcurrentLinkedQueue<>();
     private final EncounterStatusServiceImpl statuses =
-            new EncounterStatusServiceImpl(cache, events);
+            new EncounterStatusServiceImpl(cache, new GreenrobotDomainEventPublisher(events));
     private final EncounterLifecycleService lifecycle = new EncounterLifecycleServiceImpl(statuses);
 
     @BeforeEach

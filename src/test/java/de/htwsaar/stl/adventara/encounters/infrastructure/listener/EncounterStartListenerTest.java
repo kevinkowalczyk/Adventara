@@ -9,7 +9,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.TestPlatformTaskScheduler;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterStartRequestedEvent;
 import de.htwsaar.stl.adventara.encounters.domain.model.Encounter;
@@ -24,11 +23,16 @@ import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartResult;
 import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterRegistry;
 import de.htwsaar.stl.adventara.encounters.infrastructure.service.EncounterServiceImpl;
 import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import de.htwsaar.stl.adventara.testsupport.EncounterTestSupport;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import org.greenrobot.eventbus.EventBus;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -39,21 +43,28 @@ class EncounterStartListenerTest {
     private final EncounterService encounters = mock(EncounterService.class);
     private final EncounterStartFeedback feedback = mock(EncounterStartFeedback.class);
     private final EncounterStartListener listener =
-            new EncounterStartListener(events, encounters, feedback);
+            new EncounterStartListener(mock(DomainEventSubscriptions.class), encounters, feedback);
     private final EncounterStartRequestedEvent request = new EncounterStartRequestedEvent(
             UUID.randomUUID(), "farmer", "rescue");
     private final EncounterRegistry registry = mock(EncounterRegistry.class);
     private final EncounterEntitySpawner spawner = mock(EncounterEntitySpawner.class);
     private final EventBus actualEvents = new EventBus();
     private final EncounterServiceImpl actualService = new EncounterServiceImpl(
-            registry, spawner, new TestPlatformTaskScheduler(), actualEvents, EncounterTestSupport.loadedPlayers(),
+            registry, spawner, new TestPlatformTaskScheduler(),
+            new GreenrobotDomainEventPublisher(actualEvents), EncounterTestSupport.loadedPlayers(),
             event -> CompletableFuture.completedStage(null));
-    private final EncounterStartListener actualListener = new EncounterStartListener(
-            actualEvents, actualService, feedback);
+    private final EncounterStartListener actualListener = new EncounterStartListener(mock(DomainEventSubscriptions.class),
+            actualService, feedback);
 
     @BeforeEach
     void setUp() {
-        listener.register();
+        events.register(listener);
+    }
+
+    @AfterEach
+    void tearDown() {
+        events.unregister(listener);
+        actualEvents.unregister(actualListener);
     }
 
     @ParameterizedTest
@@ -106,9 +117,9 @@ class EncounterStartListenerTest {
     }
 
     @Test
-    void unregister_ShouldDisconnectDialogueRequests() {
+    void registrationHandle_ShouldDisconnectDialogueRequests() {
         // Arrange
-        listener.unregister();
+        events.unregister(listener);
         // Act
         events.post(request);
         // Assert
@@ -124,7 +135,7 @@ class EncounterStartListenerTest {
         when(registry.getAll()).thenReturn(Map.of(definition.id(), definition));
         CompletableFuture<UUID> pendingSpawn = new CompletableFuture<>();
         when(spawner.spawn(any(), eq(spawn), eq(EnemyKey.minecraft("zombie")))).thenReturn(pendingSpawn);
-        actualListener.register();
+        actualEvents.register(actualListener);
         UUID otherPlayer = UUID.randomUUID();
         // Act
         actualEvents.post(request);

@@ -7,8 +7,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
-import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.PluginShutdown;
 import de.htwsaar.stl.adventara.TestEncounterEntitySpawner;
@@ -44,6 +42,10 @@ import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataUnloader;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.persistence.QuestProgressPersistenceService;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.persistence.QuestStatusPersistenceService;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import de.htwsaar.stl.adventara.skills.infrastructure.cache.persistence.SkillPersistenceService;
 import de.htwsaar.stl.adventara.testsupport.DatabaseIntegrationTest;
 import de.htwsaar.stl.adventara.testsupport.DatabaseIntegrationTestConfig;
@@ -53,6 +55,8 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
+import org.greenrobot.eventbus.EventBus;
+import org.greenrobot.eventbus.Subscribe;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -67,7 +71,7 @@ import org.springframework.test.context.ContextConfiguration;
 @ActiveProfiles("encounter-outcomes-test")
 @ContextConfiguration(classes = EncounterOutcomesIntegrationTest.TestConfig.class)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)
-class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
+public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
     private final UUID player = UUID.randomUUID();
     @Autowired private EncounterService encounters;
     @Autowired private PlayerDataPersistenceService persistence;
@@ -203,10 +207,20 @@ class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
             EncounterStatusServiceImpl.class, EncounterLifecycleServiceImpl.class,
             EncounterOutcomeListener.class, EncounterServiceImpl.class,
             PlayerDataPersistenceServiceImpl.class, PlayerDataUnloader.class, PluginShutdown.class})
-    static class TestConfig {
+    public static class TestConfig {
         @Bean
         EventBus events() {
             return new EventBus();
+        }
+
+        @Bean
+        DomainEventPublisher domainEventPublisher(EventBus eventBus) {
+            return new GreenrobotDomainEventPublisher(eventBus);
+        }
+
+        @Bean
+        DomainEventSubscriptions domainEventSubscriptions(EventBus eventBus) {
+            return new GreenrobotDomainEventSubscriptions(eventBus);
         }
 
         @Bean

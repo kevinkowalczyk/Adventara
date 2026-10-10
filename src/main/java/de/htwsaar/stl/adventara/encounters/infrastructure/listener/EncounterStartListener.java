@@ -1,15 +1,15 @@
 package de.htwsaar.stl.adventara.encounters.infrastructure.listener;
 
-import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterStartRequestedEvent;
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterService;
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartFeedback;
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartResult;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.greenrobot.eventbus.Subscribe;
 import org.springframework.stereotype.Component;
 
 /** Bridges explicit dialogue confirmations to the encounter lifecycle without blocking. */
@@ -17,18 +17,14 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class EncounterStartListener {
-    private final EventBus events;
+
+    private final DomainEventSubscriptions eventSubscriptions;
     private final EncounterService encounters;
     private final EncounterStartFeedback feedback;
 
     @PostConstruct
-    public void register() {
-        events.register(this);
-    }
-
-    @PreDestroy
-    public void unregister() {
-        events.unregister(this);
+    public void registerEventHandlers() {
+        eventSubscriptions.register(this);
     }
 
     @Subscribe
@@ -51,5 +47,10 @@ public class EncounterStartListener {
         log.error("Cannot start encounter {} for player {} via NPC {}",
                 event.encounterId(), event.player(), event.npcId(), failure);
         feedback.send(event.player(), EncounterStartResult.FAILED);
+    }
+
+    @PreDestroy
+    public void unregisterEventHandlers() {
+        eventSubscriptions.unregister(this);
     }
 }

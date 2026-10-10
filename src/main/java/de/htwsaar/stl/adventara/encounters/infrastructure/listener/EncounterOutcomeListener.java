@@ -1,11 +1,11 @@
 package de.htwsaar.stl.adventara.encounters.infrastructure.listener;
 
-import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterFinishedEvent;
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterLifecycleService;
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterOutcomePublisher;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import java.util.Objects;
@@ -15,26 +15,19 @@ import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import lombok.RequiredArgsConstructor;
+import org.greenrobot.eventbus.Subscribe;
 import org.springframework.stereotype.Component;
 
-/** Bridges result events to the lifecycle and acknowledges deferred EventBus delivery. */
+/** Bridges result events to the lifecycle and acknowledges deferred result delivery. */
 @Component
 @RequiredArgsConstructor
 public class EncounterOutcomeListener implements EncounterOutcomePublisher {
-    private final EventBus events;
+
+    private final DomainEventSubscriptions eventSubscriptions;
+    private final DomainEventPublisher eventPublisher;
     private final EncounterLifecycleService lifecycle;
     private final PlayerLoadCoordinator playerLoads;
     private final ConcurrentMap<UUID, CompletableFuture<Void>> pending = new ConcurrentHashMap<>();
-
-    @PostConstruct
-    public void register() {
-        events.register(this);
-    }
-
-    @PreDestroy
-    public void unregister() {
-        events.unregister(this);
-    }
 
     @Override
     public CompletionStage<Void> publish(EncounterFinishedEvent event) {
@@ -45,12 +38,17 @@ public class EncounterOutcomeListener implements EncounterOutcomePublisher {
                     "Encounter result is already pending: " + event.sessionId());
         }
         try {
-            events.post(event);
+            eventPublisher.publish(event);
         } catch (RuntimeException failure) {
             pending.remove(event.sessionId(), applied);
             applied.completeExceptionally(failure);
         }
         return applied.minimalCompletionStage();
+    }
+
+    @PostConstruct
+    public void registerEventHandlers() {
+        eventSubscriptions.register(this);
     }
 
     @Subscribe
@@ -81,5 +79,10 @@ public class EncounterOutcomeListener implements EncounterOutcomePublisher {
             case COMPLETED -> lifecycle.completeEncounter(event.playerId(), event.encounterId());
             case FAILED -> lifecycle.failEncounter(event.playerId(), event.encounterId());
         }
+    }
+
+    @PreDestroy
+    public void unregisterEventHandlers() {
+        eventSubscriptions.unregister(this);
     }
 }

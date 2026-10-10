@@ -8,8 +8,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
-import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.TestEncounterEntitySpawner;
 import de.htwsaar.stl.adventara.TestPlatformTaskScheduler;
@@ -31,6 +29,9 @@ import de.htwsaar.stl.adventara.encounters.infrastructure.status.service.Encount
 import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import de.htwsaar.stl.adventara.testsupport.ConcurrentTestActions;
 import java.time.Duration;
 import java.util.List;
@@ -39,12 +40,15 @@ import java.util.Queue;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import org.greenrobot.eventbus.EventBus;
+import org.greenrobot.eventbus.Subscribe;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
-class EncounterOutcomeServiceTest {
+public class EncounterOutcomeServiceTest {
     private final UUID player = UUID.randomUUID();
     private final EventBus events = new EventBus();
     private final PlayerLoadCoordinator playerLoads = new PlayerLoadCoordinator();
@@ -54,28 +58,37 @@ class EncounterOutcomeServiceTest {
     private final TestEncounterEntitySpawner spawner = spy(new TestEncounterEntitySpawner());
     private final TestPlatformTaskScheduler scheduler = new TestPlatformTaskScheduler();
     private final EncounterStatusServiceImpl statuses =
-            new EncounterStatusServiceImpl(cache, events);
+            new EncounterStatusServiceImpl(cache, new GreenrobotDomainEventPublisher(events));
     private final EncounterLifecycleServiceImpl lifecycle =
             new EncounterLifecycleServiceImpl(statuses);
     private final EncounterOutcomeListener listener =
-            new EncounterOutcomeListener(events, lifecycle, playerLoads);
+            new EncounterOutcomeListener(mock(DomainEventSubscriptions.class),
+                    new GreenrobotDomainEventPublisher(events), lifecycle, playerLoads);
     private final EncounterServiceImpl encounters = new EncounterServiceImpl(
-            registry, spawner, scheduler, events, playerLoads, listener);
+            registry, spawner, scheduler, new GreenrobotDomainEventPublisher(events), playerLoads,
+            listener);
     private final PlatformTaskScheduler failingScheduler = mock(PlatformTaskScheduler.class);
     private final EncounterServiceImpl timeoutFailingService = new EncounterServiceImpl(
-            registry, spawner, failingScheduler, events, playerLoads, listener);
+            registry, spawner, failingScheduler, new GreenrobotDomainEventPublisher(events),
+            playerLoads, listener);
     private final Queue<EncounterFinishedEvent> results = new ConcurrentLinkedQueue<>();
     private final Queue<EncounterStatusUpdatedEvent> changes = new ConcurrentLinkedQueue<>();
     private PlayerLoadCoordinator.Session login;
 
     @BeforeEach
     void setUp() {
-        listener.register();
+        events.register(listener);
         events.register(this);
         login = playerLoads.beginSession(player);
         playerLoads.applyLoadedData(login, () -> cache.putAll(player,
                 Map.of("rescue", EncounterStatus.INCOMPLETE)));
         when(registry.getAll()).thenReturn(Map.of("rescue", definition(List.of(wave(0)))));
+    }
+
+    @AfterEach
+    void tearDown() {
+        events.unregister(listener);
+        events.unregister(this);
     }
 
     @Test

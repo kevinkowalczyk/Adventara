@@ -5,8 +5,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 
-import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterFinishedEvent;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterOutcome;
@@ -16,36 +14,75 @@ import de.htwsaar.stl.adventara.encounters.infrastructure.lifecycle.EncounterLif
 import de.htwsaar.stl.adventara.encounters.infrastructure.status.service.EncounterStatusServiceImpl;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import org.greenrobot.eventbus.EventBus;
+import org.greenrobot.eventbus.Subscribe;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
-class EncounterOutcomeListenerTest {
+public class EncounterOutcomeListenerTest {
     private final UUID player = UUID.randomUUID();
     private final PlayerLoadCoordinator coordinator = new PlayerLoadCoordinator();
     private final PlayerDataCacheImpl dirty = new PlayerDataCacheImpl();
     private final EncounterCacheImpl cache = new EncounterCacheImpl(dirty);
     private final EventBus events = new EventBus();
+    private final EventBus failingEvents = new EventBus();
     private final EncounterLifecycleService lifecycle = new EncounterLifecycleServiceImpl(
-            new EncounterStatusServiceImpl(cache, events));
+            new EncounterStatusServiceImpl(cache, new GreenrobotDomainEventPublisher(events)));
     private final EncounterOutcomeListener listener =
-            new EncounterOutcomeListener(events, lifecycle, coordinator);
+            new EncounterOutcomeListener(mock(DomainEventSubscriptions.class),
+                    new GreenrobotDomainEventPublisher(events), lifecycle, coordinator);
     private final EncounterLifecycleService failingLifecycle =
             mock(EncounterLifecycleService.class);
     private final EncounterOutcomeListener failingListener =
-            new EncounterOutcomeListener(new EventBus(), failingLifecycle, coordinator);
+            new EncounterOutcomeListener(mock(DomainEventSubscriptions.class), new GreenrobotDomainEventPublisher(failingEvents),
+                    failingLifecycle, coordinator);
     private PlayerLoadCoordinator.Session login;
     private CompletableFuture<Void> nestedApplication;
     private boolean deferredInsideHandler;
 
+    @Test
+    void springLifecycle_ShouldRegisterAfterInitializationAndUnregisterBeforeDestruction() {
+        EventBus eventBus = new EventBus();
+        DomainEventSubscriptions subscriptions =
+                new GreenrobotDomainEventSubscriptions(eventBus);
+        EncounterOutcomeListener springListener;
+        try (var context = new AnnotationConfigApplicationContext()) {
+            context.registerBean(DomainEventSubscriptions.class, () -> subscriptions);
+            context.registerBean(DomainEventPublisher.class,
+                    () -> new GreenrobotDomainEventPublisher(eventBus));
+            context.registerBean(EncounterLifecycleService.class,
+                    () -> mock(EncounterLifecycleService.class));
+            context.registerBean(PlayerLoadCoordinator.class, PlayerLoadCoordinator::new);
+            context.register(EncounterOutcomeListener.class);
+            context.refresh();
+            springListener = context.getBean(EncounterOutcomeListener.class);
+
+            assertThat(eventBus.isRegistered(springListener)).isTrue();
+        }
+        assertThat(eventBus.isRegistered(springListener)).isFalse();
+    }
+
     @BeforeEach
     void setUp() {
-        listener.register();
+        events.register(listener);
         login = coordinator.beginSession(player);
         coordinator.applyLoadedData(login,
                 () -> cache.putAll(player, Map.of("rescue", EncounterStatus.INCOMPLETE)));
+    }
+
+    @AfterEach
+    void tearDown() {
+        events.unregister(listener);
+        failingEvents.unregister(failingListener);
     }
 
     @Test
@@ -106,7 +143,7 @@ class EncounterOutcomeListenerTest {
         // Arrange
         doThrow(new IllegalStateException("update failed"))
                 .when(failingLifecycle).completeEncounter(any(), any());
-        failingListener.register();
+        failingEvents.register(failingListener);
         // Act
         var applied = failingListener.publish(result(EncounterOutcome.COMPLETED))
                 .toCompletableFuture();

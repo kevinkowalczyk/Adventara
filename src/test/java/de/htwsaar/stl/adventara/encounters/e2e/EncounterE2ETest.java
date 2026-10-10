@@ -1,16 +1,13 @@
 package de.htwsaar.stl.adventara.encounters.e2e;
 
-import de.htwsaar.stl.adventara.quest.application.port.QuestSourceCatalog;
-import de.htwsaar.stl.adventara.TestQuestSourceCatalog;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.adventara.TestEncounterStartFeedback;
 import de.htwsaar.stl.adventara.TestPlatformTaskScheduler;
+import de.htwsaar.stl.adventara.TestQuestSourceCatalog;
 import de.htwsaar.stl.adventara.achievement.domain.service.AchievementService;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.persistence.AchievementPersistenceService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleService;
@@ -55,10 +52,15 @@ import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataLoader;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataPersistenceServiceImpl;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataUnloader;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
+import de.htwsaar.stl.adventara.quest.application.port.QuestSourceCatalog;
 import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.persistence.QuestProgressPersistenceService;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.persistence.QuestStatusPersistenceService;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import de.htwsaar.stl.adventara.skills.infrastructure.cache.persistence.SkillPersistenceService;
 import de.htwsaar.stl.adventara.testsupport.DatabaseIntegrationTest;
 import de.htwsaar.stl.adventara.testsupport.DatabaseIntegrationTestConfig;
@@ -73,6 +75,9 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.Executor;
+import org.greenrobot.eventbus.EventBus;
+import org.greenrobot.eventbus.Subscribe;
+import org.greenrobot.eventbus.SubscriberExceptionEvent;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -89,7 +94,7 @@ import org.springframework.test.context.ContextConfiguration;
 @ActiveProfiles("encounter-e2e-test")
 @ContextConfiguration(classes = EncounterE2ETest.TestConfig.class)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
-class EncounterE2ETest extends DatabaseIntegrationTest {
+public class EncounterE2ETest extends DatabaseIntegrationTest {
     private static final String ENCOUNTER = "rescue";
     private final UUID player = UUID.randomUUID();
     @Autowired private EventBus events;
@@ -270,7 +275,7 @@ class EncounterE2ETest extends DatabaseIntegrationTest {
     }
 
     /** Controls only the external entity boundary; production code owns every lifecycle callback. */
-    static class ControlledSpawner implements EncounterEntitySpawner {
+    public static class ControlledSpawner implements EncounterEntitySpawner {
         final List<SpawnRequest> requests = new ArrayList<>();
         final Map<UUID, EncounterSession> entities = new LinkedHashMap<>();
         final List<CompletableFuture<Void>> removals = new ArrayList<>();
@@ -320,8 +325,13 @@ class EncounterE2ETest extends DatabaseIntegrationTest {
                             EnemyKey target, CompletableFuture<UUID> completion) {}
     }
 
-    static class SubscriberFailures {
+    public static class SubscriberFailures {
         final List<Throwable> failures = new ArrayList<>();
+
+        @Subscribe
+        public void onSubscriberException(SubscriberExceptionEvent event) {
+            failures.add(event.throwable);
+        }
     }
 
     @Profile("encounter-e2e-test")
@@ -335,7 +345,7 @@ class EncounterE2ETest extends DatabaseIntegrationTest {
             EncounterLoaderYamlImpl.class, EncounterParserYamlImpl.class, EncounterValidatorImpl.class,
             EncounterFieldsRule.class, EncounterSpawnRule.class, EncounterWavesRule.class,
             EncounterMapper.class, EncounterRegistry.class})
-    static class TestConfig {
+    public static class TestConfig {
         @Bean
         QuestSourceCatalog questSourceCatalog() {
             return TestQuestSourceCatalog.vanilla();
@@ -348,7 +358,19 @@ class EncounterE2ETest extends DatabaseIntegrationTest {
 
         @Bean
         EventBus events(SubscriberFailures failures) {
-            return new EventBus((failure, context) -> failures.failures.add(failure));
+            EventBus eventBus = new EventBus();
+            eventBus.register(failures);
+            return eventBus;
+        }
+
+        @Bean
+        DomainEventPublisher domainEventPublisher(EventBus eventBus) {
+            return new GreenrobotDomainEventPublisher(eventBus);
+        }
+
+        @Bean
+        DomainEventSubscriptions domainEventSubscriptions(EventBus eventBus) {
+            return new GreenrobotDomainEventSubscriptions(eventBus);
         }
 
         @Bean

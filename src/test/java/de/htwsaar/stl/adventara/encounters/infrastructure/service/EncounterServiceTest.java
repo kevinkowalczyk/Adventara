@@ -17,7 +17,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.TaskHandle;
 import de.htwsaar.stl.adventara.TestPlatformTaskScheduler;
@@ -34,6 +33,7 @@ import de.htwsaar.stl.adventara.encounters.domain.service.EncounterEntitySpawner
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartResult;
 import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterRegistry;
 import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import de.htwsaar.stl.adventara.testsupport.EncounterTestSupport;
 import java.time.Duration;
 import java.util.List;
@@ -51,16 +51,16 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 class EncounterServiceTest {
-    private final EventBus events = mock(EventBus.class);
+    private final DomainEventPublisher eventPublisher = mock(DomainEventPublisher.class);
     private final EncounterRegistry registry = mock(EncounterRegistry.class);
     private final EncounterEntitySpawner spawner = mock(EncounterEntitySpawner.class);
     private final TestPlatformTaskScheduler scheduler = new TestPlatformTaskScheduler();
     private final EncounterServiceImpl service =
-            new EncounterServiceImpl(registry, spawner, scheduler, events, EncounterTestSupport.loadedPlayers(),
+            new EncounterServiceImpl(registry, spawner, scheduler, eventPublisher, EncounterTestSupport.loadedPlayers(),
                     event -> CompletableFuture.completedStage(null));
     private final PlatformTaskScheduler failingScheduler = mock(PlatformTaskScheduler.class);
     private final EncounterServiceImpl delayedService =
-            new EncounterServiceImpl(registry, spawner, failingScheduler, events, EncounterTestSupport.loadedPlayers(),
+            new EncounterServiceImpl(registry, spawner, failingScheduler, eventPublisher, EncounterTestSupport.loadedPlayers(),
                     event -> CompletableFuture.completedStage(null));
     private final UUID playerId = UUID.randomUUID();
     private final UUID firstEntityId = UUID.randomUUID();
@@ -95,7 +95,7 @@ class EncounterServiceTest {
                 .toCompletableFuture().join();
         // Assert
         assertEquals(EncounterStartResult.UNKNOWN_ENCOUNTER, result);
-        verifyNoInteractions(spawner, events);
+        verifyNoInteractions(spawner, eventPublisher);
         assertTrue(service.findSession("unknown").isEmpty());
     }
 
@@ -898,8 +898,8 @@ class EncounterServiceTest {
                 .toCompletableFuture().join();
         pendingSpawn.complete(firstEntityId);
         // Assert
-        var order = inOrder(events, spawner);
-        order.verify(events).post(lifecycle.capture());
+        var order = inOrder(eventPublisher, spawner);
+        order.verify(eventPublisher).publish(lifecycle.capture());
         order.verify(spawner).spawn(any(), any(), any());
         order.verifyNoMoreInteractions();
         assertEquals(EncounterStartResult.ALREADY_RUNNING, repeated);
@@ -924,10 +924,10 @@ class EncounterServiceTest {
         CompletableFuture<Boolean> stopped = service.stop(session.id()).toCompletableFuture();
         // Assert
         assertFalse(stopped.isDone());
-        verify(events).post(any(EncounterSessionLifecycleEvent.class));
+        verify(eventPublisher).publish(any(EncounterSessionLifecycleEvent.class));
         pendingRemoval.complete(null);
         assertTrue(stopped.join());
-        verify(events, times(2)).post(lifecycle.capture());
+        verify(eventPublisher, times(2)).publish(lifecycle.capture());
         EncounterSessionLifecycleEvent released = lifecycle.getAllValues().getLast();
         assertEquals(EncounterSessionLifecycleEvent.Type.RELEASED, released.type());
         assertEquals(session.id(), released.session().id());
@@ -949,10 +949,10 @@ class EncounterServiceTest {
         CompletableFuture<Boolean> failedStop = service.stop(sessionId).toCompletableFuture();
         // Assert
         assertThrows(CompletionException.class, failedStop::join);
-        verify(events).post(any(EncounterSessionLifecycleEvent.class));
+        verify(eventPublisher).publish(any(EncounterSessionLifecycleEvent.class));
         assertTrue(service.findSession("rescue").isPresent());
         assertTrue(service.stop(sessionId).toCompletableFuture().join());
-        verify(events, times(2)).post(lifecycle.capture());
+        verify(eventPublisher, times(2)).publish(lifecycle.capture());
         assertEquals(EncounterSessionLifecycleEvent.Type.RELEASED,
                 lifecycle.getAllValues().getLast().type());
     }
@@ -967,7 +967,7 @@ class EncounterServiceTest {
                 service.stop(event.session().id());
             }
             return null;
-        }).when(events).post(any(EncounterSessionLifecycleEvent.class));
+        }).when(eventPublisher).publish(any(EncounterSessionLifecycleEvent.class));
         // Act
         EncounterStartResult result = service.start(playerId, "farmer", "rescue")
                 .toCompletableFuture().join();
@@ -975,7 +975,7 @@ class EncounterServiceTest {
         assertEquals(EncounterStartResult.ABORTED, result);
         assertTrue(service.findSession("rescue").isEmpty());
         verifyNoInteractions(spawner);
-        verify(events, times(2)).post(any(EncounterSessionLifecycleEvent.class));
+        verify(eventPublisher, times(2)).publish(any(EncounterSessionLifecycleEvent.class));
     }
 
     @Test
@@ -985,7 +985,7 @@ class EncounterServiceTest {
         when(spawner.spawn(any(), any(), any())).thenReturn(
                 CompletableFuture.completedFuture(firstEntityId));
         when(spawner.remove(firstEntityId)).thenReturn(CompletableFuture.completedFuture(null));
-        doThrow(new IllegalStateException("observer failed")).when(events).post(any());
+        doThrow(new IllegalStateException("observer failed")).when(eventPublisher).publish(any());
         // Act
         EncounterStartResult result = service.start(playerId, "farmer", "rescue")
                 .toCompletableFuture().join();

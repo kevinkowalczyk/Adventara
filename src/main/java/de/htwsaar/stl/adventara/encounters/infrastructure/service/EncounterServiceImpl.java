@@ -1,6 +1,5 @@
 package de.htwsaar.stl.adventara.encounters.infrastructure.service;
 
-import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.TaskHandle;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterFinishedEvent;
@@ -17,6 +16,7 @@ import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartResult;
 import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterRegistry;
 import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import jakarta.annotation.PreDestroy;
 import java.time.Duration;
 import java.util.List;
@@ -54,7 +54,7 @@ public class EncounterServiceImpl implements EncounterService {
     private final EncounterRegistry registry;
     private final EncounterEntitySpawner spawner;
     private final PlatformTaskScheduler scheduler;
-    private final EventBus events;
+    private final DomainEventPublisher events;
     private final PlayerLoadCoordinator playerLoads;
     private final EncounterOutcomePublisher outcomes;
 
@@ -62,7 +62,7 @@ public class EncounterServiceImpl implements EncounterService {
             EncounterRegistry registry,
             EncounterEntitySpawner spawner,
             PlatformTaskScheduler scheduler,
-            EventBus events,
+            DomainEventPublisher events,
             PlayerLoadCoordinator playerLoads,
             EncounterOutcomePublisher outcomes
     ) {
@@ -512,7 +512,7 @@ public class EncounterServiceImpl implements EncounterService {
             EncounterSessionLifecycleEvent.Type type
     ) {
         try {
-            events.post(new EncounterSessionLifecycleEvent(session.snapshot(), type));
+            events.publish(new EncounterSessionLifecycleEvent(session.snapshot(), type));
         } catch (RuntimeException failure) {
             log.error("Cannot publish {} for encounter session {}", type, session.id, failure);
         }
