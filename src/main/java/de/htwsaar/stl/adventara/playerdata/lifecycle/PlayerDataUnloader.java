@@ -1,37 +1,31 @@
 package de.htwsaar.stl.adventara.playerdata.lifecycle;
 
-import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLeftEvent;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Component;
-
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.greenrobot.eventbus.Subscribe;
+import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class PlayerDataUnloader {
 
+    private final DomainEventSubscriptions eventSubscriptions;
+
     private final PlayerDataPersistenceService playerDataPersistenceService;
-    private final EventBus eventBus;
     private final Set<CompletableFuture<Void>> pendingSaves = ConcurrentHashMap.newKeySet();
 
-    @PostConstruct
-    public void init() {
-        eventBus.register(this);
-    }
-
     @PreDestroy
-    public void awaitPendingSaves() {
-        eventBus.unregister(this);
-
+    public synchronized void awaitPendingSaves() {
+        eventSubscriptions.unregister(this);
         CompletableFuture.allOf(pendingSaves.toArray(new CompletableFuture[0]))
                 .orTimeout(30, TimeUnit.SECONDS)
                 .exceptionally(ex -> {
@@ -41,8 +35,13 @@ public class PlayerDataUnloader {
                 .join(); // Only gets called on Plugin-Shutdown, it's OK to block here
     }
 
+    @PostConstruct
+    public void registerEventHandlers() {
+        eventSubscriptions.register(this);
+    }
+
     @Subscribe
-    private void onPlayerLeave(PlayerLeftEvent event) {
+    public void onPlayerLeave(PlayerLeftEvent event) {
         CompletableFuture<Void> future = playerDataPersistenceService.saveAndRemove(event.getPlayer());
         pendingSaves.add(future);
 

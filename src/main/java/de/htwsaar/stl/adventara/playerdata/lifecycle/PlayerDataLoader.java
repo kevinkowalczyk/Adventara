@@ -1,7 +1,5 @@
 package de.htwsaar.stl.adventara.playerdata.lifecycle;
 
-import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.achievement.domain.service.AchievementService;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
@@ -11,6 +9,7 @@ import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerJoinedEvent;
 import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import java.util.Collection;
@@ -18,12 +17,15 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.greenrobot.eventbus.Subscribe;
 import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class PlayerDataLoader {
+
+    private final DomainEventSubscriptions eventSubscriptions;
 
     private final QuestStatusService statusService;
     private final PlatformTaskScheduler taskScheduler;
@@ -33,20 +35,14 @@ public class PlayerDataLoader {
 
     private final PlayerDataPersistenceService playerDataPersistenceService;
     private final AchievementService achievementService;
-    private final EventBus eventBus;
 
     @PostConstruct
-    public void init() {
-        eventBus.register(this);
-    }
-
-    @PreDestroy
-    public void destroy() {
-        eventBus.unregister(this);
+    public void registerEventHandlers() {
+        eventSubscriptions.register(this);
     }
 
     @Subscribe
-    private void onPlayerJoin(PlayerJoinedEvent event) {
+    public void onPlayerJoin(PlayerJoinedEvent event) {
         UUID player = event.getPlayer();
 
         playerDataPersistenceService.load(player)
@@ -89,5 +85,10 @@ public class PlayerDataLoader {
                     );
                     return null;
                 });
+    }
+
+    @PreDestroy
+    public void unregisterEventHandlers() {
+        eventSubscriptions.unregister(this);
     }
 }
