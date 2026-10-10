@@ -1,18 +1,18 @@
 package de.htwsaar.stl.adventara.shared.infrastructure.adapter;
 
-import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import de.htwsaar.stl.adventara.shared.domain.DomainEvent;
 import java.util.Objects;
+import org.greenrobot.eventbus.EventBus;
 import org.springframework.stereotype.Component;
 
-/** Keeps existing synchronous Guava dispatch and subscriber isolation behind the event port. */
+/** Publishes domain events through Greenrobot EventBus using its synchronous POSTING mode. */
 @Component
-public final class GuavaDomainEventPublisher implements DomainEventPublisher {
+public final class GreenrobotDomainEventPublisher implements DomainEventPublisher {
 
     private final EventBus eventBus;
 
-    public GuavaDomainEventPublisher(EventBus eventBus) {
+    public GreenrobotDomainEventPublisher(EventBus eventBus) {
         this.eventBus = Objects.requireNonNull(eventBus, "eventBus");
     }
 
