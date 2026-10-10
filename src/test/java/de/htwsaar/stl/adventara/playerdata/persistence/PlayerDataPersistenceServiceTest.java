@@ -9,6 +9,8 @@ import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataLoadResult;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataPersistenceServiceImpl;
+import de.htwsaar.stl.adventara.playerdata.domain.model.PlayerDataReadiness;
+import de.htwsaar.stl.adventara.playerdata.domain.model.PlayerDataReadinessState;
 import de.htwsaar.stl.adventara.testsupport.EncounterTestSupport;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.persistence.QuestProgressPersistenceService;
@@ -246,6 +248,64 @@ class PlayerDataPersistenceServiceTest {
         verify(newProgress).apply();
         verify(newCampaigns).apply();
         verify(newDiscoveries).apply();
+    }
+
+    @Test
+    void load_ShouldMarkReadinessFailed_WhenDatabasePreparationFails() {
+        // Arrange
+        UUID player = UUID.randomUUID();
+        when(statusPersistenceService.prepareLoad(player))
+                .thenReturn(CompletableFuture.failedFuture(
+                        new IllegalStateException("database unavailable")));
+        when(progressPersistenceService.prepareLoad(player))
+                .thenReturn(CompletableFuture.completedFuture(mock(PreparedPlayerDataLoad.class)));
+        when(skillPersistenceService.prepareLoad(player))
+                .thenReturn(CompletableFuture.completedFuture(mock(PreparedPlayerDataLoad.class)));
+        when(campaignPersistenceService.prepareLoad(player))
+                .thenReturn(CompletableFuture.completedFuture(mock(PreparedPlayerDataLoad.class)));
+
+        // Act
+        assertThatThrownBy(() -> persistenceService.load(player).join())
+                .isInstanceOf(CompletionException.class);
+
+        // Assert
+        assertThat(loadCoordinator.getReadiness(player).state())
+                .isEqualTo(PlayerDataReadinessState.FAILED);
+    }
+
+    @Test
+    void staleLoadFailure_ShouldNotFailNewerSession() {
+        // Arrange
+        UUID player = UUID.randomUUID();
+        CompletableFuture<PreparedPlayerDataLoad> staleStatus = new CompletableFuture<>();
+        PreparedPlayerDataLoad prepared = mock(PreparedPlayerDataLoad.class);
+        when(statusPersistenceService.prepareLoad(player)).thenReturn(
+                staleStatus,
+                CompletableFuture.completedFuture(prepared));
+        when(progressPersistenceService.prepareLoad(player))
+                .thenReturn(CompletableFuture.completedFuture(prepared));
+        when(skillPersistenceService.prepareLoad(player))
+                .thenReturn(CompletableFuture.completedFuture(prepared));
+        when(campaignPersistenceService.prepareLoad(player))
+                .thenReturn(CompletableFuture.completedFuture(prepared));
+
+        // Act
+        CompletableFuture<PlayerDataLoadResult> staleLoad = persistenceService.load(player);
+        CompletableFuture<PlayerDataLoadResult> currentLoadFuture = persistenceService.load(player);
+        long currentGeneration = loadCoordinator.getReadiness(player).generation();
+        staleStatus.completeExceptionally(new IllegalStateException("stale database failure"));
+        assertThatThrownBy(staleLoad::join).isInstanceOf(CompletionException.class);
+        assertThat(loadCoordinator.getReadiness(player))
+                .isEqualTo(new PlayerDataReadiness(currentGeneration, PlayerDataReadinessState.LOADING));
+        PlayerDataLoadResult currentLoad = currentLoadFuture.join();
+        assertThat(currentLoad.applied()).isTrue();
+        var currentSession = new PlayerLoadCoordinator.Session(player, currentLoad.generation());
+        assertThat(loadCoordinator.completePostLoad(currentSession, () -> { })).isTrue();
+
+        // Assert
+        assertThat(loadCoordinator.getReadiness(player).generation()).isEqualTo(currentLoad.generation());
+        assertThat(loadCoordinator.getReadiness(player).state())
+                .isEqualTo(PlayerDataReadinessState.READY);
     }
 
     @Test
