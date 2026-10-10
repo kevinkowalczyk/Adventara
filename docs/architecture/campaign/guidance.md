@@ -6,8 +6,9 @@ campaign. It is a synchronous incoming port in `campaign.application.port.inboun
 it does not activate quests, open dialogues, change tracking, grant rewards, start
 encounters or publish events.
 
-This is the read model for subsequent menu and notification integration. Adding
-the query alone does not add a new visible menu or message.
+The campaign menu and Quest Journal consume this read model on opening and refresh.
+They do not poll each tick or emit next-step notifications; notification integration
+is a separate follow-up.
 
 ## Boundaries
 
@@ -110,3 +111,6 @@ neither an offer nor a session, and is calculated on request rather than each ti
 See [player data readiness](../playerdata/readiness.md),
 [dialogue offer selection](../dialogue/selection-and-conditions.md) and
 [campaign lifecycle](lifecycle.md).
+
+The visible menu integration is described in [Minecraft menus](./minecraft-integration.md).
+Use the [manual verification checklist](./menu-verification.md) for Paper/Folia testing.

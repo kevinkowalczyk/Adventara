@@ -15,6 +15,23 @@ laufen, aber ein Spieler verfolgt höchstens eine davon. Die verfolgte Kampagne
 bestimmt vor allem, welche Questreihe in der Oberfläche hervorgehoben wird;
 andere laufende Kampagnen verlieren dadurch weder Status noch Fortschritt.
 
+## Orientierung im Spiel
+
+Öffne `/campaigns`, um eine verfügbare Kampagne zu starten oder eine bereits
+laufende Kampagne zur Verfolgung auszuwählen. Der Bereich **Next steps** zeigt,
+was du in der verfolgten Kampagne als Nächstes tun kannst. Bei mehreren
+Möglichkeiten kannst du auch die weiteren Hinweise lesen.
+
+Ein Hinweis nennt den Questnamen und, falls nötig, den Ansprechpartner. Manche
+Aufgaben kannst du direkt im Quest-Journal annehmen. Andere werden erst durch
+ein NPC-Menü oder ein ausdrückliches Angebot im Dialog zugänglich. Folge der
+angezeigten Aktion: Das Lesen eines Hinweises nimmt noch keine Quest an.
+
+Wenn mehrere Kampagnen laufen, stammen diese Hinweise immer aus der verfolgten
+Kampagne. Wähle eine andere laufende Kampagne aus, um deren nächste Schritte zu
+sehen. Während Spielerdaten noch geladen werden, erscheint stattdessen ein
+Ladehinweis; öffne das Menü danach erneut.
+
 ## Questzuordnung
 
 Quests kennen ihre Kampagne nicht. Stattdessen enthält die Kampagnendatei die
