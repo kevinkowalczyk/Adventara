@@ -1,12 +1,15 @@
 package de.htwsaar.stl.adventara.quest.infrastructure.progress.listener;
 
 import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.mock;
 
-import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
 import de.htwsaar.stl.adventara.exploration.infrastructure.events.StructureDiscoveredEvent;
 import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import java.util.UUID;
+import org.greenrobot.eventbus.EventBus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -24,11 +27,8 @@ class ExplorationQuestProgressListenerTest {
     void setUp() {
         eventBus = new EventBus();
         progressService = mock(QuestProgressService.class);
-        listener = new ExplorationQuestProgressListener(
-                progressService,
-                eventBus
-        );
-        listener.init();
+        listener = new ExplorationQuestProgressListener(mock(DomainEventSubscriptions.class), progressService);
+        eventBus.register(listener);
     }
 
     @Test
@@ -48,7 +48,7 @@ class ExplorationQuestProgressListenerTest {
     @Test
     void destroy_ShouldStopReceivingDiscoveryEvents() {
         // Arrange
-        listener.destroy();
+        eventBus.unregister(listener);
 
         // Act
         eventBus.post(new StructureDiscoveredEvent(

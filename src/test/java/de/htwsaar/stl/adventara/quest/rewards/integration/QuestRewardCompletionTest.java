@@ -5,7 +5,6 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
 import de.htwsaar.stl.adventara.quest.domain.enums.RewardType;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
@@ -20,11 +19,16 @@ import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardDeliveryRe
 import de.htwsaar.stl.adventara.quest.rewards.application.port.InventoryRewardPort;
 import de.htwsaar.stl.adventara.quest.rewards.application.service.RewardGrantServiceImpl;
 import de.htwsaar.stl.adventara.quest.rewards.infrastructure.listener.RewardsListener;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import org.greenrobot.eventbus.EventBus;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -47,9 +51,10 @@ class QuestRewardCompletionTest {
                 effects.add("money:" + amount);
                 return RewardDeliveryResult.success();
             }, skills);
-    private final RewardsListener listener = new RewardsListener(eventBus, rewardService);
-    private final QuestLifecycleServiceImpl lifecycle = new QuestLifecycleServiceImpl(
-            skills, statuses, progress, quests, campaigns, eventBus);
+    private final RewardsListener listener = new RewardsListener(mock(DomainEventSubscriptions.class), rewardService);
+    private final QuestLifecycleServiceImpl lifecycle = new QuestLifecycleServiceImpl(mock(DomainEventSubscriptions.class),
+            skills, statuses, progress, quests, campaigns,
+            new GreenrobotDomainEventPublisher(eventBus));
     private QuestStatus currentStatus = QuestStatus.READY;
     private Quest quest;
 
@@ -78,7 +83,15 @@ class QuestRewardCompletionTest {
         });
         when(statuses.getQuestsWithStatus(player, QuestStatus.LOCKED)).thenReturn(Set.of());
         when(skills.getSkills(player)).thenReturn(List.of());
-        listener.init();
+        var subscriptions = new GreenrobotDomainEventSubscriptions(eventBus);
+        subscriptions.register(listener);
+        subscriptions.register(lifecycle);
+    }
+
+    @AfterEach
+    void tearDown() {
+        eventBus.unregister(listener);
+        eventBus.unregister(lifecycle);
     }
 
     @ParameterizedTest
@@ -99,7 +112,7 @@ class QuestRewardCompletionTest {
     @Test
     void listener_ShouldStopGrantingAfterUnregistering() {
         // Arrange
-        listener.destroy();
+        eventBus.unregister(listener);
 
         // Act
         eventBus.post(new QuestCompletedEvent(player, quest));

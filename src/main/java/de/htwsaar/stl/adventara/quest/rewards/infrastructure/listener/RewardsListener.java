@@ -1,18 +1,18 @@
 package de.htwsaar.stl.adventara.quest.rewards.infrastructure.listener;
 
-import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardDeliveryStatus;
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardGrantEntry;
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardGrantReport;
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardGrantRequest;
 import de.htwsaar.stl.adventara.quest.rewards.application.service.RewardGrantService;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.greenrobot.eventbus.Subscribe;
 import org.springframework.stereotype.Component;
 
 /** Grants inline during quest completion so dependent quests unlock after the attempt finishes. */
@@ -21,17 +21,13 @@ import org.springframework.stereotype.Component;
 @Slf4j
 public class RewardsListener {
 
-    private final EventBus eventBus;
+    private final DomainEventSubscriptions eventSubscriptions;
+
     private final RewardGrantService rewardService;
 
     @PostConstruct
-    public void init() {
-        eventBus.register(this);
-    }
-
-    @PreDestroy
-    public void destroy() {
-        eventBus.unregister(this);
+    public void registerEventHandlers() {
+        eventSubscriptions.register(this);
     }
 
     @Subscribe
@@ -60,5 +56,10 @@ public class RewardsListener {
                     entry.reward().type(), entry.reward().amount(), entry.result().status(),
                     entry.result().detail(), entry.fallback());
         }
+    }
+
+    @PreDestroy
+    public void unregisterEventHandlers() {
+        eventSubscriptions.unregister(this);
     }
 }
