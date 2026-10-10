@@ -1,6 +1,7 @@
 package de.htwsaar.stl.adventara.skills.service.integration;
 
-import com.google.common.eventbus.EventBus;
+import static org.assertj.core.api.Assertions.assertThat;
+
 import de.htwsaar.stl.adventara.TestConfig;
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
@@ -8,15 +9,13 @@ import de.htwsaar.stl.adventara.skills.domain.model.XpSource;
 import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
 import de.htwsaar.stl.adventara.skills.infrastructure.cache.SkillCache;
 import de.htwsaar.stl.adventara.skills.infrastructure.database.SkillsDao;
+import java.util.UUID;
+import org.greenrobot.eventbus.EventBus;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
-
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 @ExtendWith(SpringExtension.class)
 @ContextConfiguration(classes = {TestConfig.class})

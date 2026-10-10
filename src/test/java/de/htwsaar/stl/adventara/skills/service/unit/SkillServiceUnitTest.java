@@ -1,6 +1,9 @@
 package de.htwsaar.stl.adventara.skills.service.unit;
 
-import com.google.common.eventbus.EventBus;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.*;
+
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import de.htwsaar.stl.adventara.skills.domain.ability.AbilityService;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityUpgrade;
@@ -15,19 +18,15 @@ import de.htwsaar.stl.adventara.skills.domain.progression.experience.ExperienceC
 import de.htwsaar.stl.adventara.skills.infrastructure.ability.AbilityRegistry;
 import de.htwsaar.stl.adventara.skills.infrastructure.cache.SkillCache;
 import de.htwsaar.stl.adventara.skills.infrastructure.progression.SkillProgressionServiceImpl;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 public class SkillServiceUnitTest {
@@ -45,7 +44,7 @@ public class SkillServiceUnitTest {
     SkillCache skillCache;
 
     @Mock
-    EventBus eventBus;
+    DomainEventPublisher eventPublisher;
 
     @Mock
     AbilityRegistry registry;
@@ -136,7 +135,7 @@ public class SkillServiceUnitTest {
                 ArgumentCaptor.forClass(ExperienceGainEvent.class);
 
 
-        verify(eventBus).post(eventCaptor.capture());
+        verify(eventPublisher).publish(eventCaptor.capture());
 
         ExperienceGainEvent capturedEvent = eventCaptor.getValue();
 
@@ -167,7 +166,7 @@ public class SkillServiceUnitTest {
         ArgumentCaptor<LevelUpEvent> eventCaptor =
                 ArgumentCaptor.forClass(LevelUpEvent.class);
 
-        verify(eventBus).post(eventCaptor.capture());
+        verify(eventPublisher).publish(eventCaptor.capture());
 
         LevelUpEvent capturedEvent = eventCaptor.getValue();
 
@@ -190,7 +189,7 @@ public class SkillServiceUnitTest {
 
         // Assert
         ArgumentCaptor<ExperienceGainEvent> eventCaptor = ArgumentCaptor.forClass(ExperienceGainEvent.class);
-        verify(eventBus).post(eventCaptor.capture());
+        verify(eventPublisher).publish(eventCaptor.capture());
         assertThat(eventCaptor.getValue().getScaledAmount())
                 .as("one XP at 1.2x should award exactly 1.2 XP")
                 .isEqualTo(120L);
@@ -228,7 +227,7 @@ public class SkillServiceUnitTest {
 
         // Assert
         ArgumentCaptor<ExperienceGainEvent> eventCaptor = ArgumentCaptor.forClass(ExperienceGainEvent.class);
-        verify(eventBus).post(eventCaptor.capture());
+        verify(eventPublisher).publish(eventCaptor.capture());
         assertThat(eventCaptor.getValue().getScaledAmount())
                 .as("a multiplier below one should not reduce earned XP")
                 .isEqualTo(1_000L);
@@ -253,7 +252,7 @@ public class SkillServiceUnitTest {
 
         // Assert
         ArgumentCaptor<AbilityUpgradeEvent> eventCaptor = ArgumentCaptor.forClass(AbilityUpgradeEvent.class);
-        verify(eventBus).post(eventCaptor.capture());
+        verify(eventPublisher).publish(eventCaptor.capture());
         assertThat(eventCaptor.getValue().getPlayer())
                 .as("the ability upgrade should belong to the leveling player")
                 .isEqualTo(playerId);
