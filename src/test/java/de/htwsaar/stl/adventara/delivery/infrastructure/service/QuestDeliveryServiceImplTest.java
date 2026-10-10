@@ -2,7 +2,7 @@ package de.htwsaar.stl.adventara.delivery.infrastructure.service;
 
 import de.htwsaar.stl.adventara.delivery.domain.ItemKey;
 import de.htwsaar.stl.adventara.delivery.domain.RemovalResult;
-import de.htwsaar.stl.adventara.delivery.infrastructure.PlayerItemGateway;
+import de.htwsaar.stl.adventara.delivery.application.port.PlayerItemGateway;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.DeliveryObjective;
 import de.htwsaar.stl.adventara.quest.domain.progress.model.QuestProgress;

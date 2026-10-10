@@ -3,7 +3,7 @@ package de.htwsaar.stl.adventara.npc.bukkit.menu;
 import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.delivery.domain.DeliveryResult;
-import de.htwsaar.stl.adventara.delivery.infrastructure.service.QuestDeliveryService;
+import de.htwsaar.stl.adventara.delivery.domain.service.QuestDeliveryService;
 import de.htwsaar.stl.adventara.quest.bukkit.tracker.QuestTrackerService;
 import de.htwsaar.stl.adventara.quest.domain.events.status.NpcInteractionEvent;
 import lombok.RequiredArgsConstructor;

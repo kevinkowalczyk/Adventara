@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.delivery.infrastructure;
+package de.htwsaar.stl.adventara.delivery.application.port;
 
 import de.htwsaar.stl.adventara.delivery.domain.ItemKey;
 import de.htwsaar.stl.adventara.delivery.domain.RemovalResult;

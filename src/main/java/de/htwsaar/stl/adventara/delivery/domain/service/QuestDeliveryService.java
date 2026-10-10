@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.delivery.infrastructure.service;
+package de.htwsaar.stl.adventara.delivery.domain.service;
 
 import de.htwsaar.stl.adventara.delivery.domain.DeliveryResult;
 

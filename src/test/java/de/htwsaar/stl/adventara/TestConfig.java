@@ -8,7 +8,7 @@ import de.htwsaar.stl.adventara.bootstrap.config.ExecutorsConfig;
 import de.htwsaar.stl.adventara.bootstrap.config.ScheduledExecutorConfig;
 import de.htwsaar.stl.adventara.delivery.domain.ItemKey;
 import de.htwsaar.stl.adventara.delivery.domain.RemovalResult;
-import de.htwsaar.stl.adventara.delivery.infrastructure.PlayerItemGateway;
+import de.htwsaar.stl.adventara.delivery.application.port.PlayerItemGateway;
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
 import de.htwsaar.stl.adventara.npc.infrastructure.loader.NpcLoader;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.QuestDefinitionSynchronizer;

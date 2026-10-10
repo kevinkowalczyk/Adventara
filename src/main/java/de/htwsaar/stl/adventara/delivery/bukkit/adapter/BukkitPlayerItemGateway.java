@@ -1,8 +1,8 @@
-package de.htwsaar.stl.adventara.delivery.bukkit;
+package de.htwsaar.stl.adventara.delivery.bukkit.adapter;
 
 import de.htwsaar.stl.adventara.delivery.domain.ItemKey;
 import de.htwsaar.stl.adventara.delivery.domain.RemovalResult;
-import de.htwsaar.stl.adventara.delivery.infrastructure.PlayerItemGateway;
+import de.htwsaar.stl.adventara.delivery.application.port.PlayerItemGateway;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
