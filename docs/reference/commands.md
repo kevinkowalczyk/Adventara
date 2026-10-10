@@ -21,11 +21,9 @@ Menübefehle können nur von Spielern ausgeführt werden, nicht von der Konsole.
 | `/skill <player> <skillType> <level>` | Skill-Level ändern                                     |
 | `/playerdebug OFF\|ALL\|SELECTED`     | Umfang des Player-Debug-Logs festlegen                 |
 | `/playerdebug add\|remove <player>`   | Spieler für den selektiven Debug-Modus verwalten       |
-| `/npc create <name>`                  | einfachen Villager-NPC an der Spielerposition erzeugen |
 
-Die Befehle `/playerdebug` und `/npc create` sind derzeit vor allem
-Entwicklungswerkzeuge und sollten auf einem öffentlichen Server nicht frei
-zugänglich sein.
+Der Befehl `/playerdebug` ist vor allem ein Entwicklungswerkzeug und sollte auf
+einem öffentlichen Server nicht frei zugänglich sein.
 
 ## Deklarierte Rechte
 
@@ -34,7 +32,6 @@ zugänglich sein.
 | `adventara.debug.set` | Debug-Modus verändern |
 | `adventara.skill.get`  | Skillwerte lesen |
 | `adventara.skill.set`  | Skill-Level setzen |
-| `adventara.npc.create` | NPCs mit `/npc create` erzeugen |
 
 Vault und ein Permission-Anbieter müssen verfügbar sein, damit die
 entsprechenden Administrationsbefehle freigegeben werden können. Ein Plugin wie
