@@ -1,17 +1,21 @@
 package de.htwsaar.stl.adventara.notification.bukkit.listener;
 
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterFinishedEvent;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterOutcome;
 import de.htwsaar.stl.adventara.notification.bukkit.Notification;
 import de.htwsaar.stl.adventara.notification.bukkit.NotificationManager;
 import de.htwsaar.stl.adventara.notification.bukkit.factory.NotificationFactory;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import java.util.UUID;
+import org.greenrobot.eventbus.EventBus;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -42,8 +46,14 @@ class EncounterNotificationListenerTest {
     @BeforeEach
     void setUp() {
         login = playerLoads.beginSession(PLAYER_ID);
-        listener = new EncounterNotificationListener(notifications, factory, playerLoads, events);
-        listener.init();
+        listener = new EncounterNotificationListener(mock(DomainEventSubscriptions.class),
+                notifications, factory, playerLoads);
+        events.register(listener);
+    }
+
+    @AfterEach
+    void tearDown() {
+        events.unregister(listener);
     }
 
     @ParameterizedTest

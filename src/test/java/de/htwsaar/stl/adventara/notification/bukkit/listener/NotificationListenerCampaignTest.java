@@ -1,9 +1,9 @@
 package de.htwsaar.stl.adventara.notification.bukkit.listener;
 
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.achievement.domain.events.AchievementProgressChangedEvent;
 import de.htwsaar.stl.adventara.achievement.domain.events.AchievementUnlockedEvent;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
@@ -23,10 +23,14 @@ import de.htwsaar.stl.adventara.notification.bukkit.factory.NotificationFactory;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.QuestDisplayNameResolver;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.greenrobot.eventbus.EventBus;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -54,18 +58,23 @@ class NotificationListenerCampaignTest {
     private QuestDisplayNameResolver resolver;
 
     private EventBus eventBus;
+    private NotificationListener listener;
 
     @BeforeEach
     void setUp() {
         eventBus = new EventBus();
-        NotificationListener listener = new NotificationListener(
+        listener = new NotificationListener(mock(DomainEventSubscriptions.class),
                 notificationManager,
                 notificationFactory,
                 campaignRepository,
-                resolver,
-                eventBus
+                resolver
         );
-        listener.init();
+        eventBus.register(listener);
+    }
+
+    @AfterEach
+    void tearDown() {
+        eventBus.unregister(listener);
     }
 
     @Test
@@ -161,17 +170,20 @@ class NotificationListenerCampaignTest {
                         "Quest Expert", "Complete quests", AchievementRank.GOLD,
                         new QuestRequirements.Completed(25))));
         var achievementBus = new EventBus();
-        var listener = new AchievementNotificationListener(
-                notificationManager, notificationFactory, registry, achievementBus);
-        listener.init();
-        when(notificationFactory.achievementUnlocked("Quest Expert",
-                AchievementRank.GOLD)).thenReturn(notification);
+        var listener = new AchievementNotificationListener(mock(DomainEventSubscriptions.class),
+                notificationManager, notificationFactory, registry);
+        achievementBus.register(listener);
+        try {
+            when(notificationFactory.achievementUnlocked("Quest Expert",
+                    AchievementRank.GOLD)).thenReturn(notification);
 
-        achievementBus.post(new AchievementProgressChangedEvent(PLAYER_ID, id));
-        org.mockito.Mockito.verifyNoInteractions(notificationManager);
-        achievementBus.post(new AchievementUnlockedEvent(PLAYER_ID, id, Instant.EPOCH));
-        verify(notificationManager).enqueue(PLAYER_ID, notification);
-        listener.destroy();
+            achievementBus.post(new AchievementProgressChangedEvent(PLAYER_ID, id));
+            org.mockito.Mockito.verifyNoInteractions(notificationManager);
+            achievementBus.post(new AchievementUnlockedEvent(PLAYER_ID, id, Instant.EPOCH));
+            verify(notificationManager).enqueue(PLAYER_ID, notification);
+        } finally {
+            achievementBus.unregister(listener);
+        }
     }
 
     /** Provides a configured display name so events can remain identifier-only domain messages. */

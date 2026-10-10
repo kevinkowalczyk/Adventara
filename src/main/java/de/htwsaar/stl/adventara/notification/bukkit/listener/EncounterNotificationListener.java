@@ -1,14 +1,14 @@
 package de.htwsaar.stl.adventara.notification.bukkit.listener;
 
-import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterFinishedEvent;
 import de.htwsaar.stl.adventara.notification.bukkit.NotificationManager;
 import de.htwsaar.stl.adventara.notification.bukkit.factory.NotificationFactory;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
+import org.greenrobot.eventbus.Subscribe;
 import org.springframework.stereotype.Component;
 
 /** Queues encounter result titles only for the player's originating active login. */
@@ -16,19 +16,15 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class EncounterNotificationListener {
 
+    private final DomainEventSubscriptions eventSubscriptions;
+
     private final NotificationManager notifications;
     private final NotificationFactory factory;
     private final PlayerLoadCoordinator playerLoads;
-    private final EventBus events;
 
     @PostConstruct
-    public void init() {
-        events.register(this);
-    }
-
-    @PreDestroy
-    public void destroy() {
-        events.unregister(this);
+    public void registerEventHandlers() {
+        eventSubscriptions.register(this);
     }
 
     @Subscribe
@@ -37,5 +33,10 @@ public class EncounterNotificationListener {
         playerLoads.applyIfCurrent(login, () -> notifications.enqueue(event.playerId(),
                 factory.encounterFinished(
                         event.encounterId(), event.outcome())));
+    }
+
+    @PreDestroy
+    public void unregisterEventHandlers() {
+        eventSubscriptions.unregister(this);
     }
 }

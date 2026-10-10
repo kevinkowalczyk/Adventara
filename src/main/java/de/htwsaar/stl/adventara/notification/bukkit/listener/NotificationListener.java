@@ -1,7 +1,5 @@
 package de.htwsaar.stl.adventara.notification.bukkit.listener;
 
-import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignActivatedEvent;
@@ -17,31 +15,29 @@ import de.htwsaar.stl.adventara.quest.domain.events.status.QuestActivatedEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestReadyEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestUnlockedEvent;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.skills.domain.events.AbilityUpgradeEvent;
 import de.htwsaar.stl.adventara.skills.domain.events.LevelUpEvent;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
+import org.greenrobot.eventbus.Subscribe;
 import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
 public class NotificationListener {
 
+    private final DomainEventSubscriptions eventSubscriptions;
+
     private final NotificationManager notificationManager;
     private final NotificationFactory notificationFactory;
     private final CampaignRepository campaignRepository;
     private final QuestDisplayNameResolver displayNameResolver;
-    private final EventBus eventBus;
 
     @PostConstruct
-    public void init() {
-        eventBus.register(this);
-    }
-
-    @PreDestroy
-    public void destroy() {
-        eventBus.unregister(this);
+    public void registerEventHandlers() {
+        eventSubscriptions.register(this);
     }
 
     @Subscribe
@@ -113,6 +109,7 @@ public class NotificationListener {
                 )
         );
     }
+
     @Subscribe
     public void onQuestUnlockedEvent(QuestUnlockedEvent event) {
         notificationManager.enqueue(event.getPlayer(),
@@ -168,5 +165,10 @@ public class NotificationListener {
                 .map(Campaign::getName)
                 .filter(name -> !name.isBlank())
                 .orElse(campaignId);
+    }
+
+    @PreDestroy
+    public void unregisterEventHandlers() {
+        eventSubscriptions.unregister(this);
     }
 }
