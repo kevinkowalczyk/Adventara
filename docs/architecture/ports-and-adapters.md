@@ -48,6 +48,13 @@ be introduced for side effects without a safe idempotency strategy.
 ArchUnit cannot prove owner-region access, actual completion, idempotency or quality of
 Javadoc. These remain requirements for functional tests and review.
 
+Notification data, ordering and outcome policies live in `notification.application`.
+The existing `NotificationSender` is its outbound port. Its synchronous contract is
+called from the recipient context established by `notification.bukkit.adapter.NotificationManager`;
+that driver also schedules elapsed-time continuations. The application coordinator selects
+messages only when invoked by the driver and does not dispatch platform tasks itself.
+This keeps burst prioritization and session cancellation independent of message rendering.
+
 ## Domain event publication and subscription
 
 `shared.application.port.DomainEventPublisher` publishes domain facts.

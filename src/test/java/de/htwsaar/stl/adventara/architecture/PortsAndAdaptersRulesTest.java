@@ -175,6 +175,27 @@ class PortsAndAdaptersRulesTest {
             .haveFullyQualifiedName(PlatformTaskScheduler.class.getName())
             .because("platform adapters own player and region dispatch");
 
+    @ArchTest
+    static final ArchRule notificationCoordinationShouldUseNeutralMessages = noClasses()
+            .that().resideInAPackage("..notification.application..")
+            .should().dependOnClassesThat().resideInAnyPackage(
+                    "org.bukkit..", "io.papermc.paper..", "net.kyori.adventure..",
+                    "..bukkit..", "..infrastructure..")
+            .because("notification admission, ordering and delivery outcomes are independent "
+                    + "of platform rendering");
+
+    @ArchTest
+    static final ArchRule notificationDataShouldNotContainExecutableRendering = noClasses()
+            .that().resideInAPackage("..notification.application.model..")
+            .should().dependOnClassesThat().resideInAnyPackage("java.util.function..")
+            .because("queued messages are immutable data, not deferred render callbacks");
+
+    @ArchTest
+    static final ArchRule notificationDataShouldNotContainRunnableCallbacks = noClasses()
+            .that().resideInAPackage("..notification.application.model..")
+            .should().dependOnClassesThat().haveFullyQualifiedName(Runnable.class.getName())
+            .because("notification payloads describe output without executing it");
+
     /** Matches the port package segment without accidentally including similarly named packages. */
     private static boolean isPort(JavaClass type) {
         return type.getPackageName().endsWith(".application.port")
