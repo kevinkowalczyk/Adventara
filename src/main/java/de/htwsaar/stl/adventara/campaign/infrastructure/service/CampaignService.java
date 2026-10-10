@@ -1,6 +1,5 @@
 package de.htwsaar.stl.adventara.campaign.infrastructure.service;
 
-import de.htwsaar.stl.adventara.campaign.application.port.PlayerCampaignStateReader;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
 
@@ -10,13 +9,19 @@ import java.util.*;
  * Coordinates access to campaign definitions and a player's cached campaign
  * statuses. It does not itself decide which lifecycle transition is valid.
  */
-public interface CampaignService extends PlayerCampaignStateReader {
+public interface CampaignService {
 
     /** Returns configured campaigns that currently have the requested player status. */
     List<Campaign> getCampaignsWithStatus(UUID player, CampaignStatus status);
 
+    /** Returns a player's cached status for a campaign. */
+    Optional<CampaignStatus> getCampaignStatus(UUID player, String campaignId);
+
     /** Updates a campaign status in the cache and marks the player dirty. */
     void updateStatus(UUID player, String campaignId, CampaignStatus campaignStatus);
+
+    /** Returns the campaign currently tracked by the player. */
+    Optional<String> getTrackedCampaign(UUID playerId);
 
     /** Replaces the tracked campaign without changing any campaign status. */
     void trackCampaign(UUID playerId, String campaignId);
