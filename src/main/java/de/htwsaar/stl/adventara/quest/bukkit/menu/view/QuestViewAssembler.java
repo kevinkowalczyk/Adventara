@@ -9,6 +9,7 @@ import de.htwsaar.stl.adventara.quest.domain.model.requirement.TalkToNpcRequirem
 import de.htwsaar.stl.adventara.quest.domain.progress.model.QuestProgress;
 import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
+import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -39,7 +40,9 @@ public final class QuestViewAssembler {
 
         RequirementContext context = new RequirementContext(
                 completedQuests,
-                skillService.getSkills(player),
+                skillService.getSkills(player).stream()
+                        .map(Skill::snapshot)
+                        .toList(),
                 activatedViaNpc
         );
         Map<String, QuestProgress> progress = progressService.getQuestProgress(player);
