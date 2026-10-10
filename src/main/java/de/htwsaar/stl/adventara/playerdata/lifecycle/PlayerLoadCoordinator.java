@@ -1,12 +1,16 @@
 package de.htwsaar.stl.adventara.playerdata.lifecycle;
 
+import de.htwsaar.stl.adventara.playerdata.domain.model.PlayerDataReadiness;
+import de.htwsaar.stl.adventara.playerdata.domain.model.PlayerDataReadinessState;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import org.springframework.stereotype.Component;
@@ -48,10 +52,14 @@ public class PlayerLoadCoordinator {
         private final long generation;
         private volatile boolean active;
         private volatile long cacheGeneration;
+        private volatile PlayerDataReadinessState readiness;
 
         private SessionState(long generation, boolean active) {
             this.generation = generation;
             this.active = active;
+            this.readiness = active
+                    ? PlayerDataReadinessState.LOADING
+                    : PlayerDataReadinessState.UNAVAILABLE;
         }
     }
 
@@ -78,6 +86,101 @@ public class PlayerLoadCoordinator {
             return next;
         });
         return new Session(player, generation);
+    }
+
+    /**
+     * Reads readiness for the player's current login generation.
+     *
+     * <p>This synchronous in-memory query may run on any thread. An absent or inactive session
+     * returns {@code UNAVAILABLE}; no database or cache operation is performed.</p>
+     *
+     * @param player the player whose readiness is read
+     * @return readiness associated with the latest session generation, or generation zero and
+     *         {@code UNAVAILABLE} when no session has been created for the player
+     * @throws NullPointerException if the player is {@code null}
+     */
+    public PlayerDataReadiness getReadiness(UUID player) {
+        Objects.requireNonNull(player, "player");
+        AtomicReference<PlayerDataReadiness> snapshot = new AtomicReference<>();
+        sessions.computeIfPresent(player, (ignored, state) -> {
+            PlayerDataReadinessState readiness = state.active
+                    ? state.readiness
+                    : PlayerDataReadinessState.UNAVAILABLE;
+            snapshot.set(new PlayerDataReadiness(state.generation, readiness));
+            return state;
+        });
+        PlayerDataReadiness result = snapshot.get();
+        return result == null
+                ? new PlayerDataReadiness(0, PlayerDataReadinessState.UNAVAILABLE)
+                : result;
+    }
+
+    /**
+     * Marks the exact active generation failed while it is still loading.
+     *
+     * <p>Failure may be recorded before cache adoption. A completed generation cannot be
+     * downgraded, and a stale callback cannot change readiness after a rejoin.</p>
+     *
+     * @param session the login generation whose readiness should change
+     * @return whether this generation changed from {@code LOADING} to {@code FAILED}
+     * @throws NullPointerException if the session is {@code null}
+     */
+    public boolean markFailed(Session session) {
+        Objects.requireNonNull(session, "session");
+        AtomicBoolean transitioned = new AtomicBoolean();
+        sessions.computeIfPresent(session.player(), (ignored, state) -> {
+            if (state.active
+                    && state.generation == session.generation()
+                    && state.readiness == PlayerDataReadinessState.LOADING) {
+                state.readiness = PlayerDataReadinessState.FAILED;
+                transitioned.set(true);
+            }
+            return state;
+        });
+        return transitioned.get();
+    }
+
+    /**
+     * Runs the post-load unlock checks for the exact loading generation and marks it ready on
+     * success.
+     *
+     * <p>The generation, cache ownership and loading state are checked in one per-player map
+     * operation, matching the coordinator's existing lifecycle guards. The caller must first
+     * establish the player's execution context. The action must be short and nonblocking, and
+     * must not change the session lifecycle. Readiness remains {@code LOADING} while it runs. If
+     * it throws, the exception propagates and the original session remains loading so the caller
+     * can mark that same generation failed.</p>
+     *
+     * @param session the generation whose post-load checks should run
+     * @param action the synchronous, nonblocking campaign and quest unlock checks
+     * @return whether the action ran for the current generation and readiness became {@code READY}
+     * @throws NullPointerException if the session or action is {@code null}
+     * @throws RuntimeException if the post-load action fails
+     */
+    public boolean completePostLoad(Session session, Runnable action) {
+        Objects.requireNonNull(session, "session");
+        Objects.requireNonNull(action, "action");
+        AtomicBoolean completed = new AtomicBoolean();
+        sessions.computeIfPresent(session.player(), (ignored, state) -> {
+            if (!ownsLoadingCache(state, session)) {
+                return state;
+            }
+            action.run();
+            if (sessions.get(session.player()) == state && ownsLoadingCache(state, session)) {
+                state.readiness = PlayerDataReadinessState.READY;
+                completed.set(true);
+            }
+            return state;
+        });
+        return completed.get();
+    }
+
+    /** Checks whether the session still owns the active, adopted cache while loading. */
+    private boolean ownsLoadingCache(SessionState state, Session session) {
+        return state.active
+                && state.generation == session.generation()
+                && state.cacheGeneration == session.generation()
+                && state.readiness == PlayerDataReadinessState.LOADING;
     }
 
     /**
@@ -142,6 +245,7 @@ public class PlayerLoadCoordinator {
                 return new SessionState(generationCounter.incrementAndGet(), false);
             }
             current.active = false;
+            current.readiness = PlayerDataReadinessState.UNAVAILABLE;
             return current;
         });
         return new Session(player, state.generation);
