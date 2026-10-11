@@ -1,5 +1,7 @@
-package de.htwsaar.stl.adventara.campaign.infrastructure.service;
+package de.htwsaar.stl.adventara.campaign.application.service;
 
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignQuestViewService;
+import de.htwsaar.stl.adventara.campaign.application.model.CampaignQuestView;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;

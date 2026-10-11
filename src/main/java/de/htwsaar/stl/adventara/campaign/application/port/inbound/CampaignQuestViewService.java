@@ -1,5 +1,6 @@
-package de.htwsaar.stl.adventara.campaign.infrastructure.service;
+package de.htwsaar.stl.adventara.campaign.application.port.inbound;
 
+import de.htwsaar.stl.adventara.campaign.application.model.CampaignQuestView;
 import java.util.List;
 import java.util.UUID;
 

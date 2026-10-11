@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.campaign.infrastructure.service;
+package de.htwsaar.stl.adventara.campaign.application.model;
 
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
