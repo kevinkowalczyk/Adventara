@@ -13,7 +13,7 @@ import de.htwsaar.stl.adventara.bootstrap.config.ScheduledExecutorConfig;
 import de.htwsaar.stl.adventara.delivery.application.port.PlayerItemGateway;
 import de.htwsaar.stl.adventara.delivery.domain.ItemKey;
 import de.htwsaar.stl.adventara.delivery.domain.RemovalResult;
-import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterDefinitionRegistrar;
+import de.htwsaar.stl.adventara.encounters.infrastructure.definition.registry.EncounterDefinitionRegistrar;
 import de.htwsaar.stl.adventara.npc.application.port.NpcPresentationPort;
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
 import de.htwsaar.stl.adventara.npc.infrastructure.loader.NpcLoader;

@@ -3,8 +3,8 @@ package de.htwsaar.stl.adventara.encounters.infrastructure.database;
 import static de.htwsaar.stl.adventara.jooq.generated.Tables.ENCOUNTER_DEFINITIONS;
 import static de.htwsaar.stl.adventara.jooq.generated.Tables.ENCOUNTER_STATUS;
 
-import de.htwsaar.stl.adventara.encounters.domain.database.EncounterDao;
-import de.htwsaar.stl.adventara.encounters.domain.database.EncounterDefinitionRepository;
+import de.htwsaar.stl.adventara.encounters.infrastructure.database.EncounterDao;
+import de.htwsaar.stl.adventara.encounters.infrastructure.database.EncounterDefinitionRepository;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
 import de.htwsaar.stl.adventara.playerdata.persistence.PlayerRepository;
 import java.util.ArrayList;

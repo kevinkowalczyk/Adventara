@@ -4,9 +4,9 @@ import de.htwsaar.stl.adventara.encounters.application.service.EncounterOutcomeS
 import de.htwsaar.stl.adventara.encounters.application.service.EncounterStatusQueryService;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import de.htwsaar.stl.adventara.encounters.domain.database.EncounterDao;
-import de.htwsaar.stl.adventara.encounters.domain.database.EncounterDefinitionRepository;
-import de.htwsaar.stl.adventara.encounters.domain.model.EncounterDefinitionRecord;
+import de.htwsaar.stl.adventara.encounters.infrastructure.database.EncounterDao;
+import de.htwsaar.stl.adventara.encounters.infrastructure.database.EncounterDefinitionRepository;
+import de.htwsaar.stl.adventara.encounters.infrastructure.database.EncounterDefinitionRecord;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
 import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterOutcomeRecorder;
 import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterStatusQuery;
