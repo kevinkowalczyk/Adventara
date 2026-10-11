@@ -75,6 +75,18 @@ final class QuestDetailMenu extends AdventaraMenu {
                 .map(this::rewardItem).toList());
         drawRequirements(detail.get());
         drawPrimaryAction(detail.get());
+        drawWayfinding();
+    }
+
+    private void drawWayfinding() {
+        menus.getWayfinding().target(viewer.getUniqueId(), questId).ifPresent(target -> {
+            MenuAction action = MenuAction.builder().left(QuestMenuTexts.SHOW_WAY,
+                    () -> menus.getWayfinding().showWay(viewer, questId)).build();
+            set(MenuLayout.TOOL_RIGHT_INNER, MenuItems.icon(Material.COMPASS,
+                    LoreRenderer.title(QuestMenuTexts.SHOW_WAY, MenuColor.ACTIVE),
+                    new LoreBuilder().text(target.label()).hints(action.hints()).build(), false),
+                    action);
+        });
     }
 
     private void drawHeader(QuestDetail detail) {
@@ -98,7 +110,8 @@ final class QuestDetailMenu extends AdventaraMenu {
 
     private void drawCampaign(QuestDetail detail, CampaignSummary campaign) {
         MenuAction action = MenuAction.builder()
-                .left("Open campaigns", () -> menus.getNavigator().open(viewer, MenuTarget.CAMPAIGNS))
+                .left(QuestMenuTexts.OPEN_STORY,
+                        () -> menus.openCampaign(viewer, campaign.campaignId(), this))
                 .build();
         int position = campaign.positionOf(detail.questId()) + 1;
         set(CAMPAIGN_SLOT, MenuItems.icon(Material.FILLED_MAP, LoreRenderer.title(campaign.name(), MenuColor.TEXT),

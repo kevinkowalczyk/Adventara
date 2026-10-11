@@ -1,6 +1,9 @@
 package de.htwsaar.stl.adventara.campaign.bukkit.menu;
 
 import de.htwsaar.stl.adventara.bukkit.gui.MenuColor;
+import de.htwsaar.stl.adventara.bukkit.gui.MenuFeedback;
+import de.htwsaar.stl.adventara.bukkit.gui.StoryMenuOpener;
+import de.htwsaar.stl.adventara.bukkit.gui.AdventaraMenu;
 import de.htwsaar.stl.adventara.bukkit.gui.hub.HubBanner;
 import de.htwsaar.stl.adventara.bukkit.gui.hub.HubBannerProvider;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.LoreBuilder;
@@ -20,6 +23,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.entity.Player;
 import org.springframework.stereotype.Component;
+import org.springframework.beans.factory.ObjectProvider;
 
 /**
  * Fills the hub banner with the tracked campaign, its quest progress and the highlighted guidance
@@ -37,7 +41,7 @@ public class CampaignHubBanner implements HubBannerProvider {
     private final CampaignRepository campaigns;
     private final CampaignGuidanceQuery guidanceQuery;
     private final QuestStatusQuery questStatuses;
-    private final CampaignGuiController controller;
+    private final ObjectProvider<StoryMenuOpener> storyOpeners;
     private final CampaignGuidancePresenter presenter = new CampaignGuidancePresenter();
 
     @Override
@@ -67,7 +71,14 @@ public class CampaignHubBanner implements HubBannerProvider {
 
     @Override
     public void open(Player player) {
-        controller.openMenu(player.getUniqueId());
+        open(player, null);
+    }
+
+    @Override
+    public void open(Player player, AdventaraMenu parent) {
+        Optional.ofNullable(storyOpeners.getIfAvailable()).ifPresentOrElse(
+                opener -> opener.openTracked(player, parent),
+                () -> MenuFeedback.error(player, MenuFeedback.UNAVAILABLE));
     }
 
     private static String displayName(Campaign campaign) {

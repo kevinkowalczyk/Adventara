@@ -37,4 +37,12 @@ class MenuKitBoundaryRulesTest {
                     "org.bukkit..", "io.papermc..", "net.kyori..")
             .because("tooltips are built and unit-tested as plain data; only the renderer "
                     + "creates components");
+
+    @ArchTest
+    static final ArchRule questAndCampaignCardsShouldBePlatformFree = noClasses()
+            .that().resideInAnyPackage(
+                    BASE + ".quest.bukkit.menu.card..", BASE + ".campaign.bukkit.menu.card..")
+            .should().dependOnClassesThat().resideInAnyPackage(
+                    "org.bukkit..", "io.papermc..", "net.kyori..")
+            .because("cards use plain data and string icon keys; only menus resolve platform items");
 }

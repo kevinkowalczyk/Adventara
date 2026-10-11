@@ -2,11 +2,15 @@ package de.htwsaar.stl.adventara.quest.bukkit.menu.journal;
 
 import de.htwsaar.stl.adventara.bukkit.gui.AdventaraMenu;
 import de.htwsaar.stl.adventara.bukkit.gui.MenuNavigator;
+import de.htwsaar.stl.adventara.bukkit.gui.MenuTarget;
+import de.htwsaar.stl.adventara.bukkit.gui.StoryMenuOpener;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.QuestMenuActions;
+import de.htwsaar.stl.adventara.quest.bukkit.menu.QuestWayfindingActions;
 import java.util.Optional;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.entity.Player;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 /** Creates the quest menus with their collaborators. All methods run in the player's context. */
@@ -18,6 +22,8 @@ public class QuestMenus {
     private final MenuNavigator navigator;
     private final QuestJournalService journal;
     private final QuestMenuActions actions;
+    private final ObjectProvider<StoryMenuOpener> storyOpeners;
+    private final QuestWayfindingActions wayfinding;
 
     public void openJournal(Player player) {
         new QuestJournalMenu(player, this).open(player);
@@ -32,6 +38,14 @@ public class QuestMenus {
     }
 
     public void openGuidance(Player player, AdventaraMenu parent) {
-        new QuestGuidanceMenu(player, parent, this).open(player);
+        storyOpeners.stream().findFirst().ifPresentOrElse(
+                opener -> opener.openTracked(player, parent),
+                () -> navigator.open(player, MenuTarget.CAMPAIGNS));
+    }
+
+    public void openCampaign(Player player, String campaignId, AdventaraMenu parent) {
+        storyOpeners.stream().findFirst().ifPresentOrElse(
+                opener -> opener.openStory(player, campaignId, parent),
+                () -> navigator.open(player, MenuTarget.CAMPAIGNS));
     }
 }

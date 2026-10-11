@@ -111,7 +111,9 @@ class PortsAndAdaptersRulesTest {
     @ArchTest
     static final ArchRule campaignAndJournalRenderersOnlyConsumeViewData = noClasses()
             .that().haveFullyQualifiedName(LayerDependencyRulesTest.BASE_PACKAGE
-                    + ".campaign.bukkit.menu.CampaignGuiMenu")
+                    + ".campaign.bukkit.menu.CampaignOverviewMenu")
+            .or().haveFullyQualifiedName(LayerDependencyRulesTest.BASE_PACKAGE
+                    + ".campaign.bukkit.menu.CampaignDetailMenu")
             .or().haveFullyQualifiedName(LayerDependencyRulesTest.BASE_PACKAGE
                     + ".quest.bukkit.menu.journal.QuestJournalMenu")
             .or().haveFullyQualifiedName(LayerDependencyRulesTest.BASE_PACKAGE
