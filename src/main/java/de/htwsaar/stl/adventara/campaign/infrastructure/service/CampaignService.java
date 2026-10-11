@@ -11,18 +11,6 @@ import java.util.*;
  */
 public interface CampaignService {
 
-    /** Returns configured campaigns that currently have the requested player status. */
-    List<Campaign> getCampaignsWithStatus(UUID player, CampaignStatus status);
-
-    /** Updates a campaign status in the cache and marks the player dirty. */
-    void updateStatus(UUID player, String campaignId, CampaignStatus campaignStatus);
-
-    /** Replaces the tracked campaign without changing any campaign status. */
-    void trackCampaign(UUID playerId, String campaignId);
-
-    /** Clears the tracked campaign without changing any campaign status. */
-    void clearTrackedCampaign(UUID playerId);
-
     /**
      * Returns quests that currently belong to the player's playable scope:
      * standalone quests and quests from campaigns that are in progress.

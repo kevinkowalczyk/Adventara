@@ -33,46 +33,6 @@ class CampaignServiceTest {
     }
 
     @Test
-    void updateStatus_ShouldUpdateCache() {
-        // Act
-        campaignService.updateStatus(
-                PLAYER_ID,
-                STORY_CAMPAIGN_ID,
-                CampaignStatus.COMPLETED
-        );
-
-        // Assert
-        verify(campaignCache).put(
-                PLAYER_ID,
-                STORY_CAMPAIGN_ID,
-                CampaignStatus.COMPLETED
-        );
-    }
-
-    @Test
-    void trackCampaign_ShouldUpdateCacheWithoutChangingCampaignStatus() {
-        // Act
-        campaignService.trackCampaign(PLAYER_ID, STORY_CAMPAIGN_ID);
-
-        // Assert
-        verify(campaignCache).setTrackedCampaign(PLAYER_ID, STORY_CAMPAIGN_ID);
-        verify(campaignCache, never()).put(
-                PLAYER_ID,
-                STORY_CAMPAIGN_ID,
-                CampaignStatus.IN_PROGRESS
-        );
-    }
-
-    @Test
-    void clearTrackedCampaign_ShouldUpdateCache() {
-        // Act
-        campaignService.clearTrackedCampaign(PLAYER_ID);
-
-        // Assert
-        verify(campaignCache).clearTrackedCampaign(PLAYER_ID);
-    }
-
-    @Test
     void getPlayableQuestNames_ShouldContainStandaloneAndInProgressCampaignQuests() {
         // Arrange
         Campaign inProgressCampaign = campaign(STORY_CAMPAIGN_ID);
@@ -96,27 +56,6 @@ class CampaignServiceTest {
                 .as("only standalone and in-progress campaign quests should be playable")
                 .containsExactlyInAnyOrder(STANDALONE_QUEST_NAME, IN_PROGRESS_QUEST_NAME)
                 .doesNotContain(LOCKED_CAMPAIGN_QUEST_NAME);
-    }
-
-    @Test
-    void getCampaignsWithStatus_ShouldExcludeOtherStatuses() {
-        // Arrange
-        Campaign runningCampaign = campaign(STORY_CAMPAIGN_ID);
-        when(campaignCache.getAll(PLAYER_ID)).thenReturn(Map.of(
-                STORY_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS,
-                PLAYTEST_CAMPAIGN_ID, CampaignStatus.LOCKED
-        ));
-        when(campaignRepository.findById(STORY_CAMPAIGN_ID)).thenReturn(Optional.of(runningCampaign));
-
-        // Act
-        List<Campaign> running = campaignService.getCampaignsWithStatus(
-                PLAYER_ID, CampaignStatus.IN_PROGRESS);
-
-        // Assert
-        assertThat(running)
-                .as("only campaigns with the requested status should be returned")
-                .containsExactly(runningCampaign);
-        verify(campaignRepository, never()).findById(PLAYTEST_CAMPAIGN_ID);
     }
 
     private Campaign campaign(String id) {

@@ -1,7 +1,8 @@
-package de.htwsaar.stl.adventara.campaign.infrastructure;
+package de.htwsaar.stl.adventara.campaign.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignLifecycleService;
 import de.htwsaar.stl.adventara.TestConfig;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;

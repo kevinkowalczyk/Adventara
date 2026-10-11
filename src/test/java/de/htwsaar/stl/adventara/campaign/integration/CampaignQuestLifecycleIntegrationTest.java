@@ -8,8 +8,8 @@ import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
 import de.htwsaar.stl.adventara.campaign.domain.model.Completion;
-import de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleService;
-import de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleServiceImpl;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignLifecycleService;
+import de.htwsaar.stl.adventara.campaign.application.service.CampaignLifecycleServiceImpl;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.CampaignCache;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.CampaignCacheImpl;
 import de.htwsaar.stl.adventara.campaign.infrastructure.listener.CampaignListener;
@@ -101,16 +101,13 @@ class CampaignQuestLifecycleIntegrationTest {
         questLifecycleEvents = new QuestLifecycleEventListener(
                 mock(DomainEventSubscriptions.class), questLifecycleService, questLifecycleService);
         campaignLifecycleService = new CampaignLifecycleServiceImpl(
-                campaignService,
-                campaignState,
+                campaignCache,
                 campaignRepository,
                 questLifecycleService,
                 new GreenrobotDomainEventPublisher(eventBus)
         );
         campaignListener = new CampaignListener(mock(DomainEventSubscriptions.class),
-                campaignLifecycleService,
-                campaignState,
-                campaignRepository
+                campaignLifecycleService
         );
         var subscriptions = new GreenrobotDomainEventSubscriptions(eventBus);
         subscriptions.register(campaignListener);

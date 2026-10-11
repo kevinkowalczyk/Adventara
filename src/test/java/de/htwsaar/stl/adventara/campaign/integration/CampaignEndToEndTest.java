@@ -9,7 +9,7 @@ import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
 import de.htwsaar.stl.adventara.campaign.domain.model.CampaignRequirement;
 import de.htwsaar.stl.adventara.campaign.domain.model.CampaignType;
 import de.htwsaar.stl.adventara.campaign.domain.model.Completion;
-import de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleService;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignLifecycleService;
 import de.htwsaar.stl.adventara.campaign.domain.events.CampaignAvailableEvent;
 import de.htwsaar.stl.adventara.campaign.domain.events.CampaignCompletedEvent;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;

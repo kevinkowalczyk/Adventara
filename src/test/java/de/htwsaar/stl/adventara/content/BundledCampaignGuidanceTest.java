@@ -12,8 +12,8 @@ import de.htwsaar.stl.adventara.campaign.bukkit.menu.CampaignGuiService;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
-import de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleService;
-import de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleServiceImpl;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignLifecycleService;
+import de.htwsaar.stl.adventara.campaign.application.service.CampaignLifecycleServiceImpl;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.CampaignCacheImpl;
 import de.htwsaar.stl.adventara.campaign.infrastructure.parser.YamlCampaignParserImpl;
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
@@ -158,7 +158,7 @@ class BundledCampaignGuidanceTest {
                 new CampaignQuestPlayabilityAdapter(campaignService), publisher);
         subscriptions.register(new QuestLifecycleEventListener(subscriptions, questLifecycle, questLifecycle));
         campaignLifecycle = new CampaignLifecycleServiceImpl(
-                campaignService, campaignState, campaigns, questLifecycle, publisher);
+                campaignCache, campaigns, questLifecycle, publisher);
         var dialogueService = new DialogueServiceImpl(skills, statuses, encounterStatuses);
         guidanceQuery = new CampaignGuidanceQueryService(
                 readiness, campaignState, campaigns, questCatalog, statuses,
@@ -166,8 +166,7 @@ class BundledCampaignGuidanceTest {
                 new NpcQuestOfferQueryService(questCatalog, questCatalog, scope, dialogueService, dialogues),
                 new DialogueQuestOfferQueryService(dialogues, dialogueService));
         menuService = new CampaignGuiService(campaignState, campaigns, guidanceQuery);
-        campaignListener = new CampaignListener(
-                subscriptions, campaignLifecycle, campaignState, campaigns);
+        campaignListener = new CampaignListener(subscriptions, campaignLifecycle);
         var coordinator = new CampaignTransitionNotificationCoordinator(
                 campaignNotificationScheduler, readiness, guidanceQuery, campaigns, questCatalog,
                 new NotificationFactory(), (player, notification) -> notifications.add(notification));
@@ -185,7 +184,7 @@ class BundledCampaignGuidanceTest {
     void trackedCampaign_ShouldExposeNpcHintFromBundledContent(
             String campaignId, String firstQuestId, String npcName) {
         // Arrange
-        campaignService.updateStatus(PLAYER, campaignId, CampaignStatus.AVAILABLE);
+        campaignCache.put(PLAYER, campaignId, CampaignStatus.AVAILABLE);
 
         // Act
         campaignLifecycle.activateCampaign(PLAYER, campaignId);
@@ -205,8 +204,8 @@ class BundledCampaignGuidanceTest {
     @Test
     void unlockedTimberQuest_ShouldShowJournalHintInsteadOfRepeatedNpcUnlock() {
         // Arrange
-        campaignService.updateStatus(PLAYER, "ashwood_alarm", CampaignStatus.IN_PROGRESS);
-        campaignService.trackCampaign(PLAYER, "ashwood_alarm");
+        campaignCache.put(PLAYER, "ashwood_alarm", CampaignStatus.IN_PROGRESS);
+        campaignCache.setTrackedCampaign(PLAYER, "ashwood_alarm");
         questStatuses.put(PLAYER, "timber_for_the_barricades", QuestStatus.UNLOCKED);
 
         // Act
@@ -222,7 +221,7 @@ class BundledCampaignGuidanceTest {
     @Test
     void untrackedCampaign_ShouldExplainHowToEnableHints() {
         // Arrange
-        campaignService.updateStatus(PLAYER, "ashwood_alarm", CampaignStatus.IN_PROGRESS);
+        campaignCache.put(PLAYER, "ashwood_alarm", CampaignStatus.IN_PROGRESS);
 
         // Act
         var view = menuService.createView(PLAYER);
@@ -240,9 +239,9 @@ class BundledCampaignGuidanceTest {
             boolean notificationsFirst) {
         // Arrange
         registerTransitionListeners(notificationsFirst);
-        campaignService.updateStatus(PLAYER, "ashwood_alarm", CampaignStatus.IN_PROGRESS);
-        campaignService.trackCampaign(PLAYER, "ashwood_alarm");
-        campaignService.updateStatus(PLAYER, "broken_banner", CampaignStatus.LOCKED);
+        campaignCache.put(PLAYER, "ashwood_alarm", CampaignStatus.IN_PROGRESS);
+        campaignCache.setTrackedCampaign(PLAYER, "ashwood_alarm");
+        campaignCache.put(PLAYER, "broken_banner", CampaignStatus.LOCKED);
         questStatuses.put(PLAYER, "timber_for_the_barricades", QuestStatus.COMPLETED);
         questStatuses.put(PLAYER, "defend_ashwood", QuestStatus.READY);
 
@@ -270,7 +269,7 @@ class BundledCampaignGuidanceTest {
     void campaignStart_ShouldGuideAfterRealActivationAndUnlocks(boolean notificationsFirst) {
         // Arrange
         registerTransitionListeners(notificationsFirst);
-        campaignService.updateStatus(PLAYER, "ashwood_alarm", CampaignStatus.AVAILABLE);
+        campaignCache.put(PLAYER, "ashwood_alarm", CampaignStatus.AVAILABLE);
 
         // Act
         campaignLifecycle.activateCampaign(PLAYER, "ashwood_alarm");
