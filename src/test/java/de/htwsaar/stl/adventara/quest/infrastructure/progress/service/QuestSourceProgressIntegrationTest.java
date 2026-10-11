@@ -28,7 +28,6 @@ import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.QuestProgressCacheImpl;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.database.QuestProgressDao;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.listener.QuestProgressListener;
-import de.htwsaar.stl.adventara.quest.infrastructure.progress.milestone.ProgressMileStoneImpl;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
@@ -59,7 +58,7 @@ public class QuestSourceProgressIntegrationTest {
     private final QuestProgressCacheImpl cache = new QuestProgressCacheImpl(playerDataCache);
     private final QuestProgressServiceImpl progressService = new QuestProgressServiceImpl(
             cache, mock(QuestProgressDao.class), questService,
-            new GreenrobotDomainEventPublisher(eventBus), new ProgressMileStoneImpl());
+            new GreenrobotDomainEventPublisher(eventBus));
     private final QuestProgressListener progressListener =
             new QuestProgressListener(mock(DomainEventSubscriptions.class), progressService);
     private final CollectedEvents events = new CollectedEvents();

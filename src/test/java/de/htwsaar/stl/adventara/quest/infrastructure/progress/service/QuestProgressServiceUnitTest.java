@@ -18,7 +18,6 @@ import de.htwsaar.stl.adventara.quest.domain.model.objective.DeliveryObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.EntityKillObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.QuestArea;
-import de.htwsaar.stl.adventara.quest.domain.progress.milestone.ProgressMileStoneChecker;
 import de.htwsaar.stl.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
 import de.htwsaar.stl.adventara.quest.domain.progress.model.QuestProgress;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
@@ -63,9 +62,6 @@ class QuestProgressServiceUnitTest {
 
     @Mock
     private QuestCatalogQuery questService;
-
-    @Mock
-    private ProgressMileStoneChecker milestoneChecker;
 
     @Test
     void createProgress_ShouldCreateZeroProgressAndNoMilestonesForAllObjectives() {
@@ -137,7 +133,6 @@ class QuestProgressServiceUnitTest {
         UUID playerId = UUID.randomUUID();
         Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, EnemyKey.minecraft("zombie"));
         QuestProgress progress = progressMockFor(quest, false, true, false, entityKill);
-        when(milestoneChecker.check(any(Integer.class), eq(REQUIRED_PROGRESS))).thenReturn(Optional.empty());
         givenActiveProgress(playerId, quest, progress);
 
         // Act
@@ -157,8 +152,6 @@ class QuestProgressServiceUnitTest {
         QuestProgress progress = progressMockFor(quest, false, false, false, entityKill);
         when(progress.getProgress(OBJECTIVE_KEY)).thenReturn(HALF_PROGRESS);
         when(progress.hasReachedMilestone(OBJECTIVE_KEY, QuestProgressMileStone.HALF)).thenReturn(false);
-        when(milestoneChecker.check(HALF_PROGRESS, REQUIRED_PROGRESS))
-                .thenReturn(Optional.of(QuestProgressMileStone.HALF));
         givenActiveProgress(playerId, quest, progress);
 
         // Act
@@ -177,7 +170,6 @@ class QuestProgressServiceUnitTest {
         UUID playerId = UUID.randomUUID();
         Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, EnemyKey.minecraft("zombie"));
         QuestProgress progress = progressMockFor(quest, false, true, true, entityKill);
-        when(milestoneChecker.check(any(Integer.class), eq(REQUIRED_PROGRESS))).thenReturn(Optional.empty());
         givenActiveProgress(playerId, quest, progress);
 
         // Act
@@ -195,7 +187,6 @@ class QuestProgressServiceUnitTest {
         UUID playerId = UUID.randomUUID();
         Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, EnemyKey.minecraft("zombie"));
         QuestProgress progress = progressMockFor(quest, false, false, false, entityKill);
-        when(milestoneChecker.check(any(Integer.class), eq(REQUIRED_PROGRESS))).thenReturn(Optional.empty());
         givenActiveProgress(playerId, quest, progress);
 
         // Act
@@ -219,7 +210,7 @@ class QuestProgressServiceUnitTest {
         handleProgress(playerId, EnemyKey.minecraft("zombie"), entityKill);
 
         // Assert
-        verifyNoInteractions(orphanedProgress, milestoneChecker, eventPublisher);
+        verifyNoInteractions(orphanedProgress, eventPublisher);
         verify(questProgressCache, never()).markDirty(playerId);
     }
 
@@ -230,8 +221,6 @@ class QuestProgressServiceUnitTest {
         QuestProgress progress = progressWith(OBJECTIVE_KEY, INITIAL_PROGRESS);
         when(questService.getQuest(QUEST_KEY)).thenReturn(Optional.of(quest));
         when(questProgressCache.get(playerId, QUEST_KEY)).thenReturn(Optional.of(progress));
-        when(milestoneChecker.check(any(Integer.class), eq(REQUIRED_PROGRESS)))
-                .thenReturn(Optional.empty());
 
         questProgressService.addObjectiveProgress(playerId, QUEST_KEY, OBJECTIVE_KEY, HALF_PROGRESS);
         assertThat(progress.getProgress(OBJECTIVE_KEY)).isEqualTo(HALF_PROGRESS);
@@ -240,7 +229,9 @@ class QuestProgressServiceUnitTest {
         assertThat(progress.getProgress(OBJECTIVE_KEY)).isEqualTo(REQUIRED_PROGRESS);
         verify(questProgressCache, times(2)).markDirty(playerId);
         assertPublishedEvents(
+                ObjectiveProgressMilestoneEvent.class,
                 ProgressUpdatedEvent.class,
+                ObjectiveProgressMilestoneEvent.class,
                 ProgressUpdatedEvent.class,
                 QuestReadyEvent.class
         );
@@ -296,7 +287,6 @@ class QuestProgressServiceUnitTest {
         String otherObjectiveKey = "other_delivery";
         QuestProgress progress = twoObjectiveProgress(otherObjectiveKey);
         givenTwoDeliveryObjectives(playerId, otherObjectiveKey, progress);
-        when(milestoneChecker.check(anyInt(), eq(REQUIRED_PROGRESS))).thenReturn(Optional.empty());
 
         // Act
         questProgressService.addObjectiveProgress(playerId, QUEST_KEY, otherObjectiveKey, HALF_PROGRESS);
@@ -318,7 +308,6 @@ class QuestProgressServiceUnitTest {
         QuestProgress progress = progressWith(OBJECTIVE_KEY, INITIAL_PROGRESS);
         when(questService.getQuest(QUEST_KEY)).thenReturn(Optional.of(questWithDeliveryObjective()));
         when(questProgressCache.get(playerId, QUEST_KEY)).thenReturn(Optional.of(progress));
-        when(milestoneChecker.check(INITIAL_PROGRESS, REQUIRED_PROGRESS)).thenReturn(Optional.empty());
 
         // Act
         questProgressService.addObjectiveProgress(playerId, QUEST_KEY, OBJECTIVE_KEY, 0);
@@ -424,8 +413,6 @@ class QuestProgressServiceUnitTest {
         UUID playerId = UUID.randomUUID();
         Quest quest = questWithDeliveryObjective();
         QuestProgress progress = progressWith(OBJECTIVE_KEY, INITIAL_PROGRESS);
-
-        when(milestoneChecker.check(INITIAL_PROGRESS, REQUIRED_PROGRESS)).thenReturn(Optional.empty());
         givenActiveProgress(playerId, quest, progress);
 
         // Act

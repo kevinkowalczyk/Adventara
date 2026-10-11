@@ -10,7 +10,6 @@ import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.WorldPosition;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.EntityKillObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.QuestArea;
-import de.htwsaar.stl.adventara.quest.domain.progress.milestone.ProgressMileStoneChecker;
 import de.htwsaar.stl.adventara.quest.domain.progress.model.QuestProgress;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
@@ -37,7 +36,7 @@ class QuestKillAreaProgressUnitTest {
     private final QuestCatalogQuery quests = mock(QuestCatalogQuery.class);
     private final QuestProgressServiceImpl service = new QuestProgressServiceImpl(
             cache, mock(QuestProgressDao.class), quests,
-            new GreenrobotDomainEventPublisher(bus), mock(ProgressMileStoneChecker.class));
+            new GreenrobotDomainEventPublisher(bus));
     private final QuestProgressListener listener = new QuestProgressListener(mock(DomainEventSubscriptions.class), service);
 
     @BeforeEach

@@ -9,7 +9,7 @@ import de.htwsaar.stl.adventara.quest.domain.events.status.QuestReadyEvent;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.WorldPosition;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
-import de.htwsaar.stl.adventara.quest.domain.progress.milestone.ProgressMileStoneChecker;
+import de.htwsaar.stl.adventara.quest.domain.progress.milestone.MilestonePolicy;
 import de.htwsaar.stl.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
 import de.htwsaar.stl.adventara.quest.domain.progress.model.QuestProgress;
 import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
@@ -37,7 +37,6 @@ public class QuestProgressServiceImpl implements QuestProgressService {
     private final QuestProgressDao questProgressDao;
     private final QuestCatalogQuery questCatalog;
     private final DomainEventPublisher eventPublisher;
-    private final ProgressMileStoneChecker milestoneChecker;
 
     @Override
     public int currentProgress(UUID player, String questKey, String objectiveKey) {
@@ -224,7 +223,7 @@ public class QuestProgressServiceImpl implements QuestProgressService {
             int currentProgress = progress.getProgress(objective.getKey());
             int requiredProgress = objective.getAmount();
 
-            Optional<QuestProgressMileStone> milestone = milestoneChecker.check(currentProgress, requiredProgress);
+            Optional<QuestProgressMileStone> milestone = MilestonePolicy.reached(currentProgress, requiredProgress);
 
             if (milestone.isEmpty() || progress.hasReachedMilestone(objective.getKey(), milestone.get())) {
                 continue;
