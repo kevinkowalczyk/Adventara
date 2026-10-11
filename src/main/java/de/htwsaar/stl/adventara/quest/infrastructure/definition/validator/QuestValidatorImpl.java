@@ -32,7 +32,7 @@ public class QuestValidatorImpl implements QuestValidator {
                 .collect(Collectors.toUnmodifiableSet());
 
         final Set<String> npcIds = npcs.stream()
-                .map(NpcDefinition::getId)
+                .map(NpcDefinition::id)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toUnmodifiableSet());
 

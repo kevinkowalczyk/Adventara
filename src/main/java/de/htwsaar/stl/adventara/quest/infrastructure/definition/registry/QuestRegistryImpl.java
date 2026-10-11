@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.quest.infrastructure.definition.registry;
 
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
-import de.htwsaar.stl.adventara.npc.domain.repository.NpcRepository;
+import de.htwsaar.stl.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.definition.registry.QuestRegistry;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.config.QuestConfig;
@@ -24,7 +24,7 @@ import java.util.List;
 @Component
 public class QuestRegistryImpl implements QuestRegistry {
 
-    private final NpcRepository npcRepository;
+    private final NpcCatalogQuery npcCatalog;
     private final QuestLoader loader;
     private final QuestValidator validator;
     @Qualifier("questResourceNames")
@@ -36,7 +36,7 @@ public class QuestRegistryImpl implements QuestRegistry {
     public List<Quest> loadValidatedQuests() {
 
         try {
-            List<NpcDefinition> npcs = npcRepository.findAll();
+            List<NpcDefinition> npcs = npcCatalog.all();
             List<QuestConfig> configs = loader.loadAll(resourceNames);
             List<ValidationResult> errors = validator.validateAll(configs, npcs);
 

@@ -5,7 +5,7 @@ import de.htwsaar.stl.adventara.dialogue.domain.exception.DialogueException;
 import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.definition.registry.DialogueRegistry;
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
-import de.htwsaar.stl.adventara.npc.domain.repository.NpcRepository;
+import de.htwsaar.stl.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,14 +19,14 @@ import static org.mockito.Mockito.when;
 class InMemoryDialogueDefinitionSourceTest {
 
     private final DialogueRegistry registry = mock(DialogueRegistry.class);
-    private final NpcRepository npcRepository = mock(NpcRepository.class);
+    private final NpcCatalogQuery npcRepository = mock(NpcCatalogQuery.class);
 
     @Test
     void find_ShouldUseDialogueIdAndReturnEmptyForUnknownId() {
         // Arrange
         Dialogue dialogue = dialogue("miner_intro");
         when(registry.loadValidatedDialogues()).thenReturn(List.of(dialogue));
-        when(npcRepository.findAll()).thenReturn(List.of());
+        when(npcRepository.all()).thenReturn(List.of());
         DialogueDefinitionSource repository = new InMemoryDialogueDefinitionSource(registry, npcRepository);
 
         // Act
@@ -43,7 +43,7 @@ class InMemoryDialogueDefinitionSourceTest {
         // Arrange
         Dialogue dialogue = dialogue("miner_intro");
         when(registry.loadValidatedDialogues()).thenReturn(List.of(dialogue));
-        when(npcRepository.findAll()).thenReturn(List.of(npc("miner", "miner_intro"), npc("farmer", null)));
+        when(npcRepository.all()).thenReturn(List.of(npc("miner", "miner_intro"), npc("farmer", null)));
         DialogueDefinitionSource repository = new InMemoryDialogueDefinitionSource(registry, npcRepository);
 
         // Act
@@ -59,7 +59,7 @@ class InMemoryDialogueDefinitionSourceTest {
     void constructor_ShouldRejectUnknownNpcDialogueReference() {
         // Arrange
         when(registry.loadValidatedDialogues()).thenReturn(List.of(dialogue("miner_intro")));
-        when(npcRepository.findAll()).thenReturn(List.of(npc("farmer", "missing")));
+        when(npcRepository.all()).thenReturn(List.of(npc("farmer", "missing")));
 
         // Act
         Throwable thrown = catchThrowable(() -> new InMemoryDialogueDefinitionSource(registry, npcRepository));
@@ -75,7 +75,7 @@ class InMemoryDialogueDefinitionSourceTest {
     void find_ShouldReturnEmptyForNullKeys() {
         // Arrange
         when(registry.loadValidatedDialogues()).thenReturn(List.of(dialogue("miner_intro")));
-        when(npcRepository.findAll()).thenReturn(List.of(npc("miner", "miner_intro")));
+        when(npcRepository.all()).thenReturn(List.of(npc("miner", "miner_intro")));
         DialogueDefinitionSource repository = new InMemoryDialogueDefinitionSource(registry, npcRepository);
 
         // Act
@@ -92,9 +92,7 @@ class InMemoryDialogueDefinitionSourceTest {
     }
 
     private NpcDefinition npc(String id, String dialogueId) {
-        NpcDefinition npc = new NpcDefinition();
-        npc.setId(id);
-        npc.setDialogues(dialogueId == null ? List.of() : List.of(dialogueId));
-        return npc;
+        return new NpcDefinition(id, null, dialogueId == null ? List.of() : List.of(dialogueId),
+                "world", 0, 64, 0, 0);
     }
 }

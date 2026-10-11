@@ -22,8 +22,9 @@ import de.htwsaar.stl.adventara.encounters.infrastructure.definition.validator.r
 import de.htwsaar.stl.adventara.encounters.infrastructure.definition.validator.rules.EncounterSpawnRule;
 import de.htwsaar.stl.adventara.encounters.infrastructure.definition.validator.rules.EncounterWavesRule;
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
-import de.htwsaar.stl.adventara.npc.infrastructure.parser.NpcParser;
-import de.htwsaar.stl.adventara.npc.infrastructure.parser.NpcParserImpl;
+import de.htwsaar.stl.adventara.npc.infrastructure.definition.mapper.NpcDefinitionMapper;
+import de.htwsaar.stl.adventara.npc.infrastructure.definition.parser.NpcParser;
+import de.htwsaar.stl.adventara.npc.infrastructure.definition.parser.NpcParserImpl;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.ObjectiveType;
@@ -237,9 +238,9 @@ class DefaultQuestContentTest {
         loadCampaigns().forEach(campaign -> campaignQuestIds.addAll(campaign.getQuests()));
 
         // Act / Assert
-        assertThat(loadNpcs()).extracting(NpcDefinition::getId).containsExactly("farmer", "miner");
-        assertThat(loadNpcs().stream().filter(npc -> npc.getId().equals("miner")).findFirst().orElseThrow()
-                .getDialogues()).isEmpty();
+        assertThat(loadNpcs()).extracting(NpcDefinition::id).containsExactly("farmer", "miner");
+        assertThat(loadNpcs().stream().filter(npc -> npc.id().equals("miner")).findFirst().orElseThrow()
+                .dialogues()).isEmpty();
         assertThat(List.of(FARMER_SIDE_QUEST_ID, MINER_SIDE_QUEST_ID, DELIVERY_QUEST_ID,
                 VILLAGE_EXPLORATION_QUEST_ID, "miners_materials"))
                 .noneMatch(campaignQuestIds::contains);
@@ -276,7 +277,7 @@ class DefaultQuestContentTest {
         // Assert
         assertThat(dialogueErrors).isEmpty();
         assertThat(encounterErrors).isEmpty();
-        assertThat(loadNpcs()).allSatisfy(npc -> assertThat(npc.getDialogues()).isSubsetOf(dialogueIds));
+        assertThat(loadNpcs()).allSatisfy(npc -> assertThat(npc.dialogues()).isSubsetOf(dialogueIds));
         assertThat(encounter.getWaves()).hasSize(2);
         assertThat(encounter.getWaves().get(1).getDelaySeconds()).isEqualTo(5);
         defense.getObjectives().forEach(objective -> {
@@ -388,7 +389,7 @@ class DefaultQuestContentTest {
 
     private List<NpcDefinition> loadNpcs() {
         try (InputStream input = resource("npcs.yml")) {
-            return npcParser.parse(input);
+            return new NpcDefinitionMapper().map("npcs.yml", npcParser.parse(input));
         } catch (Exception exception) {
             throw new AssertionError("Could not parse bundled NPCs npcs.yml", exception);
         }

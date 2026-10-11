@@ -2,7 +2,7 @@ package de.htwsaar.stl.adventara;
 
 import de.htwsaar.stl.adventara.blocktracker.bukkit.PluginInitializer;
 import de.htwsaar.stl.adventara.bukkit.commands.CommandHolder;
-import de.htwsaar.stl.adventara.npc.bukkit.NpcSpawner;
+import de.htwsaar.stl.adventara.npc.bukkit.listener.NpcSpawner;
 import de.htwsaar.stl.adventara.encounters.infrastructure.definition.registry.EncounterDefinitionRegistrar;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.QuestDefinitionCleanupMode;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.QuestDefinitionSynchronizer;

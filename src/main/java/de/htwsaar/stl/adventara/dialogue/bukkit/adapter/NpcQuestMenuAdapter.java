@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.dialogue.bukkit.adapter;
 
-import de.htwsaar.stl.adventara.npc.bukkit.menu.NpcQuestGuiController;
+import de.htwsaar.stl.adventara.quest.bukkit.menu.npc.NpcQuestGuiController;
 import de.htwsaar.stl.adventara.dialogue.application.port.NpcQuestMenuPort;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

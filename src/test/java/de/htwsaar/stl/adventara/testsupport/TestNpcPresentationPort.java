@@ -1,8 +1,8 @@
 package de.htwsaar.stl.adventara.testsupport;
 
-import de.htwsaar.stl.adventara.npc.application.NpcPresentation;
+import de.htwsaar.stl.adventara.npc.application.model.NpcPresentation;
 import de.htwsaar.stl.adventara.npc.application.port.NpcPresentationPort;
-import de.htwsaar.stl.adventara.npc.application.NpcPresentationResult;
+import de.htwsaar.stl.adventara.npc.application.model.NpcPresentationResult;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
@@ -17,6 +17,11 @@ public final class TestNpcPresentationPort implements NpcPresentationPort {
     public CompletionStage<NpcPresentationResult> ensurePresent(NpcPresentation presentation) {
         return CompletableFuture.completedStage(presented.add(presentation.id())
                 ? NpcPresentationResult.created() : NpcPresentationResult.alreadyPresent());
+    }
+
+    @Override
+    public void stopAccepting() {
+        // Nothing is scheduled in tests.
     }
 
     @Override

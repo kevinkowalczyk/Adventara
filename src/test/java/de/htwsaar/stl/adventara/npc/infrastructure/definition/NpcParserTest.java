@@ -1,0 +1,84 @@
+package de.htwsaar.stl.adventara.npc.infrastructure.definition;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
+import de.htwsaar.stl.adventara.npc.infrastructure.definition.config.NpcFileConfig;
+import de.htwsaar.stl.adventara.npc.infrastructure.definition.exception.NpcException;
+import de.htwsaar.stl.adventara.npc.infrastructure.definition.mapper.NpcDefinitionMapper;
+import de.htwsaar.stl.adventara.npc.infrastructure.definition.parser.NpcParser;
+import de.htwsaar.stl.adventara.npc.infrastructure.definition.parser.NpcParserImpl;
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class NpcParserTest {
+    private final NpcParser parser = new NpcParserImpl();
+    private final NpcDefinitionMapper mapper = new NpcDefinitionMapper();
+
+    private List<NpcDefinition> load(String yaml) {
+        NpcFileConfig config = parser.parse(stream(yaml));
+        return mapper.map("npcs.yml", config);
+    }
+
+    @Test
+    void load_ShouldBuildAnImmutableDefinitionFromTheYaml() {
+        List<NpcDefinition> definitions = load("""
+                npcs:
+                  - id: miner
+                    displayName: "Miner"
+                    dialogues: [miner_intro]
+                    world: world
+                    x: 120.5
+                    y: 64.0
+                    z: -340.5
+                    yaw: 90.0
+                """);
+
+        assertThat(definitions).containsExactly(new NpcDefinition(
+                "miner", "Miner", List.of("miner_intro"), "world", 120.5, 64.0, -340.5, 90.0));
+    }
+
+    @Test
+    void load_ShouldTreatMissingDialoguesAsEmpty() {
+        var definitions = load("""
+                npcs:
+                  - id: farmer
+                    world: world
+                """);
+
+        assertThat(definitions.getFirst().dialogues()).isEmpty();
+    }
+
+    @Test
+    void load_ShouldRejectAMissingNpcsList() {
+        assertThatThrownBy(() -> load("npcs:\n"))
+                .isInstanceOf(NpcException.class).hasMessageContaining("npcs.yml");
+    }
+
+    @Test
+    void load_ShouldRejectEntriesWithoutIdOrWorld() {
+        assertThatThrownBy(() -> load("npcs:\n  - world: world\n"))
+                .isInstanceOf(NpcException.class).hasMessageContaining("without an id");
+        assertThatThrownBy(() -> load("npcs:\n  - id: a\n"))
+                .isInstanceOf(NpcException.class).hasMessageContaining("no world");
+    }
+
+    @Test
+    void load_ShouldRejectDuplicateIds() {
+        assertThatThrownBy(() -> load("""
+                npcs:
+                  - id: a
+                    world: world
+                  - id: a
+                    world: world
+                """)).isInstanceOf(NpcException.class).hasMessageContaining("duplicate NPC id a");
+    }
+
+    private static InputStream stream(String s) {
+        return new ByteArrayInputStream(s.getBytes(StandardCharsets.UTF_8));
+    }
+}

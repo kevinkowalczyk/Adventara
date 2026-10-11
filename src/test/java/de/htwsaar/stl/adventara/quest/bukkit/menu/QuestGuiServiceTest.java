@@ -17,7 +17,8 @@ import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressQuer
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
-import de.htwsaar.stl.adventara.npc.domain.repository.NpcRepository;
+import de.htwsaar.stl.adventara.npc.application.port.inbound.NpcCatalogQuery;
+import de.htwsaar.stl.adventara.testsupport.InMemoryNpcCatalog;
 import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillSnapshotQuery;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -56,8 +57,7 @@ class QuestGuiServiceTest {
     private QuestProgressQuery progressQuery;
     @Mock
     private SkillSnapshotQuery skillService;
-    @Mock
-    private NpcRepository npcRepository;
+    private final NpcCatalogQuery npcRepository = new InMemoryNpcCatalog();
     @Mock
     private CampaignGuidanceQuery guidanceQuery;
 

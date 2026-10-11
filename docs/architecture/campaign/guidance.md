@@ -19,7 +19,7 @@ The application uses these existing sources:
 - `CampaignRepository`: loaded definitions and ordered quest membership;
 - `QuestCatalogQuery`, `QuestStatusQuery` and `QuestProgressQuery`: loaded quest
   definitions, cached status snapshots and objective progress snapshots;
-- `NpcRepository`: the already-loaded NPC catalogue;
+- `NpcCatalogQuery`: the already-loaded NPC catalogue and display names;
 - `DialogueQuestOfferQuery` and `NpcQuestOfferQuery`: actual reachable offers.
 
 `PlayerCampaignStateReader` is the campaign feature's inbound read port,

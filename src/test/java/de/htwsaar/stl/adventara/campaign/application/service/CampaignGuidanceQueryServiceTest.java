@@ -18,7 +18,7 @@ import de.htwsaar.stl.adventara.dialogue.application.model.DialogueQuestOffer;
 import de.htwsaar.stl.adventara.dialogue.application.port.inbound.DialogueQuestOfferQuery;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
-import de.htwsaar.stl.adventara.npc.domain.repository.NpcRepository;
+import de.htwsaar.stl.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import de.htwsaar.stl.adventara.playerdata.application.port.inbound.PlayerDataReadinessQuery;
 import de.htwsaar.stl.adventara.playerdata.domain.model.PlayerDataReadiness;
 import de.htwsaar.stl.adventara.playerdata.domain.model.PlayerDataReadinessState;
@@ -513,10 +513,7 @@ class CampaignGuidanceQueryServiceTest {
     }
 
     private static NpcDefinition npc(String id, String displayName) {
-        NpcDefinition npc = new NpcDefinition();
-        npc.setId(id);
-        npc.setDisplayName(displayName);
-        return npc;
+        return new NpcDefinition(id, displayName, null, "world", 0, 64, 0, 0);
     }
 
     private static final class Fixture {
@@ -527,7 +524,7 @@ class CampaignGuidanceQueryServiceTest {
         private final FakeQuestService quests = new FakeQuestService();
         private final FakeQuestStatusService statuses = new FakeQuestStatusService();
         private final FakeQuestProgressService progress = new FakeQuestProgressService();
-        private final FakeNpcRepository npcs = new FakeNpcRepository();
+        private final FakeNpcCatalog npcs = new FakeNpcCatalog();
         private final FakeNpcQuestOfferQuery npcOffers = new FakeNpcQuestOfferQuery();
         private final FakeDialogueQuestOfferQuery dialogueOffers =
                 new FakeDialogueQuestOfferQuery();
@@ -704,7 +701,7 @@ class CampaignGuidanceQueryServiceTest {
         }
     }
 
-    private static final class FakeNpcRepository implements NpcRepository {
+    private static final class FakeNpcCatalog implements NpcCatalogQuery {
 
         private List<NpcDefinition> definitions = List.of();
         private int reads;
@@ -715,19 +712,16 @@ class CampaignGuidanceQueryServiceTest {
         }
 
         @Override
-        public List<NpcDefinition> findByChunk(String worldId, int chunkX, int chunkZ) {
-            throw new AssertionError("guidance should not query a chunk index");
-        }
-
-        @Override
-        public List<NpcDefinition> findAll() {
+        public List<NpcDefinition> all() {
             reads++;
             return definitions;
         }
 
         @Override
-        public boolean exists(String npcId) {
-            throw new AssertionError("guidance should use loaded NPC definitions");
+        public String displayNameOf(String npcId) {
+            return definitions.stream().filter(definition -> definition.id().equals(npcId))
+                    .findFirst().map(NpcDefinition::displayName)
+                    .filter(name -> !name.isBlank()).orElse(npcId);
         }
     }
 

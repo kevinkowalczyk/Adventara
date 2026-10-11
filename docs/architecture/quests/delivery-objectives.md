@@ -9,7 +9,7 @@ then records only items that were successfully removed.
 NPC menu click
     │
     ▼
-NpcQuestGuiController
+NpcQuestGuiController (quest.bukkit.menu.npc)
     │ QuestDeliveryService.deliver(player, npc, quest, objective)
     ▼
 QuestDeliveryServiceImpl

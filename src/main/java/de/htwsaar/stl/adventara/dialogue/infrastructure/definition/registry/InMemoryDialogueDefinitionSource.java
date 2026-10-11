@@ -5,7 +5,7 @@ import de.htwsaar.stl.adventara.dialogue.domain.exception.DialogueException;
 import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.definition.registry.DialogueRegistry;
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
-import de.htwsaar.stl.adventara.npc.domain.repository.NpcRepository;
+import de.htwsaar.stl.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
@@ -16,7 +16,7 @@ public class InMemoryDialogueDefinitionSource implements DialogueDefinitionSourc
     private final Map<String, Dialogue> dialoguesById;
     private final Map<String, List<Dialogue>> dialoguesByNpcId;
 
-    public InMemoryDialogueDefinitionSource(DialogueRegistry registry, NpcRepository npcRepository) {
+    public InMemoryDialogueDefinitionSource(DialogueRegistry registry, NpcCatalogQuery npcCatalog) {
         Map<String, Dialogue> byId = new LinkedHashMap<>();
 
         for (Dialogue dialogue : registry.loadValidatedDialogues()) {
@@ -28,8 +28,8 @@ public class InMemoryDialogueDefinitionSource implements DialogueDefinitionSourc
         dialoguesById = Map.copyOf(byId);
 
         Map<String, List<Dialogue>> byNpcId = new LinkedHashMap<>();
-        for (NpcDefinition npc : npcRepository.findAll()) {
-            List<String> dialogueIds = npc.getDialogues();
+        for (NpcDefinition npc : npcCatalog.all()) {
+            List<String> dialogueIds = npc.dialogues();
 
             if (dialogueIds == null) {
                 continue;
@@ -41,14 +41,14 @@ public class InMemoryDialogueDefinitionSource implements DialogueDefinitionSourc
                 Dialogue dialogue = dialoguesById.get(dialogueId);
 
                 if (dialogue == null) {
-                    throw new DialogueException("NPC " + npc.getId()
+                    throw new DialogueException("NPC " + npc.id()
                             + " references unknown dialogue " + dialogueId);
                 }
 
                 dialogues.add(dialogue);
             }
 
-            byNpcId.put(npc.getId(), dialogues);
+            byNpcId.put(npc.id(), dialogues);
         }
         dialoguesByNpcId = Map.copyOf(byNpcId);
     }
