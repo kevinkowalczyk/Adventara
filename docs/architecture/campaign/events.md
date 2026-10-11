@@ -8,13 +8,15 @@ Campaign services publish through `DomainEventPublisher`; listeners declare
 `@Subscribe` methods registered through their own lifecycle hooks. The shared greenrobot transport delivers synchronously on the
 publishing thread. The event bus decouples features, but it does not provide asynchronous execution or a Bukkit main-thread transfer.
 
-Campaign menu interaction and quest completion normally originate on the Bukkit main thread. Login-time eligibility evaluation is explicitly scheduled through `PlatformTaskScheduler` after asynchronous player-data loading.
+Campaign menu interaction and quest completion normally originate in the owning player context. Login-time eligibility evaluation is explicitly scheduled through `PlatformTaskScheduler` after asynchronous player-data loading.
 
 ## Incoming events
 
 ### `CampaignInteractionEvent`
 
-The campaign GUI controller publishes this event for selectable inventory entries. `CampaignListener` resolves the player's current status:
+`CampaignListener` still accepts this semantic interaction event and delegates to
+`CampaignInteractionUseCase`. The rebuilt menu controller calls the same incoming use case
+directly; lifecycle validation resolves the player's current status:
 
 | Status        | Action                 |
 |---------------|------------------------|
@@ -24,7 +26,7 @@ The campaign GUI controller publishes this event for selectable inventory entrie
 | `COMPLETED`   | ignore                 |
 | missing       | ignore                 |
 
-The listener, rather than the inventory, owns this interpretation. A crafted or stale click therefore still passes through lifecycle validation.
+The application lifecycle, rather than the inventory, owns this interpretation. A crafted or stale click therefore still passes through lifecycle validation.
 
 ### `QuestCompletedEvent`
 
@@ -51,6 +53,14 @@ Published after a successful `AVAILABLE -> IN_PROGRESS` transition. It is not em
 ### `CampaignCompletedEvent`
 
 Published after a successful `IN_PROGRESS -> COMPLETED` transition. Dependent campaigns are evaluated immediately afterwards.
+
+### `CampaignTrackingChangedEvent` and `CampaignUntrackedEvent`
+
+A deliberate selection change publishes `CampaignTrackingChangedEvent` with previous/new IDs.
+`CampaignUntrackingUseCase.untrack(player, campaignId)` clears only the matching selection and
+publishes `CampaignUntrackedEvent` once. Repeated untracking and mismatched IDs do nothing.
+Completion clears its own selection through the existing completion flow and is covered by
+`CampaignCompletedEvent`. Sidebar consumers refresh on all these events without changing pins.
 
 ## Integration with quest lifecycle
 

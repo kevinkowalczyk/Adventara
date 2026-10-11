@@ -44,7 +44,7 @@ Das Journal (`/quests`, auch über `/adventara`) zeigt oben die Reiter
 links wechselt den Bereich (**Everything**, **Story**, **All campaigns**,
 **Side quests**). Abholbereite Quests stehen vorn, danach die Quests der
 verfolgten Kampagne in Story-Reihenfolge. Der Knopf **Next steps** zeigt die
-Hinweise der verfolgten Kampagne. Ein Gesprächsangebot kann dort bereits als
+klickbare Story-Detailansicht der verfolgten Kampagne. Ein Gesprächsangebot kann dort bereits als
 Hinweis erscheinen, obwohl seine vollständige Questkarte erst nach der Annahme
 im Dialog sichtbar wird.
 
@@ -66,7 +66,7 @@ nur die angezeigten Karten; sie nehmen keine Aufgaben an.
 Die Standardinhalte enthalten neun Standalone-Quests und zwei kleine Kampagnen
 mit jeweils zwei Quests. Die zweite Kampagne setzt den Abschluss der ersten
 voraus. Drei Aufgaben werden zuerst bei Farmer Elin oder Miner Bram freigeschaltet;
-die Annahme bleibt danach ein eigener Schritt. Nur zwei Standalone-Kampfquests
+Freischalten und Annehmen erfolgen im NPC-Menü mit einem Klick. Nur zwei Standalone-Kampfquests
 verwenden feste Gebiete, die Kampagnenquests zählen Gegner überall. Die Abgaben bei Miner Bram und der
 optionale Angriff bei Farmer Elin sind in der
 [Testanleitung für die mitgelieferten Quests](../guides/bundled-quests.md) beschrieben.

@@ -4,7 +4,7 @@
 
 ## Status transitions
 
-`campaign.application.service.CampaignLifecycleService` implements the inbound use cases `CampaignInteractionUseCase` (menu interaction), `CampaignCompletionUseCase` (final quest completed) and `CampaignUnlockUseCase` (availability after login or completion), like `QuestLifecycleService` in the quest feature. It is the policy boundary for campaign transitions; activation, selection and completion are internal steps reached through these use cases. It works on the outbound `CampaignStateStore`; requirements are evaluated by the pure `CampaignRequirementEvaluator`, which the campaign menu reuses to list unmet requirements.
+`campaign.application.service.CampaignLifecycleService` implements the inbound use cases `CampaignInteractionUseCase` (menu interaction), `CampaignCompletionUseCase` (final quest completed) `CampaignUnlockUseCase` (availability after login or completion) and `CampaignUntrackingUseCase` (clear matching selection), like `QuestLifecycleService` in the quest feature. It is the policy boundary for campaign transitions; activation, selection and completion are internal steps reached through these use cases. It works on the outbound `CampaignStateStore`; requirements are evaluated by the pure `CampaignRequirementEvaluator`, which the campaign menu reuses to list unmet requirements.
 
 ### Unlocking
 
@@ -28,6 +28,12 @@ Other in-progress campaigns remain unchanged. This supports parallel story lines
 Selection (an interaction with an `IN_PROGRESS` campaign) accepts only an `IN_PROGRESS` campaign. It changes only the tracked campaign and does nothing when the requested campaign is already tracked.
 
 Tracking is intentionally independent of status. It answers “which campaign should the UI emphasize?” rather than “which campaign is allowed to progress?” Only one campaign ID is stored, so two campaigns cannot be tracked simultaneously.
+
+### Untracking
+
+`untrack(player, campaignId)` clears tracking only when that ID is currently selected.
+It leaves campaign and quest status unchanged and publishes `CampaignUntrackedEvent` once.
+The story-detail toolbar and tracked overview card use this explicit incoming use case.
 
 ### Completion
 

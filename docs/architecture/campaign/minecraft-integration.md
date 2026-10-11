@@ -1,120 +1,74 @@
-# Minecraft Menu Integration
+# Minecraft menu integration
 
-> Part of the [Campaign System documentation](index.md).
+The `/campaigns` command and the campaign section tab open `CampaignOverviewMenu`, an
+`AdventaraMenu`. The shared `MenuClickListener` cancels item movement and dispatches every
+supported action through the owning player's scheduler. The old campaign controller, inventory
+manager, item factory and dedicated click/close listeners have been removed.
 
-## Command and controller
+## Data and rendering
 
-The Paper command `/campaigns` accepts players only and delegates to `CampaignGuiController`. The controller obtains one menu instance per player from `CampaignGuiManager`, renders current state, and opens the inventory.
+`CampaignOverviewQuery` prepares status, teaser, completion counts and named requirements.
+`CampaignPathQuery.pathOf(player, campaignId)` copies quest nodes in the exact YAML `quests:`
+order. Missing definitions/statuses remain locked. `CampaignGuidanceQuery` supplies structured
+next steps for the tracked campaign; `CampaignGuidancePresenter` remains a text consumer for
+banner and sidebar summaries.
 
-The manager removes its menu reference when the inventory closes. This avoids retaining player-specific Bukkit inventory objects after use.
+Card models use string icon keys and plain lore. Only menus resolve `Material` and render
+Adventure components. `CampaignMenuTexts` keeps the English text in one place. Renderers
+consume prepared view data; query composition and interactions belong to the menu collaborators.
+Opening, filtering and paging never starts a campaign or accepts a quest.
 
-## Read-only view construction
+## Overview and story details
 
-`CampaignGuiService` converts definitions and cached player state into immutable records:
+The overview has **In progress**, **Available**, **Completed** and **Locked** tabs. Left-click
+opens the story; right-click starts an available campaign or tracks an in-progress one. Locked
+cards list named requirements and completion state. The tracked card includes its next step.
 
-```text
-CampaignMenuView
-├── CampaignGuidancePresentation (tracked campaign)
-└── CampaignSectionView per status
-    └── CampaignEntryView
-        ├── identity and display text
-        ├── status
-        ├── tracked marker
-        ├── quest count
-        └── unmet requirement names
-```
+`CampaignDetailMenu` displays the story path above actionable guidance cards. Completed nodes
+are emeralds, the current node a glowing compass, and later locked nodes show `???` without
+quest-name spoilers or quest-detail links. Connections have no tooltip. Each path page uses four nodes and three chain separators in seven content columns.
+Long paths have their own navigation controls. Guidance cards are limited to seven per page with navigation for
+further steps.
 
-Missing player status is rendered as `LOCKED`. Requirements are shown only for locked campaigns, and referenced campaign IDs are resolved to display names when possible.
+Ready steps claim through the existing quest menu action, journal offers accept, active quest
+steps toggle manual tracking, and Shift-left starts a route to an unfinished objective area.
+NPC/dialogue steps start a route to the configured NPC; they never accept remotely.
+`QuestDetailOpener` and `QuestGuidanceActions` are small shared UI contracts implemented by
+quest adapters, so the renderer does not orchestrate quest lifecycle rules.
 
-Building the view does not mutate campaign state. This is important because opening or refreshing an inventory must not unlock, start, or select anything.
+`CampaignMenuOpener` implements `StoryMenuOpener`. The journal button and hub banner open the
+same tracked story view; the quest campaign link opens its owning story. Back returns to the
+originating holder, preserving its filters and page. Reopening a campaign holder rebuilds its
+prepared snapshot, so quest actions in a child view appear immediately after returning. No tracked campaign, loading, failed and
+no-step states use dedicated cards rather than paginated text.
 
-## Layout and pagination
+## Sidebar and wayfinding
 
-The inventory uses four rows in this order:
+`GuidanceSidebarPreference` stores the default-on switch in player PDC at
+`adventara:story_sidebar`. Hub/story toolbar switches and `/adventara sidebar on|off` use the
+shared `GuidanceSidebarControl` in player context. It changes only automatic story output;
+manual quest pins are independent.
 
-1. `IN_PROGRESS`;
-2. `AVAILABLE`;
-3. `LOCKED`;
-4. `COMPLETED`.
+The pure sidebar budget limits output to 15 lines, prioritizing story title, next step,
+optional route, story quest summaries and then manual pins. Objective overflow is summarized;
+hidden pins are retained. Quest progress/status, campaign state/tracking, preference changes,
+wayfinding updates and `PlayerLoadedEvent` request coalesced refreshes on the player scheduler.
 
-Each row has a status header and up to eight campaign entries. One page index is shared across all status sections, and the toolbar provides previous, next, and page-information items.
+`WayfinderService` owns one entity-scheduled route per player, refreshed every second. Repeating
+the target toggles it off; another target replaces it. It stops at horizontal distance ≤4,
+after 120 seconds, world change or logout. An initial target in another world shows that world's
+name rather than a false distance. `Bearing` calculates horizontal distance and eight arrows
+relative to Bukkit yaw without accessing a server.
 
-A separate **Next steps** toolbar item shows a bounded preview of the highlighted
-step. Opening it switches the same inventory holder to a guidance detail page.
-Text lines are wrapped, including unbroken long names, and paginated independently
-of campaign cards. Each detail page uses a central paper item with bounded lore,
-previous/next navigation and a return button. Reading or paging these hints does
-not publish a campaign or quest interaction.
+`ActionbarArbiter` gives dialog output precedence over abilities and abilities precedence over
+the wayfinder. `DialogueSessionQuery` checks an open session; recent ability output suppresses
+a wayfinder tick. Pausing output does not extend the route's lifetime.
 
-Only available and in-progress entries are selectable. Locked and completed campaigns remain visible but cannot publish interaction events.
+See [menu kit](../gui/menu-kit.md), [guidance](guidance.md) and
+[manual verification](menu-verification.md).
 
-## Click flow
-
-```text
-InventoryClickEvent
-        │
-        ├─ reject bottom inventory, air, null, and non-left clicks
-        ├─ handle pagination locally
-        └─ selectable campaign
-                │
-                ▼
-       CampaignInteractionEvent
-                │
-                ▼
-        CampaignListener
-          ├─ AVAILABLE   -> activate
-          └─ IN_PROGRESS -> track
-                │
-                ▼
-          rebuild menu view
-```
-
-Inventory movement is cancelled for the campaign menu. Each accepted click opens a debug correlation scope before entering the controller, allowing resulting events and transitions to share one trace identifier.
-
-The controller redraws after synchronous event handling, so the player immediately sees the new status or tracked marker.
-
-## Item presentation
-
-`CampaignItemFactory` uses Kyori `Component` text and status-specific materials and colors:
-
-| Status        | Campaign item | Color  |
-|---------------|---------------|--------|
-| `LOCKED`      | iron door     | red    |
-| `AVAILABLE`   | writable book | yellow |
-| `IN_PROGRESS` | compass       | green  |
-| `COMPLETED`   | emerald       | aqua   |
-
-The tracked campaign receives an enchantment glint. Lore contains description, status, quest count, interaction hint, and unmet requirements where applicable.
-
-## Guidance view boundary
-
-`CampaignGuiService` queries `CampaignGuidanceQuery` through its incoming port and
-builds a `CampaignMenuView`. A stateless `CampaignGuidancePresenter` produces plain,
-immutable strings shared with the Quest Journal. The renderer receives these values;
-it neither queries services nor publishes events. `CampaignGuidanceTextLayout`
-wraps all steps and objective lines for the existing `Pagination` abstraction.
-Technical text wrapping stays in the presentation adapter.
-
-`QuestJournalService` builds journal cards; the journal's "Next steps" button shows
-the highlighted step and opens `QuestGuidanceMenu`, which pages the presenter's text
-(a transition until the campaign detail view with clickable steps replaces it).
-Hidden-dialogue filtering is unchanged: a reachable dialogue offer can be explained
-without exposing its full card before acceptance. The campaign hub banner
-(`CampaignHubBanner`) shows the tracked campaign, its quest progress and the
-highlighted step. The journal sorts the tracked campaign's quests first, using
-`CampaignCatalogQuery` for the owning campaign and its story order.
-
-The campaign menu's opening and click handling dispatch through
-`PlatformTaskScheduler.executeForPlayer`; the journal uses the shared menu kit
-(see [menu kit](../gui/menu-kit.md)), whose listener runs clicks in the player's
-context only while the clicked menu is still open. A snapshot is refreshed on
-request rather than each tick.
-
-See [manual menu verification](./menu-verification.md) for the server checks that
-complement the platform-free service/view and architecture tests.
-
-## Architectural boundary
-
-The renderer never calls lifecycle transitions directly. The controller publishes a semantic interaction event for a selectable campaign card, and the listener applies status-aware rules. This keeps Paper inventory code replaceable and ensures the same lifecycle validation protects interactions from future UIs or commands.
-
-The trade-off is an additional event hop, but synchronous dispatch keeps refresh behavior deterministic.
+Dialog session queries in `WayfinderService` and the ability actionbar tracker are resolved lazily
+through `ObjectProvider`. This avoids the constructor cycle through dialogue → NPC quest menu →
+quest details → wayfinder → dialogue. `PlayerTaskCoalescer` uses identity tickets: an old session's
+completion/retirement cannot release a newer session's refresh marker, and rejected scheduling
+releases its ticket so refresh can retry.

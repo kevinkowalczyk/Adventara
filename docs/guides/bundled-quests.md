@@ -127,12 +127,12 @@ vollständigen Freischaltungstest am besten einen frischen Testspieler.
 
 1. Vor dem Start ist `broken_banner` gesperrt und nennt die erste Kampagne als Voraussetzung.
 2. Starte Ashwood. Beide Menüs führen zu **Farmer Elin**, ohne ihren Namen umzuschreiben.
-3. Schalte die Holzquest bei Elin frei. Prüfe den neuen Annahmehinweis und dass noch kein Fortschritt zählt.
-4. Nimm die Quest an. Die Hinweise wechseln zu ihren Zielen. Bringe sie auf `READY` und prüfe den Hinweis zur Belohnungsabholung.
+3. Nimm die Holzquest bei Elin mit einem Shift-Linksklick an; Freischalten und Annehmen erfolgen zusammen.
+4. Die Hinweise wechseln zu ihren Zielen; die Quest erscheint automatisch im Story-Block der Sidebar. Bringe sie auf `READY` und prüfe den Hinweis zur Belohnungsabholung.
 5. Schließe sie ab. Erst jetzt wird „Defend Ashwood“ angeboten; Elins Encounter-Dialog ist erreichbar.
 6. Lehne den Encounter ab, starte ihn später und teste Fehlschlag, Wiederholung sowie Logout/Rejoin.
 7. Schließe die Verteidigungsquest ab. Prüfe die Freischaltung von Broken Banner und deren Hinweis auf **Miner Bram** nach dem Start.
-8. Schalte Brams Arsenalquest frei, nimm sie an und schließe sie ab. Prüfe anschließend die letzte Kampfquest.
+8. Nimm Brams Arsenalquest mit einem Klick an und schließe sie ab. Prüfe anschließend die letzte Kampfquest.
 9. Schließe „A Lumberjack's Day“ ab: Beide Lieferquests werden verfügbar. Teste Teilabgaben, schließe „Materials for the Old Mine“ ab und schalte danach Brams Werkzeugauftrag bei ihm frei.
 10. Schließe „Scouts on the Road“ und anschließend „Routes for the Watch“ ab. Prüfe bei den danach freigeschalteten Gebietsquests Gegner innerhalb, außerhalb und auf der Grenze. Erst der Abschluss der Waldrandquest öffnet das Raider-Lager. Bei Kampagnen-Kampfquests darf der Ort keine Rolle spielen.
 
@@ -141,12 +141,14 @@ keinen tatsächlichen Durchlauf im Spiel.
 
 ## Wenn die nächsten Schritte fehlen
 
-Im Kampagnenmenü liegen die Hinweise im Buch **Next steps** in der unteren
-Leiste. Klicke darauf, um alle Schritte zu lesen. Die Orientierung bezieht sich
-auf die Kampagne, die du gerade verfolgst: Starte eine verfügbare Kampagne oder
-wähle eine bereits laufende Kampagne erneut aus. Im Quest-Journal zeigt der Knopf
-**Next steps** dieselben Hinweise; das Story-Banner in `/adventara` nennt den
-nächsten Schritt.
+Öffne die verfolgte Geschichte im Kampagnenmenü mit Linksklick auf ihre Karte.
+Die Detailansicht zeigt oben den Story-Pfad und darunter die klickbaren nächsten
+Schritte. Starte eine verfügbare Kampagne oder verfolge eine laufende Kampagne
+per Rechtsklick bzw. mit dem Knopf in der Detailansicht. Im Quest-Journal öffnet
+**Next steps** dieselbe Ansicht; auch das Story-Banner in `/adventara` führt dorthin.
+NPC-Schritte starten einen Wegweiser, während Annahme und Abholung bei
+Journalangeboten direkt möglich sind. Die Story-Sidebar lässt sich mit
+`/adventara sidebar on|off` umschalten; manuelle Pins bleiben unabhängig davon.
 
 Mit den aktuellen Beispielen sollte nach dem Start von `ashwood_alarm` ein
 Hinweis auf Farmer Elin erscheinen. In ihrem Menü nimmst du

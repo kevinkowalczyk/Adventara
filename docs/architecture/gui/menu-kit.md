@@ -1,9 +1,8 @@
 # Menu kit
 
-All rebuilt menus (hub, quest journal, quest details, NPC quest menu) share one small kit in
-`de.htwsaar.stl.adventara.bukkit.gui`. Campaign, skill and achievement menus move onto it in later
-steps; until then they are reachable from the hub and the header tabs through their existing
-controllers.
+All rebuilt menus (hub, quest journal, quest details, NPC quests, campaign overview and story
+details) share one small kit in `de.htwsaar.stl.adventara.bukkit.gui`. Skill and achievement menus
+remain reachable through their existing controllers until their migration.
 
 ## Building blocks
 
@@ -19,6 +18,9 @@ controllers.
 | `MenuClickListener` | The only click/drag/close listener for kit menus (see below). |
 | `MenuLayout` | Header row 0 (hub button slot 0, sub-tabs 1-4, section tabs 5-8), content rows 1-4 × columns 1-7 (28 slots), toolbar row 5 (back 45, ◀ 48, page 49, ▶ 50, close 53; 46/47/51/52 menu-specific). |
 | `MenuTarget`, `MenuOpener`, `MenuNavigator`, `MenuTabs` | Navigation between top-level menus without knowing the features. |
+| `StoryMenuOpener`, `QuestDetailOpener`, `QuestGuidanceActions` | Narrow story/quest navigation and actions supplied by feature adapters; shared kit has no feature imports. |
+| `GuidanceSidebarControl` | Player-context switch supplied by the quest tracking adapter; used by the hub, command and story details. |
+| `ActionbarArbiter` | Admission for dialog, ability and wayfinder messages, in that priority order. |
 | `hub.HubMenu`, `HubMenuOpener`, `HubCommand`, `HubBannerProvider` | `/adventara` (aliases `/menu`, `/journal`): story banner and one tile per section. |
 
 ## Feature boundary
@@ -28,7 +30,12 @@ The kit never depends on a feature (`MenuKitBoundaryRulesTest`). Features plug i
 
 - a `MenuOpener` bean per section (`QuestJournalOpener`, `CampaignMenuOpener`, `SkillsMenuOpener`,
   `AchievementsMenuOpener`) opens the menu and supplies the hub tile's short summary;
-- `CampaignHubBanner` implements `HubBannerProvider` for the story banner.
+- `CampaignHubBanner` implements `HubBannerProvider` for the story banner and opens tracked story
+  details. `CampaignMenuOpener` also implements `StoryMenuOpener`.
+- Quest adapters implement `QuestDetailOpener` and `QuestGuidanceActions`, keeping path-node
+  navigation and existing quest interactions behind small UI contracts.
+- `GuidanceSidebarPreference` implements `GuidanceSidebarControl`; the shared kit never imports
+  the tracking feature.
 
 `MenuNavigator` resolves openers lazily through Spring's `ObjectProvider`, so menus and openers
 can depend on the navigator without a cycle.
@@ -47,4 +54,4 @@ registry. Sub-menus (e.g. quest details) keep a reference to their parent for th
 ## Texts
 
 Player-facing texts are English and kept together per menu (`QuestMenuTexts`, constants in
-`HubMenu`, the openers and `MenuFeedback`), so they can move into a message file later.
+`HubMenu`, `CampaignMenuTexts`, the openers and `MenuFeedback`), so they can move into a message file later.

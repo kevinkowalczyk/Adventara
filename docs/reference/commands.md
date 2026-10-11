@@ -5,6 +5,7 @@
 | Befehl                            | Zweck                                                  |
 |-----------------------------------|--------------------------------------------------------|
 | `/adventara` (`/menu`, `/journal`) | Hauptmenü mit Story-Banner und allen Menüs öffnen      |
+| `/adventara sidebar on\|off`     | Story-Block der Sidebar dauerhaft an- oder ausschalten |
 | `/quests`                         | Quest-Journal öffnen                                   |
 | `/campaigns`                      | Kampagnenauswahl öffnen                                |
 | `/skills`                         | Skillmenü öffnen                                       |
