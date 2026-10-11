@@ -20,7 +20,6 @@ import de.htwsaar.stl.adventara.achievement.domain.model.requirement.SkillRequir
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
 import de.htwsaar.stl.adventara.achievement.application.port.AchievementDefinitionSource;
 import de.htwsaar.stl.adventara.achievement.application.port.AchievementStateStore;
-import de.htwsaar.stl.adventara.achievement.domain.service.AchievementEvaluator;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.CompletedQuestCategoriesProvider;
 import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.CompletedQuestsProvider;
@@ -62,8 +61,7 @@ class AchievementLoadReconciliationTest {
         var sources
                 = new AchievementSourceProgress(List.of(new CompletedQuestsProvider(statuses)));
         var service = new AchievementProgressService(cache, registry, sources, Clock.systemUTC(),
-                new GreenrobotDomainEventPublisher(new EventBus()),
-                new AchievementEvaluator(registry));
+                new GreenrobotDomainEventPublisher(new EventBus()));
 
         service.observeSource(player,
                 new AchievementProgressKey(AchievementRequirementType.QUEST_COMPLETED,
@@ -101,8 +99,7 @@ class AchievementLoadReconciliationTest {
                 new CompletedQuestCategoriesProvider(statuses, mock(QuestCatalogQuery.class))));
         var bus = new EventBus();
         var service = new AchievementProgressService(cache, registry, sources, Clock.systemUTC(),
-                new GreenrobotDomainEventPublisher(bus),
-                new AchievementEvaluator(registry));
+                new GreenrobotDomainEventPublisher(bus));
         var catalog = mock(QuestCatalogQuery.class);
         var listener = new AchievementProgressListener(mock(DomainEventSubscriptions.class), service, catalog);
         bus.register(listener);
@@ -138,8 +135,7 @@ class AchievementLoadReconciliationTest {
         var registry = new AchievementRegistry(Map.of());
         var service = new AchievementProgressService(cache, registry,
                 new AchievementSourceProgress(List.of()), Clock.systemUTC(),
-                new GreenrobotDomainEventPublisher(new EventBus()),
-                new AchievementEvaluator(registry));
+                new GreenrobotDomainEventPublisher(new EventBus()));
         var actionKey = new AchievementProgressKey(AchievementRequirementType.BLOCK_BROKEN,
                 new AchievementTarget.Block(BlockKey.minecraft("stone")));
         assertThatThrownBy(() -> service.observeSource(UUID.randomUUID(), actionKey, "fake", 500))
@@ -148,8 +144,7 @@ class AchievementLoadReconciliationTest {
 
     private static int progressOf(AchievementStateStore cache, AchievementDefinitionSource registry,
             AchievementSourceProgress sources, UUID player, String id) {
-        var overview = new AchievementOverviewService(cache, registry, sources,
-                new AchievementEvaluator(registry));
+        var overview = new AchievementOverviewService(cache, registry, sources);
         return overview.overview(player).entries().stream()
                 .filter(entry -> entry.achievementId().equals(id))
                 .findFirst().orElseThrow().progress();

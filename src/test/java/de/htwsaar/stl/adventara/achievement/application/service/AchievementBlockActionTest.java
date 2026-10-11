@@ -17,7 +17,6 @@ import de.htwsaar.stl.adventara.achievement.domain.model.requirement.BlockRequir
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
 import de.htwsaar.stl.adventara.achievement.application.port.AchievementDefinitionSource;
 import de.htwsaar.stl.adventara.achievement.application.port.AchievementStateStore;
-import de.htwsaar.stl.adventara.achievement.domain.service.AchievementEvaluator;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.BrokenBlocksProvider;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
@@ -61,8 +60,7 @@ public class AchievementBlockActionTest {
             new AchievementSourceProgress(List.of(new BrokenBlocksProvider(cache)));
     private final AchievementProgressService service = new AchievementProgressService(cache, registry,
             sources,
-            Clock.systemUTC(), new GreenrobotDomainEventPublisher(bus),
-            new AchievementEvaluator(registry));
+            Clock.systemUTC(), new GreenrobotDomainEventPublisher(bus));
 
     @Test
     void blockAction_ShouldRecordExactAllTagsAndOneAggregateBeforeEvaluating() {
@@ -177,8 +175,7 @@ public class AchievementBlockActionTest {
 
     private static int progressOf(AchievementStateStore cache, AchievementDefinitionSource registry,
             AchievementSourceProgress sources, UUID player, String id) {
-        var overview = new AchievementOverviewService(cache, registry, sources,
-                new AchievementEvaluator(registry));
+        var overview = new AchievementOverviewService(cache, registry, sources);
         return overview.overview(player).entries().stream()
                 .filter(entry -> entry.achievementId().equals(id))
                 .findFirst().orElseThrow().progress();

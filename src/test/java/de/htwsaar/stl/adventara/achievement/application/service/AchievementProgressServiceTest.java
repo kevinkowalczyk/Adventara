@@ -25,7 +25,6 @@ import de.htwsaar.stl.adventara.achievement.domain.model.requirement.SkillRequir
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
 import de.htwsaar.stl.adventara.achievement.application.port.AchievementDefinitionSource;
 import de.htwsaar.stl.adventara.achievement.application.port.AchievementStateStore;
-import de.htwsaar.stl.adventara.achievement.domain.service.AchievementEvaluator;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
@@ -70,9 +69,8 @@ public class AchievementProgressServiceTest {
         var registry = new AchievementRegistry(definitions);
         service = new AchievementProgressService(cache, registry, sources,
                 Clock.fixed(time, ZoneOffset.UTC),
-                new GreenrobotDomainEventPublisher(bus), new AchievementEvaluator(registry));
-        overviewService = new AchievementOverviewService(cache, registry, sources,
-                new AchievementEvaluator(registry));
+                new GreenrobotDomainEventPublisher(bus));
+        overviewService = new AchievementOverviewService(cache, registry, sources);
     }
 
     private Achievement definition(Set<String> prerequisites) {

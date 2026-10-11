@@ -25,11 +25,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 @Service
-@RequiredArgsConstructor
 public class AchievementProgressService
         implements AchievementProgressRecorder, AchievementLoadCompletion {
     private final AchievementStateStore store;
@@ -38,6 +36,21 @@ public class AchievementProgressService
     private final Clock clock;
     private final DomainEventPublisher events;
     private final AchievementEvaluator evaluator;
+
+    public AchievementProgressService(
+            AchievementStateStore store,
+            AchievementDefinitionSource definitions,
+            AchievementSourceProgress sources,
+            Clock clock,
+            DomainEventPublisher events
+    ) {
+        this.store = store;
+        this.definitions = definitions;
+        this.sources = sources;
+        this.clock = clock;
+        this.events = events;
+        this.evaluator = new AchievementEvaluator(definitions);
+    }
 
     @Override
     public void completeLoad(UUID playerId) {

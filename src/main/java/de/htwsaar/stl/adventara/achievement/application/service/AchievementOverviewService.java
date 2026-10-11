@@ -13,17 +13,26 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /** Builds display snapshots under the player's coordination boundary without side effects. */
 @Service
-@RequiredArgsConstructor
 public class AchievementOverviewService implements AchievementOverviewQuery {
     private final AchievementStateStore store;
     private final AchievementDefinitionSource definitions;
     private final AchievementSourceProgress sources;
     private final AchievementEvaluator evaluator;
+
+    public AchievementOverviewService(
+            AchievementStateStore store,
+            AchievementDefinitionSource definitions,
+            AchievementSourceProgress sources
+    ) {
+        this.store = store;
+        this.definitions = definitions;
+        this.sources = sources;
+        this.evaluator = new AchievementEvaluator(definitions);
+    }
 
     @Override
     public AchievementOverview overview(UUID playerId) {

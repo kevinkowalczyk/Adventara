@@ -16,7 +16,6 @@ import de.htwsaar.stl.adventara.achievement.domain.model.requirement.BlockRequir
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
 import de.htwsaar.stl.adventara.achievement.application.port.AchievementDefinitionSource;
 import de.htwsaar.stl.adventara.achievement.application.port.AchievementStateStore;
-import de.htwsaar.stl.adventara.achievement.domain.service.AchievementEvaluator;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import de.htwsaar.stl.adventara.achievement.infrastructure.listener.AchievementProgressListener;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
@@ -47,8 +46,7 @@ class AchievementActionsTest {
                 new BrokenBlocksProvider(cache), new KilledEntitiesProvider(cache)));
         var bus = new EventBus();
         var service = new AchievementProgressService(cache, registry, sources, Clock.systemUTC(),
-                new GreenrobotDomainEventPublisher(bus),
-                new AchievementEvaluator(registry));
+                new GreenrobotDomainEventPublisher(bus));
         var listener = new AchievementProgressListener(mock(DomainEventSubscriptions.class), service,
                 mock(QuestCatalogQuery.class));
         bus.register(listener);
