@@ -30,7 +30,9 @@ public class SkillQueryService implements SkillLevelQuery, SkillSnapshotQuery, S
 
     @Override
     public int levelOf(UUID player, SkillType skill) {
-        return skills.getSkill(player, skill).map(Skill::getAbilityLevel).orElse(0);
+        return skills.getSkill(player, skill)
+                .map(Skill::getAbilityLevel)
+                .orElse(0);
     }
 
     @Override
@@ -59,7 +61,10 @@ public class SkillQueryService implements SkillLevelQuery, SkillSnapshotQuery, S
 
     @Override
     public List<SkillProgress> loadedProgressOf(UUID player) {
-        return snapshotsOf(player).stream().map(this::toProgress).toList();
+        return snapshotsOf(player)
+                .stream()
+                .map(this::toProgress)
+                .toList();
     }
 
     private SkillProgress toProgress(SkillSnapshot snapshot) {

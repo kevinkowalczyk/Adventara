@@ -17,12 +17,14 @@ import java.util.Objects;
  * @param activeDuration how long the effect stays active once triggered
  */
 public record ActivatableAbility(SkillType skill, AbilityType ability, Duration activeDuration) {
+
     private static final Duration ACTIVE_DURATION = Duration.ofSeconds(15);
 
     /** All abilities that can be triggered on demand. */
     public static final List<ActivatableAbility> ALL = List.of(
             new ActivatableAbility(SkillType.WOODCUTTING, AbilityType.TREE_FELLER, ACTIVE_DURATION),
-            new ActivatableAbility(SkillType.MINING, AbilityType.SUPER_BREAKER, ACTIVE_DURATION));
+            new ActivatableAbility(SkillType.MINING, AbilityType.SUPER_BREAKER, ACTIVE_DURATION)
+    );
 
     public ActivatableAbility {
         Objects.requireNonNull(skill, "skill");
@@ -54,6 +56,7 @@ public record ActivatableAbility(SkillType skill, AbilityType ability, Duration 
                 .filter(value -> value > 0.0)
                 .map(seconds -> Duration.ofNanos(Math.round(seconds * 1_000_000_000D)))
                 .orElseThrow(() -> new IllegalArgumentException(
-                        ability + " has no valid Cooldown at level: " + level));
+                        ability + " has no valid Cooldown at level: " + level)
+                );
     }
 }
