@@ -1,13 +1,27 @@
 package de.htwsaar.stl.adventara.skills.bukkit.registries.block;
 
-import de.htwsaar.stl.adventara.quest.domain.progress.mapping.BlockBreakMapping;
+import de.htwsaar.stl.adventara.skills.domain.model.SkillExperienceReward;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 
+/** Applies platform block abilities using skill-only classification data. */
 public interface BlockBreakHandler {
 
-    boolean supports(BlockBreakMapping mapping);
+    /**
+     * Checks whether this handler supports the reward's skill, without assigning XP.
+     *
+     * @param reward the resolved skill and base XP for the original block
+     * @return whether the handler applies to this skill
+     */
+    boolean supports(SkillExperienceReward reward);
 
-    void handle(Player player, Block block, BlockBreakMapping mapping);
+    /**
+     * Applies a supported ability in the existing owning region context.
+     *
+     * @param player the actor available in the incoming event
+     * @param block the original live block to affect
+     * @param reward skill classification; XP assignment belongs to gameplay coordination
+     */
+    void handle(Player player, Block block, SkillExperienceReward reward);
 
 }

@@ -3,8 +3,6 @@ package de.htwsaar.stl.adventara.encounters.infrastructure.status.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterStatusUpdatedEvent;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStatusService;
@@ -12,12 +10,15 @@ import de.htwsaar.stl.adventara.encounters.infrastructure.cache.EncounterCache;
 import de.htwsaar.stl.adventara.encounters.infrastructure.cache.EncounterCacheImpl;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCache;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import de.htwsaar.stl.adventara.testsupport.ConcurrentTestActions;
 import java.util.Map;
 import java.util.Queue;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.stream.Stream;
+import org.greenrobot.eventbus.EventBus;
+import org.greenrobot.eventbus.Subscribe;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -25,13 +26,13 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-class EncounterStatusServiceTest {
+public class EncounterStatusServiceTest {
     private final UUID player = UUID.randomUUID();
     private final UUID otherPlayer = UUID.randomUUID();
     private final PlayerDataCache dirty = new PlayerDataCacheImpl();
     private final EncounterCache cache = new EncounterCacheImpl(dirty);
     private final EventBus events = new EventBus();
-    private final EncounterStatusService service = new EncounterStatusServiceImpl(cache, events);
+    private final EncounterStatusService service = new EncounterStatusServiceImpl(cache, new GreenrobotDomainEventPublisher(events));
     private final Queue<EncounterStatusUpdatedEvent> updates = new ConcurrentLinkedQueue<>();
 
     @BeforeEach

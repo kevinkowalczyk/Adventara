@@ -1,14 +1,13 @@
 package de.htwsaar.stl.adventara.campaign.bukkit.menu;
 
-import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignInteractionEvent;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.springframework.stereotype.Component;
-
-import java.util.UUID;
 
 /** Coordinates opening the menu and translating valid clicks into domain events. */
 @Component
@@ -17,7 +16,7 @@ public class CampaignGuiController {
 
     private final CampaignGuiManager manager;
     private final CampaignGuiService service;
-    private final EventBus eventBus;
+    private final DomainEventPublisher eventPublisher;
     private final PlatformTaskScheduler taskScheduler;
 
     /** May be called from any thread; creation, rendering and opening run on the next player tick. */
@@ -61,7 +60,7 @@ public class CampaignGuiController {
         }
 
         menu.getSelectableCampaignId(slot).ifPresent(campaignId -> {
-            eventBus.post(new CampaignInteractionEvent(playerId, campaignId));
+            eventPublisher.publish(new CampaignInteractionEvent(playerId, campaignId));
             service.render(menu, playerId);
         });
     }

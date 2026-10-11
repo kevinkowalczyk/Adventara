@@ -2,8 +2,12 @@ package de.htwsaar.stl.adventara.bukkit.listener;
 
 import de.htwsaar.stl.adventara.blocktracker.bukkit.BlockTrackerService;
 import de.htwsaar.stl.adventara.blocktracker.domain.BlockPlacementStatus;
-import de.htwsaar.stl.adventara.quest.bukkit.mapper.BlockMapper;
-import de.htwsaar.stl.adventara.quest.domain.progress.mapping.BlockBreakMapping;
+import de.htwsaar.stl.adventara.gameplay.bukkit.adapter.BukkitBlockSourceFactory;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
+import de.htwsaar.stl.adventara.skills.application.port.BlockSkillRewardResolver;
+import de.htwsaar.stl.adventara.skills.domain.model.SkillExperienceReward;
+import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.skills.bukkit.registries.block.BlockBreakHandlerRegistry;
 import org.bukkit.Chunk;
 import org.bukkit.Material;
@@ -13,6 +17,7 @@ import org.bukkit.block.data.Ageable;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -21,6 +26,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
@@ -42,7 +48,10 @@ class BlockBreakListenerTest {
     private BlockBreakHandlerRegistry handlerRegistry;
 
     @Mock
-    private BlockMapper mapper;
+    private BlockSkillRewardResolver skillRewards;
+
+    @Mock
+    private BukkitBlockSourceFactory sourceFactory;
 
     @Mock
     private BlockBreakEvent event;
@@ -66,7 +75,7 @@ class BlockBreakListenerTest {
 
     @BeforeEach
     void setUp() {
-        listener = new BlockBreakListener(eventPublisher, trackerService, handlerRegistry, mapper);
+        listener = new BlockBreakListener(eventPublisher, trackerService, handlerRegistry, sourceFactory, skillRewards);
         when(event.getBlock()).thenReturn(block);
     }
 
@@ -101,6 +110,44 @@ class BlockBreakListenerTest {
                 .hasSize(1);
     }
 
+    @Test
+    void onBlockBreak_ShouldPublishOriginalSnapshotAfterAHandlerChangesTheBlock() {
+        // Arrange
+        var currentMaterial = new AtomicReference<>(Material.OAK_LOG);
+        when(block.getType()).thenAnswer(ignored -> currentMaterial.get());
+        configureMappedBlock(Material.OAK_LOG);
+        var original = new BlockSource(BlockKey.minecraft("oak_log"), false, false);
+        doAnswer(ignored -> {
+            currentMaterial.set(Material.AIR);
+            return null;
+        }).when(handlerRegistry).handle(eq(player), eq(block), any());
+
+        // Act
+        listener.onBlockBreak(event);
+
+        // Assert
+        assertThat(currentMaterial.get()).isEqualTo(Material.AIR);
+        verify(sourceFactory).capture(Material.OAK_LOG);
+        verify(eventPublisher).publish(player, original);
+        verifyNoMoreInteractions(sourceFactory, eventPublisher);
+    }
+
+    @Test
+    void onBlockBreak_ShouldStillPublishQuestProgressWithoutASkillReward() {
+        // Arrange
+        when(block.getType()).thenReturn(Material.DIRT);
+        configureMappedBlock(Material.DIRT);
+        var source = new BlockSource(BlockKey.minecraft("dirt"), false, false);
+        when(skillRewards.resolve(source)).thenReturn(Optional.empty());
+
+        // Act
+        listener.onBlockBreak(event);
+
+        // Assert
+        verifyNoInteractions(handlerRegistry);
+        verify(eventPublisher).publish(player, source);
+    }
+
     private void configureCrop(Material crop, int age) {
         when(block.getType()).thenReturn(crop);
         when(block.getBlockData()).thenReturn(ageable);
@@ -109,13 +156,15 @@ class BlockBreakListenerTest {
     }
 
     private void configureMappedBlock(Material material) {
-        BlockBreakMapping mapping = mock(BlockBreakMapping.class);
+        var source = new BlockSource(BlockKey.minecraft(material.name().toLowerCase(java.util.Locale.ROOT)), false, false);
         when(block.getChunk()).thenReturn(chunk);
         when(chunk.getWorld()).thenReturn(world);
         when(world.getUID()).thenReturn(WORLD_ID);
         when(trackerService.removeBlock(eq(WORLD_ID), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
                 .thenReturn(BlockPlacementStatus.NATURAL);
         when(event.getPlayer()).thenReturn(player);
-        when(mapper.resolve(material)).thenReturn(Optional.of(mapping));
+        when(sourceFactory.capture(material)).thenReturn(source);
+        when(skillRewards.resolve(source)).thenReturn(Optional.of(
+                new SkillExperienceReward(SkillType.FARMING, 2)));
     }
 }

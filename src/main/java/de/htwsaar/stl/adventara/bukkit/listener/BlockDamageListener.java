@@ -1,6 +1,7 @@
 package de.htwsaar.stl.adventara.bukkit.listener;
 
-import de.htwsaar.stl.adventara.quest.bukkit.mapper.BlockMapper;
+import de.htwsaar.stl.adventara.gameplay.bukkit.adapter.BukkitBlockSourceFactory;
+import de.htwsaar.stl.adventara.skills.application.port.BlockSkillRewardResolver;
 import de.htwsaar.stl.adventara.skills.bukkit.registries.damage.BlockDamageHandlerRegistry;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.block.Block;
@@ -16,18 +17,16 @@ import org.springframework.stereotype.Component;
 public class BlockDamageListener implements Listener {
 
     private final BlockDamageHandlerRegistry handlerRegistry;
-    private final BlockMapper mapper;
+    private final BukkitBlockSourceFactory sourceFactory;
+    private final BlockSkillRewardResolver skillRewards;
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onBlockDamageEvent(BlockDamageEvent event) {
         Player player = event.getPlayer();
         Block damagedBlock = event.getBlock();
 
-        mapper.resolve(damagedBlock.getType()).ifPresent(mapping -> {
-                    handlerRegistry.handle(
-                            player, damagedBlock, mapping
-                    );
-                }
-        );
+        var source = sourceFactory.capture(damagedBlock.getType());
+        skillRewards.resolve(source).ifPresent(reward ->
+                handlerRegistry.handle(player, damagedBlock, reward));
     }
 }

@@ -1,15 +1,11 @@
 id: broken_banner
 name: "The Broken Banner"
-description: "Follow the retreating warband, strike its camp and survive its final attack at dawn."
+description: "Prepare the village forge and challenge the raiders at the old watchtower. Both jobs are accepted from your journal; no earlier campaign is required."
 
-requirements:
-  - type: CAMPAIGN_COMPLETED
-    campaign: ashwood_alarm
+requirements: []
 
 quests:
   - rebuild_the_arsenal
-  - scouts_on_the_road
-  - storm_the_raider_camp
   - last_stand_at_dawn
 
 completion:

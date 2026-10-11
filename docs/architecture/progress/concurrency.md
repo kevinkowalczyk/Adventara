@@ -4,9 +4,15 @@
 
 ## Execution contexts
 
-Normal quest progress is driven by Bukkit gameplay on the main thread. Database loads and saves run on configured executors. Guava `EventBus` does not change threads: every subscriber executes on its publisher's thread.
+Normal quest progress is driven by Bukkit gameplay in the owning Folia player/entity or
+region context. Database loads and saves run on configured executors. greenrobot handlers
+use `ThreadMode.POSTING`: every subscriber executes on its publisher's thread, and
+concurrent publishers can enter the same listener simultaneously.
 
-The architecture therefore protects the boundary between main-thread mutation and asynchronous persistence rather than treating every domain method as freely concurrent.
+The event transport does not serialize player state or establish region ownership.
+Gameplay producers retain the owning context; caches and mutable progress snapshots
+protect their existing asynchronous persistence boundaries. An asynchronous producer
+must explicitly coordinate updates for the same player.
 
 ## Tracker-level consistency
 

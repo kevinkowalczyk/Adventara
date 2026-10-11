@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.campaign.integration;
 
-import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
+import static org.assertj.core.api.Assertions.assertThat;
+
 import de.htwsaar.stl.adventara.TestConfig;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
@@ -13,8 +13,9 @@ import de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleService
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignAvailableEvent;
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignCompletedEvent;
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.BlockBrokenEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.ProgressUpdatedEvent;
@@ -23,13 +24,16 @@ import de.htwsaar.stl.adventara.quest.domain.events.status.QuestInteractionEvent
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestReadyEvent;
 import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.BlockObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
-import de.htwsaar.stl.adventara.quest.domain.model.objective.ProgressObjective;
 import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import de.htwsaar.stl.adventara.testsupport.InMemoryCampaignRepository;
 import de.htwsaar.stl.adventara.testsupport.InMemoryQuestService;
+import java.util.*;
+import org.greenrobot.eventbus.EventBus;
+import org.greenrobot.eventbus.Subscribe;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,10 +43,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
-
-import java.util.*;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Exercises complete gameplay paths through the real EventBus, lifecycle services,
@@ -54,7 +54,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         TestConfig.class,
         CampaignEndToEndTest.FixtureConfig.class
 })
-class CampaignEndToEndTest {
+public class CampaignEndToEndTest {
 
     private static final String FOREST_CAMPAIGN_ID = "forest_campaign";
     private static final String BUILDER_CAMPAIGN_ID = "builder_campaign";
@@ -110,7 +110,7 @@ class CampaignEndToEndTest {
         eventRecorder.clear();
 
         // Act
-        postBlockBroken(QuestTargetType.WOOD);
+        postBlockBroken(BlockKey.minecraft("oak_log"));
 
         // Assert
         assertThat(questStatusService.getQuestStatus(playerId, FOREST_QUEST))
@@ -170,7 +170,7 @@ class CampaignEndToEndTest {
         eventRecorder.clear();
 
         // Act
-        postBlockBroken(QuestTargetType.WOOD);
+        postBlockBroken(BlockKey.minecraft("oak_log"));
 
         // Assert
         assertThat(questStatusService.getQuestStatus(playerId, FOREST_QUEST))
@@ -200,7 +200,7 @@ class CampaignEndToEndTest {
         eventRecorder.clear();
 
         // Act
-        postBlockBroken(QuestTargetType.STONE);
+        postBlockBroken(BlockKey.minecraft("stone"));
 
         // Assert
         assertThat(questStatusService.getQuestStatus(playerId, FOREST_QUEST))
@@ -226,8 +226,8 @@ class CampaignEndToEndTest {
         eventBus.post(new QuestInteractionEvent(playerId, questName));
     }
 
-    private void postBlockBroken(QuestTargetType targetType) {
-        eventBus.post(new BlockBrokenEvent(playerId, Optional.of(targetType), Optional.empty()));
+    private void postBlockBroken(BlockKey sourceKey) {
+        eventBus.post(new BlockBrokenEvent(playerId, new BlockSource(sourceKey, sourceKey.equals(BlockKey.minecraft("oak_log")), false)));
     }
 
     /**
@@ -235,7 +235,7 @@ class CampaignEndToEndTest {
      * unlocked by completing the forest campaign, and one unrelated standalone quest.
      * This topology exposes tracking, parallel progress and campaign-unlock behavior.
      */
-    static class FixtureConfig {
+    public static class FixtureConfig {
 
         @Bean
         @Primary
@@ -250,10 +250,10 @@ class CampaignEndToEndTest {
         @Primary
         QuestService questService() {
             return new InMemoryQuestService(List.of(
-                    quest(FOREST_QUEST, FOREST_OBJECTIVE, QuestTargetType.WOOD),
-                    quest(BUILDER_QUEST, BUILDER_OBJECTIVE, QuestTargetType.WOOD),
-                    quest(FOLLOW_UP_QUEST, FOLLOW_UP_OBJECTIVE, QuestTargetType.STONE),
-                    quest(STANDALONE_QUEST, STANDALONE_OBJECTIVE, QuestTargetType.STONE)
+                    quest(FOREST_QUEST, FOREST_OBJECTIVE, BlockKey.minecraft("oak_log")),
+                    quest(BUILDER_QUEST, BUILDER_OBJECTIVE, BlockKey.minecraft("oak_log")),
+                    quest(FOLLOW_UP_QUEST, FOLLOW_UP_OBJECTIVE, BlockKey.minecraft("stone")),
+                    quest(STANDALONE_QUEST, STANDALONE_OBJECTIVE, BlockKey.minecraft("stone"))
             ));
         }
 
@@ -292,11 +292,10 @@ class CampaignEndToEndTest {
         private static Quest quest(
                 String questName,
                 String objectiveTitle,
-                QuestTargetType targetType
+                BlockKey sourceKey
         ) {
-            Objective objective = new ProgressObjective(objectiveTitle, objectiveTitle,
-                    targetType, REQUIRED_BLOCKS);
-
+            Objective objective = new BlockObjective(objectiveTitle, objectiveTitle,
+                    sourceKey, REQUIRED_BLOCKS);
 
             Quest quest = new Quest();
             quest.setId(questName);
@@ -309,7 +308,7 @@ class CampaignEndToEndTest {
     }
 
     /** Records domain events emitted by the real EventBus during one scenario. */
-    private static final class CampaignEventRecorder {
+    public static final class CampaignEventRecorder {
         private final List<ProgressUpdatedEvent> progressUpdatedEvents = new ArrayList<>();
         private final List<QuestReadyEvent> questReadyEvents = new ArrayList<>();
         private final List<QuestCompletedEvent> questCompletedEvents = new ArrayList<>();

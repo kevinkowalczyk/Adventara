@@ -1,21 +1,20 @@
 package de.htwsaar.stl.adventara.quest.bukkit.menu;
 
-import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.quest.bukkit.tracker.QuestTrackerService;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestInteractionEvent;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.springframework.stereotype.Component;
 
-import java.util.UUID;
-
 @Component
 @RequiredArgsConstructor
 public class QuestGuiController {
 
-    private final EventBus eventBus;
+    private final DomainEventPublisher eventPublisher;
     private final QuestGuiManager manager;
     private final QuestGuiService service;
     private final QuestTrackerService trackerService;
@@ -109,7 +108,7 @@ public class QuestGuiController {
             return;
         }
 
-        eventBus.post(new QuestInteractionEvent(player, questKey));
+        eventPublisher.publish(new QuestInteractionEvent(player, questKey));
         renderGuiMenu(player);
     }
 

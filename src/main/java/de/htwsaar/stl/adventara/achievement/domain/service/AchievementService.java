@@ -4,6 +4,7 @@ import de.htwsaar.stl.adventara.achievement.domain.model.player.PlayerAchievemen
 import de.htwsaar.stl.adventara.achievement.domain.model.presentation.AchievementOverview;
 import de.htwsaar.stl.adventara.achievement.domain.model.progress.AchievementStatisticKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
 import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
@@ -51,6 +52,15 @@ public interface AchievementService {
      * @throws RuntimeException if a canonical progress source cannot be read
      */
     void observeSource(UUID playerId, AchievementProgressKey key, String identity, int value);
+
+    /**
+     * Records one eligible block action, its exact source and all captured tags atomically.
+     * The total block counter increases once even when several tags match.
+     *
+     * @param playerId player responsible for the action
+     * @param source immutable block key and tag memberships captured before removal
+     */
+    void recordBlockAction(UUID playerId, BlockSource source);
 
     /**
      * Increments an eligible action counter and its aggregate exactly once; buffers while loading.

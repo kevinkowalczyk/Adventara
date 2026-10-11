@@ -1,6 +1,9 @@
 package de.htwsaar.stl.adventara.quest.domain.model.objective;
 
+/** Explicit action required to advance a quest objective. */
 public enum ObjectiveType {
-    PROGRESS,
+    BLOCK_BREAK,
+    ENTITY_KILL,
+    DISCOVER_STRUCTURE,
     DELIVERY
 }

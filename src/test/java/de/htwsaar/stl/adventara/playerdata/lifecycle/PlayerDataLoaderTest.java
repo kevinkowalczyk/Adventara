@@ -1,7 +1,10 @@
 package de.htwsaar.stl.adventara.playerdata.lifecycle;
 
-import com.google.common.eventbus.EventBus;
-import de.htwsaar.stl.adventara.TestPlatformTaskScheduler;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.mock;
+
+import de.htwsaar.stl.adventara.testsupport.TestPlatformTaskScheduler;
 import de.htwsaar.stl.adventara.achievement.domain.service.AchievementService;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
 import de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleService;
@@ -9,16 +12,15 @@ import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerJoinedEvent;
 import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
-import org.junit.jupiter.api.Test;
-
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Queue;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.*;
+import org.greenrobot.eventbus.EventBus;
+import org.junit.jupiter.api.Test;
 
 class PlayerDataLoaderTest {
 
@@ -48,17 +50,16 @@ class PlayerDataLoaderTest {
         when(statusService.findMissingQuests(player)).thenReturn(List.of());
         when(campaignService.findMissingCampaigns(player)).thenReturn(List.of(missingCampaign));
 
-        PlayerDataLoader loader = new PlayerDataLoader(
+        PlayerDataLoader loader = new PlayerDataLoader(mock(DomainEventSubscriptions.class),
                 statusService,
                 new TestPlatformTaskScheduler(),
                 lifecycleService,
                 campaignService,
                 campaignLifecycleService,
                 persistenceService,
-                achievementService,
-                eventBus
+                achievementService
         );
-        loader.init();
+        eventBus.register(loader);
 
         eventBus.post(new PlayerJoinedEvent(player));
 
@@ -67,7 +68,7 @@ class PlayerDataLoaderTest {
         verify(campaignService).addMissingCampaigns(player, List.of(missingCampaign));
         verify(campaignLifecycleService).unlockEligibleCampaigns(player);
         verify(lifecycleService).unlockQuests(player);
-        loader.destroy();
+        eventBus.unregister(loader);
     }
 
     @Test
@@ -83,17 +84,16 @@ class PlayerDataLoaderTest {
         PlayerDataLoadResult staleResult = new PlayerDataLoadResult(player, 1, false);
         when(persistenceService.load(player)).thenReturn(CompletableFuture.completedFuture(staleResult));
 
-        PlayerDataLoader loader = new PlayerDataLoader(
+        PlayerDataLoader loader = new PlayerDataLoader(mock(DomainEventSubscriptions.class),
                 statusService,
                 new TestPlatformTaskScheduler(),
                 lifecycleService,
                 campaignService,
                 campaignLifecycleService,
                 persistenceService,
-                achievementService,
-                eventBus
+                achievementService
         );
-        loader.init();
+        eventBus.register(loader);
 
         eventBus.post(new PlayerJoinedEvent(player));
 
@@ -105,7 +105,7 @@ class PlayerDataLoaderTest {
                 campaignService,
                 campaignLifecycleService
         );
-        loader.destroy();
+        eventBus.unregister(loader);
     }
 
     @Test
@@ -133,17 +133,16 @@ class PlayerDataLoaderTest {
             return CompletableFuture.completedFuture(null);
         });
 
-        PlayerDataLoader loader = new PlayerDataLoader(
+        PlayerDataLoader loader = new PlayerDataLoader(mock(DomainEventSubscriptions.class),
                 statusService,
                 taskScheduler,
                 lifecycleService,
                 campaignService,
                 campaignLifecycleService,
                 persistenceService,
-                achievementService,
-                eventBus
+                achievementService
         );
-        loader.init();
+        eventBus.register(loader);
 
         eventBus.post(new PlayerJoinedEvent(player));
         assertThat(taskScheduler.scheduledPlayer).as("unlock callbacks must use the player's context")
@@ -152,7 +151,7 @@ class PlayerDataLoaderTest {
 
         verify(lifecycleService, never()).unlockQuests(player);
         verify(campaignLifecycleService, never()).unlockEligibleCampaigns(player);
-        loader.destroy();
+        eventBus.unregister(loader);
     }
 
     private static final class QueuedPlatformTaskScheduler extends TestPlatformTaskScheduler {

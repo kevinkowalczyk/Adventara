@@ -1,21 +1,19 @@
 package de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.objectives;
 
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
+
+import de.htwsaar.stl.adventara.quest.domain.model.objective.ObjectiveType;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.config.ObjectiveConfig;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.config.QuestConfig;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.QuestValidationContext;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.ValidationResult;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectiveValidationMessages;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectivesUniqueTargetRule;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import de.htwsaar.stl.adventara.quest.domain.model.objective.ObjectiveType;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-
-import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 class ObjectivesUniqueTargetRuleTest {
 
@@ -56,8 +54,8 @@ class ObjectivesUniqueTargetRuleTest {
     @Test
     void validate_uniqueTargetsShouldReturnNoErrors() {
         quest.setObjectives(List.of(
-                objective("Kill Spiders", QuestTargetType.SPIDER),
-                objective("Kill Goblins", QuestTargetType.GOBLIN)
+                objective("Kill Spiders", "minecraft:spider"),
+                objective("Kill Goblins", "minecraft:zombie")
         ));
 
         List<ValidationResult> errors = validate();
@@ -69,8 +67,8 @@ class ObjectivesUniqueTargetRuleTest {
     @Test
     void validate_duplicateTargetShouldReturnErrorForEachDuplicateObjective() {
         quest.setObjectives(List.of(
-                objective("Kill Spiders", QuestTargetType.SPIDER),
-                objective("Kill More Spiders", QuestTargetType.SPIDER)
+                objective("Kill Spiders", "minecraft:spider"),
+                objective("Kill More Spiders", "minecraft:spider")
         ));
 
         List<ValidationResult> errors = validate();
@@ -111,7 +109,7 @@ class ObjectivesUniqueTargetRuleTest {
     void validate_singleNullTargetShouldBeIgnored() {
         quest.setObjectives(List.of(
                 objective("Objective 1", null),
-                objective("Objective 2", QuestTargetType.SPIDER)
+                objective("Objective 2", "minecraft:spider")
         ));
 
         List<ValidationResult> errors = validate();
@@ -123,10 +121,10 @@ class ObjectivesUniqueTargetRuleTest {
     @Test
     void validate_multipleDuplicateTargetsShouldReturnAllErrors() {
         quest.setObjectives(List.of(
-                objective("Spider 1", QuestTargetType.SPIDER),
-                objective("Spider 2", QuestTargetType.SPIDER),
-                objective("Goblin 1", QuestTargetType.GOBLIN),
-                objective("Goblin 2", QuestTargetType.GOBLIN)
+                objective("Spider 1", "minecraft:spider"),
+                objective("Spider 2", "minecraft:spider"),
+                objective("Goblin 1", "minecraft:zombie"),
+                objective("Goblin 2", "minecraft:zombie")
         ));
 
         List<ValidationResult> errors = validate();
@@ -149,9 +147,9 @@ class ObjectivesUniqueTargetRuleTest {
     @Test
     void validate_ShouldIgnoreDeliveryTargetsWhenCountingUnrestrictedObjectives() {
         // Arrange
-        ObjectiveConfig delivery = objective("Delivery", QuestTargetType.GOBLIN);
+        ObjectiveConfig delivery = objective("Delivery", "minecraft:zombie");
         delivery.setType(ObjectiveType.DELIVERY);
-        quest.setObjectives(List.of(delivery, objective("Kill", QuestTargetType.GOBLIN)));
+        quest.setObjectives(List.of(delivery, objective("Kill", "minecraft:zombie")));
 
         // Act
         List<ValidationResult> errors = validate();
@@ -162,10 +160,11 @@ class ObjectivesUniqueTargetRuleTest {
 
     private ObjectiveConfig objective(
             String title,
-            QuestTargetType target) {
+            String target) {
 
         ObjectiveConfig objective = new ObjectiveConfig();
         objective.setTitle(title);
+        objective.setType(ObjectiveType.ENTITY_KILL);
         objective.setTarget(target);
         objective.setAmount(1);
         return objective;

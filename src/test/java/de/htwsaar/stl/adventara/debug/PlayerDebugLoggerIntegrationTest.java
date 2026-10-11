@@ -1,23 +1,25 @@
 package de.htwsaar.stl.adventara.debug;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
-import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import de.htwsaar.stl.adventara.skills.domain.events.ExperienceGainEvent;
 import de.htwsaar.stl.adventara.skills.domain.model.LevelUpResult;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.skills.domain.model.XpSource;
+import java.util.List;
+import java.util.UUID;
+import org.greenrobot.eventbus.EventBus;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
-
-import java.util.List;
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 class PlayerDebugLoggerIntegrationTest {
 
@@ -39,8 +41,8 @@ class PlayerDebugLoggerIntegrationTest {
     @BeforeEach
     void setUp() {
         eventBus = new EventBus();
-        playerDebugLogger = new PlayerDebugLogger(eventBus);
-        playerDebugLogger.register();
+        playerDebugLogger = new PlayerDebugLogger(mock(DomainEventSubscriptions.class));
+        eventBus.register(playerDebugLogger);
 
         logger = (Logger) LoggerFactory.getLogger(PlayerDebugLogger.class);
         originalLoggerLevel = logger.getLevel();
@@ -55,7 +57,7 @@ class PlayerDebugLoggerIntegrationTest {
         logger.detachAppender(logAppender);
         logAppender.stop();
         logger.setLevel(originalLoggerLevel);
-        playerDebugLogger.unregister();
+        eventBus.unregister(playerDebugLogger);
     }
 
     @Test

@@ -1,6 +1,5 @@
 package de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.objective;
 
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.ObjectiveType;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.config.ObjectiveConfig;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.config.QuestConfig;
@@ -39,28 +38,32 @@ public class ObjectivesUniqueTargetRule implements QuestValidationRule {
 
         final List<ValidationResult> errors = new ArrayList<>();
 
-        final Map<QuestTargetType, Long> occurrences = objectives.stream()
+        final Map<TargetIdentity, Long> occurrences = objectives.stream()
+                .filter(Objects::nonNull)
                 .filter(objective -> objective.getType() != ObjectiveType.DELIVERY)
                 .filter(objective -> objective.getArea() == null)
-                .map(ObjectiveConfig::getTarget)
-                .filter(Objects::nonNull)
+                .filter(objective -> objective.getTarget() != null || objective.getTag() != null)
+                .map(this::identity)
                 .collect(Collectors.groupingBy(
                         Function.identity(),
                         Collectors.counting()
                 ));
 
         for (ObjectiveConfig objective : objectives) {
+            if (objective == null) {
+                continue;
+            }
             if (objective.getType() == ObjectiveType.DELIVERY || objective.getArea() != null) {
                 continue;
             }
-            final QuestTargetType target = objective.getTarget();
+            final String target = objective.getTarget();
 
-            if (target == null) {
+            if (target == null && objective.getTag() == null) {
                 continue;
             }
 
             check(errors,
-                    occurrences.get(target) != 1,
+                    occurrences.get(identity(objective)) != 1,
                     quest,
                     ObjectiveValidationMessages
                             .objectiveHasNoUniqueTarget(
@@ -72,6 +75,15 @@ public class ObjectivesUniqueTargetRule implements QuestValidationRule {
         return errors;
     }
 
+    /** Separates actions and distinguishes exact keys from tag membership. */
+    private TargetIdentity identity(ObjectiveConfig objective) {
+        return new TargetIdentity(objective.getType(), objective.getTarget(), objective.getTag());
+    }
+
+    private record TargetIdentity(ObjectiveType type, String target, String tag) {
+    }
+
+    /** Adds a quest-scoped error only when the duplicate condition is met. */
     private void check(
             final List<ValidationResult> errors,
             final boolean invalid,

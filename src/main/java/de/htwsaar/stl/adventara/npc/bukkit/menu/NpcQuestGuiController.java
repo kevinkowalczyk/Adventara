@@ -1,26 +1,25 @@
 package de.htwsaar.stl.adventara.npc.bukkit.menu;
 
-import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
+import de.htwsaar.stl.adventara.delivery.application.port.inbound.QuestDeliveryService;
 import de.htwsaar.stl.adventara.delivery.domain.DeliveryResult;
-import de.htwsaar.stl.adventara.delivery.infrastructure.service.QuestDeliveryService;
 import de.htwsaar.stl.adventara.quest.bukkit.tracker.QuestTrackerService;
 import de.htwsaar.stl.adventara.quest.domain.events.status.NpcInteractionEvent;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
-import java.util.LinkedHashSet;
-import java.util.Set;
-import java.util.UUID;
-
 @org.springframework.stereotype.Component
 @RequiredArgsConstructor
 public class NpcQuestGuiController {
 
-    private final EventBus eventBus;
+    private final DomainEventPublisher eventPublisher;
     private final NpcQuestGuiManager manager;
     private final NpcQuestGuiService service;
     private final QuestTrackerService trackerService;
@@ -88,7 +87,7 @@ public class NpcQuestGuiController {
     private void handleAction(UUID player, String npcId, NpcMenuAction action) {
         switch (action) {
             case NpcMenuAction.QuestInteraction interaction ->
-                    eventBus.post(new NpcInteractionEvent(
+                    eventPublisher.publish(new NpcInteractionEvent(
                             player,
                             interaction.questKey(),
                             npcId

@@ -1,22 +1,40 @@
 package de.htwsaar.stl.adventara;
 
-import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.loader.AchievementLoader;
 import de.htwsaar.stl.adventara.bootstrap.config.AppConfig;
 import de.htwsaar.stl.adventara.bootstrap.config.ExecutorsConfig;
 import de.htwsaar.stl.adventara.bootstrap.config.ScheduledExecutorConfig;
+import de.htwsaar.stl.adventara.delivery.application.port.PlayerItemGateway;
 import de.htwsaar.stl.adventara.delivery.domain.ItemKey;
 import de.htwsaar.stl.adventara.delivery.domain.RemovalResult;
-import de.htwsaar.stl.adventara.delivery.infrastructure.PlayerItemGateway;
+import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterDefinitionRegistrar;
+import de.htwsaar.stl.adventara.npc.application.port.NpcPresentationPort;
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
 import de.htwsaar.stl.adventara.npc.infrastructure.loader.NpcLoader;
+import de.htwsaar.stl.adventara.notification.application.model.NotificationDeliveryResult;
+import de.htwsaar.stl.adventara.notification.application.port.NotificationSender;
+import de.htwsaar.stl.adventara.quest.application.port.QuestSourceCatalog;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.QuestDefinitionSynchronizer;
-import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterDefinitionRegistrar;
+import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardDeliveryResult;
+import de.htwsaar.stl.adventara.quest.rewards.application.port.EconomyRewardPort;
+import de.htwsaar.stl.adventara.quest.rewards.application.port.InventoryRewardPort;
+import de.htwsaar.stl.adventara.skills.application.passive.PassiveEffectResult;
+import de.htwsaar.stl.adventara.skills.application.port.BlockSkillRewardResolver;
+import de.htwsaar.stl.adventara.skills.application.port.EnemySkillRewardResolver;
+import de.htwsaar.stl.adventara.skills.application.port.PassiveEffectPort;
+import de.htwsaar.stl.adventara.skills.application.reward.VanillaBlockSkillRewards;
+import de.htwsaar.stl.adventara.skills.application.reward.VanillaEnemySkillRewards;
 import de.htwsaar.stl.adventara.skills.domain.ability.definition.AbilityDefinition;
 import de.htwsaar.stl.adventara.skills.domain.progression.experience.ExperienceCurve;
 import de.htwsaar.stl.adventara.skills.infrastructure.ability.definition.AbilityConfigLoader;
 import de.htwsaar.stl.adventara.skills.infrastructure.progression.experience.ExperienceCurveConfigLoader;
+import de.htwsaar.stl.adventara.testsupport.TestEncounterEntitySpawner;
+import de.htwsaar.stl.adventara.testsupport.TestEncounterStartFeedback;
+import de.htwsaar.stl.adventara.testsupport.TestInventoryRewardPort;
+import de.htwsaar.stl.adventara.testsupport.TestNpcPresentationPort;
+import de.htwsaar.stl.adventara.testsupport.TestPlatformTaskScheduler;
+import de.htwsaar.stl.adventara.testsupport.TestQuestSourceCatalog;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
@@ -25,11 +43,13 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.logging.Logger;
 import java.util.stream.Stream;
 import javax.sql.DataSource;
 import org.flywaydb.core.Flyway;
+import org.greenrobot.eventbus.EventBus;
 import org.jooq.DSLContext;
 import org.jooq.SQLDialect;
 import org.jooq.impl.DSL;
@@ -63,6 +83,48 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
         }
 )
 public class TestConfig {
+
+    @Bean
+    public NotificationSender notificationSender() {
+        return (playerId, notification) -> NotificationDeliveryResult.DELIVERED;
+    }
+
+    @Bean
+    public NpcPresentationPort npcPresentationPort() {
+        return new TestNpcPresentationPort();
+    }
+
+    @Bean
+    public InventoryRewardPort inventoryRewardPort() {
+        return new TestInventoryRewardPort();
+    }
+
+    @Bean
+    public EconomyRewardPort economyRewardPort() {
+        return (playerId, amount) ->
+                RewardDeliveryResult.success();
+    }
+
+    @Bean
+    public PassiveEffectPort passiveEffectPort() {
+        return (playerId, ability, value) -> CompletableFuture.completedStage(
+                PassiveEffectResult.applied());
+    }
+
+    @Bean
+    public QuestSourceCatalog questSourceCatalog() {
+        return TestQuestSourceCatalog.vanilla();
+    }
+
+    @Bean
+    public BlockSkillRewardResolver blockSkillRewardResolver() {
+        return new VanillaBlockSkillRewards()::resolve;
+    }
+
+    @Bean
+    public EnemySkillRewardResolver enemySkillRewardResolver() {
+        return new VanillaEnemySkillRewards()::resolve;
+    }
 
     @Bean
     public PlatformTaskScheduler platformTaskScheduler() {
@@ -261,6 +323,6 @@ public class TestConfig {
 
     @Bean
     public EventBus eventBus() {
-        return new EventBus();
+        return new AppConfig().eventBus();
     }
 }

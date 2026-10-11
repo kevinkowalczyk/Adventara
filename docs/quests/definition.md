@@ -50,7 +50,7 @@ requirements:
 `questType` ist eine grobe Kategorie für die Anzeige (`FARMING`, `FIGHTING`
 oder `EXPLORATION`). Welche Aktion tatsächlich Fortschritt auslöst, bestimmt
 jedes einzelne Objective über seinen Objective-Typ und gegebenenfalls `target`.
-Die beiden Objective-Typen sind [PROGRESS und DELIVERY](./objectives.md).
+Die Objective-Typen sind [BLOCK_BREAK, ENTITY_KILL, DISCOVER_STRUCTURE und DELIVERY](./objectives.md).
 
 `method` legt fest, wie eine Quest angeboten wird. Ohne Angabe gilt `DEFAULT`:
 Die Quest folgt dem normalen Freischaltungs- und Quest-Menü-Ablauf. Mit

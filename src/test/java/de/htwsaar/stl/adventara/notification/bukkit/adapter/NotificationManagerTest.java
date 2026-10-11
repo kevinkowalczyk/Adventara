@@ -1,0 +1,324 @@
+package de.htwsaar.stl.adventara.notification.bukkit.adapter;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import de.htwsaar.stl.adventara.TaskHandle;
+import de.htwsaar.stl.adventara.notification.application.model.Notification;
+import de.htwsaar.stl.adventara.notification.application.model.NotificationDeliveryResult;
+import de.htwsaar.stl.adventara.notification.application.model.NotificationPriority;
+import de.htwsaar.stl.adventara.notification.application.service.NotificationCoordinatorImpl;
+import de.htwsaar.stl.adventara.testsupport.ConcurrentTestActions;
+import de.htwsaar.stl.adventara.testsupport.TestPlatformTaskScheduler;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.RejectedExecutionException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+/** Exercises player-context scheduling with a virtual scheduler and an output port test adapter. */
+class NotificationManagerTest {
+
+    private static final Duration NOTIFICATION_INTERVAL = Duration.ofMillis(2600);
+
+    private final UUID playerId = UUID.randomUUID();
+    private final QueuedPlayerScheduler scheduler = new QueuedPlayerScheduler();
+    private final List<Notification> delivered = new ArrayList<>();
+    private NotificationManager manager;
+    private boolean recipientAvailable = true;
+    private boolean failDelivery;
+
+    @BeforeEach
+    void setUp() {
+        NotificationCoordinatorImpl coordinator = new NotificationCoordinatorImpl(
+                (recipient, notification) -> {
+                    assertThat(scheduler.inPlayerContext)
+                            .as("delivery must run in the player context").isTrue();
+                    if (failDelivery) {
+                        throw new IllegalStateException("delivery failed");
+                    }
+                    if (!recipientAvailable) {
+                        return NotificationDeliveryResult.UNAVAILABLE;
+                    }
+                    delivered.add(notification);
+                    return NotificationDeliveryResult.DELIVERED;
+                });
+        manager = new NotificationManager(scheduler, coordinator);
+    }
+
+    @Test
+    void eventBurst_ShouldBeCollectedBeforeShowingTheHighestPriorityNotification() {
+        // Arrange
+        Notification unlocked = notification("unlocked", NotificationPriority.NORMAL);
+        Notification completed = notification("completed", NotificationPriority.HIGH);
+        Notification progress = notification("progress", NotificationPriority.LOW);
+
+        // Act
+        manager.enqueue(playerId, unlocked);
+        manager.enqueue(playerId, completed);
+        manager.enqueue(playerId, progress);
+
+        // Assert
+        assertThat(delivered).isEmpty();
+        assertThat(scheduler.playerTasks).hasSize(1);
+        scheduler.runPlayerTasks();
+        advanceAndDeliver(NOTIFICATION_INTERVAL);
+        advanceAndDeliver(NOTIFICATION_INTERVAL);
+        assertThat(names(delivered)).containsExactly("completed", "unlocked", "progress");
+    }
+
+    @Test
+    void activeTitle_ShouldFinishItsEntireDurationBeforeTheNextMessage() {
+        // Arrange
+        Notification title = notification("title", NotificationPriority.NORMAL);
+        Notification achievement = notification("achievement", NotificationPriority.HIGH);
+        manager.enqueue(playerId, title);
+        scheduler.runPlayerTasks();
+        // Act
+        manager.enqueue(playerId, achievement);
+        advanceAndDeliver(NOTIFICATION_INTERVAL.minusMillis(1));
+
+        // Assert
+        assertThat(names(delivered)).containsExactly("title");
+        advanceAndDeliver(Duration.ofMillis(1));
+        assertThat(names(delivered)).containsExactly("title", "achievement");
+    }
+
+    @Test
+    void enqueueDuringTheFinalPause_ShouldContinueTheExistingSequence() {
+        // Arrange
+        manager.enqueue(playerId, notification("first", NotificationPriority.NORMAL));
+        scheduler.runPlayerTasks();
+        // Act
+        manager.enqueue(playerId, notification("second", NotificationPriority.NORMAL));
+        advanceAndDeliver(NOTIFICATION_INTERVAL.minusMillis(1));
+
+        // Assert
+        assertThat(names(delivered)).containsExactly("first");
+        advanceAndDeliver(Duration.ofMillis(1));
+        assertThat(names(delivered)).containsExactly("first", "second");
+    }
+
+    @Test
+    void clear_ShouldCancelTheContinuationAndDiscardAnAlreadyQueuedPlayerCallback() {
+        // Arrange
+        manager.enqueue(playerId, notification("first", NotificationPriority.NORMAL));
+        manager.enqueue(playerId, notification("old", NotificationPriority.NORMAL));
+        scheduler.runPlayerTasks();
+        scheduler.advanceTimeBy(NOTIFICATION_INTERVAL);
+        Runnable oldCallback = scheduler.playerTasks.getFirst();
+
+        // Act
+        manager.clearPlayerNotifications(playerId);
+        manager.enqueue(playerId, notification("new", NotificationPriority.NORMAL));
+        oldCallback.run();
+        scheduler.runPlayerTasks();
+
+        // Assert
+        assertThat(names(delivered)).containsExactly("first", "new");
+    }
+
+    @Test
+    void clear_ShouldCancelWaitingTimersAndPreserveAnotherPlayersSequence() {
+        // Arrange
+        UUID otherPlayer = UUID.randomUUID();
+        manager.enqueue(playerId, notification("first", NotificationPriority.NORMAL));
+        manager.enqueue(playerId, notification("discarded", NotificationPriority.NORMAL));
+        manager.enqueue(otherPlayer, notification("other-first", NotificationPriority.NORMAL));
+        manager.enqueue(otherPlayer, notification("other-second", NotificationPriority.NORMAL));
+        scheduler.runPlayerTasks();
+
+        // Act
+        manager.clearPlayerNotifications(playerId);
+        advanceAndDeliver(NOTIFICATION_INTERVAL);
+
+        // Assert
+        assertThat(scheduler.handles.getFirst().isCancelled()).isTrue();
+        assertThat(names(delivered)).containsExactly("first", "other-first", "other-second");
+    }
+
+    @Test
+    void destroy_ShouldCancelTimersIgnoreQueuedCallbacksAndRejectNewSubmissions() {
+        // Arrange
+        manager.enqueue(playerId, notification("first", NotificationPriority.NORMAL));
+        scheduler.runPlayerTasks();
+        manager.enqueue(UUID.randomUUID(), notification("queued", NotificationPriority.NORMAL));
+
+        // Act
+        manager.destroy();
+        scheduler.runPlayerTasks();
+        manager.enqueue(playerId, notification("after-shutdown", NotificationPriority.HIGH));
+        advanceAndDeliver(Duration.ofSeconds(10));
+
+        // Assert
+        assertThat(scheduler.handles.getFirst().isCancelled()).isTrue();
+        assertThat(names(delivered)).containsExactly("first");
+        assertThat(scheduler.playerTasks).isEmpty();
+    }
+
+    @Test
+    void offlinePlayer_ShouldDiscardTheOldSequenceAndAcceptANewOneAfterRejoin() {
+        // Arrange
+        scheduler.playerAvailable = false;
+        manager.enqueue(playerId, notification("offline", NotificationPriority.NORMAL));
+
+        // Act
+        scheduler.playerAvailable = true;
+        manager.enqueue(playerId, notification("online", NotificationPriority.NORMAL));
+        scheduler.runPlayerTasks();
+
+        // Assert
+        assertThat(names(delivered)).containsExactly("online");
+    }
+
+    @Test
+    void recipientMissingAtDelivery_ShouldDiscardTheQueue() {
+        // Arrange
+        manager.enqueue(playerId, notification("missing", NotificationPriority.NORMAL));
+        recipientAvailable = false;
+        scheduler.runPlayerTasks();
+
+        // Act
+        recipientAvailable = true;
+        manager.enqueue(playerId, notification("new", NotificationPriority.NORMAL));
+        scheduler.runPlayerTasks();
+
+        // Assert
+        assertThat(names(delivered)).containsExactly("new");
+    }
+
+    @Test
+    void deliveryFailure_ShouldKeepTheDurationAndContinueWithTheNextMessage() {
+        // Arrange
+        manager.enqueue(playerId, notification("failed-title", NotificationPriority.HIGH));
+        Notification next = notification("next", NotificationPriority.NORMAL);
+        manager.enqueue(playerId, next);
+        failDelivery = true;
+        scheduler.runPlayerTasks();
+
+        // Act
+        failDelivery = false;
+        advanceAndDeliver(NOTIFICATION_INTERVAL.minusMillis(1));
+        // Assert
+        assertThat(delivered).isEmpty();
+        advanceAndDeliver(Duration.ofMillis(1));
+        assertThat(names(delivered)).containsExactly("next");
+    }
+
+    @Test
+    void schedulingFailure_ShouldNotLeaveAStuckSequence() {
+        // Arrange
+        scheduler.rejectAsync = true;
+        manager.enqueue(playerId, notification("first", NotificationPriority.NORMAL));
+        scheduler.runPlayerTasks();
+
+        // Act
+        scheduler.rejectAsync = false;
+        Notification next = notification("next", NotificationPriority.NORMAL);
+        manager.enqueue(playerId, next);
+        scheduler.runPlayerTasks();
+
+        // Assert
+        assertThat(names(delivered)).containsExactly("first", "next");
+    }
+
+    @Test
+    void fullQueue_ShouldAdmitAnAchievementByReplacingProgress() {
+        // Arrange
+        for (int index = 0; index < 12; index++) {
+            manager.enqueue(playerId, notification("progress-" + index, NotificationPriority.LOW));
+        }
+        Notification achievement = notification("completed", NotificationPriority.HIGH);
+
+        // Act
+        manager.enqueue(playerId, achievement);
+        scheduler.runPlayerTasks();
+        for (int index = 0; index < 12; index++) {
+            advanceAndDeliver(NOTIFICATION_INTERVAL);
+        }
+
+        // Assert
+        assertThat(names(delivered)).hasSize(12).first().isEqualTo("completed");
+        assertThat(names(delivered)).doesNotContain("progress-11");
+    }
+
+    @Test
+    void concurrentSubmissions_ShouldStartOnlyOneBoundedSequence() throws Exception {
+        // Arrange
+        Runnable[] producers = new Runnable[4];
+        for (int worker = 0; worker < producers.length; worker++) {
+            int producer = worker;
+            producers[worker] = () -> {
+                for (int index = 0; index < 8; index++) {
+                    manager.enqueue(playerId,
+                            notification(producer + "-" + index, NotificationPriority.NORMAL));
+                }
+            };
+        }
+
+        // Act
+        ConcurrentTestActions.runConcurrently(producers);
+
+        // Assert
+        assertThat(scheduler.playerTasks).hasSize(1);
+        scheduler.runPlayerTasks();
+        for (int index = 0; index < 12; index++) {
+            advanceAndDeliver(NOTIFICATION_INTERVAL);
+        }
+        assertThat(delivered).hasSize(12).doesNotHaveDuplicates();
+    }
+
+    private void advanceAndDeliver(Duration elapsed) {
+        scheduler.advanceTimeBy(elapsed);
+        scheduler.runPlayerTasks();
+    }
+
+    private Notification notification(String name, NotificationPriority priority) {
+        return new Notification.ConfiguredTitle("test", "subject", name, priority);
+    }
+
+    private List<String> names(List<Notification> notifications) {
+        return notifications.stream()
+                .map(notification -> ((Notification.ConfiguredTitle) notification).displayName())
+                .toList();
+    }
+
+    private static final class QueuedPlayerScheduler extends TestPlatformTaskScheduler {
+        private final List<Runnable> playerTasks = new ArrayList<>();
+        private final List<TaskHandle> handles = new ArrayList<>();
+        private boolean playerAvailable = true;
+        private boolean inPlayerContext;
+        private boolean rejectAsync;
+
+        @Override
+        public boolean executeForPlayer(UUID playerId, Runnable task) {
+            if (!playerAvailable) {
+                return false;
+            }
+            playerTasks.add(task);
+            return true;
+        }
+
+        @Override
+        public TaskHandle scheduleAsync(Duration delay, Runnable task) {
+            if (rejectAsync) {
+                throw new RejectedExecutionException("scheduler stopped");
+            }
+            TaskHandle handle = super.scheduleAsync(delay, task);
+            handles.add(handle);
+            return handle;
+        }
+
+        private void runPlayerTasks() {
+            List<Runnable> due = List.copyOf(playerTasks);
+            playerTasks.clear();
+            inPlayerContext = true;
+            try {
+                due.forEach(Runnable::run);
+            } finally {
+                inPlayerContext = false;
+            }
+        }
+    }
+}

@@ -1,0 +1,57 @@
+package de.htwsaar.stl.adventara.quest.domain.model.objective;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockTagKey;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+class ActionObjectiveTest {
+
+    private final BlockTagKey logs = BlockTagKey.minecraft("logs");
+
+    @Test
+    void accessors_ShouldExposeTheCommonObjectiveContractForTagsAndStructures() {
+        // Arrange
+        Objective tag = new BlockTagObjective("logs", "Gather logs", logs, 8);
+        Objective structure = new StructureObjective("village", "Find a village", StructureType.VILLAGE, 1);
+
+        // Act / Assert
+        assertThat(tag.getKey()).isEqualTo("logs");
+        assertThat(tag.getTitle()).isEqualTo("Gather logs");
+        assertThat(tag.getAmount()).isEqualTo(8);
+        assertThat(structure.getKey()).isEqualTo("village");
+        assertThat(structure.getTitle()).isEqualTo("Find a village");
+        assertThat(structure.getAmount()).isEqualTo(1);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, -1})
+    void construct_ShouldRejectNonPositiveAmounts(int amount) {
+        // Arrange / Act / Assert
+        assertThatThrownBy(() -> new BlockTagObjective("key", "title", logs, amount))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new StructureObjective("key", "title", StructureType.VILLAGE, amount))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void construct_ShouldRejectMissingRequiredFields() {
+        // Arrange / Act / Assert
+        assertThatThrownBy(() -> new BlockTagObjective(null, "title", logs, 1))
+                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> new BlockTagObjective("key", null, logs, 1))
+                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> new BlockTagObjective("key", "title", null, 1))
+                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> new StructureObjective(null, "title", StructureType.VILLAGE, 1))
+                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> new StructureObjective("key", null, StructureType.VILLAGE, 1))
+                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> new StructureObjective("key", "title", null, 1))
+                .isInstanceOf(NullPointerException.class);
+    }
+}

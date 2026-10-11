@@ -5,12 +5,15 @@ systems work. Pages describe the implementation and its design trade-offs.
 
 ## Feature guides
 
+- [Domain event transport](./domain-events.md)
+- [Ports and adapters conventions](./ports-and-adapters.md)
 - [Shared cache concurrency decisions](./cache-concurrency.md)
 - [Platform execution contexts](./execution-contexts.md)
 - [Notification delivery](./notifications.md)
 - [Blocktracker lifecycle and persistence](./blocktracker.md)
 
 - [Campaigns](./campaign/index.md)
+- [Static NPC presentation](./npc/index.md)
 - [NPC dialogues](./dialogue/index.md)
 - [Encounters](./encounters/index.md)
 - [Exploration](./exploration/index.md)

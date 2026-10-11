@@ -13,7 +13,8 @@ QuestConfig / ObjectiveConfig / RequirementConfig / RewardConfig
    │ dependency-cycle validation
    ▼
 QuestMapper
-   ├── ObjectiveFactory ──► ProgressObjective / DeliveryObjective
+   ├── ObjectiveFactory ──► BlockObjective / BlockTagObjective /
+   │                       EntityKillObjective / StructureObjective / DeliveryObjective
    └── RequirementFactory ► CompletedQuestRequirement /
                              SkillLevelRequirement / TalkToNpcRequirement
    ▼
@@ -45,10 +46,14 @@ valid domain quest.
 
 ## Factories and runtime types
 
-`ObjectiveFactory` maps `PROGRESS` or an omitted type to `ProgressObjective`,
-and `DELIVERY` to `DeliveryObjective`. `RequirementFactory` maps the YAML enum
-to one of the sealed `Requirement` implementations. Each requirement owns its
-`isMet(RequirementContext)` behavior.
+`ObjectiveFactory` maps explicit `BLOCK_BREAK`, `ENTITY_KILL`,
+`DISCOVER_STRUCTURE` and `DELIVERY` actions to their typed records. A block action
+requires exactly one of raw `target` or `tag`; other action types reject tags.
+There is no default action or legacy progress model. `ObjectiveSourceRule` checks
+canonical keys and registered block tags through the application-owned
+`QuestSourceCatalog`; discovery validates the supported `StructureType`.
+Only validated values become `BlockKey`, `EnemyKey` or `BlockTagKey` objects.
+`RequirementFactory` maps requirements to their sealed domain implementations.
 
 Objectives and requirements expose behavior-oriented interfaces, while
 type-specific data lives in their concrete records. Runtime consumers can use

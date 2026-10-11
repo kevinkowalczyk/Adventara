@@ -1,7 +1,5 @@
 package de.htwsaar.stl.adventara.achievement.bukkit;
 
-import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.achievement.domain.events.AchievementProgressChangedEvent;
 import de.htwsaar.stl.adventara.achievement.domain.events.AchievementUnlockedEvent;
@@ -9,6 +7,7 @@ import de.htwsaar.stl.adventara.achievement.domain.model.presentation.Achievemen
 import de.htwsaar.stl.adventara.achievement.domain.service.AchievementService;
 import de.htwsaar.stl.adventara.achievement.infrastructure.menu.AchievementMenuCoordinator;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLeftEvent;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import java.time.Duration;
@@ -17,39 +16,31 @@ import lombok.extern.slf4j.Slf4j;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
+import org.greenrobot.eventbus.Subscribe;
 import org.springframework.stereotype.Component;
 
 /** Obtains display snapshots and coordinates menu lifetime in each player's scheduler. */
 @Slf4j
 @Component
 public class AchievementMenuController {
+
+    private final DomainEventSubscriptions eventSubscriptions;
     private static final Duration LOADING_REFRESH_INTERVAL = Duration.ofMillis(250);
 
     private final AchievementFactory itemFactory;
     private final AchievementService achievements;
-    private final EventBus events;
     private final AchievementMenuCoordinator<AchievementGui> menus;
 
     public AchievementMenuController(
             AchievementFactory itemFactory,
             AchievementService achievements,
             PlatformTaskScheduler scheduler,
-            EventBus events
+            DomainEventSubscriptions eventSubscriptions
     ) {
+        this.eventSubscriptions = eventSubscriptions;
         this.itemFactory = itemFactory;
         this.achievements = achievements;
-        this.events = events;
         menus = new AchievementMenuCoordinator<>(scheduler);
-    }
-
-    @PostConstruct
-    public void init() {
-        events.register(this);
-    }
-
-    @PreDestroy
-    public void destroy() {
-        events.unregister(this);
     }
 
     public void open(UUID playerId) {
@@ -102,6 +93,11 @@ public class AchievementMenuController {
         menus.close(playerId, menu);
     }
 
+    @PostConstruct
+    public void registerEventHandlers() {
+        eventSubscriptions.register(this);
+    }
+
     @Subscribe
     public void left(PlayerLeftEvent event) {
         menus.current(event.getPlayer()).ifPresent(menu -> close(event.getPlayer(), menu));
@@ -119,5 +115,10 @@ public class AchievementMenuController {
 
     private void refresh(UUID playerId) {
         menus.current(playerId).ifPresent(menu -> menus.refresh(playerId, menu, this::update));
+    }
+
+    @PreDestroy
+    public void unregisterEventHandlers() {
+        eventSubscriptions.unregister(this);
     }
 }

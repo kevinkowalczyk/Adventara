@@ -14,9 +14,12 @@ QuestProgress
 
 The tracker owns mutable maps assembled by its service or DAO. Callers receive scalar values, immutable map copies, or immutable persistence snapshots rather than direct structural access to those maps.
 
-Mutation, scalar reads, completion checks, and snapshot creation are synchronized. This matters because gameplay normally updates the object on the Bukkit main thread while persistence may snapshot it on a database executor. A save consequently observes a coherent pair of progress and milestone maps rather than a partially updated `HashMap`. `asMap()` is intended for main-thread presentation reads; asynchronous persistence uses `snapshot()`.
+Mutation, scalar reads, completion checks, and snapshot creation are synchronized. This matters because gameplay updates the object in its originating region/entity context while persistence may snapshot it on a database executor. A save consequently observes a coherent pair of progress and milestone maps rather than a partially updated `HashMap`. `asMap()` is intended for presentation reads; asynchronous persistence uses `snapshot()`.
 
-`registerProgress(target, objectives)` increments every matching, incomplete objective by one. It never exceeds the configured required amount. Matching uses `QuestTargetType`, not raw Bukkit materials, entities, or structure identifiers; translation happens before the service boundary.
+`registerBlockBreak`, `registerEntityKill` and `registerStructureDiscovery` increment
+matching incomplete objectives once, capped at the required amount. Matching uses
+neutral source keys, captured tag membership and supported structure types. Exact
+and tagged block objectives share one traversal; no semantic alias lookup occurs.
 
 ## `ProgressSnapshot`
 
@@ -57,7 +60,7 @@ The cache insertion marks aggregate player data dirty. The new tracker is saved 
 
 ### Handling progress
 
-`handleProgress(player, target)` iterates over the player's cached trackers. For each tracker it:
+The action-specific progress methods iterate over the player's cached trackers. For each tracker it:
 
 1. resolves the current quest definition;
 2. records whether the quest was already complete;

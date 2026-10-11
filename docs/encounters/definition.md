@@ -12,26 +12,22 @@ zwei Bogenschützen gemeinsam.
 
 ```yaml
 id: oakwood_defense
-
 spawn:
   world: world
   center:
     x: 122
     z: -340
   radius: 20
-
 waves:
-  - enemies:
-      - target: GOBLIN
-        amount: 6
-
-  - delay-seconds: 8
-    enemies:
-      - target: GOBLIN
-        amount: 4
-      - target: ARCHER
-        amount: 2
-
+- enemies:
+  - target: minecraft:zombie
+    amount: 6
+- delay-seconds: 8
+  enemies:
+  - target: minecraft:zombie
+    amount: 4
+  - target: minecraft:skeleton
+    amount: 2
 timeout-seconds: 180
 ```
 
@@ -72,31 +68,30 @@ neben die Fläche, die verteidigt werden soll.
 
 ## Gegner und Anzahl
 
-Jeder Eintrag unter `enemies` beschreibt eine Gegnerart und ihre Anzahl. Die Namen
-werden genau so in Großbuchstaben geschrieben:
+Jeder Eintrag unter `enemies` beschreibt eine Gegnerart und ihre Anzahl. Die Schlüssel werden vollständig in Kleinbuchstaben geschrieben:
 
 | `target` | Gegner im Spiel |
 | --- | --- |
-| `GOBLIN` | Zombie |
-| `DESERT_GOBLIN` | Wüstenzombie |
-| `ARCHER` | Skelett |
-| `FROST_ARCHER` | Eiswanderer |
-| `SPIDER` | Spinne |
-| `BANDIT` | Plünderer |
+| `minecraft:zombie` | Zombie |
+| `minecraft:husk` | Wüstenzombie |
+| `minecraft:skeleton` | Skelett |
+| `minecraft:stray` | Eiswanderer |
+| `minecraft:spider` | Spinne |
+| `minecraft:pillager` | Plünderer |
 
-`GOBLIN` ist Adventaras Bezeichnung für einen Zombie. Der Name erzeugt nicht
-zusätzlich ein eigenes Goblin-Modell oder eine besondere Ausrüstung. Weitere
-Kreaturen findest du in der [Liste der Ziele](../reference/quest-targets.md#gegner).
-Verwende für Encounters Kreaturen, keine Block-, Pflanzen- oder Erkundungsziele.
-Für einen übersichtlichen ersten Kampf reichen Goblins und Bogenschützen.
+`minecraft:zombie` ist der tatsächliche Minecraft-Typ. Du kannst diese Gegner in
+deinen Spielertexten weiterhin Goblins nennen; ein Schlüssel erzeugt aber kein
+eigenes Modell oder besondere Ausrüstung. `/targets ENTITY_KILL` zeigt verfügbare
+Gegnertypen. Verwende lebende, spawnfähige Kreaturen, keine Blockschlüssel,
+Spieler oder Projektile. Für einen ersten Kampf reichen Zombies und Skelette.
 
 `amount` muss eine positive ganze Zahl sein. Für eine Welle aus drei Goblins genügt:
 
 ```yaml
 waves:
-  - enemies:
-      - target: GOBLIN
-        amount: 3
+- enemies:
+  - target: minecraft:zombie
+    amount: 3
 ```
 
 Du kannst mehrere Gegnerarten in derselben Welle kombinieren, wie im vollständigen
@@ -118,10 +113,10 @@ Waffe ziehen oder ein paar Schritte gehen kann:
 
 ```yaml
 waves:
-  - delay-seconds: 5
-    enemies:
-      - target: GOBLIN
-        amount: 3
+- delay-seconds: 5
+  enemies:
+  - target: minecraft:zombie
+    amount: 3
 ```
 
 Diese anfänglichen fünf Sekunden liegen vor dem Beginn des Kampfzeitlimits.

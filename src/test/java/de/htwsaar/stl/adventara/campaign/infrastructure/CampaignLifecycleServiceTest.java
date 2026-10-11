@@ -1,6 +1,8 @@
 package de.htwsaar.stl.adventara.campaign.infrastructure;
 
-import com.google.common.eventbus.EventBus;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.*;
+
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
@@ -11,18 +13,15 @@ import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignAvailable
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignCompletedEvent;
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
 import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
-
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.*;
 
 class CampaignLifecycleServiceTest {
 
@@ -35,7 +34,7 @@ class CampaignLifecycleServiceTest {
     private CampaignService campaignService;
     private CampaignRepository campaignRepository;
     private QuestLifecycleService questLifecycleService;
-    private EventBus eventBus;
+    private DomainEventPublisher eventPublisher;
     private CampaignLifecycleService lifecycleService;
 
     @BeforeEach
@@ -43,12 +42,12 @@ class CampaignLifecycleServiceTest {
         campaignService = mock(CampaignService.class);
         campaignRepository = mock(CampaignRepository.class);
         questLifecycleService = mock(QuestLifecycleService.class);
-        eventBus = mock(EventBus.class);
+        eventPublisher = mock(DomainEventPublisher.class);
         lifecycleService = new CampaignLifecycleServiceImpl(
                 campaignService,
                 campaignRepository,
                 questLifecycleService,
-                eventBus
+                eventPublisher
         );
     }
 
@@ -75,7 +74,7 @@ class CampaignLifecycleServiceTest {
         verify(campaignService).trackCampaign(PLAYER_ID, CAMPAIGN_ID);
         verify(questLifecycleService).unlockQuests(PLAYER_ID, campaignQuests);
 
-        verify(eventBus).post(eventCaptor.capture());
+        verify(eventPublisher).publish(eventCaptor.capture());
 
         CampaignActivatedEvent event = eventCaptor.getValue();
 
@@ -101,7 +100,7 @@ class CampaignLifecycleServiceTest {
         // Assert
         verify(campaignService).trackCampaign(PLAYER_ID, CAMPAIGN_ID);
         verify(campaignService, never()).updateStatus(any(), any(), any());
-        verifyNoInteractions(campaignRepository, questLifecycleService, eventBus);
+        verifyNoInteractions(campaignRepository, questLifecycleService, eventPublisher);
     }
 
     @ParameterizedTest
@@ -117,7 +116,7 @@ class CampaignLifecycleServiceTest {
         // Assert
         verify(campaignService, never()).trackCampaign(any(), any());
         verify(campaignService, never()).updateStatus(any(), any(), any());
-        verifyNoInteractions(campaignRepository, questLifecycleService, eventBus);
+        verifyNoInteractions(campaignRepository, questLifecycleService, eventPublisher);
     }
 
     @Test
@@ -131,7 +130,7 @@ class CampaignLifecycleServiceTest {
 
         // Assert
         verify(campaignService, never()).trackCampaign(any(), any());
-        verifyNoInteractions(campaignRepository, questLifecycleService, eventBus);
+        verifyNoInteractions(campaignRepository, questLifecycleService, eventPublisher);
     }
 
     @Test
@@ -147,7 +146,7 @@ class CampaignLifecycleServiceTest {
 
         // Assert
         verify(campaignService, never()).trackCampaign(any(), any());
-        verifyNoInteractions(campaignRepository, questLifecycleService, eventBus);
+        verifyNoInteractions(campaignRepository, questLifecycleService, eventPublisher);
     }
 
     @ParameterizedTest
@@ -162,7 +161,7 @@ class CampaignLifecycleServiceTest {
 
         // Assert
         verify(campaignService, never()).updateStatus(any(), any(), any());
-        verifyNoInteractions(campaignRepository, questLifecycleService, eventBus);
+        verifyNoInteractions(campaignRepository, questLifecycleService, eventPublisher);
     }
 
     @Test
@@ -176,7 +175,7 @@ class CampaignLifecycleServiceTest {
 
         // Assert
         verify(campaignService, never()).updateStatus(any(), any(), any());
-        verifyNoInteractions(campaignRepository, questLifecycleService, eventBus);
+        verifyNoInteractions(campaignRepository, questLifecycleService, eventPublisher);
     }
 
     @Test
@@ -242,8 +241,8 @@ class CampaignLifecycleServiceTest {
                 CampaignStatus.AVAILABLE
         );
 
-        verify(eventBus).post(completedEventCaptor.capture());
-        verify(eventBus).post(availableEventCaptor.capture());
+        verify(eventPublisher).publish(completedEventCaptor.capture());
+        verify(eventPublisher).publish(availableEventCaptor.capture());
 
         CampaignCompletedEvent completedEvent = completedEventCaptor.getValue();
         CampaignAvailableEvent availableEvent = availableEventCaptor.getValue();
@@ -296,7 +295,7 @@ class CampaignLifecycleServiceTest {
 
         // Assert
         verify(campaignService, never()).updateStatus(any(), any(), any());
-        verifyNoInteractions(eventBus);
+        verifyNoInteractions(eventPublisher);
     }
 
     @Test
@@ -317,7 +316,7 @@ class CampaignLifecycleServiceTest {
 
         // Assert
         verify(campaignService, never()).updateStatus(any(), any(), any());
-        verifyNoInteractions(eventBus);
+        verifyNoInteractions(eventPublisher);
     }
 
     @Test
@@ -334,7 +333,7 @@ class CampaignLifecycleServiceTest {
         verify(campaignService).updateStatus(PLAYER_ID, CAMPAIGN_ID, CampaignStatus.AVAILABLE);
         ArgumentCaptor<CampaignAvailableEvent> eventCaptor =
                 ArgumentCaptor.forClass(CampaignAvailableEvent.class);
-        verify(eventBus).post(eventCaptor.capture());
+        verify(eventPublisher).publish(eventCaptor.capture());
         assertThat(eventCaptor.getValue().getCampaignId())
                 .as("a campaign without requirements should become available")
                 .isEqualTo(CAMPAIGN_ID);

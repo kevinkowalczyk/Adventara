@@ -1,6 +1,5 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.service;
 
-import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.achievement.domain.events.AchievementProgressChangedEvent;
 import de.htwsaar.stl.adventara.achievement.domain.events.AchievementUnlockedEvent;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
@@ -10,22 +9,28 @@ import de.htwsaar.stl.adventara.achievement.domain.model.presentation.Achievemen
 import de.htwsaar.stl.adventara.achievement.domain.model.presentation.AchievementOverview;
 import de.htwsaar.stl.adventara.achievement.domain.model.progress.AchievementChange;
 import de.htwsaar.stl.adventara.achievement.domain.model.progress.AchievementStatisticKey;
+import de.htwsaar.stl.adventara.achievement.domain.model.progress.ActionStatisticType;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirement;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
 import de.htwsaar.stl.adventara.achievement.domain.service.AchievementService;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCache;
 import de.htwsaar.stl.adventara.achievement.infrastructure.evaluation.AchievementEvaluator;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.AchievementRequirementService;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCache;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -38,7 +43,7 @@ public class AchievementServiceImpl implements AchievementService {
     private final AchievementRequirementService requirements;
     private final Clock clock;
     private final PlayerDataCache playerData;
-    private final EventBus events;
+    private final DomainEventPublisher events;
     private final AchievementEvaluator evaluator;
 
     @Override
@@ -159,6 +164,11 @@ public class AchievementServiceImpl implements AchievementService {
     }
 
     @Override
+    public void recordBlockAction(UUID playerId, BlockSource source) {
+        acceptChange(playerId, new AchievementChange.BlockAction(source));
+    }
+
+    @Override
     public void recordAction(UUID playerId, AchievementStatisticKey statistic) {
         acceptChange(playerId, new AchievementChange.Action(statistic));
     }
@@ -226,6 +236,10 @@ public class AchievementServiceImpl implements AchievementService {
             AchievementChange change,
             boolean evaluateAchievements
     ) {
+        if (change instanceof AchievementChange.BlockAction blockAction) {
+            applyBlockAction(playerId, state, blockAction.source(), evaluateAchievements);
+            return;
+        }
         recordObservations(state, change);
         if (change instanceof AchievementChange.Action(AchievementStatisticKey statistic)) {
             incrementStatistics(state, statistic);
@@ -233,6 +247,26 @@ public class AchievementServiceImpl implements AchievementService {
         }
         if (evaluateAchievements) {
             evaluateChangedRequirement(playerId, state, change);
+        }
+    }
+
+    /** Applies all counters before evaluating the union of affected achievements once. */
+    private void applyBlockAction(UUID playerId, AchievementPlayerState state,
+                                  BlockSource source, boolean evaluateAchievements) {
+        List<AchievementStatisticKey> counters = new ArrayList<>();
+        counters.add(new AchievementStatisticKey(ActionStatisticType.BLOCK_BROKEN,
+                new AchievementTarget.Block(source.key())));
+        source.tags().forEach(tag -> counters.add(new AchievementStatisticKey(
+                ActionStatisticType.BLOCK_BROKEN, new AchievementTarget.BlockTag(tag))));
+        counters.add(new AchievementStatisticKey(ActionStatisticType.BLOCK_BROKEN,
+                AchievementTarget.All.INSTANCE));
+        counters.forEach(counter -> increment(state, counter));
+        playerData.markDirty(playerId);
+        if (evaluateAchievements) {
+            Set<String> affected = new LinkedHashSet<>();
+            counters.forEach(counter -> affected.addAll(registry.forRequirement(counter.progressKey())));
+            evaluate(playerId, state, affected);
+            affected.forEach(id -> events.publish(new AchievementProgressChangedEvent(playerId, id)));
         }
     }
 
@@ -269,7 +303,7 @@ public class AchievementServiceImpl implements AchievementService {
         evaluate(playerId, state, affectedAchievementIds);
 
         affectedAchievementIds.forEach(achievementId ->
-                events.post(new AchievementProgressChangedEvent(playerId, achievementId)));
+                events.publish(new AchievementProgressChangedEvent(playerId, achievementId)));
     }
 
     private static void observe(
@@ -310,7 +344,7 @@ public class AchievementServiceImpl implements AchievementService {
         state.unlocks().put(achievementId, time);
         playerData.markDirty(playerId);
 
-        events.post(
+        events.publish(
                 new AchievementUnlockedEvent(
                         playerId, achievementId, time
                 )

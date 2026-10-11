@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import de.htwsaar.stl.adventara.achievement.AchievementSourceFixtures;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.AchievementRank;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.QuestRequirements;
@@ -37,7 +38,7 @@ public class AchievementLoaderTest {
                     new CompletedWoodQuestsProvider(mock(QuestStatusService.class),
                             mock(QuestService.class)),
                     new CompletedFightingQuestsProvider(mock(QuestStatusService.class),
-                            mock(QuestService.class))));
+                            mock(QuestService.class))), AchievementSourceFixtures.catalog());
     AchievementLoader loader = new YamlAchievementLoaderImpl(parser, validator,
             new AchievementConfigMapper(), Path.of("src/test/resources"));
 

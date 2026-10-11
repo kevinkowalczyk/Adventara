@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import de.htwsaar.stl.adventara.achievement.AchievementSourceFixtures;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirement;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
@@ -23,7 +24,9 @@ import de.htwsaar.stl.adventara.achievement.infrastructure.definition.validator.
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockTagKey;
+import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
@@ -51,7 +54,7 @@ class AchievementConfigMapperTest {
                 var provider = mock(AchievementRequirementProvider.class);
                 when(provider.getSupportedType()).thenReturn(type);
                 return provider;
-            }).toList());
+            }).toList(), AchievementSourceFixtures.catalog());
 
     @Test
     void map_ShouldCreateTypedTargetsAndPreserveLegacyDefaults() {
@@ -100,7 +103,7 @@ class AchievementConfigMapperTest {
                             AchievementRequirementType.BLOCK_BROKEN,
                             AchievementRequirementType.ENTITY_KILLED);
             assertThat(definitions.get("STONE_BREAKER").requirement().progressKey().target())
-                    .isEqualTo(new AchievementTarget.Block(QuestTargetType.STONE))
+                    .isEqualTo(new AchievementTarget.Block(BlockKey.minecraft("stone")))
                     .isEqualTo(definitions.get("STONE_EXPERT").requirement()
                             .progressKey().target());
         }
@@ -153,12 +156,15 @@ class AchievementConfigMapperTest {
                 Arguments.of("STRUCTURE_DISCOVERED", "VILLAGE", 3,
                         new StructureRequirements.OfType(StructureType.VILLAGE, 3)),
                 Arguments.of("BLOCK_BROKEN", "*", 3, new BlockRequirements.Broken(3)),
-                Arguments.of("BLOCK_BROKEN", "WOOD", 3,
+                Arguments.of("BLOCK_BROKEN", "minecraft:oak_log", 3,
                         new BlockRequirements.OfType(
-                                new AchievementTarget.Block(QuestTargetType.WOOD), 3)),
+                                new AchievementTarget.Block(BlockKey.minecraft("oak_log")), 3)),
                 Arguments.of("ENTITY_KILLED", "*", 3, new EntityRequirements.Killed(3)),
-                Arguments.of("ENTITY_KILLED", "GOBLIN", 3,
+                Arguments.of("BLOCK_BROKEN", "#minecraft:logs", 3,
+                        new BlockRequirements.OfTag(
+                                new AchievementTarget.BlockTag(BlockTagKey.minecraft("logs")), 3)),
+                Arguments.of("ENTITY_KILLED", "minecraft:zombie", 3,
                         new EntityRequirements.OfType(
-                                new AchievementTarget.Entity(QuestTargetType.GOBLIN), 3)));
+                                new AchievementTarget.Entity(EnemyKey.minecraft("zombie")), 3)));
     }
 }

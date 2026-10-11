@@ -1,14 +1,13 @@
 package de.htwsaar.stl.adventara.quest.infrastructure.definition.loader;
 
+import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
+
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.config.QuestConfig;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.parser.YamlQuestParserImpl;
-import org.junit.jupiter.api.Test;
-
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
-
-import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
+import org.junit.jupiter.api.Test;
 
 class QuestLoaderImplTest {
 

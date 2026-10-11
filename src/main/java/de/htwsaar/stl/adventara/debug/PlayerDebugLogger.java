@@ -1,34 +1,23 @@
 package de.htwsaar.stl.adventara.debug;
 
-import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerEvent;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.greenrobot.eventbus.Subscribe;
+import org.springframework.stereotype.Service;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class PlayerDebugLogger {
 
-    private final EventBus eventBus;
-
-    @PostConstruct
-    void register() {
-        eventBus.register(this);
-    }
-
-    @PreDestroy
-    void unregister() {
-        eventBus.unregister(this);
-    }
+    private final DomainEventSubscriptions eventSubscriptions;
 
     private volatile PlayerLoggingMode mode = PlayerLoggingMode.OFF;
 
@@ -52,6 +41,11 @@ public class PlayerDebugLogger {
 
     public void disable(UUID player) {
         enabledPlayers.remove(player);
+    }
+
+    @PostConstruct
+    public void registerEventHandlers() {
+        eventSubscriptions.register(this);
     }
 
     @Subscribe
@@ -84,5 +78,10 @@ public class PlayerDebugLogger {
                 event.getClass().getSimpleName(),
                 description
         );
+    }
+
+    @PreDestroy
+    public void unregisterEventHandlers() {
+        eventSubscriptions.unregister(this);
     }
 }

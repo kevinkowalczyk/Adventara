@@ -6,6 +6,7 @@ deprecated: false
 objectives:
   - key: ancient_city_sites
     title: Discover Ancient Cities
+    type: DISCOVER_STRUCTURE
     target: ANCIENT_CITY
     amount: 2
 rewards:

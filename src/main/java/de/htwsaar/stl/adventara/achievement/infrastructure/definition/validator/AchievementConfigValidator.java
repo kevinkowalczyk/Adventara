@@ -9,7 +9,10 @@ import de.htwsaar.stl.adventara.achievement.infrastructure.definition.config.Ach
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.exception.AchievementValidationException;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockTagKey;
+import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
+import de.htwsaar.stl.adventara.quest.application.port.QuestSourceCatalog;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
@@ -24,12 +27,14 @@ import org.springframework.stereotype.Component;
 /** Validates raw definitions and their catalogue references before any domain mapping. */
 @Component
 public class AchievementConfigValidator {
+    private final QuestSourceCatalog sourceCatalog;
     private final QuestService quests;
     private final CampaignRepository campaigns;
     private final Set<AchievementRequirementType> supportedTypes;
 
     public AchievementConfigValidator(QuestService quests, CampaignRepository campaigns,
-            List<AchievementRequirementProvider> providers) {
+            List<AchievementRequirementProvider> providers, QuestSourceCatalog sourceCatalog) {
+        this.sourceCatalog = sourceCatalog;
         this.quests = quests;
         this.campaigns = campaigns;
         supportedTypes = EnumSet.noneOf(AchievementRequirementType.class);
@@ -139,20 +144,26 @@ public class AchievementConfigValidator {
         }
     }
 
-    private static void validateActionTarget(AchievementRequirementType type, String target,
+    /** Checks canonical source syntax and platform support before constructing typed targets. */
+    private void validateActionTarget(AchievementRequirementType type, String target,
             String path, List<String> errors) {
         if (target.equals("*")) {
             return;
         }
-        QuestTargetType value = parseEnum(QuestTargetType.class, target, path + ".target", errors);
-        if (value == null) {
-            return;
-        }
-        Set<QuestTargetType> eligible = type == AchievementRequirementType.BLOCK_BROKEN
-                ? EnumSet.range(QuestTargetType.WOOD, QuestTargetType.NETHER_WART)
-                : EnumSet.range(QuestTargetType.GOBLIN, QuestTargetType.MUSHROOM_COW);
-        if (!eligible.contains(value)) {
-            errors.add(path + ".target: " + target + " is not eligible for " + type);
+        try {
+            boolean supported;
+            if (type == AchievementRequirementType.ENTITY_KILLED) {
+                supported = sourceCatalog.supportsEnemy(new EnemyKey(target));
+            } else if (target.startsWith("#")) {
+                supported = sourceCatalog.supportsBlockTag(new BlockTagKey(target.substring(1)));
+            } else {
+                supported = sourceCatalog.supportsBlock(new BlockKey(target));
+            }
+            if (!supported) {
+                errors.add(path + ".target: unknown or unsupported target " + target);
+            }
+        } catch (IllegalArgumentException exception) {
+            errors.add(path + ".target: invalid canonical source key " + target);
         }
     }
 

@@ -1,21 +1,19 @@
 package de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.objectives;
 
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
+
+import de.htwsaar.stl.adventara.quest.domain.model.objective.ObjectiveType;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.config.ObjectiveConfig;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.config.QuestConfig;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.QuestValidationContext;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.ValidationResult;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectiveValidationMessages;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectivesUniqueKeyRule;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-
-import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 class ObjectivesUniqueKeyRuleTest {
 
@@ -161,7 +159,8 @@ class ObjectivesUniqueKeyRuleTest {
         ObjectiveConfig objective = new ObjectiveConfig();
         objective.setKey(title);
         objective.setTitle(title);
-        objective.setTarget(QuestTargetType.SPIDER);
+        objective.setType(ObjectiveType.ENTITY_KILL);
+        objective.setTarget("minecraft:spider");
         objective.setAmount(1);
         return objective;
     }

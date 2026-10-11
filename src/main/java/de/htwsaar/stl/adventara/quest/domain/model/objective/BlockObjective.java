@@ -1,0 +1,33 @@
+package de.htwsaar.stl.adventara.quest.domain.model.objective;
+
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
+import java.util.Objects;
+
+/** A validated objective matching an exact platform-independent block key. */
+public record BlockObjective(String key, String title, BlockKey target, int amount)
+        implements Objective {
+
+    public BlockObjective {
+        Objects.requireNonNull(key, "key");
+        Objects.requireNonNull(title, "title");
+        Objects.requireNonNull(target, "target");
+        if (amount < 1) {
+            throw new IllegalArgumentException("amount must be positive");
+        }
+    }
+
+    @Override
+    public String getKey() {
+        return key;
+    }
+
+    @Override
+    public String getTitle() {
+        return title;
+    }
+
+    @Override
+    public int getAmount() {
+        return amount;
+    }
+}

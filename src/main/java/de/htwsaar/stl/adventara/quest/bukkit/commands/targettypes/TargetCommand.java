@@ -1,119 +1,80 @@
 package de.htwsaar.stl.adventara.quest.bukkit.commands.targettypes;
 
 import com.mojang.brigadier.Command;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
-import com.mojang.brigadier.suggestion.Suggestions;
-import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.brigadier.tree.LiteralCommandNode;
-import de.htwsaar.stl.adventara.GuiTextFormat;
 import de.htwsaar.stl.adventara.bukkit.commands.CommandHolder;
-import de.htwsaar.stl.adventara.quest.bukkit.mapper.registry.QuestTargetRegistry;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
+import de.htwsaar.stl.adventara.quest.application.port.QuestSourceCatalog;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
-import lombok.RequiredArgsConstructor;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextDecoration;
-import org.bukkit.Material;
-import org.bukkit.command.CommandSender;
-import org.bukkit.entity.EntityType;
-import org.bukkit.entity.Player;
-import org.bukkit.util.StringUtil;
-
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.CompletableFuture;
+import java.util.stream.Stream;
+import lombok.RequiredArgsConstructor;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 
+/** Lists actual server keys and block tags rather than hard-coded quest aliases. */
 @org.springframework.stereotype.Component
 @RequiredArgsConstructor
 public class TargetCommand implements CommandHolder {
 
-    private final QuestTargetRegistry registry;
+    private static final int PAGE_SIZE = 15;
+    private final QuestSourceCatalog sources;
 
     @Override
     public LiteralCommandNode<CommandSourceStack> createCommand() {
-        return Commands.literal("targets")
-                .then(Commands.argument("targetType", StringArgumentType.word())
-                        .suggests(this::getSuggestionsForTargets)
-                        .executes(this::showTargets)
-                )
-                .build();
+        var command = Commands.literal("targets");
+        for (String kind : List.of("BLOCK_BREAK", "ENTITY_KILL", "DISCOVER_STRUCTURE")) {
+            command.then(Commands.literal(kind)
+                    .executes(context -> show(context, kind, "", 1))
+                    .then(Commands.argument("filter", StringArgumentType.string())
+                            .executes(context -> show(context, kind,
+                                    StringArgumentType.getString(context, "filter"), 1))
+                            .then(Commands.argument("page", IntegerArgumentType.integer(1))
+                                    .executes(context -> show(context, kind,
+                                            StringArgumentType.getString(context, "filter"),
+                                            IntegerArgumentType.getInteger(context, "page"))))));
+        }
+        return command.build();
     }
 
-    private CompletableFuture<Suggestions> getSuggestionsForTargets(
-            CommandContext<CommandSourceStack> ctx,
-            SuggestionsBuilder builder) {
-
-        List<String> targetTypes = Arrays.stream(QuestTargetType.values())
-                .map(Enum::name)
-                .toList();
-
-        List<String> matches = new ArrayList<>();
-
-        StringUtil.copyPartialMatches(
-                builder.getRemaining(),
-                targetTypes,
-                matches
-        );
-
-        matches.forEach(builder::suggest);
-
-        return builder.buildFuture();
-    }
-
-    private int showTargets(CommandContext<CommandSourceStack> ctx) {
-        CommandSender sender = ctx.getSource().getSender();
-
-        if (!(sender instanceof Player player)) {
+    /** Filters and pages immutable keys so a full registry never floods the player's chat. */
+    private int show(CommandContext<CommandSourceStack> context, String kind, String filter, int page) {
+        String search = filter.toLowerCase(Locale.ROOT);
+        List<String> keys = keysFor(kind).filter(key -> key.toLowerCase(Locale.ROOT).contains(search))
+                .sorted().toList();
+        int pages = Math.max(1, (keys.size() + PAGE_SIZE - 1) / PAGE_SIZE);
+        var sender = context.getSource().getSender();
+        if (page > pages || keys.isEmpty()) {
+            sender.sendMessage(Component.text("No targets on this page.", NamedTextColor.RED));
             return 0;
         }
-
-        String rawType = ctx.getArgument("targetType", String.class);
-
-        QuestTargetType type;
-        try {
-            type = QuestTargetType.valueOf(rawType.toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException e) {
-            sender.sendMessage(
-                    Component.text("Target type " + rawType + " does not exist.", NamedTextColor.RED)
-            );
-            return 0;
+        sender.sendMessage(Component.text(kind + " — Page " + page + "/" + pages,
+                NamedTextColor.GOLD));
+        int start = (page - 1) * PAGE_SIZE;
+        keys.subList(start, Math.min(start + PAGE_SIZE, keys.size())).forEach(key ->
+                sender.sendMessage(Component.text(" • " + key, NamedTextColor.WHITE)));
+        if (kind.equals("BLOCK_BREAK")) {
+            sender.sendMessage(Component.text("Use target for block keys, tag for #tag entries.",
+                    NamedTextColor.GRAY));
         }
-
-        List<Material> blocks = registry.getBlockSources(type);
-        List<EntityType> entities = registry.getEntitySources(type);
-
-        if (blocks.isEmpty() && entities.isEmpty()) {
-            player.sendMessage(
-                    Component.text("No mappings registered.", NamedTextColor.RED)
-            );
-        }
-
-        if (!blocks.isEmpty() || !entities.isEmpty()) {
-
-            player.sendMessage(
-                    Component.text(GuiTextFormat.formatEnumName(rawType), NamedTextColor.GOLD)
-            );
-
-            for (Material material : blocks) {
-                player.sendMessage(entry(GuiTextFormat.formatEnumName(material.name())));
-            }
-
-            for (EntityType entityType : entities) {
-                player.sendMessage(entry(GuiTextFormat.formatEnumName(entityType.name())));
-            }
-        }
-
         return Command.SINGLE_SUCCESS;
     }
 
-    private Component entry(String text) {
-        return Component.text(" • " + text, NamedTextColor.WHITE)
-                .decoration(TextDecoration.ITALIC, false);
+    /** Selects the configured action's registry; the # prefix marks tags only in this display. */
+    private Stream<String> keysFor(String kind) {
+        return switch (kind) {
+            case "BLOCK_BREAK" -> Stream.concat(
+                    sources.blockKeys().stream().map(key -> key.namespacedKey()),
+                    sources.blockTags().stream().map(key -> "#" + key.namespacedKey()));
+            case "ENTITY_KILL" -> sources.enemyKeys().stream().map(key -> key.namespacedKey());
+            case "DISCOVER_STRUCTURE" -> Arrays.stream(StructureType.values()).map(Enum::name);
+            default -> Stream.empty();
+        };
     }
-
 }

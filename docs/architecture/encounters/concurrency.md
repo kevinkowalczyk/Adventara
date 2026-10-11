@@ -6,7 +6,7 @@
 
 The coordinator can receive dialogue requests, async delay callbacks, region-owned
 spawn completions, entity deaths and entity-removal completions on different
-threads. Guava EventBus does not transfer those calls to a global Minecraft thread.
+threads. greenrobot EventBus does not transfer those calls to a global Minecraft thread.
 
 The implementation separates Java bookkeeping from platform operations:
 

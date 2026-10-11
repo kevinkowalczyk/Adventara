@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.htwsaar.stl.adventara.quest.domain.model.WorldPosition;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -48,6 +49,26 @@ class QuestAreaTest {
 
         // Assert
         assertThat(contained).isEqualTo(expected);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " ", "\t\n"})
+    void construct_ShouldTreatBlankDisplayNamesAsAbsent(String displayName) {
+        // Arrange / Act
+        var area = new QuestArea("world", 0, 0, 10, Optional.of(displayName));
+
+        // Assert
+        assertThat(area.displayName()).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Oakwood Village", "  Oakwood Village  ", "\tOakwood Village\n"})
+    void construct_ShouldRetainAndTrimNonblankDisplayNames(String displayName) {
+        // Arrange / Act
+        var area = new QuestArea("world", 0, 0, 10, Optional.of(displayName));
+
+        // Assert
+        assertThat(area.displayName()).contains("Oakwood Village");
     }
 
     @Test

@@ -25,7 +25,8 @@ public enum AchievementRequirementType {
             case STRUCTURE_DISCOVERED -> target == AchievementTarget.All.INSTANCE
                     || target instanceof AchievementTarget.Structure;
             case BLOCK_BROKEN -> target == AchievementTarget.All.INSTANCE
-                    || target instanceof AchievementTarget.Block;
+                    || target instanceof AchievementTarget.Block
+                            || target instanceof AchievementTarget.BlockTag;
             case ENTITY_KILLED -> target == AchievementTarget.All.INSTANCE
                     || target instanceof AchievementTarget.Entity;
         };

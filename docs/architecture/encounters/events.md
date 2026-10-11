@@ -52,7 +52,7 @@ closes the conversation and releases its movement restriction. For a
 `START_ENCOUNTER` action it then posts `EncounterStartRequestedEvent` carrying the
 player UUID, originating NPC ID and configured encounter ID.
 
-`EncounterStartListener` subscribes to the shared EventBus and calls
+`EncounterStartListener` declares a `@Subscribe` method and calls
 `EncounterService.start`. It attaches a completion handler instead of joining the
 stage. A normal result is sent through `EncounterStartFeedback`; synchronous
 service errors and exceptional completions are logged and reported as `FAILED`.
@@ -60,9 +60,9 @@ service errors and exceptional completions are logged and reported as `FAILED`.
 A `CLOSE` choice emits no encounter request and creates no attackers. Repeated
 confirmations still pass through the service's exclusive reservation check.
 
-The listener registers during `@PostConstruct` and unregisters during
-`@PreDestroy`. Calling the service directly remains possible for other features;
-those callers are responsible for interpreting and presenting its start result.
+The listener registers itself through `DomainEventSubscriptions` in `@PostConstruct`
+and unregisters itself in `@PreDestroy`. Calling the service directly remains possible
+for other features; those callers interpret and present its start result.
 
 ## Lifecycle publication
 
@@ -83,7 +83,7 @@ that acquired the same definition after cleanup.
 
 ## Execution and ordering
 
-The shared Guava EventBus is synchronous: observers inherit the publisher's
+The shared greenrobot EventBus is synchronous: observers inherit the publisher's
 thread. Publishing events does not schedule Minecraft work. Reentrant posts and
 concurrent posting threads must not be interpreted as a globally ordered log.
 

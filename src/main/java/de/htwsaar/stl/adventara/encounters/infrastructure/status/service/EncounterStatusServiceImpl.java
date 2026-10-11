@@ -1,10 +1,10 @@
 package de.htwsaar.stl.adventara.encounters.infrastructure.status.service;
 
-import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterStatusUpdatedEvent;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStatusService;
 import de.htwsaar.stl.adventara.encounters.infrastructure.cache.EncounterCache;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -19,7 +19,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class EncounterStatusServiceImpl implements EncounterStatusService {
     private final EncounterCache cache;
-    private final EventBus events;
+    private final DomainEventPublisher events;
 
     @Override
     public Optional<EncounterStatus> getEncounterStatus(UUID player, String encounterId) {
@@ -46,7 +46,7 @@ public class EncounterStatusServiceImpl implements EncounterStatusService {
         if (!cache.compareAndSet(player, encounterId, expected, status)) {
             return false;
         }
-        events.post(new EncounterStatusUpdatedEvent(player, encounterId, expected, status));
+        events.publish(new EncounterStatusUpdatedEvent(player, encounterId, expected, status));
         return true;
     }
 }

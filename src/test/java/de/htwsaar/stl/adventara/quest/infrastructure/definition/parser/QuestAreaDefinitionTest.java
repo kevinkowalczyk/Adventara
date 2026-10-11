@@ -3,7 +3,7 @@ package de.htwsaar.stl.adventara.quest.infrastructure.definition.parser;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import de.htwsaar.stl.adventara.quest.domain.model.WorldPosition;
-import de.htwsaar.stl.adventara.quest.domain.model.objective.ProgressObjective;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.EntityKillObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.QuestArea;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.config.QuestConfig;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.QuestValidationContext;
@@ -33,7 +33,7 @@ class QuestAreaDefinitionTest {
 
             // Act
             var errors = areaRule.validate(context(config));
-            var objective = (ProgressObjective) objectiveFactory.create(config.getObjectives().getFirst());
+            var objective = (EntityKillObjective) objectiveFactory.create(config.getObjectives().getFirst());
 
             // Assert
             assertThat(errors).isEmpty();
@@ -59,8 +59,8 @@ class QuestAreaDefinitionTest {
                 objectives:
                   - key: village
                     title: Defend the village
-                    type: PROGRESS
-                    target: GOBLIN
+                    type: ENTITY_KILL
+                    target: minecraft:zombie
                     amount: 20
                     area:
                       world: world
@@ -70,14 +70,15 @@ class QuestAreaDefinitionTest {
                       radius: 20
                   - key: outside
                     title: Defeat goblins anywhere
-                    target: GOBLIN
+                    type: ENTITY_KILL
+                    target: minecraft:zombie
                 """);
         var context = context(config);
 
         // Act
         var errors = areaRule.validate(context);
         var targetErrors = uniqueTargetRule.validate(context);
-        var objective = (ProgressObjective) objectiveFactory.create(config.getObjectives().getFirst());
+        var objective = (EntityKillObjective) objectiveFactory.create(config.getObjectives().getFirst());
 
         // Assert
         assertThat(errors).isEmpty();
@@ -106,7 +107,8 @@ class QuestAreaDefinitionTest {
                 name: Village Watch
                 objectives:
                   - key: village
-                    target: GOBLIN
+                    type: ENTITY_KILL
+                    target: minecraft:zombie
                     area: {%s}
                 """.formatted(area.equals("{}") ? "" : area));
 
@@ -119,7 +121,7 @@ class QuestAreaDefinitionTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"PROGRESS, WOOD", "PROGRESS, VILLAGE", "DELIVERY, GOBLIN"})
+    @CsvSource({"BLOCK_BREAK, minecraft:oak_log", "DISCOVER_STRUCTURE, VILLAGE", "DELIVERY, minecraft:zombie"})
     void validate_ShouldRejectAreasForNonKillObjectives(String type, String target) {
         // Arrange
         QuestConfig config = parse("""
@@ -149,7 +151,7 @@ class QuestAreaDefinitionTest {
         // Arrange
         QuestConfig missingObjectives = new QuestConfig();
         missingObjectives.setObjectives(null);
-        QuestConfig unscoped = parse("objectives:\n  - target: GOBLIN\n  - null");
+        QuestConfig unscoped = parse("objectives:\n  - type: ENTITY_KILL\n    target: minecraft:zombie\n  - null");
 
         // Act
         var missingErrors = areaRule.validate(context(missingObjectives));

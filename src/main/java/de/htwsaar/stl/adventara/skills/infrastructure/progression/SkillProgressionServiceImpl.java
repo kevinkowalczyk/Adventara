@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.skills.infrastructure.progression;
 
-import com.google.common.eventbus.EventBus;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import de.htwsaar.stl.adventara.skills.domain.ability.AbilityService;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
 import de.htwsaar.stl.adventara.skills.domain.events.AbilityUpgradeEvent;
@@ -15,12 +15,11 @@ import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionServic
 import de.htwsaar.stl.adventara.skills.domain.progression.experience.ExperienceCurve;
 import de.htwsaar.stl.adventara.skills.infrastructure.ability.AbilityRegistry;
 import de.htwsaar.stl.adventara.skills.infrastructure.cache.SkillCache;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
@@ -30,7 +29,7 @@ public class SkillProgressionServiceImpl implements SkillProgressionService {
     private final ExperienceCurve experienceCurve;
     private final AbilityService abilityService;
     private final SkillCache skillCache;
-    private final EventBus eventBus;
+    private final DomainEventPublisher eventPublisher;
 
     @Override
     public void addExperience(UUID player, long amount, SkillType skillType, XpSource source) {
@@ -43,7 +42,7 @@ public class SkillProgressionServiceImpl implements SkillProgressionService {
 
         skillCache.markDirty(player);
 
-        eventBus.post(
+        eventPublisher.publish(
                 new ExperienceGainEvent(player, finalAmount , skillType, source, result)
         );
 
@@ -56,7 +55,7 @@ public class SkillProgressionServiceImpl implements SkillProgressionService {
         int oldLevel = result.newLevel() - result.levelsGained();
         int newLevel = result.newLevel();
 
-        eventBus.post(
+        eventPublisher.publish(
                 new LevelUpEvent(
                         player,
                         skillType,
@@ -78,7 +77,7 @@ public class SkillProgressionServiceImpl implements SkillProgressionService {
             abilityService
                     .getUpgrade(skillType, abilityType, oldLevel, newLevel)
                     .ifPresent(upgrade ->
-                            eventBus.post(
+                            eventPublisher.publish(
                                     new AbilityUpgradeEvent(
                                             player, upgrade.abilityType(), upgrade.before(), upgrade.after()
                                     )

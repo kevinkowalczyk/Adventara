@@ -1,15 +1,29 @@
 package de.htwsaar.stl.adventara.content;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import de.htwsaar.stl.adventara.bootstrap.config.DefaultDefinitionConfig;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
 import de.htwsaar.stl.adventara.campaign.infrastructure.parser.YamlCampaignParserImpl;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueConfig;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.parser.DialogueParserYamlImpl;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.DialogueValidatorImpl;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules.DialogueConditionsRule;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules.DialogueEncountersRule;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules.DialogueIdentityRule;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules.DialogueNodesRule;
+import de.htwsaar.stl.adventara.encounters.infrastructure.config.EncounterConfig;
+import de.htwsaar.stl.adventara.encounters.infrastructure.parser.EncounterParserYamlImpl;
+import de.htwsaar.stl.adventara.encounters.infrastructure.validator.EncounterValidatorImpl;
+import de.htwsaar.stl.adventara.encounters.infrastructure.validator.rules.EncounterFieldsRule;
+import de.htwsaar.stl.adventara.encounters.infrastructure.validator.rules.EncounterSpawnRule;
+import de.htwsaar.stl.adventara.encounters.infrastructure.validator.rules.EncounterWavesRule;
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
 import de.htwsaar.stl.adventara.npc.infrastructure.parser.NpcParser;
 import de.htwsaar.stl.adventara.npc.infrastructure.parser.NpcParserImpl;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
+import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.ObjectiveType;
-import de.htwsaar.stl.adventara.quest.domain.model.requirement.RequirementType;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.config.QuestConfig;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.parser.YamlQuestParserImpl;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.QuestValidator;
@@ -17,6 +31,7 @@ import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.QuestV
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.cyclic.CyclicDependencyValidatorImpl;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.name.SimpleFieldsRule;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.name.UniqueNameRule;
+import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectiveSourceRule;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectivesRule;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectivesUniqueKeyRule;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectivesUniqueTargetRule;
@@ -24,31 +39,34 @@ import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.requirement.RequirementValidationRule;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.requirement.UniqueNpcRequirementRule;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.rewards.RewardsRule;
+import de.htwsaar.stl.adventara.testsupport.TestQuestSourceCatalog;
+import java.io.InputStream;
+import java.net.URI;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.io.InputStream;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
-
-import static org.assertj.core.api.Assertions.assertThat;
-
 /**
- * Fixture for the bundled content: two campaign chapters connected
- * in sequence plus three standalone quests, allowing validation of both story
- * ownership and globally available side content.
+ * Validates two short optional campaigns and independent standalone jobs with only two NPCs.
  */
 class DefaultQuestContentTest {
 
-    private static final int EXPECTED_STANDALONE_QUESTS = 4;
+    private static final int EXPECTED_STANDALONE_QUESTS = 9;
     private static final String VILLAGE_EXPLORATION_QUEST_ID = "routes_for_the_watch";
-    private static final String TIMBER_QUEST_ID = "timber_for_the_barricades";
     private static final String DELIVERY_QUEST_ID = "supplies_for_the_watch";
     private static final String FARMER_SIDE_QUEST_ID = "the_old_farmers_request";
     private static final String MINER_SIDE_QUEST_ID = "the_miners_spare_tools";
 
+    private final DialogueParserYamlImpl dialogueParser = new DialogueParserYamlImpl();
+    private final EncounterParserYamlImpl encounterParser = new EncounterParserYamlImpl();
+    private final DialogueValidatorImpl dialogueValidator = new DialogueValidatorImpl(List.of(
+            new DialogueIdentityRule(), new DialogueNodesRule(),
+            new DialogueConditionsRule(), new DialogueEncountersRule()));
+    private final EncounterValidatorImpl encounterValidator = new EncounterValidatorImpl(List.of(
+            new EncounterFieldsRule(), new EncounterSpawnRule(),
+            new EncounterWavesRule(TestQuestSourceCatalog.vanilla())));
     private YamlQuestParserImpl questParser;
     private YamlCampaignParserImpl campaignParser;
     private QuestValidator questValidator;
@@ -63,6 +81,7 @@ class DefaultQuestContentTest {
                 new SimpleFieldsRule(),
                 new UniqueNameRule(),
                 new ObjectivesRule(),
+                new ObjectiveSourceRule(TestQuestSourceCatalog.vanilla()),
                 new ObjectivesUniqueTargetRule(),
                 new ObjectivesUniqueKeyRule(),
                 new RequirementTypeRule(),
@@ -112,63 +131,90 @@ class DefaultQuestContentTest {
                 .as("the quest should advance only when the player discovers villages")
                 .singleElement()
                 .satisfies(objective -> {
-                    assertThat(objective.getTarget()).isEqualTo(QuestTargetType.VILLAGE);
+                    assertThat(objective.getTarget()).isEqualTo("VILLAGE");
                     assertThat(objective.getAmount()).isEqualTo(2);
                 });
     }
 
     @Test
-    void bundledQuests_ShouldConnectNpcTimberDeliveryAndVillageExploration() {
+    void bundledQuests_ShouldBeJournalAccessibleWithoutQuestOrNpcPrerequisites() {
+        // Arrange
         List<QuestConfig> quests = loadQuests();
-        QuestConfig timber = questById(quests, TIMBER_QUEST_ID);
-        QuestConfig delivery = questById(quests, DELIVERY_QUEST_ID);
-        QuestConfig exploration = questById(quests, VILLAGE_EXPLORATION_QUEST_ID);
 
-        assertThat(timber.getRequirements())
-                .anySatisfy(requirement -> {
-                    assertThat(requirement.getType()).isEqualTo(RequirementType.TALK_TO_NPC);
-                    assertThat(requirement.getNpc()).isEqualTo("farmer");
-                });
-        assertThat(timber.getObjectives())
-                .anySatisfy(objective -> assertThat(objective.getTarget()).isEqualTo(QuestTargetType.WOOD));
-        assertThat(delivery.getRequirements())
-                .anySatisfy(requirement -> {
-                    assertThat(requirement.getType()).isEqualTo(RequirementType.QUEST);
-                    assertThat(requirement.getQuest()).isEqualTo(TIMBER_QUEST_ID);
-                });
-        assertThat(delivery.getObjectives())
-                .singleElement()
+        // Act / Assert
+        assertThat(quests).allSatisfy(quest -> {
+            assertThat(quest.getMethod()).isEqualTo(Availability.DEFAULT);
+            assertThat(quest.getRequirements()).isEmpty();
+        });
+    }
+
+    @Test
+    void bundledQuests_ShouldUseOnlyTwoNpcsAndKeepStandaloneDeliveriesAccessible() {
+        // Arrange
+        List<QuestConfig> quests = loadQuests();
+        Set<String> campaignQuestIds = new HashSet<>();
+        loadCampaigns().forEach(campaign -> campaignQuestIds.addAll(campaign.getQuests()));
+
+        // Act / Assert
+        assertThat(loadNpcs()).extracting(NpcDefinition::getId).containsExactly("farmer", "miner");
+        assertThat(loadNpcs().stream().filter(npc -> npc.getId().equals("miner")).findFirst().orElseThrow()
+                .getDialogues()).isEmpty();
+        assertThat(List.of(FARMER_SIDE_QUEST_ID, MINER_SIDE_QUEST_ID, DELIVERY_QUEST_ID,
+                VILLAGE_EXPLORATION_QUEST_ID, "miners_materials"))
+                .noneMatch(campaignQuestIds::contains);
+        assertThat(questById(quests, DELIVERY_QUEST_ID).getObjectives()).singleElement()
                 .satisfies(objective -> {
                     assertThat(objective.getType()).isEqualTo(ObjectiveType.DELIVERY);
                     assertThat(objective.getNpc()).isEqualTo("miner");
                     assertThat(objective.getItem()).isEqualTo("oak_log");
                     assertThat(objective.getAmount()).isEqualTo(8);
                 });
-        assertThat(exploration.getRequirements())
-                .anySatisfy(requirement -> {
-                    assertThat(requirement.getType()).isEqualTo(RequirementType.QUEST);
-                    assertThat(requirement.getQuest()).isEqualTo(DELIVERY_QUEST_ID);
-                });
     }
 
     @Test
-    void bundledQuests_ShouldOfferStandaloneQuestAtFarmerAndMiner() {
+    void bundledDialoguesAndEncounter_ShouldBeValidAndMatchTheSouthfieldDefense() {
+        // Arrange
         List<QuestConfig> quests = loadQuests();
-        Set<String> campaignQuestIds = new HashSet<>();
-        loadCampaigns().forEach(campaign -> campaignQuestIds.addAll(campaign.getQuests()));
+        List<DialogueConfig> dialogues = DefaultDefinitionConfig.DIALOGUE_FILES.stream()
+                .map(file -> {
+                    try (InputStream input = resource("dialogues/" + file)) {
+                        return dialogueParser.parse(input);
+                    } catch (Exception exception) {
+                        throw new AssertionError("Could not parse bundled dialogue " + file, exception);
+                    }
+                }).toList();
+        EncounterConfig encounter;
+        try (InputStream input = resource("encounters/farmer_rescue.yml")) {
+            encounter = encounterParser.parse(input);
+        } catch (Exception exception) {
+            throw new AssertionError("Could not parse bundled encounter", exception);
+        }
+        Set<String> questIds = quests.stream().map(QuestConfig::getId)
+                .collect(java.util.stream.Collectors.toSet());
+        Set<String> dialogueIds = dialogues.stream().map(DialogueConfig::getId)
+                .collect(java.util.stream.Collectors.toSet());
+        var defense = questById(quests, "defend_ashwood");
 
-        assertThat(List.of(FARMER_SIDE_QUEST_ID, MINER_SIDE_QUEST_ID))
-                .noneMatch(campaignQuestIds::contains);
-        assertThat(questById(quests, FARMER_SIDE_QUEST_ID).getRequirements())
-                .anySatisfy(requirement -> {
-                    assertThat(requirement.getType()).isEqualTo(RequirementType.TALK_TO_NPC);
-                    assertThat(requirement.getNpc()).isEqualTo("farmer");
-                });
-        assertThat(questById(quests, MINER_SIDE_QUEST_ID).getRequirements())
-                .anySatisfy(requirement -> {
-                    assertThat(requirement.getType()).isEqualTo(RequirementType.TALK_TO_NPC);
-                    assertThat(requirement.getNpc()).isEqualTo("miner");
-                });
+        // Act
+        var dialogueErrors = dialogueValidator.validateAll(dialogues, questIds, Set.of(encounter.getId()));
+        var encounterErrors = encounterValidator.validateAll(List.of(encounter));
+
+        // Assert
+        assertThat(dialogueErrors).isEmpty();
+        assertThat(encounterErrors).isEmpty();
+        assertThat(loadNpcs()).allSatisfy(npc -> assertThat(npc.getDialogues()).isSubsetOf(dialogueIds));
+        assertThat(encounter.getWaves()).hasSize(2);
+        assertThat(encounter.getWaves().get(1).getDelaySeconds()).isEqualTo(5);
+        defense.getObjectives().forEach(objective -> {
+            int enemyCount = encounter.getWaves().stream().flatMap(wave -> wave.getEnemies().stream())
+                    .filter(enemy -> enemy.getTarget().equals(objective.getTarget()))
+                    .mapToInt(enemy -> enemy.getAmount()).sum();
+            assertThat(enemyCount).isEqualTo(objective.getAmount());
+            assertThat(encounter.getSpawn().getWorld()).isEqualTo(objective.getArea().getWorld());
+            assertThat(encounter.getSpawn().getCenter().getX()).isEqualTo(objective.getArea().getCenter().getX());
+            assertThat(encounter.getSpawn().getCenter().getZ()).isEqualTo(objective.getArea().getCenter().getZ());
+            assertThat(encounter.getSpawn().getRadius()).isLessThanOrEqualTo(objective.getArea().getRadius());
+        });
     }
 
     @Test
@@ -184,6 +230,10 @@ class DefaultQuestContentTest {
         campaigns.forEach(campaign -> assignedQuestNames.addAll(campaign.getQuests()));
 
         // Assert
+        assertThat(campaigns).allSatisfy(campaign -> {
+            assertThat(campaign.getQuests()).hasSize(2);
+            assertThat(campaign.getRequirements()).isEmpty();
+        });
         assertThat(campaigns)
                 .as("every campaign quest should exist in the bundled quest catalogue")
                 .allSatisfy(campaign -> assertThat(campaign.getQuests()).isSubsetOf(questKeys));
@@ -200,7 +250,7 @@ class DefaultQuestContentTest {
                 .allSatisfy(campaign -> campaign.getNextCampaigns().forEach(nextCampaign ->
                         assertThat(campaignIds).contains(nextCampaign)));
         assertThat(questKeys.size() - assignedQuestNames.size())
-                .as("the default catalogue should retain three standalone side quests")
+                .as("the default catalogue should retain nine independent standalone quests")
                 .isEqualTo(EXPECTED_STANDALONE_QUESTS);
     }
 
@@ -240,10 +290,14 @@ class DefaultQuestContentTest {
         }
     }
 
+    /** Reads the shipped resources without allowing test fixtures to shadow their names. */
     private InputStream resource(String path) {
-        return Objects.requireNonNull(
-                getClass().getClassLoader().getResourceAsStream(path),
-                "Missing bundled resource: " + path
-        );
+        try {
+            URI resourceRoot = DefaultDefinitionConfig.class.getProtectionDomain()
+                    .getCodeSource().getLocation().toURI();
+            return resourceRoot.resolve(path).toURL().openStream();
+        } catch (Exception exception) {
+            throw new AssertionError("Missing bundled resource: " + path, exception);
+        }
     }
 }

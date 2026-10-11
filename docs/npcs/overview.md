@@ -73,3 +73,20 @@ objectives:
 Der Spieler muss die Quest aktivieren und sie bei diesem NPC abgeben. Auch
 Teilabgaben werden als Fortschritt gespeichert. Eine vollständige Definition
 steht in der [Anleitung für Delivery-Quests](../guides/delivery-quest.md).
+
+## Wann erscheinen NPCs?
+
+Ein konfigurierter NPC erscheint als unbeweglicher Dorfbewohner, sobald sein Gebiet
+in der Welt geladen ist. Sein sichtbarer Name und seine Blickrichtung stammen aus
+`npcs.yml`. Verlässt das Gebiet den geladenen Bereich, wird die Darstellung entfernt;
+beim erneuten Laden erscheint der NPC wieder. Gespräche und Questangebote bleiben an
+dieselbe NPC-ID gebunden.
+
+Die Welt muss verfügbar sein und die Position sollte auf einer geeigneten Fläche liegen.
+Wenn ein NPC nicht erscheint, prüfe zuerst Weltname und Koordinaten und anschließend
+die Konsole auf eine Meldung mit seiner ID. Wiederholtes Laden desselben Gebiets soll
+keine zusätzlichen Dorfbewohner erzeugen.
+
+Starte den Server nach Änderungen an den NPC-Dateien vollständig neu. Ein Deaktivieren
+des Plugins im laufenden Folia-Server kann die sofortige Entfernung aller NPCs nicht
+garantieren. Verwende für diesen Ablauf deshalb einen vollständigen Serverneustart.

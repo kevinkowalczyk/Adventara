@@ -2,7 +2,10 @@
 
 > Part of the [Quest Status documentation](index.md).
 
-The `events.status` package contains both input events and lifecycle notifications. Guava `EventBus` dispatches them synchronously on the posting thread.
+The `quest.domain.events.status` package contains both input events and lifecycle
+notifications. Core services use `DomainEventPublisher`; listeners declare
+`@Subscribe` methods registered through their own lifecycle hooks. The shared greenrobot adapter dispatches synchronously on the
+publishing thread.
 
 ## Interaction events
 

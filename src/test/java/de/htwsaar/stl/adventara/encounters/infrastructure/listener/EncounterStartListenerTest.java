@@ -8,27 +8,30 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
-
-import com.google.common.eventbus.EventBus;
-import de.htwsaar.stl.adventara.TestPlatformTaskScheduler;
+import de.htwsaar.stl.adventara.encounters.application.port.EncounterEntitySpawner;
+import de.htwsaar.stl.adventara.encounters.application.port.EncounterStartFeedback;
+import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterService;
+import de.htwsaar.stl.adventara.encounters.application.service.EncounterServiceImpl;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterStartRequestedEvent;
 import de.htwsaar.stl.adventara.encounters.domain.model.Encounter;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterCenter;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterEnemy;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterSpawn;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterWave;
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterEntitySpawner;
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterService;
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartFeedback;
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartResult;
 import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterRegistry;
-import de.htwsaar.stl.adventara.encounters.infrastructure.service.EncounterServiceImpl;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import de.htwsaar.stl.adventara.testsupport.EncounterTestSupport;
+import de.htwsaar.stl.adventara.testsupport.TestPlatformTaskScheduler;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import org.greenrobot.eventbus.EventBus;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -39,21 +42,28 @@ class EncounterStartListenerTest {
     private final EncounterService encounters = mock(EncounterService.class);
     private final EncounterStartFeedback feedback = mock(EncounterStartFeedback.class);
     private final EncounterStartListener listener =
-            new EncounterStartListener(events, encounters, feedback);
+            new EncounterStartListener(mock(DomainEventSubscriptions.class), encounters, feedback);
     private final EncounterStartRequestedEvent request = new EncounterStartRequestedEvent(
             UUID.randomUUID(), "farmer", "rescue");
     private final EncounterRegistry registry = mock(EncounterRegistry.class);
     private final EncounterEntitySpawner spawner = mock(EncounterEntitySpawner.class);
     private final EventBus actualEvents = new EventBus();
     private final EncounterServiceImpl actualService = new EncounterServiceImpl(
-            registry, spawner, new TestPlatformTaskScheduler(), actualEvents, EncounterTestSupport.loadedPlayers(),
+            registry, spawner, new TestPlatformTaskScheduler(),
+            new GreenrobotDomainEventPublisher(actualEvents), EncounterTestSupport.loadedPlayers(),
             event -> CompletableFuture.completedStage(null));
-    private final EncounterStartListener actualListener = new EncounterStartListener(
-            actualEvents, actualService, feedback);
+    private final EncounterStartListener actualListener = new EncounterStartListener(mock(DomainEventSubscriptions.class),
+            actualService, feedback);
 
     @BeforeEach
     void setUp() {
-        listener.register();
+        events.register(listener);
+    }
+
+    @AfterEach
+    void tearDown() {
+        events.unregister(listener);
+        actualEvents.unregister(actualListener);
     }
 
     @ParameterizedTest
@@ -106,9 +116,9 @@ class EncounterStartListenerTest {
     }
 
     @Test
-    void unregister_ShouldDisconnectDialogueRequests() {
+    void registrationHandle_ShouldDisconnectDialogueRequests() {
         // Arrange
-        listener.unregister();
+        events.unregister(listener);
         // Act
         events.post(request);
         // Assert
@@ -120,18 +130,18 @@ class EncounterStartListenerTest {
         // Arrange
         EncounterSpawn spawn = new EncounterSpawn("world", new EncounterCenter(10, 20), 8);
         Encounter definition = new Encounter("rescue", spawn, List.of(new EncounterWave(0,
-                List.of(new EncounterEnemy(QuestTargetType.GOBLIN, 1)))), 180);
+                List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)))), 180);
         when(registry.getAll()).thenReturn(Map.of(definition.id(), definition));
         CompletableFuture<UUID> pendingSpawn = new CompletableFuture<>();
-        when(spawner.spawn(any(), eq(spawn), eq(QuestTargetType.GOBLIN))).thenReturn(pendingSpawn);
-        actualListener.register();
+        when(spawner.spawn(any(), eq(spawn), eq(EnemyKey.minecraft("zombie")))).thenReturn(pendingSpawn);
+        actualEvents.register(actualListener);
         UUID otherPlayer = UUID.randomUUID();
         // Act
         actualEvents.post(request);
         actualEvents.post(new EncounterStartRequestedEvent(otherPlayer, "farmer", "rescue"));
         // Assert
         verify(feedback).send(otherPlayer, EncounterStartResult.ALREADY_RUNNING);
-        verify(spawner).spawn(any(), eq(spawn), eq(QuestTargetType.GOBLIN));
+        verify(spawner).spawn(any(), eq(spawn), eq(EnemyKey.minecraft("zombie")));
         assertEquals(request.player(),
                 actualService.findSession("rescue").orElseThrow().playerId());
         pendingSpawn.complete(UUID.randomUUID());

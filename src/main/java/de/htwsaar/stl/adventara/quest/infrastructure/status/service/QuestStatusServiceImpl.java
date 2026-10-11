@@ -1,6 +1,5 @@
 package de.htwsaar.stl.adventara.quest.infrastructure.status.service;
 
-import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestStatusUpdatedEvent;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
@@ -8,15 +7,15 @@ import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.QuestStatusCache;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.database.QuestStatusDao;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
 
 @Slf4j
 @Service
@@ -26,7 +25,7 @@ public class QuestStatusServiceImpl implements QuestStatusService {
     private final QuestService questService;
     private final QuestStatusDao questStatusDao;
     private final QuestStatusCache questStatusCache;
-    private final EventBus eventBus;
+    private final DomainEventPublisher eventPublisher;
 
     @Override
     public void empty() {
@@ -77,7 +76,7 @@ public class QuestStatusServiceImpl implements QuestStatusService {
         questStatusCache.put(player, questKey, status);
 
         // Send Notification
-        eventBus.post(new QuestStatusUpdatedEvent(
+        eventPublisher.publish(new QuestStatusUpdatedEvent(
                 player,
                 questKey,
                 status

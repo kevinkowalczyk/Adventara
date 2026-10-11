@@ -1,12 +1,12 @@
 id: routes_for_the_watch
 name: "Routes for the Watch"
-description: "Ashwood needs somewhere to send its families if the gates fall. Scout two nearby villages and report the safest routes to the captain."
+description: "Accept this scouting trip in your Quest Journal and discover two villages. No NPC conversation is required; claim your reward in the journal afterwards."
 questType: EXPLORATION
 deprecated: false
 objectives:
   - key: discover_safe_havens
     title: "Discover Two Nearby Villages"
-    type: PROGRESS
+    type: DISCOVER_STRUCTURE
     target: VILLAGE
     amount: 2
 rewards:
@@ -14,8 +14,4 @@ rewards:
     amount: 2
   - name: MONEY
     amount: 20
-requirements:
-  - type: QUEST
-    quest: supplies_for_the_watch
-  - type: TALK_TO_NPC
-    npc: watch_captain
+requirements: []

@@ -1,10 +1,10 @@
 package de.htwsaar.stl.adventara.skills.bukkit.registries.damage.Mining;
 
 import de.htwsaar.stl.adventara.bukkit.listener.BlockBreakEventPublisher;
-import de.htwsaar.stl.adventara.quest.domain.progress.mapping.BlockBreakMapping;
 import de.htwsaar.stl.adventara.skills.bukkit.registries.damage.BlockDamageHandler;
 import de.htwsaar.stl.adventara.skills.domain.ability.ActiveEffectService;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
+import de.htwsaar.stl.adventara.skills.domain.model.SkillExperienceReward;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.block.Block;
@@ -20,15 +20,13 @@ public class SuperBreakerHandler implements BlockDamageHandler {
     private final BlockBreakEventPublisher eventPublisher;
 
     @Override
-    public boolean supports(Player player, BlockBreakMapping mapping) {
-        return mapping.abilityGain()
-                .map(gain -> gain.skillType() == SkillType.MINING)
-                .orElse(false)
+    public boolean supports(Player player, SkillExperienceReward reward) {
+        return reward.skillType() == SkillType.MINING
                 && activeEffectService.isActive(player.getUniqueId(), AbilityType.SUPER_BREAKER);
     }
 
     @Override
-    public void handle(Player player, Block block, BlockBreakMapping mapping) {
+    public void handle(Player player, Block block, SkillExperienceReward reward) {
         ItemStack tool = player.getInventory().getItemInMainHand();
         eventPublisher.publish(player, block);
         block.breakNaturally(tool);

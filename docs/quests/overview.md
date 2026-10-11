@@ -6,12 +6,13 @@ Voraussetzungen und Belohnungen.
 
 Ein Objective hat einen der folgenden Typen:
 
-- `PROGRESS`: wird durch ein passendes Ereignis im Spiel erhöht, zum Beispiel
-  beim Ernten, Abbauen, Besiegen oder Entdecken.
+- `BLOCK_BREAK`: zählt einen konkreten Blocktyp oder die Mitglieder eines Block-Tags.
+- `ENTITY_KILL`: zählt einen konkreten Minecraft-Gegnertyp.
+- `DISCOVER_STRUCTURE`: zählt neue Entdeckungen eines unterstützten Strukturtyps.
 - `DELIVERY`: wird erhöht, wenn der Spieler passende Gegenstände bei einem
   festgelegten NPC abgibt. Auch Teilabgaben zählen.
 
-Beispiele und die Felder beider Typen stehen unter
+Beispiele und die Felder der vier Typen stehen unter
 [Objectives und Ziele](./objectives.md).
 
 ## Standalone oder Kampagnenquest
@@ -35,6 +36,14 @@ Eine Quest durchläuft diese Zustände:
 
 Diese Statuswerte werden nicht direkt in der Konfiguration verwendet. Adventara
 verwaltet sie pro Spieler und speichert sie in der Datenbank.
+
+## Mitgelieferte Beispiele
+
+Die Standardinhalte enthalten neun Standalone-Quests und zwei kleine Kampagnen
+mit jeweils zwei Quests. Alle Aufgaben werden im Quest-Journal angenommen;
+NPC-Gespräche sind keine Voraussetzung. Die Abgaben bei Miner Bram und der
+optionale Angriff bei Farmer Elin sind in der
+[Testanleitung für die mitgelieferten Quests](../guides/bundled-quests.md) beschrieben.
 
 ## Weiterführende Seiten
 

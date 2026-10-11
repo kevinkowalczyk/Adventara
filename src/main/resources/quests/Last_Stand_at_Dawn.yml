@@ -1,14 +1,13 @@
 id: last_stand_at_dawn
 name: "Last Stand at Dawn"
-description: "The raider captain has gathered a final force at the old watchtower. Accept the captain's challenge and hold the line until dawn."
-method: DIALOGUE
+description: "Accept this challenge in your Quest Journal. Defeat pillagers and a ravager inside the Old Watchtower area, then claim your reward in the journal. This quest does not start an encounter."
 questType: FIGHTING
 deprecated: false
 objectives:
   - key: war_chief
     title: "Defeat Raiders at the Old Watchtower"
-    type: PROGRESS
-    target: BANDIT
+    type: ENTITY_KILL
+    target: minecraft:pillager
     amount: 12
     area:
       displayName: "Old Watchtower"
@@ -19,8 +18,8 @@ objectives:
       radius: 24
   - key: war_beast
     title: "Bring Down the War Beast at the Old Watchtower"
-    type: PROGRESS
-    target: BEAST_OF_WAR
+    type: ENTITY_KILL
+    target: minecraft:ravager
     amount: 1
     area:
       displayName: "Old Watchtower"
@@ -36,6 +35,4 @@ rewards:
     amount: 8
   - name: SKILL_XP_COMBAT
     amount: 150
-requirements:
-  - type: QUEST
-    quest: storm_the_raider_camp
+requirements: []

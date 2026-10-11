@@ -1,19 +1,18 @@
 package de.htwsaar.stl.adventara.campaign.infrastructure.listener;
 
-import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
 import de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignInteractionEvent;
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
-
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.greenrobot.eventbus.Subscribe;
+import org.springframework.stereotype.Component;
 
 /**
  * Bridges campaign UI and quest-completion events to the campaign lifecycle.
@@ -24,25 +23,19 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class CampaignListener {
 
+    private final DomainEventSubscriptions eventSubscriptions;
+
     private final CampaignLifecycleService lifecycleService;
     private final CampaignService campaignService;
     private final CampaignRepository campaignRepository;
-    private final EventBus eventBus;
 
     @PostConstruct
-    /** Registers this listener when the Spring context starts. */
-    public void init() {
-        eventBus.register(this);
-    }
-
-    @PreDestroy
-    /** Unregisters this listener when the Spring context shuts down. */
-    public void destroy() {
-        eventBus.unregister(this);
+    public void registerEventHandlers() {
+        eventSubscriptions.register(this);
     }
 
     @Subscribe
-    private void onCampaignInteraction(CampaignInteractionEvent event) {
+    public void onCampaignInteraction(CampaignInteractionEvent event) {
         UUID player = event.getPlayer();
         String campaignId = event.getCampaignId();
 
@@ -56,7 +49,7 @@ public class CampaignListener {
     }
 
     @Subscribe
-    private void onQuestCompleted(QuestCompletedEvent event) {
+    public void onQuestCompleted(QuestCompletedEvent event) {
         String questKey = event.getQuest().getId();
 
         campaignRepository.findCampaignIdForQuest(questKey)
@@ -69,5 +62,10 @@ public class CampaignListener {
                         event.getPlayer(),
                         campaign.getId()
                 ));
+    }
+
+    @PreDestroy
+    public void unregisterEventHandlers() {
+        eventSubscriptions.unregister(this);
     }
 }

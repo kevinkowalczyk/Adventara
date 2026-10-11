@@ -8,7 +8,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.AchievementRank;
 import de.htwsaar.stl.adventara.achievement.domain.model.player.AchievementSnapshot;
@@ -24,14 +23,17 @@ import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.Achieveme
 import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.CompletedQuestCategoriesProvider;
 import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.CompletedQuestsProvider;
 import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.SkillLevelProvider;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import de.htwsaar.stl.adventara.skills.domain.events.LevelUpEvent;
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
@@ -42,6 +44,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.greenrobot.eventbus.EventBus;
 import org.junit.jupiter.api.Test;
 
 class AchievementLoadReconciliationTest {
@@ -58,7 +61,8 @@ class AchievementLoadReconciliationTest {
         var requirements
                 = new AchievementRequirementService(List.of(new CompletedQuestsProvider(statuses)));
         var service = new AchievementServiceImpl(cache, registry, requirements, Clock.systemUTC(),
-                new PlayerDataCacheImpl(), new EventBus(), new AchievementEvaluator(registry));
+                new PlayerDataCacheImpl(), new GreenrobotDomainEventPublisher(new EventBus()),
+                new AchievementEvaluator(registry));
 
         service.observeSource(player,
                 new AchievementProgressKey(AchievementRequirementType.QUEST_COMPLETED,
@@ -97,9 +101,10 @@ class AchievementLoadReconciliationTest {
                 new CompletedQuestCategoriesProvider(statuses, mock(QuestService.class))));
         var bus = new EventBus();
         var service = new AchievementServiceImpl(cache, registry, sources, Clock.systemUTC(),
-                new PlayerDataCacheImpl(), bus, new AchievementEvaluator(registry));
-        var listener = new AchievementProgressListener(service, bus);
-        listener.init();
+                new PlayerDataCacheImpl(), new GreenrobotDomainEventPublisher(bus),
+                new AchievementEvaluator(registry));
+        var listener = new AchievementProgressListener(mock(DomainEventSubscriptions.class), service);
+        bus.register(listener);
         bus.post(new LevelUpEvent(player, SkillType.MINING, 9, 10));
         for (String id : List.of("first", "second")) {
             var quest = mock(Quest.class);
@@ -122,7 +127,7 @@ class AchievementLoadReconciliationTest {
                         && (key.type() == AchievementRequirementType.SKILL_LEVEL
                                 || key.type()
                                         == AchievementRequirementType.QUEST_CATEGORY_COMPLETED));
-        listener.destroy();
+        bus.unregister(listener);
     }
 
     @Test
@@ -131,9 +136,10 @@ class AchievementLoadReconciliationTest {
         var registry = new AchievementRegistry(Map.of());
         var service = new AchievementServiceImpl(cache, registry,
                 new AchievementRequirementService(List.of()), Clock.systemUTC(),
-                new PlayerDataCacheImpl(), new EventBus(), new AchievementEvaluator(registry));
+                new PlayerDataCacheImpl(), new GreenrobotDomainEventPublisher(new EventBus()),
+                new AchievementEvaluator(registry));
         var actionKey = new AchievementProgressKey(AchievementRequirementType.BLOCK_BROKEN,
-                new AchievementTarget.Block(QuestTargetType.STONE));
+                new AchievementTarget.Block(BlockKey.minecraft("stone")));
         assertThatThrownBy(() -> service.observeSource(UUID.randomUUID(), actionKey, "fake", 500))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("recordAction");
     }

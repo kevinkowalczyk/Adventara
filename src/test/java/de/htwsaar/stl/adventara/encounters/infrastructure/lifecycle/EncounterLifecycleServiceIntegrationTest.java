@@ -2,7 +2,6 @@ package de.htwsaar.stl.adventara.encounters.infrastructure.lifecycle;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.google.common.eventbus.EventBus;
 import de.htwsaar.stl.adventara.encounters.domain.database.EncounterDao;
 import de.htwsaar.stl.adventara.encounters.domain.database.EncounterDefinitionRepository;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterDefinitionRecord;
@@ -12,17 +11,23 @@ import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStatusService
 import de.htwsaar.stl.adventara.encounters.infrastructure.cache.EncounterCache;
 import de.htwsaar.stl.adventara.encounters.infrastructure.status.service.EncounterStatusServiceImpl;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import de.htwsaar.stl.adventara.testsupport.DatabaseIntegrationTest;
 import de.htwsaar.stl.adventara.testsupport.PlayerDataIntegrationTestConfig;
 import java.util.UUID;
+import org.greenrobot.eventbus.EventBus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
-import org.springframework.test.context.ContextConfiguration;
+import org.springframework.context.annotation.Profile;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.ContextConfiguration;
 
 @ActiveProfiles("player-data-persistence-test")
 @ContextConfiguration(classes = EncounterLifecycleServiceIntegrationTest.TestConfig.class)
@@ -83,6 +88,7 @@ class EncounterLifecycleServiceIntegrationTest extends DatabaseIntegrationTest {
         assertThat(dsl.fetchCount(dsl.selectFrom("encounter_status"))).isZero();
     }
 
+    @Profile("player-data-persistence-test")
     @Configuration(proxyBeanMethods = false)
     @Import({PlayerDataIntegrationTestConfig.class,
             EncounterStatusServiceImpl.class, EncounterLifecycleServiceImpl.class})
@@ -90,6 +96,16 @@ class EncounterLifecycleServiceIntegrationTest extends DatabaseIntegrationTest {
         @Bean
         EventBus eventBus() {
             return new EventBus();
+        }
+
+        @Bean
+        DomainEventPublisher domainEventPublisher(EventBus eventBus) {
+            return new GreenrobotDomainEventPublisher(eventBus);
+        }
+
+        @Bean
+        DomainEventSubscriptions domainEventSubscriptions(EventBus eventBus) {
+            return new GreenrobotDomainEventSubscriptions(eventBus);
         }
     }
 }

@@ -60,3 +60,7 @@ service checks that an active quest tracker contains the objective before
 removing items, and the gateway guarantees exact removal. Unexpected failures
 after removal would still require compensation or a transactional inventory
 design to recover automatically.
+
+Delivery coordination and its service contract live in `delivery.application.service`.
+The `delivery.application.port.PlayerItemGateway` provides neutral inventory access;
+`delivery.bukkit.adapter.BukkitPlayerItemGateway` owns the platform operations.

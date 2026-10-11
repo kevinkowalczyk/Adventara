@@ -19,7 +19,8 @@ public enum ActionStatisticType {
     public boolean accepts(ActionStatisticTarget target) {
         return target == AchievementTarget.All.INSTANCE
                 || switch (this) {
-                    case BLOCK_BROKEN -> target instanceof AchievementTarget.Block;
+                    case BLOCK_BROKEN -> target instanceof AchievementTarget.Block
+                            || target instanceof AchievementTarget.BlockTag;
                     case ENTITY_KILLED -> target instanceof AchievementTarget.Entity;
                 };
     }

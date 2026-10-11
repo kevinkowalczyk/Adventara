@@ -1,7 +1,8 @@
 package de.htwsaar.stl.adventara.quest.infrastructure.progress.service;
 
-import com.google.common.eventbus.EventBus;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
+import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.ObjectiveProgressMilestoneEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.ProgressUpdatedEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestReadyEvent;
@@ -15,11 +16,13 @@ import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressServi
 import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.database.QuestProgressDao;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BiPredicate;
 import java.util.function.BooleanSupplier;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -33,7 +36,7 @@ public class QuestProgressServiceImpl implements QuestProgressService {
     private final QuestProgressCache cache;
     private final QuestProgressDao questProgressDao;
     private final QuestService questService;
-    private final EventBus eventBus;
+    private final DomainEventPublisher eventPublisher;
     private final ProgressMileStoneChecker milestoneChecker;
 
     @Override
@@ -179,27 +182,35 @@ public class QuestProgressServiceImpl implements QuestProgressService {
     }
 
     @Override
-    public void handleProgress(final UUID player, final QuestTargetType target) {
-        cache.getAll(player).forEach((questName, progress) ->
-                updateQuestProgress(player, questName, progress, target, null)
-        );
+    public void handleBlockBreak(UUID player, BlockSource source) {
+        Objects.requireNonNull(source, "source");
+        cache.getAll(player).forEach((questKey, progress) ->
+                updateQuestProgress(player, questKey, progress,
+                        (quest, tracker) -> tracker.registerBlockBreak(source, quest.getObjectives())));
     }
 
     @Override
-    public void handleEntityKill(UUID player, QuestTargetType target, WorldPosition deathPosition) {
+    public void handleEntityKill(UUID player, EnemyKey source, WorldPosition deathPosition) {
+        Objects.requireNonNull(source, "source");
         Objects.requireNonNull(deathPosition, "deathPosition");
         cache.getAll(player).forEach((questKey, progress) ->
-                updateQuestProgress(player, questKey, progress, target, deathPosition)
-        );
+                updateQuestProgress(player, questKey, progress,
+                        (quest, tracker) -> tracker.registerEntityKill(
+                                source, quest.getObjectives(), deathPosition)));
     }
 
-    private void updateQuestProgress(
-            UUID player,
-            String questKey,
-            QuestProgress progress,
-            QuestTargetType target,
-            WorldPosition position
-    ) {
+    @Override
+    public void handleStructureDiscovery(UUID player, StructureType structure) {
+        Objects.requireNonNull(structure, "structure");
+        cache.getAll(player).forEach((questKey, progress) ->
+                updateQuestProgress(player, questKey, progress,
+                        (quest, tracker) -> tracker.registerStructureDiscovery(
+                                structure, quest.getObjectives())));
+    }
+
+    /** Updates one tracked quest and preserves its shared dirty, milestone and readiness rules. */
+    private void updateQuestProgress(UUID player, String questKey, QuestProgress progress,
+                                    BiPredicate<Quest, QuestProgress> update) {
         Quest quest = questService.getQuest(questKey);
 
         if (quest == null) {
@@ -216,10 +227,11 @@ public class QuestProgressServiceImpl implements QuestProgressService {
                 questKey,
                 quest,
                 progress,
-                () -> progress.registerProgress(target, quest.getObjectives(), position)
+                () -> update.test(quest, progress)
         );
     }
 
+    /** Publishes progress and readiness once after applying one quest-level update. */
     private void applyProgressChange(
             UUID player,
             String questKey,
@@ -238,14 +250,15 @@ public class QuestProgressServiceImpl implements QuestProgressService {
         }
 
         if (changed) {
-            eventBus.post(new ProgressUpdatedEvent(player, questKey));
+            eventPublisher.publish(new ProgressUpdatedEvent(player, questKey));
         }
 
         if (!wasCompleted && isCompleted) {
-            eventBus.post(new QuestReadyEvent(player, questKey));
+            eventPublisher.publish(new QuestReadyEvent(player, questKey));
         }
     }
 
+    /** Records newly reached milestones and publishes their notification events. */
     private boolean checkMilestones(UUID player, Quest quest, QuestProgress progress) {
         boolean changed = false;
 
@@ -262,7 +275,7 @@ public class QuestProgressServiceImpl implements QuestProgressService {
             progress.updateMilestone(objective.getKey(), milestone.get());
             changed = true;
 
-            eventBus.post(new ObjectiveProgressMilestoneEvent(
+            eventPublisher.publish(new ObjectiveProgressMilestoneEvent(
                     player, quest.getId(), objective.getKey(),
                     currentProgress, requiredProgress, milestone.get()
             ));

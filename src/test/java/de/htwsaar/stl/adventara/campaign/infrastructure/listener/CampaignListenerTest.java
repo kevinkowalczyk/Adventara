@@ -1,6 +1,8 @@
 package de.htwsaar.stl.adventara.campaign.infrastructure.listener;
 
-import com.google.common.eventbus.EventBus;
+import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.mock;
+
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
@@ -10,16 +12,16 @@ import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignInteracti
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
+import java.util.Optional;
+import java.util.UUID;
+import org.greenrobot.eventbus.EventBus;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-
-import java.util.Optional;
-import java.util.UUID;
-
-import static org.mockito.Mockito.*;
 
 class CampaignListenerTest {
 
@@ -41,18 +43,17 @@ class CampaignListenerTest {
         campaignService = mock(CampaignService.class);
         campaignRepository = mock(CampaignRepository.class);
         eventBus = new EventBus();
-        listener = new CampaignListener(
+        listener = new CampaignListener(mock(DomainEventSubscriptions.class),
                 lifecycleService,
                 campaignService,
-                campaignRepository,
-                eventBus
+                campaignRepository
         );
-        listener.init();
+        eventBus.register(listener);
     }
 
     @AfterEach
     void tearDown() {
-        listener.destroy();
+        eventBus.unregister(listener);
     }
 
     @Test

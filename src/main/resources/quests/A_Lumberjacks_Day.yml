@@ -1,24 +1,22 @@
 id: a_lumberjacks_day
 name: "A Lumberjack's Day"
-description: "The sawmill is behind on orders. Help the woodcutter gather timber and clear the overgrown path to the northern road."
+description: "Accept this job in your Quest Journal, then chop fresh logs and clear leaves around the sawmill. Complete the quest in your journal to claim your reward."
 questType: FARMING
 deprecated: false
 objectives:
   - key: fresh_timber
     title: "Chop Fresh Timber"
-    type: PROGRESS
-    target: WOOD
+    type: BLOCK_BREAK
+    tag: minecraft:logs
     amount: 16
   - key: dense-leaves
     title: "Clear the Northern Path"
-    type: PROGRESS
-    target: LEAVES
+    type: BLOCK_BREAK
+    tag: minecraft:leaves
     amount: 10
 rewards:
   - name: MONEY
     amount: 12
   - name: SKILL_XP_WOODCUTTING
     amount: 60
-requirements:
-  - type: TALK_TO_NPC
-    npc: woodcutter
+requirements: []

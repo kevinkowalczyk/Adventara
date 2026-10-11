@@ -1,12 +1,12 @@
 package de.htwsaar.stl.adventara.debug;
 
-import com.google.common.eventbus.EventBus;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 class PlayerDebugLoggerTest {
 
@@ -15,10 +15,9 @@ class PlayerDebugLoggerTest {
 
     private PlayerDebugLogger logger;
 
-
     @BeforeEach
     void setUp() {
-        logger = new PlayerDebugLogger(new EventBus());
+        logger = new PlayerDebugLogger(mock(DomainEventSubscriptions.class));
     }
 
     @Test

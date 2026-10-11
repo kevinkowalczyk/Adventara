@@ -29,6 +29,7 @@ export default defineConfig({
         text: 'Anleitungen',
         items: [
           { text: 'Erste Quest', link: '/guides/first-quest' },
+          { text: 'Mitgelieferte Quests testen', link: '/guides/bundled-quests' },
           { text: 'Erste Kampagne', link: '/guides/first-campaign' },
           { text: 'Quest mit NPC', link: '/guides/npc-quest' },
           { text: 'Quest mit Teilabgabe', link: '/guides/delivery-quest' },
@@ -93,12 +94,16 @@ export default defineConfig({
         collapsed: true,
         items: [
           { text: 'Architektur', link: '/architecture/' },
+          { text: 'Ports and adapters', link: '/architecture/ports-and-adapters' },
+          { text: 'Domain events', link: '/architecture/domain-events' },
           { text: 'Campaign', link: '/architecture/campaign/' },
           { text: 'Dialogues', link: '/architecture/dialogue/' },
           { text: 'Exploration', link: '/architecture/exploration/' },
           { text: 'Quest definitions and delivery', link: '/architecture/quests/' },
+          { text: 'Reward delivery', link: '/architecture/rewards/' },
           { text: 'Progress', link: '/architecture/progress/' },
           { text: 'Skills', link: '/architecture/skills/' },
+          { text: 'Static NPC presentation', link: '/architecture/npc/' },
           { text: 'Status', link: '/architecture/status/' }
         ]
       }

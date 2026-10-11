@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 /**
  * Reads cumulative player-attributed kill counts from {@link AchievementCache}.
  *
- * <p>The target is {@code AchievementTarget.Entity} for one creature classification,
+ * <p>The target is {@code AchievementTarget.Entity} for one exact enemy key,
  * or {@code AchievementTarget.All} for the total. Each eligible death admitted by the
  * existing kill publisher contributes one unit. Counters are persisted as achievement action
  * statistics and shared across thresholds; returned progress saturates at

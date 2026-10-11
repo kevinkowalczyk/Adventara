@@ -5,22 +5,40 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.progress.ActionStatisticType;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockTagKey;
+import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import org.junit.jupiter.api.Test;
 
 class AchievementStatisticCodecTest {
     @Test
     void codec_ShouldKeepHistoricalDatabaseTypesAndWildcardSpelling() {
-        var block = AchievementStatisticCodec.decode("BLOCK_BROKEN", "WOOD");
-        var entity = AchievementStatisticCodec.decode("ENTITY_KILLED", "GOBLIN");
+        var block = AchievementStatisticCodec.decode("BLOCK_BROKEN", "minecraft:oak_log");
+        var entity = AchievementStatisticCodec.decode("ENTITY_KILLED", "minecraft:zombie");
         var total = AchievementStatisticCodec.decode("BLOCK_BROKEN", "*");
         assertThat(block.type()).isEqualTo(ActionStatisticType.BLOCK_BROKEN);
-        assertThat(block.target()).isEqualTo(new AchievementTarget.Block(QuestTargetType.WOOD));
-        assertThat(entity.target()).isEqualTo(new AchievementTarget.Entity(QuestTargetType.GOBLIN));
+        assertThat(block.target()).isEqualTo(new AchievementTarget.Block(BlockKey.minecraft("oak_log")));
+        assertThat(entity.target()).isEqualTo(new AchievementTarget.Entity(EnemyKey.minecraft("zombie")));
         assertThat(total.target()).isSameAs(AchievementTarget.All.INSTANCE);
-        assertThat(AchievementStatisticCodec.encodeTarget(block.target())).isEqualTo("WOOD");
-        assertThat(AchievementStatisticCodec.encodeTarget(entity.target())).isEqualTo("GOBLIN");
+        assertThat(AchievementStatisticCodec.encodeTarget(block.target())).isEqualTo("minecraft:oak_log");
+        assertThat(AchievementStatisticCodec.encodeTarget(entity.target())).isEqualTo("minecraft:zombie");
         assertThat(AchievementStatisticCodec.encodeTarget(total.target())).isEqualTo("*");
+    }
+
+    @Test
+    void codec_ShouldRoundTripBlockTagsSeparatelyFromExactBlockKeys() {
+        // Arrange
+        var target = new AchievementTarget.BlockTag(BlockTagKey.minecraft("logs"));
+
+        // Act
+        String encoded = AchievementStatisticCodec.encodeTarget(target);
+        var decoded = AchievementStatisticCodec.decode("BLOCK_BROKEN", encoded);
+
+        // Assert
+        assertThat(encoded).isEqualTo("#minecraft:logs");
+        assertThat(decoded.target()).isEqualTo(target);
+        assertThatThrownBy(() -> AchievementStatisticCodec.decode("ENTITY_KILLED", encoded))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

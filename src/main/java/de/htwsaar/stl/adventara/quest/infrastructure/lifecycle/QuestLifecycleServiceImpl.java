@@ -1,10 +1,13 @@
 package de.htwsaar.stl.adventara.quest.infrastructure.lifecycle;
 
-import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
+import de.htwsaar.stl.adventara.quest.domain.events.status.NpcInteractionEvent;
+import de.htwsaar.stl.adventara.quest.domain.events.status.QuestActivatedEvent;
+import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
+import de.htwsaar.stl.adventara.quest.domain.events.status.QuestInteractionEvent;
+import de.htwsaar.stl.adventara.quest.domain.events.status.QuestReadyEvent;
+import de.htwsaar.stl.adventara.quest.domain.events.status.QuestUnlockedEvent;
 import de.htwsaar.stl.adventara.quest.domain.lifecycle.AcceptanceResult;
-import de.htwsaar.stl.adventara.quest.domain.events.status.*;
 import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
@@ -13,43 +16,46 @@ import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressServi
 import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.greenrobot.eventbus.Subscribe;
 import org.springframework.stereotype.Service;
-
-import java.util.*;
 
 @Service
 @RequiredArgsConstructor
 public class QuestLifecycleServiceImpl implements QuestLifecycleService {
+
+    private final DomainEventSubscriptions eventSubscriptions;
 
     private final SkillProgressionService skillService;
     private final QuestStatusService statusService;
     private final QuestProgressService progressService;
     private final QuestService questService;
     private final CampaignService campaignService;
-    private final EventBus eventBus;
+    private final DomainEventPublisher eventPublisher;
 
     @PostConstruct
-    private void init() {
-        eventBus.register(this);
-    }
-
-    @PreDestroy
-    private void destroy() {
-        eventBus.unregister(this);
+    public void registerEventHandlers() {
+        eventSubscriptions.register(this);
     }
 
     @Subscribe
-    private void onQuestReadyEvent(QuestReadyEvent event) {
+    public void onQuestReadyEvent(QuestReadyEvent event) {
         readyQuest(event.getPlayer(), event.getQuestKey());
     }
 
     @Subscribe
-    private void onQuestInteraction(QuestInteractionEvent event) {
+    public void onQuestInteraction(QuestInteractionEvent event) {
         UUID player = event.getPlayer();
         String questKey = event.getQuestKey();
 
@@ -63,7 +69,7 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
     }
 
     @Subscribe
-    private void onNpcInteraction(NpcInteractionEvent event) {
+    public void onNpcInteraction(NpcInteractionEvent event) {
         unlockQuestFromNpc(
                 event.getPlayer(),
                 event.getQuestKey(),
@@ -90,7 +96,7 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
                 player, questKey
         );
 
-        eventBus.post(
+        eventPublisher.publish(
                 new QuestActivatedEvent(
                         player, questKey
                 )
@@ -160,7 +166,7 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
 
         statusService.updateStatus(player, questKey, QuestStatus.COMPLETED);
 
-        eventBus.post(
+        eventPublisher.publish(
                 new QuestCompletedEvent(
                         player, questService.getQuest(questKey)
         ));
@@ -206,7 +212,7 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
                             q,
                             QuestStatus.UNLOCKED
                     );
-                    eventBus.post(
+                    eventPublisher.publish(
                             new QuestUnlockedEvent(player, q)
                     );
                 });
@@ -225,7 +231,7 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
         }
 
         statusService.updateStatus(player, questKey, QuestStatus.UNLOCKED);
-        eventBus.post(
+        eventPublisher.publish(
                 new QuestUnlockedEvent(
                         player, questKey
                 )
@@ -275,10 +281,15 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
         }
 
         statusService.updateStatus(player, questKey, QuestStatus.UNLOCKED);
-        eventBus.post(
+        eventPublisher.publish(
                 new QuestUnlockedEvent(
                         player, questKey
                 )
         );
+    }
+
+    @PreDestroy
+    public void unregisterEventHandlers() {
+        eventSubscriptions.unregister(this);
     }
 }

@@ -6,13 +6,19 @@ Minecraft adapters translate Paper objects and events into domain inputs and app
 
 ## Block and entity XP
 
-The general Minecraft listeners publish normalized `BlockBrokenEvent` and `EntityKillEvent` values. Their optional gain records already contain skill type and XP amount. `SkillsListener` converts them into progression calls without depending on Bukkit classes.
+Bukkit adapters capture a `BlockSource` or `EnemyKey` while the original object
+is still available. Separate quest and skill ports classify these immutable
+values. `GameplayProgressService` publishes a quest event when a target is present
+and awards the independently resolved skill reward exactly once per invocation.
+It does not query a destroyed block or dead entity afterward.
 
-This mapping boundary centralizes decisions such as which block grants Mining XP and prevents the core from importing `Material`, `EntityType`, or Paper event classes.
+The pure vanilla skill tables retain all base XP values. Explicit entries take
+precedence over LOGS and WOOL tag fallbacks; explicit unrewarded dirt and grass
+remain unrewarded. Quest recognition does not depend on a skill reward.
 
 ## Block ability registries
 
-`BlockBreakHandlerRegistry` runs every `BlockBreakHandler` supporting a mapped block:
+`BlockBreakHandlerRegistry` runs every `BlockBreakHandler` supporting its `SkillExperienceReward`:
 
 - `MiningBlockHandler` rolls `DOUBLE_DROP_CHANCE` for Mining;
 - `WoodcuttingBlockHandler` rolls the same ability for Woodcutting and invokes Tree Feller while its effect is active.
@@ -21,7 +27,7 @@ Double drops are implemented by asking the block for its natural drops with the 
 
 `BlockDamageHandlerRegistry` handles special block-damage behavior. `SuperBreakerHandler` recognizes mapped Mining blocks while the effect is active, republishes the synthetic break through `BlockBreakEventPublisher`, and breaks the block naturally.
 
-Republishing is important: automatically broken blocks still enter the standard tracking, XP, and quest-progress pipeline instead of bypassing it.
+The shared publisher captures synthetic sources before `breakNaturally` and uses the same quest/XP coordination as regular block actions. It does not rerun tracker or maturity filters: the normal listener performs those checks, Tree Feller retains its natural-block check, and Super Breaker retains its existing eligibility behavior. No new filter or scheduler switch is introduced by this refactoring.
 
 ## Tree Feller
 
@@ -31,7 +37,8 @@ Republishing is important: automatically broken blocks still enter the standard 
 - searches sideways and upward in a 3×2×3 neighborhood;
 - skips player-placed blocks using `BlockTrackerService`;
 - caps automatic breaking at 50 blocks;
-- republishes every synthetic break before breaking it naturally.
+- publishes each additional block once before breaking it naturally;
+- excludes the triggering block, which is handled by the regular break listener.
 
 The safety limit bounds one activation's tick cost. The trade-off is that unusually large trees may be only partially felled.
 
@@ -63,7 +70,13 @@ DamageEffect list
 
 ## Permanent passive effects
 
-`AbilityApplier` reacts to `LevelUpEvent`, resolves every applicable configured ability value, and delegates supported Bukkit effects through `AbilityEffectRegistry`.
+`AbilityApplier` is now a platform-free level-up event bridge in
+`skills.infrastructure.ability.passive`. It delegates threshold selection to
+`PassiveAbilityService`, which submits UUID/ability/value assignments through
+`PassiveEffectPort`. `BukkitPassiveEffectAdapter` resolves the existing
+`AbilityEffectRegistry` and applies each registered effect in the player entity
+scheduler, reporting execution, disconnect/retirement, unsupported abilities or
+failures. See [the complete contract](passive-effects.md).
 
 Current permanent effects are:
 

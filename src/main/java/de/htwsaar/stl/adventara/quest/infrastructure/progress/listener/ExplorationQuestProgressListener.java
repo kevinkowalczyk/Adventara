@@ -1,13 +1,12 @@
 package de.htwsaar.stl.adventara.quest.infrastructure.progress.listener;
 
-import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.adventara.exploration.infrastructure.events.StructureDiscoveredEvent;
 import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
-import de.htwsaar.stl.adventara.quest.infrastructure.progress.mapper.ExplorationMapper;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
+import org.greenrobot.eventbus.Subscribe;
 import org.springframework.stereotype.Component;
 
 /** Translates newly discovered structures into progress for matching objectives. */
@@ -15,24 +14,24 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ExplorationQuestProgressListener {
 
+    private final DomainEventSubscriptions eventSubscriptions;
+
     private final QuestProgressService progressService;
-    private final ExplorationMapper mapper;
-    private final EventBus eventBus;
+
+    /** Forwards the already platform-independent discovery type directly. */
 
     @PostConstruct
-    public void init() {
-        eventBus.register(this);
+    public void registerEventHandlers() {
+        eventSubscriptions.register(this);
+    }
+
+    @Subscribe
+    public void onStructureDiscovery(StructureDiscoveredEvent event) {
+        progressService.handleStructureDiscovery(event.getPlayer(), event.getType());
     }
 
     @PreDestroy
-    public void destroy() {
-        eventBus.unregister(this);
-    }
-    
-    @Subscribe
-    private void onStructureDiscovery(StructureDiscoveredEvent event) {
-        mapper.getTargetType(event.getType()).ifPresent(targetType ->
-                progressService.handleProgress(event.getPlayer(), targetType)
-        );
+    public void unregisterEventHandlers() {
+        eventSubscriptions.unregister(this);
     }
 }

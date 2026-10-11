@@ -1,6 +1,7 @@
 package de.htwsaar.stl.adventara.campaign.infrastructure;
 
-import com.google.common.eventbus.EventBus;
+import static org.assertj.core.api.Assertions.assertThat;
+
 import de.htwsaar.stl.adventara.TestConfig;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
@@ -24,6 +25,10 @@ import de.htwsaar.stl.adventara.quest.infrastructure.definition.QuestDefinitionS
 import de.htwsaar.stl.adventara.quest.infrastructure.status.database.QuestStatusDao;
 import de.htwsaar.stl.adventara.testsupport.InMemoryCampaignRepository;
 import de.htwsaar.stl.adventara.testsupport.InMemoryQuestService;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import org.greenrobot.eventbus.EventBus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,12 +37,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
-
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Exercises the real SQLite DAOs, caches, lifecycle services and EventBus.

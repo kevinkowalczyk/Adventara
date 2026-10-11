@@ -1,9 +1,7 @@
 package de.htwsaar.stl.adventara.skills.bukkit.progressbar;
 
-
-import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLeftEvent;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.skills.domain.events.ExperienceGainEvent;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
@@ -14,23 +12,20 @@ import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.greenrobot.eventbus.Subscribe;
 
 @org.springframework.stereotype.Component
 @RequiredArgsConstructor
 public class SkillFeedbackListener {
 
-    private final EventBus eventBus;
+    private final DomainEventSubscriptions eventSubscriptions;
+
     private final JavaPlugin plugin;
     private final BossBarTracker barTracker;
 
     @PostConstruct
-    private void init() {
-        eventBus.register(this);
-    }
-
-    @PreDestroy
-    private void teardown() {
-        eventBus.unregister(this);
+    public void registerEventHandlers() {
+        eventSubscriptions.register(this);
     }
 
     @Subscribe
@@ -74,5 +69,10 @@ public class SkillFeedbackListener {
                         .build()
         );
         player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.3f, 1f);
+    }
+
+    @PreDestroy
+    public void unregisterEventHandlers() {
+        eventSubscriptions.unregister(this);
     }
 }

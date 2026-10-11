@@ -1,25 +1,25 @@
 package de.htwsaar.stl.adventara.quest.domain.events.progress;
 
 import de.htwsaar.stl.adventara.debug.DebuggableEvent;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerEvent;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
-import de.htwsaar.stl.adventara.quest.domain.progress.mapping.BlockBreakMapping;
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
-
-import java.util.Optional;
+import java.util.Objects;
 import java.util.UUID;
+import lombok.Getter;
 
+/** One eligible block action, retaining its original identity and tag membership. */
 @Getter
-@RequiredArgsConstructor
 public class BlockBrokenEvent implements PlayerEvent, DebuggableEvent {
     private final UUID player;
-    private final Optional<QuestTargetType> targetType;
-    private final Optional<BlockBreakMapping.AbilityGain> abilityGain;
+    private final BlockSource source;
+
+    public BlockBrokenEvent(UUID player, BlockSource source) {
+        this.player = Objects.requireNonNull(player, "player");
+        this.source = Objects.requireNonNull(source, "source");
+    }
 
     @Override
     public String debugDescription() {
-        return "target=%s, abilitygain=%s"
-                .formatted(targetType.orElse(null), abilityGain.orElse(null));
+        return "source=%s, tags=%s".formatted(source.key().namespacedKey(), source.tags());
     }
 }

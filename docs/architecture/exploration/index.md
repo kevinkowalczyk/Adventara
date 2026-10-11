@@ -47,7 +47,7 @@ The feature is split into four cooperating areas:
               Quest Progress       PlayerData Persistence
                        │                   │
                        ▼                   ▼
-             QuestTargetType       jOOQ / SQLite
+             StructureType       jOOQ / SQLite
 ```
 
 The Paper layer is the only part that handles `Chunk`, `Location`,

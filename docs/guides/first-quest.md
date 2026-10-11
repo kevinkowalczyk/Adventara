@@ -13,17 +13,15 @@ name: Harvest for the Bakery
 description: Harvest wheat for the village bakery.
 questType: FARMING
 deprecated: false
-
 objectives:
-  - key: harvest-wheat
-    title: Harvest Wheat
-    target: WHEAT
-    amount: 8
-
+- key: harvest-wheat
+  title: Harvest Wheat
+  target: minecraft:wheat
+  amount: 8
+  type: BLOCK_BREAK
 rewards:
-  - name: BREAD
-    amount: 4
-
+- name: BREAD
+  amount: 4
 requirements: []
 ```
 

@@ -43,6 +43,10 @@ public class ObjectivesRule implements QuestValidationRule {
         }
 
         for (ObjectiveConfig objective : objectives) {
+            if (objective == null) {
+                errors.add(new ValidationResult(quest.getName(), "Objective must not be null"));
+                continue;
+            }
             check(errors,
                     StringUtils.isEmpty(objective.getKey()),
                     quest,
@@ -55,14 +59,33 @@ public class ObjectivesRule implements QuestValidationRule {
                     ObjectiveValidationMessages.objectiveHasNoTitle()
             );
 
+            check(errors, objective.getType() == null, quest,
+                    "Objective '" + objective.getKey() + "' must define type");
             if (objective.getType() == ObjectiveType.DELIVERY) {
                 check(errors, StringUtils.isBlank(objective.getNpc()), quest,
                         ObjectiveValidationMessages.deliveryHasNoNpc(objective.getKey()));
                 check(errors, StringUtils.isBlank(objective.getItem()), quest,
                         ObjectiveValidationMessages.deliveryHasNoItem(objective.getKey()));
-            } else {
-                check(errors, objective.getTarget() == null, quest,
+                check(errors, objective.getTarget() != null, quest,
+                        ObjectiveValidationMessages.objectiveHasUnexpectedField(objective.getKey(), "target"));
+            } else if (objective.getType() == ObjectiveType.BLOCK_BREAK) {
+                boolean hasTarget = objective.getTarget() != null;
+                boolean hasTag = objective.getTag() != null;
+                check(errors, hasTarget == hasTag, quest,
+                        "Objective '" + objective.getKey() + "' must define exactly one of target or tag");
+                check(errors, hasTarget && StringUtils.isBlank(objective.getTarget()), quest,
                         ObjectiveValidationMessages.objectiveHasNoTarget(objective.getKey()));
+                check(errors, hasTag && StringUtils.isBlank(objective.getTag()), quest,
+                        "Objective '" + objective.getKey() + "' tag must not be blank");
+            } else {
+                check(errors, StringUtils.isBlank(objective.getTarget()), quest,
+                        ObjectiveValidationMessages.objectiveHasNoTarget(objective.getKey()));
+            }
+            if (objective.getType() != ObjectiveType.BLOCK_BREAK) {
+                check(errors, objective.getTag() != null, quest,
+                        ObjectiveValidationMessages.objectiveHasUnexpectedField(objective.getKey(), "tag"));
+            }
+            if (objective.getType() != ObjectiveType.DELIVERY) {
                 check(errors, objective.getNpc() != null, quest,
                         ObjectiveValidationMessages.objectiveHasUnexpectedField(objective.getKey(), "npc"));
                 check(errors, objective.getItem() != null, quest,

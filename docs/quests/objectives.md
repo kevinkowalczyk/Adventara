@@ -1,66 +1,100 @@
 # Objectives und Ziele
 
-Objectives legen fest, was ein Spieler tun muss. Eine Quest kann mehrere
-Objectives enthalten. Jedes Objective hat einen eigenen Fortschrittszähler;
-die Quest wird `READY`, wenn alle Objectives ihr Ziel erreicht haben.
+Objectives beschreiben, was ein Spieler für eine Quest tun muss. Jedes Ziel hat
+seinen eigenen Fortschritt. Die Quest wird `READY`, sobald alle Ziele erfüllt sind.
+Mit dem Pflichtfeld `type` legst du fest, welche Aktion zählt:
 
-Adventara kennt zwei Objective-Typen: `PROGRESS` für Ereignisse im Spiel und
-`DELIVERY` für Gegenstände, die bei einem bestimmten NPC abgegeben werden.
+| Typ | Was der Spieler tun muss |
+| --- | --- |
+| `BLOCK_BREAK` | einen bestimmten Block oder Blöcke einer Tag-Gruppe abbauen |
+| `ENTITY_KILL` | einen bestimmten Minecraft-Gegnertyp besiegen |
+| `DISCOVER_STRUCTURE` | eine unterstützte Struktur entdecken |
+| `DELIVERY` | Gegenstände bei einem NPC abgeben |
+
+`key` ist der dauerhafte Schlüssel des Ziels innerhalb der Quest. `title` ist
+sein sichtbarer Name. `amount` gibt die benötigte Anzahl an und muss positiv sein.
+Schreibe den Typ immer ausdrücklich hin; es gibt keinen Standardtyp.
+
+## Einen bestimmten Block abbauen
 
 ```yaml
 objectives:
-  - key: harvest-wheat
-    title: Harvest Wheat
-    type: PROGRESS
-    target: WHEAT
-    amount: 16
+  - key: quarry_stone
+    title: Mine Stone for the Watchtower
+    type: BLOCK_BREAK
+    target: minecraft:stone
+    amount: 24
 ```
 
-`type` darf bei `PROGRESS` auch weggelassen werden; das ist der Standard.
-Schreibst du den Typ ausdrücklich hin, ist für spätere Leser klar, was das Ziel
-zählt.
+Dieses Ziel zählt ausschließlich Stein. Granit, Andesit und Bruchstein zählen
+nicht dafür. Verwende den vollständigen Minecraft-Schlüssel in Kleinbuchstaben,
+beispielsweise `minecraft:oak_log` oder `minecraft:wheat`. Du kannst alle auf
+deinem Server vorhandenen Blocktypen verwenden; eine fest vorgegebene Liste
+von Adventara-Zielnamen ist nicht erforderlich.
 
-| Feld     | Bedeutung                                                           |
-|----------|---------------------------------------------------------------------|
-| `key`    | stabiler technischer Schlüssel innerhalb der Quest                  |
-| `title`  | sichtbare Bezeichnung des Ziels                                     |
-| `type`   | `PROGRESS` oder `DELIVERY`; Standard ist `PROGRESS`                 |
-| `target` | bei `PROGRESS`: Ereignis oder Spielinhalt, der Fortschritt auslöst  |
-| `npc`    | bei `DELIVERY`: NPC-ID, der die Gegenstände entgegennimmt           |
-| `item`   | bei `DELIVERY`: Minecraft-Materialschlüssel, zum Beispiel `oak_log` |
-| `amount` | benötigte Anzahl; sollte immer ausdrücklich gesetzt werden          |
-| `area`   | optionales Gebiet für Tötungsziele; Welt, Mittelpunkt und Radius     |
+Ein Gegenstand wie `minecraft:diamond_sword` ist kein Blockziel. Luft zählt
+ebenfalls nicht als Ziel. Denke bei der Auswahl an die Spielbarkeit: Bedrock
+ist zwar ein Block, lässt sich im gewöhnlichen Survival-Spiel aber nicht abbauen.
 
-`PROGRESS` benötigt `target`. `DELIVERY` benötigt `npc` und `item` und darf
-kein `target` enthalten. Die Validatoren prüfen diese Kombinationen beim Start.
+Die bisherigen Abbauregeln bleiben bestehen: Beim regulären Abbau zählen keine
+vom Spieler platzierten Blöcke. Pflanzen wie Weizen zählen erst, wenn sie voll
+ausgewachsen sind. Das Questziel verändert keine Skill-XP; auch ein Block ohne
+Skill-Belohnung kann für die Quest zählen.
 
-## PROGRESS: Ereignisse im Spiel
+## Mehrere Blockarten mit einem Tag zusammenfassen
+
+Ein Minecraft-Tag fasst mehrere Blocktypen zusammen. Mit `tag` statt `target`
+kannst du beispielsweise verschiedene Holzarten gemeinsam zählen:
 
 ```yaml
 objectives:
-  - key: defeat_goblins
-    title: Defeat Goblin Scouts
-    type: PROGRESS
-    target: GOBLIN
-    amount: 5
-  - key: harvest_wheat
-    title: Harvest Mature Wheat
-    target: WHEAT
+  - key: gather_timber
+    title: Gather Logs for the Barricades
+    type: BLOCK_BREAK
+    tag: minecraft:logs
+    amount: 16
+  - key: gather_iron
+    title: Mine Iron Ore
+    type: BLOCK_BREAK
+    tag: minecraft:iron_ores
     amount: 8
 ```
 
-Im ersten Ziel steht `GOBLIN` für Zombies. Im zweiten zählt nur vollständig
-ausgewachsener Weizen. `WOOD` zählt das Abbauen von Holzstämmen; vom Spieler
-platzierte Blöcke zählen bei Ressourcen-Zielen nicht. Ziele wie `VILLAGE`
-zählen die Entdeckung unterschiedlicher Strukturen, nicht jeden erneuten
-Besuch. Die komplette Liste steht in der
-[Target-Referenz](../reference/quest-targets.md).
+`minecraft:logs` zählt die im Tag enthaltenen Stämme und Holzvarianten.
+`minecraft:iron_ores` zählt normales Eisenerz und Tiefenschiefer-Eisenerz.
+Welche Blöcke ein Tag enthält, wird von deiner Minecraft-Version und deinen
+Datapacks bestimmt. Verwende einen vorhandenen **Block-Tag**, keinen Item-Tag.
 
-## Tötungsziele auf ein Gebiet begrenzen
+Ein Blockziel benötigt genau eines der Felder `target` oder `tag`. Für Questziele
+steht vor dem Tag kein `#`: Schreibe `tag: minecraft:logs`.
+Nach Änderungen an Datapacks starte den Server neu, damit die von Adventara
+beim Start erfassten Tag-Mitgliedschaften zur Serverkonfiguration passen.
 
-Mit `area` kannst du ein Tötungsziel auf einen horizontalen Kreis in einer Welt
-beschränken. Dieses vollständige Beispiel kann als `quests/area_test.yml` im
-Datenordner des Plugins gespeichert werden:
+Ein Gruppenziel und ein Einzelziel dürfen nebeneinander stehen: Ein Eichenstamm
+kann das Ziel mit `tag: minecraft:logs` und das Ziel mit
+`target: minecraft:oak_log` jeweils um eins erhöhen.
+
+## Einen Gegnertyp besiegen
+
+```yaml
+objectives:
+  - key: defeat_zombies
+    title: Defeat the Goblin Scouts
+    type: ENTITY_KILL
+    target: minecraft:zombie
+    amount: 5
+```
+
+Der Schlüssel benennt den tatsächlichen Minecraft-Typ. Im sichtbaren Titel
+kannst du Zombies weiterhin als Goblins beschreiben. Andere Beispiele sind
+`minecraft:skeleton`, `minecraft:pillager` oder `minecraft:spider`.
+Spieler und nicht lebende Entities wie Pfeile sind keine Gegnerziele.
+Die Tötung muss weiterhin einem Spieler zugeordnet werden können.
+
+### Den Kampf auf ein Gebiet begrenzen
+
+Mit `area` begrenzt du ein Tötungsziel auf einen horizontalen Kreis. Dieses
+vollständige Beispiel kannst du als `quests/area_test.yml` speichern:
 
 ```yaml
 id: area_test
@@ -68,11 +102,11 @@ name: Defend Oakwood Village
 description: Defeat three zombies within Oakwood Village.
 questType: FIGHTING
 deprecated: false
-
 objectives:
   - key: zombies_in_area
     title: Defeat Zombies in Oakwood Village
-    target: GOBLIN
+    type: ENTITY_KILL
+    target: minecraft:zombie
     amount: 3
     area:
       displayName: Oakwood Village
@@ -81,76 +115,53 @@ objectives:
         x: 70
         z: 50
       radius: 20
-
 rewards:
   - name: BREAD
     amount: 2
-
 requirements: []
 ```
 
-`GOBLIN` steht für Zombies. Drei passende Tötungen erfüllen das Ziel; beim
-Abschluss erhält der Spieler zwei Brote. `requirements: []` macht die Quest
-unabhängig von anderen Quests, Skills oder NPC-Gesprächen. Passe den Weltnamen
-und die Position an deinen Server an, starte ihn neu und aktiviere die Quest
-über `/quests`.
+Passe Welt und Position an deinen Server an. Danach kannst du die Quest über
+`/quests` aktivieren. Drei passende Tötungen erfüllen das Ziel; beim Abschluss
+erhält der Spieler zwei Brote.
 
-### Felder des Gebiets
-
-| Feld          | Pflicht | Bedeutung                                             |
-|---------------|---------|-------------------------------------------------------|
-| `displayName` | nein    | sichtbarer Gebietsname im Quest-Journal               |
-| `world`       | ja      | Name der Welt, in der Gegner besiegt werden müssen    |
-| `center.x`    | ja      | X-Koordinate des Mittelpunkts                         |
-| `center.z`    | ja      | Z-Koordinate des Mittelpunkts                         |
-| `radius`      | ja      | Abstand vom Mittelpunkt in Blöcken; größer als null   |
+| Gebietsfeld | Bedeutung |
+| --- | --- |
+| `displayName` | optionaler sichtbarer Ortsname |
+| `world` | Welt, in der die Gegner besiegt werden müssen |
+| `center.x`, `center.z` | Mittelpunkt des Kreises |
+| `radius` | positiver Radius in Blöcken |
 
 Mittelpunkt und Radius müssen vollständige, endliche Zahlen sein.
-Nachkommastellen sind erlaubt. Die Höhe spielt keine Rolle; eine Y-Koordinate
-wird nicht angegeben.
+Nachkommastellen sind erlaubt. Eine Y-Koordinate wird nicht benötigt.
+Entscheidend ist der Todesort des Gegners, nicht die Position des Spielers.
+Die Kreisgrenze zählt mit. Im Beispiel zählt X 90, Z 50; X 91, Z 50 zählt nicht.
+Gleiche Koordinaten in einer anderen Welt zählen ebenfalls nicht.
 
-Im Beispiel zählt der gesamte Kreis mit Mittelpunkt **X 70, Z 50** und
-**20 Blöcken Radius** in der Welt `world`. Entscheidend ist die Position des
-Gegners beim Tod. Die Kreisgrenze zählt mit; die Position des Spielers ist
-unerheblich. Beispielsweise zählt ein Zombie bei X 90, Z 50, während einer
-bei X 91, Z 50 außerhalb liegt. Gleiche Koordinaten in einer anderen Welt
-zählen ebenfalls nicht.
+Das Journal zeigt den Gegnertyp und Fortschritt. Mit `displayName` erscheint
+zusätzlich `Location: Oakwood Village`. Ohne Anzeigenamen werden Welt,
+Mittelpunkt und Radius angezeigt. Ohne `area` zählt der Gegnertyp überall,
+und das Journal enthält keinen zusätzlichen Ortshinweis.
 
-### Anzeige im Quest-Journal
+`area` ist ausschließlich bei `ENTITY_KILL` erlaubt. Der Anzeigename verändert
+weder die Geometrie noch die Gegnerzuordnung.
 
-Das Journal zeigt für jedes Ziel den Gegnertyp und den Fortschritt mit der
-benötigten Anzahl. Bei einem Gebiet mit `displayName` kommt der konfigurierte
-Name als Zielort hinzu. Für das Beispiel sieht die Anzeige zu Beginn so aus:
+## Strukturen entdecken
 
-```text
-Target: Goblin
-Location: Oakwood Village
-Progress: 0/3
+```yaml
+objectives:
+  - key: find_village
+    title: Find a Village for the Watch
+    type: DISCOVER_STRUCTURE
+    target: VILLAGE
+    amount: 1
 ```
 
-`displayName` ist frei wählbar und dient nur der Anzeige. Der Name verweist
-nicht auf eine bestehende Struktur oder einen NPC und verändert das Gebiet
-nicht. Maßgeblich bleiben `world`, `center` und `radius`.
+Derzeit unterstützt Adventara `VILLAGE` und `ANCIENT_CITY`. Diese Strukturtypen
+werden in Großbuchstaben geschrieben. Eine konkrete Struktur zählt pro Spieler
+nur bei ihrer ersten Entdeckung; ein erneuter Besuch erhöht den Zähler nicht.
 
-Wenn du `displayName` weglässt oder einen leeren Namen angibst, zeigt das
-Journal stattdessen die Welt, den Mittelpunkt und den Radius:
-
-```text
-Target: Goblin
-World: world
-Center: X 70, Z 50
-Radius: 20 blocks
-Progress: 0/3
-```
-
-Ohne den gesamten `area`-Abschnitt zählt das Ziel passende Gegner weiterhin
-überall. Im Journal erscheint dann kein zusätzlicher Ortshinweis.
-
-Gebiete sind für alle Gegner- und Tier-Targets verfügbar, beispielsweise
-`GOBLIN`, `ARCHER` oder `COW`. Bei Ressourcen-, Erkundungs- und
-`DELIVERY`-Zielen ist `area` nicht erlaubt.
-
-## DELIVERY: Gegenstände bei einem NPC abgeben
+## Gegenstände bei einem NPC abgeben
 
 ```yaml
 objectives:
@@ -162,58 +173,37 @@ objectives:
     amount: 16
 ```
 
-`npc` muss auf die ID eines Eintrags in `npcs.yml` verweisen. `item` ist ein
-Materialname ohne Namespace-Präfix: Schreibe `oak_log`, nicht
-`minecraft:oak_log`. Beim Abgeben müssen Quest und Objective aktiv sein, und
-der Spieler muss am angegebenen NPC interagieren. Abgezogen werden passende
-Gegenstände aus dem normalen Inventar des Spielers.
+`npc` verweist auf einen Eintrag in `npcs.yml`. `item` ist ein Materialname ohne
+Namespace-Präfix: Schreibe `oak_log`, nicht `minecraft:oak_log`.
+Delivery-Ziele benötigen weder `target` noch `tag`.
 
-Teilabgaben sind erlaubt. Hat das Ziel Menge 16 und der Spieler gibt zunächst
-4 ab, speichert Adventara `4/16` als normalen Questfortschritt. Beim nächsten
-Besuch werden nur noch die fehlenden 12 angenommen. Ein Überangebot wird nicht
-abgezogen.
+Quest und Ziel müssen aktiv sein. Der Spieler interagiert mit dem angegebenen
+NPC, und passende Gegenstände werden aus seinem normalen Inventar entnommen.
+Teilabgaben bleiben gespeichert: Nach vier abgegebenen Stämmen steht das Ziel
+auf `4/16`, und beim nächsten Besuch fehlen noch zwölf. Überzählige Gegenstände
+werden nicht abgezogen. Siehe auch die [Delivery-Anleitung](../guides/delivery-quest.md).
 
-Eine vollständige, spielbare Definition findest du in der
-[Anleitung für Delivery-Quests](../guides/delivery-quest.md).
+## Mehrere Ziele und gültige Konfigurationen
 
-## Mehrere Objectives
+Alle vier Objective-Typen lassen sich in einer Quest kombinieren. Die Quest
+wird erst fertig, wenn alle ihre erforderliche Anzahl erreicht haben.
+Jeder `key` muss innerhalb der Quest eindeutig sein. Ohne Gebiet darf dieselbe
+Kombination aus Aktion und Ziel beziehungsweise Tag nicht doppelt vorkommen.
 
-```yaml
-objectives:
-  - key: harvest-wheat
-    title: Harvest Wheat
-    type: PROGRESS
-    target: WHEAT
-    amount: 16
-  - key: harvest-carrots
-    title: Harvest Carrots
-    type: PROGRESS
-    target: CARROT
-    amount: 10
-```
+Mehrere Kill-Ziele mit eigenen Gebieten sind erlaubt. Liegt ein Gegner in zwei
+passenden Gebieten, zählt seine Tötung für beide Ziele jeweils einmal. Ein
+zusätzliches unbeschränktes Ziel zählt dieselbe Tötung ebenfalls.
 
-Die Quest wechselt erst zu `READY`, wenn alle Objectives erfüllt sind. In einer
-Quest können `PROGRESS`- und `DELIVERY`-Objectives kombiniert werden.
-
-Für Ziele ohne Gebiet darf jeder `target`-Wert innerhalb einer Quest nur einmal
-vorkommen. Ziele mit `area` dürfen denselben Gegnertyp verwenden und werden
-jeweils unabhängig geprüft. Liegt ein getöteter Gegner in mehreren passenden
-Gebieten, erhöht er jedes dieser Ziele einmal. Ein zusätzliches Ziel ohne
-Gebietsbegrenzung zählt dieselbe Tötung ebenfalls.
-Mehrere `DELIVERY`-Objectives dürfen eigene Abgaben definieren.
-
-## Kategorien
-
-- **Gegner und Tiere:** Fortschritt durch passende Entity-Ereignisse
-- **Blöcke und Ressourcen:** Fortschritt durch abgebaute natürliche Blöcke
-- **Pflanzen:** nur vollständig ausgewachsene Pflanzen zählen
-- **Exploration:** Eine konkrete Struktur wird pro Spieler nur einmal entdeckt.
-
-Die vollständige Liste findest du unter
+Unbekannte Schlüssel oder Tags, fehlende Typen und widersprüchliche Felder
+werden beim Laden mit dem betroffenen Questziel gemeldet. Die bisherigen
+Namen wie `WOOD`, `WHEAT` und `GOBLIN` sowie der Typ `PROGRESS` werden nicht mehr
+als Questzieldefinition unterstützt. Verwende konkrete Schlüssel oder Tags.
+Eine Übersicht und das Suchkommando findest du unter
 [Quest-Typen und Ziele](../reference/quest-targets.md).
 
-::: tip Technische Keys und sichtbare Titel trennen
-Nutze `key` für Stabilität und `title` für lesbare Texte. So kannst du die
-Anzeige übersetzen oder umformulieren, ohne gespeicherten Fortschritt zu
-verlieren.
+::: tip Dauerhafte Keys und sichtbare Titel trennen
+Ändere `title` für schönere Spielertexte. Ändere veröffentlichte Quest-IDs oder
+Objective-Keys nicht nur aus optischen Gründen: Sie gehören zum gespeicherten
+Fortschritt. Auch ein anderes Ziel unter einem bestehenden Key verändert die
+Bedeutung bereits gesammelten Fortschritts.
 :::

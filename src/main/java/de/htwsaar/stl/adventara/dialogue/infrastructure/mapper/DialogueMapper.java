@@ -7,7 +7,7 @@ import de.htwsaar.stl.adventara.dialogue.domain.model.condition.Condition;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.EncounterCondition;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.QuestCondition;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.SkillCondition;
-import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueAction;
+import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueAction;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueChoiceConfig;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueConditionConfig;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueConfig;

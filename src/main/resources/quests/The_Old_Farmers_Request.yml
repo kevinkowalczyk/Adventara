@@ -1,18 +1,18 @@
 id: the_old_farmers_request
 name: "The Old Farmer's Request"
-description: "The families may need to shelter indoors. Harvest fresh food for the long nights ahead."
+description: "Accept this harvest in your Quest Journal and gather ripe wheat and potatoes. Complete the quest in the journal; Farmer Elin does not need to unlock it."
 questType: FARMING
 deprecated: false
 objectives:
   - key: wheat_harvest
     title: "Harvest Mature Wheat"
-    type: PROGRESS
-    target: WHEAT
+    type: BLOCK_BREAK
+    target: minecraft:wheat
     amount: 8
   - key: potato_harvest
     title: "Harvest Mature Potatoes"
-    type: PROGRESS
-    target: POTATO
+    type: BLOCK_BREAK
+    target: minecraft:potatoes
     amount: 6
 rewards:
   - name: BREAD
@@ -21,6 +21,4 @@ rewards:
     amount: 10
   - name: SKILL_XP_FARMING
     amount: 55
-requirements:
-  - type: TALK_TO_NPC
-    npc: farmer
+requirements: []

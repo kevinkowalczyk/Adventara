@@ -1,8 +1,9 @@
 package de.htwsaar.stl.adventara.notification.bukkit;
 
-import de.htwsaar.stl.adventara.notification.bukkit.chat.AbilityChatNotification;
-import de.htwsaar.stl.adventara.notification.bukkit.chat.QuestChatNotification;
-import de.htwsaar.stl.adventara.notification.bukkit.title.TitleNotification;
+import de.htwsaar.stl.adventara.notification.application.model.NotificationPriority;
+import de.htwsaar.stl.adventara.notification.bukkit.adapter.chat.AbilityChatNotification;
+import de.htwsaar.stl.adventara.notification.bukkit.adapter.chat.QuestChatNotification;
+import de.htwsaar.stl.adventara.notification.bukkit.adapter.title.TitleNotification;
 import de.htwsaar.stl.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
 import net.kyori.adventure.text.Component;

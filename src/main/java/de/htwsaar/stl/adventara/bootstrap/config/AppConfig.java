@@ -1,16 +1,16 @@
 package de.htwsaar.stl.adventara.bootstrap.config;
 
-import com.google.common.eventbus.EventBus;
-import org.bukkit.plugin.java.JavaPlugin;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-
+import de.htwsaar.stl.adventara.shared.infrastructure.event.AdventaraSubscriberIndex;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.greenrobot.eventbus.EventBus;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class AppConfig {
@@ -120,7 +120,14 @@ public class AppConfig {
 
     @Bean
     public EventBus eventBus() {
-        return new EventBus();
+        return EventBus.builder()
+                .addIndex(new AdventaraSubscriberIndex())
+                .strictMethodVerification(true)
+                .throwSubscriberException(false)
+                .sendSubscriberExceptionEvent(false)
+                .sendNoSubscriberEvent(false)
+                .logNoSubscriberMessages(false)
+                .build();
     }
 
     private enum Type {

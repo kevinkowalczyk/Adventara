@@ -1,7 +1,6 @@
 id: miners_materials
 name: "Materials for the Old Mine"
-description: "After the raiders retreat, the miner finds fresh tool marks around a collapsed shaft. Bring him stone and oak supports so he can inspect the tunnel safely."
-method: DIALOGUE
+description: "Accept this delivery in your Quest Journal and bring oak logs and stone to Miner Bram. Partial deliveries are welcome. Finish the quest in the journal after both deliveries are complete."
 questType: FARMING
 deprecated: false
 objectives:
@@ -24,6 +23,4 @@ rewards:
     amount: 60
   - name: SKILL_XP_MINING
     amount: 60
-requirements:
-  - type: QUEST
-    quest: last_stand_at_dawn
+requirements: []

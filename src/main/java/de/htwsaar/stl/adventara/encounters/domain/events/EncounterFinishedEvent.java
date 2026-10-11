@@ -1,6 +1,7 @@
 package de.htwsaar.stl.adventara.encounters.domain.events;
 
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterOutcome;
+import de.htwsaar.stl.adventara.shared.domain.DomainEvent;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -11,7 +12,7 @@ public record EncounterFinishedEvent(
         String encounterId,
         long playerGeneration,
         EncounterOutcome outcome
-) {
+) implements DomainEvent {
     public EncounterFinishedEvent {
         Objects.requireNonNull(sessionId, "sessionId");
         Objects.requireNonNull(playerId, "playerId");

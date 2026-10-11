@@ -8,7 +8,10 @@ import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.Reward;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.DeliveryObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
-import de.htwsaar.stl.adventara.quest.domain.model.objective.ProgressObjective;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.BlockTagObjective;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.StructureObjective;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.BlockObjective;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.EntityKillObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.QuestArea;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.Requirement;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.RequirementContext;
@@ -253,8 +256,17 @@ public class QuestItemFactory {
 
             if (o instanceof DeliveryObjective delivery) {
                 addDeliveryObjectiveText(objectives, questViewNpcName(questView, delivery), delivery);
-            } else if (o instanceof ProgressObjective progressObjective) {
-                addProgressObjectiveText(objectives, progressObjective);
+            } else if (o instanceof BlockTagObjective tagged) {
+                addSourceTargetText(objectives, tagged.tag().namespacedKey());
+            } else if (o instanceof StructureObjective structure) {
+                objectives.add(Component.text("  Discover: ", NamedTextColor.GOLD)
+                        .append(Component.text(GuiTextFormat.formatEnumName(structure.target().name()),
+                                NamedTextColor.GRAY)));
+            } else if (o instanceof BlockObjective blockObjective) {
+                addSourceTargetText(objectives, blockObjective.target().namespacedKey());
+            } else if (o instanceof EntityKillObjective entityObjective) {
+                addSourceTargetText(objectives, entityObjective.target().namespacedKey());
+                entityObjective.area().ifPresent(area -> addAreaText(objectives, area));
             }
 
             objectives.add(progressText(current, o.getAmount()));
@@ -272,12 +284,11 @@ public class QuestItemFactory {
         );
     }
 
-    private void addProgressObjectiveText(List<Component> objectives, ProgressObjective objective) {
-        String target = GuiTextFormat.formatEnumName(objective.target().toString());
-
+    /** Displays the concrete source without exposing Minecraft's namespace in ordinary labels. */
+    private void addSourceTargetText(List<Component> objectives, String key) {
+        String label = key.startsWith("minecraft:") ? key.substring("minecraft:".length()) : key;
         objectives.add(Component.text("  Target: ", NamedTextColor.GOLD)
-                .append(Component.text(target, NamedTextColor.GRAY)));
-        objective.area().ifPresent(area -> addAreaText(objectives, area));
+                .append(Component.text(GuiTextFormat.formatEnumName(label), NamedTextColor.GRAY)));
     }
 
     private void addAreaText(List<Component> objectives, QuestArea area) {
@@ -330,12 +341,11 @@ public class QuestItemFactory {
                 .append(Component.text(current + "/" + required, color));
     }
 
+    /** Preserves the configured NPC name, including capitalization, for delivery objectives. */
     private String questViewNpcName(QuestView view, DeliveryObjective objective) {
         String npcId = objective.npc();
 
-        return GuiTextFormat.formatEnumName(
-                view.npcDisplayNames().getOrDefault(npcId, npcId)
-        );
+        return view.npcDisplayNames().getOrDefault(npcId, npcId);
     }
 
     private List<Component> getRewardsText(QuestView view) {
@@ -403,7 +413,7 @@ public class QuestItemFactory {
                     requirements.add(
                             Component.text("✦ ", NamedTextColor.GOLD)
                                     .append(Component.text("Talk to ", NamedTextColor.GRAY))
-                                    .append(Component.text(GuiTextFormat.formatEnumName(npcName), NamedTextColor.YELLOW))
+                                    .append(Component.text(npcName, NamedTextColor.YELLOW))
                                     .append(Component.text(", to unlock this quest.", NamedTextColor.GRAY))
                     );
                 });

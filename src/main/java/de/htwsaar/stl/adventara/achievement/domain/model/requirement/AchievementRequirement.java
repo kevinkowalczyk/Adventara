@@ -16,6 +16,7 @@ public sealed interface AchievementRequirement
                 StructureRequirements.OfType,
                 BlockRequirements.Broken,
                 BlockRequirements.OfType,
+                BlockRequirements.OfTag,
                 EntityRequirements.Killed,
                 EntityRequirements.OfType {
     /**

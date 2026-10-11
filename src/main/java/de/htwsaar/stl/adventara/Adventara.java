@@ -2,6 +2,7 @@ package de.htwsaar.stl.adventara;
 
 import de.htwsaar.stl.adventara.blocktracker.bukkit.PluginInitializer;
 import de.htwsaar.stl.adventara.bukkit.commands.CommandHolder;
+import de.htwsaar.stl.adventara.npc.bukkit.NpcSpawner;
 import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterDefinitionRegistrar;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.QuestDefinitionCleanupMode;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.QuestDefinitionSynchronizer;
@@ -69,6 +70,7 @@ public final class Adventara extends JavaPlugin {
 
             // 2 - Load all Listeners
             registerListener();
+            ctx.getBean(NpcSpawner.class).initialize();
 
             // 3 - Load all Commands
             registerCommands();

@@ -1,20 +1,19 @@
 package de.htwsaar.stl.adventara.quest.bukkit.menu;
 
-import com.google.common.eventbus.EventBus;
-import de.htwsaar.stl.adventara.TestPlatformTaskScheduler;
+import static org.mockito.Mockito.*;
+
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
-import org.mockito.ArgumentCaptor;
+import de.htwsaar.stl.adventara.testsupport.TestPlatformTaskScheduler;
 import de.htwsaar.stl.adventara.quest.bukkit.tracker.QuestTrackerService;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
+import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.util.Optional;
-import java.util.UUID;
-
-import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class QuestGuiControllerTest {
@@ -23,7 +22,7 @@ class QuestGuiControllerTest {
     private static final int SCOPE_FILTER_SLOT = 48;
 
     @Mock
-    private EventBus eventBus;
+    private DomainEventPublisher eventPublisher;
     @Mock
     private QuestGuiManager manager;
     @Mock
@@ -37,7 +36,8 @@ class QuestGuiControllerTest {
 
     @BeforeEach
     void setUp() {
-        controller = new QuestGuiController(eventBus, manager, service, trackerService, new TestPlatformTaskScheduler());
+        controller = new QuestGuiController(
+                eventPublisher, manager, service, trackerService, new TestPlatformTaskScheduler());
     }
 
     @Test
@@ -51,7 +51,7 @@ class QuestGuiControllerTest {
         // Assert
         verify(menu).forwardScopeFilter();
         verify(service).renderMenu(menu, PLAYER_ID);
-        verifyNoInteractions(eventBus, trackerService);
+        verifyNoInteractions(eventPublisher, trackerService);
     }
 
     @Test
@@ -65,28 +65,28 @@ class QuestGuiControllerTest {
         // Assert
         verify(menu).backwardScopeFilter();
         verify(service).renderMenu(menu, PLAYER_ID);
-        verifyNoInteractions(eventBus, trackerService);
+        verifyNoInteractions(eventPublisher, trackerService);
     }
 
     @Test
     void openMenu_ShouldScheduleTheWholeOpeningBeforeAccessingMenus() {
         // Arrange
         PlatformTaskScheduler scheduler = mock(PlatformTaskScheduler.class);
-        controller = new QuestGuiController(eventBus, manager, service, trackerService, scheduler);
+        controller = new QuestGuiController(eventPublisher, manager, service, trackerService, scheduler);
 
         // Act
         controller.openMenu(PLAYER_ID);
 
         // Assert
         verify(scheduler).executeForPlayer(eq(PLAYER_ID), any(Runnable.class));
-        verifyNoInteractions(manager, service, eventBus, trackerService);
+        verifyNoInteractions(manager, service, eventPublisher, trackerService);
     }
 
     @Test
     void deferredClick_ShouldIgnoreAMenuClosedBeforeExecution() {
         // Arrange
         PlatformTaskScheduler scheduler = mock(PlatformTaskScheduler.class);
-        controller = new QuestGuiController(eventBus, manager, service, trackerService, scheduler);
+        controller = new QuestGuiController(eventPublisher, manager, service, trackerService, scheduler);
         ArgumentCaptor<Runnable> callback = ArgumentCaptor.forClass(Runnable.class);
 
         // Act
@@ -95,14 +95,14 @@ class QuestGuiControllerTest {
         callback.getValue().run();
 
         // Assert
-        verifyNoInteractions(menu, service, eventBus, trackerService);
+        verifyNoInteractions(menu, service, eventPublisher, trackerService);
     }
 
     @Test
     void deferredClick_ShouldIgnoreAMenuReplacedBeforeExecution() {
         // Arrange
         PlatformTaskScheduler scheduler = mock(PlatformTaskScheduler.class);
-        controller = new QuestGuiController(eventBus, manager, service, trackerService, scheduler);
+        controller = new QuestGuiController(eventPublisher, manager, service, trackerService, scheduler);
         ArgumentCaptor<Runnable> callback = ArgumentCaptor.forClass(Runnable.class);
         QuestGuiMenu replacement = mock(QuestGuiMenu.class);
         when(manager.get(PLAYER_ID)).thenReturn(Optional.of(replacement));
@@ -113,7 +113,7 @@ class QuestGuiControllerTest {
         callback.getValue().run();
 
         // Assert
-        verifyNoInteractions(menu, replacement, service, eventBus, trackerService);
+        verifyNoInteractions(menu, replacement, service, eventPublisher, trackerService);
     }
 
     /** Marks the supplied slot as the scope control and exposes this menu through the manager. */

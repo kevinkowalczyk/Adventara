@@ -5,15 +5,14 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.google.common.eventbus.EventBus;
-import com.google.common.eventbus.Subscribe;
-import de.htwsaar.stl.adventara.TestEncounterStartFeedback;
-import de.htwsaar.stl.adventara.TestPlatformTaskScheduler;
 import de.htwsaar.stl.adventara.achievement.domain.service.AchievementService;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.persistence.AchievementPersistenceService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.persistence.CampaignPersistenceService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
+import de.htwsaar.stl.adventara.encounters.application.port.EncounterEntitySpawner;
+import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterService;
+import de.htwsaar.stl.adventara.encounters.application.service.EncounterServiceImpl;
 import de.htwsaar.stl.adventara.encounters.domain.database.EncounterDao;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterFinishedEvent;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterStartRequestedEvent;
@@ -24,8 +23,6 @@ import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterOutcome;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterSession;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterSessionState;
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterEntitySpawner;
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterService;
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartResult;
 import de.htwsaar.stl.adventara.encounters.infrastructure.cache.EncounterCacheImpl;
 import de.htwsaar.stl.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceServiceImpl;
@@ -37,13 +34,13 @@ import de.htwsaar.stl.adventara.encounters.infrastructure.mapper.EncounterMapper
 import de.htwsaar.stl.adventara.encounters.infrastructure.parser.EncounterParserYamlImpl;
 import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterDefinitionRegistrar;
 import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterRegistry;
-import de.htwsaar.stl.adventara.encounters.infrastructure.service.EncounterServiceImpl;
 import de.htwsaar.stl.adventara.encounters.infrastructure.status.service.EncounterStatusServiceImpl;
 import de.htwsaar.stl.adventara.encounters.infrastructure.validator.EncounterValidatorImpl;
 import de.htwsaar.stl.adventara.encounters.infrastructure.validator.rules.EncounterFieldsRule;
 import de.htwsaar.stl.adventara.encounters.infrastructure.validator.rules.EncounterSpawnRule;
 import de.htwsaar.stl.adventara.encounters.infrastructure.validator.rules.EncounterWavesRule;
 import de.htwsaar.stl.adventara.exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceService;
+import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCache;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerJoinedEvent;
@@ -52,14 +49,21 @@ import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataLoader;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataPersistenceServiceImpl;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataUnloader;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
+import de.htwsaar.stl.adventara.quest.application.port.QuestSourceCatalog;
 import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.persistence.QuestProgressPersistenceService;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.persistence.QuestStatusPersistenceService;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
+import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import de.htwsaar.stl.adventara.skills.infrastructure.cache.persistence.SkillPersistenceService;
 import de.htwsaar.stl.adventara.testsupport.DatabaseIntegrationTest;
 import de.htwsaar.stl.adventara.testsupport.DatabaseIntegrationTestConfig;
+import de.htwsaar.stl.adventara.testsupport.TestEncounterStartFeedback;
+import de.htwsaar.stl.adventara.testsupport.TestPlatformTaskScheduler;
+import de.htwsaar.stl.adventara.testsupport.TestQuestSourceCatalog;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -71,6 +75,9 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.Executor;
+import org.greenrobot.eventbus.EventBus;
+import org.greenrobot.eventbus.Subscribe;
+import org.greenrobot.eventbus.SubscriberExceptionEvent;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -87,7 +94,7 @@ import org.springframework.test.context.ContextConfiguration;
 @ActiveProfiles("encounter-e2e-test")
 @ContextConfiguration(classes = EncounterE2ETest.TestConfig.class)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
-class EncounterE2ETest extends DatabaseIntegrationTest {
+public class EncounterE2ETest extends DatabaseIntegrationTest {
     private static final String ENCOUNTER = "rescue";
     private final UUID player = UUID.randomUUID();
     @Autowired private EventBus events;
@@ -148,7 +155,7 @@ class EncounterE2ETest extends DatabaseIntegrationTest {
             assertThat(request.session.id()).isEqualTo(reserved.id());
             assertThat(request.session.playerId()).isEqualTo(player);
             assertThat(request.session.npcId()).isEqualTo("farmer");
-            assertThat(request.target).isEqualTo(QuestTargetType.GOBLIN);
+            assertThat(request.target).isEqualTo(EnemyKey.minecraft("zombie"));
             assertThat(request.spawn).isEqualTo(new EncounterSpawn("world",
                     new EncounterCenter(10, 20), 8));
         });
@@ -268,7 +275,7 @@ class EncounterE2ETest extends DatabaseIntegrationTest {
     }
 
     /** Controls only the external entity boundary; production code owns every lifecycle callback. */
-    static class ControlledSpawner implements EncounterEntitySpawner {
+    public static class ControlledSpawner implements EncounterEntitySpawner {
         final List<SpawnRequest> requests = new ArrayList<>();
         final Map<UUID, EncounterSession> entities = new LinkedHashMap<>();
         final List<CompletableFuture<Void>> removals = new ArrayList<>();
@@ -278,7 +285,7 @@ class EncounterE2ETest extends DatabaseIntegrationTest {
         public CompletionStage<UUID> spawn(
                 EncounterSession session,
                 EncounterSpawn spawn,
-                QuestTargetType target
+                EnemyKey target
         ) {
             CompletableFuture<UUID> completion = new CompletableFuture<>();
             requests.add(new SpawnRequest(session, spawn, target, completion));
@@ -315,11 +322,16 @@ class EncounterE2ETest extends DatabaseIntegrationTest {
         }
 
         record SpawnRequest(EncounterSession session, EncounterSpawn spawn,
-                            QuestTargetType target, CompletableFuture<UUID> completion) {}
+                            EnemyKey target, CompletableFuture<UUID> completion) {}
     }
 
-    static class SubscriberFailures {
+    public static class SubscriberFailures {
         final List<Throwable> failures = new ArrayList<>();
+
+        @Subscribe
+        public void onSubscriberException(SubscriberExceptionEvent event) {
+            failures.add(event.throwable);
+        }
     }
 
     @Profile("encounter-e2e-test")
@@ -333,7 +345,12 @@ class EncounterE2ETest extends DatabaseIntegrationTest {
             EncounterLoaderYamlImpl.class, EncounterParserYamlImpl.class, EncounterValidatorImpl.class,
             EncounterFieldsRule.class, EncounterSpawnRule.class, EncounterWavesRule.class,
             EncounterMapper.class, EncounterRegistry.class})
-    static class TestConfig {
+    public static class TestConfig {
+        @Bean
+        QuestSourceCatalog questSourceCatalog() {
+            return TestQuestSourceCatalog.vanilla();
+        }
+
         @Bean
         SubscriberFailures subscriberFailures() {
             return new SubscriberFailures();
@@ -341,7 +358,19 @@ class EncounterE2ETest extends DatabaseIntegrationTest {
 
         @Bean
         EventBus events(SubscriberFailures failures) {
-            return new EventBus((failure, context) -> failures.failures.add(failure));
+            EventBus eventBus = new EventBus();
+            eventBus.register(failures);
+            return eventBus;
+        }
+
+        @Bean
+        DomainEventPublisher domainEventPublisher(EventBus eventBus) {
+            return new GreenrobotDomainEventPublisher(eventBus);
+        }
+
+        @Bean
+        DomainEventSubscriptions domainEventSubscriptions(EventBus eventBus) {
+            return new GreenrobotDomainEventSubscriptions(eventBus);
         }
 
         @Bean
@@ -384,11 +413,11 @@ class EncounterE2ETest extends DatabaseIntegrationTest {
                     waves:
                       - delay-seconds: 2
                         enemies:
-                          - target: GOBLIN
+                          - target: minecraft:zombie
                             amount: 2
                       - delay-seconds: 3
                         enemies:
-                          - target: ARCHER
+                          - target: minecraft:skeleton
                             amount: 1
                     timeout-seconds: 5
                     """);

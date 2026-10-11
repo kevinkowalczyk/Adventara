@@ -1,8 +1,8 @@
 package de.htwsaar.stl.adventara.bukkit.listener;
 
-import com.google.common.eventbus.EventBus;
-import de.htwsaar.stl.adventara.quest.bukkit.mapper.BlockMapper;
-import de.htwsaar.stl.adventara.quest.domain.events.progress.BlockBrokenEvent;
+import de.htwsaar.stl.adventara.gameplay.application.GameplayProgressService;
+import de.htwsaar.stl.adventara.gameplay.bukkit.adapter.BukkitBlockSourceFactory;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
@@ -12,16 +12,16 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class BlockBreakEventPublisher {
 
-    private final BlockMapper mapper;
-    private final EventBus eventBus;
+    private final BukkitBlockSourceFactory sourceFactory;
+    private final GameplayProgressService progress;
 
+    /** Captures each synthetic block action immediately before its existing break operation. */
     public void publish(Player player, Block block) {
-        mapper.resolve(block.getType()).ifPresent(mapping ->
-                eventBus.post(new BlockBrokenEvent(
-                        player.getUniqueId(),
-                        mapping.questTargetType(),
-                        mapping.abilityGain()
-                ))
-        );
+        publish(player, sourceFactory.capture(block.getType()));
+    }
+
+    /** Uses the original snapshot even if a regular break handler has changed the block. */
+    public void publish(Player player, BlockSource source) {
+        progress.recordBlockBreak(player.getUniqueId(), source);
     }
 }

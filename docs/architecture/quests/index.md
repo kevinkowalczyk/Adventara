@@ -8,6 +8,7 @@ progress.
 
 - [Definition loading and mapping](definitions.md)
 - [Delivery objective flow](delivery-objectives.md)
+- [Reward delivery through ports and adapters](../rewards/index.md)
 
 The German [quest authoring guide](../../quests/overview.md) is intended for
 server operators and content authors. These pages focus on implementation

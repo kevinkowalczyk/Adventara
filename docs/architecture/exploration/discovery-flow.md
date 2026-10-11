@@ -66,7 +66,7 @@ PlayerDiscoveryCache.add(...)
       └── true
              │
              ├── PlayerDataCache.markDirty(player)
-             └── EventBus.post(StructureDiscoveredEvent)
+             └── DomainEventPublisher.publish(StructureDiscoveredEvent)
 ```
 
 The cache mutation happens before event publication. Consumers can therefore
@@ -132,24 +132,17 @@ Quest Progress consumes the event through
 package.
 
 ```text
-StructureDiscoveredEvent
-        │
-        ▼
-ExplorationMapper
-        │
-        ├── StructureType.ANCIENT_CITY
-        │       └── QuestTargetType.ANCIENT_CITY
-        │
-        └── StructureType.VILLAGE
-                └── QuestTargetType.VILLAGE
-        │
-        ▼
-QuestProgressService.handleProgress(player, target)
+StructureDiscoveredEvent (StructureType)
+        |
+ExplorationQuestProgressListener
+        |
+QuestProgressService.handleStructureDiscovery(player, type)
+        |
+StructureObjective matches the same StructureType
 ```
 
-This adapter is deliberately owned by Progress because it translates an
-Exploration event into Quest semantics. Exploration itself does not depend on
-`QuestProgressService`, quest status, or quest definitions.
+The listener belongs to Quest Progress. Exploration has no dependency on quest
+status or definitions, and no second enum or alias mapper is required.
 
 Only quests with an existing active progress tracker can change. Posting a
 discovery event does not create or activate a quest.

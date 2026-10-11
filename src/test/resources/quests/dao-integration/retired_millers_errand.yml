@@ -6,7 +6,8 @@ deprecated: true
 objectives:
   - key: collect_wheat
     title: Collect Wheat for the Mill
-    target: WHEAT
+    type: BLOCK_BREAK
+    target: minecraft:wheat
     amount: 8
 rewards:
   - name: BREAD

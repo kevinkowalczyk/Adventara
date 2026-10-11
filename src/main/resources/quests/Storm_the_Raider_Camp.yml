@@ -1,14 +1,13 @@
 id: storm_the_raider_camp
 name: "Storm the Raider Camp"
-description: "The warband has fortified an old quarry. Defeat its guards, then report the tracks leading away from camp to the scout."
-method: DIALOGUE
+description: "Accept this challenge in your Quest Journal. Defeat pillagers and vindicators inside the Old Quarry Camp area, then claim your reward in the journal."
 questType: FIGHTING
 deprecated: false
 objectives:
   - key: pillager_kills
     title: "Defeat Raiders at the Old Quarry"
-    type: PROGRESS
-    target: BANDIT
+    type: ENTITY_KILL
+    target: minecraft:pillager
     amount: 6
     area:
       displayName: "Old Quarry Camp"
@@ -19,8 +18,8 @@ objectives:
       radius: 24
   - key: enforcer_kills
     title: "Defeat Enforcers at the Old Quarry"
-    type: PROGRESS
-    target: CULTIST
+    type: ENTITY_KILL
+    target: minecraft:vindicator
     amount: 2
     area:
       displayName: "Old Quarry Camp"
@@ -34,6 +33,4 @@ rewards:
     amount: 2
   - name: SKILL_XP_COMBAT
     amount: 95
-requirements:
-  - type: QUEST
-    quest: scouts_on_the_road
+requirements: []

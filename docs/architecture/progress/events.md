@@ -4,9 +4,11 @@
 
 ## Event execution model
 
-The project uses Guava `EventBus`. Calls to `post` are synchronous: subscribers run on the thread that posts the event. The bus is a decoupling mechanism, not a thread switch.
+Core progress services publish through `DomainEventPublisher`; progress listeners
+declare `@Subscribe` methods registered through their own lifecycle hooks.
+The shared greenrobot adapters deliver synchronously on the publishing thread. The bus is a decoupling mechanism, not a thread switch.
 
-Most Bukkit gameplay events enter on the main thread. `StructureDiscoveredEvent` is also currently produced from the player movement path. If a future producer posts from another thread, its progress listener will run there unless the producer explicitly transfers execution to the main thread.
+Bukkit gameplay events enter in their owning entity or region context. `StructureDiscoveredEvent` is produced from the player movement path. A producer determines the execution context of every synchronous subscriber; publishing an event does not transfer it to a player scheduler.
 
 ## Consumed events
 
@@ -17,20 +19,19 @@ Most Bukkit gameplay events enter on the main thread. `StructureDiscoveredEvent`
 - `BlockBrokenEvent`;
 - `EntityKillEvent`.
 
-Both events carry an optional normalized quest target. Empty targets are ignored. This keeps material/entity mapping in the Minecraft integration layer and prevents the progress domain from depending on Bukkit types.
+Both events carry an immutable concrete source. Block events retain tag memberships;
+kill events retain the death-time position. The listener checks matching concrete
+objectives once per event. There is no optional legacy classification or alias event
+constructor. Incoming adapters never retain Bukkit objects in the progress domain.
 
-One event can be consumed by several independent features. For example, a block event may update both skill experience and quest progress without either subsystem calling the other.
+Quest and achievement listeners may consume the same quest event. Skill XP is resolved independently by `GameplayProgressService` and awarded directly once per recorded action; these quest events no longer carry skill gains or trigger an XP subscriber. See [target resolution](target-resolution.md).
 
 ### Exploration
 
-`ExplorationQuestProgressListener` consumes `StructureDiscoveredEvent`. `ExplorationMapper` translates supported structures as follows:
-
-| Structure type | Quest target   |
-|----------------|----------------|
-| `ANCIENT_CITY` | `ANCIENT_CITY` |
-| `VILLAGE`      | `VILLAGE`      |
-
-Unknown mappings produce `Optional.empty()` and no progress update. This explicit adapter lets exploration evolve its own structure model without leaking it into the generic progress service.
+`ExplorationQuestProgressListener` consumes `StructureDiscoveredEvent` and directly
+calls `handleStructureDiscovery` with its `StructureType`. Supported discoveries
+match `StructureObjective`; no mapper to a second target enum is needed. Discovery
+continues to deduplicate specific structures before publishing events.
 
 ## Published events
 
@@ -82,8 +83,9 @@ This boundary avoids duplicating quest-state rules in the progress service. A tr
 A new source should:
 
 1. publish a domain-level event containing a normalized semantic value;
-2. add a small listener or mapper when its source type differs from `QuestTargetType`;
-3. call `handleProgress(player, target)`;
+2. capture immutable source values at event ingress;
+3. use `handleBlockBreak` / the snapshot `handleEntityKill` for block and enemy actions,
+   or `handleStructureDiscovery(player, type)` for supported structure discoveries;
 4. keep Bukkit objects out of the progress service and model;
 5. add listener mapping tests and an integration test using a real quest definition.
 

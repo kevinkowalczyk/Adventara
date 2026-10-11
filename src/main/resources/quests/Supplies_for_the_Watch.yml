@@ -1,7 +1,6 @@
 id: supplies_for_the_watch
 name: "Supplies for the Watch"
-description: "The miner can turn oak logs into strong watch-post supports. Deliver the timber before the captain sends scouts out."
-method: DIALOGUE
+description: "Accept this delivery in your Quest Journal and bring eight oak logs to Miner Bram. Hand them over in his NPC menu, then claim your reward in the journal."
 questType: FARMING
 deprecated: false
 objectives:
@@ -16,8 +15,4 @@ rewards:
     amount: 4
   - name: MONEY
     amount: 12
-requirements:
-  - type: QUEST
-    quest: timber_for_the_barricades
-  - type: TALK_TO_NPC
-    npc: miner
+requirements: []

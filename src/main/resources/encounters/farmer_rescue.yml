@@ -3,20 +3,18 @@ id: farmer_rescue
 spawn:
   world: world
   center:
-    x: 300
-    z: -180
+    x: 122
+    z: -340
   radius: 18
 
 waves:
   - enemies:
-      - target: BANDIT
-        amount: 6
+      - target: minecraft:zombie
+        amount: 8
 
   - delay-seconds: 5
     enemies:
-      - target: BANDIT
-        amount: 6
-      - target: BEAST_OF_WAR
-        amount: 1
+      - target: minecraft:skeleton
+        amount: 4
 
 timeout-seconds: 300

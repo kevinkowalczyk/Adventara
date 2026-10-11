@@ -1,7 +1,8 @@
 package de.htwsaar.stl.adventara.quest.domain.model.objective;
 
 /** Common data of a validated quest objective. Type-specific data lives in its implementation. */
-public sealed interface Objective permits ProgressObjective, DeliveryObjective {
+public sealed interface Objective permits DeliveryObjective, StructureObjective, BlockTagObjective,
+        BlockObjective, EntityKillObjective {
 
     String getKey();
 

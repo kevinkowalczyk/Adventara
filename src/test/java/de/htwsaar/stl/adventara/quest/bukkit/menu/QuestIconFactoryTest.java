@@ -1,80 +1,67 @@
 package de.htwsaar.stl.adventara.quest.bukkit.menu;
 
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestTargetType;
-import de.htwsaar.stl.adventara.quest.domain.model.Quest;
-import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
-import de.htwsaar.stl.adventara.quest.domain.model.objective.ProgressObjective;
-import org.bukkit.Material;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
-
-import java.util.stream.Stream;
-
 import static org.assertj.core.api.Assertions.assertThat;
+
+import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockTagKey;
+import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
+import de.htwsaar.stl.adventara.quest.domain.model.Quest;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.BlockTagObjective;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.EntityKillObjective;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.StructureObjective;
+import java.util.List;
+import org.bukkit.Material;
+import org.junit.jupiter.api.Test;
 
 class QuestIconFactoryTest {
 
-    private QuestIconFactory iconFactory;
+    private final QuestIconFactory iconFactory = new QuestIconFactory();
 
-    @BeforeEach
-    void setUp() {
-        iconFactory = new QuestIconFactory();
-    }
-
-    @ParameterizedTest
-    @MethodSource("representativeTargetIcons")
-    void iconFor_ShouldSelectMaterialMatchingObjectiveTarget(
-            QuestTargetType target,
-            Material expectedMaterial
-    ) {
+    @Test
+    void iconFor_ShouldUseFirstSupportedObjectiveInDefinitionOrder() {
         // Arrange
-        Quest quest = questWithObjectives(target);
+        Quest quest = questWithObjectives(
+                new BlockTagObjective("logs", "Logs", BlockTagKey.minecraft("logs"), 1),
+                new EntityKillObjective("zombie", "Zombie", EnemyKey.minecraft("zombie"), 1));
 
         // Act
-        Material material = iconFactory.iconFor(quest);
+        Material icon = iconFactory.iconFor(quest);
 
         // Assert
-        assertThat(material)
-                .as("quest icon should visually represent its objective target")
-                .isEqualTo(expectedMaterial);
+        assertThat(icon).isEqualTo(Material.OAK_LOG);
     }
 
     @Test
-    void iconFor_ShouldUseFirstObjectiveAsConfiguredDisplayIcon() {
+    void iconFor_ShouldRepresentStructureDiscoveryWithAMap() {
         // Arrange
-        Quest quest = questWithObjectives(QuestTargetType.WOOD, QuestTargetType.ALIEN);
+        Quest quest = questWithObjectives(
+                new StructureObjective("village", "Village", StructureType.VILLAGE, 1));
 
         // Act
-        Material material = iconFactory.iconFor(quest);
+        Material icon = iconFactory.iconFor(quest);
 
         // Assert
-        assertThat(material)
-                .as("YAML objective order should give authors deterministic control over the icon")
-                .isEqualTo(Material.OAK_LOG);
+        assertThat(icon).isEqualTo(Material.MAP);
     }
 
+    @Test
+    void iconFor_ShouldRepresentAConcreteEnemyWithItsSpawnEgg() {
+        // Arrange
+        Quest quest = questWithObjectives(
+                new EntityKillObjective("zombie", "Zombie", EnemyKey.minecraft("zombie"), 1));
 
-    private Quest questWithObjectives(QuestTargetType... targets) {
+        // Act
+        Material icon = iconFactory.iconFor(quest);
+
+        // Assert
+        assertThat(icon).isEqualTo(Material.ZOMBIE_SPAWN_EGG);
+    }
+
+    /** Builds only the display data needed for icon selection. */
+    private Quest questWithObjectives(Objective... objectives) {
         Quest quest = new Quest();
-        quest.setObjectives(Stream.of(targets).map(this::objective).toList());
+        quest.setObjectives(List.of(objectives));
         return quest;
-    }
-
-    private Objective objective(QuestTargetType target) {
-        return new ProgressObjective("test_objective", "Test objective", target, 1);
-    }
-
-    private static Stream<Arguments> representativeTargetIcons() {
-        return Stream.of(
-                Arguments.of(QuestTargetType.BANDIT, Material.CROSSBOW),
-                Arguments.of(QuestTargetType.SPIDER, Material.SPIDER_EYE),
-                Arguments.of(QuestTargetType.COW, Material.LEATHER),
-                Arguments.of(QuestTargetType.DIAMOND, Material.DIAMOND),
-                Arguments.of(QuestTargetType.WHEAT, Material.WHEAT),
-                Arguments.of(QuestTargetType.FLAME_SPIRIT, Material.BLAZE_POWDER)
-        );
     }
 }

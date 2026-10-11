@@ -1,14 +1,13 @@
 id: creatures_at_the_treeline
 name: "Creatures at the Treeline"
-description: "The scout has found goblins and spiders gathering north of Ashwood. Drive them away before the families leave for the safe villages."
-method: DIALOGUE
+description: "Accept this patrol in your Quest Journal. Defeat zombies and spiders inside the North Treeline area, then claim your reward in the journal."
 questType: FIGHTING
 deprecated: false
 objectives:
   - key: goblin_kills
     title: "Defeat Goblins at the North Treeline"
-    type: PROGRESS
-    target: GOBLIN
+    type: ENTITY_KILL
+    target: minecraft:zombie
     amount: 6
     area:
       displayName: "North Treeline"
@@ -19,8 +18,8 @@ objectives:
       radius: 28
   - key: spider_kills
     title: "Clear Spiders from the North Treeline"
-    type: PROGRESS
-    target: SPIDER
+    type: ENTITY_KILL
+    target: minecraft:spider
     amount: 4
     area:
       displayName: "North Treeline"
@@ -34,6 +33,4 @@ rewards:
     amount: 18
   - name: SKILL_XP_COMBAT
     amount: 55
-requirements:
-  - type: QUEST
-    quest: routes_for_the_watch
+requirements: []
