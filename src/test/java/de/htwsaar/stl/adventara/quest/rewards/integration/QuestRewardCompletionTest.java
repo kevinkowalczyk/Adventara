@@ -13,7 +13,8 @@ import de.htwsaar.stl.adventara.quest.domain.model.Reward;
 import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
+import de.htwsaar.stl.adventara.quest.application.service.QuestStatusWriter;
 import de.htwsaar.stl.adventara.quest.infrastructure.lifecycle.QuestLifecycleServiceImpl;
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardDeliveryResult;
 import de.htwsaar.stl.adventara.quest.rewards.application.port.InventoryRewardPort;
@@ -41,7 +42,8 @@ class QuestRewardCompletionTest {
     private final String questId = "reward_order";
     private final List<String> effects = new ArrayList<>();
     private final EventBus eventBus = new EventBus();
-    private final QuestStatusService statuses = mock(QuestStatusService.class);
+    private final QuestStatusQuery statuses = mock(QuestStatusQuery.class);
+    private final QuestStatusWriter statusWriter = mock(QuestStatusWriter.class);
     private final QuestCatalogQuery quests = mock(QuestCatalogQuery.class);
     private final CampaignService campaigns = mock(CampaignService.class);
     private final SkillProgressionService skills = mock(SkillProgressionService.class);
@@ -54,7 +56,7 @@ class QuestRewardCompletionTest {
             }, skills);
     private final RewardsListener listener = new RewardsListener(mock(DomainEventSubscriptions.class), rewardService);
     private final QuestLifecycleServiceImpl lifecycle = new QuestLifecycleServiceImpl(mock(DomainEventSubscriptions.class),
-            skills, statuses, progress, quests, campaigns,
+            skills, statuses, statusWriter, progress, quests, campaigns,
             new GreenrobotDomainEventPublisher(eventBus));
     private QuestStatus currentStatus = QuestStatus.READY;
     private Quest quest;
@@ -72,17 +74,17 @@ class QuestRewardCompletionTest {
         quest.setRewards(List.of(bread, money));
         when(campaigns.getPlayableQuestNames(player)).thenReturn(Set.of(questId));
         when(quests.getQuest(questId)).thenReturn(Optional.of(quest));
-        when(statuses.getQuestStatus(player, questId)).thenAnswer(ignored -> currentStatus);
+        when(statuses.statusOf(player, questId)).thenAnswer(ignored -> Optional.of(currentStatus));
         doAnswer(invocation -> {
             currentStatus = invocation.getArgument(2);
             effects.add("completed");
             return null;
-        }).when(statuses).updateStatus(player, questId, QuestStatus.COMPLETED);
-        when(statuses.getQuestsWithStatus(player, QuestStatus.COMPLETED)).thenAnswer(ignored -> {
+        }).when(statusWriter).write(player, questId, QuestStatus.COMPLETED);
+        when(statuses.keysWithStatus(player, QuestStatus.COMPLETED)).thenAnswer(ignored -> {
             effects.add("unlock");
             return Set.of(questId);
         });
-        when(statuses.getQuestsWithStatus(player, QuestStatus.LOCKED)).thenReturn(Set.of());
+        when(statuses.keysWithStatus(player, QuestStatus.LOCKED)).thenReturn(Set.of());
         when(skills.getSkills(player)).thenReturn(List.of());
         var subscriptions = new GreenrobotDomainEventSubscriptions(eventBus);
         subscriptions.register(listener);

@@ -11,7 +11,7 @@ import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.QuestStatusCache;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -31,7 +31,7 @@ import java.util.stream.Collectors;
 public class QuestGuiService {
 
     private final PlayerQuestScopeService questScopeService;
-    private final QuestStatusCache statusCache;
+    private final QuestStatusQuery statusQuery;
     private final QuestCatalogQuery questCatalog;
     private final QuestViewAssembler viewAssembler;
     private final CampaignGuidanceQuery guidanceQuery;
@@ -55,7 +55,7 @@ public class QuestGuiService {
         Objects.requireNonNull(player, "player");
         Objects.requireNonNull(scopeFilter, "scopeFilter");
 
-        Map<String, QuestStatus> statuses = Map.copyOf(statusCache.getAll(player));
+        Map<String, QuestStatus> statuses = statusQuery.allFor(player);
         Map<String, Quest> quests = getAvailableQuests(player, scopeFilter);
         Set<String> visibleDialogueQuests = questScopeService.getDialogueQuestNames(player);
 

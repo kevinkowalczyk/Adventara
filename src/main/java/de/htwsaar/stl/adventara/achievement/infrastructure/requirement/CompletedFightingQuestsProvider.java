@@ -6,7 +6,7 @@ import de.htwsaar.stl.adventara.achievement.domain.requirement.AchievementRequir
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -15,7 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * Counts distinct completed fighting quest IDs from {@link QuestStatusService}.
+ * Counts distinct completed fighting quest IDs from {@link QuestStatusQuery}.
  *
  * <p>Only {@code AchievementTarget.All} is supported. {@link QuestCatalogQuery} identifies quests
  * classified as {@link QuestType#FIGHTING}; each matching completed ID contributes one unit.
@@ -25,7 +25,7 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class CompletedFightingQuestsProvider implements AchievementRequirementProvider {
-    private final QuestStatusService questStatusService;
+    private final QuestStatusQuery questStatuses;
     private final QuestCatalogQuery questCatalog;
 
     @Override
@@ -41,7 +41,7 @@ public class CompletedFightingQuestsProvider implements AchievementRequirementPr
     @Override
     public Optional<Set<String>> getDistinctIdentities(
             UUID playerId, AchievementProgressKey key) {
-        Set<String> completedQuestIds = questStatusService.getQuestsWithStatus(
+        Set<String> completedQuestIds = questStatuses.keysWithStatus(
                 playerId, QuestStatus.COMPLETED).stream()
                 .filter(questId -> questCatalog.getQuest(questId)
                         .filter(quest -> quest.getQuestType() == QuestType.FIGHTING)

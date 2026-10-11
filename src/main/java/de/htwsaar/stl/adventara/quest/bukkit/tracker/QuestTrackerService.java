@@ -3,9 +3,8 @@ package de.htwsaar.stl.adventara.quest.bukkit.tracker;
 import de.htwsaar.stl.adventara.bukkit.coalescing.PlayerTaskCoalescer;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
-import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
-import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.QuestStatusCache;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import lombok.RequiredArgsConstructor;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -26,7 +25,7 @@ public class QuestTrackerService {
 
     private final Map<UUID, PlayerQuestTracker> playerTrackers = new ConcurrentHashMap<>();
     private final QuestProgressCache progressCache;
-    private final QuestStatusCache questStatusCache;
+    private final QuestStatusQuery statusQuery;
     private final QuestCatalogQuery questCatalog;
     private final PlayerTaskCoalescer coalescer;
     private final JavaPlugin plugin;
@@ -73,9 +72,7 @@ public class QuestTrackerService {
     }
 
     private boolean isActiveQuest(UUID playerId, String questId) {
-        return questStatusCache.get(playerId, questId)
-                .filter(status -> status == QuestStatus.ACTIVE)
-                .isPresent();
+        return statusQuery.isActive(playerId, questId);
     }
 
     private void pinQuest(Player player, Quest quest) {

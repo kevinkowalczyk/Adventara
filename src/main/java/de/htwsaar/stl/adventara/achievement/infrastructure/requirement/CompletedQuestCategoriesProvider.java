@@ -6,7 +6,7 @@ import de.htwsaar.stl.adventara.achievement.domain.model.requirement.Achievement
 import de.htwsaar.stl.adventara.achievement.domain.requirement.AchievementRequirementProvider;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -15,7 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * Counts distinct completed quest IDs of one category from {@link QuestStatusService}.
+ * Counts distinct completed quest IDs of one category from {@link QuestStatusQuery}.
  *
  * <p>The required {@code AchievementTarget.QuestCategory} selects the {@link QuestType};
  * {@link QuestCatalogQuery} supplies each quest's classification. Each matching completed ID
@@ -25,7 +25,7 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class CompletedQuestCategoriesProvider implements AchievementRequirementProvider {
-    private final QuestStatusService statuses;
+    private final QuestStatusQuery statuses;
     private final QuestCatalogQuery quests;
 
     @Override
@@ -44,7 +44,7 @@ public class CompletedQuestCategoriesProvider implements AchievementRequirementP
         if (!(key.target() instanceof AchievementTarget.QuestCategory category)) {
             throw new IllegalArgumentException("Not a quest category measurement: " + key);
         }
-        Set<String> completedQuestIds = statuses.getQuestsWithStatus(
+        Set<String> completedQuestIds = statuses.keysWithStatus(
                 playerId, QuestStatus.COMPLETED).stream()
                 .filter(questId -> quests.getQuest(questId)
                         .filter(quest -> quest.getQuestType() == category.value())

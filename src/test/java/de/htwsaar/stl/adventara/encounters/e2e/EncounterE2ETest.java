@@ -51,7 +51,7 @@ import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataUnloader;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import de.htwsaar.stl.adventara.quest.application.port.QuestSourceCatalog;
 import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
-import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusInitializer;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.persistence.QuestProgressPersistenceService;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.persistence.QuestStatusPersistenceService;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
@@ -425,8 +425,8 @@ public class EncounterE2ETest extends DatabaseIntegrationTest {
         }
 
         @Bean
-        QuestStatusService questStatusService() {
-            return mock(QuestStatusService.class);
+        QuestStatusInitializer questStatusInitializer() {
+            return mock(QuestStatusInitializer.class);
         }
 
         @Bean

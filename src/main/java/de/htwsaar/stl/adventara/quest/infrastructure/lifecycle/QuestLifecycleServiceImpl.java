@@ -16,7 +16,8 @@ import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressServi
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.service.QuestRequirementEvaluator;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
+import de.htwsaar.stl.adventara.quest.application.service.QuestStatusWriter;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
@@ -40,7 +41,8 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
     private final DomainEventSubscriptions eventSubscriptions;
 
     private final SkillProgressionService skillService;
-    private final QuestStatusService statusService;
+    private final QuestStatusQuery statusQuery;
+    private final QuestStatusWriter statusWriter;
     private final QuestProgressService progressService;
     private final QuestCatalogQuery questCatalog;
     private final CampaignService campaignService;
@@ -63,7 +65,7 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
         UUID player = event.getPlayer();
         String questKey = event.getQuestKey();
 
-        QuestStatus questStatus = statusService.getQuestStatus(player, questKey);
+        QuestStatus questStatus = statusQuery.statusOf(player, questKey).orElse(null);
 
         if (questStatus == null) {
             return; // unknown quest or player data not loaded
@@ -88,13 +90,13 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
     @Override
     public void activateQuest(UUID player, String questKey) {
 
-        QuestStatus current = statusService.getQuestStatus(player, questKey);
+        QuestStatus current = statusQuery.statusOf(player, questKey).orElse(null);
 
         if (current != QuestStatus.UNLOCKED) {
             return;
         }
 
-        statusService.updateStatus(
+        statusWriter.write(
                 player,
                 questKey,
                 QuestStatus.ACTIVE
@@ -113,7 +115,7 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
 
     @Override
     public AcceptanceResult acceptQuestFromDialogue(UUID player, String questKey) {
-        QuestStatus current = statusService.getQuestStatus(player, questKey);
+        QuestStatus current = statusQuery.statusOf(player, questKey).orElse(null);
 
         if (current == null) {
             return AcceptanceResult.QUEST_NOT_FOUND;
@@ -143,7 +145,7 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
 
     @Override
     public void readyQuest(UUID player, String questKey) {
-        QuestStatus current = statusService.getQuestStatus(player, questKey);
+        QuestStatus current = statusQuery.statusOf(player, questKey).orElse(null);
 
         if (current == null) {
             return;
@@ -153,7 +155,7 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
             return;
         }
 
-        statusService.updateStatus(player, questKey, QuestStatus.READY);
+        statusWriter.write(player, questKey, QuestStatus.READY);
         progressService.deleteProgress(player, questKey);
     }
 
@@ -163,7 +165,7 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
             return;
         }
 
-        QuestStatus current = statusService.getQuestStatus(player, questKey);
+        QuestStatus current = statusQuery.statusOf(player, questKey).orElse(null);
 
         if (current == null) {
             return;
@@ -173,7 +175,7 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
             return;
         }
 
-        statusService.updateStatus(player, questKey, QuestStatus.COMPLETED);
+        statusWriter.write(player, questKey, QuestStatus.COMPLETED);
 
         eventPublisher.publish(
                 new QuestCompletedEvent(
@@ -191,7 +193,7 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
     @Override
     public void unlockQuests(UUID player, Collection<String> questKeys) {
 
-        Set<String> completed = statusService.getQuestsWithStatus(player, QuestStatus.COMPLETED);
+        Set<String> completed = statusQuery.keysWithStatus(player, QuestStatus.COMPLETED);
         List<SkillSnapshot> skills = skillService.getSkills(player).stream()
                 .map(Skill::snapshot)
                 .toList();
@@ -202,7 +204,7 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
                 Optional.empty()
         );
 
-        Set<String> lockedQuests = statusService.getQuestsWithStatus(player, QuestStatus.LOCKED);
+        Set<String> lockedQuests = statusQuery.keysWithStatus(player, QuestStatus.LOCKED);
 
         questKeys.stream()
                 .distinct()
@@ -212,7 +214,7 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
                         .filter(quest -> requirementEvaluator.areMet(quest.getRequirements(), context))
                         .isPresent())
                 .forEach(q -> {
-                    statusService.updateStatus(
+                    statusWriter.write(
                             player,
                             q,
                             QuestStatus.UNLOCKED
@@ -225,7 +227,7 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
 
     @Override
     public void unlockQuest(UUID player, String questKey) {
-        QuestStatus current = statusService.getQuestStatus(player, questKey);
+        QuestStatus current = statusQuery.statusOf(player, questKey).orElse(null);
 
         if (current == null) {
             return;
@@ -235,7 +237,7 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
             return;
         }
 
-        statusService.updateStatus(player, questKey, QuestStatus.UNLOCKED);
+        statusWriter.write(player, questKey, QuestStatus.UNLOCKED);
         eventPublisher.publish(
                 new QuestUnlockedEvent(
                         player, questKey
@@ -245,7 +247,7 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
 
     @Override
     public void unlockQuestFromNpc(UUID player, String questKey, String npcId) {
-        QuestStatus current = statusService.getQuestStatus(player, questKey);
+        QuestStatus current = statusQuery.statusOf(player, questKey).orElse(null);
 
         if (current == null) {
             return;
@@ -266,7 +268,7 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
         }
 
         Set<String> completed =
-                statusService.getQuestsWithStatus(player, QuestStatus.COMPLETED);
+                statusQuery.keysWithStatus(player, QuestStatus.COMPLETED);
 
         List<SkillSnapshot> skills = skillService.getSkills(player).stream()
                 .map(Skill::snapshot)
@@ -286,7 +288,7 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
             return;
         }
 
-        statusService.updateStatus(player, questKey, QuestStatus.UNLOCKED);
+        statusWriter.write(player, questKey, QuestStatus.UNLOCKED);
         eventPublisher.publish(
                 new QuestUnlockedEvent(
                         player, questKey

@@ -25,7 +25,7 @@ import de.htwsaar.stl.adventara.quest.domain.model.requirement.TalkToNpcRequirem
 import de.htwsaar.stl.adventara.quest.application.port.inbound.NpcQuestDirectory;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillSnapshot;
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
@@ -55,7 +55,7 @@ class NpcQuestOfferQueryServiceTest {
     @Mock private PlayerQuestScopeService questScopeService;
     @Mock private DialogueRepository dialogueRepository;
     @Mock private SkillProgressionService skillService;
-    @Mock private QuestStatusService statusService;
+    @Mock private QuestStatusQuery statusService;
     @Mock private EncounterStatusService encounterStatusService;
 
     private NpcQuestOfferQueryService offerQuery;
@@ -90,7 +90,7 @@ class NpcQuestOfferQueryServiceTest {
         // Assert
         assertThat(offers).containsExactly(new NpcQuestOffer(
                 NPC_ID, QUEST_ID, NpcQuestOfferAction.UNLOCK_AT_NPC));
-        verify(statusService).getAllFor(PLAYER_ID);
+        verify(statusService).allFor(PLAYER_ID);
         verify(skillService).getSkills(PLAYER_ID);
         verify(encounterStatusService).getAllFor(PLAYER_ID);
     }
@@ -295,7 +295,7 @@ class NpcQuestOfferQueryServiceTest {
                 lenient().when(questCatalog.getQuest(quest.getId())).thenReturn(Optional.of(quest)));
         when(questScopeService.getCurrentQuestNames(PLAYER_ID)).thenReturn(visibleQuestIds);
         when(dialogueRepository.findByNpcId(NPC_ID)).thenReturn(dialogues);
-        when(statusService.getAllFor(PLAYER_ID)).thenReturn(questStatuses);
+        when(statusService.allFor(PLAYER_ID)).thenReturn(questStatuses);
         when(skillService.getSkills(PLAYER_ID)).thenReturn(
                 skills.stream().map(skill -> new Skill(
                         skill.abilityLevel(), skill.currentExperience(), skill.skillType())).toList());

@@ -2,7 +2,6 @@ package de.htwsaar.stl.adventara.quest.infrastructure.status.database;
 
 import de.htwsaar.stl.adventara.playerdata.persistence.PlayerRepository;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
-import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.infrastructure.persistence.QuestDefinitionRepository;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.database.model.QuestStatusSqlRecord;
@@ -56,8 +55,8 @@ public class QuestStatusDaoJooqImpl implements QuestStatusDao {
     }
 
     @Override
-    public void insertQuestStatuses(UUID player, Collection<Quest> quests) {
-        if (quests.isEmpty()) {
+    public void insertInitial(UUID player, Collection<String> questKeys) {
+        if (questKeys.isEmpty()) {
             return;
         }
 
@@ -65,9 +64,9 @@ public class QuestStatusDaoJooqImpl implements QuestStatusDao {
 
         List<Query> queries = new ArrayList<>();
 
-        for (Quest quest : quests) {
+        for (String questKey : questKeys) {
             OptionalLong questDefinitionId =
-                    questDefinitionRepository.findIdByKey(quest.getId());
+                    questDefinitionRepository.findIdByKey(questKey);
 
             if (questDefinitionId.isEmpty()) {
                 continue;

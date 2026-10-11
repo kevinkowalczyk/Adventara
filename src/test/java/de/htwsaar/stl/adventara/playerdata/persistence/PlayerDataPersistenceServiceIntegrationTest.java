@@ -109,7 +109,7 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
         Skill cleanSkill = new Skill(3, 80, SkillType.MINING);
         Quest quest = quest("autosave-quest");
         QuestProgress dirtyProgress = progress(6);
-        statusDao.insertQuestStatuses(dirtyPlayer, List.of(quest));
+        statusDao.insertInitial(dirtyPlayer, List.of(quest.getId()));
         campaignDao.insertCampaignStatuses(dirtyPlayer, List.of(CAMPAIGN_ID));
 
         skillCache.saveSkill(dirtyPlayer, dirtySkill);
@@ -142,7 +142,7 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
         Quest quest = quest("load-quest");
         QuestProgress persistedProgress = progress(11);
         skillsDao.saveSkills(player, List.of(persistedSkill));
-        statusDao.insertQuestStatuses(player, List.of(quest));
+        statusDao.insertInitial(player, List.of(quest.getId()));
         statusDao.savePlayer(player, Map.of(quest.getId(), QuestStatus.READY));
         progressDao.saveQuestProgress(player, quest.getId(), persistedProgress.snapshot());
         campaignDao.insertCampaignStatuses(player, List.of(CAMPAIGN_ID));

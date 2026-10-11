@@ -1,17 +1,16 @@
-package de.htwsaar.stl.adventara.quest.infrastructure.status.service;
+package de.htwsaar.stl.adventara.quest.integration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 
 import de.htwsaar.stl.adventara.TestConfig;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerJoinedEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestInteractionEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestReadyEvent;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
+import java.util.Optional;
 import java.util.UUID;
 import org.greenrobot.eventbus.EventBus;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,10 +20,10 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 @ExtendWith(SpringExtension.class)
 @ContextConfiguration(classes = {TestConfig.class})
-class QuestStatusServiceIntegrationTest {
+class QuestStatusIntegrationTest {
 
     @Autowired
-    QuestStatusService service;
+    QuestStatusQuery statuses;
 
     @Autowired
     EventBus eventBus;
@@ -37,38 +36,32 @@ class QuestStatusServiceIntegrationTest {
         eventBus.post(new PlayerJoinedEvent(player));
     }
 
-    @AfterEach
-    void teardown() {
-        service.empty();
-        player = null;
-    }
-
     @Test
     void playerShouldHaveInitialQuestStatuses() {
 
-        assertEquals(QuestStatus.UNLOCKED, service.getQuestStatus(player, "TestQuest-1"));
+        assertEquals(Optional.of(QuestStatus.UNLOCKED), statuses.statusOf(player, "TestQuest-1"));
 
-        assertEquals(QuestStatus.LOCKED, service.getQuestStatus(player, "TestQuest-2"));
+        assertEquals(Optional.of(QuestStatus.LOCKED), statuses.statusOf(player, "TestQuest-2"));
     }
 
     @Test
     void playerCanAcceptUnlockedQuest() {
 
-        assertEquals(QuestStatus.UNLOCKED, service.getQuestStatus(player, "TestQuest-1"));
+        assertEquals(Optional.of(QuestStatus.UNLOCKED), statuses.statusOf(player, "TestQuest-1"));
 
         eventBus.post(new QuestInteractionEvent(player, "TestQuest-1"));
 
-        assertEquals(QuestStatus.ACTIVE, service.getQuestStatus(player, "TestQuest-1"));
+        assertEquals(Optional.of(QuestStatus.ACTIVE), statuses.statusOf(player, "TestQuest-1"));
     }
 
     @Test
     void playerCannotAcceptLockedQuest() {
 
-        assertEquals(QuestStatus.LOCKED, service.getQuestStatus(player, "TestQuest-2"));
+        assertEquals(Optional.of(QuestStatus.LOCKED), statuses.statusOf(player, "TestQuest-2"));
 
         eventBus.post(new QuestInteractionEvent(player, "TestQuest-2"));
 
-        assertEquals(QuestStatus.LOCKED, service.getQuestStatus(player, "TestQuest-2"));
+        assertEquals(Optional.of(QuestStatus.LOCKED), statuses.statusOf(player, "TestQuest-2"));
     }
 
     @Test
@@ -77,12 +70,12 @@ class QuestStatusServiceIntegrationTest {
         // Accept quest first
         eventBus.post(new QuestInteractionEvent(player, "TestQuest-1"));
 
-        assertEquals(QuestStatus.ACTIVE, service.getQuestStatus(player, "TestQuest-1"));
+        assertEquals(Optional.of(QuestStatus.ACTIVE), statuses.statusOf(player, "TestQuest-1"));
 
         // Progress finished
         eventBus.post(new QuestReadyEvent(player, "TestQuest-1"));
 
-        assertEquals(QuestStatus.READY, service.getQuestStatus(player, "TestQuest-1"));
+        assertEquals(Optional.of(QuestStatus.READY), statuses.statusOf(player, "TestQuest-1"));
     }
 
     @Test
@@ -95,7 +88,7 @@ class QuestStatusServiceIntegrationTest {
         // Click again to submit
         eventBus.post(new QuestInteractionEvent(player, "TestQuest-1"));
 
-        assertEquals(QuestStatus.COMPLETED, service.getQuestStatus(player, "TestQuest-1"));
+        assertEquals(Optional.of(QuestStatus.COMPLETED), statuses.statusOf(player, "TestQuest-1"));
     }
 
     @Test
@@ -107,18 +100,8 @@ class QuestStatusServiceIntegrationTest {
 
         eventBus.post(new QuestInteractionEvent(player, "TestQuest-1"));
 
-        assertEquals(QuestStatus.COMPLETED, service.getQuestStatus(player, "TestQuest-1"));
+        assertEquals(Optional.of(QuestStatus.COMPLETED), statuses.statusOf(player, "TestQuest-1"));
 
-        assertEquals(QuestStatus.UNLOCKED, service.getQuestStatus(player, "TestQuest-2"));
-    }
-
-    @Test
-    void emptyShouldRemoveDatabaseAndCache() {
-
-        assertEquals(QuestStatus.UNLOCKED, service.getQuestStatus(player, "TestQuest-1"));
-
-        service.empty();
-
-        assertNull(service.getQuestStatus(player, "TestQuest-1"));
+        assertEquals(Optional.of(QuestStatus.UNLOCKED), statuses.statusOf(player, "TestQuest-2"));
     }
 }

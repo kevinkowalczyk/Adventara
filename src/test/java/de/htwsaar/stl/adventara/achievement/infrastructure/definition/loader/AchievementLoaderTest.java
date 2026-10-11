@@ -23,7 +23,7 @@ import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.Completed
 import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.CompletedWoodQuestsProvider;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
-import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -35,9 +35,9 @@ public class AchievementLoaderTest {
     AchievementParser parser = new YamlAchievementParserImpl();
     AchievementConfigValidator validator = new AchievementConfigValidator(
             mock(QuestCatalogQuery.class), mock(CampaignRepository.class), List.of(
-                    new CompletedWoodQuestsProvider(mock(QuestStatusService.class),
+                    new CompletedWoodQuestsProvider(mock(QuestStatusQuery.class),
                             mock(QuestCatalogQuery.class)),
-                    new CompletedFightingQuestsProvider(mock(QuestStatusService.class),
+                    new CompletedFightingQuestsProvider(mock(QuestStatusQuery.class),
                             mock(QuestCatalogQuery.class))), AchievementSourceFixtures.catalog());
     AchievementLoader loader = new YamlAchievementLoaderImpl(parser, validator,
             new AchievementConfigMapper(), Path.of("src/test/resources"));

@@ -1,0 +1,53 @@
+package de.htwsaar.stl.adventara.quest.application.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
+import de.htwsaar.stl.adventara.testsupport.InMemoryQuestStatusStore;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class QuestStatusQueryServiceTest {
+
+    private final UUID player = UUID.randomUUID();
+    private final InMemoryQuestStatusStore store = new InMemoryQuestStatusStore();
+    private final QuestStatusQueryService query = new QuestStatusQueryService(store);
+
+    @BeforeEach
+    void setUp() {
+        store.put(player, "active_quest", QuestStatus.ACTIVE);
+        store.put(player, "done_quest", QuestStatus.COMPLETED);
+        store.put(player, "other_done_quest", QuestStatus.COMPLETED);
+    }
+
+    @Test
+    void statusOf_ShouldReturnCachedStatusOrEmpty() {
+        assertThat(query.statusOf(player, "active_quest")).contains(QuestStatus.ACTIVE);
+        assertThat(query.statusOf(player, "missing_quest")).isEmpty();
+        assertThat(query.statusOf(UUID.randomUUID(), "active_quest")).isEmpty();
+    }
+
+    @Test
+    void allFor_ShouldReturnImmutableSnapshotOfThePlayer() {
+        assertThat(query.allFor(player)).containsOnlyKeys("active_quest", "done_quest", "other_done_quest");
+        assertThat(query.allFor(UUID.randomUUID())).isEmpty();
+        assertThatThrownBy(() -> query.allFor(player).clear())
+                .isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void keysWithStatus_ShouldFilterByStatus() {
+        assertThat(query.keysWithStatus(player, QuestStatus.COMPLETED))
+                .containsExactlyInAnyOrder("done_quest", "other_done_quest");
+        assertThat(query.keysWithStatus(player, QuestStatus.READY)).isEmpty();
+    }
+
+    @Test
+    void isActive_ShouldDistinguishActiveFromOtherStatuses() {
+        assertThat(query.isActive(player, "active_quest")).isTrue();
+        assertThat(query.isActive(player, "done_quest")).isFalse();
+        assertThat(query.isActive(player, "missing_quest")).isFalse();
+    }
+}

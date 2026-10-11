@@ -5,7 +5,7 @@ import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -27,7 +27,7 @@ class PlayerQuestScopeServiceImplTest {
 
     private CampaignService campaignService;
     private CampaignRepository campaignRepository;
-    private QuestStatusService statusService;
+    private QuestStatusQuery statusService;
     private QuestCatalogQuery questService;
     private PlayerQuestScopeServiceImpl scopeService;
 
@@ -35,7 +35,7 @@ class PlayerQuestScopeServiceImplTest {
     void setUp() {
         campaignService = mock(CampaignService.class);
         campaignRepository = mock(CampaignRepository.class);
-        statusService = mock(QuestStatusService.class);
+        statusService = mock(QuestStatusQuery.class);
         questService = mock(QuestCatalogQuery.class);
         scopeService = new PlayerQuestScopeServiceImpl(
                 statusService, campaignService, campaignRepository, questService);
@@ -93,11 +93,11 @@ class PlayerQuestScopeServiceImplTest {
         givenQuest("ready_dialogue", Availability.DIALOGUE);
         givenQuest("completed_dialogue", Availability.DIALOGUE);
         givenQuest("active_default", Availability.DEFAULT);
-        when(statusService.getQuestsWithStatus(PLAYER_ID, QuestStatus.ACTIVE))
+        when(statusService.keysWithStatus(PLAYER_ID, QuestStatus.ACTIVE))
                 .thenReturn(Set.of("active_dialogue", "active_default"));
-        when(statusService.getQuestsWithStatus(PLAYER_ID, QuestStatus.READY))
+        when(statusService.keysWithStatus(PLAYER_ID, QuestStatus.READY))
                 .thenReturn(Set.of("ready_dialogue"));
-        when(statusService.getQuestsWithStatus(PLAYER_ID, QuestStatus.COMPLETED))
+        when(statusService.keysWithStatus(PLAYER_ID, QuestStatus.COMPLETED))
                 .thenReturn(Set.of("completed_dialogue"));
 
         // Act

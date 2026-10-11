@@ -12,7 +12,7 @@ import de.htwsaar.stl.adventara.quest.domain.model.requirement.TalkToNpcRequirem
 import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.NpcQuestDirectory;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.QuestStatusCache;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -49,7 +49,7 @@ class NpcQuestGuiServiceTest {
     @Mock
     private NpcRepository npcRepository;
     @Mock
-    private QuestStatusCache statusCache;
+    private QuestStatusQuery statusQuery;
     @Mock
     private NpcQuestDirectory npcQuests;
     @Mock
@@ -65,7 +65,7 @@ class NpcQuestGuiServiceTest {
     void setUp() {
         guiService = new NpcQuestGuiService(
                 new QuestViewAssembler(progressService, skillService, npcRepository),
-                statusCache,
+                statusQuery,
                 npcQuests,
                 questScopeService
         );
@@ -77,7 +77,7 @@ class NpcQuestGuiServiceTest {
         Quest visibleQuest = quest(VISIBLE_QUEST, VISIBLE_QUEST_NAME);
         Quest otherCampaignQuest = quest(OTHER_CAMPAIGN_QUEST, OTHER_CAMPAIGN_QUEST_NAME);
         when(menu.getNpcId()).thenReturn(NPC_ID);
-        when(statusCache.getAll(PLAYER_ID)).thenReturn(Map.of(
+        when(statusQuery.allFor(PLAYER_ID)).thenReturn(Map.of(
                 VISIBLE_QUEST, QuestStatus.UNLOCKED,
                 OTHER_CAMPAIGN_QUEST, QuestStatus.LOCKED
         ));
@@ -109,7 +109,7 @@ class NpcQuestGuiServiceTest {
         // Arrange
         Quest deliveryQuest = questWithoutRequirements(DELIVERY_QUEST, DELIVERY_QUEST_NAME);
         when(menu.getNpcId()).thenReturn(NPC_ID);
-        when(statusCache.getAll(PLAYER_ID)).thenReturn(Map.of(
+        when(statusQuery.allFor(PLAYER_ID)).thenReturn(Map.of(
                 DELIVERY_QUEST, QuestStatus.ACTIVE
         ));
         when(skillService.getSkills(PLAYER_ID)).thenReturn(List.of());
@@ -153,7 +153,7 @@ class NpcQuestGuiServiceTest {
         Quest acceptedDelivery = questWithoutRequirements(DELIVERY_QUEST, DELIVERY_QUEST_NAME);
         acceptedDelivery.setMethod(Availability.DIALOGUE);
         when(menu.getNpcId()).thenReturn(NPC_ID);
-        when(statusCache.getAll(PLAYER_ID)).thenReturn(Map.of(
+        when(statusQuery.allFor(PLAYER_ID)).thenReturn(Map.of(
                 "hidden_dialogue", QuestStatus.UNLOCKED,
                 DELIVERY_QUEST, QuestStatus.ACTIVE));
         when(skillService.getSkills(PLAYER_ID)).thenReturn(List.of());

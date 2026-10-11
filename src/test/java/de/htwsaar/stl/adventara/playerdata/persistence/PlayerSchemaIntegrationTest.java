@@ -111,7 +111,7 @@ class PlayerSchemaIntegrationTest extends DatabaseIntegrationTest {
         quest.setQuestType(QuestType.FARMING);
         createQuestDefinition(quest.getId());
 
-        statusDao.insertQuestStatuses(player, Set.of(quest));
+        statusDao.insertInitial(player, Set.of(quest.getId()));
         progressDao.saveQuestProgress(
                 player,
                 quest.getId(),

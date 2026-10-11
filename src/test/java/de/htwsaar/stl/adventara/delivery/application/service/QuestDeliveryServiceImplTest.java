@@ -8,7 +8,7 @@ import de.htwsaar.stl.adventara.quest.domain.model.objective.DeliveryObjective;
 import de.htwsaar.stl.adventara.quest.domain.progress.model.QuestProgress;
 import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
-import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -36,7 +36,7 @@ class QuestDeliveryServiceImplTest {
     private static final int REMAINING = REQUIRED - FIRST_DELIVERY;
 
     @Mock private QuestProgressService progressService;
-    @Mock private QuestStatusService statusService;
+    @Mock private QuestStatusQuery statusService;
     @Mock private QuestCatalogQuery questService;
     @Mock private PlayerItemGateway itemGateway;
     @Mock private QuestProgress tracker;

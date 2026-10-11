@@ -16,7 +16,7 @@ import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.QuestStatusCache;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import de.htwsaar.stl.adventara.npc.domain.repository.NpcRepository;
 import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
 import org.junit.jupiter.api.BeforeEach;
@@ -49,7 +49,7 @@ class QuestGuiServiceTest {
     @Mock
     private PlayerQuestScopeService questScopeService;
     @Mock
-    private QuestStatusCache statusCache;
+    private QuestStatusQuery statusQuery;
     @Mock
     private QuestCatalogQuery questService;
     @Mock
@@ -67,12 +67,12 @@ class QuestGuiServiceTest {
     void setUp() {
         guiService = new QuestGuiService(
                 questScopeService,
-                statusCache,
+                statusQuery,
                 questService,
                 new QuestViewAssembler(progressService, skillService, npcRepository),
                 guidanceQuery
         );
-        lenient().when(statusCache.getAll(PLAYER_ID)).thenReturn(Map.of());
+        lenient().when(statusQuery.allFor(PLAYER_ID)).thenReturn(Map.of());
         when(progressService.getQuestProgress(PLAYER_ID)).thenReturn(Map.of());
         when(skillService.getSkills(PLAYER_ID)).thenReturn(List.of());
         lenient().when(questScopeService.getDialogueQuestNames(PLAYER_ID)).thenReturn(Set.of());
@@ -200,7 +200,7 @@ class QuestGuiServiceTest {
         givenQuest("unlocked");
         givenQuest("active");
         givenQuest("ready");
-        when(statusCache.getAll(PLAYER_ID)).thenReturn(Map.of(
+        when(statusQuery.allFor(PLAYER_ID)).thenReturn(Map.of(
                 "unlocked", QuestStatus.UNLOCKED,
                 "active", QuestStatus.ACTIVE,
                 "ready", QuestStatus.READY

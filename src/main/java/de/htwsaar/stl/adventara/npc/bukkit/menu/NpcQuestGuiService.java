@@ -8,7 +8,7 @@ import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.DeliveryObjective;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.NpcQuestDirectory;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.QuestStatusCache;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -19,14 +19,14 @@ import java.util.*;
 public class NpcQuestGuiService {
 
     private final QuestViewAssembler viewAssembler;
-    private final QuestStatusCache statusCache;
+    private final QuestStatusQuery statusQuery;
     private final NpcQuestDirectory npcQuestDirectory;
     private final PlayerQuestScopeService questScopeService;
 
     public void renderMenu(NpcQuestGuiMenu menu, UUID player) {
         String npcId = menu.getNpcId();
 
-        Map<String, QuestStatus> statuses = statusCache.getAll(player);
+        Map<String, QuestStatus> statuses = statusQuery.allFor(player);
 
         Set<String> visibleQuestKeys = questScopeService.getCurrentQuestNames(player);
         Set<String> visibleDialogueQuests = questScopeService.getDialogueQuestNames(player);

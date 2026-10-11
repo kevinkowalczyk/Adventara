@@ -35,7 +35,7 @@ import de.htwsaar.stl.adventara.quest.domain.progress.model.QuestProgress;
 import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -646,7 +646,7 @@ class CampaignGuidanceQueryServiceTest {
         }
     }
 
-    private static final class FakeQuestStatusService implements QuestStatusService {
+    private static final class FakeQuestStatusService implements QuestStatusQuery {
 
         private final Map<String, QuestStatus> values = new HashMap<>();
         private int reads;
@@ -657,39 +657,19 @@ class CampaignGuidanceQueryServiceTest {
         }
 
         @Override
-        public Map<String, QuestStatus> getAllFor(UUID playerId) {
+        public Map<String, QuestStatus> allFor(UUID playerId) {
             reads++;
-            return values;
+            return Map.copyOf(values);
         }
 
         @Override
-        public QuestStatus getQuestStatus(UUID player, String quest) {
+        public Optional<QuestStatus> statusOf(UUID player, String quest) {
             throw new AssertionError("guidance should read one status snapshot");
         }
 
         @Override
-        public Set<String> getQuestsWithStatus(UUID player, QuestStatus questStatus) {
+        public Set<String> keysWithStatus(UUID player, QuestStatus questStatus) {
             throw new AssertionError("guidance should read one status snapshot");
-        }
-
-        @Override
-        public void updateStatus(UUID player, String questName, QuestStatus questStatus) {
-            throw new AssertionError("guidance is read-only");
-        }
-
-        @Override
-        public void addMissingQuests(UUID player, Collection<Quest> quests) {
-            throw new AssertionError("guidance is read-only");
-        }
-
-        @Override
-        public Collection<Quest> findMissingQuests(UUID player) {
-            throw new AssertionError("guidance is read-only");
-        }
-
-        @Override
-        public void empty() {
-            throw new AssertionError("guidance is read-only");
         }
     }
 

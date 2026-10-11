@@ -1,0 +1,26 @@
+package de.htwsaar.stl.adventara.quest.application.port.inbound;
+
+import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Reads the cached quest statuses of a player. Synchronous, read-only and safe from any thread.
+ * While player data is still loading the result may be incomplete.
+ */
+public interface QuestStatusQuery {
+
+    /** @return the status, or empty for unknown quests or players that are not loaded */
+    Optional<QuestStatus> statusOf(UUID player, String questKey);
+
+    /** @return immutable snapshot of all statuses indexed by quest key */
+    Map<String, QuestStatus> allFor(UUID player);
+
+    /** @return immutable keys of all quests currently in the given status */
+    Set<String> keysWithStatus(UUID player, QuestStatus status);
+
+    /** @return whether the quest is currently {@link QuestStatus#ACTIVE} */
+    boolean isActive(UUID player, String questKey);
+}

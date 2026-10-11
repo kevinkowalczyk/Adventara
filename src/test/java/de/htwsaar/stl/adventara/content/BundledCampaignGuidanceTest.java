@@ -46,8 +46,8 @@ import de.htwsaar.stl.adventara.quest.infrastructure.definition.parser.YamlQuest
 import de.htwsaar.stl.adventara.quest.infrastructure.lifecycle.QuestLifecycleServiceImpl;
 import de.htwsaar.stl.adventara.quest.application.service.QuestCatalogService;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.QuestStatusCacheImpl;
-import de.htwsaar.stl.adventara.quest.infrastructure.status.database.QuestStatusDao;
-import de.htwsaar.stl.adventara.quest.infrastructure.status.service.QuestStatusServiceImpl;
+import de.htwsaar.stl.adventara.quest.application.service.QuestStatusQueryService;
+import de.htwsaar.stl.adventara.quest.application.service.QuestStatusWriter;
 import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.listener.CampaignListener;
 import de.htwsaar.stl.adventara.notification.application.model.Notification;
@@ -131,8 +131,8 @@ class BundledCampaignGuidanceTest {
         });
         campaignService = new CampaignServiceImpl(
                 mock(CampaignDao.class), campaignCache, campaigns);
-        var statuses = new QuestStatusServiceImpl(
-                questCatalog, mock(QuestStatusDao.class), questStatuses, publisher);
+        var statuses = new QuestStatusQueryService(questStatuses);
+        var statusWriter = new QuestStatusWriter(questStatuses, publisher);
         var scope = new PlayerQuestScopeServiceImpl(
                 statuses, campaignService, campaigns, questCatalog);
         NpcRepository npcs = mock(NpcRepository.class);
@@ -150,7 +150,7 @@ class BundledCampaignGuidanceTest {
         EncounterStatusService encounterStatuses = mock(EncounterStatusService.class);
         when(encounterStatuses.getAllFor(PLAYER)).thenReturn(Map.of());
         questLifecycle = new QuestLifecycleServiceImpl(
-                subscriptions, skills, statuses,
+                subscriptions, skills, statuses, statusWriter,
                 mock(QuestProgressService.class), questCatalog, campaignService, publisher);
         subscriptions.register(questLifecycle);
         campaignLifecycle = new CampaignLifecycleServiceImpl(

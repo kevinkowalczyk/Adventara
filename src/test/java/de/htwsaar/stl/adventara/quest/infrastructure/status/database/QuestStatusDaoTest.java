@@ -52,7 +52,7 @@ class QuestStatusDaoTest extends DatabaseIntegrationTest {
 
     @Test
     void shouldInsertQuestStatuses() {
-        questStatusDao.insertQuestStatuses(player, allQuests());
+        questStatusDao.insertInitial(player, allQuestKeys());
 
         assertEquals(
                 QuestStatus.LOCKED,
@@ -66,7 +66,7 @@ class QuestStatusDaoTest extends DatabaseIntegrationTest {
     @ParameterizedTest
     @EnumSource(QuestStatus.class)
     void shouldUpdateQuestStatus(QuestStatus status) {
-        questStatusDao.insertQuestStatuses(player, List.of(quest));
+        questStatusDao.insertInitial(player, List.of(quest.getId()));
 
         questStatusDao.savePlayer(player, Map.of(quest.getId(), status));
 
@@ -77,8 +77,8 @@ class QuestStatusDaoTest extends DatabaseIntegrationTest {
 
     @Test
     void shouldReturnAllQuestStatusesForPlayer() {
-        questStatusDao.insertQuestStatuses(player, allQuests());
-        questStatusDao.insertQuestStatuses(player2, allQuests());
+        questStatusDao.insertInitial(player, allQuestKeys());
+        questStatusDao.insertInitial(player2, allQuestKeys());
 
         Set<QuestStatusSqlRecord> statuses = questStatusDao.getQuestStatuses(player);
 
@@ -102,7 +102,7 @@ class QuestStatusDaoTest extends DatabaseIntegrationTest {
                 quest2.getId(), QuestStatus.COMPLETED
         );
 
-        questStatusDao.insertQuestStatuses(player, allQuests());
+        questStatusDao.insertInitial(player, allQuestKeys());
 
         questStatusDao.savePlayer(player, expected);
 
@@ -116,8 +116,8 @@ class QuestStatusDaoTest extends DatabaseIntegrationTest {
                 .containsExactlyInAnyOrderEntriesOf(expected);
     }
 
-    private List<Quest> allQuests() {
-        return List.of(quest, quest2);
+    private List<String> allQuestKeys() {
+        return List.of(quest.getId(), quest2.getId());
     }
 
     private Quest createQuest(String id, String name, QuestType type) {

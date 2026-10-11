@@ -1,20 +1,15 @@
 package de.htwsaar.stl.adventara.quest.infrastructure.status.cache;
 
+import de.htwsaar.stl.adventara.quest.application.port.QuestStatusStore;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 
-public interface QuestStatusCache {
-
-    void put(UUID player, String questName, QuestStatus questStatus);
+/** Gameplay status store plus the bulk operations used by load, save and unload. */
+public interface QuestStatusCache extends QuestStatusStore {
 
     void putAll(UUID player, Map<String, QuestStatus> questStatusMap);
-
-    Optional<QuestStatus> get(UUID player, String questName);
-
-    Map<String, QuestStatus> getAll(UUID player);
 
     Map<String, QuestStatus> remove(UUID player);
 

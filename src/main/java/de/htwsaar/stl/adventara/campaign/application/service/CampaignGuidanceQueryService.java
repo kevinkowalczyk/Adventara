@@ -26,7 +26,7 @@ import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
 import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -48,7 +48,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
     private final PlayerCampaignStateReader campaignStateReader;
     private final CampaignRepository campaignRepository;
     private final QuestCatalogQuery questCatalog;
-    private final QuestStatusService questStatusService;
+    private final QuestStatusQuery questStatuses;
     private final QuestProgressService questProgressService;
     private final NpcRepository npcRepository;
     private final NpcQuestOfferQuery npcQuestOfferQuery;
@@ -72,7 +72,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
             PlayerCampaignStateReader campaignStateReader,
             CampaignRepository campaignRepository,
             QuestCatalogQuery questCatalog,
-            QuestStatusService questStatusService,
+            QuestStatusQuery questStatuses,
             QuestProgressService questProgressService,
             NpcRepository npcRepository,
             NpcQuestOfferQuery npcQuestOfferQuery,
@@ -82,7 +82,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
         this.campaignStateReader = Objects.requireNonNull(campaignStateReader);
         this.campaignRepository = Objects.requireNonNull(campaignRepository);
         this.questCatalog = Objects.requireNonNull(questCatalog);
-        this.questStatusService = Objects.requireNonNull(questStatusService);
+        this.questStatuses = Objects.requireNonNull(questStatuses);
         this.questProgressService = Objects.requireNonNull(questProgressService);
         this.npcRepository = Objects.requireNonNull(npcRepository);
         this.npcQuestOfferQuery = Objects.requireNonNull(npcQuestOfferQuery);
@@ -135,7 +135,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
         List<String> questIds = List.copyOf(
                 new LinkedHashSet<>(campaignRepository.getQuestKeys(campaignId))
         );
-        Map<String, QuestStatus> statuses = Map.copyOf(questStatusService.getAllFor(playerId));
+        Map<String, QuestStatus> statuses = questStatuses.allFor(playerId);
         Map<String, Quest> questsById = loadCampaignQuests(questIds);
         List<NpcDefinition> npcs = loadKnownNpcs();
 

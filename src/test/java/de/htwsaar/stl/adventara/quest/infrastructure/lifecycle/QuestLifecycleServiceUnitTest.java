@@ -18,7 +18,8 @@ import de.htwsaar.stl.adventara.quest.domain.model.requirement.TalkToNpcRequirem
 import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
+import de.htwsaar.stl.adventara.quest.application.service.QuestStatusWriter;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
@@ -41,7 +42,10 @@ class QuestLifecycleServiceUnitTest {
     QuestLifecycleServiceImpl questLifecycleService;
 
     @Mock
-    QuestStatusService statusService;
+    QuestStatusQuery statusQuery;
+
+    @Mock
+    QuestStatusWriter statusWriter;
 
     @Mock
     QuestProgressService progressService;
@@ -63,11 +67,11 @@ class QuestLifecycleServiceUnitTest {
         UUID player = UUID.randomUUID();
         String questName = "TestQuest";
 
-        when(statusService.getQuestStatus(player, questName)).thenReturn(QuestStatus.UNLOCKED);
+        when(statusQuery.statusOf(player, questName)).thenReturn(Optional.of(QuestStatus.UNLOCKED));
 
         questLifecycleService.activateQuest(player, questName);
 
-        verify(statusService).updateStatus(player, questName, QuestStatus.ACTIVE);
+        verify(statusWriter).write(player, questName, QuestStatus.ACTIVE);
         verify(progressService).createProgress(player, questName);
     }
 
@@ -75,11 +79,11 @@ class QuestLifecycleServiceUnitTest {
     void activateQuest_ShouldDoNothing_WhenNotUnlocked() {
         UUID player = UUID.randomUUID();
         String questName = "TestQuest";
-        when(statusService.getQuestStatus(player, questName)).thenReturn(QuestStatus.ACTIVE);
+        when(statusQuery.statusOf(player, questName)).thenReturn(Optional.of(QuestStatus.ACTIVE));
 
         questLifecycleService.activateQuest(player, questName);
 
-        verify(statusService, never()).updateStatus(any(), any(), any());
+        verify(statusWriter, never()).write(any(), any(), any());
         verify(progressService, never()).createProgress(any(), any());
     }
 
@@ -87,22 +91,22 @@ class QuestLifecycleServiceUnitTest {
     void readyQuest_ShouldUpdateToReady_WhenActive() {
         UUID player = UUID.randomUUID();
         String questName = "TestQuest";
-        when(statusService.getQuestStatus(player, questName)).thenReturn(QuestStatus.ACTIVE);
+        when(statusQuery.statusOf(player, questName)).thenReturn(Optional.of(QuestStatus.ACTIVE));
 
         questLifecycleService.readyQuest(player, questName);
 
-        verify(statusService).updateStatus(player, questName, QuestStatus.READY);
+        verify(statusWriter).write(player, questName, QuestStatus.READY);
     }
 
     @Test
     void readyQuest_ShouldDoNothing_WhenNotActive() {
         UUID player = UUID.randomUUID();
         String questName = "TestQuest";
-        when(statusService.getQuestStatus(player, questName)).thenReturn(QuestStatus.READY);
+        when(statusQuery.statusOf(player, questName)).thenReturn(Optional.of(QuestStatus.READY));
 
         questLifecycleService.readyQuest(player, questName);
 
-        verify(statusService, never()).updateStatus(any(), any(), any());
+        verify(statusWriter, never()).write(any(), any(), any());
     }
 
     @Test
@@ -110,15 +114,15 @@ class QuestLifecycleServiceUnitTest {
         // Arrange
         UUID player = UUID.randomUUID();
         String questName = "TestQuest";
-        when(statusService.getQuestStatus(player, questName)).thenReturn(QuestStatus.READY);
+        when(statusQuery.statusOf(player, questName)).thenReturn(Optional.of(QuestStatus.READY));
         when(campaignService.getPlayableQuestNames(player)).thenReturn(
                 Set.of(questName),
                 Set.of("LockedQuest1")
         );
 
-        when(statusService.getQuestsWithStatus(player, QuestStatus.LOCKED))
+        when(statusQuery.keysWithStatus(player, QuestStatus.LOCKED))
                 .thenReturn(Set.of("LockedQuest1"));
-        when(statusService.getQuestsWithStatus(player, QuestStatus.COMPLETED))
+        when(statusQuery.keysWithStatus(player, QuestStatus.COMPLETED))
                 .thenReturn(Set.of());
         givenRequirements("LockedQuest1", List.of());
         givenQuest(questName, Availability.DEFAULT);
@@ -127,8 +131,8 @@ class QuestLifecycleServiceUnitTest {
         questLifecycleService.completeQuest(player, questName);
 
         // Assert
-        verify(statusService).updateStatus(player, questName, QuestStatus.COMPLETED);
-        verify(statusService).updateStatus(player, "LockedQuest1", QuestStatus.UNLOCKED);
+        verify(statusWriter).write(player, questName, QuestStatus.COMPLETED);
+        verify(statusWriter).write(player, "LockedQuest1", QuestStatus.UNLOCKED);
     }
 
     @Test
@@ -136,12 +140,12 @@ class QuestLifecycleServiceUnitTest {
         UUID player = UUID.randomUUID();
         String questName = "TestQuest";
         when(campaignService.getPlayableQuestNames(player)).thenReturn(Set.of(questName));
-        when(statusService.getQuestStatus(player, questName)).thenReturn(QuestStatus.COMPLETED);
+        when(statusQuery.statusOf(player, questName)).thenReturn(Optional.of(QuestStatus.COMPLETED));
 
         questLifecycleService.completeQuest(player, questName);
 
-        verify(statusService, never()).updateStatus(any(), any(), any());
-        verify(statusService, never()).getQuestsWithStatus(any(), any());
+        verify(statusWriter, never()).write(any(), any(), any());
+        verify(statusQuery, never()).keysWithStatus(any(), any());
     }
 
     @Test
@@ -152,7 +156,7 @@ class QuestLifecycleServiceUnitTest {
 
         questLifecycleService.completeQuest(player, questName);
 
-        verifyNoInteractions(statusService, questService, progressService, eventPublisher);
+        verifyNoInteractions(statusQuery, statusWriter, questService, progressService, eventPublisher);
     }
 
     @Test
@@ -169,10 +173,10 @@ class QuestLifecycleServiceUnitTest {
 
         Set<String> lockedQuests = new HashSet<>(Arrays.asList(lockedQuest1, lockedQuest2));
 
-        when(statusService.getQuestsWithStatus(player, QuestStatus.LOCKED)).thenReturn(lockedQuests);
+        when(statusQuery.keysWithStatus(player, QuestStatus.LOCKED)).thenReturn(lockedQuests);
 
         Set<String> completedQuests = new HashSet<>(List.of("LockedQuest1"));
-        when(statusService.getQuestsWithStatus(player, QuestStatus.COMPLETED)).thenReturn(completedQuests);
+        when(statusQuery.keysWithStatus(player, QuestStatus.COMPLETED)).thenReturn(completedQuests);
 
         givenRequirements(lockedQuest1, List.of(requirement));
         givenRequirements(lockedQuest2, Arrays.asList(requirement, requirement2));
@@ -181,8 +185,8 @@ class QuestLifecycleServiceUnitTest {
         questLifecycleService.unlockQuests(player, lockedQuests);
 
         // Assert
-        verify(statusService).updateStatus(player, lockedQuest1, QuestStatus.UNLOCKED);
-        verify(statusService, never()).updateStatus(player, lockedQuest2, QuestStatus.UNLOCKED);
+        verify(statusWriter).write(player, lockedQuest1, QuestStatus.UNLOCKED);
+        verify(statusWriter, never()).write(player, lockedQuest2, QuestStatus.UNLOCKED);
     }
 
     @Test
@@ -193,9 +197,9 @@ class QuestLifecycleServiceUnitTest {
 
         Requirement skillRequirement = new SkillLevelRequirement(SkillType.COMBAT, 3);
 
-        when(statusService.getQuestsWithStatus(player, QuestStatus.LOCKED))
+        when(statusQuery.keysWithStatus(player, QuestStatus.LOCKED))
                 .thenReturn(Set.of(lockedQuest));
-        when(statusService.getQuestsWithStatus(player, QuestStatus.COMPLETED))
+        when(statusQuery.keysWithStatus(player, QuestStatus.COMPLETED))
                 .thenReturn(Set.of());
         givenRequirements(lockedQuest, List.of(skillRequirement));
 
@@ -208,7 +212,7 @@ class QuestLifecycleServiceUnitTest {
         questLifecycleService.unlockQuests(player, Set.of(lockedQuest));
 
         // Assert
-        verify(statusService).updateStatus(player, lockedQuest, QuestStatus.UNLOCKED);
+        verify(statusWriter).write(player, lockedQuest, QuestStatus.UNLOCKED);
     }
 
     @Test
@@ -219,9 +223,9 @@ class QuestLifecycleServiceUnitTest {
 
         Requirement skillRequirement = new SkillLevelRequirement(SkillType.COMBAT, 5);
 
-        when(statusService.getQuestsWithStatus(player, QuestStatus.LOCKED))
+        when(statusQuery.keysWithStatus(player, QuestStatus.LOCKED))
                 .thenReturn(Set.of(lockedQuest));
-        when(statusService.getQuestsWithStatus(player, QuestStatus.COMPLETED))
+        when(statusQuery.keysWithStatus(player, QuestStatus.COMPLETED))
                 .thenReturn(Set.of());
         givenRequirements(lockedQuest, List.of(skillRequirement));
 
@@ -234,7 +238,7 @@ class QuestLifecycleServiceUnitTest {
         questLifecycleService.unlockQuests(player, Set.of(lockedQuest));
 
         // Assert
-        verify(statusService, never()).updateStatus(player, lockedQuest, QuestStatus.UNLOCKED);
+        verify(statusWriter, never()).write(player, lockedQuest, QuestStatus.UNLOCKED);
     }
 
     @Test
@@ -245,9 +249,9 @@ class QuestLifecycleServiceUnitTest {
 
         Requirement skillRequirement = new SkillLevelRequirement(SkillType.COMBAT, 1);
 
-        when(statusService.getQuestsWithStatus(player, QuestStatus.LOCKED))
+        when(statusQuery.keysWithStatus(player, QuestStatus.LOCKED))
                 .thenReturn(Set.of(lockedQuest));
-        when(statusService.getQuestsWithStatus(player, QuestStatus.COMPLETED))
+        when(statusQuery.keysWithStatus(player, QuestStatus.COMPLETED))
                 .thenReturn(Set.of());
         givenRequirements(lockedQuest, List.of(skillRequirement));
 
@@ -260,7 +264,7 @@ class QuestLifecycleServiceUnitTest {
         questLifecycleService.unlockQuests(player, Set.of(lockedQuest));
 
         // Assert
-        verify(statusService).updateStatus(player, lockedQuest, QuestStatus.UNLOCKED);
+        verify(statusWriter).write(player, lockedQuest, QuestStatus.UNLOCKED);
     }
 
     @Test
@@ -271,9 +275,9 @@ class QuestLifecycleServiceUnitTest {
 
         Requirement skillRequirement = new SkillLevelRequirement(SkillType.COMBAT, 1);
 
-        when(statusService.getQuestsWithStatus(player, QuestStatus.LOCKED))
+        when(statusQuery.keysWithStatus(player, QuestStatus.LOCKED))
                 .thenReturn(Set.of(lockedQuest));
-        when(statusService.getQuestsWithStatus(player, QuestStatus.COMPLETED))
+        when(statusQuery.keysWithStatus(player, QuestStatus.COMPLETED))
                 .thenReturn(Set.of());
         givenRequirements(lockedQuest, List.of(skillRequirement));
 
@@ -286,7 +290,7 @@ class QuestLifecycleServiceUnitTest {
         questLifecycleService.unlockQuests(player, Set.of(lockedQuest));
 
         // Assert
-        verify(statusService, never()).updateStatus(player, lockedQuest, QuestStatus.UNLOCKED);
+        verify(statusWriter, never()).write(player, lockedQuest, QuestStatus.UNLOCKED);
     }
 
     @Test
@@ -295,9 +299,9 @@ class QuestLifecycleServiceUnitTest {
         UUID player = UUID.randomUUID();
         String activeCampaignQuest = "ActiveCampaignQuest";
         String otherCampaignQuest = "OtherCampaignQuest";
-        when(statusService.getQuestsWithStatus(player, QuestStatus.LOCKED))
+        when(statusQuery.keysWithStatus(player, QuestStatus.LOCKED))
                 .thenReturn(Set.of(activeCampaignQuest, otherCampaignQuest));
-        when(statusService.getQuestsWithStatus(player, QuestStatus.COMPLETED))
+        when(statusQuery.keysWithStatus(player, QuestStatus.COMPLETED))
                 .thenReturn(Set.of());
         givenRequirements(activeCampaignQuest, List.of());
 
@@ -305,8 +309,8 @@ class QuestLifecycleServiceUnitTest {
         questLifecycleService.unlockQuests(player, Set.of(activeCampaignQuest));
 
         // Assert
-        verify(statusService).updateStatus(player, activeCampaignQuest, QuestStatus.UNLOCKED);
-        verify(statusService, never()).updateStatus(
+        verify(statusWriter).write(player, activeCampaignQuest, QuestStatus.UNLOCKED);
+        verify(statusWriter, never()).write(
                 player,
                 otherCampaignQuest,
                 QuestStatus.UNLOCKED
@@ -319,9 +323,9 @@ class QuestLifecycleServiceUnitTest {
         // Arrange
         UUID player = UUID.randomUUID();
         String questName = "CampaignQuest";
-        when(statusService.getQuestsWithStatus(player, QuestStatus.LOCKED))
+        when(statusQuery.keysWithStatus(player, QuestStatus.LOCKED))
                 .thenReturn(Set.of(questName));
-        when(statusService.getQuestsWithStatus(player, QuestStatus.COMPLETED))
+        when(statusQuery.keysWithStatus(player, QuestStatus.COMPLETED))
                 .thenReturn(Set.of());
         givenRequirements(questName, List.of());
 
@@ -329,7 +333,7 @@ class QuestLifecycleServiceUnitTest {
         questLifecycleService.unlockQuests(player, List.of(questName, questName));
 
         // Assert
-        verify(statusService).updateStatus(player, questName, QuestStatus.UNLOCKED);
+        verify(statusWriter).write(player, questName, QuestStatus.UNLOCKED);
         verify(questService).getQuest(questName);
 
     }
@@ -342,9 +346,9 @@ class QuestLifecycleServiceUnitTest {
         String defaultQuest = "DefaultQuest";
         when(campaignService.getPlayableQuestNames(player))
                 .thenReturn(Set.of(dialogueQuest, defaultQuest));
-        when(statusService.getQuestsWithStatus(player, QuestStatus.LOCKED))
+        when(statusQuery.keysWithStatus(player, QuestStatus.LOCKED))
                 .thenReturn(Set.of(dialogueQuest, defaultQuest));
-        when(statusService.getQuestsWithStatus(player, QuestStatus.COMPLETED))
+        when(statusQuery.keysWithStatus(player, QuestStatus.COMPLETED))
                 .thenReturn(Set.of());
         givenRequirements(defaultQuest, List.of());
         givenQuest(dialogueQuest, Availability.DIALOGUE);
@@ -353,8 +357,8 @@ class QuestLifecycleServiceUnitTest {
         questLifecycleService.unlockQuests(player);
 
         // Assert
-        verify(statusService).updateStatus(player, defaultQuest, QuestStatus.UNLOCKED);
-        verify(statusService, never()).updateStatus(player, dialogueQuest, QuestStatus.UNLOCKED);
+        verify(statusWriter).write(player, defaultQuest, QuestStatus.UNLOCKED);
+        verify(statusWriter, never()).write(player, dialogueQuest, QuestStatus.UNLOCKED);
             }
 
     @Test
@@ -363,7 +367,7 @@ class QuestLifecycleServiceUnitTest {
         EventBus eventBus = new EventBus();
         UUID player = UUID.randomUUID();
         String questKey = "event_quest";
-        when(statusService.getQuestStatus(player, questKey)).thenReturn(QuestStatus.ACTIVE);
+        when(statusQuery.statusOf(player, questKey)).thenReturn(Optional.of(QuestStatus.ACTIVE));
 
         // Act
         eventBus.register(questLifecycleService);
@@ -372,7 +376,7 @@ class QuestLifecycleServiceUnitTest {
         eventBus.post(new QuestReadyEvent(player, questKey));
 
         // Assert
-        verify(statusService).updateStatus(player, questKey, QuestStatus.READY);
+        verify(statusWriter).write(player, questKey, QuestStatus.READY);
         verify(progressService).deleteProgress(player, questKey);
     }
 
@@ -381,13 +385,13 @@ class QuestLifecycleServiceUnitTest {
         // Arrange
         UUID playerId = UUID.randomUUID();
         String questKey = "dialogue_quest";
-        when(statusService.getQuestStatus(playerId, questKey)).thenReturn(QuestStatus.UNLOCKED);
+        when(statusQuery.statusOf(playerId, questKey)).thenReturn(Optional.of(QuestStatus.UNLOCKED));
 
         // Act
         questLifecycleService.activateQuest(playerId, questKey);
 
         // Assert
-        verify(statusService).updateStatus(playerId, questKey, QuestStatus.ACTIVE);
+        verify(statusWriter).write(playerId, questKey, QuestStatus.ACTIVE);
         verify(progressService).createProgress(playerId, questKey);
         var eventCaptor = org.mockito.ArgumentCaptor.forClass(QuestActivatedEvent.class);
         verify(eventPublisher).publish(eventCaptor.capture());
@@ -402,8 +406,8 @@ class QuestLifecycleServiceUnitTest {
         // Arrange
         UUID playerId = UUID.randomUUID();
         String questKey = "dialogue_quest";
-        when(statusService.getQuestStatus(playerId, questKey))
-                .thenReturn(QuestStatus.LOCKED, QuestStatus.LOCKED, QuestStatus.UNLOCKED);
+        when(statusQuery.statusOf(playerId, questKey))
+                .thenReturn(Optional.of(QuestStatus.LOCKED), Optional.of(QuestStatus.LOCKED), Optional.of(QuestStatus.UNLOCKED));
 
         // Act
         AcceptanceResult result = questLifecycleService.acceptQuestFromDialogue(playerId, questKey);
@@ -411,9 +415,9 @@ class QuestLifecycleServiceUnitTest {
         // Assert
         assertThat(result).as("dialogue acceptance should succeed for a locked quest")
                 .isEqualTo(AcceptanceResult.UNLOCKED);
-        var order = inOrder(statusService);
-        order.verify(statusService).updateStatus(playerId, questKey, QuestStatus.UNLOCKED);
-        order.verify(statusService).updateStatus(playerId, questKey, QuestStatus.ACTIVE);
+        var order = inOrder(statusWriter);
+        order.verify(statusWriter).write(playerId, questKey, QuestStatus.UNLOCKED);
+        order.verify(statusWriter).write(playerId, questKey, QuestStatus.ACTIVE);
         verify(progressService).createProgress(playerId, questKey);
         verify(eventPublisher).publish(isA(QuestUnlockedEvent.class));
         verify(eventPublisher).publish(isA(QuestActivatedEvent.class));
@@ -425,16 +429,16 @@ class QuestLifecycleServiceUnitTest {
         UUID playerId = UUID.randomUUID();
         String questKey = "ready_quest";
         when(campaignService.getPlayableQuestNames(playerId)).thenReturn(Set.of(questKey));
-        when(statusService.getQuestStatus(playerId, questKey)).thenReturn(QuestStatus.READY);
-        when(statusService.getQuestsWithStatus(playerId, QuestStatus.COMPLETED)).thenReturn(Set.of());
-        when(statusService.getQuestsWithStatus(playerId, QuestStatus.LOCKED)).thenReturn(Set.of());
+        when(statusQuery.statusOf(playerId, questKey)).thenReturn(Optional.of(QuestStatus.READY));
+        when(statusQuery.keysWithStatus(playerId, QuestStatus.COMPLETED)).thenReturn(Set.of());
+        when(statusQuery.keysWithStatus(playerId, QuestStatus.LOCKED)).thenReturn(Set.of());
         givenQuest(questKey, Availability.DEFAULT);
 
         // Act
         questLifecycleService.completeQuest(playerId, questKey);
 
         // Assert
-        verify(statusService).updateStatus(playerId, questKey, QuestStatus.COMPLETED);
+        verify(statusWriter).write(playerId, questKey, QuestStatus.COMPLETED);
         var eventCaptor = org.mockito.ArgumentCaptor.forClass(QuestCompletedEvent.class);
         verify(eventPublisher).publish(eventCaptor.capture());
         assertThat(eventCaptor.getValue().getPlayer()).as("completion event should identify the player")
@@ -454,7 +458,7 @@ class QuestLifecycleServiceUnitTest {
         // Arrange
         UUID playerId = UUID.randomUUID();
         String questKey = "dialogue_quest";
-        when(statusService.getQuestStatus(playerId, questKey)).thenReturn(status);
+        when(statusQuery.statusOf(playerId, questKey)).thenReturn(Optional.of(status));
 
         // Act
         AcceptanceResult result = questLifecycleService.acceptQuestFromDialogue(playerId, questKey);
@@ -462,7 +466,7 @@ class QuestLifecycleServiceUnitTest {
         // Assert
         assertThat(result).as("existing quest status should produce the corresponding acceptance result")
                 .isEqualTo(expected);
-        verify(statusService, never()).updateStatus(any(), any(), any());
+        verify(statusWriter, never()).write(any(), any(), any());
         verifyNoInteractions(progressService, eventPublisher);
     }
 
@@ -486,15 +490,15 @@ class QuestLifecycleServiceUnitTest {
         // Arrange
         UUID playerId = UUID.randomUUID();
         String questKey = "eligible_quest";
-        when(statusService.getQuestsWithStatus(playerId, QuestStatus.COMPLETED)).thenReturn(Set.of());
-        when(statusService.getQuestsWithStatus(playerId, QuestStatus.LOCKED)).thenReturn(Set.of(questKey));
+        when(statusQuery.keysWithStatus(playerId, QuestStatus.COMPLETED)).thenReturn(Set.of());
+        when(statusQuery.keysWithStatus(playerId, QuestStatus.LOCKED)).thenReturn(Set.of(questKey));
         givenRequirements(questKey, List.of());
 
         // Act
         questLifecycleService.unlockQuests(playerId, List.of(questKey));
 
         // Assert
-        verify(statusService).updateStatus(playerId, questKey, QuestStatus.UNLOCKED);
+        verify(statusWriter).write(playerId, questKey, QuestStatus.UNLOCKED);
         var captor = org.mockito.ArgumentCaptor.forClass(QuestUnlockedEvent.class);
         verify(eventPublisher).publish(captor.capture());
         assertThat(captor.getValue().getQuestKey())
@@ -513,7 +517,7 @@ class QuestLifecycleServiceUnitTest {
         questLifecycleService.unlockQuestFromNpc(playerId, questKey, "miner");
 
         // Assert
-        verify(statusService, never()).updateStatus(any(), any(), any());
+        verify(statusWriter, never()).write(any(), any(), any());
         verifyNoInteractions(eventPublisher);
     }
 
@@ -528,7 +532,7 @@ class QuestLifecycleServiceUnitTest {
         questLifecycleService.unlockQuestFromNpc(playerId, questKey, "miner");
 
         // Assert
-        verify(statusService).updateStatus(playerId, questKey, QuestStatus.UNLOCKED);
+        verify(statusWriter).write(playerId, questKey, QuestStatus.UNLOCKED);
         var captor = org.mockito.ArgumentCaptor.forClass(QuestUnlockedEvent.class);
         verify(eventPublisher).publish(captor.capture());
         assertThat(captor.getValue().getQuestKey())
@@ -541,7 +545,7 @@ class QuestLifecycleServiceUnitTest {
         // Arrange
         UUID playerId = UUID.randomUUID();
         String questKey = "ready_npc_quest";
-        when(statusService.getQuestStatus(playerId, questKey)).thenReturn(QuestStatus.READY);
+        when(statusQuery.statusOf(playerId, questKey)).thenReturn(Optional.of(QuestStatus.READY));
         when(campaignService.getPlayableQuestNames(playerId))
                 .thenReturn(Set.of(questKey), Set.of());
         givenQuest(questKey, Availability.DEFAULT);
@@ -550,7 +554,7 @@ class QuestLifecycleServiceUnitTest {
         questLifecycleService.unlockQuestFromNpc(playerId, questKey, "miner");
 
         // Assert
-        verify(statusService).updateStatus(playerId, questKey, QuestStatus.COMPLETED);
+        verify(statusWriter).write(playerId, questKey, QuestStatus.COMPLETED);
         var eventCaptor = org.mockito.ArgumentCaptor.forClass(QuestCompletedEvent.class);
         verify(eventPublisher).publish(eventCaptor.capture());
         assertThat(eventCaptor.getValue().getQuest().getId())
@@ -563,13 +567,13 @@ class QuestLifecycleServiceUnitTest {
         // Arrange
         UUID playerId = UUID.randomUUID();
         String questKey = "unlocked_npc_quest";
-        when(statusService.getQuestStatus(playerId, questKey)).thenReturn(QuestStatus.UNLOCKED);
+        when(statusQuery.statusOf(playerId, questKey)).thenReturn(Optional.of(QuestStatus.UNLOCKED));
 
         // Act
         questLifecycleService.unlockQuestFromNpc(playerId, questKey, "miner");
 
         // Assert
-        verify(statusService).updateStatus(playerId, questKey, QuestStatus.ACTIVE);
+        verify(statusWriter).write(playerId, questKey, QuestStatus.ACTIVE);
         verify(progressService).createProgress(playerId, questKey);
         var eventCaptor = org.mockito.ArgumentCaptor.forClass(QuestActivatedEvent.class);
         verify(eventPublisher).publish(eventCaptor.capture());
@@ -589,9 +593,9 @@ class QuestLifecycleServiceUnitTest {
                 new CompletedQuestRequirement("prerequisite_quest"),
                 new TalkToNpcRequirement("miner")));
         when(questService.getQuest(questKey)).thenReturn(Optional.of(quest));
-        when(statusService.getQuestStatus(playerId, questKey)).thenReturn(
-                QuestStatus.LOCKED, QuestStatus.UNLOCKED, QuestStatus.UNLOCKED);
-        when(statusService.getQuestsWithStatus(playerId, QuestStatus.COMPLETED))
+        when(statusQuery.statusOf(playerId, questKey)).thenReturn(
+                Optional.of(QuestStatus.LOCKED), Optional.of(QuestStatus.UNLOCKED), Optional.of(QuestStatus.UNLOCKED));
+        when(statusQuery.keysWithStatus(playerId, QuestStatus.COMPLETED))
                 .thenReturn(Set.of("prerequisite_quest"));
         when(skillProgressionService.getSkills(playerId)).thenReturn(List.of());
 
@@ -599,7 +603,7 @@ class QuestLifecycleServiceUnitTest {
         questLifecycleService.unlockQuestFromNpc(playerId, questKey, "miner");
 
         // Assert
-        verify(statusService).updateStatus(playerId, questKey, QuestStatus.UNLOCKED);
+        verify(statusWriter).write(playerId, questKey, QuestStatus.UNLOCKED);
         verify(progressService, never()).createProgress(any(), any());
         verify(eventPublisher).publish(isA(QuestUnlockedEvent.class));
 
@@ -607,9 +611,9 @@ class QuestLifecycleServiceUnitTest {
         questLifecycleService.unlockQuestFromNpc(playerId, questKey, "miner");
 
         // Assert
-        var statusOrder = inOrder(statusService);
-        statusOrder.verify(statusService).updateStatus(playerId, questKey, QuestStatus.UNLOCKED);
-        statusOrder.verify(statusService).updateStatus(playerId, questKey, QuestStatus.ACTIVE);
+        var statusOrder = inOrder(statusWriter);
+        statusOrder.verify(statusWriter).write(playerId, questKey, QuestStatus.UNLOCKED);
+        statusOrder.verify(statusWriter).write(playerId, questKey, QuestStatus.ACTIVE);
         verify(progressService).createProgress(playerId, questKey);
         var eventOrder = inOrder(eventPublisher);
         eventOrder.verify(eventPublisher).publish(isA(QuestUnlockedEvent.class));
@@ -637,8 +641,8 @@ class QuestLifecycleServiceUnitTest {
         Quest quest = new Quest();
         quest.setRequirements(List.of(new CompletedQuestRequirement("prerequisite_quest")));
         when(questService.getQuest(questKey)).thenReturn(Optional.of(quest));
-        when(statusService.getQuestStatus(playerId, questKey)).thenReturn(QuestStatus.LOCKED);
-        when(statusService.getQuestsWithStatus(playerId, QuestStatus.COMPLETED)).thenReturn(completedQuests);
+        when(statusQuery.statusOf(playerId, questKey)).thenReturn(Optional.of(QuestStatus.LOCKED));
+        when(statusQuery.keysWithStatus(playerId, QuestStatus.COMPLETED)).thenReturn(completedQuests);
     }
 
     @Test
@@ -650,7 +654,7 @@ class QuestLifecycleServiceUnitTest {
                 new de.htwsaar.stl.adventara.quest.domain.events.status.QuestInteractionEvent(
                         playerId, questKey));
 
-        verify(statusService, never()).updateStatus(any(), any(), any());
+        verify(statusWriter, never()).write(any(), any(), any());
         verifyNoInteractions(progressService, eventPublisher);
     }
 
@@ -658,11 +662,11 @@ class QuestLifecycleServiceUnitTest {
     void unlockQuestFromNpc_ShouldIgnoreLockedQuestWithoutDefinition() {
         UUID playerId = UUID.randomUUID();
         String questKey = "removed_quest";
-        when(statusService.getQuestStatus(playerId, questKey)).thenReturn(QuestStatus.LOCKED);
+        when(statusQuery.statusOf(playerId, questKey)).thenReturn(Optional.of(QuestStatus.LOCKED));
 
         questLifecycleService.unlockQuestFromNpc(playerId, questKey, "miner");
 
-        verify(statusService, never()).updateStatus(any(), any(), any());
+        verify(statusWriter, never()).write(any(), any(), any());
         verifyNoInteractions(eventPublisher);
     }
 
@@ -670,14 +674,14 @@ class QuestLifecycleServiceUnitTest {
     void acceptQuestFromDialogue_ShouldActivateAlreadyUnlockedQuest() {
         UUID playerId = UUID.randomUUID();
         String questKey = "dialogue_quest";
-        when(statusService.getQuestStatus(playerId, questKey))
-                .thenReturn(QuestStatus.UNLOCKED, QuestStatus.UNLOCKED);
+        when(statusQuery.statusOf(playerId, questKey))
+                .thenReturn(Optional.of(QuestStatus.UNLOCKED), Optional.of(QuestStatus.UNLOCKED));
 
         AcceptanceResult result = questLifecycleService.acceptQuestFromDialogue(playerId, questKey);
 
         assertThat(result).as("accepting an unlocked quest through dialogue should start it")
                 .isEqualTo(AcceptanceResult.UNLOCKED);
-        verify(statusService).updateStatus(playerId, questKey, QuestStatus.ACTIVE);
+        verify(statusWriter).write(playerId, questKey, QuestStatus.ACTIVE);
         verify(progressService).createProgress(playerId, questKey);
         verify(eventPublisher).publish(isA(QuestActivatedEvent.class));
     }

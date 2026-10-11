@@ -30,7 +30,7 @@ import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
@@ -55,8 +55,8 @@ class AchievementLoadReconciliationTest {
         var registry = new AchievementRegistry(Map.of("quests",
                 new Achievement("Quests", "Complete three quests", AchievementRank.BRONZE,
                         new QuestRequirements.Completed(3))));
-        QuestStatusService statuses = mock(QuestStatusService.class);
-        when(statuses.getQuestsWithStatus(player,
+        QuestStatusQuery statuses = mock(QuestStatusQuery.class);
+        when(statuses.keysWithStatus(player,
                 QuestStatus.COMPLETED)).thenReturn(Set.of("stored", "overlap"));
         var requirements
                 = new AchievementRequirementService(List.of(new CompletedQuestsProvider(statuses)));
@@ -79,7 +79,6 @@ class AchievementLoadReconciliationTest {
         assertThat(service.getProgress(player, "quests")).isEqualTo(3);
         assertThat(cache.snapshot(player).unlocks()).containsKey("quests");
         assertThat(cache.snapshot(player).statistics()).isEmpty();
-        verify(statuses, never()).updateStatus(any(), any(), any());
     }
     @Test
     void skillAndCategoryEventsDuringLoad_ShouldNotConstructUnsupportedAggregateKeys() {
@@ -95,8 +94,8 @@ class AchievementLoadReconciliationTest {
         var skills = mock(SkillCache.class);
         when(skills.getSkill(player, SkillType.MINING))
                 .thenReturn(Optional.of(new Skill(4, 0, SkillType.MINING)));
-        var statuses = mock(QuestStatusService.class);
-        when(statuses.getQuestsWithStatus(player, QuestStatus.COMPLETED)).thenReturn(Set.of());
+        var statuses = mock(QuestStatusQuery.class);
+        when(statuses.keysWithStatus(player, QuestStatus.COMPLETED)).thenReturn(Set.of());
         var sources = new AchievementRequirementService(List.of(new SkillLevelProvider(skills),
                 new CompletedQuestCategoriesProvider(statuses, mock(QuestCatalogQuery.class))));
         var bus = new EventBus();

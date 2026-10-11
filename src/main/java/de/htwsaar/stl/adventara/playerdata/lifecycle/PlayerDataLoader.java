@@ -8,8 +8,7 @@ import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerJoinedEvent;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLoadedEvent;
 import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
-import de.htwsaar.stl.adventara.quest.domain.model.Quest;
-import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusInitializer;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import jakarta.annotation.PostConstruct;
@@ -30,7 +29,7 @@ public class PlayerDataLoader {
     private final DomainEventSubscriptions eventSubscriptions;
     private final DomainEventPublisher eventPublisher;
 
-    private final QuestStatusService statusService;
+    private final QuestStatusInitializer questStatusInitializer;
     private final PlatformTaskScheduler taskScheduler;
     private final QuestLifecycleService lifecycleService;
     private final CampaignService campaignService;
@@ -73,11 +72,7 @@ public class PlayerDataLoader {
             }
 
             UUID player = loadResult.player();
-            Collection<Quest> missing = statusService.findMissingQuests(player);
-
-            if (!missing.isEmpty()) {
-                statusService.addMissingQuests(player, missing);
-            }
+            questStatusInitializer.initializeMissing(player);
 
             Collection<Campaign> missingCampaigns = campaignService.findMissingCampaigns(player);
             if (!missingCampaigns.isEmpty()) {

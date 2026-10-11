@@ -6,7 +6,7 @@ import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -20,7 +20,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class PlayerQuestScopeServiceImpl implements PlayerQuestScopeService {
 
-    private final QuestStatusService statusService;
+    private final QuestStatusQuery statusQuery;
     private final CampaignService campaignService;
     private final CampaignRepository campaignRepository;
     private final QuestCatalogQuery questCatalog;
@@ -53,9 +53,9 @@ public class PlayerQuestScopeServiceImpl implements PlayerQuestScopeService {
     @Override
     public Set<String> getDialogueQuestNames(UUID playerId) {
         Set<String> startedQuests = new LinkedHashSet<>(
-                statusService.getQuestsWithStatus(playerId, QuestStatus.ACTIVE));
-        startedQuests.addAll(statusService.getQuestsWithStatus(playerId, QuestStatus.READY));
-        startedQuests.addAll(statusService.getQuestsWithStatus(playerId, QuestStatus.COMPLETED));
+                statusQuery.keysWithStatus(playerId, QuestStatus.ACTIVE));
+        startedQuests.addAll(statusQuery.keysWithStatus(playerId, QuestStatus.READY));
+        startedQuests.addAll(statusQuery.keysWithStatus(playerId, QuestStatus.COMPLETED));
 
         return startedQuests.stream()
                 .flatMap(questKey -> questCatalog.getQuest(questKey).stream())

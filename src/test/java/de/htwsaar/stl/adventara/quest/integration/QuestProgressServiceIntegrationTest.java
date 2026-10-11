@@ -22,7 +22,8 @@ import de.htwsaar.stl.adventara.quest.domain.progress.milestone.QuestProgressMil
 import de.htwsaar.stl.adventara.quest.domain.progress.model.QuestProgress;
 import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.adventara.quest.application.port.QuestStatusStore;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import de.htwsaar.stl.testconfig.DaoIntegrationQuestTestConfig;
 import java.util.*;
 import lombok.Getter;
@@ -77,7 +78,10 @@ public class QuestProgressServiceIntegrationTest {
     private QuestProgressService progressService;
 
     @Autowired
-    private QuestStatusService statusService;
+    private QuestStatusQuery statusQuery;
+
+    @Autowired
+    private QuestStatusStore questStatusStore;
 
     @Autowired
     private EventBus eventBus;
@@ -143,8 +147,8 @@ public class QuestProgressServiceIntegrationTest {
         blockProgress(new BlockTagKey("minecraft:logs"), REQUIRED_TIMBER_PROGRESS);
 
         assertThat(progressService.getProgress(player, GATHER_TIMBER_QUEST_ID)).isEmpty();
-        assertThat(statusService.getQuestStatus(player, GATHER_TIMBER_QUEST_ID))
-                .isEqualTo(QuestStatus.READY);
+        assertThat(statusQuery.statusOf(player, GATHER_TIMBER_QUEST_ID))
+                .contains(QuestStatus.READY);
         assertThat(eventListener.getReadyEvents())
                 .extracting(QuestReadyEvent::getQuestKey)
                 .containsExactly(GATHER_TIMBER_QUEST_ID);
@@ -176,8 +180,8 @@ public class QuestProgressServiceIntegrationTest {
 
         entityProgress(EnemyKey.minecraft("zombie"), PARTIAL_PATROL_PROGRESS);
 
-        assertThat(statusService.getQuestStatus(player, DEFEND_WATCH_QUEST_ID))
-                .isEqualTo(QuestStatus.ACTIVE);
+        assertThat(statusQuery.statusOf(player, DEFEND_WATCH_QUEST_ID))
+                .contains(QuestStatus.ACTIVE);
         assertThat(progressService.getProgress(player, DEFEND_WATCH_QUEST_ID))
                 .containsEntry(NIGHT_PATROL_OBJECTIVE_KEY, PARTIAL_PATROL_PROGRESS);
         assertThat(eventListener.getReadyEvents()).isEmpty();
@@ -195,7 +199,7 @@ public class QuestProgressServiceIntegrationTest {
     @Test
     void structureDiscovery_ShouldProgressRealExplorationQuestForMatchingTargetOnly() {
         // Arrange
-        statusService.updateStatus(player, DISCOVER_ANCIENT_CITY_QUEST_ID, QuestStatus.ACTIVE);
+        questStatusStore.put(player, DISCOVER_ANCIENT_CITY_QUEST_ID, QuestStatus.ACTIVE);
         progressService.createProgress(player, DISCOVER_ANCIENT_CITY_QUEST_ID);
 
         // Act
@@ -209,17 +213,17 @@ public class QuestProgressServiceIntegrationTest {
                         ANCIENT_CITY_OBJECTIVE_KEY,
                         FIRST_DISCOVERY_PROGRESS
                 ));
-        assertThat(statusService.getQuestStatus(player, DISCOVER_ANCIENT_CITY_QUEST_ID))
+        assertThat(statusQuery.statusOf(player, DISCOVER_ANCIENT_CITY_QUEST_ID))
                 .as("one of two required ancient cities should leave the quest active")
-                .isEqualTo(QuestStatus.ACTIVE);
+                .contains(QuestStatus.ACTIVE);
 
         // Act
         postDiscovery(StructureType.ANCIENT_CITY, SECOND_STRUCTURE_KEY);
 
         // Assert
-        assertThat(statusService.getQuestStatus(player, DISCOVER_ANCIENT_CITY_QUEST_ID))
+        assertThat(statusQuery.statusOf(player, DISCOVER_ANCIENT_CITY_QUEST_ID))
                 .as("the second matching discovery should make the exploration quest ready")
-                .isEqualTo(QuestStatus.READY);
+                .contains(QuestStatus.READY);
         assertThat(eventListener.getReadyEvents())
                 .extracting(QuestReadyEvent::getQuestKey)
                 .contains(DISCOVER_ANCIENT_CITY_QUEST_ID);
@@ -241,8 +245,8 @@ public class QuestProgressServiceIntegrationTest {
         assertThat(progressService.currentProgress(player, DEFEND_WATCH_QUEST_ID,
                 NIGHT_PATROL_OBJECTIVE_KEY)).isEqualTo(expected);
         assertThat(eventListener.getProgressUpdatedEvents()).hasSize(expected);
-        assertThat(statusService.getQuestStatus(player, DEFEND_WATCH_QUEST_ID))
-                .isEqualTo(QuestStatus.ACTIVE);
+        assertThat(statusQuery.statusOf(player, DEFEND_WATCH_QUEST_ID))
+                .contains(QuestStatus.ACTIVE);
     }
 
     @Test
@@ -257,8 +261,8 @@ public class QuestProgressServiceIntegrationTest {
         }
 
         // Assert
-        assertThat(statusService.getQuestStatus(player, DEFEND_WATCH_QUEST_ID))
-                .isEqualTo(QuestStatus.READY);
+        assertThat(statusQuery.statusOf(player, DEFEND_WATCH_QUEST_ID))
+                .contains(QuestStatus.READY);
         assertThat(progressService.getProgress(player, DEFEND_WATCH_QUEST_ID)).isEmpty();
         assertThat(eventListener.getProgressUpdatedEvents()).hasSize(6);
         assertThat(eventListener.getReadyEvents()).extracting(QuestReadyEvent::getQuestKey)
@@ -272,19 +276,19 @@ public class QuestProgressServiceIntegrationTest {
                 MINER_NPC_ID
         ));
 
-        assertThat(statusService.getQuestStatus(player, GATHER_TIMBER_QUEST_ID))
+        assertThat(statusQuery.statusOf(player, GATHER_TIMBER_QUEST_ID))
                 .as("the miner should unlock the timber quest")
-                .isEqualTo(QuestStatus.UNLOCKED);
+                .contains(QuestStatus.UNLOCKED);
 
         eventBus.post(new QuestInteractionEvent(player, GATHER_TIMBER_QUEST_ID));
 
-        assertThat(statusService.getQuestStatus(player, GATHER_TIMBER_QUEST_ID))
+        assertThat(statusQuery.statusOf(player, GATHER_TIMBER_QUEST_ID))
                 .as("the available timber quest should become active")
-                .isEqualTo(QuestStatus.ACTIVE);
+                .contains(QuestStatus.ACTIVE);
     }
 
     private void prepareActiveDefendQuest() {
-        statusService.updateStatus(player, DEFEND_WATCH_QUEST_ID, QuestStatus.ACTIVE);
+        questStatusStore.put(player, DEFEND_WATCH_QUEST_ID, QuestStatus.ACTIVE);
         progressService.createProgress(player, DEFEND_WATCH_QUEST_ID);
     }
 

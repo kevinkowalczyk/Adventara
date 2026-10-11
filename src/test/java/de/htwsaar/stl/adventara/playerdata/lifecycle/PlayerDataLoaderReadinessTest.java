@@ -19,7 +19,7 @@ import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerJoinedEvent;
 import de.htwsaar.stl.adventara.playerdata.domain.model.PlayerDataReadiness;
 import de.htwsaar.stl.adventara.playerdata.domain.model.PlayerDataReadinessState;
 import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
-import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusInitializer;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLoadedEvent;
@@ -232,7 +232,7 @@ class PlayerDataLoaderReadinessTest {
 
     private static Dependencies dependencies() {
         return new Dependencies(
-                mock(QuestStatusService.class),
+                mock(QuestStatusInitializer.class),
                 mock(QuestLifecycleService.class),
                 mock(CampaignService.class),
                 mock(CampaignLifecycleService.class),
@@ -264,7 +264,6 @@ class PlayerDataLoaderReadinessTest {
             invocation.<Runnable>getArgument(1).run();
             return true;
         });
-        when(dependencies.statusService().findMissingQuests(player)).thenReturn(List.of());
         when(dependencies.campaignService().findMissingCampaigns(player)).thenReturn(List.of());
     }
 
@@ -276,7 +275,7 @@ class PlayerDataLoaderReadinessTest {
         return new PlayerDataLoader(
                 mock(DomainEventSubscriptions.class),
                 eventPublisher,
-                dependencies.statusService(),
+                dependencies.statusInitializer(),
                 scheduler,
                 dependencies.questLifecycle(),
                 dependencies.campaignService(),
@@ -287,7 +286,7 @@ class PlayerDataLoaderReadinessTest {
     }
 
     private record Dependencies(
-            QuestStatusService statusService,
+            QuestStatusInitializer statusInitializer,
             QuestLifecycleService questLifecycle,
             CampaignService campaignService,
             CampaignLifecycleService campaignLifecycle,

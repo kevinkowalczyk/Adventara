@@ -10,7 +10,7 @@ import de.htwsaar.stl.adventara.playerdata.application.port.inbound.PlayerDataRe
 import de.htwsaar.stl.adventara.playerdata.domain.model.PlayerDataReadiness;
 import de.htwsaar.stl.adventara.playerdata.domain.model.PlayerDataReadinessState;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -27,7 +27,7 @@ class ReadyQuestWelcomeServiceTest {
 
     private static final UUID PLAYER = UUID.fromString("34272542-9234-47e7-98cc-dd6050eb6612");
     private final PlayerDataReadinessQuery readiness = mock(PlayerDataReadinessQuery.class);
-    private final QuestStatusService statuses = mock(QuestStatusService.class);
+    private final QuestStatusQuery statuses = mock(QuestStatusQuery.class);
     private final List<Notification> submitted = new ArrayList<>();
     private final ReadyQuestWelcomeService service = new ReadyQuestWelcomeService(
             readiness, statuses, (player, notification) -> {
@@ -45,7 +45,7 @@ class ReadyQuestWelcomeServiceTest {
     @ValueSource(ints = {0, 1, 5})
     void welcome_ShouldSummarizeReadyQuestsOnlyWhenRewardsAreWaiting(int count) {
         // Arrange
-        when(statuses.getQuestsWithStatus(PLAYER, QuestStatus.READY)).thenReturn(
+        when(statuses.keysWithStatus(PLAYER, QuestStatus.READY)).thenReturn(
                 IntStream.range(0, count).mapToObj(index -> "quest_" + index)
                         .collect(Collectors.toSet()));
 
@@ -90,7 +90,7 @@ class ReadyQuestWelcomeServiceTest {
         when(readiness.getReadiness(PLAYER)).thenReturn(
                 new PlayerDataReadiness(4, PlayerDataReadinessState.READY),
                 new PlayerDataReadiness(5, PlayerDataReadinessState.READY));
-        when(statuses.getQuestsWithStatus(PLAYER, QuestStatus.READY)).thenReturn(Set.of("quest"));
+        when(statuses.keysWithStatus(PLAYER, QuestStatus.READY)).thenReturn(Set.of("quest"));
 
         // Act
         service.welcome(PLAYER, 4);
