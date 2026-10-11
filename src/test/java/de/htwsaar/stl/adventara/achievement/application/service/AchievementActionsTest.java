@@ -18,7 +18,7 @@ import de.htwsaar.stl.adventara.achievement.application.port.AchievementDefiniti
 import de.htwsaar.stl.adventara.achievement.application.port.AchievementStateStore;
 import de.htwsaar.stl.adventara.achievement.domain.service.AchievementEvaluator;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
-import de.htwsaar.stl.adventara.achievement.infrastructure.service.AchievementProgressListener;
+import de.htwsaar.stl.adventara.achievement.infrastructure.listener.AchievementProgressListener;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
 import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;

@@ -1,21 +1,19 @@
-package de.htwsaar.stl.adventara.achievement.infrastructure.service;
+package de.htwsaar.stl.adventara.achievement.infrastructure.listener;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.progress.AchievementStatisticKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.progress.ActionStatisticType;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
+import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.QuestAchievementTraits;
 import de.htwsaar.stl.adventara.achievement.application.port.inbound.AchievementProgressRecorder;
 import de.htwsaar.stl.adventara.campaign.domain.events.CampaignCompletedEvent;
 import de.htwsaar.stl.adventara.exploration.infrastructure.events.StructureDiscoveredEvent;
-import de.htwsaar.stl.adventara.gameplay.domain.model.BlockTagKey;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.BlockBrokenEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.EntityKillEvent;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
-import de.htwsaar.stl.adventara.quest.domain.model.objective.BlockTagObjective;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.skills.domain.events.LevelUpEvent;
 import jakarta.annotation.PostConstruct;
@@ -56,15 +54,12 @@ public class AchievementProgressListener {
                     new AchievementProgressKey(AchievementRequirementType.QUEST_CATEGORY_COMPLETED,
                             new AchievementTarget.QuestCategory(quest.questType())), questId, 1);
         }
-        if (quest.questType() == QuestType.FIGHTING) {
+        if (QuestAchievementTraits.isFighting(quest)) {
             achievements.observeSource(player,
                     new AchievementProgressKey(AchievementRequirementType.FIGHTING_QUEST_COMPLETED,
                             AchievementTarget.All.INSTANCE), questId, 1);
         }
-        boolean requiresWood = quest.objectives().stream().anyMatch(objective ->
-                objective instanceof BlockTagObjective blocks
-                        && blocks.tag().equals(new BlockTagKey("minecraft:logs")));
-        if (requiresWood) {
+        if (QuestAchievementTraits.requiresWood(quest)) {
             achievements.observeSource(
                     player,
                     new AchievementProgressKey(AchievementRequirementType.WOOD_QUEST_COMPLETED,

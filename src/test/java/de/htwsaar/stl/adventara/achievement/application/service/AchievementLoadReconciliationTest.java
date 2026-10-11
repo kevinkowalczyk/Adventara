@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.achievement.application.service;
 
 import de.htwsaar.stl.adventara.skills.application.service.SkillLevelQueryService;
-import de.htwsaar.stl.adventara.achievement.infrastructure.service.AchievementProgressListener;
+import de.htwsaar.stl.adventara.achievement.infrastructure.listener.AchievementProgressListener;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.any;
