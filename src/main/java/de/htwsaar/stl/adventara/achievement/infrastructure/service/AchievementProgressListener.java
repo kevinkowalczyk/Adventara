@@ -6,7 +6,7 @@ import de.htwsaar.stl.adventara.achievement.domain.model.requirement.Achievement
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
 import de.htwsaar.stl.adventara.achievement.domain.service.AchievementService;
-import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignCompletedEvent;
+import de.htwsaar.stl.adventara.campaign.domain.events.CampaignCompletedEvent;
 import de.htwsaar.stl.adventara.exploration.infrastructure.events.StructureDiscoveredEvent;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockTagKey;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;

@@ -7,7 +7,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import de.htwsaar.stl.adventara.testsupport.TestPlatformTaskScheduler;
-import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignInteractionEvent;
+import de.htwsaar.stl.adventara.campaign.domain.events.CampaignInteractionEvent;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import java.util.Optional;
 import java.util.UUID;

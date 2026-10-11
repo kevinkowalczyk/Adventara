@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.campaign.infrastructure.events;
+package de.htwsaar.stl.adventara.campaign.domain.events;
 
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerEvent;
 import lombok.Getter;

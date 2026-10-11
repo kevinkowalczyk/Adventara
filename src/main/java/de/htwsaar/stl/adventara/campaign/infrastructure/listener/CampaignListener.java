@@ -4,7 +4,7 @@ import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerCampaign
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
 import de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleService;
-import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignInteractionEvent;
+import de.htwsaar.stl.adventara.campaign.domain.events.CampaignInteractionEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import jakarta.annotation.PostConstruct;

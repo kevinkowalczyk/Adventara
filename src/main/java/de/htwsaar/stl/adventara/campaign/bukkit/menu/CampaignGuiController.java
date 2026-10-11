@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.campaign.bukkit.menu;
 
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
-import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignInteractionEvent;
+import de.htwsaar.stl.adventara.campaign.domain.events.CampaignInteractionEvent;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

@@ -3,10 +3,10 @@ package de.htwsaar.stl.adventara.notification.bukkit.listener;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
-import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignActivatedEvent;
-import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignAvailableEvent;
-import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignCompletedEvent;
-import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignTrackingChangedEvent;
+import de.htwsaar.stl.adventara.campaign.domain.events.CampaignActivatedEvent;
+import de.htwsaar.stl.adventara.campaign.domain.events.CampaignAvailableEvent;
+import de.htwsaar.stl.adventara.campaign.domain.events.CampaignCompletedEvent;
+import de.htwsaar.stl.adventara.campaign.domain.events.CampaignTrackingChangedEvent;
 import de.htwsaar.stl.adventara.notification.application.model.CampaignTransition;
 import de.htwsaar.stl.adventara.notification.application.model.CampaignTransition.Kind;
 import de.htwsaar.stl.adventara.notification.application.port.inbound.CampaignTransitionNotificationPort;

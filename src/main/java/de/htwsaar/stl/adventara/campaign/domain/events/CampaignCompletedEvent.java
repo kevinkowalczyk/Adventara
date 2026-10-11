@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.campaign.infrastructure.events;
+package de.htwsaar.stl.adventara.campaign.domain.events;
 
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerEvent;
 import lombok.Getter;
@@ -6,10 +6,10 @@ import lombok.RequiredArgsConstructor;
 
 import java.util.UUID;
 
-/** Published when a locked campaign becomes available to a player. */
+/** Published after a player completes an in-progress campaign. */
 @Getter
 @RequiredArgsConstructor
-public class CampaignAvailableEvent implements PlayerEvent {
+public class CampaignCompletedEvent implements PlayerEvent {
 
     private final UUID player;
     private final String campaignId;
