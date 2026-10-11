@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.requirement;
 
+import de.htwsaar.stl.adventara.exploration.application.service.DiscoveredStructureQueryService;
 import de.htwsaar.stl.adventara.skills.application.service.SkillLevelQueryService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -46,7 +47,7 @@ class AchievementSourcesTest {
         discoveries.add(player, firstWorld, village);
         discoveries.add(player, secondWorld, village);
         discoveries.add(player, firstWorld, new StructureDiscovery(StructureType.ANCIENT_CITY, 77));
-        var provider = new DiscoveredStructuresProvider(discoveries);
+        var provider = new DiscoveredStructuresProvider(new DiscoveredStructureQueryService(discoveries));
 
         assertThat(provider.getProgress(player,
                 new StructureRequirements.OfType(StructureType.VILLAGE, 2)

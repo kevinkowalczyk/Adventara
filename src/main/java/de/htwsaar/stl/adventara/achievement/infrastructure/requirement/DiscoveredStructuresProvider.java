@@ -4,7 +4,7 @@ import de.htwsaar.stl.adventara.achievement.domain.model.requirement.Achievement
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
 import de.htwsaar.stl.adventara.achievement.application.port.AchievementRequirementProvider;
-import de.htwsaar.stl.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
+import de.htwsaar.stl.adventara.exploration.application.port.inbound.DiscoveredStructureQuery;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -13,18 +13,18 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * Counts distinct structure discoveries from {@link PlayerDiscoveryCache}.
+ * Counts distinct structure discoveries read through {@link DiscoveredStructureQuery}.
  *
  * <p>The target is {@code AchievementTarget.Structure} for one structure type or
  * {@code AchievementTarget.All} for all supported types. Each distinct combination of
  * world UUID, structure type and structure key contributes one unit. Repeated visits do not
- * add progress. Values are derived from the discovery cache, without a separate persisted
+ * add progress. Values are derived from the cached discoveries, without a separate persisted
  * achievement counter.
  */
 @Component
 @RequiredArgsConstructor
 public class DiscoveredStructuresProvider implements AchievementRequirementProvider {
-    private final PlayerDiscoveryCache discoveries;
+    private final DiscoveredStructureQuery discoveries;
 
     @Override
     public AchievementRequirementType getSupportedType() {
@@ -44,7 +44,7 @@ public class DiscoveredStructuresProvider implements AchievementRequirementProvi
             case AchievementTarget.Structure structure -> structure.value();
             default -> throw new IllegalArgumentException("Not a structure measurement: " + key);
         };
-        Set<String> discoveredStructureIds = discoveries.getAll(playerId).entrySet().stream()
+        Set<String> discoveredStructureIds = discoveries.discoveriesOf(playerId).entrySet().stream()
                 .flatMap(world -> world.getValue().stream()
                         .filter(discovery -> selectedType == null
                                 || discovery.type() == selectedType)
