@@ -48,8 +48,8 @@ import org.junit.jupiter.api.Test;
 public class AchievementProgressServiceTest {
     private final UUID player = UUID.randomUUID();
     private final Instant time = Instant.parse("2026-10-05T12:00:00Z");
-    private final AchievementCacheImpl cache = new AchievementCacheImpl();
     private final PlayerDataCacheImpl dirty = new PlayerDataCacheImpl();
+    private final AchievementCacheImpl cache = new AchievementCacheImpl(dirty);
     private final AchievementRequirementProvider requirements =
             mock(AchievementRequirementProvider.class);
     private final AchievementSourceProgress sources = new AchievementSourceProgress(
@@ -69,7 +69,7 @@ public class AchievementProgressServiceTest {
         bus.register(new EventRecorder(events, progressEvents));
         var registry = new AchievementRegistry(definitions);
         service = new AchievementProgressService(cache, registry, sources,
-                Clock.fixed(time, ZoneOffset.UTC), dirty,
+                Clock.fixed(time, ZoneOffset.UTC),
                 new GreenrobotDomainEventPublisher(bus), new AchievementEvaluator(registry));
         overviewService = new AchievementOverviewService(cache, registry, sources,
                 new AchievementEvaluator(registry));

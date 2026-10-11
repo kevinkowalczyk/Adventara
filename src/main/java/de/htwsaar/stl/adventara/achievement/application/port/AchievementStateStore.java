@@ -21,4 +21,11 @@ public interface AchievementStateStore {
      * @return callback result
      */
     <T> T withPlayer(UUID playerId, Function<AchievementPlayerState, T> action);
+
+    /**
+     * Marks the player's achievement state as changed so the next player save persists it.
+     *
+     * @param playerId owner of the changed state
+     */
+    void markDirty(UUID playerId);
 }

@@ -2,6 +2,7 @@ package de.htwsaar.stl.adventara.achievement.infrastructure.cache;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.player.AchievementPlayerState;
 import de.htwsaar.stl.adventara.achievement.domain.model.player.AchievementSnapshot;
+import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCache;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.UUID;
@@ -16,8 +17,16 @@ public class AchievementCacheImpl implements AchievementCache {
 
     private final Object[] locks = new Object[COORDINATION_LOCK_COUNT];
 
-    public AchievementCacheImpl() {
+    private final PlayerDataCache playerData;
+
+    public AchievementCacheImpl(PlayerDataCache playerData) {
+        this.playerData = playerData;
         Arrays.setAll(locks, ignored -> new Object());
+    }
+
+    @Override
+    public void markDirty(UUID playerId) {
+        playerData.markDirty(playerId);
     }
 
     /** Serializes each playerId's transitions, snapshots, replacement and removal. */

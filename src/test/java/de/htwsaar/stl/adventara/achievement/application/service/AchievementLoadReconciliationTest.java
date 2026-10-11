@@ -52,7 +52,7 @@ class AchievementLoadReconciliationTest {
     @Test
     void sourceEventsDuringLoad_ShouldMergeByIdentityWithAnOlderLoadedSnapshot() {
         UUID player = UUID.randomUUID();
-        var cache = new AchievementCacheImpl();
+        var cache = new AchievementCacheImpl(new PlayerDataCacheImpl());
         var registry = new AchievementRegistry(Map.of("quests",
                 new Achievement("Quests", "Complete three quests", AchievementRank.BRONZE,
                         new QuestRequirements.Completed(3))));
@@ -62,7 +62,7 @@ class AchievementLoadReconciliationTest {
         var sources
                 = new AchievementSourceProgress(List.of(new CompletedQuestsProvider(statuses)));
         var service = new AchievementProgressService(cache, registry, sources, Clock.systemUTC(),
-                new PlayerDataCacheImpl(), new GreenrobotDomainEventPublisher(new EventBus()),
+                new GreenrobotDomainEventPublisher(new EventBus()),
                 new AchievementEvaluator(registry));
 
         service.observeSource(player,
@@ -84,7 +84,7 @@ class AchievementLoadReconciliationTest {
     @Test
     void skillAndCategoryEventsDuringLoad_ShouldNotConstructUnsupportedAggregateKeys() {
         UUID player = UUID.randomUUID();
-        var cache = new AchievementCacheImpl();
+        var cache = new AchievementCacheImpl(new PlayerDataCacheImpl());
         var skillTarget = new AchievementTarget.Skill(SkillType.MINING);
         var categoryTarget = new AchievementTarget.QuestCategory(QuestType.FIGHTING);
         var registry = new AchievementRegistry(Map.of(
@@ -101,7 +101,7 @@ class AchievementLoadReconciliationTest {
                 new CompletedQuestCategoriesProvider(statuses, mock(QuestCatalogQuery.class))));
         var bus = new EventBus();
         var service = new AchievementProgressService(cache, registry, sources, Clock.systemUTC(),
-                new PlayerDataCacheImpl(), new GreenrobotDomainEventPublisher(bus),
+                new GreenrobotDomainEventPublisher(bus),
                 new AchievementEvaluator(registry));
         var catalog = mock(QuestCatalogQuery.class);
         var listener = new AchievementProgressListener(mock(DomainEventSubscriptions.class), service, catalog);
@@ -134,11 +134,11 @@ class AchievementLoadReconciliationTest {
 
     @Test
     void observeSource_ShouldRejectActionFactsThatCouldBypassPersistentCounters() {
-        var cache = new AchievementCacheImpl();
+        var cache = new AchievementCacheImpl(new PlayerDataCacheImpl());
         var registry = new AchievementRegistry(Map.of());
         var service = new AchievementProgressService(cache, registry,
                 new AchievementSourceProgress(List.of()), Clock.systemUTC(),
-                new PlayerDataCacheImpl(), new GreenrobotDomainEventPublisher(new EventBus()),
+                new GreenrobotDomainEventPublisher(new EventBus()),
                 new AchievementEvaluator(registry));
         var actionKey = new AchievementProgressKey(AchievementRequirementType.BLOCK_BROKEN,
                 new AchievementTarget.Block(BlockKey.minecraft("stone")));

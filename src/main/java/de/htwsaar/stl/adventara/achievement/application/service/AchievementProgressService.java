@@ -14,7 +14,6 @@ import de.htwsaar.stl.adventara.achievement.domain.model.requirement.Achievement
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
 import de.htwsaar.stl.adventara.achievement.domain.service.AchievementEvaluator;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
-import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCache;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import java.time.Clock;
 import java.time.Instant;
@@ -37,7 +36,6 @@ public class AchievementProgressService
     private final AchievementDefinitionSource definitions;
     private final AchievementSourceProgress sources;
     private final Clock clock;
-    private final PlayerDataCache playerData;
     private final DomainEventPublisher events;
     private final AchievementEvaluator evaluator;
 
@@ -102,7 +100,7 @@ public class AchievementProgressService
         recordObservations(state, change);
         if (change instanceof AchievementChange.Action(AchievementStatisticKey statistic)) {
             incrementStatistics(state, statistic);
-            playerData.markDirty(playerId);
+            store.markDirty(playerId);
         }
         if (evaluateAchievements) {
             evaluateChangedRequirement(playerId, state, change);
@@ -120,7 +118,7 @@ public class AchievementProgressService
         counters.add(new AchievementStatisticKey(ActionStatisticType.BLOCK_BROKEN,
                 AchievementTarget.All.INSTANCE));
         counters.forEach(counter -> increment(state, counter));
-        playerData.markDirty(playerId);
+        store.markDirty(playerId);
         if (evaluateAchievements) {
             Set<String> affected = new LinkedHashSet<>();
             counters.forEach(counter -> affected.addAll(definitions.forRequirement(counter.progressKey())));
@@ -201,7 +199,7 @@ public class AchievementProgressService
     ) {
         Instant time = clock.instant();
         state.unlocks().put(achievementId, time);
-        playerData.markDirty(playerId);
+        store.markDirty(playerId);
 
         events.publish(
                 new AchievementUnlockedEvent(

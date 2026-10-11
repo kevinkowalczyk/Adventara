@@ -40,14 +40,14 @@ class AchievementActionsTest {
     @Test
     void validActions_ShouldShareStatisticsAndUnlockIndependentThresholds() {
         UUID player = UUID.randomUUID();
-        var cache = new AchievementCacheImpl();
+        var cache = new AchievementCacheImpl(new PlayerDataCacheImpl());
         var registry = new AchievementRegistry(Map.of(
                 "first", definition(2), "second", definition(3)));
         var sources = new AchievementSourceProgress(List.of(
                 new BrokenBlocksProvider(cache), new KilledEntitiesProvider(cache)));
         var bus = new EventBus();
         var service = new AchievementProgressService(cache, registry, sources, Clock.systemUTC(),
-                new PlayerDataCacheImpl(), new GreenrobotDomainEventPublisher(bus),
+                new GreenrobotDomainEventPublisher(bus),
                 new AchievementEvaluator(registry));
         var listener = new AchievementProgressListener(mock(DomainEventSubscriptions.class), service,
                 mock(QuestCatalogQuery.class));
@@ -73,7 +73,7 @@ class AchievementActionsTest {
 
     @Test
     void providers_ShouldRejectDuplicateRegistrations() {
-        var provider = new BrokenBlocksProvider(new AchievementCacheImpl());
+        var provider = new BrokenBlocksProvider(new AchievementCacheImpl(new PlayerDataCacheImpl()));
         assertThatThrownBy(() -> new AchievementSourceProgress(List.of(provider, provider)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Duplicate").hasMessageContaining("BLOCK_BROKEN");

@@ -47,8 +47,8 @@ public class AchievementBlockActionTest {
     private final BlockTagKey logs = BlockTagKey.minecraft("logs");
     private final BlockTagKey oakLogs = BlockTagKey.minecraft("oak_logs");
     private final BlockSource source = new BlockSource(oak, Set.of(logs, oakLogs));
-    private final AchievementCacheImpl cache = new AchievementCacheImpl();
     private final PlayerDataCacheImpl playerData = new PlayerDataCacheImpl();
+    private final AchievementCacheImpl cache = new AchievementCacheImpl(playerData);
     private final EventBus bus = new EventBus();
     private final AchievementRegistry registry = new AchievementRegistry(Map.of(
             "exact", new Achievement("Oak", "Break oak", AchievementRank.BRONZE,
@@ -61,7 +61,7 @@ public class AchievementBlockActionTest {
             new AchievementSourceProgress(List.of(new BrokenBlocksProvider(cache)));
     private final AchievementProgressService service = new AchievementProgressService(cache, registry,
             sources,
-            Clock.systemUTC(), playerData, new GreenrobotDomainEventPublisher(bus),
+            Clock.systemUTC(), new GreenrobotDomainEventPublisher(bus),
             new AchievementEvaluator(registry));
 
     @Test
