@@ -10,6 +10,7 @@ systems work. Pages describe the implementation and its design trade-offs.
 - [Shared cache concurrency decisions](./cache-concurrency.md)
 - [Platform execution contexts](./execution-contexts.md)
 - [Notification delivery](./notifications.md)
+- [Player data lifecycle](./playerdata/lifecycle.md)
 - [Player data readiness](./playerdata/readiness.md)
 - [Blocktracker lifecycle and persistence](./blocktracker.md)
 
