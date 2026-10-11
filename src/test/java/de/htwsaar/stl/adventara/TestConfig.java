@@ -1,5 +1,10 @@
 package de.htwsaar.stl.adventara;
 
+import de.htwsaar.stl.adventara.dialogue.application.port.DialogueMovementLock;
+import de.htwsaar.stl.adventara.dialogue.application.port.DialoguePresenter;
+import de.htwsaar.stl.adventara.dialogue.application.port.NpcQuestMenuPort;
+import de.htwsaar.stl.adventara.testsupport.FakeDialogueMovementLock;
+import de.htwsaar.stl.adventara.testsupport.RecordingDialoguePresenter;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.loader.AchievementLoader;
 import de.htwsaar.stl.adventara.bootstrap.config.AppConfig;
@@ -86,6 +91,21 @@ public class TestConfig {
     @Bean
     public NotificationSender notificationSender() {
         return (playerId, notification) -> NotificationDeliveryResult.DELIVERED;
+    }
+
+    @Bean
+    public DialoguePresenter dialoguePresenter() {
+        return new RecordingDialoguePresenter();
+    }
+
+    @Bean
+    public DialogueMovementLock dialogueMovementLock() {
+        return new FakeDialogueMovementLock();
+    }
+
+    @Bean
+    public NpcQuestMenuPort npcQuestMenuPort() {
+        return (player, npcId, title) -> { };
     }
 
     @Bean
