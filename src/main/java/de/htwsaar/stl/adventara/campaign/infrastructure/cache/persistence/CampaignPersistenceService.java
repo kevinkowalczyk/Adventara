@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.campaign.infrastructure.cache.persistence;
 
+import de.htwsaar.stl.adventara.playerdata.persistence.PlayerDataPart;
 import de.htwsaar.stl.adventara.playerdata.persistence.PreparedPlayerDataLoad;
 
 import java.util.UUID;
@@ -8,7 +9,7 @@ import java.util.concurrent.CompletableFuture;
 /**
  * Loads, saves and unloads campaign statuses and tracking as part of {@code PlayerData}.
  */
-public interface CampaignPersistenceService {
+public interface CampaignPersistenceService extends PlayerDataPart {
 
     /** Loads statuses and applies them to the cache once the asynchronous query completes. */
     default CompletableFuture<Void> loadPlayer(UUID player) {

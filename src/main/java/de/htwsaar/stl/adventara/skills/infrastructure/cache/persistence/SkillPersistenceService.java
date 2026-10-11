@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.skills.infrastructure.cache.persistence;
 
+import de.htwsaar.stl.adventara.playerdata.persistence.PlayerDataPart;
 import de.htwsaar.stl.adventara.playerdata.persistence.PreparedPlayerDataLoad;
 
 import java.util.UUID;
@@ -14,7 +15,7 @@ import java.util.concurrent.CompletableFuture;
  * individually or collectively, and removed from the cache when a player
  * leaves.</p>
  */
-public interface SkillPersistenceService {
+public interface SkillPersistenceService extends PlayerDataPart {
 
     /**
      * Loads the skills of the given player from persistent storage into the

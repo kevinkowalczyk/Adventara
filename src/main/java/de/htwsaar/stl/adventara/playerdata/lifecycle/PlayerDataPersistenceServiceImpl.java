@@ -1,15 +1,9 @@
 package de.htwsaar.stl.adventara.playerdata.lifecycle;
 
-import de.htwsaar.stl.adventara.achievement.infrastructure.cache.persistence.AchievementPersistenceService;
-import de.htwsaar.stl.adventara.campaign.infrastructure.cache.persistence.CampaignPersistenceService;
 import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterSessionTermination;
-import de.htwsaar.stl.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceService;
-import de.htwsaar.stl.adventara.exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceService;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCache;
+import de.htwsaar.stl.adventara.playerdata.persistence.PlayerDataPart;
 import de.htwsaar.stl.adventara.playerdata.persistence.PreparedPlayerDataLoad;
-import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.persistence.QuestProgressPersistenceService;
-import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.persistence.QuestStatusPersistenceService;
-import de.htwsaar.stl.adventara.skills.infrastructure.cache.persistence.SkillPersistenceService;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -20,83 +14,82 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
+/**
+ * Loads, saves and unloads all {@link PlayerDataPart}s of a player as one unit.
+ *
+ * <p>Every operation runs in the player's queue of the {@link PlayerLoadCoordinator}, so a save,
+ * a logout and a rejoin for the same player never overlap. Login generations decide whether a
+ * result may still touch the caches:</p>
+ * <ul>
+ *   <li><b>Load:</b> read all parts from the database, then publish them only if the login that
+ *       requested them is still current. A rejoin before the previous logout finished unloading
+ *       adopts the cached data instead of reading stale rows.</li>
+ *   <li><b>Save:</b> write a snapshot of every part and mark the player clean only for the dirty
+ *       version captured before writing; changes made meanwhile stay dirty.</li>
+ *   <li><b>Logout:</b> end the session, wait until running encounters have applied their results,
+ *       then save and unload. Data stays cached if saving fails or the player rejoined.</li>
+ * </ul>
+ *
+ * <p>The order of the parts is irrelevant: a failed save keeps the player dirty, so every part
+ * is written again on the next attempt.</p>
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceService {
 
     private final PlayerLoadCoordinator loadCoordinator;
-
-    private final QuestStatusPersistenceService statusPersistenceService;
-    private final QuestProgressPersistenceService progressPersistenceService;
-    private final SkillPersistenceService skillPersistenceService;
-    private final CampaignPersistenceService campaignPersistenceService;
-    private final PlayerDiscoveryPersistenceService discoveryPersistenceService;
-
-    private final AchievementPersistenceService achievementPersistenceService;
-    private final EncounterPersistenceService encounterPersistenceService;
-
+    private final List<PlayerDataPart> parts;
     private final EncounterSessionTermination encounters;
     private final PlayerDataCache playerDataCache;
-
     @Qualifier("playerDataExecutor")
     private final Executor dbExecutor;
+
+    // ---------------------------------------------------------------- load
 
     @Override
     public CompletableFuture<PlayerDataLoadResult> load(UUID player) {
         PlayerLoadCoordinator.Session session = loadCoordinator.beginSession(player);
         try {
-            loadCoordinator.applyIfCurrent(
-                    session,
-                    () -> achievementPersistenceService.beginLoad(player)
-            );
+            loadCoordinator.applyIfCurrent(session, () -> parts.forEach(part -> part.beginLoad(player)));
         } catch (RuntimeException failure) {
             loadCoordinator.markFailed(session);
             return CompletableFuture.failedFuture(failure);
         }
+        return loadCoordinator.enqueue(player, () -> playerDataCache.isDirty(player)
+                        ? adoptRetainedData(session)
+                        : readAndPublish(session))
+                .whenComplete((result, failure) -> {
+                    if (failure != null) {
+                        loadCoordinator.markFailed(session);
+                        loadCoordinator.applyIfCurrent(
+                                session, () -> parts.forEach(part -> part.loadFailed(player)));
+                    }
+                });
+    }
 
-        return loadCoordinator.enqueue(player, () -> {
-            if (playerDataCache.isDirty(player)) {
-                boolean adopted = loadCoordinator.applyLoadedData(session, () -> { });
-                return CompletableFuture.completedFuture(
-                        new PlayerDataLoadResult(player, session.generation(), adopted)
-                );
-            }
+    /**
+     * A rejoin while unsaved data of the previous login is still cached: the cache is newer than
+     * the database, so the new login takes it over instead of loading.
+     */
+    private CompletableFuture<PlayerDataLoadResult> adoptRetainedData(PlayerLoadCoordinator.Session session) {
+        boolean adopted = loadCoordinator.applyLoadedData(session, () -> { });
+        return CompletableFuture.completedFuture(
+                new PlayerDataLoadResult(session.player(), session.generation(), adopted));
+    }
 
-            CompletableFuture<PreparedPlayerDataLoad> statuses = statusPersistenceService.prepareLoad(player);
-            CompletableFuture<PreparedPlayerDataLoad> skills = skillPersistenceService.prepareLoad(player);
-            CompletableFuture<PreparedPlayerDataLoad> progress = progressPersistenceService.prepareLoad(player);
-            CompletableFuture<PreparedPlayerDataLoad> campaigns = campaignPersistenceService.prepareLoad(player);
-            CompletableFuture<PreparedPlayerDataLoad> discovered = discoveryPersistenceService.prepareLoad(player);
-
-            CompletableFuture<PreparedPlayerDataLoad> achievements = achievementPersistenceService.prepareLoad(player);
-
-            CompletableFuture<PreparedPlayerDataLoad> encounters =
-                    encounterPersistenceService.prepareLoad(player);
-
-            return CompletableFuture.allOf(
-                    statuses, skills, progress, campaigns, discovered, achievements, encounters)
-                    .thenApply(ignored -> {
-                        boolean applied = loadCoordinator.applyLoadedData(session, () -> {
-                            statuses.join().apply();
-                            skills.join().apply();
-                            progress.join().apply();
-                            campaigns.join().apply();
-                            discovered.join().apply();
-                            achievements.join().apply();
-                            encounters.join().apply();
-                        });
-                        return new PlayerDataLoadResult(player, session.generation(), applied);
-                    });
-        }).whenComplete((result, failure) -> {
-            if (failure != null) {
-                loadCoordinator.markFailed(session);
-                loadCoordinator.applyIfCurrent(
-                        session,
-                        () -> achievementPersistenceService.loadFailed(player)
-                );
-            }
-        });
+    /** Reads every part in parallel and publishes all of them at once if the login is still current. */
+    private CompletableFuture<PlayerDataLoadResult> readAndPublish(PlayerLoadCoordinator.Session session) {
+        UUID player = session.player();
+        List<CompletableFuture<PreparedPlayerDataLoad>> reads = parts.stream()
+                .map(part -> part.prepareLoad(player))
+                .toList();
+        return CompletableFuture.allOf(reads.toArray(CompletableFuture[]::new))
+                .thenApply(ignored -> {
+                    boolean applied = loadCoordinator.applyLoadedData(
+                            session, () -> reads.forEach(read -> read.join().apply()));
+                    return new PlayerDataLoadResult(player, session.generation(), applied);
+                });
     }
 
     @Override
@@ -122,6 +115,8 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
                 && loadCoordinator.isStillCurrent(loadResult.player(), loadResult.generation());
     }
 
+    // ---------------------------------------------------------------- save
+
     @Override
     public CompletableFuture<Void> saveDirtyPlayers() {
         List<CompletableFuture<Boolean>> saves = playerDataCache.getDirtyPlayers()
@@ -137,8 +132,8 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
                 CompletableFuture.supplyAsync(() -> {
                     boolean saved = saveNow(player);
                     if (saved) {
-                        loadCoordinator.applyIfInactive(player,
-                                () -> !playerDataCache.isDirty(player), () -> remove(player));
+                        // A logout whose earlier save failed is finished by this retry.
+                        unloadIfOfflineAndClean(player);
                     }
                     return saved;
                 }, dbExecutor)
@@ -148,66 +143,53 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
     /** Persists a versioned snapshot; newer changes keep the player dirty for another save. */
     private boolean saveNow(UUID player) {
         long dirtyVersion = playerDataCache.getDirtyVersion(player);
-
         try {
-            skillPersistenceService.savePlayer(player);
-            progressPersistenceService.savePlayer(player);
-            statusPersistenceService.savePlayer(player);
-            campaignPersistenceService.savePlayer(player);
-            discoveryPersistenceService.savePlayer(player);
-            achievementPersistenceService.savePlayer(player);
-            encounterPersistenceService.savePlayer(player);
-
+            parts.forEach(part -> part.savePlayer(player));
             playerDataCache.markClean(player, dirtyVersion);
-
             return true;
         } catch (Exception ex) {
-            log.error("Could not save player data for {}",
-                    player,
-                    ex
-            );
-
+            log.error("Could not save player data for {}", player, ex);
             return false;
         }
     }
 
+    // ---------------------------------------------------------------- unload
+
     @Override
     public void remove(UUID player) {
-
-        skillPersistenceService.unloadPlayer(player);
-        progressPersistenceService.unloadPlayer(player);
-        statusPersistenceService.unloadPlayer(player);
-        campaignPersistenceService.unloadPlayer(player);
-        discoveryPersistenceService.unloadPlayer(player);
-        achievementPersistenceService.unloadPlayer(player);
-        encounterPersistenceService.unloadPlayer(player);
-
+        parts.forEach(part -> part.unloadPlayer(player));
         playerDataCache.remove(player);
     }
 
     @Override
     public CompletableFuture<Void> saveAndRemove(UUID player) {
-        CompletableFuture<Void> outcomesApplied = new CompletableFuture<>();
+        CompletableFuture<Void> encounterOutcomesApplied = new CompletableFuture<>();
         PlayerLoadCoordinator.Session session;
         CompletableFuture<Void> saved;
         // Install the leave barrier before a concurrent rejoin can enqueue its load.
         synchronized (loadCoordinator) {
             session = loadCoordinator.endCurrentSession(player);
-            saved = loadCoordinator.enqueue(player, () -> outcomesApplied.thenCompose(ignored ->
+            saved = loadCoordinator.enqueue(player, () -> encounterOutcomesApplied.thenCompose(ignored ->
                     CompletableFuture.runAsync(() -> saveAndUnload(session), dbExecutor)));
         }
+        stopEncounters(session, encounterOutcomesApplied);
+        return saved;
+    }
+
+    /** Lets running encounters record their results before the final save captures the data. */
+    private void stopEncounters(PlayerLoadCoordinator.Session session, CompletableFuture<Void> outcomesApplied) {
         try {
-            encounters.stopForPlayer(player, session.generation()).whenComplete((ignored, failure) -> {
-                if (failure == null) {
-                    outcomesApplied.complete(null);
-                } else {
-                    outcomesApplied.completeExceptionally(failure);
-                }
-            });
+            encounters.stopForPlayer(session.player(), session.generation())
+                    .whenComplete((ignored, failure) -> {
+                        if (failure == null) {
+                            outcomesApplied.complete(null);
+                        } else {
+                            outcomesApplied.completeExceptionally(failure);
+                        }
+                    });
         } catch (RuntimeException failure) {
             outcomesApplied.completeExceptionally(failure);
         }
-        return saved;
     }
 
     /** Saves the finished login after result processing and removes only clean offline data. */
@@ -218,6 +200,11 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
                     new IllegalStateException("Could not save player data for " + player));
         }
         loadCoordinator.applyIfInactive(session,
+                () -> !playerDataCache.isDirty(player), () -> remove(player));
+    }
+
+    private void unloadIfOfflineAndClean(UUID player) {
+        loadCoordinator.applyIfInactive(player,
                 () -> !playerDataCache.isDirty(player), () -> remove(player));
     }
 }
