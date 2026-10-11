@@ -16,7 +16,7 @@ import de.htwsaar.stl.adventara.quest.domain.model.requirement.RequirementContex
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardDeliveryResult;
 import de.htwsaar.stl.adventara.quest.rewards.application.port.InventoryRewardPort;
-import de.htwsaar.stl.adventara.quest.rewards.application.service.RewardGrantServiceImpl;
+import de.htwsaar.stl.adventara.quest.rewards.application.service.RewardGrantService;
 import de.htwsaar.stl.adventara.quest.rewards.infrastructure.listener.RewardsListener;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
@@ -47,7 +47,7 @@ class QuestRewardCompletionTest {
     private final RecordingStatusStore statuses = new RecordingStatusStore();
     private final SkillExperienceRecorder skills = mock(SkillExperienceRecorder.class);
     private final RecordingInventory inventory = new RecordingInventory();
-    private final RewardGrantServiceImpl rewardService = new RewardGrantServiceImpl(
+    private final RewardGrantService rewardService = new RewardGrantService(
             inventory, (playerId, amount) -> {
                 effects.add("money:" + amount);
                 return RewardDeliveryResult.success();
