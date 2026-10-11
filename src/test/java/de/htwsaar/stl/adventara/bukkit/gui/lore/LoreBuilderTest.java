@@ -110,6 +110,15 @@ class LoreBuilderTest {
     }
 
     @Test
+    void append_ShouldKeepPreparedLinesBeforeHints() {
+        Lore summary = new LoreBuilder().text("2 ready to claim").build();
+
+        Lore lore = new LoreBuilder().hint(ClickKind.LEFT, "Open").append(summary).build();
+
+        assertThat(lore.plainLines()).containsExactly("2 ready to claim", "", "▸ Left-click · Open");
+    }
+
+    @Test
     void keyValue_ShouldSeparateKeyAndValueColors() {
         LoreLine line = new LoreBuilder().keyValue("Target", "Zombie").build().lines().getFirst();
 

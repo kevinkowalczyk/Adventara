@@ -54,6 +54,12 @@ public final class LoreBuilder {
         return this;
     }
 
+    /** Adds all lines of prepared lore, e.g. a summary supplied by another component. */
+    public LoreBuilder append(Lore lore) {
+        lines.addAll(lore.lines());
+        return this;
+    }
+
     /** Adds a "key: value" line. */
     public LoreBuilder keyValue(String key, String value) {
         return line(LoreSegment.of(key + ": ", MenuColor.SECONDARY), LoreSegment.of(value, MenuColor.TEXT));
