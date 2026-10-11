@@ -10,7 +10,7 @@ import de.htwsaar.stl.adventara.skills.application.port.BlockSkillRewardResolver
 import de.htwsaar.stl.adventara.skills.application.port.EnemySkillRewardResolver;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillExperienceReward;
 import de.htwsaar.stl.adventara.skills.domain.model.XpSource;
-import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillExperienceRecorder;
 import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -26,7 +26,7 @@ public class GameplayProgressService {
     private final DomainEventPublisher events;
     private final BlockSkillRewardResolver blockRewards;
     private final EnemySkillRewardResolver enemyRewards;
-    private final SkillProgressionService skills;
+    private final SkillExperienceRecorder skills;
 
     /**
      * Records one eligible block action; eligibility is decided by the incoming adapter.

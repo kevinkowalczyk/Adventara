@@ -11,7 +11,7 @@ import de.htwsaar.stl.adventara.quest.rewards.application.port.InventoryRewardPo
 import de.htwsaar.stl.adventara.quest.rewards.application.port.inbound.RewardGrantService;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.skills.domain.model.XpSource;
-import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillExperienceRecorder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -29,7 +29,7 @@ public class RewardGrantServiceImpl implements RewardGrantService {
 
     private final InventoryRewardPort inventory;
     private final EconomyRewardPort economy;
-    private final SkillProgressionService skills;
+    private final SkillExperienceRecorder skills;
 
     @Override
     public RewardGrantReport grantRewards(UUID playerId, List<RewardGrantRequest> rewards) {

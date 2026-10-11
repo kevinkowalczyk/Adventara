@@ -10,6 +10,7 @@ import com.mojang.brigadier.tree.LiteralCommandNode;
 import de.htwsaar.stl.adventara.bukkit.BukkitPlatformTaskScheduler;
 import de.htwsaar.stl.adventara.bukkit.VaultHook;
 import de.htwsaar.stl.adventara.bukkit.commands.CommandHolder;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillAdministration;
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.skills.domain.progression.experience.ExperienceCurve;
@@ -39,6 +40,7 @@ public class SkillCommand implements CommandHolder {
     private final ExperienceCurve experienceCurve;
     private final BukkitPlatformTaskScheduler taskScheduler;
     private final AdminSkillService adminSkillService;
+    private final SkillAdministration skillAdministration;
     private final VaultHook vaultHook;
 
     @Override
@@ -155,18 +157,13 @@ public class SkillCommand implements CommandHolder {
         CommandSender sender = ctx.getSource().getSender();
         Executor replyExecutor = taskScheduler.forSender(sender);
 
-        adminSkillService.setLevel(
-                player.getUniqueId(),
-                type,
-                level
-        ).thenRun(() ->
-                replyExecutor.execute(() ->
-                        sender.sendRichMessage(
-                                "<green>Level of <white>" + playerName +
-                                        "</white> for <gold>" + type +
-                                        "</gold> was set to <white>" + level +
-                                        "</white>."
-                        )
+        skillAdministration.setLevel(player.getUniqueId(), type, level);
+        replyExecutor.execute(() ->
+                sender.sendRichMessage(
+                        "<green>Level of <white>" + playerName +
+                                "</white> for <gold>" + type +
+                                "</gold> was set to <white>" + level +
+                                "</white>."
                 )
         );
 

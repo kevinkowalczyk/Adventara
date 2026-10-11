@@ -3,6 +3,7 @@ package de.htwsaar.stl.adventara.skills.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import de.htwsaar.stl.adventara.TestConfig;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillExperienceRecorder;
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.skills.domain.model.XpSource;
@@ -23,6 +24,9 @@ public class SkillServiceIntegrationTest {
 
     @Autowired
     SkillProgressionService skillProgressionService;
+
+    @Autowired
+    SkillExperienceRecorder experienceRecorder;
 
     @Autowired
     SkillCache skillCache;
@@ -100,7 +104,7 @@ public class SkillServiceIntegrationTest {
         UUID player = UUID.randomUUID();
 
         // Act
-        skillProgressionService.addExperience(
+        experienceRecorder.addExperience(
                 player,
                 50,
                 SkillType.MINING,
@@ -134,7 +138,7 @@ public class SkillServiceIntegrationTest {
         );
 
         // Act
-        skillProgressionService.addExperience(
+        experienceRecorder.addExperience(
                 player,
                 50,
                 SkillType.MINING,
@@ -162,7 +166,7 @@ public class SkillServiceIntegrationTest {
         );
 
         // Act
-        skillProgressionService.addExperience(
+        experienceRecorder.addExperience(
                 player,
                 50,
                 SkillType.MINING,

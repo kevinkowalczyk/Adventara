@@ -21,7 +21,7 @@ import de.htwsaar.stl.adventara.quest.rewards.infrastructure.listener.RewardsLis
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
-import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillExperienceRecorder;
 import de.htwsaar.stl.adventara.testsupport.InMemoryQuestDefinitions;
 import de.htwsaar.stl.adventara.testsupport.InMemoryQuestStatusStore;
 import java.util.ArrayList;
@@ -45,7 +45,7 @@ class QuestRewardCompletionTest {
     private final EventBus eventBus = new EventBus();
     private final Quest quest = rewardQuest();
     private final RecordingStatusStore statuses = new RecordingStatusStore();
-    private final SkillProgressionService skills = mock(SkillProgressionService.class);
+    private final SkillExperienceRecorder skills = mock(SkillExperienceRecorder.class);
     private final RecordingInventory inventory = new RecordingInventory();
     private final RewardGrantServiceImpl rewardService = new RewardGrantServiceImpl(
             inventory, (playerId, amount) -> {
