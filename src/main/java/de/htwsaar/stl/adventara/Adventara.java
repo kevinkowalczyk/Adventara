@@ -3,7 +3,7 @@ package de.htwsaar.stl.adventara;
 import de.htwsaar.stl.adventara.blocktracker.bukkit.PluginInitializer;
 import de.htwsaar.stl.adventara.bukkit.commands.CommandHolder;
 import de.htwsaar.stl.adventara.npc.bukkit.NpcSpawner;
-import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterDefinitionRegistrar;
+import de.htwsaar.stl.adventara.encounters.infrastructure.definition.registry.EncounterDefinitionRegistrar;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.QuestDefinitionCleanupMode;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.QuestDefinitionSynchronizer;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;

@@ -24,7 +24,7 @@ protects related mutable fields as one bookkeeping unit.
 
 ## Reservation and entity indexes
 
-`EncounterServiceImpl` holds two indexes:
+`EncounterSessionService` holds two indexes:
 
 ```text
 encounter ID → EncounterSessionRuntime

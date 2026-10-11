@@ -1,10 +1,10 @@
 package de.htwsaar.stl.adventara.testsupport;
 
-import de.htwsaar.stl.adventara.encounters.infrastructure.config.CenterConfig;
-import de.htwsaar.stl.adventara.encounters.infrastructure.config.EncounterConfig;
-import de.htwsaar.stl.adventara.encounters.infrastructure.config.EnemyConfig;
-import de.htwsaar.stl.adventara.encounters.infrastructure.config.SpawnConfig;
-import de.htwsaar.stl.adventara.encounters.infrastructure.config.WaveConfig;
+import de.htwsaar.stl.adventara.encounters.infrastructure.definition.config.CenterConfig;
+import de.htwsaar.stl.adventara.encounters.infrastructure.definition.config.EncounterConfig;
+import de.htwsaar.stl.adventara.encounters.infrastructure.definition.config.EnemyConfig;
+import de.htwsaar.stl.adventara.encounters.infrastructure.definition.config.SpawnConfig;
+import de.htwsaar.stl.adventara.encounters.infrastructure.definition.config.WaveConfig;
 import java.util.List;
 
 public final class EncounterConfigFixture {

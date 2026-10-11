@@ -12,7 +12,7 @@ import static org.mockito.Mockito.when;
 
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.persistence.AchievementPersistenceService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.persistence.CampaignPersistenceService;
-import de.htwsaar.stl.adventara.encounters.domain.database.EncounterDao;
+import de.htwsaar.stl.adventara.encounters.infrastructure.database.EncounterDao;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
 import de.htwsaar.stl.adventara.encounters.infrastructure.cache.EncounterCache;
 import de.htwsaar.stl.adventara.encounters.infrastructure.cache.EncounterCacheImpl;

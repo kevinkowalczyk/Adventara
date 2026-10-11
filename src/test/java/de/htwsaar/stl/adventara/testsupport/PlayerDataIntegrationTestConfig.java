@@ -5,7 +5,7 @@ import de.htwsaar.stl.adventara.achievement.infrastructure.cache.persistence.Ach
 import de.htwsaar.stl.adventara.achievement.infrastructure.database.AchievementDaoJooqImpl;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.CampaignCacheImpl;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.persistence.CampaignPersistenceServiceImpl;
-import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterService;
+import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterSessionTermination;
 import de.htwsaar.stl.adventara.encounters.infrastructure.cache.EncounterCacheImpl;
 import de.htwsaar.stl.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceServiceImpl;
 import de.htwsaar.stl.adventara.exploration.infrastructure.cache.PlayerDiscoveryCacheImpl;
@@ -52,7 +52,7 @@ public class PlayerDataIntegrationTestConfig {
 
     @Bean
     @Profile("player-data-persistence-test")
-    public EncounterService encounters() {
+    public EncounterSessionTermination encounters() {
         return EncounterTestSupport.noActiveEncounters();
     }
 

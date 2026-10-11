@@ -65,12 +65,14 @@ Minecraft item stacks; the application works with item keys and delivery results
 Partial submissions retain the existing progress semantics. The domain describes
 requirements and progress, without knowing the inventory or its scheduler.
 
-For encounters, `EncounterService` is the incoming port. `EncounterServiceImpl` and
+For encounters, `EncounterStartUseCase`, `EncounterSessionControl`, `EncounterSessionQuery` and
+`EncounterSessionTermination` are the incoming session ports. `EncounterSessionService` and
 its package-private wave/session runtimes live in `encounters.application.service`.
 `EncounterDefinitionSource` reads the immutable validated catalogue supplied by
 `EncounterRegistry`; the use case does not depend on the concrete loader or registry.
 `EncounterEntitySpawner`, `EncounterStartFeedback` and `EncounterOutcomePublisher`
-are outgoing ports. The first two have implementations in `encounters.bukkit.adapter`.
+are outgoing ports. The spawner is implemented in `encounters.bukkit.adapter`; the start feedback
+is an infrastructure adapter that publishes `EncounterStartAnsweredEvent`.
 The outcome implementation remains an infrastructure event bridge: it acknowledges
 result application, rather than merely acknowledging publication.
 
@@ -88,11 +90,9 @@ feature from the domain/application dependency rules:
 | --- | --- |
 | `delivery.application.port.PlayerItemGateway` | Outgoing inventory capability, reused directly. |
 | `encounters.application.port.EncounterEntitySpawner` | Outgoing spawning/removal capability; adapters own all live access. |
-| `encounters.domain.database.EncounterDefinitionRepository`, `EncounterDao` | Existing neutral persistence contracts remain domain contracts. Their implementations stay in infrastructure; no duplicate repository port is introduced. |
 | Root `PlatformTaskScheduler`, `TaskHandle` | Shared neutral execution/cancellation contracts retain their public package for compatibility. `bukkit.BukkitPlatformTaskScheduler` is the existing outgoing adapter. A shared-package migration must update all feature consumers together. |
-| `encounters.application.service.EncounterServiceImpl` | The sole application exception for depending on `PlatformTaskScheduler`, exclusively for `scheduleAsync` wave delays/timeouts. ArchUnit still forbids player, region and global dispatch here. Remove this exception when shared background scheduling is separated from platform dispatch; do not create an encounter-only scheduler duplicate. |
-| `encounters.infrastructure.lifecycle.EncounterLifecycleServiceImpl`, `encounters.infrastructure.status.service.EncounterStatusServiceImpl` | Existing cache-based progress transition/query implementations remain legacy orchestration. A later feature migration must expose cache capabilities through contracts before moving these implementations. They do not gain permission to be dependencies of application packages. |
-| `encounters.infrastructure.cache.persistence.EncounterPersistenceServiceImpl` | Legacy player load/save coordination stays with cache persistence until that lifecycle is migrated as a whole. Database and cache implementations are not exposed to the new session application. |
+| `encounters.application.service.EncounterSessionService` | The sole application exception for depending on `PlatformTaskScheduler`, exclusively for `scheduleAsync` wave delays/timeouts. ArchUnit still forbids player, region and global dispatch here. Remove this exception when shared background scheduling is separated from platform dispatch; do not create an encounter-only scheduler duplicate. |
+| `encounters.infrastructure.cache.persistence.EncounterPersistenceService` | Legacy player load/save/unload and shutdown coordination used by `playerdata` and `PluginShutdown`. Encounter use cases only see `EncounterStatusStore`; `EncounterBoundaryRulesTest` allows no other access to encounter infrastructure except `EncounterDefinitionRegistrar` for the plugin entry point. |
 | `playerdata.lifecycle.PlayerLoadCoordinator` | Existing neutral login-generation guard, reused by encounter coordination to reject stale work. No Minecraft access is introduced through it. |
 | `quest.infrastructure.status.cache.persistence.QuestStatusPersistenceService`, `quest.infrastructure.progress.cache.persistence.QuestProgressPersistenceService` | Legacy player load/save coordination used by `playerdata`, analogous to encounters. The quest application only sees `QuestStatusStore`/`QuestProgressStore` and the repositories; `QuestBoundaryRulesTest` allows no other access to quest infrastructure. |
 | `campaign.infrastructure.cache.persistence.CampaignPersistenceService` | Legacy player load/save/unload and shutdown coordination used by `playerdata` and `PluginShutdown`. Campaign use cases only see `CampaignStateStore` and `CampaignStatusRepository`; `CampaignBoundaryRulesTest` allows no other access to campaign infrastructure. |

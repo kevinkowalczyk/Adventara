@@ -2,7 +2,7 @@ package de.htwsaar.stl.adventara.notification.application.service;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.AchievementRank;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterOutcome;
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartResult;
+import de.htwsaar.stl.adventara.encounters.application.model.EncounterStartResult;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
 import de.htwsaar.stl.adventara.notification.application.model.Notification;
 import de.htwsaar.stl.adventara.notification.application.model.NotificationPriority;

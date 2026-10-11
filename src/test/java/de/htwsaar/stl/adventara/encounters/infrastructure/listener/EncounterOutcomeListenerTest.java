@@ -1,5 +1,7 @@
 package de.htwsaar.stl.adventara.encounters.infrastructure.listener;
 
+import de.htwsaar.stl.adventara.encounters.application.service.EncounterOutcomeService;
+import de.htwsaar.stl.adventara.encounters.application.service.EncounterStatusQueryService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
@@ -8,10 +10,8 @@ import static org.mockito.Mockito.mock;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterFinishedEvent;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterOutcome;
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterLifecycleService;
+import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterOutcomeRecorder;
 import de.htwsaar.stl.adventara.encounters.infrastructure.cache.EncounterCacheImpl;
-import de.htwsaar.stl.adventara.encounters.infrastructure.lifecycle.EncounterLifecycleServiceImpl;
-import de.htwsaar.stl.adventara.encounters.infrastructure.status.service.EncounterStatusServiceImpl;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
@@ -35,13 +35,12 @@ public class EncounterOutcomeListenerTest {
     private final EncounterCacheImpl cache = new EncounterCacheImpl(dirty);
     private final EventBus events = new EventBus();
     private final EventBus failingEvents = new EventBus();
-    private final EncounterLifecycleService lifecycle = new EncounterLifecycleServiceImpl(
-            new EncounterStatusServiceImpl(cache, new GreenrobotDomainEventPublisher(events)));
+    private final EncounterOutcomeRecorder lifecycle = new EncounterOutcomeService(cache, new GreenrobotDomainEventPublisher(events));
     private final EncounterOutcomeListener listener =
             new EncounterOutcomeListener(mock(DomainEventSubscriptions.class),
                     new GreenrobotDomainEventPublisher(events), lifecycle, coordinator);
-    private final EncounterLifecycleService failingLifecycle =
-            mock(EncounterLifecycleService.class);
+    private final EncounterOutcomeRecorder failingLifecycle =
+            mock(EncounterOutcomeRecorder.class);
     private final EncounterOutcomeListener failingListener =
             new EncounterOutcomeListener(mock(DomainEventSubscriptions.class), new GreenrobotDomainEventPublisher(failingEvents),
                     failingLifecycle, coordinator);
@@ -59,8 +58,8 @@ public class EncounterOutcomeListenerTest {
             context.registerBean(DomainEventSubscriptions.class, () -> subscriptions);
             context.registerBean(DomainEventPublisher.class,
                     () -> new GreenrobotDomainEventPublisher(eventBus));
-            context.registerBean(EncounterLifecycleService.class,
-                    () -> mock(EncounterLifecycleService.class));
+            context.registerBean(EncounterOutcomeRecorder.class,
+                    () -> mock(EncounterOutcomeRecorder.class));
             context.registerBean(PlayerLoadCoordinator.class, PlayerLoadCoordinator::new);
             context.register(EncounterOutcomeListener.class);
             context.refresh();

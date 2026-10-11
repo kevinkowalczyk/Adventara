@@ -1,9 +1,9 @@
 package de.htwsaar.stl.adventara.encounters.infrastructure.database;
 
-import de.htwsaar.stl.adventara.encounters.domain.model.EncounterDefinitionRecord;
+import de.htwsaar.stl.adventara.encounters.infrastructure.database.EncounterDefinitionRecord;
 import static de.htwsaar.stl.adventara.jooq.generated.Tables.ENCOUNTER_DEFINITIONS;
 
-import de.htwsaar.stl.adventara.encounters.domain.database.EncounterDefinitionRepository;
+import de.htwsaar.stl.adventara.encounters.infrastructure.database.EncounterDefinitionRepository;
 import java.util.Map;
 import java.util.Objects;
 import java.util.OptionalLong;

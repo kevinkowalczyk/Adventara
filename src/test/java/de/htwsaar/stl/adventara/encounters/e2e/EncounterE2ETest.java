@@ -1,5 +1,8 @@
 package de.htwsaar.stl.adventara.encounters.e2e;
 
+import de.htwsaar.stl.adventara.encounters.application.port.EncounterStartFeedback;
+import de.htwsaar.stl.adventara.encounters.application.service.EncounterOutcomeService;
+import de.htwsaar.stl.adventara.encounters.application.service.EncounterStatusQueryService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -11,9 +14,9 @@ import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignUnlock
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.persistence.CampaignPersistenceService;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignStatusInitializer;
 import de.htwsaar.stl.adventara.encounters.application.port.EncounterEntitySpawner;
-import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterService;
-import de.htwsaar.stl.adventara.encounters.application.service.EncounterServiceImpl;
-import de.htwsaar.stl.adventara.encounters.domain.database.EncounterDao;
+import de.htwsaar.stl.adventara.encounters.application.service.EncounterSessionService;
+import de.htwsaar.stl.adventara.encounters.application.service.EncounterSessionService;
+import de.htwsaar.stl.adventara.encounters.infrastructure.database.EncounterDao;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterFinishedEvent;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterStartRequestedEvent;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterStatusUpdatedEvent;
@@ -23,22 +26,20 @@ import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterOutcome;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterSession;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterSessionState;
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartResult;
+import de.htwsaar.stl.adventara.encounters.application.model.EncounterStartResult;
 import de.htwsaar.stl.adventara.encounters.infrastructure.cache.EncounterCacheImpl;
 import de.htwsaar.stl.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceServiceImpl;
-import de.htwsaar.stl.adventara.encounters.infrastructure.lifecycle.EncounterLifecycleServiceImpl;
 import de.htwsaar.stl.adventara.encounters.infrastructure.listener.EncounterOutcomeListener;
 import de.htwsaar.stl.adventara.encounters.infrastructure.listener.EncounterStartListener;
-import de.htwsaar.stl.adventara.encounters.infrastructure.loader.EncounterLoaderYamlImpl;
-import de.htwsaar.stl.adventara.encounters.infrastructure.mapper.EncounterMapper;
-import de.htwsaar.stl.adventara.encounters.infrastructure.parser.EncounterParserYamlImpl;
-import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterDefinitionRegistrar;
-import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterRegistry;
-import de.htwsaar.stl.adventara.encounters.infrastructure.status.service.EncounterStatusServiceImpl;
-import de.htwsaar.stl.adventara.encounters.infrastructure.validator.EncounterValidatorImpl;
-import de.htwsaar.stl.adventara.encounters.infrastructure.validator.rules.EncounterFieldsRule;
-import de.htwsaar.stl.adventara.encounters.infrastructure.validator.rules.EncounterSpawnRule;
-import de.htwsaar.stl.adventara.encounters.infrastructure.validator.rules.EncounterWavesRule;
+import de.htwsaar.stl.adventara.encounters.infrastructure.definition.loader.EncounterLoaderYamlImpl;
+import de.htwsaar.stl.adventara.encounters.infrastructure.definition.mapper.EncounterMapper;
+import de.htwsaar.stl.adventara.encounters.infrastructure.definition.parser.EncounterParserYamlImpl;
+import de.htwsaar.stl.adventara.encounters.infrastructure.definition.registry.EncounterDefinitionRegistrar;
+import de.htwsaar.stl.adventara.encounters.infrastructure.definition.registry.EncounterRegistry;
+import de.htwsaar.stl.adventara.encounters.infrastructure.definition.validator.EncounterValidatorImpl;
+import de.htwsaar.stl.adventara.encounters.infrastructure.definition.validator.rules.EncounterFieldsRule;
+import de.htwsaar.stl.adventara.encounters.infrastructure.definition.validator.rules.EncounterSpawnRule;
+import de.htwsaar.stl.adventara.encounters.infrastructure.definition.validator.rules.EncounterWavesRule;
 import de.htwsaar.stl.adventara.exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceService;
 import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCache;
@@ -98,7 +99,7 @@ public class EncounterE2ETest extends DatabaseIntegrationTest {
     private static final String ENCOUNTER = "rescue";
     private final UUID player = UUID.randomUUID();
     @Autowired private EventBus events;
-    @Autowired private EncounterService encounters;
+    @Autowired private EncounterSessionService encounters;
     @Autowired private EncounterCacheImpl cache;
     @Autowired private EncounterDao dao;
     @Autowired private EncounterDefinitionRegistrar registrar;
@@ -339,8 +340,8 @@ public class EncounterE2ETest extends DatabaseIntegrationTest {
     @Import({DatabaseIntegrationTestConfig.class, PlayerDataCacheImpl.class,
             PlayerLoadCoordinator.class, EncounterCacheImpl.class,
             EncounterDefinitionRegistrar.class, EncounterPersistenceServiceImpl.class,
-            EncounterStatusServiceImpl.class, EncounterLifecycleServiceImpl.class,
-            EncounterOutcomeListener.class, EncounterServiceImpl.class, EncounterStartListener.class,
+            EncounterOutcomeService.class, EncounterStatusQueryService.class,
+            EncounterOutcomeListener.class, EncounterSessionService.class, EncounterStartListener.class,
             PlayerDataPersistenceServiceImpl.class, PlayerDataLoader.class, PlayerDataUnloader.class,
             EncounterLoaderYamlImpl.class, EncounterParserYamlImpl.class, EncounterValidatorImpl.class,
             EncounterFieldsRule.class, EncounterSpawnRule.class, EncounterWavesRule.class,

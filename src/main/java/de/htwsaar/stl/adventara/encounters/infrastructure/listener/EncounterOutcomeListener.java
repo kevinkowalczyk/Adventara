@@ -2,7 +2,7 @@ package de.htwsaar.stl.adventara.encounters.infrastructure.listener;
 
 import de.htwsaar.stl.adventara.encounters.application.port.EncounterOutcomePublisher;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterFinishedEvent;
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterLifecycleService;
+import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterOutcomeRecorder;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
@@ -25,7 +25,7 @@ public class EncounterOutcomeListener implements EncounterOutcomePublisher {
 
     private final DomainEventSubscriptions eventSubscriptions;
     private final DomainEventPublisher eventPublisher;
-    private final EncounterLifecycleService lifecycle;
+    private final EncounterOutcomeRecorder outcomes;
     private final PlayerLoadCoordinator playerLoads;
     private final ConcurrentMap<UUID, CompletableFuture<Void>> pending = new ConcurrentHashMap<>();
 
@@ -76,8 +76,8 @@ public class EncounterOutcomeListener implements EncounterOutcomePublisher {
     /** Applies an explicit terminal action without touching platform entities or the database. */
     private void applyOutcome(EncounterFinishedEvent event) {
         switch (event.outcome()) {
-            case COMPLETED -> lifecycle.completeEncounter(event.playerId(), event.encounterId());
-            case FAILED -> lifecycle.failEncounter(event.playerId(), event.encounterId());
+            case COMPLETED -> outcomes.completeEncounter(event.playerId(), event.encounterId());
+            case FAILED -> outcomes.failEncounter(event.playerId(), event.encounterId());
         }
     }
 

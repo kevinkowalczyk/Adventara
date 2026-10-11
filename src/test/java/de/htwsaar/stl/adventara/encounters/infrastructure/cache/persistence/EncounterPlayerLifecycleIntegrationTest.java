@@ -2,11 +2,11 @@ package de.htwsaar.stl.adventara.encounters.infrastructure.cache.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import de.htwsaar.stl.adventara.encounters.domain.database.EncounterDao;
-import de.htwsaar.stl.adventara.encounters.domain.database.EncounterDefinitionRepository;
+import de.htwsaar.stl.adventara.encounters.infrastructure.database.EncounterDao;
+import de.htwsaar.stl.adventara.encounters.infrastructure.database.EncounterDefinitionRepository;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
 import de.htwsaar.stl.adventara.encounters.infrastructure.cache.EncounterCache;
-import de.htwsaar.stl.adventara.encounters.domain.model.EncounterDefinitionRecord;
+import de.htwsaar.stl.adventara.encounters.infrastructure.database.EncounterDefinitionRecord;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCache;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
 import de.htwsaar.stl.adventara.testsupport.DatabaseIntegrationTest;

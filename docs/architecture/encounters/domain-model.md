@@ -76,7 +76,7 @@ not escape through the domain service API.
 
 ## Coordination API
 
-`EncounterService` exposes asynchronous mutation and detached lookup operations:
+`EncounterSessionService` implements four inbound ports (`EncounterStartUseCase`, `EncounterSessionControl`, `EncounterSessionQuery`, `EncounterSessionTermination`) with asynchronous mutation and detached lookup operations:
 
 | Operation | Contract |
 | --- | --- |

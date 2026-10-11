@@ -1,10 +1,10 @@
 package de.htwsaar.stl.adventara.encounters.infrastructure.database;
 
-import de.htwsaar.stl.adventara.encounters.domain.model.EncounterDefinitionRecord;
+import de.htwsaar.stl.adventara.encounters.infrastructure.database.EncounterDefinitionRecord;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import de.htwsaar.stl.adventara.encounters.domain.database.EncounterDefinitionRepository;
+import de.htwsaar.stl.adventara.encounters.infrastructure.database.EncounterDefinitionRepository;
 import de.htwsaar.stl.adventara.testsupport.DatabaseIntegrationTest;
 import de.htwsaar.stl.adventara.testsupport.DatabaseIntegrationTestConfig;
 import java.util.Map;

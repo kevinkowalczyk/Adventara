@@ -10,7 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import de.htwsaar.stl.adventara.encounters.domain.database.EncounterDao;
+import de.htwsaar.stl.adventara.encounters.infrastructure.database.EncounterDao;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
 import de.htwsaar.stl.adventara.encounters.infrastructure.cache.EncounterCache;
 import de.htwsaar.stl.adventara.encounters.infrastructure.cache.EncounterCacheImpl;

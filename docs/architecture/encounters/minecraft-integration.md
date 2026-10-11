@@ -132,7 +132,7 @@ stops sessions on `PlayerDeathEvent`. Cleanup stays asynchronous and can continu
 after the player leaves; result processing does not wait for entity removal.
 See [Outcome lifecycle](outcome-lifecycle.md) for login-generation guards.
 
-`EncounterServiceImpl.shutdown()` is a `@PreDestroy` callback. It rejects further
+`EncounterSessionService.shutdown()` is a `@PreDestroy` callback. It rejects further
 starts and stops every reserved session, including pending wave delays. It does
 not block a region thread while waiting for platform removal. The spawner removes
 an entity immediately if the caller owns its region; otherwise it uses the entity

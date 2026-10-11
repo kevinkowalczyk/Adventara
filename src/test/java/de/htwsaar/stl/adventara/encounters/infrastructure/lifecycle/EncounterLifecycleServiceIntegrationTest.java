@@ -1,15 +1,16 @@
 package de.htwsaar.stl.adventara.encounters.infrastructure.lifecycle;
 
+import de.htwsaar.stl.adventara.encounters.application.service.EncounterOutcomeService;
+import de.htwsaar.stl.adventara.encounters.application.service.EncounterStatusQueryService;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import de.htwsaar.stl.adventara.encounters.domain.database.EncounterDao;
-import de.htwsaar.stl.adventara.encounters.domain.database.EncounterDefinitionRepository;
-import de.htwsaar.stl.adventara.encounters.domain.model.EncounterDefinitionRecord;
+import de.htwsaar.stl.adventara.encounters.infrastructure.database.EncounterDao;
+import de.htwsaar.stl.adventara.encounters.infrastructure.database.EncounterDefinitionRepository;
+import de.htwsaar.stl.adventara.encounters.infrastructure.database.EncounterDefinitionRecord;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterLifecycleService;
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStatusService;
+import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterOutcomeRecorder;
+import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterStatusQuery;
 import de.htwsaar.stl.adventara.encounters.infrastructure.cache.EncounterCache;
-import de.htwsaar.stl.adventara.encounters.infrastructure.status.service.EncounterStatusServiceImpl;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
@@ -34,9 +35,9 @@ import org.springframework.test.context.ContextConfiguration;
 class EncounterLifecycleServiceIntegrationTest extends DatabaseIntegrationTest {
     private final UUID player = UUID.randomUUID();
     @Autowired
-    private EncounterLifecycleService lifecycle;
+    private EncounterOutcomeRecorder lifecycle;
     @Autowired
-    private EncounterStatusService statuses;
+    private EncounterStatusQuery statuses;
     @Autowired
     private PlayerDataPersistenceService persistence;
     @Autowired
@@ -69,9 +70,8 @@ class EncounterLifecycleServiceIntegrationTest extends DatabaseIntegrationTest {
         assertThat(failedPersisted).containsEntry("rescue", EncounterStatus.FAILED);
         assertThat(completed).isTrue();
         assertThat(downgraded).isFalse();
-        assertThat(statuses.getEncounterStatus(player, "rescue")).contains(EncounterStatus.COMPLETED);
-        assertThat(statuses.getEncountersWithStatus(player, EncounterStatus.COMPLETED))
-                .containsExactly("rescue");
+        assertThat(statuses.allFor(player)).containsExactly(
+                java.util.Map.entry("rescue", EncounterStatus.COMPLETED));
         assertThat(dao.readPlayerEncounters(player)).containsEntry("rescue", EncounterStatus.COMPLETED);
     }
 
@@ -84,14 +84,14 @@ class EncounterLifecycleServiceIntegrationTest extends DatabaseIntegrationTest {
         boolean completed = lifecycle.completeEncounter(player, "rescue");
         // Assert
         assertThat(completed).isFalse();
-        assertThat(statuses.getAllFor(player)).isEmpty();
+        assertThat(statuses.allFor(player)).isEmpty();
         assertThat(dsl.fetchCount(dsl.selectFrom("encounter_status"))).isZero();
     }
 
     @Profile("player-data-persistence-test")
     @Configuration(proxyBeanMethods = false)
     @Import({PlayerDataIntegrationTestConfig.class,
-            EncounterStatusServiceImpl.class, EncounterLifecycleServiceImpl.class})
+            EncounterOutcomeService.class, EncounterStatusQueryService.class})
     static class TestConfig {
         @Bean
         EventBus eventBus() {

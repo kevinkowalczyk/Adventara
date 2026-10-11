@@ -1,5 +1,8 @@
 package de.htwsaar.stl.adventara.encounters.infrastructure.lifecycle;
 
+import de.htwsaar.stl.adventara.encounters.application.port.EncounterStartFeedback;
+import de.htwsaar.stl.adventara.encounters.application.service.EncounterOutcomeService;
+import de.htwsaar.stl.adventara.encounters.application.service.EncounterStatusQueryService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
@@ -11,24 +14,23 @@ import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.PluginShutdown;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.persistence.AchievementPersistenceService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.persistence.CampaignPersistenceService;
-import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterService;
-import de.htwsaar.stl.adventara.encounters.application.service.EncounterServiceImpl;
-import de.htwsaar.stl.adventara.encounters.domain.database.EncounterDao;
+import de.htwsaar.stl.adventara.encounters.application.service.EncounterSessionService;
+import de.htwsaar.stl.adventara.encounters.application.service.EncounterSessionService;
+import de.htwsaar.stl.adventara.encounters.infrastructure.database.EncounterDao;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterFinishedEvent;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterOutcome;
 import de.htwsaar.stl.adventara.encounters.infrastructure.cache.EncounterCacheImpl;
 import de.htwsaar.stl.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceServiceImpl;
 import de.htwsaar.stl.adventara.encounters.infrastructure.listener.EncounterOutcomeListener;
-import de.htwsaar.stl.adventara.encounters.infrastructure.mapper.EncounterMapper;
-import de.htwsaar.stl.adventara.encounters.infrastructure.parser.EncounterParserYamlImpl;
-import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterDefinitionRegistrar;
-import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterRegistry;
-import de.htwsaar.stl.adventara.encounters.infrastructure.status.service.EncounterStatusServiceImpl;
-import de.htwsaar.stl.adventara.encounters.infrastructure.validator.EncounterValidatorImpl;
-import de.htwsaar.stl.adventara.encounters.infrastructure.validator.rules.EncounterFieldsRule;
-import de.htwsaar.stl.adventara.encounters.infrastructure.validator.rules.EncounterSpawnRule;
-import de.htwsaar.stl.adventara.encounters.infrastructure.validator.rules.EncounterWavesRule;
+import de.htwsaar.stl.adventara.encounters.infrastructure.definition.mapper.EncounterMapper;
+import de.htwsaar.stl.adventara.encounters.infrastructure.definition.parser.EncounterParserYamlImpl;
+import de.htwsaar.stl.adventara.encounters.infrastructure.definition.registry.EncounterDefinitionRegistrar;
+import de.htwsaar.stl.adventara.encounters.infrastructure.definition.registry.EncounterRegistry;
+import de.htwsaar.stl.adventara.encounters.infrastructure.definition.validator.EncounterValidatorImpl;
+import de.htwsaar.stl.adventara.encounters.infrastructure.definition.validator.rules.EncounterFieldsRule;
+import de.htwsaar.stl.adventara.encounters.infrastructure.definition.validator.rules.EncounterSpawnRule;
+import de.htwsaar.stl.adventara.encounters.infrastructure.definition.validator.rules.EncounterWavesRule;
 import de.htwsaar.stl.adventara.exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceService;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLeftEvent;
@@ -73,7 +75,7 @@ import org.springframework.test.context.ContextConfiguration;
 @DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)
 public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
     private final UUID player = UUID.randomUUID();
-    @Autowired private EncounterService encounters;
+    @Autowired private EncounterSessionService encounters;
     @Autowired private PlayerDataPersistenceService persistence;
     @Autowired private EncounterCacheImpl cache;
     @Autowired private EncounterDao dao;
@@ -204,8 +206,8 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
     @Import({DatabaseIntegrationTestConfig.class, PlayerDataCacheImpl.class,
             PlayerLoadCoordinator.class, EncounterCacheImpl.class,
             EncounterDefinitionRegistrar.class, EncounterPersistenceServiceImpl.class,
-            EncounterStatusServiceImpl.class, EncounterLifecycleServiceImpl.class,
-            EncounterOutcomeListener.class, EncounterServiceImpl.class,
+            EncounterOutcomeService.class, EncounterStatusQueryService.class,
+            EncounterOutcomeListener.class, EncounterSessionService.class,
             PlayerDataPersistenceServiceImpl.class, PlayerDataUnloader.class, PluginShutdown.class})
     public static class TestConfig {
         @Bean
@@ -226,6 +228,11 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
         @Bean
         TestEncounterEntitySpawner spawner() {
             return spy(new TestEncounterEntitySpawner());
+        }
+
+        @Bean
+        EncounterStartFeedback startFeedback() {
+            return (player, result) -> { };
         }
 
         @Bean

@@ -1,5 +1,7 @@
 package de.htwsaar.stl.adventara.notification.bukkit.listener;
 
+import de.htwsaar.stl.adventara.encounters.application.model.EncounterStartAnsweredEvent;
+import de.htwsaar.stl.adventara.encounters.application.model.EncounterStartResult;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -101,5 +103,18 @@ class EncounterNotificationListenerTest {
     private EncounterFinishedEvent finished(EncounterOutcome outcome) {
         return new EncounterFinishedEvent(UUID.randomUUID(), PLAYER_ID, ENCOUNTER_ID,
                 login.generation(), outcome);
+    }
+
+    @Test
+    void startAnswered_ShouldEnqueueTheStartFeedbackNotification() {
+        // Arrange
+        Notification feedback = new Notification.EncounterStartFeedback(EncounterStartResult.STARTED);
+        when(factory.encounterStartFeedback(EncounterStartResult.STARTED)).thenReturn(feedback);
+
+        // Act
+        events.post(new EncounterStartAnsweredEvent(PLAYER_ID, EncounterStartResult.STARTED));
+
+        // Assert
+        verify(notifications).enqueue(PLAYER_ID, feedback);
     }
 }

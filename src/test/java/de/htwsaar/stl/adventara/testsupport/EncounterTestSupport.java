@@ -4,7 +4,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterService;
+import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterSessionTermination;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import java.util.Optional;
 import java.util.UUID;
@@ -26,8 +26,8 @@ public final class EncounterTestSupport {
         return coordinator;
     }
 
-    public static EncounterService noActiveEncounters() {
-        EncounterService encounters = mock(EncounterService.class);
+    public static EncounterSessionTermination noActiveEncounters() {
+        EncounterSessionTermination encounters = mock(EncounterSessionTermination.class);
         when(encounters.stopForPlayer(any(), org.mockito.ArgumentMatchers.anyLong()))
                 .thenReturn(CompletableFuture.completedStage(null));
         when(encounters.shutdownSessions()).thenReturn(CompletableFuture.completedStage(null));

@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara;
 
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.persistence.CampaignPersistenceService;
-import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterService;
+import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterSessionTermination;
 import de.htwsaar.stl.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceService;
 import de.htwsaar.stl.adventara.exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceService;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.persistence.QuestProgressPersistenceService;
@@ -23,7 +23,7 @@ public class PluginShutdown {
     private final CampaignPersistenceService campaignPersistenceService;
     private final PlayerDiscoveryPersistenceService discoveryPersistenceService;
     private final EncounterPersistenceService encounterPersistenceService;
-    private final EncounterService encounters;
+    private final EncounterSessionTermination encounters;
 
     @PreDestroy
     public void preDestroy() {
