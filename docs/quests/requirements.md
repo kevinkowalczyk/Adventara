@@ -36,8 +36,9 @@ requirements:
 ```
 
 `npc` verweist auf eine ID aus `npcs.yml`. Dieses Requirement ist an eine
-Interaktion gebunden: Die Quest wird beim passenden NPC angeboten. Der erste
-Klick kann die Quest freischalten; danach kann der Spieler sie dort aktivieren.
+Interaktion gebunden: Die Quest wird beim passenden NPC angeboten. Sind alle
+übrigen Voraussetzungen erfüllt, schaltet ein Klick im NPC-Menü die Quest frei
+und nimmt sie zugleich an.
 Eine Voraussetzung `TALK_TO_NPC` entnimmt noch keine Gegenstände. Für eine
 Abgabe verwendest du zusätzlich oder stattdessen ein Objective vom Typ
 [`DELIVERY`](./objectives.md#delivery-gegenstaende-bei-einem-npc-abgeben).

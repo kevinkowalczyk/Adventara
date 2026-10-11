@@ -24,7 +24,8 @@ werden weiterhin geladen.
 
 ## 3. Menüs öffnen
 
-- `/quests` öffnet das Questmenü.
+- `/adventara` (oder `/menu`, `/journal`) öffnet das Hauptmenü.
+- `/quests` öffnet das Quest-Journal.
 - `/skills` öffnet das Skillmenü.
 
 Die Standardinhalte bieten neun unabhängige Quests und zwei kleine Kampagnen.

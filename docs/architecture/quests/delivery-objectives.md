@@ -1,15 +1,16 @@
 # Delivery Objective Flow
 
 A `DeliveryObjective` defines a required material, amount, and recipient NPC.
-The NPC GUI asks the delivery service to process active delivery objectives
-assigned to the NPC. The service validates quest status and objective ownership,
+The NPC quest menu asks the delivery service to process active delivery objectives
+assigned to the NPC (shift-click "Deliver", offered only while the player carries
+matching items, see `DeliveryReadinessQuery`). The service validates quest status and objective ownership,
 then records only items that were successfully removed.
 
 ```text
 NPC menu click
     │
     ▼
-NpcQuestGuiController (quest.bukkit.menu.npc)
+NpcQuestMenu → NpcQuestMenuService (quest.bukkit.menu.npc)
     │ QuestDeliveryUseCase.deliver(player, npc, quest, objective)
     ▼
 QuestDeliveryService

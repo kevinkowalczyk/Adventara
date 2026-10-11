@@ -6,20 +6,24 @@ The progress subsystem supplies objective state and events. Minecraft-facing com
 
 ## Quest menu
 
-`QuestGuiService` combines four sources:
+`QuestJournalService` combines five sources:
 
 - campaign scope determines which quest keys are visible;
 - quest status supplies lifecycle state;
 - quest definitions supply names, objectives, and requirements;
+- the campaign catalog supplies the owning campaign and its story order;
 - progress supplies counters for active quests.
 
-It passes this combined view to `QuestGuiMenu`. Progress therefore does not decide whether the menu shows current, current-campaign, all-active, or standalone quests.
+`QuestCardModel` turns each combined view into a short card (overall progress bar and the first
+objectives); `QuestDetailModel` lists every objective with its own bar. `QuestJournalMenu` only
+renders these models. Progress therefore does not decide whether the journal shows the story, all
+campaigns, side quests, or everything.
 
-This split is useful because filtering is a campaign/UI concern, while objective counters are reusable data. The trade-off is that the GUI service must compose several subsystems before rendering.
+This split is useful because filtering is a campaign/UI concern, while objective counters are reusable data. The trade-off is that the journal service must compose several subsystems before rendering.
 
 ## NPC quest menu
 
-`NpcQuestGuiService` restricts NPC offers to the player's current quest scope and builds a `QuestView` for each offer. It reads the relevant `QuestProgress` tracker and converts an absent tracker to an empty objective map.
+`NpcQuestMenuService` restricts NPC offers to the player's current quest scope and builds a `QuestView` for each offer. It reads the relevant `QuestProgress` tracker and converts an absent tracker to an empty objective map. For active deliveries it asks `DeliveryReadinessQuery` how many items the player carries ("You carry 8 / 12 Oak Log").
 
 NPC requirements and display names remain NPC/quest concerns. Progress contributes only current objective amounts.
 

@@ -13,6 +13,7 @@ systems work. Pages describe the implementation and its design trade-offs.
 - [Player data lifecycle](./playerdata/lifecycle.md)
 - [Player data readiness](./playerdata/readiness.md)
 - [Blocktracker lifecycle and persistence](./blocktracker.md)
+- [Menu kit, hub and navigation](./gui/menu-kit.md)
 
 - [Campaigns](./campaign/index.md)
 - [Static NPC presentation](./npc/index.md)

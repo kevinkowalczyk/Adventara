@@ -3,11 +3,12 @@
 Die Beispiele enthalten neun Standalone-Quests, zwei aufeinander aufbauende
 Kampagnen und die beiden NPCs **Farmer Elin** und **Miner Bram**. Drei Aufgaben
 werden erst bei einem NPC freigeschaltet. Damit kannst du die Hinweise der
-Kampagnenführung, die getrennte Questannahme und Gebietsziele ausprobieren.
+Kampagnenführung, die Questannahme beim NPC und Gebietsziele ausprobieren.
 
-Öffne `/campaigns` für Kampagnen und `/quests` für das Quest-Journal. Nimm eine
-Aufgabe **vor** dem Sammeln oder Kämpfen an. Nach erfüllten Zielen schließt du
-sie mit einem Linksklick im Journal ab und erhältst die Belohnung.
+Öffne `/adventara` für das Hauptmenü, `/campaigns` für Kampagnen und `/quests`
+für das Quest-Journal. Nimm eine Aufgabe **vor** dem Sammeln oder Kämpfen an
+(Shift-Klick auf die Karte). Nach erfüllten Zielen holst du die Belohnung mit
+einem Shift-Klick im Journal ab.
 
 ## Bei der Rückkehr
 
@@ -58,7 +59,7 @@ alle Ziele zu erfüllen (`READY`) genügt noch nicht.
 | `scouts_on_the_road`        | Keine                                     | Im Journal annehmen; Zombies und Skelette an beliebigen Orten besiegen. |
 | `miners_materials`          | `a_lumberjacks_day` abgeschlossen         | Zwölf Eichenstämme und sechzehn Stein bei Bram abgeben.                 |
 | `supplies_for_the_watch`    | `a_lumberjacks_day` abgeschlossen         | Acht Eichenstämme bei Bram abgeben.                                     |
-| `the_miners_spare_tools`    | `miners_materials` abgeschlossen          | Bei Bram freischalten, dann annehmen; Kohle- und Eisenerz abbauen.      |
+| `the_miners_spare_tools`    | `miners_materials` abgeschlossen          | Bei Bram mit einem Klick annehmen; Kohle- und Eisenerz abbauen.         |
 | `routes_for_the_watch`      | `scouts_on_the_road` abgeschlossen        | Zwei Dörfer entdecken.                                                  |
 | `creatures_at_the_treeline` | `routes_for_the_watch` abgeschlossen      | Zombies und Spinnen im **North Treeline** besiegen.                     |
 | `storm_the_raider_camp`     | `creatures_at_the_treeline` abgeschlossen | Plünderer und Diener im **Old Quarry Camp** besiegen.                   |
@@ -143,13 +144,13 @@ keinen tatsächlichen Durchlauf im Spiel.
 Im Kampagnenmenü liegen die Hinweise im Buch **Next steps** in der unteren
 Leiste. Klicke darauf, um alle Schritte zu lesen. Die Orientierung bezieht sich
 auf die Kampagne, die du gerade verfolgst: Starte eine verfügbare Kampagne oder
-wähle eine bereits laufende Kampagne erneut aus. Im Quest-Journal zeigt der
-Filter **Standalone Only** bewusst keine Kampagnenhinweise; wechsle beispielsweise
-zu **Current Campaign Only**.
+wähle eine bereits laufende Kampagne erneut aus. Im Quest-Journal zeigt der Knopf
+**Next steps** dieselben Hinweise; das Story-Banner in `/adventara` nennt den
+nächsten Schritt.
 
 Mit den aktuellen Beispielen sollte nach dem Start von `ashwood_alarm` ein
-Hinweis auf Farmer Elin erscheinen. Nach ihrer Freischaltung von
-`timber_for_the_barricades` empfiehlt das Menü die Annahme im Journal. Nach dem
+Hinweis auf Farmer Elin erscheinen. In ihrem Menü nimmst du
+`timber_for_the_barricades` mit einem Klick an. Nach dem
 Start von `broken_banner` führt es zu Miner Bram und `rebuild_the_arsenal`.
 
 Falls Elin stattdessen sofort ihren Encounter-Dialog öffnet, vergleiche deine

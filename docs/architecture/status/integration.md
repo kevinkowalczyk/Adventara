@@ -4,13 +4,13 @@
 
 ## Quest menus
 
-`QuestGuiService` and `NpcQuestGuiService` combine status (`QuestStatusQuery.allFor`) with quest definitions, requirements, campaign scope, and optional progress. Status controls the visual lifecycle state and which interaction the lifecycle will accept.
+`QuestJournalService` and `NpcQuestMenuService` combine status (`QuestStatusQuery.allFor`) with quest definitions, requirements, campaign scope, and optional progress. Status controls the visual lifecycle state and which interaction the lifecycle will accept.
 
 Missing status is handled by presentation as locked where a fallback is needed. Rendering itself does not mutate status.
 
 ## Sidebar tracking
 
-`QuestTrackerService` permits pinning only quests for which `QuestStatusQuery.isActive` holds. `QuestSidebarListener` removes a quest after `QuestReadyEvent`, because ready quests no longer have active objective progress.
+`QuestTrackerService` permits pinning only quests for which `QuestStatusQuery.isActive` holds and reports the outcome as a `TrackingResult` (`PINNED`, `UNPINNED`, `NOT_ACTIVE`, `NO_ROOM`, `UNKNOWN_QUEST`), which the menus show on the action bar. `QuestSidebarListener` removes a quest after `QuestReadyEvent`, because ready quests no longer have active objective progress.
 
 The sidebar owns only presentation tracking. It cannot activate a quest or change its lifecycle status.
 
