@@ -9,7 +9,7 @@ outcomes; Bukkit owns scheduling, configuration-based rendering and output.
 ```text
 notification/application/model/    Notification records, priorities, results and session tokens
 notification/application/port/     NotificationSender
-notification/application/service/  Factory, queue and NotificationCoordinator
+notification/application/service/  Factory, queue and NotificationCoordinatorService
 notification/bukkit/adapter/       Scheduler driver, sender and presentation helpers
 notification/bukkit/listener/      Domain-event translation and registration
 notification/bukkit/messages/      Existing message configuration helper

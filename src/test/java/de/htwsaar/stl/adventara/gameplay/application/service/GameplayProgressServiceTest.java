@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.gameplay.application;
+package de.htwsaar.stl.adventara.gameplay.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;

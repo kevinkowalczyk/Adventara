@@ -4,7 +4,7 @@ import de.htwsaar.stl.adventara.campaign.domain.events.CampaignActivatedEvent;
 import de.htwsaar.stl.adventara.campaign.domain.events.CampaignAvailableEvent;
 import de.htwsaar.stl.adventara.campaign.domain.events.CampaignCompletedEvent;
 import de.htwsaar.stl.adventara.campaign.domain.events.CampaignTrackingChangedEvent;
-import de.htwsaar.stl.adventara.notification.application.port.inbound.CampaignTransitionNotificationPort;
+import de.htwsaar.stl.adventara.notification.application.port.inbound.CampaignTransitionRecorder;
 import de.htwsaar.stl.adventara.notification.application.model.CampaignTransition.Kind;
 import de.htwsaar.stl.adventara.notification.application.model.CampaignTransition;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLeftEvent;
@@ -26,7 +26,7 @@ import org.springframework.stereotype.Component;
 public class CampaignTransitionNotificationListener {
 
     private final DomainEventSubscriptions eventSubscriptions;
-    private final CampaignTransitionNotificationPort coordinator;
+    private final CampaignTransitionRecorder transitions;
 
     @PostConstruct
     public void registerEventHandlers() {
@@ -75,7 +75,7 @@ public class CampaignTransitionNotificationListener {
 
     @Subscribe
     public void onPlayerLeave(PlayerLeftEvent event) {
-        coordinator.logout(event.getPlayer());
+        transitions.logout(event.getPlayer());
     }
 
     @PreDestroy
@@ -85,6 +85,6 @@ public class CampaignTransitionNotificationListener {
 
     /** Passes only the recipient and immutable subject identifiers into coordination. */
     private void record(UUID playerId, Kind kind, String subjectId) {
-        coordinator.record(playerId, new CampaignTransition(kind, subjectId));
+        transitions.record(playerId, new CampaignTransition(kind, subjectId));
     }
 }

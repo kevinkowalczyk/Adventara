@@ -13,7 +13,7 @@ import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardGrantReque
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardGrantStatus;
 import de.htwsaar.stl.adventara.quest.rewards.application.port.EconomyRewardPort;
 import de.htwsaar.stl.adventara.quest.rewards.application.port.InventoryRewardPort;
-import de.htwsaar.stl.adventara.quest.rewards.application.service.RewardGrantServiceImpl;
+import de.htwsaar.stl.adventara.quest.rewards.application.service.RewardGrantService;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.skills.domain.model.XpSource;
 import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillExperienceRecorder;
@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-class RewardGrantServiceImplTest {
+class RewardGrantServiceTest {
 
     private static final UUID PLAYER = UUID.fromString("cfb9424d-1154-4523-b506-325b85af1271");
 
@@ -34,7 +34,7 @@ class RewardGrantServiceImplTest {
         RecordingInventory inventory = new RecordingInventory();
         RecordingEconomy economy = new RecordingEconomy();
         RecordingSkills skills = new RecordingSkills();
-        RewardGrantServiceImpl service = new RewardGrantServiceImpl(inventory, economy, skills);
+        RewardGrantService service = new RewardGrantService(inventory, economy, skills);
 
         // Act
         RewardGrantReport report = service.grantRewards(PLAYER, List.of(
@@ -68,7 +68,7 @@ class RewardGrantServiceImplTest {
         RecordingInventory inventory = new RecordingInventory(calls);
         RecordingEconomy economy = new RecordingEconomy(calls);
         RecordingSkills skills = new RecordingSkills(calls);
-        RewardGrantServiceImpl service = new RewardGrantServiceImpl(inventory, economy, skills);
+        RewardGrantService service = new RewardGrantService(inventory, economy, skills);
 
         // Act
         service.grantRewards(PLAYER, List.of(
@@ -91,7 +91,7 @@ class RewardGrantServiceImplTest {
         inventory.checkResult = RewardDeliveryResult.playerUnavailable();
         RecordingEconomy economy = new RecordingEconomy();
         RecordingSkills skills = new RecordingSkills();
-        RewardGrantServiceImpl service = new RewardGrantServiceImpl(inventory, economy, skills);
+        RewardGrantService service = new RewardGrantService(inventory, economy, skills);
 
         // Act
         RewardGrantReport report = service.grantRewards(PLAYER, List.of(
@@ -119,7 +119,7 @@ class RewardGrantServiceImplTest {
                 RewardDeliveryResult.playerUnavailable(), RewardDeliveryResult.playerUnavailable());
         RecordingEconomy economy = new RecordingEconomy();
         RecordingSkills skills = new RecordingSkills();
-        RewardGrantServiceImpl service = new RewardGrantServiceImpl(inventory, economy, skills);
+        RewardGrantService service = new RewardGrantService(inventory, economy, skills);
 
         // Act
         RewardGrantReport report = service.grantRewards(PLAYER, List.of(
@@ -148,7 +148,7 @@ class RewardGrantServiceImplTest {
         inventory.checkResult = RewardDeliveryResult.failed("Player region is not owned here");
         RecordingEconomy economy = new RecordingEconomy();
         RecordingSkills skills = new RecordingSkills();
-        RewardGrantServiceImpl service = new RewardGrantServiceImpl(inventory, economy, skills);
+        RewardGrantService service = new RewardGrantService(inventory, economy, skills);
 
         // Act
         RewardGrantReport report = service.grantRewards(PLAYER, List.of(
@@ -174,7 +174,7 @@ class RewardGrantServiceImplTest {
         RecordingInventory inventory = new RecordingInventory();
         RecordingEconomy economy = new RecordingEconomy();
         economy.result = RewardDeliveryResult.economyUnavailable();
-        RewardGrantServiceImpl service = new RewardGrantServiceImpl(
+        RewardGrantService service = new RewardGrantService(
                 inventory, economy, new RecordingSkills());
 
         // Act
@@ -201,7 +201,7 @@ class RewardGrantServiceImplTest {
         inventory.grantResult = RewardDeliveryResult.failed("inventory unavailable");
         RecordingEconomy economy = new RecordingEconomy();
         economy.result = RewardDeliveryResult.economyUnavailable();
-        RewardGrantServiceImpl service = new RewardGrantServiceImpl(
+        RewardGrantService service = new RewardGrantService(
                 inventory, economy, new RecordingSkills());
 
         // Act
@@ -227,7 +227,7 @@ class RewardGrantServiceImplTest {
         inventory.throwFor = RewardType.MONEY;
         RecordingEconomy economy = new RecordingEconomy();
         economy.result = RewardDeliveryResult.economyUnavailable();
-        RewardGrantServiceImpl service = new RewardGrantServiceImpl(
+        RewardGrantService service = new RewardGrantService(
                 inventory, economy, new RecordingSkills());
 
         // Act
@@ -262,7 +262,7 @@ class RewardGrantServiceImplTest {
         RecordingInventory inventory = new RecordingInventory();
         RecordingEconomy economy = new RecordingEconomy();
         economy.result = RewardDeliveryResult.failed("deposit rejected");
-        RewardGrantServiceImpl service = new RewardGrantServiceImpl(
+        RewardGrantService service = new RewardGrantService(
                 inventory, economy, new RecordingSkills());
 
         // Act
@@ -287,7 +287,7 @@ class RewardGrantServiceImplTest {
         RecordingEconomy economy = new RecordingEconomy();
         RecordingSkills skills = new RecordingSkills();
         skills.failure = new IllegalStateException("progression unavailable");
-        RewardGrantServiceImpl service = new RewardGrantServiceImpl(inventory, economy, skills);
+        RewardGrantService service = new RewardGrantService(inventory, economy, skills);
 
         // Act
         RewardGrantReport report = service.grantRewards(PLAYER, List.of(
@@ -315,7 +315,7 @@ class RewardGrantServiceImplTest {
         RecordingInventory inventory = new RecordingInventory();
         RecordingEconomy economy = new RecordingEconomy();
         RecordingSkills skills = new RecordingSkills();
-        RewardGrantServiceImpl service = new RewardGrantServiceImpl(inventory, economy, skills);
+        RewardGrantService service = new RewardGrantService(inventory, economy, skills);
 
         // Act
         RewardGrantReport report = service.grantRewards(PLAYER, List.of());
@@ -333,7 +333,7 @@ class RewardGrantServiceImplTest {
         inventory.checkFailure = new IllegalStateException("ownership check failed");
         RecordingEconomy economy = new RecordingEconomy();
         RecordingSkills skills = new RecordingSkills();
-        RewardGrantServiceImpl service = new RewardGrantServiceImpl(inventory, economy, skills);
+        RewardGrantService service = new RewardGrantService(inventory, economy, skills);
 
         // Act
         RewardGrantReport report = service.grantRewards(PLAYER, List.of(
@@ -356,7 +356,7 @@ class RewardGrantServiceImplTest {
         RecordingInventory inventory = new RecordingInventory();
         RecordingEconomy economy = new RecordingEconomy();
         RecordingSkills skills = new RecordingSkills();
-        RewardGrantServiceImpl service = new RewardGrantServiceImpl(inventory, economy, skills);
+        RewardGrantService service = new RewardGrantService(inventory, economy, skills);
         List<RewardGrantRequest> requests = new ArrayList<>(List.of(
                 new RewardGrantRequest(RewardType.BREAD, 2)));
 

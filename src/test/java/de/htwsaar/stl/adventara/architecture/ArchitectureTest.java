@@ -4,9 +4,7 @@ import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
-import org.springframework.stereotype.Service;
 
-import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 @AnalyzeClasses(
@@ -37,12 +35,11 @@ public class ArchitectureTest {
                             );
 
     @ArchTest
-    static final ArchRule serviceNameMustEndWithImpl =
-            classes()
+    static final ArchRule applicationServicesShouldNotUseImplSuffix =
+            noClasses()
                     .that()
-                    .resideInAPackage("..service..")
-                    .and()
-                    .haveSimpleNameEndingWith("Impl")
+                    .resideInAPackage("..application.service..")
                     .should()
-                    .beAnnotatedWith(Service.class);
+                    .haveSimpleNameEndingWith("Impl")
+                    .because("use-case implementations are named after their port with a Service suffix");
 }

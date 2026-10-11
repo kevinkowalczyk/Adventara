@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.delivery.application.service;
 
 import de.htwsaar.stl.adventara.delivery.application.port.PlayerItemGateway;
-import de.htwsaar.stl.adventara.delivery.application.port.inbound.QuestDeliveryService;
+import de.htwsaar.stl.adventara.delivery.application.port.inbound.QuestDeliveryUseCase;
 import de.htwsaar.stl.adventara.delivery.domain.DeliveryResult;
 import de.htwsaar.stl.adventara.delivery.domain.ItemKey;
 import de.htwsaar.stl.adventara.delivery.domain.RemovalResult;
@@ -19,7 +19,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
-public class QuestDeliveryServiceImpl implements QuestDeliveryService {
+public class QuestDeliveryService implements QuestDeliveryUseCase {
 
     private final QuestProgressQuery progressQuery;
     private final QuestProgressRecorder progressRecorder;

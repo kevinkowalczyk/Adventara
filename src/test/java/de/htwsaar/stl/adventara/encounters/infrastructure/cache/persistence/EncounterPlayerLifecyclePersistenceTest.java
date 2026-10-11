@@ -27,6 +27,7 @@ import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.persistence.Qu
 import de.htwsaar.stl.adventara.skills.infrastructure.cache.persistence.SkillPersistenceService;
 import de.htwsaar.stl.adventara.testsupport.EncounterTestSupport;
 import java.util.ArrayDeque;
+import java.util.List;
 import java.util.Map;
 import java.util.Queue;
 import java.util.UUID;
@@ -55,8 +56,8 @@ class EncounterPlayerLifecyclePersistenceTest {
     private final EncounterPersistenceService encounters =
             new EncounterPersistenceServiceImpl(cache, dao, reads);
     private final PlayerDataPersistenceService lifecycle = new PlayerDataPersistenceServiceImpl(
-            coordinator, statuses, progress, skills, campaigns, discoveries, achievements,
-            encounters, EncounterTestSupport.noActiveEncounters(), dirty, writes);
+            coordinator, List.of(skills, progress, statuses, campaigns, discoveries, achievements, encounters),
+            EncounterTestSupport.noActiveEncounters(), dirty, writes);
 
     @BeforeEach
     void setUp() {

@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.quest.bukkit.menu.npc;
 
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
-import de.htwsaar.stl.adventara.delivery.application.port.inbound.QuestDeliveryService;
+import de.htwsaar.stl.adventara.delivery.application.port.inbound.QuestDeliveryUseCase;
 import de.htwsaar.stl.adventara.delivery.domain.DeliveryResult;
 import de.htwsaar.stl.adventara.quest.bukkit.tracker.QuestTrackerService;
 import de.htwsaar.stl.adventara.quest.domain.events.status.NpcInteractionEvent;
@@ -23,7 +23,7 @@ public class NpcQuestGuiController {
     private final NpcQuestGuiManager manager;
     private final NpcQuestGuiService service;
     private final QuestTrackerService trackerService;
-    private final QuestDeliveryService deliveryService;
+    private final QuestDeliveryUseCase deliveryService;
     private final PlatformTaskScheduler taskScheduler;
 
     /** May be called from any thread; creation, rendering and opening run on the next player tick. */

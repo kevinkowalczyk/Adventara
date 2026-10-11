@@ -1,5 +1,6 @@
-package de.htwsaar.stl.adventara.gameplay.application;
+package de.htwsaar.stl.adventara.gameplay.application.service;
 
+import de.htwsaar.stl.adventara.gameplay.application.port.inbound.GameplayActionRecorder;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
 import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.BlockBrokenEvent;
@@ -21,20 +22,14 @@ import org.springframework.stereotype.Service;
 @Service
 @Slf4j
 @RequiredArgsConstructor
-public class GameplayProgressService {
+public class GameplayProgressService implements GameplayActionRecorder {
 
     private final DomainEventPublisher events;
     private final BlockSkillRewardQuery blockRewards;
     private final EnemySkillRewardQuery enemyRewards;
     private final SkillExperienceRecorder skills;
 
-    /**
-     * Records one eligible block action; eligibility is decided by the incoming adapter.
-     * Resolver calls are side-effect free and XP is awarded at most once for this invocation.
-     *
-     * @param player the player responsible for the action
-     * @param source the snapshot captured before block-changing handlers
-     */
+    @Override
     public void recordBlockBreak(UUID player, BlockSource source) {
         Objects.requireNonNull(player, "player");
         Objects.requireNonNull(source, "source");
@@ -43,14 +38,7 @@ public class GameplayProgressService {
         reward.ifPresent(value -> awardExperience(player, value, XpSource.BLOCK_BREAK));
     }
 
-    /**
-     * Records one kill attributed by the incoming adapter, retaining the death-time position.
-     * This method performs no entity lookup or scheduler switch.
-     *
-     * @param player the killer determined by the platform event
-     * @param source the enemy identity captured at death
-     * @param position the killed enemy's position at death, not the player's position
-     */
+    @Override
     public void recordEntityKill(UUID player, EnemyKey source, WorldPosition position) {
         Objects.requireNonNull(player, "player");
         Objects.requireNonNull(source, "source");

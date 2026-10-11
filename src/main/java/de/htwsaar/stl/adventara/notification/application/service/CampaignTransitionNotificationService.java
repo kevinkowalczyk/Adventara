@@ -11,7 +11,7 @@ import de.htwsaar.stl.adventara.notification.application.model.Notification;
 import de.htwsaar.stl.adventara.notification.application.model.NotificationPriority;
 import de.htwsaar.stl.adventara.notification.application.port.CampaignNotificationScheduler;
 import de.htwsaar.stl.adventara.notification.application.port.GuidanceNotificationOutput;
-import de.htwsaar.stl.adventara.notification.application.port.inbound.CampaignTransitionNotificationPort;
+import de.htwsaar.stl.adventara.notification.application.port.inbound.CampaignTransitionRecorder;
 import de.htwsaar.stl.adventara.notification.application.model.CampaignTransition.Kind;
 import de.htwsaar.stl.adventara.notification.application.model.CampaignTransition;
 import de.htwsaar.stl.adventara.playerdata.application.port.inbound.PlayerDataReadinessQuery;
@@ -36,7 +36,7 @@ import org.springframework.stereotype.Service;
 /** Coalesces transition facts and prepares one current guidance hint after lifecycle processing. */
 @Service
 @Slf4j
-public class CampaignTransitionNotificationCoordinator implements CampaignTransitionNotificationPort {
+public class CampaignTransitionNotificationService implements CampaignTransitionRecorder {
 
     private static final String FALLBACK_GUIDANCE =
             "Open Campaigns or your Quest Journal to see what you can do next.";
@@ -51,7 +51,7 @@ public class CampaignTransitionNotificationCoordinator implements CampaignTransi
     private final Map<UUID, LoginSession> sessions = new ConcurrentHashMap<>();
     private volatile boolean stopped;
 
-    public CampaignTransitionNotificationCoordinator(
+    public CampaignTransitionNotificationService(
             CampaignNotificationScheduler scheduler,
             PlayerDataReadinessQuery readinessQuery,
             CampaignGuidanceQuery guidanceQuery,

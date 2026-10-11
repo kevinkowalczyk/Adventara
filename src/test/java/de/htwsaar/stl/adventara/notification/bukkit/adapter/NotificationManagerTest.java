@@ -6,7 +6,7 @@ import de.htwsaar.stl.adventara.TaskHandle;
 import de.htwsaar.stl.adventara.notification.application.model.Notification;
 import de.htwsaar.stl.adventara.notification.application.model.NotificationDeliveryResult;
 import de.htwsaar.stl.adventara.notification.application.model.NotificationPriority;
-import de.htwsaar.stl.adventara.notification.application.service.NotificationCoordinatorImpl;
+import de.htwsaar.stl.adventara.notification.application.service.NotificationCoordinatorService;
 import de.htwsaar.stl.adventara.testsupport.ConcurrentTestActions;
 import de.htwsaar.stl.adventara.testsupport.TestPlatformTaskScheduler;
 import java.time.Duration;
@@ -31,7 +31,7 @@ class NotificationManagerTest {
 
     @BeforeEach
     void setUp() {
-        NotificationCoordinatorImpl coordinator = new NotificationCoordinatorImpl(
+        NotificationCoordinatorService coordinator = new NotificationCoordinatorService(
                 (recipient, notification) -> {
                     assertThat(scheduler.inPlayerContext)
                             .as("delivery must run in the player context").isTrue();

@@ -4,7 +4,7 @@ import de.htwsaar.stl.adventara.delivery.domain.DeliveryResult;
 import java.util.UUID;
 
 /** Coordinates item removal and progress for an active NPC delivery objective. */
-public interface QuestDeliveryService {
+public interface QuestDeliveryUseCase {
 
     /**
      * Validates the active objective, removes available items and applies the accepted quantity.

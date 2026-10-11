@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
 import java.util.ArrayDeque;
+import java.util.List;
 import java.util.Queue;
 import java.util.UUID;
 import java.util.concurrent.*;
@@ -62,13 +63,9 @@ class PlayerDataPersistenceServiceTest {
         playerDataCache = new PlayerDataCacheImpl();
         persistenceService = new PlayerDataPersistenceServiceImpl(
                 loadCoordinator,
-                statusPersistenceService,
-                progressPersistenceService,
-                skillPersistenceService,
-                campaignPersistenceService,
-                discoveryPersistenceService,
-                achievementPersistenceService,
-                encounterPersistenceService,
+                List.of(skillPersistenceService, progressPersistenceService, statusPersistenceService,
+                        campaignPersistenceService, discoveryPersistenceService,
+                        achievementPersistenceService, encounterPersistenceService),
                 EncounterTestSupport.noActiveEncounters(),
                 playerDataCache,
                 Runnable::run
@@ -314,13 +311,9 @@ class PlayerDataPersistenceServiceTest {
         QueuedExecutor executor = new QueuedExecutor();
         persistenceService = new PlayerDataPersistenceServiceImpl(
                 loadCoordinator,
-                statusPersistenceService,
-                progressPersistenceService,
-                skillPersistenceService,
-                campaignPersistenceService,
-                discoveryPersistenceService,
-                achievementPersistenceService,
-                encounterPersistenceService,
+                List.of(skillPersistenceService, progressPersistenceService, statusPersistenceService,
+                        campaignPersistenceService, discoveryPersistenceService,
+                        achievementPersistenceService, encounterPersistenceService),
                 EncounterTestSupport.noActiveEncounters(),
                 playerDataCache,
                 executor
@@ -355,13 +348,9 @@ class PlayerDataPersistenceServiceTest {
         QueuedExecutor executor = new QueuedExecutor();
         persistenceService = new PlayerDataPersistenceServiceImpl(
                 loadCoordinator,
-                statusPersistenceService,
-                progressPersistenceService,
-                skillPersistenceService,
-                campaignPersistenceService,
-                discoveryPersistenceService,
-                achievementPersistenceService,
-                encounterPersistenceService,
+                List.of(skillPersistenceService, progressPersistenceService, statusPersistenceService,
+                        campaignPersistenceService, discoveryPersistenceService,
+                        achievementPersistenceService, encounterPersistenceService),
                 EncounterTestSupport.noActiveEncounters(),
                 playerDataCache,
                 executor
@@ -382,13 +371,9 @@ class PlayerDataPersistenceServiceTest {
         QueuedExecutor executor = new QueuedExecutor();
         persistenceService = new PlayerDataPersistenceServiceImpl(
                 loadCoordinator,
-                statusPersistenceService,
-                progressPersistenceService,
-                skillPersistenceService,
-                campaignPersistenceService,
-                discoveryPersistenceService,
-                achievementPersistenceService,
-                encounterPersistenceService,
+                List.of(skillPersistenceService, progressPersistenceService, statusPersistenceService,
+                        campaignPersistenceService, discoveryPersistenceService,
+                        achievementPersistenceService, encounterPersistenceService),
                 EncounterTestSupport.noActiveEncounters(),
                 playerDataCache,
                 executor

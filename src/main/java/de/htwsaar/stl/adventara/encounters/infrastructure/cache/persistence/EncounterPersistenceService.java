@@ -1,11 +1,12 @@
 package de.htwsaar.stl.adventara.encounters.infrastructure.cache.persistence;
 
+import de.htwsaar.stl.adventara.playerdata.persistence.PlayerDataPart;
 import de.htwsaar.stl.adventara.playerdata.persistence.PreparedPlayerDataLoad;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 /** Bridges encounter outcomes to the generation-aware player-data lifecycle. */
-public interface EncounterPersistenceService {
+public interface EncounterPersistenceService extends PlayerDataPart {
     /**
      * Reads statuses on the encounter database executor without changing the cache.
      * The player-data coordinator applies the result only to the current login generation.

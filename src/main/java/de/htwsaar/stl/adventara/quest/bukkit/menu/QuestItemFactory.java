@@ -473,8 +473,8 @@ public class QuestItemFactory {
         for (Reward reward : view.quest().rewards()) {
             rewards.add(Component.text("★ ", NamedTextColor.GREEN)
                     .append(Component.text(
-                            reward.getAmount() + " " +
-                                    upperCaseFirstLetter(GuiTextFormat.formatEnumName(reward.getName().toString())),
+                            reward.amount() + " " +
+                                    upperCaseFirstLetter(GuiTextFormat.formatEnumName(reward.type().toString())),
                             NamedTextColor.GREEN)));
         }
 

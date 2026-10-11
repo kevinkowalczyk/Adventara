@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.exploration.infrastructure.cache.persistence;
 
+import de.htwsaar.stl.adventara.playerdata.persistence.PlayerDataPart;
 import de.htwsaar.stl.adventara.playerdata.persistence.PreparedPlayerDataLoad;
 
 import java.util.UUID;
@@ -9,7 +10,7 @@ import java.util.concurrent.CompletableFuture;
  * Loads, saves and unloads discovered structures as one part of a player's
  * coordinated persistent data.
  */
-public interface PlayerDiscoveryPersistenceService {
+public interface PlayerDiscoveryPersistenceService extends PlayerDataPart {
 
     /** Loads and immediately applies a player's persisted discoveries. */
     default CompletableFuture<Void> loadPlayer(UUID player) {

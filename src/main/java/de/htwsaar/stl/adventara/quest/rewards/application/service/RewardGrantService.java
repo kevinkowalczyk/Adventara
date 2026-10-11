@@ -8,7 +8,7 @@ import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardGrantRepor
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardGrantRequest;
 import de.htwsaar.stl.adventara.quest.rewards.application.port.EconomyRewardPort;
 import de.htwsaar.stl.adventara.quest.rewards.application.port.InventoryRewardPort;
-import de.htwsaar.stl.adventara.quest.rewards.application.port.inbound.RewardGrantService;
+import de.htwsaar.stl.adventara.quest.rewards.application.port.inbound.RewardGrantUseCase;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.skills.domain.model.XpSource;
 import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillExperienceRecorder;
@@ -25,7 +25,7 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class RewardGrantServiceImpl implements RewardGrantService {
+public class RewardGrantService implements RewardGrantUseCase {
 
     private final InventoryRewardPort inventory;
     private final EconomyRewardPort economy;

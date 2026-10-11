@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.UUID;
 
 /** Coordinates an ordered, single-attempt grant without owning inventory or economy state. */
-public interface RewardGrantService {
+public interface RewardGrantUseCase {
 
     /**
      * Grants requests in their original order, retaining duplicates and each attempt's outcome.

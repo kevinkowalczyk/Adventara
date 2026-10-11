@@ -37,7 +37,7 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-class CampaignTransitionNotificationCoordinatorTest {
+class CampaignTransitionNotificationServiceTest {
 
     private static final UUID PLAYER = UUID.fromString("34272542-9234-47e7-98cc-dd6050eb6612");
     private static final String CAMPAIGN_ID = "ashwood_alarm";
@@ -50,11 +50,11 @@ class CampaignTransitionNotificationCoordinatorTest {
     private final GuidanceNotificationOutput output = mock(GuidanceNotificationOutput.class);
     private final Notification notification = new Notification.ConfiguredTitle(
             "fixture", "subject", "Fixture", NotificationPriority.HIGH);
-    private CampaignTransitionNotificationCoordinator coordinator;
+    private CampaignTransitionNotificationService coordinator;
 
     @BeforeEach
     void setUp() {
-        coordinator = new CampaignTransitionNotificationCoordinator(
+        coordinator = new CampaignTransitionNotificationService(
                 new QueuedPlayerScheduler(scheduledTasks), readinessQuery, guidanceQuery,
                 campaignRepository, questService, notificationFactory, output);
         when(readinessQuery.getReadiness(PLAYER)).thenReturn(
@@ -187,7 +187,7 @@ class CampaignTransitionNotificationCoordinatorTest {
         for (List<Kind> eventOrder : eventOrders) {
             Queue<Runnable> tasks = new ArrayDeque<>();
             RecordingOutput recordingOutput = new RecordingOutput();
-            CampaignTransitionNotificationCoordinator subject = coordinator(
+            CampaignTransitionNotificationService subject = coordinator(
                     tasks, new NotificationFactory(), recordingOutput);
             when(questService.getQuest("shared_quest")).thenReturn(Optional.of(
                     quest("shared_quest", "Shared Quest")));
@@ -224,7 +224,7 @@ class CampaignTransitionNotificationCoordinatorTest {
         // Arrange
         Queue<Runnable> tasks = new ArrayDeque<>();
         RecordingOutput recordingOutput = new RecordingOutput();
-        CampaignTransitionNotificationCoordinator subject = coordinator(
+        CampaignTransitionNotificationService subject = coordinator(
                 tasks, new NotificationFactory(), recordingOutput);
         when(guidanceQuery.getGuidance(PLAYER))
                 .thenThrow(new IllegalStateException("temporary query failure"))
@@ -248,7 +248,7 @@ class CampaignTransitionNotificationCoordinatorTest {
         Queue<Runnable> tasks = new ArrayDeque<>();
         RecordingOutput recordingOutput = new RecordingOutput();
         recordingOutput.failFirst = true;
-        CampaignTransitionNotificationCoordinator subject = coordinator(
+        CampaignTransitionNotificationService subject = coordinator(
                 tasks, new NotificationFactory(), recordingOutput);
 
         // Act
@@ -267,10 +267,10 @@ class CampaignTransitionNotificationCoordinatorTest {
         // Arrange
         Queue<Runnable> tasks = new ArrayDeque<>();
         RecordingOutput recordingOutput = new RecordingOutput();
-        AtomicReference<CampaignTransitionNotificationCoordinator> subjectRef =
+        AtomicReference<CampaignTransitionNotificationService> subjectRef =
                 new AtomicReference<>();
         recordingOutput.afterFirstAttempt = ignored -> subjectRef.get().logout(PLAYER);
-        CampaignTransitionNotificationCoordinator subject = coordinator(
+        CampaignTransitionNotificationService subject = coordinator(
                 tasks, new NotificationFactory(), recordingOutput);
         subjectRef.set(subject);
 
@@ -288,9 +288,9 @@ class CampaignTransitionNotificationCoordinatorTest {
         // Arrange
         Queue<Runnable> tasks = new ArrayDeque<>();
         RecordingOutput recordingOutput = new RecordingOutput();
-        CampaignTransitionNotificationCoordinator subject = coordinator(
+        CampaignTransitionNotificationService subject = coordinator(
                 tasks, new NotificationFactory(), recordingOutput);
-        AtomicReference<CampaignTransitionNotificationCoordinator> subjectRef =
+        AtomicReference<CampaignTransitionNotificationService> subjectRef =
                 new AtomicReference<>(subject);
         AtomicReference<Boolean> injected = new AtomicReference<>(false);
         doAnswer(invocation -> {
@@ -339,9 +339,9 @@ class CampaignTransitionNotificationCoordinatorTest {
         tasks.remove().run();
     }
 
-    private CampaignTransitionNotificationCoordinator coordinator(
+    private CampaignTransitionNotificationService coordinator(
             Queue<Runnable> tasks, NotificationFactory factory, GuidanceNotificationOutput sink) {
-        return new CampaignTransitionNotificationCoordinator(
+        return new CampaignTransitionNotificationService(
                 new QueuedPlayerScheduler(tasks), readinessQuery, guidanceQuery,
                 campaignRepository, questService, factory, sink);
     }

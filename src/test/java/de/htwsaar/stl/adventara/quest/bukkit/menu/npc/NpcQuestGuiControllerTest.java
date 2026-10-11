@@ -3,7 +3,7 @@ package de.htwsaar.stl.adventara.quest.bukkit.menu.npc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
-import de.htwsaar.stl.adventara.delivery.application.port.inbound.QuestDeliveryService;
+import de.htwsaar.stl.adventara.delivery.application.port.inbound.QuestDeliveryUseCase;
 import de.htwsaar.stl.adventara.delivery.domain.DeliveryResult;
 import de.htwsaar.stl.adventara.quest.bukkit.tracker.QuestTrackerService;
 import de.htwsaar.stl.adventara.quest.domain.events.status.NpcInteractionEvent;
@@ -46,7 +46,7 @@ class NpcQuestGuiControllerTest {
     @Mock
     private QuestTrackerService trackerService;
     @Mock
-    private QuestDeliveryService deliveryService;
+    private QuestDeliveryUseCase deliveryService;
     @Mock
     private NpcQuestGuiMenu menu;
 

@@ -1,16 +1,16 @@
 package de.htwsaar.stl.adventara.quest.domain.model;
 
-import de.htwsaar.stl.adventara.GuiTextFormat;
 import de.htwsaar.stl.adventara.quest.domain.enums.RewardType;
-import lombok.Getter;
-import lombok.Setter;
+import java.util.Objects;
 
-@Getter @Setter
-public class Reward {
-    private RewardType name;
-    private int amount = 1;
-
-    public String getDisplayName() {
-        return GuiTextFormat.formatEnumName(name.name());
+/**
+ * Immutable reward granted when a quest is completed.
+ *
+ * @param type the kind of reward
+ * @param amount how many units of the reward are granted
+ */
+public record Reward(RewardType type, int amount) {
+    public Reward {
+        Objects.requireNonNull(type, "type");
     }
 }

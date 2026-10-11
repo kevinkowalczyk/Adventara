@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.quest.infrastructure.status.cache.persistence;
 
+import de.htwsaar.stl.adventara.playerdata.persistence.PlayerDataPart;
 import de.htwsaar.stl.adventara.playerdata.persistence.PreparedPlayerDataLoad;
 
 import java.util.UUID;
@@ -15,7 +16,7 @@ import java.util.concurrent.CompletableFuture;
  * when a player joins, saved individually or collectively, and removed from
  * the cache when a player leaves.</p>
  */
-public interface QuestStatusPersistenceService {
+public interface QuestStatusPersistenceService extends PlayerDataPart {
 
     /**
      * Loads the quest statuses of the given player from persistent storage

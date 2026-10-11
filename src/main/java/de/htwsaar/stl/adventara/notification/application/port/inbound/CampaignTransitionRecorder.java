@@ -4,7 +4,7 @@ import de.htwsaar.stl.adventara.notification.application.model.CampaignTransitio
 import java.util.UUID;
 
 /** Accepts lifecycle notice facts and ends their login-scoped coordination on logout. */
-public interface CampaignTransitionNotificationPort {
+public interface CampaignTransitionRecorder {
 
     /**
      * Records one existing campaign or quest transition notice for deferred player-context work.
