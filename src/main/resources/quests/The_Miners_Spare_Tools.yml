@@ -1,6 +1,6 @@
 id: the_miners_spare_tools
 name: "The Miner's Spare Tools"
-description: "Accept this job in your Quest Journal and mine fresh coal and iron ore for replacement tools. Complete the quest in the journal; no earlier quest is required."
+description: "The mine supports are sound again, but Miner Bram has worn his last good pickaxe down to the handle. Help him replenish his coal and iron reserves so the next shift can return to work."
 questType: FARMING
 deprecated: false
 objectives:
@@ -19,4 +19,8 @@ rewards:
     amount: 4
   - name: SKILL_XP_MINING
     amount: 45
-requirements: []
+requirements:
+  - type: QUEST
+    quest: miners_materials
+  - type: TALK_TO_NPC
+    npc: miner

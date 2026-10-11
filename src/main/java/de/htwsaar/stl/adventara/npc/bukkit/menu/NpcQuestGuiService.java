@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.npc.bukkit.menu;
 
-import de.htwsaar.stl.adventara.campaign.infrastructure.service.PlayerQuestScopeService;
+import de.htwsaar.stl.adventara.campaign.application.port.PlayerQuestScopeService;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.view.QuestView;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.view.QuestViewAssembler;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
@@ -10,11 +10,11 @@ import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.QuestStatusCache;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
 import java.util.*;
 
-@Service
+@Component
 @RequiredArgsConstructor
 public class NpcQuestGuiService {
 

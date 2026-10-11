@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.dialogue.infrastructure.repository;
 
+import de.htwsaar.stl.adventara.dialogue.application.port.DialogueRepository;
 import de.htwsaar.stl.adventara.dialogue.domain.exception.DialogueException;
 import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.registry.DialogueRegistry;

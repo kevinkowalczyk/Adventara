@@ -13,3 +13,36 @@ progress.
 The German [quest authoring guide](../../quests/overview.md) is intended for
 server operators and content authors. These pages focus on implementation
 boundaries and design decisions.
+
+
+## Read-only NPC quest offers
+
+`quest.application.port.inbound.NpcQuestOfferQuery.findOffers` discovers ordinary
+`DEFAULT` quest offers for one player and NPC. The application query uses the
+existing NPC offer index, the current visible campaign/standalone scope and one
+immutable dialogue-condition snapshot. It does not treat index membership as
+proof that a requirement is met, and it omits quests with no loaded status.
+
+The result separates actions:
+
+- `UNLOCK_AT_NPC`: a locked quest's requirements pass with this NPC context and
+  the automatic NPC-menu fallback is reachable. A later explicit interaction is
+  still required to accept the unlocked quest.
+- `ACCEPT_FROM_JOURNAL`: an indexed, visible `DEFAULT` quest is already unlocked;
+  the existing journal action can accept it even if this NPC selects a dialogue.
+- `ACCEPT_AT_NPC`: the same unlocked quest can additionally be accepted through
+  the automatic NPC-menu fallback when no dialogue is selected.
+
+Active, ready and completed quests are not new acceptance offers. Dialogue-only
+acceptance is supplied by the separate dialogue offer query. A selected dialogue
+suppresses automatic fallback recommendations even when it has no quest offers.
+The existing `OPEN_QUESTS` action opens the NPC menu; explicit dialogue routes to
+that menu are deliberately not analysed by this first fallback-only query.
+
+`QuestRequirementEvaluator` applies the existing `Requirement.isMet` rules to an
+immutable `RequirementContext`. The NPC lifecycle and offer query share this
+all-requirements decision; skill values are `SkillSnapshot` records. This prevents
+preview and actual NPC unlocking from developing different requirement rules.
+The lifecycle retains its existing status transitions and event ordering. Queries
+are synchronous, cache-only and perform no mutations or platform scheduling;
+callers must check player-data readiness before presenting campaign guidance.

@@ -1,5 +1,9 @@
 package de.htwsaar.stl.adventara.campaign.bukkit.menu;
 
+import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidance;
+import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidancePresentation;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignGuidanceQuery;
+import de.htwsaar.stl.adventara.campaign.application.service.CampaignGuidancePresenter;
 import de.htwsaar.stl.adventara.campaign.bukkit.menu.view.CampaignEntryView;
 import de.htwsaar.stl.adventara.campaign.bukkit.menu.view.CampaignMenuView;
 import de.htwsaar.stl.adventara.campaign.bukkit.menu.view.CampaignSectionView;
@@ -8,8 +12,7 @@ import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
 import de.htwsaar.stl.adventara.campaign.domain.model.CampaignRequirement;
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
 import java.util.Comparator;
 import java.util.List;
@@ -17,8 +20,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /** Builds immutable, read-only campaign menu views for Bukkit rendering. */
-@Service
-@RequiredArgsConstructor
+@Component
 public class CampaignGuiService {
 
     private static final List<CampaignStatus> SECTION_ORDER = List.of(
@@ -30,6 +32,18 @@ public class CampaignGuiService {
 
     private final CampaignService campaignService;
     private final CampaignRepository campaignRepository;
+    private final CampaignGuidanceQuery guidanceQuery;
+    private final CampaignGuidancePresenter guidancePresenter = new CampaignGuidancePresenter();
+
+    public CampaignGuiService(
+            CampaignService campaignService,
+            CampaignRepository campaignRepository,
+            CampaignGuidanceQuery guidanceQuery
+    ) {
+        this.campaignService = campaignService;
+        this.campaignRepository = campaignRepository;
+        this.guidanceQuery = guidanceQuery;
+    }
 
     public CampaignMenuView createView(UUID playerId) {
         Optional<String> trackedCampaignId = campaignService.getTrackedCampaign(playerId);
@@ -49,13 +63,19 @@ public class CampaignGuiService {
                 ))
                 .toList();
 
-        return new CampaignMenuView(sections);
+        CampaignGuidance guidance = guidanceQuery.getGuidance(playerId);
+        Optional<CampaignGuidancePresentation> presentation = guidance.campaignId().isEmpty()
+                || guidance.campaignId().equals(trackedCampaignId)
+                ? Optional.of(guidancePresenter.present(guidance))
+                : Optional.empty();
+        return new CampaignMenuView(sections, presentation);
     }
 
     public void render(CampaignGuiMenu menu, UUID playerId) {
         menu.render(createView(playerId));
     }
 
+    /** Copies one campaign's displayable fields and its current player-specific state. */
     private CampaignEntryView toEntry(
             UUID playerId,
             Campaign campaign,
@@ -77,6 +97,7 @@ public class CampaignGuiService {
         );
     }
 
+    /** Resolves only unmet requirements for campaigns that are currently locked. */
     private List<String> unmetRequirements(
             UUID playerId,
             Campaign campaign,
@@ -95,6 +116,7 @@ public class CampaignGuiService {
                 .toList();
     }
 
+    /** Checks the supported campaign-completion requirement against current status. */
     private boolean requirementMet(UUID playerId, CampaignRequirement requirement) {
         return switch (requirement.getType()) {
             case CAMPAIGN_COMPLETED -> campaignService
@@ -104,12 +126,14 @@ public class CampaignGuiService {
         };
     }
 
+    /** Uses the configured campaign name, falling back to its stable identifier. */
     private String campaignName(String campaignId) {
         return campaignRepository.findById(campaignId)
                 .map(this::displayName)
                 .orElse(campaignId);
     }
 
+    /** Preserves a configured campaign name while providing a safe missing-name fallback. */
     private String displayName(Campaign campaign) {
         String name = campaign.getName();
         return name == null || name.isBlank() ? campaign.getId() : name;

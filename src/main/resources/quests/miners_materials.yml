@@ -1,6 +1,6 @@
 id: miners_materials
 name: "Materials for the Old Mine"
-description: "Accept this delivery in your Quest Journal and bring oak logs and stone to Miner Bram. Partial deliveries are welcome. Finish the quest in the journal after both deliveries are complete."
+description: "With the sawmill working again, Miner Bram can finally shore up the old mine. Bring him oak logs and stone before another collapse traps the miners below."
 questType: FARMING
 deprecated: false
 objectives:
@@ -23,4 +23,6 @@ rewards:
     amount: 60
   - name: SKILL_XP_MINING
     amount: 60
-requirements: []
+requirements:
+  - type: QUEST
+    quest: a_lumberjacks_day

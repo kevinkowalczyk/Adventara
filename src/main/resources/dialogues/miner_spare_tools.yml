@@ -3,7 +3,7 @@ start: greeting
 
 nodes:
   greeting:
-    text: "The forge needs fresh coal and iron ore. You can accept The Miners Spare Tools from your Quest Journal without finishing another job first."
+    text: "The forge needs fresh coal and iron ore. Select The Miner's Spare Tools in my quest menu to unlock it, then accept it in your Quest Journal. No campaign is required."
     choices:
       - text: "Show me my quests."
         action: OPEN_QUESTS

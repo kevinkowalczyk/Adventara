@@ -4,6 +4,7 @@ import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.TaskHandle;
 import de.htwsaar.stl.adventara.notification.application.model.Notification;
 import de.htwsaar.stl.adventara.notification.application.model.NotificationSession;
+import de.htwsaar.stl.adventara.notification.application.port.GuidanceNotificationOutput;
 import de.htwsaar.stl.adventara.notification.application.port.inbound.NotificationCoordinator;
 import jakarta.annotation.PreDestroy;
 import java.time.Duration;
@@ -17,11 +18,12 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class NotificationManager {
+public class NotificationManager implements GuidanceNotificationOutput {
 
     private final PlatformTaskScheduler taskScheduler;
     private final NotificationCoordinator coordinator;
 
+    @Override
     public void enqueue(UUID playerId, Notification notification) {
         Objects.requireNonNull(playerId, "playerId");
         Objects.requireNonNull(notification, "notification");

@@ -24,6 +24,7 @@ public class CampaignGuiController {
         taskScheduler.executeForPlayer(playerId, () -> openMenuInPlayerContext(playerId));
     }
 
+    /** Resolves and renders the menu only after the player's scheduled context begins. */
     private void openMenuInPlayerContext(UUID playerId) {
         Player player = Bukkit.getPlayer(playerId);
         if (player == null) {
@@ -48,14 +49,15 @@ public class CampaignGuiController {
         });
     }
 
+    /** Mutates only the current holder and dispatches campaign selection events. */
     private void handleLeftClickInPlayerContext(UUID playerId, CampaignGuiMenu menu, int slot) {
-        if (menu.isPreviousPage(slot)) {
-            menu.previousPage();
+        if (menu.isGuidanceButton(slot)) {
+            menu.toggleGuidancePage();
             return;
         }
 
-        if (menu.isNextPage(slot)) {
-            menu.nextPage();
+        if (menu.isPageButton(slot)) {
+            menu.changePage(slot);
             return;
         }
 

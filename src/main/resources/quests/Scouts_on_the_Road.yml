@@ -1,33 +1,19 @@
 id: scouts_on_the_road
 name: "Scouts on the Road"
-description: "Accept this patrol in your Quest Journal. Defeat zombies and skeletons inside the North Road area, then claim your reward in the journal."
+description: "Goblin scouts and skeleton archers are making the roads unsafe for merchants and messengers. Cut down these raiding parties before Ashwood loses its last connection to the outside world."
 questType: FIGHTING
 deprecated: false
 objectives:
   - key: goblin_kills
-    title: "Defeat Goblins along the North Road"
+    title: "Defeat Goblin Scouts"
     type: ENTITY_KILL
     target: minecraft:zombie
     amount: 6
-    area:
-      displayName: "North Road"
-      world: world
-      center:
-        x: 210
-        z: -250
-      radius: 28
   - key: archer_kills
-    title: "Silence Archers along the North Road"
+    title: "Silence Skeleton Archers"
     type: ENTITY_KILL
     target: minecraft:skeleton
     amount: 4
-    area:
-      displayName: "North Road"
-      world: world
-      center:
-        x: 210
-        z: -250
-      radius: 28
 rewards:
   - name: EMERALD
     amount: 3

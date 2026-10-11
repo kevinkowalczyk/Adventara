@@ -14,11 +14,13 @@ import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.RequirementContext;
 import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
 import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.domain.service.QuestRequirementEvaluator;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
+import de.htwsaar.stl.adventara.skills.domain.model.SkillSnapshot;
 import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
@@ -43,6 +45,8 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
     private final QuestService questService;
     private final CampaignService campaignService;
     private final DomainEventPublisher eventPublisher;
+    private final QuestRequirementEvaluator requirementEvaluator =
+            new QuestRequirementEvaluator();
 
     @PostConstruct
     public void registerEventHandlers() {
@@ -183,7 +187,9 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
     public void unlockQuests(UUID player, Collection<String> questKeys) {
 
         Set<String> completed = statusService.getQuestsWithStatus(player, QuestStatus.COMPLETED);
-        List<Skill> skills = skillService.getSkills(player);
+        List<SkillSnapshot> skills = skillService.getSkills(player).stream()
+                .map(Skill::snapshot)
+                .toList();
 
         RequirementContext context = new RequirementContext(
                 completed,
@@ -201,10 +207,7 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
                     return quest != null && quest.getMethod() != Availability.DIALOGUE;
                 })
                 .filter(q ->
-                        questService.getRequirements(q)
-                                .stream()
-                                .allMatch(requirement -> requirement.isMet(context)
-                                )
+                        requirementEvaluator.areMet(questService.getRequirements(q), context)
                 )
                 .forEach(q -> {
                     statusService.updateStatus(
@@ -263,7 +266,9 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
         Set<String> completed =
                 statusService.getQuestsWithStatus(player, QuestStatus.COMPLETED);
 
-        List<Skill> skills = skillService.getSkills(player);
+        List<SkillSnapshot> skills = skillService.getSkills(player).stream()
+                .map(Skill::snapshot)
+                .toList();
 
         RequirementContext context = new RequirementContext(
                 completed,
@@ -271,10 +276,10 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
                 Optional.of(npcId)
         );
 
-        boolean met = questService.getQuest(questKey)
-                .getRequirements()
-                .stream()
-                .allMatch(requirement -> requirement.isMet(context));
+        boolean met = requirementEvaluator.areMet(
+                questService.getQuest(questKey).getRequirements(),
+                context
+        );
 
         if (!met) {
             return;

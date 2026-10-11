@@ -15,6 +15,6 @@ public record SkillLevelRequirement(SkillType skill, int level) implements Requi
     @Override
     public boolean isMet(RequirementContext context) {
         return context.skills().stream().anyMatch(candidate ->
-                candidate.getSkillType() == skill && candidate.getAbilityLevel() >= level);
+                candidate.skillType() == skill && candidate.abilityLevel() >= level);
     }
 }

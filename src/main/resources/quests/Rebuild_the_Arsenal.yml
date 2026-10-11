@@ -1,6 +1,6 @@
 id: rebuild_the_arsenal
 name: "Rebuild the Arsenal"
-description: "Accept this job in your Quest Journal and mine fresh coal and iron ore for the village forge. Complete the quest in the journal when the materials are gathered."
+description: "The first attack left the watch with broken blades and barely enough fuel for the forge. Miner Bram needs fresh coal and iron to arm the defenders before the raiders return."
 questType: FARMING
 deprecated: false
 objectives:
@@ -19,4 +19,6 @@ rewards:
     amount: 6
   - name: SKILL_XP_MINING
     amount: 65
-requirements: []
+requirements:
+  - type: TALK_TO_NPC
+    npc: miner

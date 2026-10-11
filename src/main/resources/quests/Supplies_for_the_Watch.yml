@@ -1,6 +1,6 @@
 id: supplies_for_the_watch
 name: "Supplies for the Watch"
-description: "Accept this delivery in your Quest Journal and bring eight oak logs to Miner Bram. Hand them over in his NPC menu, then claim your reward in the journal."
+description: "Fresh timber is leaving the sawmill again, but the watch still needs supplies for its repairs. Bring oak logs to Miner Bram so he can prepare them for the defenders."
 questType: FARMING
 deprecated: false
 objectives:
@@ -15,4 +15,6 @@ rewards:
     amount: 4
   - name: MONEY
     amount: 12
-requirements: []
+requirements:
+  - type: QUEST
+    quest: a_lumberjacks_day

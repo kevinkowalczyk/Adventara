@@ -1,11 +1,11 @@
 package de.htwsaar.stl.adventara.dialogue.bukkit;
 
+import de.htwsaar.stl.adventara.dialogue.application.port.DialogueRepository;
 import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueChoice;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueNode;
 import de.htwsaar.stl.adventara.dialogue.domain.service.DialogueService;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueAction;
-import de.htwsaar.stl.adventara.dialogue.infrastructure.repository.DialogueRepository;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterStartRequestedEvent;
 import de.htwsaar.stl.adventara.npc.bukkit.menu.NpcQuestGuiController;
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
@@ -21,9 +21,8 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Input;
 import org.bukkit.entity.Player;
-import org.springframework.stereotype.Service;
 
-@Service
+@org.springframework.stereotype.Component
 public class DialogueSessionService {
 
     private final QuestLifecycleService questLifecycleService;

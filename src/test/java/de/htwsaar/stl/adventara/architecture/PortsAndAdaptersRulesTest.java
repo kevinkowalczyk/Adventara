@@ -109,6 +109,18 @@ class PortsAndAdaptersRulesTest {
             .because("services coordinating feature capabilities are application use cases");
 
     @ArchTest
+    static final ArchRule campaignAndJournalRenderersOnlyConsumeViewData = noClasses()
+            .that().haveFullyQualifiedName(LayerDependencyRulesTest.BASE_PACKAGE
+                    + ".campaign.bukkit.menu.CampaignGuiMenu")
+            .or().haveFullyQualifiedName(LayerDependencyRulesTest.BASE_PACKAGE
+                    + ".quest.bukkit.menu.QuestGuiMenu")
+            .should().dependOnClassesThat().resideInAnyPackage(
+                    "..application.port..", "..application.service..", "..domain.service..",
+                    "..infrastructure..", "org.greenrobot.eventbus..")
+            .because("guidance rendering and navigation consume prepared views; "
+                    + "controllers own queries and interactions");
+
+    @ArchTest
     static final ArchRule applicationsShouldPublishThroughAnEventPort = noClasses()
             .that().resideInAPackage("..application..")
             .should().dependOnClassesThat().resideInAPackage("com.google.common.eventbus..")

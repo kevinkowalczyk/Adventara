@@ -28,6 +28,10 @@ It does not own:
 
 ```text
 campaign/
+├── application/
+│   ├── model/       Immutable campaign-guidance results
+│   ├── port/        Cached player-state capability and incoming guidance query
+│   └── service/     Read-only guidance coordination
 ├── domain/
 │   ├── model/       Static campaign definitions
 │   ├── parser/      SnakeYAML mapping
@@ -100,7 +104,8 @@ Campaign quest membership is indexed once at startup. Reads can therefore answer
 
 - [Definitions and repository indexes](definitions.md)
 - [Lifecycle, tracking, and quest scopes](lifecycle.md)
+- [Campaign guidance queries](guidance.md)
+- [Transition notifications](transition-notifications.md)
 - [Events and subsystem integration](events.md)
 - [Persistence and concurrency](persistence.md)
 - [Minecraft menu integration](minecraft-integration.md)
-

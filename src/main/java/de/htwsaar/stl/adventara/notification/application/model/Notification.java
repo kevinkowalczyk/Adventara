@@ -10,6 +10,8 @@ import java.util.Objects;
 
 /** Immutable, presentation-neutral data describing feedback for a player. */
 public sealed interface Notification permits Notification.ConfiguredTitle,
+        Notification.GuidedTitle,
+        Notification.ReadyQuestsWelcome,
         Notification.AchievementUnlocked,
         Notification.LevelUp,
         Notification.AbilityUpgrade,
@@ -51,6 +53,35 @@ public sealed interface Notification permits Notification.ConfiguredTitle,
             Objects.requireNonNull(key, "key");
             Objects.requireNonNull(subjectPlaceholder, "subjectPlaceholder");
             Objects.requireNonNull(displayName, "displayName");
+            Objects.requireNonNull(priority, "priority");
+        }
+
+        @Override
+        public Duration displayDuration() {
+            return TITLE_DURATION;
+        }
+    }
+
+    /** A configured transition title enriched with one current next-step sentence.
+     *
+     * @param key configured title template key
+     * @param subjectPlaceholder placeholder receiving the literal subject display name
+     * @param displayName literal quest or campaign display name
+     * @param guidance concise current action rendered alongside the configured title
+     * @param priority ordering priority in the normal notification queue
+     */
+    record GuidedTitle(
+            String key,
+            String subjectPlaceholder,
+            String displayName,
+            String guidance,
+            NotificationPriority priority) implements Notification {
+
+        public GuidedTitle {
+            Objects.requireNonNull(key, "key");
+            Objects.requireNonNull(subjectPlaceholder, "subjectPlaceholder");
+            Objects.requireNonNull(displayName, "displayName");
+            Objects.requireNonNull(guidance, "guidance");
             Objects.requireNonNull(priority, "priority");
         }
 
@@ -153,6 +184,30 @@ public sealed interface Notification permits Notification.ConfiguredTitle,
         @Override
         public NotificationPriority priority() {
             return NotificationPriority.LOW;
+        }
+
+        @Override
+        public Duration displayDuration() {
+            return CHAT_DURATION;
+        }
+    }
+
+    /**
+     * Login summary shown only when rewards are waiting to be claimed.
+     *
+     * @param count positive number of ready quests in the loaded state
+     */
+    record ReadyQuestsWelcome(int count) implements Notification {
+
+        public ReadyQuestsWelcome {
+            if (count <= 0) {
+                throw new IllegalArgumentException("count must be positive");
+            }
+        }
+
+        @Override
+        public NotificationPriority priority() {
+            return NotificationPriority.NORMAL;
         }
 
         @Override

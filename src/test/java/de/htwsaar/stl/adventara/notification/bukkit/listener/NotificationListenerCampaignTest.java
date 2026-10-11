@@ -10,25 +10,19 @@ import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.AchievementRank;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.QuestRequirements;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
-import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
-import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
-import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignActivatedEvent;
-import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignAvailableEvent;
-import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignCompletedEvent;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
 import de.htwsaar.stl.adventara.exploration.infrastructure.events.StructureDiscoveredEvent;
 import de.htwsaar.stl.adventara.notification.application.model.Notification;
 import de.htwsaar.stl.adventara.notification.application.model.NotificationPriority;
 import de.htwsaar.stl.adventara.notification.application.service.NotificationFactory;
+import de.htwsaar.stl.adventara.notification.application.port.inbound.ReadyQuestWelcome;
+import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLoadedEvent;
 import de.htwsaar.stl.adventara.notification.bukkit.adapter.NotificationManager;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.QuestDisplayNameResolver;
-import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
-import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import java.time.Instant;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import org.greenrobot.eventbus.EventBus;
 import org.junit.jupiter.api.AfterEach;
@@ -44,19 +38,17 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class NotificationListenerCampaignTest {
 
     private static final UUID PLAYER_ID = UUID.fromString("34272542-9234-47e7-98cc-dd6050eb6612");
-    private static final String CAMPAIGN_ID = "forest_story";
-    private static final String CAMPAIGN_NAME = "The Forest Story";
 
     @Mock
     private NotificationManager notificationManager;
     @Mock
     private NotificationFactory notificationFactory;
-    @Mock
-    private CampaignRepository campaignRepository;
     private final Notification notification = new Notification.ConfiguredTitle(
             "fixture", "subject", "Fixture", NotificationPriority.NORMAL);
     @Mock
     private QuestDisplayNameResolver resolver;
+    @Mock
+    private ReadyQuestWelcome welcomeNotifications;
 
     private EventBus eventBus;
     private NotificationListener listener;
@@ -67,8 +59,8 @@ class NotificationListenerCampaignTest {
         listener = new NotificationListener(mock(DomainEventSubscriptions.class),
                 notificationManager,
                 notificationFactory,
-                campaignRepository,
-                resolver
+                resolver,
+                welcomeNotifications
         );
         eventBus.register(listener);
     }
@@ -79,73 +71,15 @@ class NotificationListenerCampaignTest {
     }
 
     @Test
-    void campaignAvailable_ShouldEnqueueUnlockedNotificationWithDisplayName() {
+    void playerLoaded_ShouldForwardTheSuccessfulLoginGeneration() {
         // Arrange
-        givenCampaignDefinition();
-        when(notificationFactory.campaignAvailable(CAMPAIGN_NAME)).thenReturn(notification);
+        PlayerLoadedEvent event = new PlayerLoadedEvent(PLAYER_ID, 7);
 
         // Act
-        eventBus.post(new CampaignAvailableEvent(PLAYER_ID, CAMPAIGN_ID));
+        eventBus.post(event);
 
         // Assert
-        verify(notificationManager).enqueue(PLAYER_ID, notification);
-    }
-
-    @Test
-    void campaignActivated_ShouldEnqueueStartedNotificationWithDisplayName() {
-        // Arrange
-        givenCampaignDefinition();
-        when(notificationFactory.campaignActivated(CAMPAIGN_NAME)).thenReturn(notification);
-
-        // Act
-        eventBus.post(new CampaignActivatedEvent(PLAYER_ID, CAMPAIGN_ID));
-
-        // Assert
-        verify(notificationManager).enqueue(PLAYER_ID, notification);
-    }
-
-    @Test
-    void campaignCompleted_ShouldEnqueueCompletedNotificationWithDisplayName() {
-        // Arrange
-        givenCampaignDefinition();
-        when(notificationFactory.campaignCompleted(CAMPAIGN_NAME)).thenReturn(notification);
-
-        // Act
-        eventBus.post(new CampaignCompletedEvent(PLAYER_ID, CAMPAIGN_ID));
-
-        // Assert
-        verify(notificationManager).enqueue(PLAYER_ID, notification);
-    }
-
-    @Test
-    void campaignNotification_ShouldUseIdWhenDefinitionIsMissing() {
-        // Arrange
-        when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.empty());
-        when(notificationFactory.campaignActivated(CAMPAIGN_ID)).thenReturn(notification);
-
-        // Act
-        eventBus.post(new CampaignActivatedEvent(PLAYER_ID, CAMPAIGN_ID));
-
-        // Assert
-        verify(notificationFactory).campaignActivated(CAMPAIGN_ID);
-        verify(notificationManager).enqueue(PLAYER_ID, notification);
-    }
-
-    @Test
-    void questCompleted_ShouldResolveTheQuestIdInsteadOfTreatingItsNameAsAnId() {
-        // Arrange
-        Quest quest = new Quest();
-        quest.setId("first_steps");
-        quest.setName("First Steps");
-        when(resolver.resolveKey("first_steps")).thenReturn("First Steps");
-        when(notificationFactory.questCompleted("First Steps")).thenReturn(notification);
-
-        // Act
-        eventBus.post(new QuestCompletedEvent(PLAYER_ID, quest));
-
-        // Assert
-        verify(resolver).resolveKey("first_steps");
-        verify(notificationManager).enqueue(PLAYER_ID, notification);
+        verify(welcomeNotifications).welcome(PLAYER_ID, 7);
     }
 
     @ParameterizedTest
@@ -187,11 +121,4 @@ class NotificationListenerCampaignTest {
         }
     }
 
-    /** Provides a configured display name so events can remain identifier-only domain messages. */
-    private void givenCampaignDefinition() {
-        Campaign campaign = new Campaign();
-        campaign.setId(CAMPAIGN_ID);
-        campaign.setName(CAMPAIGN_NAME);
-        when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(campaign));
-    }
 }

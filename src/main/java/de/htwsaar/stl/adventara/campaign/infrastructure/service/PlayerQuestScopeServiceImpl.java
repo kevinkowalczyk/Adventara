@@ -1,6 +1,7 @@
 package de.htwsaar.stl.adventara.campaign.infrastructure.service;
 
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
+import de.htwsaar.stl.adventara.campaign.application.port.PlayerQuestScopeService;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.service.QuestService;

@@ -9,7 +9,7 @@ import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueChoice;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueNode;
 import de.htwsaar.stl.adventara.dialogue.domain.service.DialogueService;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueAction;
-import de.htwsaar.stl.adventara.dialogue.infrastructure.repository.DialogueRepository;
+import de.htwsaar.stl.adventara.dialogue.application.port.DialogueRepository;
 import de.htwsaar.stl.adventara.encounters.application.port.EncounterStartFeedback;
 import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterService;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterStartRequestedEvent;

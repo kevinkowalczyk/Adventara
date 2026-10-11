@@ -1,5 +1,18 @@
 package de.htwsaar.stl.adventara.campaign.bukkit.menu;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidance;
+import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceAction;
+import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceContact;
+import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceState;
+import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceStep;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignGuidanceQuery;
 import de.htwsaar.stl.adventara.campaign.bukkit.menu.view.CampaignEntryView;
 import de.htwsaar.stl.adventara.campaign.bukkit.menu.view.CampaignMenuView;
 import de.htwsaar.stl.adventara.campaign.bukkit.menu.view.CampaignSectionView;
@@ -16,9 +29,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.*;
-
 class CampaignGuiServiceTest {
 
     private static final UUID PLAYER_ID = UUID.fromString("8937443d-6dfc-4779-83b9-cf61d89677a5");
@@ -31,13 +41,21 @@ class CampaignGuiServiceTest {
 
     private CampaignService campaignService;
     private CampaignRepository campaignRepository;
+    private CampaignGuidanceQuery guidanceQuery;
     private CampaignGuiService guiService;
 
     @BeforeEach
     void setUp() {
         campaignService = mock(CampaignService.class);
         campaignRepository = mock(CampaignRepository.class);
-        guiService = new CampaignGuiService(campaignService, campaignRepository);
+        guidanceQuery = mock(CampaignGuidanceQuery.class);
+        when(guidanceQuery.getGuidance(any())).thenReturn(new CampaignGuidance(
+                1L,
+                CampaignGuidanceState.NO_TRACKED_CAMPAIGN,
+                Optional.empty(),
+                List.of()
+        ));
+        guiService = new CampaignGuiService(campaignService, campaignRepository, guidanceQuery);
     }
 
     @Test
@@ -137,6 +155,70 @@ class CampaignGuiServiceTest {
                 .containsExactly(LOCKED_CAMPAIGN_ID);
     }
 
+    @Test
+    void createView_ShouldExposeTrackedCampaignGuidanceInPreparedPresentation() {
+        Campaign trackedCampaign = campaign(IN_PROGRESS_CAMPAIGN_ID, "Forest Story");
+        when(campaignRepository.findAll()).thenReturn(List.of(trackedCampaign));
+        givenStatus(IN_PROGRESS_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS);
+        when(campaignService.getTrackedCampaign(PLAYER_ID))
+                .thenReturn(Optional.of(IN_PROGRESS_CAMPAIGN_ID));
+        CampaignGuidance guidance = new CampaignGuidance(
+                2L,
+                CampaignGuidanceState.AVAILABLE,
+                Optional.of(IN_PROGRESS_CAMPAIGN_ID),
+                List.of(new CampaignGuidanceStep(
+                        "timber_for_barricades",
+                        "Timber for the Barricades",
+                        CampaignGuidanceAction.UNLOCK_AT_NPC,
+                        Optional.of(new CampaignGuidanceContact("farmer_elin", "Farmer Elin")),
+                        List.of()
+                ))
+        );
+        when(guidanceQuery.getGuidance(PLAYER_ID)).thenReturn(guidance);
+
+        CampaignMenuView view = guiService.createView(PLAYER_ID);
+
+        assertThat(view.guidance()).hasValueSatisfying(presentation -> {
+            assertThat(presentation.heading()).isEqualTo("Next steps");
+            assertThat(presentation.statusText())
+                    .contains("tracked campaign");
+            assertThat(presentation.highlightedStep())
+                    .hasValue(presentation.orderedSteps().getFirst());
+            assertThat(presentation.orderedSteps()).singleElement()
+                    .asString()
+                    .contains("Farmer Elin", "Timber for the Barricades", "Quest Journal");
+        });
+        verify(guidanceQuery).getGuidance(PLAYER_ID);
+        verify(campaignService, never()).trackCampaign(any(), any());
+        verify(campaignService, never()).updateStatus(any(), any(), any());
+    }
+
+    @Test
+    void createView_ShouldHideGuidanceWhenItBelongsToAnotherCampaign() {
+        Campaign trackedCampaign = campaign(IN_PROGRESS_CAMPAIGN_ID, "Forest Story");
+        when(campaignRepository.findAll()).thenReturn(List.of(trackedCampaign));
+        givenStatus(IN_PROGRESS_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS);
+        when(campaignService.getTrackedCampaign(PLAYER_ID))
+                .thenReturn(Optional.of(IN_PROGRESS_CAMPAIGN_ID));
+        when(guidanceQuery.getGuidance(PLAYER_ID)).thenReturn(new CampaignGuidance(
+                2L,
+                CampaignGuidanceState.AVAILABLE,
+                Optional.of(AVAILABLE_CAMPAIGN_ID),
+                List.of(new CampaignGuidanceStep(
+                        "other_quest",
+                        "Other Quest",
+                        CampaignGuidanceAction.ACCEPT_FROM_JOURNAL,
+                        Optional.empty(),
+                        List.of()
+                ))
+        ));
+
+        CampaignMenuView view = guiService.createView(PLAYER_ID);
+
+        assertThat(view.guidance()).isEmpty();
+    }
+
+    /** Stubs the player's current status for one campaign. */
     private void givenStatus(String campaignId, CampaignStatus status) {
         when(campaignService.getCampaignStatus(PLAYER_ID, campaignId))
                 .thenReturn(Optional.of(status));

@@ -13,7 +13,10 @@ import de.htwsaar.stl.adventara.npc.application.port.NpcPresentationPort;
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
 import de.htwsaar.stl.adventara.npc.infrastructure.loader.NpcLoader;
 import de.htwsaar.stl.adventara.notification.application.model.NotificationDeliveryResult;
+import de.htwsaar.stl.adventara.notification.application.port.CampaignNotificationScheduler;
+import de.htwsaar.stl.adventara.notification.application.port.GuidanceNotificationOutput;
 import de.htwsaar.stl.adventara.notification.application.port.NotificationSender;
+import de.htwsaar.stl.adventara.notification.application.port.inbound.NotificationCoordinator;
 import de.htwsaar.stl.adventara.quest.application.port.QuestSourceCatalog;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.QuestDefinitionSynchronizer;
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardDeliveryResult;
@@ -129,6 +132,26 @@ public class TestConfig {
     @Bean
     public PlatformTaskScheduler platformTaskScheduler() {
         return new TestPlatformTaskScheduler();
+    }
+
+    @Bean
+    public CampaignNotificationScheduler campaignNotificationScheduler(
+            PlatformTaskScheduler scheduler) {
+        return (playerId, delay, ready, unavailable) -> scheduler.scheduleAsync(delay, () -> {
+            try {
+                if (!scheduler.executeForPlayer(playerId, ready)) {
+                    unavailable.run();
+                }
+            } catch (RuntimeException exception) {
+                unavailable.run();
+            }
+        });
+    }
+
+    @Bean
+    public GuidanceNotificationOutput guidanceNotificationOutput(
+            NotificationCoordinator notificationCoordinator) {
+        return (playerId, notification) -> notificationCoordinator.enqueue(playerId, notification);
     }
 
     @Bean

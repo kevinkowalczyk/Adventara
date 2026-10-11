@@ -1,33 +1,19 @@
 id: defend_ashwood
 name: "Defend Ashwood"
-description: "Accept this quest in your Quest Journal before fighting at the Southfield. Farmer Elin can start an optional attack there when you explicitly agree to help."
+description: "Ashwood has its barricades, but timber alone will not stop the coming attack. Break the goblin horde and silence its archers before they overwhelm the watch."
 questType: FIGHTING
 deprecated: false
 objectives:
   - key: goblin_horde
-    title: "Repel Goblins at the Southfield"
+    title: "Repel Goblins"
     type: ENTITY_KILL
     target: minecraft:zombie
     amount: 8
-    area:
-      displayName: "Southfield"
-      world: world
-      center:
-        x: 122
-        z: -340
-      radius: 20
   - key: archer_kills
-    title: "Defeat Archers at the Southfield"
+    title: "Defeat Archers"
     type: ENTITY_KILL
     target: minecraft:skeleton
     amount: 4
-    area:
-      displayName: "Southfield"
-      world: world
-      center:
-        x: 122
-        z: -340
-      radius: 20
 rewards:
   - name: IRON_INGOT
     amount: 8
@@ -35,4 +21,6 @@ rewards:
     amount: 24
   - name: SKILL_XP_COMBAT
     amount: 90
-requirements: []
+requirements:
+  - type: QUEST
+    quest: timber_for_the_barricades

@@ -9,6 +9,7 @@ import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStatusService
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
+import de.htwsaar.stl.adventara.skills.domain.model.SkillSnapshot;
 import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
 import java.util.Comparator;
 import java.util.List;
@@ -28,8 +29,11 @@ public class DialogueServiceImpl implements DialogueService {
 
     @Override
     public List<DialogueChoice> getPlayerChoices(UUID playerId, DialogueNode node) {
-        ConditionContext context = contextFor(playerId);
+        return getPlayerChoices(snapshot(playerId), node);
+    }
 
+    @Override
+    public List<DialogueChoice> getPlayerChoices(ConditionContext context, DialogueNode node) {
         return node.choices().stream()
                 .filter(choice -> choice.isAvailable(context))
                 .toList();
@@ -37,17 +41,30 @@ public class DialogueServiceImpl implements DialogueService {
 
     @Override
     public Optional<Dialogue> getPlayerDialogue(UUID playerId, List<Dialogue> candidates) {
-        ConditionContext context = contextFor(playerId);
+        return getPlayerDialogue(snapshot(playerId), candidates);
+    }
 
+    @Override
+    public Optional<Dialogue> getPlayerDialogue(
+            ConditionContext context,
+            List<Dialogue> candidates
+    ) {
         return candidates.stream()
                 .filter(dialogue -> dialogue.isAvailable(context))
                 .max(Comparator.comparingInt(Dialogue::priority));
     }
 
+    @Override
+    public ConditionContext snapshot(UUID playerId) {
+        return contextFor(playerId);
+    }
+
     /** Captures cached player progress once for consistent filtering within this evaluation. */
     private ConditionContext contextFor(UUID playerId) {
         Map<String, QuestStatus> statuses = statusService.getAllFor(playerId);
-        List<Skill> skills = skillService.getSkills(playerId);
+        List<SkillSnapshot> skills = skillService.getSkills(playerId).stream()
+                .map(Skill::snapshot)
+                .toList();
         return new ConditionContext(statuses, skills, encounterStatusService.getAllFor(playerId));
     }
 }

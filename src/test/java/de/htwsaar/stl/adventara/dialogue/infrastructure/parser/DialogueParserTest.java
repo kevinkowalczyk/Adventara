@@ -13,7 +13,7 @@ import de.htwsaar.stl.adventara.dialogue.infrastructure.exception.DialogueParseE
 import de.htwsaar.stl.adventara.dialogue.infrastructure.mapper.DialogueMapper;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.skills.domain.model.Skill;
+import de.htwsaar.stl.adventara.skills.domain.model.SkillSnapshot;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
@@ -88,11 +88,17 @@ class DialogueParserTest {
         var choices = mapper.apply(config).nodes().get("greeting").choices();
         DialogueChoice conditional = choices.getFirst();
         ConditionContext eligible = new ConditionContext(
-                Map.of("earlier_quest", QuestStatus.COMPLETED), List.of(new Skill(3, 0, SkillType.COMBAT)), Map.of());
+                Map.of("earlier_quest", QuestStatus.COMPLETED),
+                List.of(new SkillSnapshot(3, 0, SkillType.COMBAT)),
+                Map.of());
         ConditionContext insufficientSkill = new ConditionContext(
-                Map.of("earlier_quest", QuestStatus.COMPLETED), List.of(new Skill(2, 0, SkillType.COMBAT)), Map.of());
+                Map.of("earlier_quest", QuestStatus.COMPLETED),
+                List.of(new SkillSnapshot(2, 0, SkillType.COMBAT)),
+                Map.of());
         ConditionContext wrongQuestStatus = new ConditionContext(
-                Map.of("earlier_quest", QuestStatus.ACTIVE), List.of(new Skill(3, 0, SkillType.COMBAT)), Map.of());
+                Map.of("earlier_quest", QuestStatus.ACTIVE),
+                List.of(new SkillSnapshot(3, 0, SkillType.COMBAT)),
+                Map.of());
 
         // Assert
         assertThat(conditional.conditions())
@@ -351,11 +357,11 @@ class DialogueParserTest {
                 .contains(new EncounterCondition("farmer_rescue", status));
         assertThat(choice.isAvailable(new ConditionContext(
                 Map.of("invitation", QuestStatus.COMPLETED),
-                List.of(new Skill(3, 0, SkillType.COMBAT)),
+                List.of(new SkillSnapshot(3, 0, SkillType.COMBAT)),
                 Map.of("farmer_rescue", status)))).isTrue();
         assertThat(choice.isAvailable(new ConditionContext(
                 Map.of("invitation", QuestStatus.COMPLETED),
-                List.of(new Skill(3, 0, SkillType.COMBAT)), Map.of()))).isFalse();
+                List.of(new SkillSnapshot(3, 0, SkillType.COMBAT)), Map.of()))).isFalse();
     }
 
     @Test

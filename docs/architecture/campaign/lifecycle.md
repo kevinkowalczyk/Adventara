@@ -59,7 +59,9 @@ The quest lifecycle uses this set when globally unlocking or completing quests. 
 
 ## Presentation scopes
 
-`PlayerQuestScopeService` exposes several deliberate views:
+`campaign.application.port.PlayerQuestScopeService` is the reused outgoing
+scope-query contract. Its existing infrastructure implementation exposes several
+deliberate views:
 
 | Scope            | Included quests                            |
 |------------------|--------------------------------------------|
@@ -78,3 +80,7 @@ After persisted player data loads, `PlayerDataLoader` compares cached campaign I
 `PlatformTaskScheduler.executeForPlayer(...)`. See [platform execution contexts](../execution-contexts.md).
 
 This supports adding campaigns between server versions without resetting existing player progress. Existing statuses are preserved because cache initialization uses put-if-absent semantics and database inserts use conflict-do-nothing semantics.
+
+Guidance can distinguish pending data from completed initialization through
+[player data readiness](../playerdata/readiness.md). Readiness requires both the
+campaign and quest unlock checks to finish for the current login generation.

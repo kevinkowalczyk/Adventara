@@ -52,6 +52,9 @@ public class QuestGuiController {
     }
 
     private void handleRightClickInPlayerContext(UUID player, QuestGuiMenu menu, int slot) {
+        if (menu.isShowingGuidanceDetails()) {
+            return;
+        }
 
         if (menu.isScopeFilterButton(slot)) {
             menu.backwardScopeFilter();
@@ -83,6 +86,22 @@ public class QuestGuiController {
     }
 
     private void handleLeftClickInPlayerContext(UUID player, QuestGuiMenu menu, int slot) {
+        if (menu.isShowingGuidanceDetails()) {
+            if (menu.isGuidanceBackButton(slot)) {
+                menu.closeGuidanceDetails();
+                renderGuiMenu(player);
+            } else if (menu.isPageButton(slot)) {
+                menu.changePage(slot);
+                renderGuiMenu(player);
+            }
+            return;
+        }
+
+        if (menu.isGuidanceButton(slot)) {
+            menu.openGuidanceDetails();
+            renderGuiMenu(player);
+            return;
+        }
 
         if (menu.isScopeFilterButton(slot)) {
             menu.forwardScopeFilter();

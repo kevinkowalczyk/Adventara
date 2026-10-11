@@ -1,5 +1,8 @@
 package de.htwsaar.stl.adventara.quest.bukkit.menu;
 
+import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidancePresentation;
+import de.htwsaar.stl.adventara.campaign.bukkit.menu.view.CampaignGuidanceTextLayout;
+import de.htwsaar.stl.adventara.bukkit.gui.Page;
 import de.htwsaar.stl.adventara.GuiTextFormat;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.filter.QuestScopeFilter;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.filter.QuestStatusFilter;
@@ -30,14 +33,20 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @org.springframework.stereotype.Component
 @RequiredArgsConstructor
 public class QuestItemFactory {
 
     private static final int MAX_DESCRIPTION_WIDTH = 30;
+    private static final int MAX_GUIDANCE_PREVIEW_WIDTH = 34;
+    private static final int MAX_GUIDANCE_PREVIEW_LINES = 2;
+    private static final int GUIDANCE_DETAIL_LINE_WIDTH = 38;
     private final QuestIconFactory questIconFactory;
     private final QuestDisplayNameResolver questDisplayNameResolver;
+    private final CampaignGuidanceTextLayout guidanceTextLayout =
+            new CampaignGuidanceTextLayout();
 
     public ItemStack createPreviousPageItem() {
         Material material = Material.RED_WOOL;
@@ -65,6 +74,93 @@ public class QuestItemFactory {
 
         item.setItemMeta(meta);
         return item;
+    }
+
+    public ItemStack createGuidancePreviewItem(CampaignGuidancePresentation guidance) {
+        ItemStack item = new ItemStack(Material.BOOK);
+        ItemMeta meta = item.getItemMeta();
+        meta.displayName(Component.text(
+                "Tracked campaign · " + guidance.heading(), NamedTextColor.GOLD));
+
+        List<Component> lore = new ArrayList<>();
+        if (!guidance.orderedSteps().isEmpty()) {
+            List<String> wrapped = guidanceTextLayout.wrap(
+                    guidance, MAX_GUIDANCE_PREVIEW_WIDTH);
+            lore.add(Component.text("Hints:", NamedTextColor.GOLD));
+            int lineLimit = Math.min(wrapped.size(), MAX_GUIDANCE_PREVIEW_LINES);
+            for (int index = 0; index < lineLimit; index++) {
+                String line = wrapped.get(index);
+                if (index == lineLimit - 1 && wrapped.size() > lineLimit) {
+                    line = line + " …";
+                }
+                lore.add(Component.text(line, NamedTextColor.AQUA));
+            }
+            lore.add(Component.text("Left click to view all " + guidance.orderedSteps().size()
+                    + " step(s).", NamedTextColor.YELLOW));
+        } else {
+            List<String> statusLines = guidanceTextLayout.wrap(
+                    new CampaignGuidancePresentation(
+                            guidance.heading(), guidance.statusText(), Optional.empty(), List.of()),
+                    MAX_GUIDANCE_PREVIEW_WIDTH);
+            int lineLimit = Math.min(statusLines.size(), MAX_GUIDANCE_PREVIEW_LINES);
+            for (int index = 0; index < lineLimit; index++) {
+                String line = statusLines.get(index);
+                if (index == lineLimit - 1 && statusLines.size() > lineLimit) {
+                    line = line + " …";
+                }
+                lore.add(Component.text(line, NamedTextColor.GRAY));
+            }
+        }
+
+        meta.lore(lore);
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    public ItemStack createGuidanceDetailsItem(
+            CampaignGuidancePresentation guidance,
+            Page<String> page
+    ) {
+        ItemStack item = new ItemStack(Material.PAPER);
+        ItemMeta meta = item.getItemMeta();
+        meta.displayName(Component.text(
+                "Tracked campaign · " + guidance.heading() + " · Page "
+                        + (page.currentPage() + 1) + "/" + (page.maxPage() + 1),
+                NamedTextColor.GOLD));
+        List<Component> lore = new ArrayList<>();
+        lore.addAll(wrappedLines(guidance.statusText(), NamedTextColor.GRAY,
+                GUIDANCE_DETAIL_LINE_WIDTH));
+        lore.add(Component.empty());
+        lore.add(Component.text("Hints:", NamedTextColor.GOLD));
+        page.entries().forEach(line -> lore.add(Component.text(line, NamedTextColor.AQUA)));
+        meta.lore(lore);
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    public ItemStack createGuidanceNavigationItem(boolean next) {
+        NamedTextColor color = next ? NamedTextColor.GREEN : NamedTextColor.RED;
+        ItemStack item = new ItemStack(Material.ARROW);
+        ItemMeta meta = item.getItemMeta();
+        meta.displayName(Component.text(next ? "Next guidance page" : "Previous guidance page",
+                color));
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    public ItemStack createGuidanceBackItem() {
+        ItemStack item = new ItemStack(Material.BARRIER);
+        ItemMeta meta = item.getItemMeta();
+        meta.displayName(Component.text("Back to Quest Journal", NamedTextColor.YELLOW));
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    private List<Component> wrappedLines(String text, NamedTextColor color, int width) {
+        return guidanceTextLayout.wrap(new CampaignGuidancePresentation(
+                        "", text, Optional.empty(), List.of()), width).stream()
+                .<Component>map(line -> Component.text(line, color))
+                .toList();
     }
 
     public ItemStack createFilterItem(QuestStatusFilter filter) {
@@ -178,6 +274,11 @@ public class QuestItemFactory {
         lore.add(getQuestTypeText(quest));
         lore.add(getQuestStatusText(status, statusColor));
 
+        questView.journalActionText().ifPresent(action -> {
+            lore.add(Component.empty());
+            lore.addAll(wrappedLines(action, NamedTextColor.AQUA, MAX_DESCRIPTION_WIDTH));
+        });
+
         lore.add(Component.empty());
 
         lore.addAll(getDescriptionText(quest));
@@ -190,7 +291,12 @@ public class QuestItemFactory {
 
         lore.addAll(getRewardsText(questView));
 
-        lore.addAll(getRequirementText(questView));
+        List<Component> requirements = getRequirementText(questView);
+        if (!requirements.isEmpty()) {
+            lore.add(Component.empty());
+            lore.add(Component.text("Requirements:", NamedTextColor.GOLD));
+            lore.addAll(requirements);
+        }
 
         return lore;
     }
@@ -226,7 +332,9 @@ public class QuestItemFactory {
 
         String wrapped = WordUtils.wrap(
                 quest.getDescription(),
-                MAX_DESCRIPTION_WIDTH
+                MAX_DESCRIPTION_WIDTH,
+                "\n",
+                true
         );
 
         for (String line : wrapped.split("\\R")) {
@@ -321,8 +429,14 @@ public class QuestItemFactory {
 
         objectives.add(Component.text("  Item: ", NamedTextColor.GOLD)
                 .append(Component.text(itemName, NamedTextColor.GRAY)));
+        String wrappedName = WordUtils.wrap(
+                npcName, MAX_DESCRIPTION_WIDTH, "\n", true);
+        String[] nameLines = wrappedName.split("\\R");
         objectives.add(Component.text("  Deliver to: ", NamedTextColor.GOLD)
-                .append(Component.text(npcName, NamedTextColor.YELLOW)));
+                .append(Component.text(nameLines[0], NamedTextColor.YELLOW)));
+        for (int lineIndex = 1; lineIndex < nameLines.length; lineIndex++) {
+            objectives.add(Component.text("    " + nameLines[lineIndex], NamedTextColor.YELLOW));
+        }
     }
 
     private Component progressText(int current, int required) {
@@ -364,17 +478,6 @@ public class QuestItemFactory {
                             NamedTextColor.GREEN)));
         }
 
-        if (!quest.getRequirements().isEmpty()) {
-
-            rewards.add(Component.empty());
-
-            rewards.add(Component.text(
-                    quest.getRequirements().size() == 1
-                            ? "Requirement:"
-                            : "Requirements:",
-                    NamedTextColor.GOLD));
-        }
-
         return rewards;
     }
 
@@ -402,20 +505,17 @@ public class QuestItemFactory {
             );
         }
 
-        // TALK_TO_NPC always at the bottom!
+        // Keep the NPC prerequisite visible after unlocking, below the other requirements.
         quest.getRequirements().stream()
                 .filter(TalkToNpcRequirement.class::isInstance)
                 .map(TalkToNpcRequirement.class::cast)
                 .findFirst()
                 .ifPresent(requirement -> {
-                    String npcName = view.npcDisplayNames().getOrDefault(requirement.npc(), requirement.npc());
-
-                    requirements.add(
-                            Component.text("✦ ", NamedTextColor.GOLD)
-                                    .append(Component.text("Talk to ", NamedTextColor.GRAY))
-                                    .append(Component.text(npcName, NamedTextColor.YELLOW))
-                                    .append(Component.text(", to unlock this quest.", NamedTextColor.GRAY))
-                    );
+                    String npcName = view.npcDisplayNames().getOrDefault(
+                            requirement.npc(), requirement.npc());
+                    String npcRequirement = "✦ Talk to " + npcName + " to unlock this quest.";
+                    requirements.addAll(wrappedLines(
+                            npcRequirement, NamedTextColor.GRAY, MAX_DESCRIPTION_WIDTH));
                 });
 
         return requirements;

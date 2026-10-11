@@ -45,7 +45,15 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
     @Override
     public CompletableFuture<PlayerDataLoadResult> load(UUID player) {
         PlayerLoadCoordinator.Session session = loadCoordinator.beginSession(player);
-        loadCoordinator.applyIfCurrent(session, () -> achievementPersistenceService.beginLoad(player));
+        try {
+            loadCoordinator.applyIfCurrent(
+                    session,
+                    () -> achievementPersistenceService.beginLoad(player)
+            );
+        } catch (RuntimeException failure) {
+            loadCoordinator.markFailed(session);
+            return CompletableFuture.failedFuture(failure);
+        }
 
         return loadCoordinator.enqueue(player, () -> {
             if (playerDataCache.isDirty(player)) {
@@ -81,7 +89,13 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
                         return new PlayerDataLoadResult(player, session.generation(), applied);
                     });
         }).whenComplete((result, failure) -> {
-            if (failure != null) loadCoordinator.applyIfCurrent(session, () -> achievementPersistenceService.loadFailed(player));
+            if (failure != null) {
+                loadCoordinator.markFailed(session);
+                loadCoordinator.applyIfCurrent(
+                        session,
+                        () -> achievementPersistenceService.loadFailed(player)
+                );
+            }
         });
     }
 

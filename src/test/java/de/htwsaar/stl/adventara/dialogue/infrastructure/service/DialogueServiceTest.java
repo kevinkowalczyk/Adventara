@@ -2,11 +2,13 @@ package de.htwsaar.stl.adventara.dialogue.infrastructure.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
 
 import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueChoice;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueNode;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.Condition;
+import de.htwsaar.stl.adventara.dialogue.domain.model.condition.ConditionContext;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.EncounterCondition;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.QuestCondition;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.SkillCondition;
@@ -16,6 +18,7 @@ import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStatusService
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
+import de.htwsaar.stl.adventara.skills.domain.model.SkillSnapshot;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
 import java.util.List;
@@ -297,6 +300,33 @@ class DialogueServiceTest {
         // Assert
         assertThat(before).isEmpty();
         assertThat(after).containsExactly(completed);
+    }
+
+    @Test
+    void snapshot_ShouldCaptureImmutableSkillValuesForOneReadOnlyEvaluation() {
+        // Arrange
+        Skill mutableSkill = skill(SkillType.COMBAT, 3);
+        givenPlayerProgress(Map.of(MATERIALS_QUEST, QuestStatus.COMPLETED), mutableSkill);
+        when(encounterStatusService.getAllFor(PLAYER_ID))
+                .thenReturn(Map.of("farmer_rescue", EncounterStatus.FAILED));
+
+        // Act
+        ConditionContext context = dialogueService.snapshot(PLAYER_ID);
+        mutableSkill.setLevel(5);
+
+        // Assert
+        assertThat(context.questStatuses())
+                .containsEntry(MATERIALS_QUEST, QuestStatus.COMPLETED);
+        assertThat(context.skills())
+                .containsExactly(new SkillSnapshot(3, 0, SkillType.COMBAT));
+        assertThat(skillLevel(SkillType.COMBAT, 4).isMet(context))
+                .as("later skill mutations must not change the captured condition result")
+                .isFalse();
+        assertThat(context.encounterStatuses())
+                .containsEntry("farmer_rescue", EncounterStatus.FAILED);
+        verify(statusService).getAllFor(PLAYER_ID);
+        verify(skillService).getSkills(PLAYER_ID);
+        verify(encounterStatusService).getAllFor(PLAYER_ID);
     }
 
     private void givenPlayerProgress(Map<String, QuestStatus> questStatuses, Skill... skills) {

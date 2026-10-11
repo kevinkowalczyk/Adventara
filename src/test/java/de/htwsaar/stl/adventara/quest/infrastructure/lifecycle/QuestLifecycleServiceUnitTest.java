@@ -14,6 +14,7 @@ import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.CompletedQuestRequirement;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.Requirement;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.SkillLevelRequirement;
+import de.htwsaar.stl.adventara.quest.domain.model.requirement.TalkToNpcRequirement;
 import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
 import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
@@ -593,6 +594,44 @@ class QuestLifecycleServiceUnitTest {
         assertThat(eventCaptor.getValue().getQuestKey())
                 .as("an unlocked NPC quest should publish its activation")
                 .isEqualTo(questKey);
+    }
+
+    @Test
+    void npcQuestOffer_ShouldRequireSeparateUnlockAndAcceptanceInteractions() {
+        // Arrange
+        UUID playerId = UUID.randomUUID();
+        String questKey = "npc_quest";
+        Quest quest = new Quest();
+        quest.setId(questKey);
+        quest.setRequirements(List.of(
+                new CompletedQuestRequirement("prerequisite_quest"),
+                new TalkToNpcRequirement("miner")));
+        when(questService.getQuest(questKey)).thenReturn(quest);
+        when(statusService.getQuestStatus(playerId, questKey)).thenReturn(
+                QuestStatus.LOCKED, QuestStatus.UNLOCKED, QuestStatus.UNLOCKED);
+        when(statusService.getQuestsWithStatus(playerId, QuestStatus.COMPLETED))
+                .thenReturn(Set.of("prerequisite_quest"));
+        when(skillProgressionService.getSkills(playerId)).thenReturn(List.of());
+
+        // Act
+        questLifecycleService.unlockQuestFromNpc(playerId, questKey, "miner");
+
+        // Assert
+        verify(statusService).updateStatus(playerId, questKey, QuestStatus.UNLOCKED);
+        verify(progressService, never()).createProgress(any(), any());
+        verify(eventPublisher).publish(isA(QuestUnlockedEvent.class));
+
+        // Act
+        questLifecycleService.unlockQuestFromNpc(playerId, questKey, "miner");
+
+        // Assert
+        var statusOrder = inOrder(statusService);
+        statusOrder.verify(statusService).updateStatus(playerId, questKey, QuestStatus.UNLOCKED);
+        statusOrder.verify(statusService).updateStatus(playerId, questKey, QuestStatus.ACTIVE);
+        verify(progressService).createProgress(playerId, questKey);
+        var eventOrder = inOrder(eventPublisher);
+        eventOrder.verify(eventPublisher).publish(isA(QuestUnlockedEvent.class));
+        eventOrder.verify(eventPublisher).publish(isA(QuestActivatedEvent.class));
     }
 
     private void givenQuest(String questKey, Availability availability) {

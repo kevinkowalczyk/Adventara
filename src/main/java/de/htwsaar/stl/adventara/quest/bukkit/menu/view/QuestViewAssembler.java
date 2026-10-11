@@ -9,11 +9,19 @@ import de.htwsaar.stl.adventara.quest.domain.model.requirement.TalkToNpcRequirem
 import de.htwsaar.stl.adventara.quest.domain.progress.model.QuestProgress;
 import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
+import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.*;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -39,7 +47,9 @@ public final class QuestViewAssembler {
 
         RequirementContext context = new RequirementContext(
                 completedQuests,
-                skillService.getSkills(player),
+                skillService.getSkills(player).stream()
+                        .map(Skill::snapshot)
+                        .toList(),
                 activatedViaNpc
         );
         Map<String, QuestProgress> progress = progressService.getQuestProgress(player);
@@ -51,9 +61,32 @@ public final class QuestViewAssembler {
                         statuses.getOrDefault(quest.getId(), QuestStatus.LOCKED),
                         QuestProgress.asMapOrEmpty(progress.get(quest.getId())),
                         context,
-                        npcDisplayNames(quest, npcNames)
+                        npcDisplayNames(quest, npcNames),
+                        Optional.empty()
                 ))
                 .toList();
+    }
+
+    /** Builds journal cards with action guidance prepared for their current quest statuses. */
+    public List<QuestView> assembleForJournal(
+            UUID player,
+            Collection<Quest> quests,
+            Map<String, QuestStatus> statuses,
+            Optional<String> activatedViaNpc
+    ) {
+        return assemble(player, quests, statuses, activatedViaNpc).stream()
+                .map(view -> view.withJournalActionText(journalActionText(view.status())))
+                .toList();
+    }
+
+    /** Suggests only actions the quest journal can perform in the current status. */
+    private Optional<String> journalActionText(QuestStatus status) {
+        return switch (status) {
+            case UNLOCKED -> Optional.of("Left click to accept this quest.");
+            case READY -> Optional.of(
+                    "Left click to complete this quest and claim its rewards.");
+            case LOCKED, ACTIVE, COMPLETED -> Optional.empty();
+        };
     }
 
     private Map<String, String> npcDisplayNames(Quest quest, Map<String, String> resolvedNames) {

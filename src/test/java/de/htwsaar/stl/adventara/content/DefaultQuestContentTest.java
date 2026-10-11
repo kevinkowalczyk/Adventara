@@ -4,8 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import de.htwsaar.stl.adventara.bootstrap.config.DefaultDefinitionConfig;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
+import de.htwsaar.stl.adventara.campaign.domain.model.CampaignType;
 import de.htwsaar.stl.adventara.campaign.infrastructure.parser.YamlCampaignParserImpl;
+import de.htwsaar.stl.adventara.dialogue.domain.model.condition.ConditionContext;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.config.DialogueConfig;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.mapper.DialogueMapper;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.parser.DialogueParserYamlImpl;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.DialogueValidatorImpl;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules.DialogueConditionsRule;
@@ -24,6 +27,8 @@ import de.htwsaar.stl.adventara.npc.infrastructure.parser.NpcParserImpl;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.ObjectiveType;
+import de.htwsaar.stl.adventara.quest.domain.model.requirement.RequirementType;
+import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.config.QuestConfig;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.parser.YamlQuestParserImpl;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.QuestValidator;
@@ -31,6 +36,7 @@ import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.QuestV
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.cyclic.CyclicDependencyValidatorImpl;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.name.SimpleFieldsRule;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.name.UniqueNameRule;
+import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectiveAreaRule;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectiveSourceRule;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectivesRule;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectivesUniqueKeyRule;
@@ -44,12 +50,13 @@ import java.io.InputStream;
 import java.net.URI;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * Validates two short optional campaigns and independent standalone jobs with only two NPCs.
+ * Validates linked campaigns, NPC unlocks and standalone area examples with only two NPCs.
  */
 class DefaultQuestContentTest {
 
@@ -81,6 +88,7 @@ class DefaultQuestContentTest {
                 new SimpleFieldsRule(),
                 new UniqueNameRule(),
                 new ObjectivesRule(),
+                new ObjectiveAreaRule(),
                 new ObjectiveSourceRule(TestQuestSourceCatalog.vanilla()),
                 new ObjectivesUniqueTargetRule(),
                 new ObjectivesUniqueKeyRule(),
@@ -137,15 +145,88 @@ class DefaultQuestContentTest {
     }
 
     @Test
-    void bundledQuests_ShouldBeJournalAccessibleWithoutQuestOrNpcPrerequisites() {
+    void bundledQuests_ShouldRequireNpcUnlockForThreeOffers() {
         // Arrange
         List<QuestConfig> quests = loadQuests();
+        Map<String, String> expectedContacts = Map.of(
+                "timber_for_the_barricades", "farmer",
+                "rebuild_the_arsenal", "miner",
+                MINER_SIDE_QUEST_ID, "miner"
+        );
+
+        // Act
+        List<QuestConfig> npcOffers = quests.stream()
+                .filter(quest -> quest.getRequirements().stream()
+                        .anyMatch(requirement -> requirement.getType() == RequirementType.TALK_TO_NPC))
+                .toList();
+
+        // Assert
+        assertThat(npcOffers).extracting(QuestConfig::getId)
+                .containsExactlyInAnyOrderElementsOf(expectedContacts.keySet());
+        assertThat(npcOffers).allSatisfy(quest -> {
+            assertThat(quest.getMethod()).isEqualTo(Availability.DEFAULT);
+            assertThat(quest.getRequirements().stream()
+                    .filter(requirement -> requirement.getType() == RequirementType.TALK_TO_NPC))
+                    .singleElement().satisfies(requirement -> {
+                assertThat(requirement.getType()).isEqualTo(RequirementType.TALK_TO_NPC);
+                assertThat(requirement.getNpc()).isEqualTo(expectedContacts.get(quest.getId()));
+            });
+        });
+    }
+
+    @Test
+    void bundledQuests_ShouldConnectPreparationAndCombatThroughCompletedQuests() {
+        // Arrange
+        List<QuestConfig> quests = loadQuests();
+        Map<String, String> precedingQuests = Map.of(
+                "defend_ashwood", "timber_for_the_barricades",
+                "last_stand_at_dawn", "rebuild_the_arsenal",
+                "miners_materials", "a_lumberjacks_day",
+                "supplies_for_the_watch", "a_lumberjacks_day",
+                "the_miners_spare_tools", "miners_materials",
+                "routes_for_the_watch", "scouts_on_the_road",
+                "creatures_at_the_treeline", "routes_for_the_watch",
+                "storm_the_raider_camp", "creatures_at_the_treeline"
+        );
 
         // Act / Assert
         assertThat(quests).allSatisfy(quest -> {
             assertThat(quest.getMethod()).isEqualTo(Availability.DEFAULT);
-            assertThat(quest.getRequirements()).isEmpty();
+            List<String> prerequisites = quest.getRequirements().stream()
+                    .filter(requirement -> requirement.getType() == RequirementType.QUEST)
+                    .map(requirement -> requirement.getQuest())
+                    .toList();
+            if (precedingQuests.containsKey(quest.getId())) {
+                assertThat(prerequisites).containsExactly(precedingQuests.get(quest.getId()));
+            } else {
+                assertThat(prerequisites).isEmpty();
+            }
         });
+        assertThat(List.of("a_lumberjacks_day", FARMER_SIDE_QUEST_ID, "scouts_on_the_road"))
+                .allSatisfy(id -> assertThat(questById(quests, id).getRequirements()).isEmpty());
+    }
+
+    @Test
+    void bundledQuests_ShouldLimitAreasToTwoStandalonePatrols() {
+        // Arrange
+        List<QuestConfig> quests = loadQuests();
+        Set<String> campaignQuestIds = new HashSet<>();
+        loadCampaigns().forEach(campaign -> campaignQuestIds.addAll(campaign.getQuests()));
+
+        // Act
+        List<QuestConfig> areaQuests = quests.stream()
+                .filter(quest -> quest.getObjectives().stream()
+                        .anyMatch(objective -> objective.getArea() != null))
+                .toList();
+
+        // Assert
+        assertThat(areaQuests).extracting(QuestConfig::getId).containsExactlyInAnyOrder(
+                "creatures_at_the_treeline", "storm_the_raider_camp");
+        assertThat(areaQuests).allSatisfy(quest ->
+                assertThat(campaignQuestIds).doesNotContain(quest.getId()));
+        assertThat(quests.stream().filter(quest -> campaignQuestIds.contains(quest.getId())))
+                .allSatisfy(quest -> assertThat(quest.getObjectives())
+                        .allSatisfy(objective -> assertThat(objective.getArea()).isNull()));
     }
 
     @Test
@@ -172,17 +253,10 @@ class DefaultQuestContentTest {
     }
 
     @Test
-    void bundledDialoguesAndEncounter_ShouldBeValidAndMatchTheSouthfieldDefense() {
+    void bundledDialoguesAndEncounter_ShouldMatchDefenseTargetsWithoutQuestAreas() {
         // Arrange
         List<QuestConfig> quests = loadQuests();
-        List<DialogueConfig> dialogues = DefaultDefinitionConfig.DIALOGUE_FILES.stream()
-                .map(file -> {
-                    try (InputStream input = resource("dialogues/" + file)) {
-                        return dialogueParser.parse(input);
-                    } catch (Exception exception) {
-                        throw new AssertionError("Could not parse bundled dialogue " + file, exception);
-                    }
-                }).toList();
+        List<DialogueConfig> dialogues = loadDialogues();
         EncounterConfig encounter;
         try (InputStream input = resource("encounters/farmer_rescue.yml")) {
             encounter = encounterParser.parse(input);
@@ -210,10 +284,7 @@ class DefaultQuestContentTest {
                     .filter(enemy -> enemy.getTarget().equals(objective.getTarget()))
                     .mapToInt(enemy -> enemy.getAmount()).sum();
             assertThat(enemyCount).isEqualTo(objective.getAmount());
-            assertThat(encounter.getSpawn().getWorld()).isEqualTo(objective.getArea().getWorld());
-            assertThat(encounter.getSpawn().getCenter().getX()).isEqualTo(objective.getArea().getCenter().getX());
-            assertThat(encounter.getSpawn().getCenter().getZ()).isEqualTo(objective.getArea().getCenter().getZ());
-            assertThat(encounter.getSpawn().getRadius()).isLessThanOrEqualTo(objective.getArea().getRadius());
+            assertThat(objective.getArea()).isNull();
         });
     }
 
@@ -230,10 +301,21 @@ class DefaultQuestContentTest {
         campaigns.forEach(campaign -> assignedQuestNames.addAll(campaign.getQuests()));
 
         // Assert
-        assertThat(campaigns).allSatisfy(campaign -> {
-            assertThat(campaign.getQuests()).hasSize(2);
-            assertThat(campaign.getRequirements()).isEmpty();
+        assertThat(campaigns).allSatisfy(campaign ->
+                assertThat(campaign.getQuests()).hasSize(2));
+        Campaign ashwood = campaigns.stream()
+                .filter(campaign -> campaign.getId().equals("ashwood_alarm"))
+                .findFirst().orElseThrow();
+        Campaign brokenBanner = campaigns.stream()
+                .filter(campaign -> campaign.getId().equals("broken_banner"))
+                .findFirst().orElseThrow();
+        assertThat(ashwood.getRequirements()).isEmpty();
+        assertThat(ashwood.getNextCampaigns()).containsExactly("broken_banner");
+        assertThat(brokenBanner.getRequirements()).singleElement().satisfies(requirement -> {
+            assertThat(requirement.getType()).isEqualTo(CampaignType.CAMPAIGN_COMPLETED);
+            assertThat(requirement.getCampaign()).isEqualTo(ashwood.getId());
         });
+        assertThat(brokenBanner.getNextCampaigns()).isEmpty();
         assertThat(campaigns)
                 .as("every campaign quest should exist in the bundled quest catalogue")
                 .allSatisfy(campaign -> assertThat(campaign.getQuests()).isSubsetOf(questKeys));
@@ -252,6 +334,36 @@ class DefaultQuestContentTest {
         assertThat(questKeys.size() - assignedQuestNames.size())
                 .as("the default catalogue should retain nine independent standalone quests")
                 .isEqualTo(EXPECTED_STANDALONE_QUESTS);
+    }
+
+    @Test
+    void farmerDialogue_ShouldPreserveNpcMenuAccessUntilTimberQuestIsCompleted() {
+        // Arrange
+        DialogueConfig farmerConfig = loadDialogues().stream()
+                .filter(dialogue -> dialogue.getId().equals("farmer_help"))
+                .findFirst().orElseThrow();
+        var farmerDialogue = new DialogueMapper().apply(farmerConfig);
+
+        for (QuestStatus status : QuestStatus.values()) {
+            // Act
+            boolean available = farmerDialogue.isAvailable(new ConditionContext(
+                    Map.of("timber_for_the_barricades", status), List.of(), Map.of()));
+
+            // Assert
+            assertThat(available).as("encounter dialogue availability at %s", status)
+                    .isEqualTo(status == QuestStatus.COMPLETED);
+        }
+    }
+
+    /** Parses the shipped dialogues so condition and reference checks use actual content. */
+    private List<DialogueConfig> loadDialogues() {
+        return DefaultDefinitionConfig.DIALOGUE_FILES.stream().map(file -> {
+            try (InputStream input = resource("dialogues/" + file)) {
+                return dialogueParser.parse(input);
+            } catch (Exception exception) {
+                throw new AssertionError("Could not parse bundled dialogue " + file, exception);
+            }
+        }).toList();
     }
 
     private List<QuestConfig> loadQuests() {
