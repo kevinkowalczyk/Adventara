@@ -62,9 +62,9 @@ class DialogueBoundaryRulesTest {
             .because("encounter state and ids are read through the encounter query ports");
 
     @ArchTest
-    static final ArchRule onlyTheMenuAdapterShouldUseNpcPlatformClasses = noClasses()
+    static final ArchRule onlyTheMenuAdapterShouldUseQuestPlatformClasses = noClasses()
             .that().resideInAPackage(DIALOGUE + "..")
             .and().resideOutsideOfPackage(DIALOGUE + ".bukkit.adapter..")
-            .should().dependOnClassesThat().resideInAPackage(BASE + ".npc.bukkit..")
+            .should().dependOnClassesThat().resideInAnyPackage(BASE + ".npc.bukkit..", BASE + ".quest.bukkit..")
             .because("the NPC menu is reached through NpcQuestMenuPort");
 }
