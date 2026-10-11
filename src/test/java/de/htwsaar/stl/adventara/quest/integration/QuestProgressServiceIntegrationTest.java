@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import de.htwsaar.stl.adventara.TestConfig;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
-import de.htwsaar.stl.adventara.exploration.infrastructure.events.StructureDiscoveredEvent;
+import de.htwsaar.stl.adventara.exploration.domain.events.StructureDiscoveredEvent;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockTagKey;

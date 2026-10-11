@@ -1,17 +1,13 @@
 package de.htwsaar.stl.adventara.exploration.infrastructure.cache;
 
+import de.htwsaar.stl.adventara.exploration.application.port.StructureLocationStore;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureLocation;
 
 import java.util.Set;
 import java.util.UUID;
 
-public interface StructureCache {
+public interface StructureCache extends StructureLocationStore {
 
-    /**
-     * Returns whether the structures for the chunk have already been scanned.
-     * A cached chunk may deliberately contain no structures.
-     */
-    boolean containsChunk(UUID worldId, int chunkX, int chunkZ);
 
     /**
      * Returns all relevant structures in the chunk, or an empty set when the
@@ -35,9 +31,5 @@ public interface StructureCache {
      */
     void removeChunk(UUID worldId, int chunkX, int chunkZ);
 
-    /**
-     * Removes all cached chunks belonging to a world.
-     */
-    void removeWorld(UUID worldId);
 
 }

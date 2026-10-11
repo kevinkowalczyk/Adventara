@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.notification.bukkit.listener;
 
-import de.htwsaar.stl.adventara.exploration.infrastructure.events.StructureDiscoveredEvent;
+import de.htwsaar.stl.adventara.exploration.domain.events.StructureDiscoveredEvent;
 import de.htwsaar.stl.adventara.notification.application.service.NotificationFactory;
 import de.htwsaar.stl.adventara.notification.bukkit.adapter.NotificationManager;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLeftEvent;
@@ -61,7 +61,7 @@ public class NotificationListener {
     public void onStructureDiscovered(StructureDiscoveredEvent event) {
         notificationManager.enqueue(
                 event.getPlayer(),
-                notificationFactory.structureDiscovered(event.getType())
+                notificationFactory.structureDiscovered(event.type())
         );
     }
 

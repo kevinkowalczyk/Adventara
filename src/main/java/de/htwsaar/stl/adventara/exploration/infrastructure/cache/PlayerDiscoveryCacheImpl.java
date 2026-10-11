@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.exploration.infrastructure.cache;
 
+import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCache;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureDiscovery;
 import org.springframework.stereotype.Component;
 
@@ -13,27 +14,14 @@ import java.util.stream.Collectors;
 @Component
 public class PlayerDiscoveryCacheImpl implements PlayerDiscoveryCache {
 
+    private final PlayerDataCache playerDataCache;
+
+    public PlayerDiscoveryCacheImpl(PlayerDataCache playerDataCache) {
+        this.playerDataCache = Objects.requireNonNull(playerDataCache, "playerDataCache");
+    }
+
     private final Map<UUID, Map<UUID, Set<StructureDiscovery>>> discoveries = new ConcurrentHashMap<>();
 
-    @Override
-    public void addAll(
-            UUID player,
-            UUID worldId,
-            Set<StructureDiscovery> structures
-    ) {
-        Objects.requireNonNull(player, "player");
-        Objects.requireNonNull(worldId, "worldId");
-        Objects.requireNonNull(structures, "structures");
-
-        Set<StructureDiscovery> loaded = Set.copyOf(structures);
-        discoveries.compute(player, (ignored, byWorld) -> {
-            if (byWorld == null) {
-                byWorld = new ConcurrentHashMap<>();
-            }
-            byWorld.computeIfAbsent(worldId, key -> ConcurrentHashMap.newKeySet()).addAll(loaded);
-            return byWorld;
-        });
-    }
 
     @Override
     public void replaceAll(
@@ -77,6 +65,11 @@ public class PlayerDiscoveryCacheImpl implements PlayerDiscoveryCache {
             return byWorld;
         });
         return added[0];
+    }
+
+    @Override
+    public void markDirty(UUID player) {
+        playerDataCache.markDirty(player);
     }
 
     @Override

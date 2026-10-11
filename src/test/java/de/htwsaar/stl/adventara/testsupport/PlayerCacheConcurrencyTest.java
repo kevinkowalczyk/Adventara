@@ -98,7 +98,7 @@ class PlayerCacheConcurrencyTest {
     @Test
     void discoveries_ShouldReportOnlyOneConcurrentFirstDiscovery() throws Exception {
         // Arrange
-        PlayerDiscoveryCache cache = new PlayerDiscoveryCacheImpl();
+        PlayerDiscoveryCache cache = new PlayerDiscoveryCacheImpl(new de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl());
         StructureDiscovery discovery = new StructureDiscovery(StructureType.VILLAGE, 123);
         AtomicInteger firstDiscoveries = new AtomicInteger();
         Runnable discover = () -> {

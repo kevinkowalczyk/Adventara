@@ -1,0 +1,27 @@
+package de.htwsaar.stl.adventara.exploration.application.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import de.htwsaar.stl.adventara.exploration.domain.model.StructureLocation;
+import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
+import de.htwsaar.stl.adventara.testsupport.InMemoryStructureLocationStore;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+class LoadedStructureIndexServiceTest {
+    private final UUID world = UUID.randomUUID();
+    private final InMemoryStructureLocationStore store = new InMemoryStructureLocationStore();
+    private final LoadedStructureIndexService index = new LoadedStructureIndexService(store);
+
+    @Test
+    void chunkLoaded_ShouldStoreTheScanResultAndChunkUnloadedForgetIt() {
+        StructureLocation village = new StructureLocation(StructureType.VILLAGE, 1L);
+
+        index.chunkLoaded(world, 1, 2, Set.of(village));
+        assertThat(store.getStructures(world, 1, 2)).containsExactly(village);
+
+        index.chunkUnloaded(world, 1, 2);
+        assertThat(store.getStructures(world, 1, 2)).isEmpty();
+    }
+}

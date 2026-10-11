@@ -15,8 +15,6 @@ import java.util.UUID;
  */
 public interface PlayerDiscoveryCache extends DiscoveryStore {
 
-    /** Adds discoveries loaded from persistent storage. */
-    void addAll(UUID player, UUID worldId, Set<StructureDiscovery> structures);
 
     /**
      * Atomically replaces a player's complete cached state with data loaded
@@ -30,6 +28,7 @@ public interface PlayerDiscoveryCache extends DiscoveryStore {
      * @return {@code true} only when this player had not discovered the same
      *         structure in this world before
      */
+    @Override
     boolean add(UUID player, UUID worldId, StructureDiscovery discovery);
 
     /** Returns an immutable snapshot grouped by world. */

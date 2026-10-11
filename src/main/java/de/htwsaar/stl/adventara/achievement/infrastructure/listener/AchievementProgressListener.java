@@ -8,7 +8,7 @@ import de.htwsaar.stl.adventara.achievement.domain.model.requirement.Achievement
 import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.QuestAchievementTraits;
 import de.htwsaar.stl.adventara.achievement.application.port.inbound.AchievementProgressRecorder;
 import de.htwsaar.stl.adventara.campaign.domain.events.CampaignCompletedEvent;
-import de.htwsaar.stl.adventara.exploration.infrastructure.events.StructureDiscoveredEvent;
+import de.htwsaar.stl.adventara.exploration.domain.events.StructureDiscoveredEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.BlockBrokenEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.EntityKillEvent;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
@@ -87,8 +87,8 @@ public class AchievementProgressListener {
     public void discovered(StructureDiscoveredEvent event) {
         achievements.observeSource(event.getPlayer(),
                 new AchievementProgressKey(AchievementRequirementType.STRUCTURE_DISCOVERED,
-                        new AchievementTarget.Structure(event.getType())),
-                event.getWorld() + ":" + event.getType().name() + ":" + event.getStructureKey(), 1);
+                        new AchievementTarget.Structure(event.type())),
+                event.world() + ":" + event.type().name() + ":" + event.structureKey(), 1);
     }
 
     @Subscribe

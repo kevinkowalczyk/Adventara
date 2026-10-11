@@ -64,16 +64,10 @@ class AchievementBoundaryRulesTest {
                     ACHIEVEMENT_INTERNALS.and(LEGACY_PLAYER_DATA_PERSISTENCE.negate()))
             .because("player load/save/unload and shutdown are the documented persistence exception");
 
-    /** The exploration discovery event is a published signal that still lives in infrastructure. */
     @ArchTest
     static final ArchRule achievementShouldNotReadForeignInfrastructure = noClasses()
             .that().resideInAPackage(ACHIEVEMENT + "..")
-            .should().dependOnClassesThat(DescribedPredicate.describe(
-                    "skills infrastructure or exploration infrastructure other than published events", type -> {
-                        String packageName = type.getPackageName();
-                        return packageName.startsWith(BASE + ".skills.infrastructure")
-                                || (packageName.startsWith(BASE + ".exploration.infrastructure")
-                                        && !packageName.endsWith(".events"));
-                    }))
+            .should().dependOnClassesThat().resideInAnyPackage(
+                    BASE + ".skills.infrastructure..", BASE + ".exploration.infrastructure..")
             .because("achievement providers read skills and discoveries through their query ports");
 }

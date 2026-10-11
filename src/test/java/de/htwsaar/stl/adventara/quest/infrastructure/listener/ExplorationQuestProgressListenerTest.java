@@ -4,7 +4,7 @@ import static org.mockito.Mockito.*;
 import static org.mockito.Mockito.mock;
 
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
-import de.htwsaar.stl.adventara.exploration.infrastructure.events.StructureDiscoveredEvent;
+import de.htwsaar.stl.adventara.exploration.domain.events.StructureDiscoveredEvent;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressRecorder;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;

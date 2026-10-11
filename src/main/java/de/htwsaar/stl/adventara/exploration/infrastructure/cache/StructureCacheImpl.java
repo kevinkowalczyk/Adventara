@@ -15,11 +15,6 @@ public class StructureCacheImpl implements StructureCache {
     private final Map<UUID, Map<Long, Set<StructureLocation>>> structuresByWorld =
             new ConcurrentHashMap<>();
 
-    @Override
-    public boolean containsChunk(UUID worldId, int chunkX, int chunkZ) {
-        Map<Long, Set<StructureLocation>> chunks = structuresByWorld.get(worldId);
-        return chunks != null && chunks.containsKey(of(chunkX, chunkZ));
-    }
 
     @Override
     public Set<StructureLocation> getStructures(UUID worldId, int chunkX, int chunkZ) {
@@ -60,9 +55,5 @@ public class StructureCacheImpl implements StructureCache {
         });
     }
 
-    @Override
-    public void removeWorld(UUID worldId) {
-        structuresByWorld.remove(worldId);
-    }
 
 }

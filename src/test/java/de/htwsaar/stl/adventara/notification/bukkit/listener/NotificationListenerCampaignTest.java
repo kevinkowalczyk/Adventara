@@ -12,7 +12,7 @@ import de.htwsaar.stl.adventara.achievement.domain.model.requirement.QuestRequir
 import de.htwsaar.stl.adventara.achievement.application.service.AchievementDefinitionQueryService;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
-import de.htwsaar.stl.adventara.exploration.infrastructure.events.StructureDiscoveredEvent;
+import de.htwsaar.stl.adventara.exploration.domain.events.StructureDiscoveredEvent;
 import de.htwsaar.stl.adventara.notification.application.model.Notification;
 import de.htwsaar.stl.adventara.notification.application.model.NotificationPriority;
 import de.htwsaar.stl.adventara.notification.application.service.NotificationFactory;

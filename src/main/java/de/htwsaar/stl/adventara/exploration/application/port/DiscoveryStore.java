@@ -5,11 +5,22 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/** Read access to the structure discoveries of loaded players. */
+/** Holds the structure discoveries of loaded players. Calls are synchronous and in-memory. */
 public interface DiscoveryStore {
     /**
      * @param player owner of the discoveries
      * @return immutable snapshot grouped by world, empty for unknown players
      */
     Map<UUID, Set<StructureDiscovery>> getAll(UUID player);
+
+    /**
+     * Adds one discovery without marking the player dirty.
+     *
+     * @return {@code true} only when this player had not discovered the same structure in this
+     *         world before
+     */
+    boolean add(UUID player, UUID worldId, StructureDiscovery discovery);
+
+    /** Marks the player's data as changed after a new discovery was added. */
+    void markDirty(UUID player);
 }

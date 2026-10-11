@@ -14,8 +14,8 @@ Its central components are:
 
 | Component                  | Responsibility                                            |
 |----------------------------|-----------------------------------------------------------|
-| `ExplorationService`       | Application-facing discovery operation                    |
-| `PlayerDiscoveryCache`     | Runtime source of truth for already discovered structures |
+| `StructureDiscoveryService` | Discovery use case behind `StructureDiscoveryRecorder`   |
+| `DiscoveryStore` (`PlayerDiscoveryCache`) | Runtime source of truth for already discovered structures |
 | `StructureDiscoveredEvent` | Decoupled notification of a new discovery                 |
 
 ---
@@ -44,28 +44,28 @@ operation. Its boolean result decides whether the service continues.
 
 ---
 
-## 3. `ExplorationService.discover(...)`
+## 3. `StructureDiscoveryService` discovery
 
 The operation follows this order:
 
 1. create a minimal `StructureDiscovery` from the runtime location;
-2. add it to `PlayerDiscoveryCache`;
+2. add it to the `DiscoveryStore`;
 3. return immediately if it was already present;
-4. mark the player's aggregate PlayerData dirty;
+4. mark the player dirty through `DiscoveryStore.markDirty`;
 5. publish `StructureDiscoveredEvent`;
-6. return `true`.
+6. continue with the next matching structure.
 
 ```text
 StructureLocation
       │
       ▼
-PlayerDiscoveryCache.add(...)
+DiscoveryStore.add(...)
       │
       ├── false ──► no dirty mark, no event
       │
       └── true
              │
-             ├── PlayerDataCache.markDirty(player)
+             ├── DiscoveryStore.markDirty(player)
              └── DomainEventPublisher.publish(StructureDiscoveredEvent)
 ```
 
