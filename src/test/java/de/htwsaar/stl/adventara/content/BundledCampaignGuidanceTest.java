@@ -44,8 +44,7 @@ import de.htwsaar.stl.adventara.quest.infrastructure.definition.parser.QuestMapp
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.parser.RequirementFactory;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.parser.YamlQuestParserImpl;
 import de.htwsaar.stl.adventara.quest.infrastructure.lifecycle.QuestLifecycleServiceImpl;
-import de.htwsaar.stl.adventara.quest.infrastructure.persistence.QuestsDao;
-import de.htwsaar.stl.adventara.quest.infrastructure.service.NpcQuestIndexImpl;
+import de.htwsaar.stl.adventara.quest.application.service.QuestCatalogService;
 import de.htwsaar.stl.adventara.quest.infrastructure.service.QuestServiceImpl;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.QuestStatusCacheImpl;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.database.QuestStatusDao;
@@ -122,15 +121,8 @@ class BundledCampaignGuidanceTest {
                 quests.put(quest.getId(), quest);
             }
         }
-        QuestsDao definitions = mock(QuestsDao.class);
-        when(definitions.playableQuests()).thenReturn(quests);
-        when(definitions.getQuests()).thenReturn(quests);
-        quests.forEach((id, quest) -> {
-            when(definitions.getQuest(id)).thenReturn(Optional.of(quest));
-            when(definitions.getRequirements(id)).thenReturn(quest.getRequirements());
-        });
-        QuestService questService = new QuestServiceImpl(
-                definitions, new NpcQuestIndexImpl(definitions));
+        var catalog = new QuestCatalogService(() -> quests);
+        QuestService questService = new QuestServiceImpl(catalog, catalog);
         List<Campaign> campaignDefinitions = loadCampaigns();
         when(campaigns.findAll()).thenReturn(campaignDefinitions);
         campaignDefinitions.forEach(campaign -> {

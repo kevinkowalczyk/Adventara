@@ -1,63 +1,52 @@
 package de.htwsaar.stl.adventara.quest.infrastructure.service;
 
+import de.htwsaar.stl.adventara.quest.application.port.inbound.NpcQuestDirectory;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.Requirement;
-import de.htwsaar.stl.adventara.quest.domain.service.NpcQuestIndex;
 import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
-import de.htwsaar.stl.adventara.quest.infrastructure.persistence.QuestsDao;
-import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
-@Slf4j
+/** Legacy facade over the catalogue ports until all callers use them directly. */
 @Service
 @RequiredArgsConstructor
 public class QuestServiceImpl implements QuestService {
 
-    private final QuestsDao questsDao;
-    private final NpcQuestIndex npcQuestIndex;
-
-    @PostConstruct
-    private void postConstruct() {
-        log.info(
-                "QuestService registered, loaded a total of {} quests and {} playable quests.",
-                questsDao.getQuests().size(),
-                questsDao.playableQuests().size()
-        );
-    }
+    private final QuestCatalogQuery catalog;
+    private final NpcQuestDirectory npcQuests;
 
     @Override
     public Map<String, Quest> getAllQuests() {
-        return questsDao.getQuests();
+        return catalog.allQuests();
     }
 
     @Override
     public Map<String, Quest> getPlayableQuests() {
-        return questsDao.playableQuests();
+        return catalog.playableQuests();
     }
 
     @Override
     public Quest getQuest(String key) {
-        return questsDao.getQuest(key).orElse(null);
+        return catalog.getQuest(key).orElse(null);
     }
 
     @Override
     public Collection<Requirement> getRequirements(String key) {
-        return questsDao.getRequirements(key);
+        return catalog.getQuest(key).map(Quest::getRequirements).orElse(List.of());
     }
 
     @Override
     public List<Quest> getEligibleOffers(String npcId) {
-        return npcQuestIndex.getEligibleOffers(npcId);
+        return npcQuests.offersFor(npcId);
     }
 
     @Override
     public List<Quest> getDeliveryQuests(String npcId) {
-        return npcQuestIndex.getDeliveryQuests(npcId);
+        return npcQuests.deliveriesFor(npcId);
     }
 }

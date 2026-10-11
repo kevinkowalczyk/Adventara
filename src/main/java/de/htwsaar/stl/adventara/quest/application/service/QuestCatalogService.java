@@ -1,0 +1,102 @@
+package de.htwsaar.stl.adventara.quest.application.service;
+
+import de.htwsaar.stl.adventara.quest.application.port.QuestDefinitionSource;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.NpcQuestDirectory;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
+import de.htwsaar.stl.adventara.quest.domain.model.Quest;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.DeliveryObjective;
+import de.htwsaar.stl.adventara.quest.domain.model.requirement.TalkToNpcRequirement;
+import java.util.AbstractMap;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+/** Serves the startup quest catalogue and its NPC index from one immutable snapshot. */
+@Slf4j
+@Service
+public class QuestCatalogService implements QuestCatalogQuery, NpcQuestDirectory {
+
+    private final Map<String, Quest> quests;
+    private final Map<String, Quest> playableQuests;
+    private final Map<String, List<Quest>> offersByNpc;
+    private final Map<String, List<Quest>> deliveriesByNpc;
+
+    public QuestCatalogService(QuestDefinitionSource definitions) {
+        quests = Map.copyOf(definitions.getAll());
+        playableQuests = quests.values().stream()
+                .filter(quest -> !quest.isDeprecated())
+                .collect(Collectors.toUnmodifiableMap(Quest::getId, Function.identity()));
+        offersByNpc = indexByNpc(playableQuests.values(), this::offerNpcIds);
+        deliveriesByNpc = indexByNpc(playableQuests.values(), this::deliveryNpcIds);
+
+        log.info("Quest catalogue loaded a total of {} quests and {} playable quests.",
+                quests.size(), playableQuests.size());
+    }
+
+    @Override
+    public Optional<Quest> getQuest(String questKey) {
+        return questKey == null ? Optional.empty() : Optional.ofNullable(quests.get(questKey));
+    }
+
+    @Override
+    public Map<String, Quest> playableQuests() {
+        return playableQuests;
+    }
+
+    @Override
+    public Map<String, Quest> allQuests() {
+        return quests;
+    }
+
+    @Override
+    public List<Quest> offersFor(String npcId) {
+        return npcId == null ? List.of() : offersByNpc.getOrDefault(npcId, List.of());
+    }
+
+    @Override
+    public List<Quest> deliveriesFor(String npcId) {
+        return npcId == null ? List.of() : deliveriesByNpc.getOrDefault(npcId, List.of());
+    }
+
+    private Map<String, List<Quest>> indexByNpc(
+            Collection<Quest> quests,
+            Function<Quest, Stream<String>> npcIds
+    ) {
+        return quests.stream()
+                .flatMap(quest -> npcIds.apply(quest)
+                        .filter(Objects::nonNull)
+                        .filter(id -> !id.isBlank())
+                        .distinct()
+                        .map(id -> new AbstractMap.SimpleImmutableEntry<>(id, quest)))
+                .collect(Collectors.groupingBy(
+                        Map.Entry::getKey,
+                        LinkedHashMap::new,
+                        Collectors.collectingAndThen(
+                                Collectors.mapping(Map.Entry::getValue, Collectors.toList()),
+                                List::copyOf
+                        )
+                ));
+    }
+
+    private Stream<String> offerNpcIds(Quest quest) {
+        return quest.getRequirements().stream()
+                .filter(TalkToNpcRequirement.class::isInstance)
+                .map(TalkToNpcRequirement.class::cast)
+                .map(TalkToNpcRequirement::npc);
+    }
+
+    private Stream<String> deliveryNpcIds(Quest quest) {
+        return quest.getObjectives().stream()
+                .filter(DeliveryObjective.class::isInstance)
+                .map(DeliveryObjective.class::cast)
+                .map(DeliveryObjective::npc);
+    }
+}
