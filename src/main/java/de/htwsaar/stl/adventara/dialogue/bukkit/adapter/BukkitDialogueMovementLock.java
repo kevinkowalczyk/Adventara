@@ -1,6 +1,9 @@
-package de.htwsaar.stl.adventara.dialogue.bukkit;
+package de.htwsaar.stl.adventara.dialogue.bukkit.adapter;
 
+import de.htwsaar.stl.adventara.dialogue.application.model.LockResult;
+import de.htwsaar.stl.adventara.dialogue.application.port.DialogueMovementLock;
 import jakarta.annotation.PreDestroy;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -13,7 +16,7 @@ import java.util.Map;
 import java.util.UUID;
 
 @Component
-public class DialogueFreezeManager {
+public class BukkitDialogueMovementLock implements DialogueMovementLock {
 
     private static final int MAX_DIALOGUE_FOOD_LEVEL = 5;
     private static final int SLOWNESS_DURATION_TICKS = 20 * 60;
@@ -23,23 +26,29 @@ public class DialogueFreezeManager {
     private final SlownessController slowness;
 
     @Autowired
-    public DialogueFreezeManager() {
+    public BukkitDialogueMovementLock() {
         this(new BukkitSlownessController());
     }
 
-    DialogueFreezeManager(SlownessController slowness) {
+    BukkitDialogueMovementLock(SlownessController slowness) {
         this.slowness = slowness;
     }
 
-    public boolean freeze(Player player) {
+    @Override
+    public LockResult lock(UUID playerId) {
+        Player player = Bukkit.getPlayer(playerId);
+        return player == null ? LockResult.PLAYER_UNAVAILABLE : lock(player);
+    }
+
+    LockResult lock(Player player) {
         UUID playerId = player.getUniqueId();
 
         if (frozenPlayers.containsKey(playerId)) {
-            return true;
+            return LockResult.LOCKED;
         }
 
         if (player.isInsideVehicle()) {
-            return false;
+            return LockResult.REFUSED;
         }
 
         int foodLevel = player.getFoodLevel();
@@ -51,14 +60,16 @@ public class DialogueFreezeManager {
         }
 
         frozenPlayers.put(playerId, new FrozenPlayer(player, foodLevel, previousSlowness));
-        return true;
+        return LockResult.LOCKED;
     }
 
-    public boolean isFrozen(UUID playerId) {
+    @Override
+    public boolean isLocked(UUID playerId) {
         return frozenPlayers.containsKey(playerId);
     }
 
-    public void unfreeze(UUID playerId) {
+    @Override
+    public void unlock(UUID playerId) {
         FrozenPlayer frozen = frozenPlayers.remove(playerId);
         if (frozen != null) {
             slowness.restore(frozen.player(), frozen.previousSlowness());
@@ -71,7 +82,7 @@ public class DialogueFreezeManager {
     @PreDestroy
     void releaseAll() {
         for (UUID playerId : java.util.List.copyOf(frozenPlayers.keySet())) {
-            unfreeze(playerId);
+            unlock(playerId);
         }
     }
 

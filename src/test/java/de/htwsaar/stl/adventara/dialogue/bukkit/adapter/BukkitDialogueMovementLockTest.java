@@ -1,5 +1,6 @@
-package de.htwsaar.stl.adventara.dialogue.bukkit;
+package de.htwsaar.stl.adventara.dialogue.bukkit.adapter;
 
+import de.htwsaar.stl.adventara.dialogue.application.model.LockResult;
 import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.util.Vector;
@@ -15,19 +16,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class DialogueFreezeManagerTest {
+class BukkitDialogueMovementLockTest {
 
     private final UUID playerId = UUID.randomUUID();
 
     @Mock private Player player;
-    @Mock private DialogueFreezeManager.SlownessController slowness;
+    @Mock private BukkitDialogueMovementLock.SlownessController slowness;
     @Mock private PotionEffect previousSlowness;
 
-    private DialogueFreezeManager freezeManager;
+    private BukkitDialogueMovementLock freezeManager;
 
     @BeforeEach
     void setUp() {
-        freezeManager = new DialogueFreezeManager(slowness);
+        freezeManager = new BukkitDialogueMovementLock(slowness);
     }
 
     @Test
@@ -38,12 +39,12 @@ class DialogueFreezeManagerTest {
         when(slowness.apply(player)).thenReturn(previousSlowness);
 
         // Act
-        boolean frozen = freezeManager.freeze(player);
-        freezeManager.unfreeze(playerId);
+        LockResult frozen = freezeManager.lock(player);
+        freezeManager.unlock(playerId);
 
         // Assert
-        assertThat(frozen).as("a player on foot should be frozen for the dialogue").isTrue();
-        assertThat(freezeManager.isFrozen(playerId)).as("ending the dialogue should release the position lock").isFalse();
+        assertThat(frozen).as("a player on foot should be frozen for the dialogue").isEqualTo(LockResult.LOCKED);
+        assertThat(freezeManager.isLocked(playerId)).as("ending the dialogue should release the position lock").isFalse();
         verify(player, never()).setWalkSpeed(org.mockito.ArgumentMatchers.anyFloat());
         verify(player, never()).getWalkSpeed();
         verify(player).setVelocity(new Vector());
@@ -58,14 +59,14 @@ class DialogueFreezeManagerTest {
         // Arrange
         when(player.getUniqueId()).thenReturn(playerId);
         when(player.getFoodLevel()).thenReturn(20);
-        freezeManager.freeze(player);
+        freezeManager.lock(player);
 
         // Act
-        boolean frozenAgain = freezeManager.freeze(player);
-        freezeManager.unfreeze(playerId);
+        LockResult frozenAgain = freezeManager.lock(player);
+        freezeManager.unlock(playerId);
 
         // Assert
-        assertThat(frozenAgain).as("an active dialogue should remain frozen when freeze is requested again").isTrue();
+        assertThat(frozenAgain).as("an active dialogue should remain frozen when freeze is requested again").isEqualTo(LockResult.LOCKED);
         verify(player, never()).setWalkSpeed(org.mockito.ArgumentMatchers.anyFloat());
         verify(player).setFoodLevel(5);
         verify(player).setFoodLevel(20);
@@ -80,7 +81,7 @@ class DialogueFreezeManagerTest {
         when(player.getFoodLevel()).thenReturn(3);
 
         // Act
-        freezeManager.freeze(player);
+        freezeManager.lock(player);
 
         // Assert
         verify(player, never()).setFoodLevel(org.mockito.ArgumentMatchers.anyInt());
@@ -91,13 +92,13 @@ class DialogueFreezeManagerTest {
         // Arrange
         when(player.getUniqueId()).thenReturn(playerId);
         when(player.getFoodLevel()).thenReturn(20);
-        freezeManager.freeze(player);
+        freezeManager.lock(player);
 
         // Act
         freezeManager.releaseAll();
 
         // Assert
-        assertThat(freezeManager.isFrozen(playerId)).as("shutdown should release the player's dialogue freeze").isFalse();
+        assertThat(freezeManager.isLocked(playerId)).as("shutdown should release the player's dialogue freeze").isFalse();
         verify(slowness).restore(player, null);
         verify(player).setFoodLevel(20);
     }
@@ -109,11 +110,11 @@ class DialogueFreezeManagerTest {
         when(player.isInsideVehicle()).thenReturn(true);
 
         // Act
-        boolean frozen = freezeManager.freeze(player);
+        LockResult frozen = freezeManager.lock(player);
 
         // Assert
-        assertThat(frozen).as("a player riding another entity should not be frozen").isFalse();
-        assertThat(freezeManager.isFrozen(playerId)).as("a rejected freeze should leave no position lock").isFalse();
+        assertThat(frozen).as("a player riding another entity should not be frozen").isEqualTo(LockResult.REFUSED);
+        assertThat(freezeManager.isLocked(playerId)).as("a rejected freeze should leave no position lock").isFalse();
         verify(player, never()).setWalkSpeed(org.mockito.ArgumentMatchers.anyFloat());
     }
 }

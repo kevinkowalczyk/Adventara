@@ -1,9 +1,12 @@
 package de.htwsaar.stl.adventara.dialogue.bukkit.listener;
 
 import com.destroystokyo.paper.event.player.PlayerJumpEvent;
-import de.htwsaar.stl.adventara.dialogue.bukkit.DialogueFreezeManager;
-import de.htwsaar.stl.adventara.dialogue.bukkit.DialogueSessionService;
+import de.htwsaar.stl.adventara.dialogue.application.port.DialogueMovementLock;
+import de.htwsaar.stl.adventara.dialogue.application.port.inbound.DialogueConversationUseCase;
+import de.htwsaar.stl.adventara.dialogue.application.port.inbound.DialogueSessionQuery;
+import de.htwsaar.stl.adventara.dialogue.domain.session.DialogueInput;
 import io.papermc.paper.event.player.AsyncChatEvent;
+import org.bukkit.Input;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -15,23 +18,26 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.player.*;
 import org.springframework.stereotype.Component;
 
-import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
+import java.util.HashSet;
 
 @Component
 public class DialogueInputListener implements Listener {
 
-    private final DialogueSessionService sessions;
-    private final DialogueFreezeManager freezeManager;
+    private final DialogueConversationUseCase conversations;
+    private final DialogueSessionQuery sessions;
+    private final DialogueMovementLock movementLock;
     private final Set<UUID> dialogueJumpPressed = new HashSet<>();
 
     public DialogueInputListener(
-            DialogueSessionService sessions,
-            DialogueFreezeManager freezeManager
+            DialogueConversationUseCase conversations,
+            DialogueSessionQuery sessions,
+            DialogueMovementLock movementLock
     ) {
+        this.conversations = conversations;
         this.sessions = sessions;
-        this.freezeManager = freezeManager;
+        this.movementLock = movementLock;
     }
 
     @EventHandler
@@ -44,14 +50,15 @@ public class DialogueInputListener implements Listener {
             dialogueJumpPressed.add(playerId);
         }
 
-        sessions.handleInput(playerId, event.getInput().isForward(),
-                event.getInput().isBackward(), event.getInput().isJump(), event.getInput().isSneak());
+        Input held = event.getInput();
+        conversations.handleInput(playerId, new DialogueInput(
+                held.isForward(), held.isBackward(), held.isJump(), held.isSneak()));
     }
 
     @EventHandler
     public void onSneak(PlayerToggleSneakEvent event) {
         if (event.isSneaking()) {
-            sessions.endCurrent(event.getPlayer().getUniqueId());
+            conversations.endCurrent(event.getPlayer().getUniqueId());
         }
     }
 
@@ -61,7 +68,7 @@ public class DialogueInputListener implements Listener {
             return;
         }
 
-        if (!freezeManager.isFrozen(event.getPlayer().getUniqueId())) {
+        if (!movementLock.isLocked(event.getPlayer().getUniqueId())) {
             return;
         }
 
@@ -79,7 +86,7 @@ public class DialogueInputListener implements Listener {
         UUID playerId = event.getPlayer().getUniqueId();
         boolean dialogueJump = dialogueJumpPressed.remove(playerId);
 
-        if (freezeManager.isFrozen(playerId) || dialogueJump) {
+        if (movementLock.isLocked(playerId) || dialogueJump) {
             Location previous = event.getFrom().clone();
             Location requested = event.getTo();
             previous.setYaw(requested.getYaw());

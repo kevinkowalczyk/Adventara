@@ -1,7 +1,10 @@
-package de.htwsaar.stl.adventara.dialogue.bukkit;
+package de.htwsaar.stl.adventara.dialogue.bukkit.listener;
 
+import de.htwsaar.stl.adventara.dialogue.application.port.DialogueMovementLock;
+import de.htwsaar.stl.adventara.dialogue.application.port.inbound.DialogueConversationUseCase;
+import de.htwsaar.stl.adventara.dialogue.application.port.inbound.DialogueSessionQuery;
+import de.htwsaar.stl.adventara.dialogue.domain.session.DialogueInput;
 import com.destroystokyo.paper.event.player.PlayerJumpEvent;
-import de.htwsaar.stl.adventara.dialogue.bukkit.listener.DialogueInputListener;
 import org.bukkit.Input;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -24,8 +27,9 @@ class DialogueInputListenerTest {
 
     private final UUID playerId = UUID.randomUUID();
 
-    @Mock private DialogueSessionService sessions;
-    @Mock private DialogueFreezeManager freezeManager;
+    @Mock private DialogueConversationUseCase conversations;
+    @Mock private DialogueSessionQuery sessions;
+    @Mock private DialogueMovementLock freezeManager;
     @Mock private Player player;
     @Mock private PlayerMoveEvent moveEvent;
     @Mock private PlayerInputEvent inputEvent;
@@ -43,8 +47,8 @@ class DialogueInputListenerTest {
         when(moveEvent.getFrom()).thenReturn(anchor);
         when(moveEvent.getTo()).thenReturn(requested);
         when(player.getUniqueId()).thenReturn(playerId);
-        when(freezeManager.isFrozen(playerId)).thenReturn(true);
-        DialogueInputListener listener = new DialogueInputListener(sessions, freezeManager);
+        when(freezeManager.isLocked(playerId)).thenReturn(true);
+        DialogueInputListener listener = new DialogueInputListener(conversations, sessions, freezeManager);
         ArgumentCaptor<Location> correctedPosition = ArgumentCaptor.forClass(Location.class);
 
         // Act
@@ -64,20 +68,20 @@ class DialogueInputListenerTest {
     @Test
     void turningInPlaceDoesNotTriggerPositionCorrection() {
         // Arrange
-        DialogueInputListener listener = new DialogueInputListener(sessions, freezeManager);
+        DialogueInputListener listener = new DialogueInputListener(conversations, sessions, freezeManager);
 
         // Act
         listener.onMove(moveEvent);
 
         // Assert
         verify(moveEvent, never()).setCancelled(true);
-        verify(freezeManager, never()).isFrozen(playerId);
+        verify(freezeManager, never()).isLocked(playerId);
     }
 
     @Test
     void confirmingFinalChoiceCancelsItsJumpAfterDialogueEnds() {
         // Arrange
-        DialogueInputListener listener = new DialogueInputListener(sessions, freezeManager);
+        DialogueInputListener listener = new DialogueInputListener(conversations, sessions, freezeManager);
         when(inputEvent.getPlayer()).thenReturn(player);
         when(inputEvent.getInput()).thenReturn(input);
         when(input.isJump()).thenReturn(true);
@@ -92,7 +96,7 @@ class DialogueInputListenerTest {
         listener.onJump(jumpEvent);
 
         // Assert
-        verify(sessions).handleInput(playerId, false, false, true, false);
+        verify(conversations).handleInput(playerId, new DialogueInput(false, false, true, false));
         verify(jumpEvent).setCancelled(true);
         ArgumentCaptor<Location> correctedJump = ArgumentCaptor.forClass(Location.class);
         verify(jumpEvent).setFrom(correctedJump.capture());
@@ -104,7 +108,7 @@ class DialogueInputListenerTest {
     @Test
     void releasingDialogueJumpDoesNotCancelTheNextOrdinaryJump() {
         // Arrange
-        DialogueInputListener listener = new DialogueInputListener(sessions, freezeManager);
+        DialogueInputListener listener = new DialogueInputListener(conversations, sessions, freezeManager);
         when(inputEvent.getPlayer()).thenReturn(player);
         when(inputEvent.getInput()).thenReturn(input);
         when(input.isJump()).thenReturn(true);
