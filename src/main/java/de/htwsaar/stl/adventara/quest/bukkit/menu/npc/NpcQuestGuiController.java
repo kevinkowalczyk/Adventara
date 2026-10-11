@@ -4,6 +4,7 @@ import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.delivery.application.port.inbound.QuestDeliveryUseCase;
 import de.htwsaar.stl.adventara.delivery.domain.DeliveryResult;
 import de.htwsaar.stl.adventara.quest.bukkit.tracker.QuestTrackerService;
+import de.htwsaar.stl.adventara.quest.bukkit.tracker.TrackingFeedback;
 import de.htwsaar.stl.adventara.quest.domain.events.status.NpcInteractionEvent;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import java.util.LinkedHashSet;
@@ -59,7 +60,12 @@ public class NpcQuestGuiController {
     private void handleRightClickInPlayerContext(UUID player, NpcQuestGuiMenu menu, int slot) {
         menu.getActionForSlot(slot)
                 .map(NpcMenuAction::questKey)
-                .ifPresent(questKey -> trackerService.toggleTracking(player, questKey));
+                .ifPresent(questKey -> trackerService.toggleTracking(player, questKey, result -> {
+                    Player viewer = Bukkit.getPlayer(player);
+                    if (viewer != null) {
+                        TrackingFeedback.show(viewer, result, questKey);
+                    }
+                }));
     }
 
     public void handleLeftClick(UUID player, NpcQuestGuiMenu menu, int slot) {

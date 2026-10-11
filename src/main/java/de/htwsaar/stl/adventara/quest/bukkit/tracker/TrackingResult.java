@@ -1,0 +1,15 @@
+package de.htwsaar.stl.adventara.quest.bukkit.tracker;
+
+/** The outcome of toggling a quest on the sidebar. */
+public enum TrackingResult {
+    /** The quest is now shown on the sidebar. */
+    PINNED,
+    /** The quest was removed from the sidebar. */
+    UNPINNED,
+    /** Only active quests can be tracked. */
+    NOT_ACTIVE,
+    /** The sidebar has no room for the quest's lines. */
+    NO_ROOM,
+    /** The quest has no definition (anymore). */
+    UNKNOWN_QUEST
+}

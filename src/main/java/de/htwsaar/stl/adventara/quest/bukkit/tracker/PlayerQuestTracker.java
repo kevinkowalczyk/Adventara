@@ -16,7 +16,7 @@ public final class PlayerQuestTracker {
     private final UUID playerId;
     private final QuestProgressQuery progressQuery;
     private final QuestSidebar sidebar;
-    private final Map<String, Quest> pinnedQuests = new LinkedHashMap<>();
+    private final QuestPins pins = new QuestPins(QuestSidebar.MAX_LINES);
 
     public PlayerQuestTracker(Player player, QuestProgressQuery progressQuery) {
         this.playerId = player.getUniqueId();
@@ -25,30 +25,28 @@ public final class PlayerQuestTracker {
     }
 
     public boolean isPinned(String questId) {
-        return pinnedQuests.containsKey(questId);
+        return pins.isPinned(questId);
     }
 
-    public boolean tryPinQuest(Quest quest) {
-        if (isPinned(quest.id())) {
-            return true;
-        }
+    /** @return the ids of all pinned quests */
+    public Set<String> pinnedQuestIds() {
+        return pins.questIds();
+    }
 
-        if (!hasRoomFor(quest)) {
-            return false;
-        }
-
-        pinnedQuests.put(quest.id(), quest);
-        return true;
+    /** Unpins a pinned quest, otherwise pins it if it is known, active and fits on the sidebar. */
+    public TrackingResult toggle(String questId, Optional<Quest> definition, boolean active) {
+        return pins.toggle(questId, definition, active);
     }
 
     public boolean unpinQuest(String questId) {
-        return pinnedQuests.remove(questId) != null;
+        return pins.unpin(questId);
     }
 
     public void refreshSidebar(QuestCatalogQuery questCatalog) {
-        refreshQuestDefinitions(questCatalog);
+        // Resolve definitions by stable ID, including definitions changed by reload.
+        pins.refreshDefinitions(questCatalog::getQuest);
 
-        if (pinnedQuests.isEmpty()) {
+        if (pins.isEmpty()) {
             sidebar.hide();
             return;
         }
@@ -56,17 +54,10 @@ public final class PlayerQuestTracker {
         sidebar.show(buildSidebarLines());
     }
 
-    private void refreshQuestDefinitions(QuestCatalogQuery questCatalog) {
-        // Resolve definitions by stable ID, including definitions changed by reload.
-        pinnedQuests.replaceAll((questId, previousDefinition) ->
-                questCatalog.getQuest(questId).orElse(null));
-        pinnedQuests.values().removeIf(Objects::isNull);
-    }
-
     private List<Component> buildSidebarLines() {
         List<Component> lines = new ArrayList<>();
 
-        for (Quest quest : pinnedQuests.values()) {
+        for (Quest quest : pins.quests()) {
             if (!lines.isEmpty()) {
                 lines.add(Component.empty());
             }
@@ -108,19 +99,5 @@ public final class PlayerQuestTracker {
                 .append(Component.text(requiredAmount,
                         completed ? NamedTextColor.GREEN : NamedTextColor.WHITE))
                 .append(Component.text(")", NamedTextColor.DARK_GRAY));
-    }
-
-    private boolean hasRoomFor(Quest additionalQuest) {
-        int questLineCount = pinnedQuests.values().stream()
-                .mapToInt(this::requiredLinesForQuest)
-                .sum();
-        int separatorCount = pinnedQuests.size();
-
-        return questLineCount + requiredLinesForQuest(additionalQuest) + separatorCount
-                <= QuestSidebar.MAX_LINES;
-    }
-
-    private int requiredLinesForQuest(Quest quest) {
-        return 1 + quest.objectives().size();
     }
 }

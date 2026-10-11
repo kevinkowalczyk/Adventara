@@ -2,6 +2,7 @@ package de.htwsaar.stl.adventara.quest.bukkit.menu;
 
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.quest.bukkit.tracker.QuestTrackerService;
+import de.htwsaar.stl.adventara.quest.bukkit.tracker.TrackingFeedback;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestInteractionEvent;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import java.util.UUID;
@@ -74,7 +75,12 @@ public class QuestGuiController {
             return;
         }
 
-        trackerService.toggleTracking(player, questKey);
+        trackerService.toggleTracking(player, questKey, result -> {
+            Player viewer = Bukkit.getPlayer(player);
+            if (viewer != null) {
+                TrackingFeedback.show(viewer, result, questKey);
+            }
+        });
     }
 
     public void handleLeftClick(UUID player, QuestGuiMenu menu, int slot) {
