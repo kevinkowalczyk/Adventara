@@ -63,7 +63,7 @@ If no dialogue is eligible, `DialogueSessionService.start` returns `false` and `
 
 ## Quest lifecycle and menus
 
-`ACCEPT_QUEST` delegates to `QuestLifecycleService.acceptQuestFromDialogue`. For a `LOCKED` quest, that service unlocks and activates it; other current states return an `AcceptanceResult` without repeating the transition. The session closes and releases the player before invoking the action. It currently does not display the result of the acceptance call.
+`ACCEPT_QUEST` delegates to `QuestLifecycleService.acceptQuestFromDialogue`. For a `LOCKED` quest, that service unlocks and activates it; an `UNLOCKED` quest is activated. Active, ready and completed quests return an `AcceptanceResult` without repeating the transition. The session closes and releases the player before invoking the action. It currently does not display the result of the acceptance call.
 
 `OPEN_QUESTS` delegates to `NpcQuestGuiController` after closing the session. This keeps item delivery and other NPC quest-menu actions in the existing quest and delivery subsystems rather than duplicating them in dialogue code.
 

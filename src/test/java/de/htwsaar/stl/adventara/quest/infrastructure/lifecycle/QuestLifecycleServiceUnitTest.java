@@ -461,7 +461,6 @@ class QuestLifecycleServiceUnitTest {
 
     @ParameterizedTest
     @CsvSource({
-            "UNLOCKED, UNLOCKED",
             "ACTIVE, ALREADY_ACTIVE",
             "READY, ALREADY_READY",
             "COMPLETED, ALREADY_COMPLETED"
@@ -648,5 +647,46 @@ class QuestLifecycleServiceUnitTest {
         when(questService.getQuest(questKey)).thenReturn(quest);
         when(statusService.getQuestStatus(playerId, questKey)).thenReturn(QuestStatus.LOCKED);
         when(statusService.getQuestsWithStatus(playerId, QuestStatus.COMPLETED)).thenReturn(completedQuests);
+    }
+
+    @Test
+    void onQuestInteraction_ShouldIgnoreUnknownQuest() {
+        UUID playerId = UUID.randomUUID();
+        String questKey = "missing_quest";
+
+        questLifecycleService.onQuestInteraction(
+                new de.htwsaar.stl.adventara.quest.domain.events.status.QuestInteractionEvent(
+                        playerId, questKey));
+
+        verify(statusService, never()).updateStatus(any(), any(), any());
+        verifyNoInteractions(progressService, eventPublisher);
+    }
+
+    @Test
+    void unlockQuestFromNpc_ShouldIgnoreLockedQuestWithoutDefinition() {
+        UUID playerId = UUID.randomUUID();
+        String questKey = "removed_quest";
+        when(statusService.getQuestStatus(playerId, questKey)).thenReturn(QuestStatus.LOCKED);
+
+        questLifecycleService.unlockQuestFromNpc(playerId, questKey, "miner");
+
+        verify(statusService, never()).updateStatus(any(), any(), any());
+        verifyNoInteractions(eventPublisher);
+    }
+
+    @Test
+    void acceptQuestFromDialogue_ShouldActivateAlreadyUnlockedQuest() {
+        UUID playerId = UUID.randomUUID();
+        String questKey = "dialogue_quest";
+        when(statusService.getQuestStatus(playerId, questKey))
+                .thenReturn(QuestStatus.UNLOCKED, QuestStatus.UNLOCKED);
+
+        AcceptanceResult result = questLifecycleService.acceptQuestFromDialogue(playerId, questKey);
+
+        assertThat(result).as("accepting an unlocked quest through dialogue should start it")
+                .isEqualTo(AcceptanceResult.UNLOCKED);
+        verify(statusService).updateStatus(playerId, questKey, QuestStatus.ACTIVE);
+        verify(progressService).createProgress(playerId, questKey);
+        verify(eventPublisher).publish(isA(QuestActivatedEvent.class));
     }
 }

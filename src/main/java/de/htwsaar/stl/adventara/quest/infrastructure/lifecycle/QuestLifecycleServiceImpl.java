@@ -65,6 +65,10 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
 
         QuestStatus questStatus = statusService.getQuestStatus(player, questKey);
 
+        if (questStatus == null) {
+            return; // unknown quest or player data not loaded
+        }
+
         switch (questStatus) {
             case UNLOCKED -> activateQuest(player, questKey);
             case READY -> completeQuest(player, questKey);
@@ -117,6 +121,7 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
 
         switch (current) {
             case UNLOCKED -> {
+                activateQuest(player, questKey);
                 return AcceptanceResult.UNLOCKED;
             }
             case ACTIVE -> {
@@ -276,10 +281,13 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
                 Optional.of(npcId)
         );
 
-        boolean met = requirementEvaluator.areMet(
-                questService.getQuest(questKey).getRequirements(),
-                context
-        );
+        Quest quest = questService.getQuest(questKey);
+
+        if (quest == null) {
+            return; // status exists, but the definition is no longer loaded
+        }
+
+        boolean met = requirementEvaluator.areMet(quest.getRequirements(), context);
 
         if (!met) {
             return;
