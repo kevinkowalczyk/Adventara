@@ -29,23 +29,48 @@ It does not own:
 ```text
 campaign/
 ├── application/
-│   ├── model/       Immutable campaign-guidance results
-│   ├── port/        Cached player-state capability and incoming guidance query
-│   └── service/     Read-only guidance coordination
+│   ├── model/          Immutable guidance results
+│   ├── port/           Outbound: CampaignStateStore, CampaignStatusRepository
+│   │   └── inbound/    State reader, quest scopes, lifecycle, initializer, guidance
+│   └── service/        Implementations of the inbound ports (e.g. CampaignLifecycleService), guidance presenter
 ├── domain/
-│   ├── model/       Static campaign definitions
-│   ├── parser/      SnakeYAML mapping
-│   └── loader/      Deterministic file loading
+│   ├── model/          Static campaign definitions
+│   ├── events/         Campaign domain events
+│   ├── service/        CampaignRequirementEvaluator (pure requirement rule)
+│   └── CampaignRepository, CampaignStatus
 ├── infrastructure/
-│   ├── service/     Status, scope, and read projections
-│   ├── cache/       Runtime player state
-│   ├── database/    jOOQ persistence
-│   ├── events/      Campaign domain events
-│   └── listener/    EventBus integration
+│   ├── cache/          Runtime player state (implements CampaignStateStore)
+│   ├── database/       jOOQ persistence (implements CampaignStatusRepository)
+│   ├── repository/     YAML definition repository, loader and parser
+│   └── listener/       EventBus adapter delegating to the lifecycle
 └── bukkit/
-    ├── command/     Menu command
-    └── menu/        Inventory controller, renderer, and listeners
+    ├── command/        Menu command
+    └── menu/           Inventory controller, renderer, and listeners
 ```
+
+## Ports and adapters
+
+The campaign feature follows the [ports and adapters conventions](../ports-and-adapters.md).
+
+| Inbound port | Purpose | Main callers |
+| --- | --- | --- |
+| `PlayerCampaignStateReader` | read-only status, status snapshots and tracked campaign | guidance, menu, achievements, quest scope |
+| `PlayerQuestScopeQuery` | visible and playable quest sets | quest/NPC menus, NPC offers, quest playability adapter |
+| `CampaignInteractionUseCase` | start an available or track an in-progress campaign | `CampaignListener` (menu interaction) |
+| `CampaignCompletionUseCase` | complete the campaign of a completed final quest | `CampaignListener` (`QuestCompletedEvent`) |
+| `CampaignUnlockUseCase` | make campaigns with met requirements available | `PlayerDataLoader` |
+| `CampaignStatusInitializer` | `LOCKED` rows for newly configured campaigns | `PlayerDataLoader` |
+| `CampaignGuidanceQuery` | next steps of the tracked campaign | campaign and quest menus, notifications |
+
+| Outbound port | Adapter |
+| --- | --- |
+| `CampaignStateStore` | `CampaignCache` (gameplay state; bulk load/save/unload stay on the cache) |
+| `CampaignStatusRepository` | `CampaignDao` (initial `LOCKED` rows) |
+
+`CampaignRepository` remains the domain contract for definitions, implemented by
+the YAML repository. Player load, save, unload and shutdown still use
+`CampaignPersistenceService`; this is the documented infrastructure boundary until
+`playerdata` is migrated. `CampaignBoundaryRulesTest` enforces these boundaries.
 
 ## State model
 
@@ -83,9 +108,9 @@ player login ──► load status + tracked selection
      ├─ initialize newly added campaigns as LOCKED
      └─ evaluate locked campaign requirements
                          │
-menu click ──────────────┤
+menu click ──► CampaignListener
                          ▼
-               CampaignLifecycleService
+               CampaignLifecycleService (application)
                   │              │
                   ▼              ▼
           update cached state   publish events

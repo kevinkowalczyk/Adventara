@@ -1,0 +1,290 @@
+package de.htwsaar.stl.adventara.campaign.application.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
+import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
+import de.htwsaar.stl.adventara.campaign.domain.events.CampaignActivatedEvent;
+import de.htwsaar.stl.adventara.campaign.domain.events.CampaignAvailableEvent;
+import de.htwsaar.stl.adventara.campaign.domain.events.CampaignCompletedEvent;
+import de.htwsaar.stl.adventara.campaign.domain.events.CampaignTrackingChangedEvent;
+import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
+import de.htwsaar.stl.adventara.campaign.domain.model.CampaignRequirement;
+import de.htwsaar.stl.adventara.campaign.domain.model.CampaignType;
+import de.htwsaar.stl.adventara.campaign.domain.model.Completion;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestUnlockUseCase;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
+import de.htwsaar.stl.adventara.testsupport.InMemoryCampaignStateStore;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+
+/** Exercises campaign transitions against an in-memory state store and a recorded timeline. */
+class CampaignLifecycleServiceTest {
+
+    private static final UUID PLAYER = UUID.fromString("2141f61f-fbc9-4a80-b895-377f27402540");
+    private static final String CAMPAIGN = "school_playtest";
+    private static final String OTHER_CAMPAIGN = "main_story";
+    private static final String NEXT_CAMPAIGN = "follow_up";
+    private static final String START_QUEST = "WelcomeToTheVillage";
+    private static final String FINAL_QUEST = "VillageTrial";
+
+    /** Events and quest unlocks in the order they happened. */
+    private final List<Object> timeline = new ArrayList<>();
+    private final InMemoryCampaignStateStore store = new InMemoryCampaignStateStore();
+    private final CampaignRepository campaigns = mock(CampaignRepository.class);
+    private final DomainEventPublisher events = timeline::add;
+    private final QuestUnlockUseCase questUnlocks = new QuestUnlockUseCase() {
+        @Override
+        public void unlockEligible(UUID playerId) {
+            timeline.add("unlock all quests");
+        }
+
+        @Override
+        public void unlockEligible(UUID playerId, Collection<String> questKeys) {
+            timeline.add("unlock " + questKeys);
+        }
+    };
+    private final CampaignLifecycleService lifecycle =
+            new CampaignLifecycleService(store, campaigns, questUnlocks, events);
+
+    @BeforeEach
+    void setUp() {
+        Campaign campaign = campaign(CAMPAIGN);
+        Completion completion = new Completion();
+        completion.setFinalQuest(FINAL_QUEST);
+        campaign.setCompletion(completion);
+        Campaign next = campaign(NEXT_CAMPAIGN);
+        next.setRequirements(List.of(completed(CAMPAIGN)));
+
+        when(campaigns.findById(CAMPAIGN)).thenReturn(Optional.of(campaign));
+        when(campaigns.findById(OTHER_CAMPAIGN)).thenReturn(Optional.of(campaign(OTHER_CAMPAIGN)));
+        when(campaigns.findById(NEXT_CAMPAIGN)).thenReturn(Optional.of(next));
+        when(campaigns.getQuestKeys(CAMPAIGN)).thenReturn(List.of(START_QUEST, FINAL_QUEST));
+        when(campaigns.findCampaignIdForQuest(START_QUEST)).thenReturn(Optional.of(CAMPAIGN));
+        when(campaigns.findCampaignIdForQuest(FINAL_QUEST)).thenReturn(Optional.of(CAMPAIGN));
+    }
+
+    // --- activation ---------------------------------------------------------------------
+
+    @Test
+    void interactWithAvailableCampaign_ShouldStartTrackAndPublishBeforeUnlockingOnlyItsQuests() {
+        given(CAMPAIGN, CampaignStatus.AVAILABLE);
+
+        lifecycle.interact(PLAYER, CAMPAIGN);
+
+        assertThat(store.get(PLAYER, CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
+        assertThat(store.getTrackedCampaign(PLAYER)).contains(CAMPAIGN);
+        assertThat(timeline).hasSize(2);
+        assertThat(timeline.get(0)).isInstanceOfSatisfying(CampaignActivatedEvent.class,
+                event -> assertThat(event.getCampaignId()).isEqualTo(CAMPAIGN));
+        assertThat(timeline.get(1)).isEqualTo("unlock " + List.of(START_QUEST, FINAL_QUEST));
+    }
+
+    @Test
+    void interactWithAvailableCampaign_ShouldKeepOtherInProgressCampaignsRunning() {
+        given(CAMPAIGN, CampaignStatus.AVAILABLE);
+        given(OTHER_CAMPAIGN, CampaignStatus.IN_PROGRESS);
+        store.setTrackedCampaign(PLAYER, OTHER_CAMPAIGN);
+
+        lifecycle.interact(PLAYER, CAMPAIGN);
+
+        assertThat(store.get(PLAYER, OTHER_CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
+        assertThat(store.getTrackedCampaign(PLAYER)).contains(CAMPAIGN);
+    }
+
+    // --- tracking -----------------------------------------------------------------------
+
+    @Test
+    void interactWithInProgressCampaign_ShouldTrackInProgressCampaignWithoutChangingStatuses() {
+        given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
+        given(OTHER_CAMPAIGN, CampaignStatus.IN_PROGRESS);
+        store.setTrackedCampaign(PLAYER, OTHER_CAMPAIGN);
+
+        lifecycle.interact(PLAYER, CAMPAIGN);
+
+        assertThat(store.getTrackedCampaign(PLAYER)).contains(CAMPAIGN);
+        assertThat(store.get(PLAYER, OTHER_CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
+        assertThat(timeline).singleElement().isInstanceOfSatisfying(CampaignTrackingChangedEvent.class,
+                event -> {
+                    assertThat(event.getPreviousCampaignId()).contains(OTHER_CAMPAIGN);
+                    assertThat(event.getCampaignId()).isEqualTo(CAMPAIGN);
+                });
+    }
+
+    @Test
+    void interactWithInProgressCampaign_ShouldIgnoreAlreadyTrackedCampaign() {
+        given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
+        store.setTrackedCampaign(PLAYER, CAMPAIGN);
+
+        lifecycle.interact(PLAYER, CAMPAIGN);
+
+        assertThat(timeline).isEmpty();
+    }
+
+    // --- menu interaction ---------------------------------------------------------------
+
+    @Test
+    void interact_ShouldActivateAvailableCampaign() {
+        given(CAMPAIGN, CampaignStatus.AVAILABLE);
+
+        lifecycle.interact(PLAYER, CAMPAIGN);
+
+        assertThat(store.get(PLAYER, CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
+    }
+
+    @Test
+    void interact_ShouldTrackInProgressCampaign() {
+        given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
+
+        lifecycle.interact(PLAYER, CAMPAIGN);
+
+        assertThat(store.getTrackedCampaign(PLAYER)).contains(CAMPAIGN);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = CampaignStatus.class, names = {"LOCKED", "COMPLETED"})
+    void interact_ShouldIgnoreNonInteractiveStatuses(CampaignStatus status) {
+        given(CAMPAIGN, status);
+
+        lifecycle.interact(PLAYER, CAMPAIGN);
+
+        assertThat(store.get(PLAYER, CAMPAIGN)).contains(status);
+        assertThat(store.getTrackedCampaign(PLAYER)).isEmpty();
+        assertThat(timeline).isEmpty();
+    }
+
+    @Test
+    void interact_ShouldIgnoreMissingStatus() {
+        lifecycle.interact(PLAYER, CAMPAIGN);
+
+        assertThat(timeline).isEmpty();
+    }
+
+    // --- completion ---------------------------------------------------------------------
+
+    @Test
+    void completeCampaignForFinalQuest_ShouldCompleteClearTrackingAndThenUnlockDependentCampaigns() {
+        given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
+        given(NEXT_CAMPAIGN, CampaignStatus.LOCKED);
+        store.setTrackedCampaign(PLAYER, CAMPAIGN);
+
+        lifecycle.completeCampaignForFinalQuest(PLAYER, FINAL_QUEST);
+
+        assertThat(store.get(PLAYER, CAMPAIGN)).contains(CampaignStatus.COMPLETED);
+        assertThat(store.getTrackedCampaign(PLAYER)).isEmpty();
+        assertThat(store.get(PLAYER, NEXT_CAMPAIGN)).contains(CampaignStatus.AVAILABLE);
+        assertThat(timeline).extracting(Object::getClass)
+                .containsExactly(CampaignCompletedEvent.class, CampaignAvailableEvent.class);
+    }
+
+    @Test
+    void completeCampaignForFinalQuest_ShouldKeepTrackingOfAnotherCampaign() {
+        given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
+        given(OTHER_CAMPAIGN, CampaignStatus.IN_PROGRESS);
+        store.setTrackedCampaign(PLAYER, OTHER_CAMPAIGN);
+
+        lifecycle.completeCampaignForFinalQuest(PLAYER, FINAL_QUEST);
+
+        assertThat(store.getTrackedCampaign(PLAYER)).contains(OTHER_CAMPAIGN);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = CampaignStatus.class, names = "IN_PROGRESS", mode = EnumSource.Mode.EXCLUDE)
+    void completeCampaignForFinalQuest_ShouldIgnoreCampaignsThatAreNotInProgress(CampaignStatus status) {
+        given(CAMPAIGN, status);
+
+        lifecycle.completeCampaignForFinalQuest(PLAYER, FINAL_QUEST);
+
+        assertThat(store.get(PLAYER, CAMPAIGN)).contains(status);
+        assertThat(timeline).isEmpty();
+    }
+
+    @Test
+    void completeCampaignForFinalQuest_ShouldCompleteTheOwningCampaign() {
+        given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
+
+        lifecycle.completeCampaignForFinalQuest(PLAYER, FINAL_QUEST);
+
+        assertThat(store.get(PLAYER, CAMPAIGN)).contains(CampaignStatus.COMPLETED);
+    }
+
+    @Test
+    void completeCampaignForFinalQuest_ShouldIgnoreOtherCampaignQuests() {
+        given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
+
+        lifecycle.completeCampaignForFinalQuest(PLAYER, START_QUEST);
+
+        assertThat(store.get(PLAYER, CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
+    }
+
+    @Test
+    void completeCampaignForFinalQuest_ShouldIgnoreStandaloneQuests() {
+        lifecycle.completeCampaignForFinalQuest(PLAYER, "DailyChallenge");
+
+        assertThat(timeline).isEmpty();
+    }
+
+    @Test
+    void completeCampaignForFinalQuest_ShouldIgnoreMissingDefinitionOrCompletionRule() {
+        given(OTHER_CAMPAIGN, CampaignStatus.IN_PROGRESS);
+        when(campaigns.findCampaignIdForQuest("orphan")).thenReturn(Optional.of("removed"));
+        when(campaigns.findCampaignIdForQuest("no_rule")).thenReturn(Optional.of(OTHER_CAMPAIGN));
+
+        lifecycle.completeCampaignForFinalQuest(PLAYER, "orphan");
+        lifecycle.completeCampaignForFinalQuest(PLAYER, "no_rule");
+
+        assertThat(store.get(PLAYER, OTHER_CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
+        assertThat(timeline).isEmpty();
+    }
+
+    // --- availability -------------------------------------------------------------------
+
+    @Test
+    void unlockEligibleCampaigns_ShouldMakeCampaignWithoutRequirementsAvailable() {
+        given(OTHER_CAMPAIGN, CampaignStatus.LOCKED);
+
+        lifecycle.unlockEligibleCampaigns(PLAYER);
+
+        assertThat(store.get(PLAYER, OTHER_CAMPAIGN)).contains(CampaignStatus.AVAILABLE);
+        assertThat(timeline).singleElement().isInstanceOf(CampaignAvailableEvent.class);
+    }
+
+    @Test
+    void unlockEligibleCampaigns_ShouldKeepCampaignLockedWhileRequirementIsNotMet() {
+        given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
+        given(NEXT_CAMPAIGN, CampaignStatus.LOCKED);
+
+        lifecycle.unlockEligibleCampaigns(PLAYER);
+
+        assertThat(store.get(PLAYER, NEXT_CAMPAIGN)).contains(CampaignStatus.LOCKED);
+        assertThat(timeline).isEmpty();
+    }
+
+    private void given(String campaignId, CampaignStatus status) {
+        store.put(PLAYER, campaignId, status);
+    }
+
+    private static Campaign campaign(String id) {
+        Campaign campaign = new Campaign();
+        campaign.setId(id);
+        campaign.setQuests(List.of());
+        return campaign;
+    }
+
+    private static CampaignRequirement completed(String campaignId) {
+        CampaignRequirement requirement = new CampaignRequirement();
+        requirement.setType(CampaignType.CAMPAIGN_COMPLETED);
+        requirement.setCampaign(campaignId);
+        return requirement;
+    }
+
+}

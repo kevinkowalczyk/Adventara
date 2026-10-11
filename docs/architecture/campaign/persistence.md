@@ -41,7 +41,7 @@ Campaign IDs remain text because definitions are configuration-owned and no camp
 - upserts or deletes the tracked selection independently;
 - exposes focused status and missing-ID queries used by services and tests.
 
-Status saving updates existing rows rather than inserting them. New rows are created explicitly by `addMissingCampaigns`, which guarantees a defined initial state.
+Status saving updates existing rows rather than inserting them. New rows are created explicitly by `CampaignStatusInitializer.initializeMissing` through `CampaignStatusRepository.insertInitial`, which guarantees a defined initial state.
 
 ## Player-data lifecycle
 

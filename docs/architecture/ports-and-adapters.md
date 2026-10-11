@@ -95,6 +95,7 @@ feature from the domain/application dependency rules:
 | `encounters.infrastructure.cache.persistence.EncounterPersistenceServiceImpl` | Legacy player load/save coordination stays with cache persistence until that lifecycle is migrated as a whole. Database and cache implementations are not exposed to the new session application. |
 | `playerdata.lifecycle.PlayerLoadCoordinator` | Existing neutral login-generation guard, reused by encounter coordination to reject stale work. No Minecraft access is introduced through it. |
 | `quest.infrastructure.status.cache.persistence.QuestStatusPersistenceService`, `quest.infrastructure.progress.cache.persistence.QuestProgressPersistenceService` | Legacy player load/save coordination used by `playerdata`, analogous to encounters. The quest application only sees `QuestStatusStore`/`QuestProgressStore` and the repositories; `QuestBoundaryRulesTest` allows no other access to quest infrastructure. |
+| `campaign.infrastructure.cache.persistence.CampaignPersistenceService` | Legacy player load/save/unload and shutdown coordination used by `playerdata` and `PluginShutdown`. Campaign use cases only see `CampaignStateStore` and `CampaignStatusRepository`; `CampaignBoundaryRulesTest` allows no other access to campaign infrastructure. |
 | Native greenrobot `@Subscribe` / `ThreadMode` | Deliberate listener metadata exception. Transport operations still use event ports. |
 
 Other features that have not yet gained `application` packages keep their existing

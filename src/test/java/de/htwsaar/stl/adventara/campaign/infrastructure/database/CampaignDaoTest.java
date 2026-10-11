@@ -31,7 +31,7 @@ class CampaignDaoTest extends DatabaseIntegrationTest {
         List<String> campaignIds = List.of(STORY_CAMPAIGN_ID, PLAYTEST_CAMPAIGN_ID);
 
         // Act
-        campaignDao.insertCampaignStatuses(
+        campaignDao.insertInitial(
                 PLAYER_ID,
                 campaignIds
         );
@@ -48,11 +48,11 @@ class CampaignDaoTest extends DatabaseIntegrationTest {
     @Test
     void insertCampaignStatuses_ShouldBeIdempotent() {
         // Arrange
-        campaignDao.insertCampaignStatuses(PLAYER_ID, List.of(STORY_CAMPAIGN_ID));
+        campaignDao.insertInitial(PLAYER_ID, List.of(STORY_CAMPAIGN_ID));
         campaignDao.setCampaignStatus(PLAYER_ID, STORY_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS);
 
         // Act
-        campaignDao.insertCampaignStatuses(PLAYER_ID, List.of(STORY_CAMPAIGN_ID));
+        campaignDao.insertInitial(PLAYER_ID, List.of(STORY_CAMPAIGN_ID));
 
         // Assert
         assertThat(campaignDao.getCampaignStatus(PLAYER_ID, STORY_CAMPAIGN_ID))
@@ -64,7 +64,7 @@ class CampaignDaoTest extends DatabaseIntegrationTest {
     @EnumSource(CampaignStatus.class)
     void setCampaignStatus_ShouldPersistEveryStatus(CampaignStatus status) {
         // Arrange
-        campaignDao.insertCampaignStatuses(PLAYER_ID, List.of(STORY_CAMPAIGN_ID));
+        campaignDao.insertInitial(PLAYER_ID, List.of(STORY_CAMPAIGN_ID));
 
         // Act
         campaignDao.setCampaignStatus(PLAYER_ID, STORY_CAMPAIGN_ID, status);
@@ -78,11 +78,11 @@ class CampaignDaoTest extends DatabaseIntegrationTest {
     @Test
     void getCampaignStatuses_ShouldOnlyReturnRequestedPlayer() {
         // Arrange
-        campaignDao.insertCampaignStatuses(
+        campaignDao.insertInitial(
                 PLAYER_ID,
                 List.of(STORY_CAMPAIGN_ID, PLAYTEST_CAMPAIGN_ID)
         );
-        campaignDao.insertCampaignStatuses(OTHER_PLAYER_ID, List.of(UNKNOWN_CAMPAIGN_ID));
+        campaignDao.insertInitial(OTHER_PLAYER_ID, List.of(UNKNOWN_CAMPAIGN_ID));
 
         // Act
         Map<String, CampaignStatus> statuses = campaignDao.getCampaignStatuses(PLAYER_ID);
@@ -99,7 +99,7 @@ class CampaignDaoTest extends DatabaseIntegrationTest {
     @Test
     void getCampaignsWithStatus_ShouldFilterByStatus() {
         // Arrange
-        campaignDao.insertCampaignStatuses(
+        campaignDao.insertInitial(
                 PLAYER_ID,
                 List.of(STORY_CAMPAIGN_ID, PLAYTEST_CAMPAIGN_ID)
         );
@@ -121,7 +121,7 @@ class CampaignDaoTest extends DatabaseIntegrationTest {
     @Test
     void getMissingCampaignIds_ShouldReturnOnlyUnpersistedCampaigns() {
         // Arrange
-        campaignDao.insertCampaignStatuses(PLAYER_ID, List.of(STORY_CAMPAIGN_ID));
+        campaignDao.insertInitial(PLAYER_ID, List.of(STORY_CAMPAIGN_ID));
 
         // Act
         Set<String> missing = campaignDao.getMissingCampaignIds(
@@ -142,7 +142,7 @@ class CampaignDaoTest extends DatabaseIntegrationTest {
                 STORY_CAMPAIGN_ID, CampaignStatus.COMPLETED,
                 PLAYTEST_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS
         );
-        campaignDao.insertCampaignStatuses(PLAYER_ID, expected.keySet());
+        campaignDao.insertInitial(PLAYER_ID, expected.keySet());
 
         // Act
         campaignDao.savePlayer(PLAYER_ID, expected);
@@ -185,7 +185,7 @@ class CampaignDaoTest extends DatabaseIntegrationTest {
     @Test
     void saveTrackedCampaign_ShouldPersistSelectionIndependentlyFromStatus() {
         // Arrange
-        campaignDao.insertCampaignStatuses(PLAYER_ID, List.of(STORY_CAMPAIGN_ID));
+        campaignDao.insertInitial(PLAYER_ID, List.of(STORY_CAMPAIGN_ID));
         campaignDao.setCampaignStatus(PLAYER_ID, STORY_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS);
 
         // Act
@@ -203,7 +203,7 @@ class CampaignDaoTest extends DatabaseIntegrationTest {
     @Test
     void saveTrackedCampaign_ShouldReplacePreviousSelection() {
         // Arrange
-        campaignDao.insertCampaignStatuses(
+        campaignDao.insertInitial(
                 PLAYER_ID,
                 List.of(STORY_CAMPAIGN_ID, PLAYTEST_CAMPAIGN_ID)
         );
@@ -224,7 +224,7 @@ class CampaignDaoTest extends DatabaseIntegrationTest {
     @Test
     void saveTrackedCampaign_ShouldRemoveSelection_WhenTrackingIsCleared() {
         // Arrange
-        campaignDao.insertCampaignStatuses(PLAYER_ID, List.of(STORY_CAMPAIGN_ID));
+        campaignDao.insertInitial(PLAYER_ID, List.of(STORY_CAMPAIGN_ID));
         campaignDao.saveTrackedCampaign(PLAYER_ID, Optional.of(STORY_CAMPAIGN_ID));
 
         // Act

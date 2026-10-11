@@ -6,7 +6,7 @@ import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceConta
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceObjective;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceState;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceStep;
-import de.htwsaar.stl.adventara.campaign.application.port.PlayerCampaignStateReader;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignGuidanceQuery;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;

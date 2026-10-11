@@ -2,9 +2,8 @@ package de.htwsaar.stl.adventara.playerdata.lifecycle;
 
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.achievement.domain.service.AchievementService;
-import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
-import de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleService;
-import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignUnlockUseCase;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignStatusInitializer;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerJoinedEvent;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLoadedEvent;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestUnlockUseCase;
@@ -13,7 +12,6 @@ import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
-import java.util.Collection;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import lombok.RequiredArgsConstructor;
@@ -32,8 +30,8 @@ public class PlayerDataLoader {
     private final QuestStatusInitializer questStatusInitializer;
     private final PlatformTaskScheduler taskScheduler;
     private final QuestUnlockUseCase questUnlocks;
-    private final CampaignService campaignService;
-    private final CampaignLifecycleService campaignLifecycleService;
+    private final CampaignStatusInitializer campaignStatusInitializer;
+    private final CampaignUnlockUseCase campaignUnlocks;
 
     private final PlayerDataPersistenceService playerDataPersistenceService;
     private final PlayerLoadCoordinator loadCoordinator;
@@ -74,10 +72,7 @@ public class PlayerDataLoader {
             UUID player = loadResult.player();
             questStatusInitializer.initializeMissing(player);
 
-            Collection<Campaign> missingCampaigns = campaignService.findMissingCampaigns(player);
-            if (!missingCampaigns.isEmpty()) {
-                campaignService.addMissingCampaigns(player, missingCampaigns);
-            }
+            campaignStatusInitializer.initializeMissing(player);
 
             playerDataPersistenceService.applyIfCurrent(
                     loadResult, () -> achievementService.completeLoad(player));
@@ -105,7 +100,7 @@ public class PlayerDataLoader {
         boolean completed;
         try {
             completed = loadCoordinator.completePostLoad(session, () -> {
-                campaignLifecycleService.unlockEligibleCampaigns(player);
+                campaignUnlocks.unlockEligibleCampaigns(player);
                 questUnlocks.unlockEligible(player);
             });
         } catch (RuntimeException failure) {

@@ -8,14 +8,14 @@ import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
 import de.htwsaar.stl.adventara.campaign.domain.model.Completion;
-import de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleService;
-import de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleServiceImpl;
+import de.htwsaar.stl.adventara.campaign.application.service.CampaignLifecycleService;
+import de.htwsaar.stl.adventara.campaign.application.service.CampaignLifecycleService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.CampaignCache;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.CampaignCacheImpl;
-import de.htwsaar.stl.adventara.campaign.infrastructure.database.CampaignDao;
 import de.htwsaar.stl.adventara.campaign.infrastructure.listener.CampaignListener;
-import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
-import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignServiceImpl;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
+import de.htwsaar.stl.adventara.campaign.application.service.CampaignStateQueryService;
+import de.htwsaar.stl.adventara.campaign.application.service.PlayerQuestScopeService;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCache;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
 import de.htwsaar.stl.adventara.quest.application.service.QuestLifecycleService;
@@ -62,7 +62,7 @@ class CampaignQuestLifecycleIntegrationTest {
     private QuestCatalogQuery questService;
     private CampaignCache campaignCache;
     private QuestStatusCache questStatusCache;
-    private CampaignService campaignService;
+    private PlayerCampaignStateReader campaignState;
     private QuestStatusQuery questStatuses;
     private QuestLifecycleService questLifecycleService;
     private QuestLifecycleEventListener questLifecycleEvents;
@@ -79,11 +79,7 @@ class CampaignQuestLifecycleIntegrationTest {
         campaignCache = new CampaignCacheImpl(playerDataCache);
         questStatusCache = new QuestStatusCacheImpl(playerDataCache);
 
-        campaignService = new CampaignServiceImpl(
-                mock(CampaignDao.class),
-                campaignCache,
-                campaignRepository
-        );
+        campaignState = new CampaignStateQueryService(campaignCache);
         questStatuses = new QuestStatusQueryService(questStatusCache);
         QuestStatusWriter questStatusWriter = new QuestStatusWriter(
                 questStatusCache,
@@ -96,22 +92,20 @@ class CampaignQuestLifecycleIntegrationTest {
                 questStatusWriter,
                 mock(QuestProgressService.class),
                 (player, completed, npcId) -> new RequirementContext(completed, List.of(), npcId),
-                new CampaignQuestPlayabilityAdapter(campaignService),
+                new CampaignQuestPlayabilityAdapter(new PlayerQuestScopeService(
+                        questStatuses, campaignState, campaignRepository, questService)),
                 new GreenrobotDomainEventPublisher(eventBus)
         );
         questLifecycleEvents = new QuestLifecycleEventListener(
                 mock(DomainEventSubscriptions.class), questLifecycleService, questLifecycleService);
-        campaignLifecycleService = new CampaignLifecycleServiceImpl(
-                campaignService,
+        campaignLifecycleService = new CampaignLifecycleService(
+                campaignCache,
                 campaignRepository,
                 questLifecycleService,
                 new GreenrobotDomainEventPublisher(eventBus)
         );
         campaignListener = new CampaignListener(mock(DomainEventSubscriptions.class),
-                campaignLifecycleService,
-                campaignService,
-                campaignRepository
-        );
+                campaignLifecycleService, campaignLifecycleService);
         var subscriptions = new GreenrobotDomainEventSubscriptions(eventBus);
         subscriptions.register(campaignListener);
         subscriptions.register(questLifecycleEvents);
@@ -160,10 +154,10 @@ class CampaignQuestLifecycleIntegrationTest {
         assertThat(questStatuses.statusOf(PLAYER_ID, ACTIVE_CAMPAIGN_QUEST))
                 .as("status of the ready quest in the in-progress campaign")
                 .contains(QuestStatus.COMPLETED);
-        assertThat(campaignService.getCampaignStatus(PLAYER_ID, ACTIVE_CAMPAIGN_ID))
+        assertThat(campaignState.getCampaignStatus(PLAYER_ID, ACTIVE_CAMPAIGN_ID))
                 .as("status of the campaign whose final quest was completed")
                 .contains(CampaignStatus.COMPLETED);
-        assertThat(campaignService.getCampaignStatus(PLAYER_ID, INACTIVE_CAMPAIGN_ID))
+        assertThat(campaignState.getCampaignStatus(PLAYER_ID, INACTIVE_CAMPAIGN_ID))
                 .as("status of the campaign that was not in progress")
                 .contains(CampaignStatus.AVAILABLE);
     }
@@ -194,7 +188,7 @@ class CampaignQuestLifecycleIntegrationTest {
         assertThat(questStatuses.statusOf(PLAYER_ID, INACTIVE_CAMPAIGN_QUEST))
                 .as("quest status after attempted completion with campaign status %s", campaignStatus)
                 .contains(QuestStatus.READY);
-        assertThat(campaignService.getCampaignStatus(PLAYER_ID, INACTIVE_CAMPAIGN_ID))
+        assertThat(campaignState.getCampaignStatus(PLAYER_ID, INACTIVE_CAMPAIGN_ID))
                 .as("campaign status after attempted quest completion")
                 .contains(campaignStatus);
         verify(questService, never()).getQuest(INACTIVE_CAMPAIGN_QUEST);
@@ -278,13 +272,13 @@ class CampaignQuestLifecycleIntegrationTest {
         ));
 
         // Act
-        campaignLifecycleService.activateCampaign(PLAYER_ID, ACTIVE_CAMPAIGN_ID);
+        campaignLifecycleService.interact(PLAYER_ID, ACTIVE_CAMPAIGN_ID);
 
         // Assert
-        assertThat(campaignService.getCampaignStatus(PLAYER_ID, ACTIVE_CAMPAIGN_ID))
+        assertThat(campaignState.getCampaignStatus(PLAYER_ID, ACTIVE_CAMPAIGN_ID))
                 .as("status of the started campaign")
                 .contains(CampaignStatus.IN_PROGRESS);
-        assertThat(campaignService.getCampaignStatus(PLAYER_ID, INACTIVE_CAMPAIGN_ID))
+        assertThat(campaignState.getCampaignStatus(PLAYER_ID, INACTIVE_CAMPAIGN_ID))
                 .as("status of the unrelated campaign")
                 .contains(CampaignStatus.AVAILABLE);
         assertThat(questStatuses.statusOf(PLAYER_ID, ACTIVE_CAMPAIGN_QUEST))

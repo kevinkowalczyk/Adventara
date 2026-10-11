@@ -4,7 +4,7 @@
 
 ## Status transitions
 
-`CampaignLifecycleServiceImpl` is the policy boundary for campaign transitions.
+`campaign.application.service.CampaignLifecycleService` implements the inbound use cases `CampaignInteractionUseCase` (menu interaction), `CampaignCompletionUseCase` (final quest completed) and `CampaignUnlockUseCase` (availability after login or completion), like `QuestLifecycleService` in the quest feature. It is the policy boundary for campaign transitions; activation, selection and completion are internal steps reached through these use cases. It works on the outbound `CampaignStateStore`; requirements are evaluated by the pure `CampaignRequirementEvaluator`, which the campaign menu reuses to list unmet requirements.
 
 ### Unlocking
 
@@ -25,7 +25,7 @@ Other in-progress campaigns remain unchanged. This supports parallel story lines
 
 ### Selection
 
-`selectCampaign` accepts only an `IN_PROGRESS` campaign. It changes only the tracked campaign and does nothing when the requested campaign is already tracked.
+Selection (an interaction with an `IN_PROGRESS` campaign) accepts only an `IN_PROGRESS` campaign. It changes only the tracked campaign and does nothing when the requested campaign is already tracked.
 
 Tracking is intentionally independent of status. It answers “which campaign should the UI emphasize?” rather than “which campaign is allowed to progress?” Only one campaign ID is stored, so two campaigns cannot be tracked simultaneously.
 
@@ -38,11 +38,11 @@ Only an `IN_PROGRESS` campaign can complete. Completion:
 3. publishes `CampaignCompletedEvent`;
 4. re-evaluates all locked campaigns.
 
-The completion listener invokes this transition only when the completed quest is the campaign's configured `finalQuest`. Other unfinished quests in that campaign no longer determine campaign state and remain governed by their own quest statuses.
+`completeCampaignForFinalQuest` invokes this transition only when the completed quest is the campaign's configured `finalQuest`; `CampaignListener` merely forwards `QuestCompletedEvent` to it. Menu interactions are forwarded the same way to `interact`, which activates an available campaign or tracks an in-progress one and ignores other statuses. Other unfinished quests in that campaign no longer determine campaign state and remain governed by their own quest statuses.
 
 ## Quest playability
 
-`CampaignService.getPlayableQuestNames(player)` returns:
+`PlayerQuestScopeQuery.getAllActiveQuestNames(player)` returns:
 
 ```text
 all standalone quests
@@ -50,7 +50,7 @@ all standalone quests
 quests from every IN_PROGRESS campaign
 ```
 
-The quest lifecycle uses this set when globally unlocking or completing quests. Therefore:
+The quest lifecycle reads this set through its outbound `CampaignQuestPlayability` port (adapter: `CampaignQuestPlayabilityAdapter`) when globally unlocking or completing quests. Therefore:
 
 - quests in `LOCKED`, `AVAILABLE`, or `COMPLETED` campaigns are not campaign-playable;
 - quests in any in-progress campaign can progress and complete;
@@ -59,8 +59,10 @@ The quest lifecycle uses this set when globally unlocking or completing quests. 
 
 ## Presentation scopes
 
-`campaign.application.port.PlayerQuestScopeService` is the reused outgoing
-scope-query contract. Its existing infrastructure implementation exposes several
+`campaign.application.port.inbound.PlayerQuestScopeQuery` is the incoming
+scope-query contract, implemented by `campaign.application.service.PlayerQuestScopeService`.
+It depends only on read ports, never on the lifecycle, so the constructor chain campaign
+lifecycle → quest unlock → campaign playability has no Spring bean cycle. It exposes several
 deliberate views:
 
 | Scope            | Included quests                            |
@@ -72,11 +74,9 @@ deliberate views:
 
 This separates gameplay eligibility from display focus. A menu can stay concise without silently pausing background campaign progress.
 
-`CampaignQuestViewService` provides a read-only list of quest definitions and statuses for the tracked campaign. It does not mutate status or tracking.
-
 ## Newly added definitions
 
-After persisted player data loads, `PlayerDataLoader` compares cached campaign IDs with the current repository. Missing campaign definitions are inserted with `LOCKED` status, then eligibility is evaluated in the player's owning execution context through
+After persisted player data loads, `PlayerDataLoader` calls `CampaignStatusInitializer.initializeMissing`, which compares cached campaign IDs with the current repository. Missing campaign definitions are inserted through `CampaignStatusRepository` with `LOCKED` status and added to the store without marking the player dirty; persistence failures propagate to the coordinated login. Eligibility is evaluated in the player's owning execution context through
 `PlatformTaskScheduler.executeForPlayer(...)`. See [platform execution contexts](../execution-contexts.md).
 
 This supports adding campaigns between server versions without resetting existing player progress. Existing statuses are preserved because cache initialization uses put-if-absent semantics and database inserts use conflict-do-nothing semantics.

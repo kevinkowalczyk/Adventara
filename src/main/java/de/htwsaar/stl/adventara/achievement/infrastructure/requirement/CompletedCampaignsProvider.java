@@ -5,8 +5,7 @@ import de.htwsaar.stl.adventara.achievement.domain.model.requirement.Achievement
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
 import de.htwsaar.stl.adventara.achievement.domain.requirement.AchievementRequirementProvider;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
-import de.htwsaar.stl.adventara.campaign.infrastructure.cache.CampaignCache;
-import java.util.Map;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -15,7 +14,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * Counts distinct completed campaign IDs from {@link CampaignCache}.
+ * Counts distinct completed campaign IDs from {@link PlayerCampaignStateReader}.
  *
  * <p>The target is {@code AchievementTarget.CampaignId} for one campaign or
  * {@code AchievementTarget.All} for all campaigns. Each ID whose status is
@@ -25,7 +24,7 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class CompletedCampaignsProvider implements AchievementRequirementProvider {
-    private final CampaignCache campaigns;
+    private final PlayerCampaignStateReader campaigns;
 
     @Override
     public AchievementRequirementType getSupportedType() {
@@ -47,13 +46,10 @@ public class CompletedCampaignsProvider implements AchievementRequirementProvide
             case AchievementTarget.CampaignId campaign -> campaign.value();
             default -> throw new IllegalArgumentException("Not a campaign measurement: " + key);
         };
-        return Optional.of(campaigns.getAll(playerId)
-                        .entrySet()
+        return Optional.of(campaigns.getCampaignIdsWithStatus(playerId, CampaignStatus.COMPLETED)
                         .stream()
-                        .filter(entry -> entry.getValue() == CampaignStatus.COMPLETED)
-                        .filter(entry -> selectedCampaign == null
-                                || selectedCampaign.equals(entry.getKey()))
-                        .map(Map.Entry::getKey)
+                        .filter(campaignId -> selectedCampaign == null
+                                || selectedCampaign.equals(campaignId))
                         .collect(Collectors.toSet()));
     }
 }

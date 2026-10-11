@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.npc.bukkit.menu;
 
-import de.htwsaar.stl.adventara.campaign.application.port.PlayerQuestScopeService;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerQuestScopeQuery;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.view.QuestView;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.view.QuestViewAssembler;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
@@ -21,7 +21,7 @@ public class NpcQuestGuiService {
     private final QuestViewAssembler viewAssembler;
     private final QuestStatusQuery statusQuery;
     private final NpcQuestDirectory npcQuestDirectory;
-    private final PlayerQuestScopeService questScopeService;
+    private final PlayerQuestScopeQuery questScopeService;
 
     public void renderMenu(NpcQuestGuiMenu menu, UUID player) {
         String npcId = menu.getNpcId();

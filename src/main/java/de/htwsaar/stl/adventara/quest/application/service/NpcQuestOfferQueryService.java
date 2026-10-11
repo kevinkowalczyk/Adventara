@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.quest.application.service;
 
-import de.htwsaar.stl.adventara.campaign.application.port.PlayerQuestScopeService;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerQuestScopeQuery;
 import de.htwsaar.stl.adventara.dialogue.application.port.DialogueRepository;
 import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.ConditionContext;
@@ -31,7 +31,7 @@ public class NpcQuestOfferQueryService implements NpcQuestOfferQuery {
 
     private final QuestCatalogQuery questCatalog;
     private final NpcQuestDirectory npcQuests;
-    private final PlayerQuestScopeService questScopeService;
+    private final PlayerQuestScopeQuery questScopeService;
     private final DialogueService dialogueService;
     private final DialogueRepository dialogueRepository;
     private final QuestRequirementEvaluator requirementEvaluator =
@@ -49,7 +49,7 @@ public class NpcQuestOfferQueryService implements NpcQuestOfferQuery {
     public NpcQuestOfferQueryService(
             QuestCatalogQuery questCatalog,
             NpcQuestDirectory npcQuests,
-            PlayerQuestScopeService questScopeService,
+            PlayerQuestScopeQuery questScopeService,
             DialogueService dialogueService,
             DialogueRepository dialogueRepository
     ) {

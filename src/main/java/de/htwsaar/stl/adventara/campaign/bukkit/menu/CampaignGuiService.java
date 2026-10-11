@@ -11,7 +11,8 @@ import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
 import de.htwsaar.stl.adventara.campaign.domain.model.CampaignRequirement;
-import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
+import de.htwsaar.stl.adventara.campaign.domain.service.CampaignRequirementEvaluator;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
 import org.springframework.stereotype.Component;
 
 import java.util.Comparator;
@@ -30,23 +31,23 @@ public class CampaignGuiService {
             CampaignStatus.COMPLETED
     );
 
-    private final CampaignService campaignService;
+    private final PlayerCampaignStateReader campaignState;
     private final CampaignRepository campaignRepository;
     private final CampaignGuidanceQuery guidanceQuery;
     private final CampaignGuidancePresenter guidancePresenter = new CampaignGuidancePresenter();
 
     public CampaignGuiService(
-            CampaignService campaignService,
+            PlayerCampaignStateReader campaignState,
             CampaignRepository campaignRepository,
             CampaignGuidanceQuery guidanceQuery
     ) {
-        this.campaignService = campaignService;
+        this.campaignState = campaignState;
         this.campaignRepository = campaignRepository;
         this.guidanceQuery = guidanceQuery;
     }
 
     public CampaignMenuView createView(UUID playerId) {
-        Optional<String> trackedCampaignId = campaignService.getTrackedCampaign(playerId);
+        Optional<String> trackedCampaignId = campaignState.getTrackedCampaign(playerId);
 
         List<CampaignEntryView> entries = campaignRepository.findAll().stream()
                 .map(campaign -> toEntry(playerId, campaign, trackedCampaignId))
@@ -81,7 +82,7 @@ public class CampaignGuiService {
             Campaign campaign,
             Optional<String> trackedCampaignId
     ) {
-        CampaignStatus status = campaignService
+        CampaignStatus status = campaignState
                 .getCampaignStatus(playerId, campaign.getId())
                 .orElse(CampaignStatus.LOCKED);
 
@@ -103,27 +104,15 @@ public class CampaignGuiService {
             Campaign campaign,
             CampaignStatus status
     ) {
-        if (status != CampaignStatus.LOCKED
-                || campaign.getRequirements() == null
-                || campaign.getRequirements().isEmpty()) {
+        if (status != CampaignStatus.LOCKED) {
             return List.of();
         }
 
-        return campaign.getRequirements().stream()
-                .filter(requirement -> !requirementMet(playerId, requirement))
+        return CampaignRequirementEvaluator.unmet(campaign, campaignState.getCampaignStatuses(playerId))
+                .stream()
                 .map(CampaignRequirement::getCampaign)
                 .map(this::campaignName)
                 .toList();
-    }
-
-    /** Checks the supported campaign-completion requirement against current status. */
-    private boolean requirementMet(UUID playerId, CampaignRequirement requirement) {
-        return switch (requirement.getType()) {
-            case CAMPAIGN_COMPLETED -> campaignService
-                    .getCampaignStatus(playerId, requirement.getCampaign())
-                    .filter(status -> status == CampaignStatus.COMPLETED)
-                    .isPresent();
-        };
     }
 
     /** Uses the configured campaign name, falling back to its stable identifier. */

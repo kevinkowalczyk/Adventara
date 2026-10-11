@@ -1,6 +1,8 @@
-package de.htwsaar.stl.adventara.campaign.infrastructure.service;
+package de.htwsaar.stl.adventara.campaign.application.service;
 
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
+import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
@@ -18,34 +20,34 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-class PlayerQuestScopeServiceImplTest {
+class PlayerQuestScopeServiceTest {
 
     private static final UUID PLAYER_ID = UUID.fromString("6f88088a-e08e-4d36-b681-a33800f97ab0");
     private static final String CAMPAIGN_ID = "ashwood_alarm";
     private static final String STANDALONE_QUEST = "A Lumberjack's Day";
     private static final String CAMPAIGN_QUEST = "Defend Ashwood";
 
-    private CampaignService campaignService;
+    private PlayerCampaignStateReader campaignState;
     private CampaignRepository campaignRepository;
     private QuestStatusQuery statusService;
     private QuestCatalogQuery questService;
-    private PlayerQuestScopeServiceImpl scopeService;
+    private PlayerQuestScopeService scopeService;
 
     @BeforeEach
     void setUp() {
-        campaignService = mock(CampaignService.class);
+        campaignState = mock(PlayerCampaignStateReader.class);
         campaignRepository = mock(CampaignRepository.class);
         statusService = mock(QuestStatusQuery.class);
         questService = mock(QuestCatalogQuery.class);
-        scopeService = new PlayerQuestScopeServiceImpl(
-                statusService, campaignService, campaignRepository, questService);
+        scopeService = new PlayerQuestScopeService(
+                statusService, campaignState, campaignRepository, questService);
     }
 
     @Test
     void getCurrentQuestNames_ShouldCombineStandaloneAndTrackedCampaign() {
         // Arrange
         when(campaignRepository.getStandaloneQuestNames()).thenReturn(Set.of(STANDALONE_QUEST));
-        when(campaignService.getTrackedCampaign(PLAYER_ID)).thenReturn(Optional.of(CAMPAIGN_ID));
+        when(campaignState.getTrackedCampaign(PLAYER_ID)).thenReturn(Optional.of(CAMPAIGN_ID));
         when(campaignRepository.getQuestKeys(CAMPAIGN_ID)).thenReturn(List.of(CAMPAIGN_QUEST));
 
         // Act
@@ -60,7 +62,7 @@ class PlayerQuestScopeServiceImplTest {
     @Test
     void getTrackedCampaignQuestNames_ShouldBeEmptyWithoutTrackedCampaign() {
         // Arrange
-        when(campaignService.getTrackedCampaign(PLAYER_ID)).thenReturn(Optional.empty());
+        when(campaignState.getTrackedCampaign(PLAYER_ID)).thenReturn(Optional.empty());
 
         // Act
         Set<String> questNames = scopeService.getTrackedCampaignQuestNames(PLAYER_ID);
@@ -72,18 +74,21 @@ class PlayerQuestScopeServiceImplTest {
     }
 
     @Test
-    void getAllActiveQuestNames_ShouldUsePlayableCampaignScope() {
+    void getAllActiveQuestNames_ShouldContainStandaloneAndEveryInProgressCampaignQuest() {
         // Arrange
-        Set<String> playableQuestNames = Set.of(STANDALONE_QUEST, CAMPAIGN_QUEST);
-        when(campaignService.getPlayableQuestNames(PLAYER_ID)).thenReturn(playableQuestNames);
+        when(campaignRepository.getStandaloneQuestNames()).thenReturn(Set.of(STANDALONE_QUEST));
+        when(campaignState.getCampaignIdsWithStatus(PLAYER_ID, CampaignStatus.IN_PROGRESS))
+                .thenReturn(Set.of(CAMPAIGN_ID, "untracked_story"));
+        when(campaignRepository.getQuestKeys(CAMPAIGN_ID)).thenReturn(List.of(CAMPAIGN_QUEST));
+        when(campaignRepository.getQuestKeys("untracked_story")).thenReturn(List.of("Second Story Quest"));
 
         // Act
         Set<String> questNames = scopeService.getAllActiveQuestNames(PLAYER_ID);
 
         // Assert
         assertThat(questNames)
-                .as("all-active scope should use the service's authoritative playable quests")
-                .isEqualTo(playableQuestNames);
+                .as("playability covers standalone quests and all running campaigns, not only the tracked one")
+                .containsExactlyInAnyOrder(STANDALONE_QUEST, CAMPAIGN_QUEST, "Second Story Quest");
     }
 
     @Test

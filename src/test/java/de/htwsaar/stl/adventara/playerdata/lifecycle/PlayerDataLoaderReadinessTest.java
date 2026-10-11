@@ -13,8 +13,8 @@ import static org.mockito.Mockito.when;
 
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.achievement.domain.service.AchievementService;
-import de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleService;
-import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignUnlockUseCase;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignStatusInitializer;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerJoinedEvent;
 import de.htwsaar.stl.adventara.playerdata.domain.model.PlayerDataReadiness;
 import de.htwsaar.stl.adventara.playerdata.domain.model.PlayerDataReadinessState;
@@ -234,8 +234,8 @@ class PlayerDataLoaderReadinessTest {
         return new Dependencies(
                 mock(QuestStatusInitializer.class),
                 mock(QuestUnlockUseCase.class),
-                mock(CampaignService.class),
-                mock(CampaignLifecycleService.class),
+                mock(CampaignStatusInitializer.class),
+                mock(CampaignUnlockUseCase.class),
                 mock(PlayerDataPersistenceService.class),
                 mock(AchievementService.class));
     }
@@ -264,7 +264,6 @@ class PlayerDataLoaderReadinessTest {
             invocation.<Runnable>getArgument(1).run();
             return true;
         });
-        when(dependencies.campaignService().findMissingCampaigns(player)).thenReturn(List.of());
     }
 
     private PlayerDataLoader createLoader(
@@ -278,7 +277,7 @@ class PlayerDataLoaderReadinessTest {
                 dependencies.statusInitializer(),
                 scheduler,
                 dependencies.questLifecycle(),
-                dependencies.campaignService(),
+                dependencies.campaignStatusInitializer(),
                 dependencies.campaignLifecycle(),
                 dependencies.persistence(),
                 coordinator,
@@ -288,8 +287,8 @@ class PlayerDataLoaderReadinessTest {
     private record Dependencies(
             QuestStatusInitializer statusInitializer,
             QuestUnlockUseCase questLifecycle,
-            CampaignService campaignService,
-            CampaignLifecycleService campaignLifecycle,
+            CampaignStatusInitializer campaignStatusInitializer,
+            CampaignUnlockUseCase campaignLifecycle,
             PlayerDataPersistenceService persistence,
             AchievementService achievementService
     ) {

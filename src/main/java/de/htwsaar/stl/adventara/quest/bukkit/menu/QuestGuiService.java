@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.quest.bukkit.menu;
 
-import de.htwsaar.stl.adventara.campaign.application.port.PlayerQuestScopeService;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerQuestScopeQuery;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignGuidanceQuery;
 import de.htwsaar.stl.adventara.campaign.application.service.CampaignGuidancePresenter;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.filter.QuestScopeFilter;
@@ -30,7 +30,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class QuestGuiService {
 
-    private final PlayerQuestScopeService questScopeService;
+    private final PlayerQuestScopeQuery questScope;
     private final QuestStatusQuery statusQuery;
     private final QuestCatalogQuery questCatalog;
     private final QuestViewAssembler viewAssembler;
@@ -57,7 +57,7 @@ public class QuestGuiService {
 
         Map<String, QuestStatus> statuses = statusQuery.allFor(player);
         Map<String, Quest> quests = getAvailableQuests(player, scopeFilter);
-        Set<String> visibleDialogueQuests = questScopeService.getDialogueQuestNames(player);
+        Set<String> visibleDialogueQuests = questScope.getDialogueQuestNames(player);
 
         List<Quest> visibleQuests = quests.values().stream()
                 .filter(quest -> quest.method() != Availability.DIALOGUE
@@ -77,10 +77,10 @@ public class QuestGuiService {
     /** Selects quest ids from the scope service before resolving their current definitions. */
     private Map<String, Quest> getAvailableQuests(UUID player, QuestScopeFilter scopeFilter) {
         return switch (scopeFilter) {
-            case CURRENT -> getQuests(questScopeService.getCurrentQuestNames(player));
-            case CURRENT_CAMPAIGN -> getQuests(questScopeService.getTrackedCampaignQuestNames(player));
-            case ALL_ACTIVE -> getQuests(questScopeService.getAllActiveQuestNames(player));
-            case STANDALONE -> getQuests(questScopeService.getStandaloneQuestNames());
+            case CURRENT -> getQuests(questScope.getCurrentQuestNames(player));
+            case CURRENT_CAMPAIGN -> getQuests(questScope.getTrackedCampaignQuestNames(player));
+            case ALL_ACTIVE -> getQuests(questScope.getAllActiveQuestNames(player));
+            case STANDALONE -> getQuests(questScope.getStandaloneQuestNames());
         };
     }
 

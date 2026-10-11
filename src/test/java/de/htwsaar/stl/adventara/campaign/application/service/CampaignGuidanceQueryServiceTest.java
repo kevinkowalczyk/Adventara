@@ -9,7 +9,7 @@ import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceConta
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceObjective;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceState;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceStep;
-import de.htwsaar.stl.adventara.campaign.application.port.PlayerCampaignStateReader;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignGuidanceQuery;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
@@ -581,6 +581,16 @@ class CampaignGuidanceQueryServiceTest {
         public Optional<CampaignStatus> getCampaignStatus(UUID playerId, String campaignId) {
             statusReads++;
             return campaignStatus;
+        }
+
+        @Override
+        public Map<String, CampaignStatus> getCampaignStatuses(UUID playerId) {
+            throw new AssertionError("guidance reads the tracked campaign status only");
+        }
+
+        @Override
+        public Set<String> getCampaignIdsWithStatus(UUID playerId, CampaignStatus status) {
+            throw new AssertionError("guidance reads the tracked campaign status only");
         }
     }
 

@@ -1,33 +1,24 @@
 package de.htwsaar.stl.adventara.campaign.infrastructure.listener;
 
-import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
-import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
-import de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleService;
-import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignInteractionEvent;
-import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignCompletionUseCase;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignInteractionUseCase;
+import de.htwsaar.stl.adventara.campaign.domain.events.CampaignInteractionEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.greenrobot.eventbus.Subscribe;
 import org.springframework.stereotype.Component;
 
-/**
- * Bridges campaign UI and quest-completion events to the campaign lifecycle.
- * Available campaigns are started, while in-progress campaigns are selected
- * for tracking. Other campaign states ignore UI interaction.
- */
+/** Translates campaign UI and quest-completion events into campaign lifecycle calls. */
 @Component
 @RequiredArgsConstructor
 public class CampaignListener {
 
     private final DomainEventSubscriptions eventSubscriptions;
-
-    private final CampaignLifecycleService lifecycleService;
-    private final CampaignService campaignService;
-    private final CampaignRepository campaignRepository;
+    private final CampaignInteractionUseCase interactions;
+    private final CampaignCompletionUseCase completions;
 
     @PostConstruct
     public void registerEventHandlers() {
@@ -36,32 +27,12 @@ public class CampaignListener {
 
     @Subscribe
     public void onCampaignInteraction(CampaignInteractionEvent event) {
-        UUID player = event.getPlayer();
-        String campaignId = event.getCampaignId();
-
-        campaignService.getCampaignStatus(player, campaignId).ifPresent(status -> {
-            if (status == CampaignStatus.AVAILABLE) {
-                lifecycleService.activateCampaign(player, campaignId);
-            } else if (status == CampaignStatus.IN_PROGRESS) {
-                lifecycleService.selectCampaign(player, campaignId);
-            }
-        });
+        interactions.interact(event.getPlayer(), event.getCampaignId());
     }
 
     @Subscribe
     public void onQuestCompleted(QuestCompletedEvent event) {
-        String questKey = event.getQuestKey();
-
-        campaignRepository.findCampaignIdForQuest(questKey)
-                .flatMap(campaignRepository::findById)
-                .filter(campaign -> campaign.getCompletion() != null)
-                .filter(campaign -> questKey.equals(
-                        campaign.getCompletion().getFinalQuest()
-                ))
-                .ifPresent(campaign -> lifecycleService.completeCampaign(
-                        event.getPlayer(),
-                        campaign.getId()
-                ));
+        completions.completeCampaignForFinalQuest(event.getPlayer(), event.getQuestKey());
     }
 
     @PreDestroy

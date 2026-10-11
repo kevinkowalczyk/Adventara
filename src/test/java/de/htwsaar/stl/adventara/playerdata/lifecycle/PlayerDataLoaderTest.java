@@ -7,8 +7,8 @@ import static org.mockito.Mockito.mock;
 import de.htwsaar.stl.adventara.testsupport.TestPlatformTaskScheduler;
 import de.htwsaar.stl.adventara.achievement.domain.service.AchievementService;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
-import de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleService;
-import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignUnlockUseCase;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignStatusInitializer;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerJoinedEvent;
 import de.htwsaar.stl.adventara.playerdata.domain.model.PlayerDataReadiness;
 import de.htwsaar.stl.adventara.playerdata.domain.model.PlayerDataReadinessState;
@@ -37,13 +37,11 @@ class PlayerDataLoaderTest {
         EventBus eventBus = new EventBus();
         QuestStatusInitializer statusInitializer = mock(QuestStatusInitializer.class);
         QuestUnlockUseCase lifecycleService = mock(QuestUnlockUseCase.class);
-        CampaignService campaignService = mock(CampaignService.class);
-        CampaignLifecycleService campaignLifecycleService = mock(CampaignLifecycleService.class);
+        CampaignStatusInitializer campaignStatusInitializer = mock(CampaignStatusInitializer.class);
+        CampaignUnlockUseCase campaignLifecycleService = mock(CampaignUnlockUseCase.class);
         PlayerDataPersistenceService persistenceService = mock(PlayerDataPersistenceService.class);
         AchievementService achievementService = mock(AchievementService.class);
         PlayerDataLoadResult result = new PlayerDataLoadResult(player, session.generation(), true);
-        Campaign missingCampaign = new Campaign();
-        missingCampaign.setId("main_story");
         when(persistenceService.load(player)).thenReturn(CompletableFuture.completedFuture(result));
         when(persistenceService.isCurrent(result)).thenReturn(true);
         when(persistenceService.continueLoad(eq(result), any())).thenAnswer(invocation -> {
@@ -54,14 +52,13 @@ class PlayerDataLoaderTest {
             invocation.<Runnable>getArgument(1).run();
             return true;
         });
-        when(campaignService.findMissingCampaigns(player)).thenReturn(List.of(missingCampaign));
 
         PlayerDataLoader loader = new PlayerDataLoader(mock(DomainEventSubscriptions.class),
                 mock(DomainEventPublisher.class),
                 statusInitializer,
                 new TestPlatformTaskScheduler(),
                 lifecycleService,
-                campaignService,
+                campaignStatusInitializer,
                 campaignLifecycleService,
                 persistenceService,
                 loadCoordinator,
@@ -73,7 +70,7 @@ class PlayerDataLoaderTest {
 
         verify(achievementService).completeLoad(player);
         verify(persistenceService).applyIfCurrent(eq(result), any());
-        verify(campaignService).addMissingCampaigns(player, List.of(missingCampaign));
+        verify(campaignStatusInitializer).initializeMissing(player);
         verify(campaignLifecycleService).unlockEligibleCampaigns(player);
         verify(lifecycleService).unlockEligible(player);
         assertThat(loadCoordinator.getReadiness(player))
@@ -87,8 +84,8 @@ class PlayerDataLoaderTest {
         EventBus eventBus = new EventBus();
         QuestStatusInitializer statusInitializer = mock(QuestStatusInitializer.class);
         QuestUnlockUseCase lifecycleService = mock(QuestUnlockUseCase.class);
-        CampaignService campaignService = mock(CampaignService.class);
-        CampaignLifecycleService campaignLifecycleService = mock(CampaignLifecycleService.class);
+        CampaignStatusInitializer campaignStatusInitializer = mock(CampaignStatusInitializer.class);
+        CampaignUnlockUseCase campaignLifecycleService = mock(CampaignUnlockUseCase.class);
         PlayerDataPersistenceService persistenceService = mock(PlayerDataPersistenceService.class);
         AchievementService achievementService = mock(AchievementService.class);
         PlayerDataLoadResult staleResult = new PlayerDataLoadResult(player, 1, false);
@@ -99,7 +96,7 @@ class PlayerDataLoaderTest {
                 statusInitializer,
                 new TestPlatformTaskScheduler(),
                 lifecycleService,
-                campaignService,
+                campaignStatusInitializer,
                 campaignLifecycleService,
                 persistenceService,
                 loadCoordinator,
@@ -114,7 +111,7 @@ class PlayerDataLoaderTest {
                 achievementService,
                 statusInitializer,
                 lifecycleService,
-                campaignService,
+                campaignStatusInitializer,
                 campaignLifecycleService
         );
         eventBus.unregister(loader);
@@ -129,8 +126,8 @@ class PlayerDataLoaderTest {
         QueuedPlatformTaskScheduler taskScheduler = new QueuedPlatformTaskScheduler();
         QuestStatusInitializer statusInitializer = mock(QuestStatusInitializer.class);
         QuestUnlockUseCase lifecycleService = mock(QuestUnlockUseCase.class);
-        CampaignService campaignService = mock(CampaignService.class);
-        CampaignLifecycleService campaignLifecycleService = mock(CampaignLifecycleService.class);
+        CampaignStatusInitializer campaignStatusInitializer = mock(CampaignStatusInitializer.class);
+        CampaignUnlockUseCase campaignLifecycleService = mock(CampaignUnlockUseCase.class);
         PlayerDataPersistenceService persistenceService = mock(PlayerDataPersistenceService.class);
         AchievementService achievementService = mock(AchievementService.class);
         PlayerDataLoadResult result = new PlayerDataLoadResult(player, oldSession.generation(), true);
@@ -140,7 +137,6 @@ class PlayerDataLoaderTest {
             invocation.<Runnable>getArgument(1).run();
             return true;
         });
-        when(campaignService.findMissingCampaigns(player)).thenReturn(List.of());
         when(persistenceService.continueLoad(eq(result), any())).thenAnswer(invocation -> {
             invocation.<Runnable>getArgument(1).run();
             return CompletableFuture.completedFuture(null);
@@ -151,7 +147,7 @@ class PlayerDataLoaderTest {
                 statusInitializer,
                 taskScheduler,
                 lifecycleService,
-                campaignService,
+                campaignStatusInitializer,
                 campaignLifecycleService,
                 persistenceService,
                 loadCoordinator,

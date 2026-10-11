@@ -7,9 +7,9 @@ import static org.mockito.Mockito.when;
 
 import de.htwsaar.stl.adventara.achievement.domain.service.AchievementService;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.persistence.AchievementPersistenceService;
-import de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleService;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignUnlockUseCase;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.persistence.CampaignPersistenceService;
-import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignStatusInitializer;
 import de.htwsaar.stl.adventara.encounters.application.port.EncounterEntitySpawner;
 import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterService;
 import de.htwsaar.stl.adventara.encounters.application.service.EncounterServiceImpl;
@@ -435,13 +435,13 @@ public class EncounterE2ETest extends DatabaseIntegrationTest {
         }
 
         @Bean
-        CampaignService campaignService() {
-            return mock(CampaignService.class);
+        CampaignStatusInitializer campaignStatusInitializer() {
+            return mock(CampaignStatusInitializer.class);
         }
 
         @Bean
-        CampaignLifecycleService campaignLifecycleService() {
-            return mock(CampaignLifecycleService.class);
+        CampaignUnlockUseCase campaignLifecycleService() {
+            return mock(CampaignUnlockUseCase.class);
         }
 
         @Bean

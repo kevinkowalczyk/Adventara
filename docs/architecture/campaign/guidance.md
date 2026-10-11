@@ -22,10 +22,9 @@ The application uses these existing sources:
 - `NpcRepository`: the already-loaded NPC catalogue;
 - `DialogueQuestOfferQuery` and `NpcQuestOfferQuery`: actual reachable offers.
 
-The new outgoing `PlayerCampaignStateReader` contains the existing cached read
-methods inherited by the legacy `CampaignService`. Its current infrastructure
-implementation satisfies the port without another wrapper, bean or duplicated
-method body. The application does not depend on the infrastructure service.
+`PlayerCampaignStateReader` is the campaign feature's inbound read port,
+implemented by `CampaignStateQueryService` over the `CampaignStateStore`. The
+guidance application does not depend on the campaign cache or other infrastructure.
 
 Dialogue selection, conditions and NPC requirements remain owned by their
 existing queries. Guidance combines their results rather than duplicating their

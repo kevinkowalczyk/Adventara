@@ -9,7 +9,8 @@ import de.htwsaar.stl.adventara.achievement.domain.model.requirement.CampaignReq
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.SkillRequirements;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.StructureRequirements;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
-import de.htwsaar.stl.adventara.campaign.infrastructure.cache.CampaignCache;
+import de.htwsaar.stl.adventara.campaign.application.service.CampaignStateQueryService;
+import de.htwsaar.stl.adventara.testsupport.InMemoryCampaignStateStore;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureDiscovery;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
 import de.htwsaar.stl.adventara.exploration.infrastructure.cache.PlayerDiscoveryCacheImpl;
@@ -56,10 +57,10 @@ class AchievementSourcesTest {
     @Test
     void campaigns_ShouldSupportTotalAndSpecificIdsFromCanonicalStatuses() {
         UUID player = UUID.randomUUID();
-        CampaignCache cache = mock(CampaignCache.class);
-        when(cache.getAll(player)).thenReturn(Map.of("first", CampaignStatus.COMPLETED, "second",
+        var store = new InMemoryCampaignStateStore();
+        store.putAll(player, Map.of("first", CampaignStatus.COMPLETED, "second",
                 CampaignStatus.IN_PROGRESS));
-        var provider = new CompletedCampaignsProvider(cache);
+        var provider = new CompletedCampaignsProvider(new CampaignStateQueryService(store));
 
         assertThat(provider.getProgress(player,
                 new CampaignRequirements.Completed(1).progressKey())).isEqualTo(1);

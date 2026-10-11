@@ -1,7 +1,9 @@
-package de.htwsaar.stl.adventara.campaign.infrastructure.service;
+package de.htwsaar.stl.adventara.campaign.application.service;
 
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
-import de.htwsaar.stl.adventara.campaign.application.port.PlayerQuestScopeService;
+import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerQuestScopeQuery;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
@@ -18,10 +20,10 @@ import java.util.stream.Collectors;
 /** Campaign-backed implementation of the player-facing quest scopes. */
 @Service
 @RequiredArgsConstructor
-public class PlayerQuestScopeServiceImpl implements PlayerQuestScopeService {
+public class PlayerQuestScopeService implements PlayerQuestScopeQuery {
 
     private final QuestStatusQuery statusQuery;
-    private final CampaignService campaignService;
+    private final PlayerCampaignStateReader campaignState;
     private final CampaignRepository campaignRepository;
     private final QuestCatalogQuery questCatalog;
 
@@ -34,7 +36,7 @@ public class PlayerQuestScopeServiceImpl implements PlayerQuestScopeService {
 
     @Override
     public Set<String> getTrackedCampaignQuestNames(UUID playerId) {
-        return campaignService.getTrackedCampaign(playerId)
+        return campaignState.getTrackedCampaign(playerId)
                 .map(campaignRepository::getQuestKeys)
                 .map(Set::copyOf)
                 .orElseGet(Set::of);
@@ -42,7 +44,11 @@ public class PlayerQuestScopeServiceImpl implements PlayerQuestScopeService {
 
     @Override
     public Set<String> getAllActiveQuestNames(UUID playerId) {
-        return campaignService.getPlayableQuestNames(playerId);
+        Set<String> questNames = new LinkedHashSet<>(getStandaloneQuestNames());
+        campaignState.getCampaignIdsWithStatus(playerId, CampaignStatus.IN_PROGRESS).stream()
+                .map(campaignRepository::getQuestKeys)
+                .forEach(questNames::addAll);
+        return Set.copyOf(questNames);
     }
 
     @Override
