@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.skills.bukkit.registries.damage.Mining;
+package de.htwsaar.stl.adventara.skills.bukkit.registries.damage.mining;
 
 import de.htwsaar.stl.adventara.skills.application.port.inbound.AbilityCheckQuery;
 import de.htwsaar.stl.adventara.bukkit.listener.BlockBreakEventPublisher;

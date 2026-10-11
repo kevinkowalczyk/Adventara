@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.skills.bukkit.registries.block.Mining;
+package de.htwsaar.stl.adventara.skills.bukkit.registries.block.mining;
 
 import de.htwsaar.stl.adventara.skills.application.port.inbound.AbilityCheckQuery;
 import de.htwsaar.stl.adventara.skills.bukkit.registries.block.BlockBreakHandler;

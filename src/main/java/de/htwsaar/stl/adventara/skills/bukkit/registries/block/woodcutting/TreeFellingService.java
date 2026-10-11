@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.skills.bukkit.registries.block.Woodcutting;
+package de.htwsaar.stl.adventara.skills.bukkit.registries.block.woodcutting;
 
 import de.htwsaar.stl.adventara.blocktracker.bukkit.BlockTrackerService;
 import de.htwsaar.stl.adventara.blocktracker.domain.BlockPlacementStatus;
