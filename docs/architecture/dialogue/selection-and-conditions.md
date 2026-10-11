@@ -44,7 +44,7 @@ supplies an immutable cached map; selection does not load the database, create
 entries or change outcomes. Each evaluation obtains a fresh snapshot, including
 when a choice is rechecked before applying it.
 
-The runtime `EncounterService` manages active attack sessions and is deliberately
+The runtime `EncounterSessionService` manages active attack sessions and is deliberately
 not used to read persistent outcomes. An outcome does not indicate whether a
 session is currently running. Started sessions publish terminal results through the encounter lifecycle,
 which updates cached outcomes before leave/shutdown persistence. Validated YAML

@@ -166,6 +166,7 @@ public class TestConfig {
     }
 
     @Bean
+    @org.springframework.context.annotation.Primary
     public TestEncounterStartFeedback encounterStartFeedback() {
         return new TestEncounterStartFeedback();
     }
