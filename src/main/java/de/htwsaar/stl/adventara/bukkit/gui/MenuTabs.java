@@ -19,10 +19,15 @@ public final class MenuTabs {
     /** @param current the section to highlight, or {@code null} for menus outside the sections */
     public static void render(AdventaraMenu menu, MenuNavigator navigator, Player viewer, MenuTarget current) {
         menu.set(MenuLayout.HUB, MenuItems.hub(),
-                MenuAction.onLeft(() -> navigator.open(viewer, MenuTarget.HUB)));
+                MenuAction.onLeft(
+                        () -> navigator.open(viewer, MenuTarget.HUB)
+                )
+        );
 
         List<MenuTarget> sections = List.of(
-                MenuTarget.JOURNAL, MenuTarget.CAMPAIGNS, MenuTarget.SKILLS, MenuTarget.ACHIEVEMENTS);
+                MenuTarget.JOURNAL, MenuTarget.CAMPAIGNS, MenuTarget.SKILLS, MenuTarget.ACHIEVEMENTS
+        );
+
         for (int index = 0; index < sections.size(); index++) {
             MenuTarget target = sections.get(index);
             int slot = MenuLayout.SECTION_TABS.get(index);
