@@ -11,6 +11,7 @@ import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
 import de.htwsaar.stl.adventara.campaign.domain.model.CampaignRequirement;
+import de.htwsaar.stl.adventara.campaign.domain.service.CampaignRequirementEvaluator;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
 import org.springframework.stereotype.Component;
 
@@ -103,27 +104,15 @@ public class CampaignGuiService {
             Campaign campaign,
             CampaignStatus status
     ) {
-        if (status != CampaignStatus.LOCKED
-                || campaign.getRequirements() == null
-                || campaign.getRequirements().isEmpty()) {
+        if (status != CampaignStatus.LOCKED) {
             return List.of();
         }
 
-        return campaign.getRequirements().stream()
-                .filter(requirement -> !requirementMet(playerId, requirement))
+        return CampaignRequirementEvaluator.unmet(campaign, campaignState.getCampaignStatuses(playerId))
+                .stream()
                 .map(CampaignRequirement::getCampaign)
                 .map(this::campaignName)
                 .toList();
-    }
-
-    /** Checks the supported campaign-completion requirement against current status. */
-    private boolean requirementMet(UUID playerId, CampaignRequirement requirement) {
-        return switch (requirement.getType()) {
-            case CAMPAIGN_COMPLETED -> campaignState
-                    .getCampaignStatus(playerId, requirement.getCampaign())
-                    .filter(status -> status == CampaignStatus.COMPLETED)
-                    .isPresent();
-        };
     }
 
     /** Uses the configured campaign name, falling back to its stable identifier. */

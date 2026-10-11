@@ -17,6 +17,7 @@ import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerCampaign
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestUnlockUseCase;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -223,10 +224,9 @@ class CampaignLifecycleServiceTest {
         nextCampaign.setRequirements(List.of(requirement));
 
         when(campaignState.getCampaignStatus(PLAYER_ID, CAMPAIGN_ID))
-                .thenReturn(
-                        Optional.of(CampaignStatus.IN_PROGRESS),
-                        Optional.of(CampaignStatus.COMPLETED)
-                );
+                .thenReturn(Optional.of(CampaignStatus.IN_PROGRESS));
+        when(campaignState.getCampaignStatuses(PLAYER_ID))
+                .thenReturn(Map.of(CAMPAIGN_ID, CampaignStatus.COMPLETED));
 
         when(campaignService.getCampaignsWithStatus(
                 PLAYER_ID,

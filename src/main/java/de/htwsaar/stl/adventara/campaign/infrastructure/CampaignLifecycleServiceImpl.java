@@ -4,7 +4,7 @@ import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerCampaign
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
-import de.htwsaar.stl.adventara.campaign.domain.model.CampaignRequirement;
+import de.htwsaar.stl.adventara.campaign.domain.service.CampaignRequirementEvaluator;
 import de.htwsaar.stl.adventara.campaign.domain.events.CampaignActivatedEvent;
 import de.htwsaar.stl.adventara.campaign.domain.events.CampaignAvailableEvent;
 import de.htwsaar.stl.adventara.campaign.domain.events.CampaignCompletedEvent;
@@ -12,7 +12,6 @@ import de.htwsaar.stl.adventara.campaign.domain.events.CampaignTrackingChangedEv
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestUnlockUseCase;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -89,9 +88,9 @@ public class CampaignLifecycleServiceImpl implements CampaignLifecycleService {
     public void unlockEligibleCampaigns(UUID player) {
         campaignService.getCampaignsWithStatus(player, CampaignStatus.LOCKED)
                 .stream()
-                .filter(campaign ->
-                        requirementsMet(player, campaign)
-                ).forEach(campaign -> {
+                .filter(campaign -> CampaignRequirementEvaluator.areMet(
+                        campaign, campaignState.getCampaignStatuses(player)))
+                .forEach(campaign -> {
 
                     campaignService.updateStatus(player, campaign.getId(), CampaignStatus.AVAILABLE);
 
@@ -99,25 +98,6 @@ public class CampaignLifecycleServiceImpl implements CampaignLifecycleService {
                             new CampaignAvailableEvent(player, campaign.getId())
                     );
                 });
-    }
-
-    /** Evaluates every requirement of a locked campaign against the player's campaign statuses. */
-    private boolean requirementsMet(UUID player, Campaign campaign) {
-        List<CampaignRequirement> requirements = campaign.getRequirements();
-
-        if (requirements == null || requirements.isEmpty()) {
-            return true;
-        }
-
-        return requirements.stream().allMatch(requirement ->
-                switch (requirement.getType()) {
-                    case CAMPAIGN_COMPLETED ->
-                            campaignState
-                                    .getCampaignStatus(player, requirement.getCampaign())
-                                    .map(status -> status == CampaignStatus.COMPLETED)
-                                    .orElse(false);
-                }
-        );
     }
 
     private boolean isAvailable(UUID playerId, String campaignId) {
