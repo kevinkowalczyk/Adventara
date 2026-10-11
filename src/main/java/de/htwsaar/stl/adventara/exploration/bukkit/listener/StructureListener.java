@@ -26,8 +26,10 @@ public class StructureListener implements Listener {
     public void onChunkLoad(ChunkLoadEvent event) {
         Chunk chunk = event.getChunk();
         Set<StructureLocation> structureLocations = new HashSet<>();
+
         for (GeneratedStructure structure : chunk.getStructures()) {
-            structureMapper.map(structure).ifPresent(structureLocations::add);
+            structureMapper.map(structure)
+                    .ifPresent(structureLocations::add);
         }
         index.chunkLoaded(chunk.getWorld().getUID(), chunk.getX(), chunk.getZ(), structureLocations);
     }
