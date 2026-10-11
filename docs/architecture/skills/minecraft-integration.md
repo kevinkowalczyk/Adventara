@@ -35,7 +35,7 @@ The shared publisher captures synthetic sources before `breakNaturally` and uses
 
 - explores loaded neighboring blocks only;
 - searches sideways and upward in a 3×2×3 neighborhood;
-- skips player-placed blocks using `BlockTrackerService`;
+- skips player-placed blocks using `PlacedBlockQuery`;
 - caps automatic breaking at 50 blocks;
 - publishes each additional block once before breaking it naturally;
 - excludes the triggering block, which is handled by the regular break listener.
