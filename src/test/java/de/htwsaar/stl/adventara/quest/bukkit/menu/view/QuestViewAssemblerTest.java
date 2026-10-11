@@ -111,7 +111,7 @@ class QuestViewAssemblerTest {
 
         // Assert
         assertThat(journal.journalActionText()).contains(
-                "Left click in your Quest Journal to complete this quest and claim its rewards.");
+                "Left click to complete this quest and claim its rewards.");
         assertThat(npc.journalActionText()).isEmpty();
         assertThat(npc.requirementContext().activatedViaNpc()).contains(NPC_ID);
     }

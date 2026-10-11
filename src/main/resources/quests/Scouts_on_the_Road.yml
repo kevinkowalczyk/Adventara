@@ -1,6 +1,6 @@
 id: scouts_on_the_road
 name: "Scouts on the Road"
-description: "Accept this patrol in your Quest Journal. Defeat zombie scouts and skeleton archers anywhere, then claim your reward in the journal."
+description: "Goblin scouts and skeleton archers are making the roads unsafe for merchants and messengers. Cut down these raiding parties before Ashwood loses its last connection to the outside world."
 questType: FIGHTING
 deprecated: false
 objectives:

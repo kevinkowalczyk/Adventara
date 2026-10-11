@@ -40,17 +40,27 @@ für passende Gegner und abbaubare Ressourcen musst du natürlich sorgen.
 
 ## Neun Standalone-Aufgaben
 
-| Quest-ID | Aufgabe / Zugang |
-| --- | --- |
-| `a_lumberjacks_day` | Im Journal annehmen; frische Stämme abbauen und Laub entfernen. |
-| `the_old_farmers_request` | Im Journal annehmen; reifen Weizen und reife Kartoffeln ernten. |
-| `the_miners_spare_tools` | Erst bei Miner Bram freischalten, dann ausdrücklich annehmen; Kohle- und Eisenerz abbauen. |
-| `miners_materials` | Im Journal annehmen; zwölf Eichenstämme und sechzehn Stein bei Bram abgeben. |
-| `supplies_for_the_watch` | Im Journal annehmen; acht Eichenstämme bei Bram abgeben. |
-| `routes_for_the_watch` | Im Journal annehmen; zwei Dörfer entdecken. |
-| `creatures_at_the_treeline` | Im Journal annehmen; Zombies und Spinnen im **North Treeline** besiegen. |
-| `scouts_on_the_road` | Im Journal annehmen; Zombies und Skelette an beliebigen Orten besiegen. |
-| `storm_the_raider_camp` | Im Journal annehmen; Plünderer und Diener im **Old Quarry Camp** besiegen. |
+Die Nebenquests sind unabhängig von den Kampagnen, bauen aber teilweise aufeinander auf.
+Drei Einstiege sind sofort verfügbar: die Holzarbeit, die Ernte und die Straßenpatrouille.
+Eine Folgequest wird erst nach dem Abschluss der vorherigen Aufgabe angeboten;
+alle Ziele zu erfüllen (`READY`) genügt noch nicht.
+
+| Quest-ID                    | Voraussetzung                             | Aufgabe / Zugang                                                        |
+|-----------------------------|-------------------------------------------|-------------------------------------------------------------------------|
+| `a_lumberjacks_day`         | Keine                                     | Im Journal annehmen; frische Stämme abbauen und Laub entfernen.         |
+| `the_old_farmers_request`   | Keine                                     | Im Journal annehmen; reifen Weizen und reife Kartoffeln ernten.         |
+| `scouts_on_the_road`        | Keine                                     | Im Journal annehmen; Zombies und Skelette an beliebigen Orten besiegen. |
+| `miners_materials`          | `a_lumberjacks_day` abgeschlossen         | Zwölf Eichenstämme und sechzehn Stein bei Bram abgeben.                 |
+| `supplies_for_the_watch`    | `a_lumberjacks_day` abgeschlossen         | Acht Eichenstämme bei Bram abgeben.                                     |
+| `the_miners_spare_tools`    | `miners_materials` abgeschlossen          | Bei Bram freischalten, dann annehmen; Kohle- und Eisenerz abbauen.      |
+| `routes_for_the_watch`      | `scouts_on_the_road` abgeschlossen        | Zwei Dörfer entdecken.                                                  |
+| `creatures_at_the_treeline` | `routes_for_the_watch` abgeschlossen      | Zombies und Spinnen im **North Treeline** besiegen.                     |
+| `storm_the_raider_camp`     | `creatures_at_the_treeline` abgeschlossen | Plünderer und Diener im **Old Quarry Camp** besiegen.                   |
+
+Nach der Holzarbeit kannst du zwischen zwei Lieferaufgaben wählen oder beide angehen.
+Die Minenreparatur führt anschließend zu Brams Werkzeugauftrag. Der zweite Strang
+führt von einer Straßenpatrouille über die Suche nach Nachbardörfern zu den beiden
+Gebietskämpfen. Die Erntequest bleibt eine eigenständige Aufgabe.
 
 Nur **Creatures at the Treeline** und **Storm the Raider Camp** demonstrieren
 feste Gebiete. Ihre Karten zeigen den Gebietsnamen. Passe Welt, Mittelpunkt und
@@ -61,7 +71,8 @@ Questgebiet. Die Erkundungsquest benötigt zwei entdeckbare Dörfer.
 ## Die beiden NPCs
 
 **Miner Bram** hat weiterhin keinen Dialog, der sein Questmenü verdeckt. Dort
-kannst du „The Miner's Spare Tools“ unabhängig von einer Kampagne freischalten.
+kannst du „The Miner's Spare Tools“ nach Abschluss von „Materials for the Old Mine“
+freischalten. Dafür ist keine Kampagne erforderlich.
 Nach dem Start der zweiten Kampagne bietet er auch „Rebuild the Arsenal“ an.
 Für beide gilt das Requirement `TALK_TO_NPC`. Bram nimmt außerdem die
 Gegenstände der beiden Abgabequests an; auch Teilabgaben zählen.
@@ -115,8 +126,8 @@ vollständigen Freischaltungstest am besten einen frischen Testspieler.
 6. Lehne den Encounter ab, starte ihn später und teste Fehlschlag, Wiederholung sowie Logout/Rejoin.
 7. Schließe die Verteidigungsquest ab. Prüfe die Freischaltung von Broken Banner und deren Hinweis auf **Miner Bram** nach dem Start.
 8. Schalte Brams Arsenalquest frei, nimm sie an und schließe sie ab. Prüfe anschließend die letzte Kampfquest.
-9. Teste Brams Standalone-Freischaltung unabhängig davon und Teilabgaben der Lieferquests.
-10. Prüfe bei den zwei Gebietsquests Gegner innerhalb, außerhalb und auf der Grenze. Bei Kampagnen-Kampfquests darf der Ort keine Rolle spielen.
+9. Schließe „A Lumberjack's Day“ ab: Beide Lieferquests werden verfügbar. Teste Teilabgaben, schließe „Materials for the Old Mine“ ab und schalte danach Brams Werkzeugauftrag bei ihm frei.
+10. Schließe „Scouts on the Road“ und anschließend „Routes for the Watch“ ab. Prüfe bei den danach freigeschalteten Gebietsquests Gegner innerhalb, außerhalb und auf der Grenze. Erst der Abschluss der Waldrandquest öffnet das Raider-Lager. Bei Kampagnen-Kampfquests darf der Ort keine Rolle spielen.
 
 Das sind vorgesehene Serverprüfungen. Die YAML- und Referenzprüfung ersetzt
 keinen tatsächlichen Durchlauf im Spiel.

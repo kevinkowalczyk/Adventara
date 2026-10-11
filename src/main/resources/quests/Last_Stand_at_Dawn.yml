@@ -1,6 +1,6 @@
 id: last_stand_at_dawn
 name: "Last Stand at Dawn"
-description: "After completing Rebuild the Arsenal, accept this challenge in your Quest Journal. Defeat pillagers and a ravager anywhere, then claim your reward in the journal. This quest does not start an encounter."
+description: "The watch is armed again, yet the raiders are gathering for one last assault. Defeat their pillagers and bring down the war beast to give Ashwood a dawn without fear."
 questType: FIGHTING
 deprecated: false
 objectives:

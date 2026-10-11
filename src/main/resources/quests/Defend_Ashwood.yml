@@ -1,6 +1,6 @@
 id: defend_ashwood
 name: "Defend Ashwood"
-description: "After completing Timber for the Barricades, accept this quest in your Quest Journal. Defeat zombies and skeletons anywhere. Farmer Elin can also start an optional attack when you explicitly agree to help."
+description: "Ashwood has its barricades, but timber alone will not stop the coming attack. Break the goblin horde and silence its archers before they overwhelm the watch."
 questType: FIGHTING
 deprecated: false
 objectives:

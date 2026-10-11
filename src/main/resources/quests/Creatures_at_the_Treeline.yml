@@ -1,6 +1,6 @@
 id: creatures_at_the_treeline
 name: "Creatures at the Treeline"
-description: "Accept this patrol in your Quest Journal. Defeat zombies and spiders inside the North Treeline area, then claim your reward in the journal."
+description: "The search for neighbouring villages has brought the North Treeline into view, but spiders and restless goblins still haunt its branches. Clear this stretch of woodland before another traveller vanishes."
 questType: FIGHTING
 deprecated: false
 objectives:
@@ -33,4 +33,6 @@ rewards:
     amount: 18
   - name: SKILL_XP_COMBAT
     amount: 55
-requirements: []
+requirements:
+  - type: QUEST
+    quest: routes_for_the_watch

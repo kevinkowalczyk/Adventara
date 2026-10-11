@@ -86,16 +86,17 @@ public class QuestItemFactory {
         if (!guidance.orderedSteps().isEmpty()) {
             List<String> wrapped = guidanceTextLayout.wrap(
                     guidance, MAX_GUIDANCE_PREVIEW_WIDTH);
+            lore.add(Component.text("Hints:", NamedTextColor.GOLD));
             int lineLimit = Math.min(wrapped.size(), MAX_GUIDANCE_PREVIEW_LINES);
             for (int index = 0; index < lineLimit; index++) {
                 String line = wrapped.get(index);
                 if (index == lineLimit - 1 && wrapped.size() > lineLimit) {
                     line = line + " …";
                 }
-                lore.add(Component.text(line, NamedTextColor.GREEN));
+                lore.add(Component.text(line, NamedTextColor.AQUA));
             }
             lore.add(Component.text("Left click to view all " + guidance.orderedSteps().size()
-                    + " step(s).", NamedTextColor.DARK_GRAY));
+                    + " step(s).", NamedTextColor.YELLOW));
         } else {
             List<String> statusLines = guidanceTextLayout.wrap(
                     new CampaignGuidancePresentation(
@@ -130,7 +131,8 @@ public class QuestItemFactory {
         lore.addAll(wrappedLines(guidance.statusText(), NamedTextColor.GRAY,
                 GUIDANCE_DETAIL_LINE_WIDTH));
         lore.add(Component.empty());
-        page.entries().forEach(line -> lore.add(Component.text(line, NamedTextColor.WHITE)));
+        lore.add(Component.text("Hints:", NamedTextColor.GOLD));
+        page.entries().forEach(line -> lore.add(Component.text(line, NamedTextColor.AQUA)));
         meta.lore(lore);
         item.setItemMeta(meta);
         return item;
@@ -273,7 +275,7 @@ public class QuestItemFactory {
         lore.add(getQuestStatusText(status, statusColor));
 
         questView.journalActionText().ifPresent(action ->
-                lore.addAll(wrappedLines(action, NamedTextColor.GREEN, MAX_DESCRIPTION_WIDTH)));
+                lore.addAll(hintLines(action)));
 
         lore.add(Component.empty());
 
@@ -287,7 +289,12 @@ public class QuestItemFactory {
 
         lore.addAll(getRewardsText(questView));
 
-        lore.addAll(getRequirementText(questView));
+        List<Component> requirements = getRequirementText(questView);
+        if (!requirements.isEmpty()) {
+            lore.add(Component.empty());
+            lore.add(Component.text("Requirements:", NamedTextColor.GOLD));
+            lore.addAll(requirements);
+        }
 
         return lore;
     }
@@ -469,17 +476,6 @@ public class QuestItemFactory {
                             NamedTextColor.GREEN)));
         }
 
-        if (!quest.getRequirements().isEmpty()) {
-
-            rewards.add(Component.empty());
-
-            rewards.add(Component.text(
-                    quest.getRequirements().size() == 1
-                            ? "Requirement:"
-                            : "Requirements:",
-                    NamedTextColor.GOLD));
-        }
-
         return rewards;
     }
 
@@ -507,26 +503,36 @@ public class QuestItemFactory {
             );
         }
 
-        // TALK_TO_NPC always at the bottom!
-        if (view.status() == QuestStatus.LOCKED) {
-            quest.getRequirements().stream()
+        // Keep the NPC prerequisite visible after unlocking, below the other requirements.
+        quest.getRequirements().stream()
                 .filter(TalkToNpcRequirement.class::isInstance)
                 .map(TalkToNpcRequirement.class::cast)
                 .findFirst()
                 .ifPresent(requirement -> {
-                    String npcName = view.npcDisplayNames().getOrDefault(requirement.npc(), requirement.npc());
-                    String unlockHint = "✦ Talk to " + npcName + ", to unlock this quest.";
-                    String wrappedHint = WordUtils.wrap(
-                            unlockHint, MAX_DESCRIPTION_WIDTH, "\n", true);
-                    for (String line : wrappedHint.split("\\R")) {
-                        requirements.add(Component.text(line, NamedTextColor.GRAY));
-                    }
+                    String npcName = view.npcDisplayNames().getOrDefault(
+                            requirement.npc(), requirement.npc());
+                    String npcRequirement = "✦ Talk to " + npcName + " to unlock this quest.";
+                    requirements.addAll(wrappedLines(
+                            npcRequirement, NamedTextColor.GRAY, MAX_DESCRIPTION_WIDTH));
                 });
-        }
 
         return requirements;
     }
 
+
+    /** Highlights actionable advice while keeping wrapped continuation lines readable. */
+    private List<Component> hintLines(String message) {
+        List<Component> lines = new ArrayList<>();
+        String wrapped = WordUtils.wrap("Hint: " + message, MAX_DESCRIPTION_WIDTH, "\n", true);
+        String[] paragraphs = wrapped.split("\\R");
+        lines.add(Component.text("Hint: ", NamedTextColor.GOLD)
+                .append(Component.text(paragraphs[0].substring("Hint: ".length()),
+                        NamedTextColor.AQUA)));
+        for (int index = 1; index < paragraphs.length; index++) {
+            lines.add(Component.text(paragraphs[index], NamedTextColor.AQUA));
+        }
+        return lines;
+    }
 
     private String upperCaseFirstLetter(String str) {
         return str.substring(0, 1).toUpperCase() + str.substring(1).toLowerCase();

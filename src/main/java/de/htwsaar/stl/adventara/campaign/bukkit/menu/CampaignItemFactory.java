@@ -73,8 +73,8 @@ public class CampaignItemFactory {
         );
         guidance.highlightedStep().ifPresent(step -> {
             lore.add(Component.empty());
-            lore.add(text("Highlighted:", NamedTextColor.YELLOW));
-            List<Component> fullPreview = wrappedText(step, NamedTextColor.WHITE);
+            lore.add(text("Hint:", NamedTextColor.GOLD));
+            List<Component> fullPreview = wrappedText(step, NamedTextColor.AQUA);
             List<Component> preview = limitedLines(fullPreview, 3);
             lore.addAll(preview);
             if (fullPreview.size() > preview.size()) {
@@ -102,8 +102,8 @@ public class CampaignItemFactory {
     public ItemStack createGuidanceDetailsItem(List<String> lines) {
         ItemStack item = new ItemStack(Material.PAPER);
         ItemMeta meta = item.getItemMeta();
-        meta.displayName(text("Guidance details", NamedTextColor.GOLD));
-        meta.lore(lines.stream().map(line -> text(line, NamedTextColor.WHITE)).toList());
+        meta.displayName(text("Campaign hints", NamedTextColor.GOLD));
+        meta.lore(lines.stream().map(line -> text(line, NamedTextColor.AQUA)).toList());
         item.setItemMeta(meta);
         return item;
     }

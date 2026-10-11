@@ -1,6 +1,6 @@
 id: rebuild_the_arsenal
 name: "Rebuild the Arsenal"
-description: "After completing The Ashwood Alarm and starting The Broken Banner, visit Miner Bram to unlock this job in his quest menu. Accept it in your Quest Journal, then mine fresh coal and iron ore anywhere."
+description: "The first attack left the watch with broken blades and barely enough fuel for the forge. Miner Bram needs fresh coal and iron to arm the defenders before the raiders return."
 questType: FARMING
 deprecated: false
 objectives:

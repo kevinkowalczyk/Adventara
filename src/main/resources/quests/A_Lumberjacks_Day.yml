@@ -1,6 +1,6 @@
 id: a_lumberjacks_day
 name: "A Lumberjack's Day"
-description: "Accept this job in your Quest Journal, then chop fresh logs and clear leaves around the sawmill. Complete the quest in your journal to claim your reward."
+description: "The sawmill has fallen quiet, and the northern path is disappearing beneath the leaves. Fresh timber and a cleared trail would put the woodcutters back to work."
 questType: FARMING
 deprecated: false
 objectives:

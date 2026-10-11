@@ -82,11 +82,10 @@ public final class QuestViewAssembler {
     /** Suggests only actions the quest journal can perform in the current status. */
     private Optional<String> journalActionText(QuestStatus status) {
         return switch (status) {
-            case UNLOCKED -> Optional.of("Left click in your Quest Journal to accept this quest.");
-            case ACTIVE -> Optional.of("Complete the objectives to finish this quest.");
+            case UNLOCKED -> Optional.of("Left click to accept this quest.");
             case READY -> Optional.of(
-                    "Left click in your Quest Journal to complete this quest and claim its rewards.");
-            case LOCKED, COMPLETED -> Optional.empty();
+                    "Left click to complete this quest and claim its rewards.");
+            case LOCKED, ACTIVE, COMPLETED -> Optional.empty();
         };
     }
 

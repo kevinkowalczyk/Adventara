@@ -1,6 +1,6 @@
 id: the_old_farmers_request
 name: "The Old Farmer's Request"
-description: "Accept this harvest in your Quest Journal and gather ripe wheat and potatoes. Complete the quest in the journal; Farmer Elin does not need to unlock it."
+description: "The wheat is golden and the potatoes are ready, but there are too few hands for the harvest. Gather the ripe crops before the weather turns and the village loses its winter stores."
 questType: FARMING
 deprecated: false
 objectives:

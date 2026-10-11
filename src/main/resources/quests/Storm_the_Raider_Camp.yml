@@ -1,6 +1,6 @@
 id: storm_the_raider_camp
 name: "Storm the Raider Camp"
-description: "Accept this challenge in your Quest Journal. Defeat pillagers and vindicators inside the Old Quarry Camp area, then claim your reward in the journal."
+description: "The North Treeline is safer, yet raiders still threaten the valley from the Old Quarry Camp. Break their ranks and defeat the enforcers who keep the camp under their command."
 questType: FIGHTING
 deprecated: false
 objectives:
@@ -33,4 +33,6 @@ rewards:
     amount: 2
   - name: SKILL_XP_COMBAT
     amount: 95
-requirements: []
+requirements:
+  - type: QUEST
+    quest: creatures_at_the_treeline

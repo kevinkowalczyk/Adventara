@@ -193,7 +193,7 @@ class QuestGuiServiceTest {
     }
 
     @Test
-    void createView_ShouldExplainJournalActionsForUnlockedActiveAndReadyQuests() {
+    void createView_ShouldExplainAvailableJournalActionsWithoutRedundantActiveHints() {
         // Arrange
         when(questScopeService.getCurrentQuestNames(PLAYER_ID))
                 .thenReturn(Set.of("unlocked", "active", "ready"));
@@ -211,11 +211,11 @@ class QuestGuiServiceTest {
 
         // Assert
         assertThat(viewFor(view, "unlocked").journalActionText())
-                .contains("Left click in your Quest Journal to accept this quest.");
+                .contains("Left click to accept this quest.");
         assertThat(viewFor(view, "active").journalActionText())
-                .contains("Complete the objectives to finish this quest.");
+                .isEmpty();
         assertThat(viewFor(view, "ready").journalActionText())
-                .contains("Left click in your Quest Journal to complete this quest and claim its rewards.");
+                .contains("Left click to complete this quest and claim its rewards.");
     }
 
     private Set<String> questIds(QuestJournalView view) {
