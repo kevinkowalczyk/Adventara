@@ -2,7 +2,7 @@
 
 The status subsystem stores the lifecycle state of every known quest for each player. It is the authoritative runtime source for whether a quest is locked, available to accept, active, ready to turn in, or completed.
 
-It stores state; it does not decide whether a transition is valid. Transition policy belongs to `QuestLifecycleService`.
+It stores state; it does not decide whether a transition is valid. Transition policy belongs to the quest lifecycle (`QuestTransitions` and the application `QuestLifecycleService`).
 
 ## Status model
 
@@ -68,10 +68,13 @@ player login
 gameplay / interaction
     │
     ▼
-QuestLifecycleService validates transition
+QuestLifecycleEventListener / feature callers
     │
     ▼
-QuestStatusService.updateStatus
+QuestLifecycleService validates transition (QuestTransitions)
+    │
+    ▼
+QuestStatusWriter.write
     ├─ update cache
     ├─ mark PlayerData dirty
     └─ publish QuestStatusUpdatedEvent
@@ -89,7 +92,7 @@ The trade-off is a durability window until autosave or logout save. Shared dirty
 
 The cache and DAO are intentionally simple state stores. Quest activation, readiness, and completion combine status with requirements, progress, and campaigns, so those rules live in the orchestrating lifecycle service.
 
-This keeps persistence reusable but means callers that bypass the lifecycle service can assign arbitrary states. Administrative tooling must use that capability deliberately.
+This keeps persistence reusable. Other features only receive the read-only `QuestStatusQuery`; the only way around the lifecycle is the explicit `QuestStatusAdministration` port used by the admin command.
 
 ## Documentation map
 

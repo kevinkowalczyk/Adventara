@@ -16,37 +16,56 @@ The enum represents five player-specific states:
 
 Status is distinct from progress. An active quest owns a progress tracker; a ready or completed quest does not need live objective state.
 
-## `QuestStatusService`
+## Ports
 
-The service is a cache-backed facade.
+Status access is split by caller role. All ports live in `quest.application.port`
+(outbound) and `quest.application.port.inbound` (inbound).
+
+| Port | Direction | Callers |
+| --- | --- | --- |
+| `QuestStatusQuery` | inbound, read-only | achievements, campaign, dialogue, delivery, notifications, quest and NPC menus |
+| `QuestStatusInitializer` | inbound | `PlayerDataLoader` |
+| `QuestStatusAdministration` | inbound | `QuestStatusCommand` |
+| `QuestStatusStore` | outbound | implemented by `QuestStatusCache` |
+| `QuestStatusRepository` | outbound | implemented by `QuestStatusDao` |
+
+Only the lifecycle use cases, the initializer and the administration port write
+statuses. Other features can no longer reach a write method.
 
 ### Reads
 
-- `getQuestStatus` returns the cached status or `null` when no entry exists.
-- `getQuestsWithStatus` filters one player's cached map and returns quest keys.
-- `findMissingQuests` compares cached keys with `QuestService.getPlayableQuests()`.
+`QuestStatusQueryService` answers from the store:
 
-The nullable single-status API is a current compatibility contract. Lifecycle callers expect player initialization to have created every playable status before interaction. New code should validate external quest keys before dereferencing the result.
+- `statusOf` returns `Optional.empty()` for unknown quests or players that are not loaded;
+- `keysWithStatus` filters one player's cached map and returns quest keys;
+- `allFor` returns an immutable snapshot for rendering a whole menu;
+- `isActive` checks a single quest.
 
 ### Updates
 
-`updateStatus` rejects null player, key, or status values. A valid call writes to the cache, marks aggregate player data dirty, and publishes `QuestStatusUpdatedEvent`.
-
-The method does not suppress writes where the old and new values are equal. Such a call still marks data dirty and publishes an event. Lifecycle methods avoid redundant transitions before calling it.
+`QuestStatusWriter` is the single write path for observable changes. It stores the
+status, which marks aggregate player data dirty, and publishes
+`QuestStatusUpdatedEvent`. It does not validate transitions; the lifecycle decides
+them through `QuestTransitions` before writing.
 
 ### Missing quest initialization
 
-`addMissingQuests` inserts database rows with `LOCKED` status and places the same state in the cache. It is invoked after login for playable definitions not represented in the loaded cache.
+`QuestStatusInitializer.initializeMissing` compares the cached keys with the
+playable catalogue, inserts `LOCKED` rows through `QuestStatusRepository.insertInitial`
+and places the same state in the store. It blocks on database I/O and is called by
+`PlayerDataLoader` on the player-data executor after the cached statuses were applied.
+It publishes no events; unlocking follows through the unlock use case.
 
-The database insert makes the initial status durable immediately. Cache insertion also marks the player dirty, so the aggregate lifecycle remains aware that player state changed during initialization.
+### Administrative overrides
 
-### Clearing state
-
-`empty` clears the complete status table and cache. It is primarily useful for tests or explicit administrative reset operations and must not be used as normal player cleanup.
+`QuestStatusAdministration.forceStatus` writes a status for a known quest through
+`QuestStatusWriter`. It deliberately bypasses the lifecycle: no progress tracker is
+created or removed and no activation or completion events are published. Unknown quest
+keys are rejected.
 
 ## `QuestStatusCache`
 
-The cache uses concurrent maps:
+The cache extends `QuestStatusStore` and uses concurrent maps:
 
 ```text
 UUID -> quest key -> QuestStatus
@@ -62,11 +81,16 @@ UUID -> quest key -> QuestStatus
 
 ## Lifecycle ownership
 
-`QuestLifecycleServiceImpl` validates transitions:
+`quest.application.service.QuestLifecycleService` applies the transitions described by
+the pure domain rule `QuestTransitions`:
 
 - quest requirements unlock `LOCKED -> UNLOCKED`;
-- interaction activates `UNLOCKED -> ACTIVE` and creates progress;
+- interaction activates `UNLOCKED -> ACTIVE` and starts progress tracking;
 - `QuestReadyEvent` causes `ACTIVE -> READY` and removes progress;
 - interaction completes `READY -> COMPLETED` only when campaign scope permits it.
 
-The status subsystem records those decisions and exposes them to other features. It does not replicate the rules, which prevents lifecycle policy from diverging between cache and database code.
+`QuestLifecycleEventListener` in `quest.infrastructure.listener` translates the
+interaction and readiness events into use-case calls, so the lifecycle itself is
+tested without an event bus. The status subsystem records those decisions and exposes
+them to other features. It does not replicate the rules, which prevents lifecycle policy
+from diverging between cache and database code.

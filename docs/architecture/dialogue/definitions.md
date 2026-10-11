@@ -48,7 +48,7 @@ Syntax or binding failures become `DialogueParseException`. The loader logs and 
 
 ## Validation before mapping
 
-`DialogueRegistry` obtains known quest IDs from `QuestService` and encounter IDs
+`DialogueRegistry` obtains known quest IDs from `QuestCatalogQuery` and encounter IDs
 from `EncounterRegistry`, then validates all loaded configs before invoking `DialogueMapper`. `DialogueValidatorImpl` gathers results from four rules:
 
 | Rule                     | Checks                                                                                                                                               |

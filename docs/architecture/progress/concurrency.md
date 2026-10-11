@@ -79,6 +79,6 @@ Consumers of `QuestReadyEvent` must not assume that the tracker will remain avai
 ## Operational constraints
 
 - A process crash can lose changes made after the last successful save. This is the accepted trade-off of cache-first progress.
-- `deleteProgress` performs an immediate DAO delete. It is safe for consistency but should remain a low-frequency lifecycle operation because it may run on the posting thread.
+- `stopTracking` removes the cached tracker immediately and deletes the persisted rows asynchronously on the progress executor, so the posting thread never blocks on the database.
 - Event producers outside Bukkit must deliberately choose their execution context. The event bus itself provides no main-thread guarantee.
 - Quest definitions must be synchronized before progress persistence. Missing and deprecated definitions are intentionally skipped rather than producing invalid foreign-key data.

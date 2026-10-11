@@ -17,8 +17,8 @@ The application uses these existing sources:
 - `PlayerDataReadinessQuery`: the current login's readiness and generation;
 - `PlayerCampaignStateReader`: cached campaign status and tracked selection;
 - `CampaignRepository`: loaded definitions and ordered quest membership;
-- `QuestService`, `QuestStatusService` and `QuestProgressService`: loaded quest
-  definitions, cached status snapshots and objective progress;
+- `QuestCatalogQuery`, `QuestStatusQuery` and `QuestProgressQuery`: loaded quest
+  definitions, cached status snapshots and objective progress snapshots;
 - `NpcRepository`: the already-loaded NPC catalogue;
 - `DialogueQuestOfferQuery` and `NpcQuestOfferQuery`: actual reachable offers.
 
@@ -62,12 +62,12 @@ be used as a fallback.
 | Actual dialogue acceptance offer for a locked quest | Follow the NPC dialogue and explicitly accept its offer. |
 | `COMPLETED` | No further step for this quest. |
 
-An unlocked dialogue-only quest does not acquire journal access. It needs a
-working acceptance route: the existing `acceptQuestFromDialogue` returns without
-activation for `UNLOCKED` quests. Guidance therefore does not recommend that
-ineffective action, even when a reachable choice contains `ACCEPT_QUEST`. This is
-a separate lifecycle limitation; the guidance query does not change quest
-acceptance behavior. Likewise, guidance never invents a normal
+An unlocked dialogue-only quest does not acquire journal access. Guidance only
+recommends dialogue acceptance for locked quests, even when a reachable choice for an
+`UNLOCKED` quest contains `ACCEPT_QUEST`. This rule dates from a lifecycle limitation:
+dialogue acceptance used to return without activating `UNLOCKED` quests.
+`QuestInteractionUseCase.acceptFromDialogue` now activates them, so guidance could
+offer that route as well; the guidance query has not been changed yet. Likewise, guidance never invents a normal
 NPC-menu route when a selected dialogue prevents the existing menu fallback.
 Explicit `OPEN_QUESTS` dialogue navigation remains outside the first offer-query
 implementation; it is not inferred as an automatic fallback.

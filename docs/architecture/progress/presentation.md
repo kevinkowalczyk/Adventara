@@ -75,8 +75,8 @@ Events alone would force every UI to maintain a duplicate projection. Pulling on
 When adding another presentation:
 
 1. obtain visible quest keys from the appropriate scope/lifecycle service;
-2. obtain objective state from `QuestProgressService`;
+2. obtain objective state from `QuestProgressQuery`;
 3. treat missing progress as an empty map;
 4. resolve stable keys to display text outside the progress package;
 5. subscribe to progress events only when live refresh is required;
-6. never mutate `QuestProgress` from presentation code.
+6. never depend on the live `QuestProgress` tracker; the query only returns snapshots.

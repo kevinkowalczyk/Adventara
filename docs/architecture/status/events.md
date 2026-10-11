@@ -42,7 +42,7 @@ final objective increment
 QuestReadyEvent
         │
         ▼
-QuestLifecycleService
+QuestLifecycleEventListener -> QuestReadinessUseCase
     ACTIVE -> READY
     removes progress
         │
@@ -56,13 +56,15 @@ later player interaction
         └─ evaluate newly unlockable quests
 ```
 
-`QuestReadyEvent` is produced by progress rather than status. Status is changed by the lifecycle subscriber during the same synchronous event chain.
+`QuestReadyEvent` is produced by progress rather than status. Status is changed by the lifecycle subscriber during the same synchronous event chain. Deleting the persisted progress rows of the ready quest runs asynchronously on the progress executor.
+
+`QuestCompletedEvent` carries only the player and the quest key. Subscribers that need the definition, such as rewards and achievements, resolve it through `QuestCatalogQuery`.
 
 ## Generic versus semantic events
 
 `QuestStatusUpdatedEvent` reports every direct status write. Semantic events such as activated or completed are published by the lifecycle only after their corresponding valid transition.
 
-Consumers that need business meaning should prefer semantic events. A generic status update can originate from administrative code and does not by itself guarantee that all lifecycle side effects ran.
+Consumers that need business meaning should prefer semantic events. A generic status update can originate from `QuestStatusAdministration` and does not by itself guarantee that all lifecycle side effects ran.
 
 ## Threading rule
 

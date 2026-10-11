@@ -41,6 +41,10 @@ schedule deferred delivery, silently drop work on retirement, or change the
 completion order. New completion callers must dispatch the entire completion
 operation to the player's scheduler before invoking the lifecycle service.
 
+`QuestCompletedEvent` carries only the quest key. `RewardsListener` resolves the
+rewards through `QuestCatalogQuery`; if the definition is no longer loaded, it logs
+a warning and grants nothing.
+
 ## Result and failure semantics
 
 Each request receives an ordered result retaining its original index, type and

@@ -136,7 +136,7 @@ StructureDiscoveredEvent (StructureType)
         |
 ExplorationQuestProgressListener
         |
-QuestProgressService.handleStructureDiscovery(player, type)
+QuestProgressRecorder.onStructureDiscovery(player, type)
         |
 StructureObjective matches the same StructureType
 ```
