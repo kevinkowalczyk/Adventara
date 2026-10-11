@@ -22,7 +22,7 @@ import de.htwsaar.stl.adventara.quest.domain.events.progress.ProgressUpdatedEven
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestInteractionEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestReadyEvent;
-import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
+import de.htwsaar.stl.adventara.quest.application.service.QuestLifecycleService;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.BlockObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
@@ -221,7 +221,7 @@ public class CampaignEndToEndTest {
         questStatusInitializer.initializeMissing(playerId);
         campaignService.addMissingCampaigns(playerId, campaignRepository.findAll());
         campaignLifecycleService.unlockEligibleCampaigns(playerId);
-        questLifecycleService.unlockQuests(playerId);
+        questLifecycleService.unlockEligible(playerId);
     }
 
     /** Starts a campaign and activates its unlocked quest through the real interaction event. */

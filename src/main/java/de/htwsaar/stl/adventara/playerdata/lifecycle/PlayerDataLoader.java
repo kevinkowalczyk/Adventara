@@ -7,7 +7,7 @@ import de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleService
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerJoinedEvent;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLoadedEvent;
-import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestUnlockUseCase;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusInitializer;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
@@ -31,7 +31,7 @@ public class PlayerDataLoader {
 
     private final QuestStatusInitializer questStatusInitializer;
     private final PlatformTaskScheduler taskScheduler;
-    private final QuestLifecycleService lifecycleService;
+    private final QuestUnlockUseCase questUnlocks;
     private final CampaignService campaignService;
     private final CampaignLifecycleService campaignLifecycleService;
 
@@ -106,7 +106,7 @@ public class PlayerDataLoader {
         try {
             completed = loadCoordinator.completePostLoad(session, () -> {
                 campaignLifecycleService.unlockEligibleCampaigns(player);
-                lifecycleService.unlockQuests(player);
+                questUnlocks.unlockEligible(player);
             });
         } catch (RuntimeException failure) {
             loadCoordinator.markFailed(session);

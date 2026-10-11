@@ -17,7 +17,7 @@ import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartResult;
 import de.htwsaar.stl.adventara.encounters.infrastructure.listener.EncounterStartListener;
 import de.htwsaar.stl.adventara.npc.bukkit.menu.NpcQuestGuiController;
 import de.htwsaar.stl.adventara.npc.domain.repository.NpcRepository;
-import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestInteractionUseCase;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
@@ -52,7 +52,7 @@ class DialogueSessionServiceTest {
     @Mock private NpcQuestGuiController questMenu;
     @Mock private Player player;
     @Mock private Input heldInput;
-    @Mock private QuestLifecycleService questLifecycleService;
+    @Mock private QuestInteractionUseCase questLifecycleService;
     @Mock private DialogueService dialogueService;
     @Mock private DomainEventPublisher eventPublisher;
     @Mock private EncounterService encounters;
@@ -214,8 +214,8 @@ class DialogueSessionServiceTest {
             assertThat(displayedNode.getValue().choices())
                     .as("only eligible choices should be displayed")
                     .containsExactly(visible);
-            verify(questLifecycleService).acceptQuestFromDialogue(PLAYER_ID, "visible_quest");
-            verify(questLifecycleService, never()).acceptQuestFromDialogue(PLAYER_ID, "hidden_quest");
+            verify(questLifecycleService).acceptFromDialogue(PLAYER_ID, "visible_quest");
+            verify(questLifecycleService, never()).acceptFromDialogue(PLAYER_ID, "hidden_quest");
         }
     }
 
@@ -269,7 +269,7 @@ class DialogueSessionServiceTest {
             assertThat(sessions.isActive(PLAYER_ID))
                     .as("the conversation should remain open after a stale choice is rejected")
                     .isTrue();
-            verify(questLifecycleService, never()).acceptQuestFromDialogue(any(), any());
+            verify(questLifecycleService, never()).acceptFromDialogue(any(), any());
             ArgumentCaptor<DialogueNode> displayedNodes = ArgumentCaptor.forClass(DialogueNode.class);
             verify(display, times(2)).showNode(eq(PLAYER_ID), eq(NPC_ID), displayedNodes.capture(), eq(0));
             assertThat(displayedNodes.getAllValues().getLast().choices())

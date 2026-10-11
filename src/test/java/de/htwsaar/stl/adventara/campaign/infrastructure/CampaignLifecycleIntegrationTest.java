@@ -15,7 +15,7 @@ import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignQuestVie
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
-import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
+import de.htwsaar.stl.adventara.quest.application.service.QuestLifecycleService;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.application.port.QuestDefinitionSource;
@@ -109,7 +109,7 @@ class CampaignLifecycleIntegrationTest {
         campaignService.addMissingCampaigns(playerId, campaignRepository.findAll());
 
         campaignLifecycleService.unlockEligibleCampaigns(playerId);
-        questLifecycleService.unlockQuests(playerId);
+        questLifecycleService.unlockEligible(playerId);
     }
 
     @Test
@@ -324,7 +324,7 @@ class CampaignLifecycleIntegrationTest {
         progressQuestToReady(START_CAMPAIGN_ID, START_QUEST);
 
         // Act
-        questLifecycleService.completeQuest(playerId, START_QUEST);
+        questLifecycleService.interact(playerId, START_QUEST);
 
         // Assert
         assertThat(questStatuses.statusOf(playerId, START_QUEST))
@@ -345,7 +345,7 @@ class CampaignLifecycleIntegrationTest {
         questStatusStore.put(playerId, START_QUEST, QuestStatus.READY);
 
         // Act
-        questLifecycleService.completeQuest(playerId, START_QUEST);
+        questLifecycleService.interact(playerId, START_QUEST);
 
         // Assert
         assertThat(questStatuses.statusOf(playerId, START_QUEST))
@@ -363,7 +363,7 @@ class CampaignLifecycleIntegrationTest {
         campaignService.updateStatus(playerId, START_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS);
 
         // Act
-        questLifecycleService.unlockQuests(playerId);
+        questLifecycleService.unlockEligible(playerId);
 
         // Assert
         assertThat(questStatuses.statusOf(playerId, STANDALONE_QUEST))
@@ -383,8 +383,8 @@ class CampaignLifecycleIntegrationTest {
      */
     private void progressQuestToReady(String campaignId, String questName) {
         campaignLifecycleService.activateCampaign(playerId, campaignId);
-        questLifecycleService.activateQuest(playerId, questName);
-        questLifecycleService.readyQuest(playerId, questName);
+        questLifecycleService.interact(playerId, questName);
+        questLifecycleService.markReady(playerId, questName);
     }
 
     /**

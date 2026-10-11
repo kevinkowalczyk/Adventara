@@ -13,7 +13,7 @@ import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignAvailable
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignCompletedEvent;
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignTrackingChangedEvent;
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
-import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestUnlockUseCase;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import java.util.List;
 import java.util.Optional;
@@ -34,7 +34,7 @@ class CampaignLifecycleServiceTest {
 
     private CampaignService campaignService;
     private CampaignRepository campaignRepository;
-    private QuestLifecycleService questLifecycleService;
+    private QuestUnlockUseCase questLifecycleService;
     private DomainEventPublisher eventPublisher;
     private CampaignLifecycleService lifecycleService;
 
@@ -42,7 +42,7 @@ class CampaignLifecycleServiceTest {
     void setUp() {
         campaignService = mock(CampaignService.class);
         campaignRepository = mock(CampaignRepository.class);
-        questLifecycleService = mock(QuestLifecycleService.class);
+        questLifecycleService = mock(QuestUnlockUseCase.class);
         eventPublisher = mock(DomainEventPublisher.class);
         lifecycleService = new CampaignLifecycleServiceImpl(
                 campaignService,
@@ -73,7 +73,7 @@ class CampaignLifecycleServiceTest {
                 CampaignStatus.IN_PROGRESS
         );
         verify(campaignService).trackCampaign(PLAYER_ID, CAMPAIGN_ID);
-        verify(questLifecycleService).unlockQuests(PLAYER_ID, campaignQuests);
+        verify(questLifecycleService).unlockEligible(PLAYER_ID, campaignQuests);
 
         verify(eventPublisher).publish(eventCaptor.capture());
 

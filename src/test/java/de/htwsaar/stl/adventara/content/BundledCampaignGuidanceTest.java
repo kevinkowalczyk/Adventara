@@ -43,7 +43,9 @@ import de.htwsaar.stl.adventara.quest.infrastructure.definition.parser.Objective
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.parser.QuestMapper;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.parser.RequirementFactory;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.parser.YamlQuestParserImpl;
-import de.htwsaar.stl.adventara.quest.infrastructure.lifecycle.QuestLifecycleServiceImpl;
+import de.htwsaar.stl.adventara.quest.infrastructure.adapter.CampaignQuestPlayabilityAdapter;
+import de.htwsaar.stl.adventara.quest.infrastructure.adapter.SkillRequirementContextSource;
+import de.htwsaar.stl.adventara.quest.infrastructure.listener.QuestLifecycleEventListener;
 import de.htwsaar.stl.adventara.quest.application.service.QuestCatalogService;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.QuestStatusCacheImpl;
 import de.htwsaar.stl.adventara.quest.application.service.QuestStatusQueryService;
@@ -55,7 +57,8 @@ import de.htwsaar.stl.adventara.notification.application.port.CampaignNotificati
 import de.htwsaar.stl.adventara.notification.application.service.CampaignTransitionNotificationCoordinator;
 import de.htwsaar.stl.adventara.notification.application.service.NotificationFactory;
 import de.htwsaar.stl.adventara.notification.bukkit.listener.CampaignTransitionNotificationListener;
-import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
+import de.htwsaar.stl.adventara.quest.application.service.QuestLifecycleService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressQuery;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import de.htwsaar.stl.adventara.testsupport.TestPlatformTaskScheduler;
@@ -149,16 +152,17 @@ class BundledCampaignGuidanceTest {
         when(skills.getSkills(PLAYER)).thenReturn(List.of());
         EncounterStatusService encounterStatuses = mock(EncounterStatusService.class);
         when(encounterStatuses.getAllFor(PLAYER)).thenReturn(Map.of());
-        questLifecycle = new QuestLifecycleServiceImpl(
-                subscriptions, skills, statuses, statusWriter,
-                mock(QuestProgressService.class), questCatalog, campaignService, publisher);
-        subscriptions.register(questLifecycle);
+        questLifecycle = new QuestLifecycleService(
+                questCatalog, questStatuses, statusWriter, mock(QuestProgressService.class),
+                new SkillRequirementContextSource(skills),
+                new CampaignQuestPlayabilityAdapter(campaignService), publisher);
+        subscriptions.register(new QuestLifecycleEventListener(subscriptions, questLifecycle, questLifecycle));
         campaignLifecycle = new CampaignLifecycleServiceImpl(
                 campaignService, campaigns, questLifecycle, publisher);
         var dialogueService = new DialogueServiceImpl(skills, statuses, encounterStatuses);
         guidanceQuery = new CampaignGuidanceQueryService(
                 readiness, campaignService, campaigns, questCatalog, statuses,
-                mock(QuestProgressService.class), npcs,
+                mock(QuestProgressQuery.class), npcs,
                 new NpcQuestOfferQueryService(questCatalog, questCatalog, scope, dialogueService, dialogues),
                 new DialogueQuestOfferQueryService(dialogues, dialogueService));
         menuService = new CampaignGuiService(campaignService, campaigns, guidanceQuery);
@@ -243,7 +247,7 @@ class BundledCampaignGuidanceTest {
         questStatuses.put(PLAYER, "defend_ashwood", QuestStatus.READY);
 
         // Act
-        questLifecycle.completeQuest(PLAYER, "defend_ashwood");
+        questLifecycle.interact(PLAYER, "defend_ashwood");
         assertThat(notifications).isEmpty();
         scheduler.advanceTimeBy(Duration.ofMillis(50));
 

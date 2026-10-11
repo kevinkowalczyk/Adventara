@@ -18,7 +18,7 @@ import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignServiceImpl;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCache;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
-import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
+import de.htwsaar.stl.adventara.quest.application.service.QuestLifecycleService;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.application.service.QuestProgressService;
@@ -27,13 +27,14 @@ import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import de.htwsaar.stl.adventara.quest.application.service.QuestStatusQueryService;
 import de.htwsaar.stl.adventara.quest.application.service.QuestStatusWriter;
-import de.htwsaar.stl.adventara.quest.infrastructure.lifecycle.QuestLifecycleServiceImpl;
+import de.htwsaar.stl.adventara.quest.domain.model.requirement.RequirementContext;
+import de.htwsaar.stl.adventara.quest.infrastructure.adapter.CampaignQuestPlayabilityAdapter;
+import de.htwsaar.stl.adventara.quest.infrastructure.listener.QuestLifecycleEventListener;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.QuestStatusCache;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.QuestStatusCacheImpl;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
-import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
 import java.util.*;
 import org.greenrobot.eventbus.EventBus;
 import org.junit.jupiter.api.AfterEach;
@@ -64,6 +65,7 @@ class CampaignQuestLifecycleIntegrationTest {
     private CampaignService campaignService;
     private QuestStatusQuery questStatuses;
     private QuestLifecycleService questLifecycleService;
+    private QuestLifecycleEventListener questLifecycleEvents;
     private CampaignLifecycleService campaignLifecycleService;
     private CampaignListener campaignListener;
     private EventBus eventBus;
@@ -88,17 +90,17 @@ class CampaignQuestLifecycleIntegrationTest {
                 new GreenrobotDomainEventPublisher(eventBus)
         );
 
-        SkillProgressionService skillService = mock(SkillProgressionService.class);
-        when(skillService.getSkills(PLAYER_ID)).thenReturn(List.of());
-        questLifecycleService = new QuestLifecycleServiceImpl(mock(DomainEventSubscriptions.class),
-                skillService,
-                questStatuses,
+        questLifecycleService = new QuestLifecycleService(
+                questService,
+                questStatusCache,
                 questStatusWriter,
                 mock(QuestProgressService.class),
-                questService,
-                campaignService,
+                (player, completed, npcId) -> new RequirementContext(completed, List.of(), npcId),
+                new CampaignQuestPlayabilityAdapter(campaignService),
                 new GreenrobotDomainEventPublisher(eventBus)
         );
+        questLifecycleEvents = new QuestLifecycleEventListener(
+                mock(DomainEventSubscriptions.class), questLifecycleService, questLifecycleService);
         campaignLifecycleService = new CampaignLifecycleServiceImpl(
                 campaignService,
                 campaignRepository,
@@ -112,13 +114,13 @@ class CampaignQuestLifecycleIntegrationTest {
         );
         var subscriptions = new GreenrobotDomainEventSubscriptions(eventBus);
         subscriptions.register(campaignListener);
-        subscriptions.register(questLifecycleService);
+        subscriptions.register(questLifecycleEvents);
     }
 
     @AfterEach
     void tearDown() {
         eventBus.unregister(campaignListener);
-        eventBus.unregister(questLifecycleService);
+        eventBus.unregister(questLifecycleEvents);
     }
 
     @Test
@@ -148,8 +150,8 @@ class CampaignQuestLifecycleIntegrationTest {
         ));
 
         // Act
-        questLifecycleService.completeQuest(PLAYER_ID, INACTIVE_CAMPAIGN_QUEST);
-        questLifecycleService.completeQuest(PLAYER_ID, ACTIVE_CAMPAIGN_QUEST);
+        questLifecycleService.interact(PLAYER_ID, INACTIVE_CAMPAIGN_QUEST);
+        questLifecycleService.interact(PLAYER_ID, ACTIVE_CAMPAIGN_QUEST);
 
         // Assert
         assertThat(questStatuses.statusOf(PLAYER_ID, INACTIVE_CAMPAIGN_QUEST))
@@ -186,7 +188,7 @@ class CampaignQuestLifecycleIntegrationTest {
         );
 
         // Act
-        questLifecycleService.completeQuest(PLAYER_ID, INACTIVE_CAMPAIGN_QUEST);
+        questLifecycleService.interact(PLAYER_ID, INACTIVE_CAMPAIGN_QUEST);
 
         // Assert
         assertThat(questStatuses.statusOf(PLAYER_ID, INACTIVE_CAMPAIGN_QUEST))
@@ -206,7 +208,7 @@ class CampaignQuestLifecycleIntegrationTest {
         questStatusCache.putAll(PLAYER_ID, Map.of(STANDALONE_QUEST, QuestStatus.READY));
 
         // Act
-        questLifecycleService.completeQuest(PLAYER_ID, STANDALONE_QUEST);
+        questLifecycleService.interact(PLAYER_ID, STANDALONE_QUEST);
 
         // Assert
         assertThat(questStatuses.statusOf(PLAYER_ID, STANDALONE_QUEST))
@@ -240,7 +242,7 @@ class CampaignQuestLifecycleIntegrationTest {
         ));
 
         // Act
-        questLifecycleService.unlockQuests(PLAYER_ID);
+        questLifecycleService.unlockEligible(PLAYER_ID);
 
         // Assert
         assertThat(questStatuses.statusOf(PLAYER_ID, ACTIVE_CAMPAIGN_QUEST))

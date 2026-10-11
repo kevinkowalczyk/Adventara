@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.skills.infrastructure.listener;
 
-import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestUnlockUseCase;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.skills.domain.events.LevelUpEvent;
 import jakarta.annotation.PostConstruct;
@@ -15,7 +15,7 @@ public class LevelUpListener {
 
     private final DomainEventSubscriptions eventSubscriptions;
 
-    private final QuestLifecycleService questLifecycleService;
+    private final QuestUnlockUseCase questUnlocks;
 
     @PostConstruct
     public void registerEventHandlers() {
@@ -24,7 +24,7 @@ public class LevelUpListener {
 
     @Subscribe
     public void onLevelUp(LevelUpEvent event) {
-        questLifecycleService.unlockQuests(event.getPlayer());
+        questUnlocks.unlockEligible(event.getPlayer());
     }
 
     @PreDestroy

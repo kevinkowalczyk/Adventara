@@ -12,7 +12,7 @@ import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerJoinedEvent;
 import de.htwsaar.stl.adventara.playerdata.domain.model.PlayerDataReadiness;
 import de.htwsaar.stl.adventara.playerdata.domain.model.PlayerDataReadinessState;
-import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestUnlockUseCase;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusInitializer;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
@@ -36,7 +36,7 @@ class PlayerDataLoaderTest {
         loadCoordinator.applyLoadedData(session, () -> { });
         EventBus eventBus = new EventBus();
         QuestStatusInitializer statusInitializer = mock(QuestStatusInitializer.class);
-        QuestLifecycleService lifecycleService = mock(QuestLifecycleService.class);
+        QuestUnlockUseCase lifecycleService = mock(QuestUnlockUseCase.class);
         CampaignService campaignService = mock(CampaignService.class);
         CampaignLifecycleService campaignLifecycleService = mock(CampaignLifecycleService.class);
         PlayerDataPersistenceService persistenceService = mock(PlayerDataPersistenceService.class);
@@ -75,7 +75,7 @@ class PlayerDataLoaderTest {
         verify(persistenceService).applyIfCurrent(eq(result), any());
         verify(campaignService).addMissingCampaigns(player, List.of(missingCampaign));
         verify(campaignLifecycleService).unlockEligibleCampaigns(player);
-        verify(lifecycleService).unlockQuests(player);
+        verify(lifecycleService).unlockEligible(player);
         assertThat(loadCoordinator.getReadiness(player))
                 .isEqualTo(new PlayerDataReadiness(session.generation(), PlayerDataReadinessState.READY));
         eventBus.unregister(loader);
@@ -86,7 +86,7 @@ class PlayerDataLoaderTest {
         UUID player = UUID.randomUUID();
         EventBus eventBus = new EventBus();
         QuestStatusInitializer statusInitializer = mock(QuestStatusInitializer.class);
-        QuestLifecycleService lifecycleService = mock(QuestLifecycleService.class);
+        QuestUnlockUseCase lifecycleService = mock(QuestUnlockUseCase.class);
         CampaignService campaignService = mock(CampaignService.class);
         CampaignLifecycleService campaignLifecycleService = mock(CampaignLifecycleService.class);
         PlayerDataPersistenceService persistenceService = mock(PlayerDataPersistenceService.class);
@@ -128,7 +128,7 @@ class PlayerDataLoaderTest {
         EventBus eventBus = new EventBus();
         QueuedPlatformTaskScheduler taskScheduler = new QueuedPlatformTaskScheduler();
         QuestStatusInitializer statusInitializer = mock(QuestStatusInitializer.class);
-        QuestLifecycleService lifecycleService = mock(QuestLifecycleService.class);
+        QuestUnlockUseCase lifecycleService = mock(QuestUnlockUseCase.class);
         CampaignService campaignService = mock(CampaignService.class);
         CampaignLifecycleService campaignLifecycleService = mock(CampaignLifecycleService.class);
         PlayerDataPersistenceService persistenceService = mock(PlayerDataPersistenceService.class);
@@ -165,7 +165,7 @@ class PlayerDataLoaderTest {
         PlayerLoadCoordinator.Session newSession = loadCoordinator.beginSession(player);
         taskScheduler.runNext();
 
-        verify(lifecycleService, never()).unlockQuests(player);
+        verify(lifecycleService, never()).unlockEligible(player);
         verify(campaignLifecycleService, never()).unlockEligibleCampaigns(player);
         assertThat(loadCoordinator.getReadiness(player))
                 .isEqualTo(new PlayerDataReadiness(newSession.generation(), PlayerDataReadinessState.LOADING));
