@@ -6,7 +6,7 @@ import org.springframework.stereotype.Component;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
-import static de.htwsaar.stl.adventara.blocktracker.domain.ChunkKeys.of;
+import static de.htwsaar.stl.adventara.shared.domain.ChunkKeys.of;
 
 @Component
 public class StructureCacheImpl implements StructureCache {

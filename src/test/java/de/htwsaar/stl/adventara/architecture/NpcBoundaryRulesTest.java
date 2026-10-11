@@ -63,5 +63,5 @@ class NpcBoundaryRulesTest {
     static final ArchRule npcShouldNotDependOnBlocktrackerInfrastructure = noClasses()
             .that().resideInAPackage(NPC + "..")
             .should().dependOnClassesThat().resideInAPackage(BASE + ".blocktracker.infrastructure..")
-            .because("only domain values such as ChunkKeys are shared");
+            .because("shared helpers such as ChunkKeys live in the shared package");
 }

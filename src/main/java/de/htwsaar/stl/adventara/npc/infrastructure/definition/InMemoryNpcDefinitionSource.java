@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.npc.infrastructure.definition;
 
-import de.htwsaar.stl.adventara.blocktracker.domain.ChunkKeys;
+import de.htwsaar.stl.adventara.shared.domain.ChunkKeys;
 import de.htwsaar.stl.adventara.npc.application.port.NpcDefinitionSource;
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;

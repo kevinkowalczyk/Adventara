@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.exploration.infrastructure.database;
 
-import de.htwsaar.stl.adventara.blocktracker.infrastructure.persistence.WorldRepository;
+import de.htwsaar.stl.adventara.shared.infrastructure.persistence.WorldRepository;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureDiscovery;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
 import de.htwsaar.stl.adventara.playerdata.persistence.PlayerRepository;

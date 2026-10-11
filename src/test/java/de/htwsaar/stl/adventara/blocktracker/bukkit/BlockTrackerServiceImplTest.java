@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.blocktracker.bukkit;
 
-import de.htwsaar.stl.adventara.blocktracker.domain.ChunkKeys;
+import de.htwsaar.stl.adventara.shared.domain.ChunkKeys;
 import de.htwsaar.stl.adventara.testsupport.BlockTrackerFixture;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;

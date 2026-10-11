@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.blocktracker.bukkit;
 
-import de.htwsaar.stl.adventara.blocktracker.infrastructure.persistence.WorldRepository;
+import de.htwsaar.stl.adventara.shared.infrastructure.persistence.WorldRepository;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
 import org.bukkit.World;

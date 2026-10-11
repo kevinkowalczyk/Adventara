@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.blocktracker.infrastructure.cache;
 
 import de.htwsaar.stl.adventara.blocktracker.domain.BlockPlacementStatus;
-import de.htwsaar.stl.adventara.blocktracker.domain.ChunkKeys;
+import de.htwsaar.stl.adventara.shared.domain.ChunkKeys;
 import it.unimi.dsi.fastutil.HashCommon;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;

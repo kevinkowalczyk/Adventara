@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.blocktracker.infrastructure.persistence;
+package de.htwsaar.stl.adventara.shared.infrastructure.persistence;
 
 import lombok.RequiredArgsConstructor;
 import org.jooq.DSLContext;
