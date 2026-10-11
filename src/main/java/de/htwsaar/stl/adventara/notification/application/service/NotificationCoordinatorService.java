@@ -21,7 +21,7 @@ import org.springframework.stereotype.Service;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class NotificationCoordinatorImpl implements NotificationCoordinator {
+public class NotificationCoordinatorService implements NotificationCoordinator {
 
     private static final int MAX_PENDING_NOTIFICATIONS = 12;
     private static final Duration BETWEEN_NOTIFICATIONS = Duration.ofMillis(200);

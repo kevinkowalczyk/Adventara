@@ -55,7 +55,7 @@ import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillSnapshotQue
 import de.htwsaar.stl.adventara.campaign.infrastructure.listener.CampaignListener;
 import de.htwsaar.stl.adventara.notification.application.model.Notification;
 import de.htwsaar.stl.adventara.notification.application.port.CampaignNotificationScheduler;
-import de.htwsaar.stl.adventara.notification.application.service.CampaignTransitionNotificationCoordinator;
+import de.htwsaar.stl.adventara.notification.application.service.CampaignTransitionNotificationService;
 import de.htwsaar.stl.adventara.notification.application.service.NotificationFactory;
 import de.htwsaar.stl.adventara.notification.bukkit.listener.CampaignTransitionNotificationListener;
 import de.htwsaar.stl.adventara.quest.application.service.QuestLifecycleService;
@@ -168,7 +168,7 @@ class BundledCampaignGuidanceTest {
                 new DialogueQuestOfferQueryService(dialogues, conditions));
         menuService = new CampaignGuiService(campaignState, campaigns, guidanceQuery);
         campaignListener = new CampaignListener(subscriptions, campaignLifecycle, campaignLifecycle);
-        var coordinator = new CampaignTransitionNotificationCoordinator(
+        var coordinator = new CampaignTransitionNotificationService(
                 campaignNotificationScheduler, readiness, guidanceQuery, campaigns, questCatalog,
                 new NotificationFactory(), (player, notification) -> notifications.add(notification));
         transitionListener = new CampaignTransitionNotificationListener(subscriptions, coordinator);

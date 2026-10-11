@@ -9,7 +9,7 @@ change quest acceptance, reward delivery, status transitions or their events.
 immutable transition facts. It depends on the application inbound port, not on
 a concrete EventBus. Its subscription lifecycle uses the existing event interfaces.
 
-`CampaignTransitionNotificationCoordinator` owns batching, current-guidance
+`CampaignTransitionNotificationService` owns batching, current-guidance
 selection and login-scoped hint deduplication. It has no Bukkit dependencies.
 `CampaignNotificationScheduler` describes delayed recipient-context evaluation; its Bukkit
 adapter owns both the background delay and player dispatch.

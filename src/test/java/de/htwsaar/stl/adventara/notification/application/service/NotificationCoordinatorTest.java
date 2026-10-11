@@ -20,7 +20,7 @@ class NotificationCoordinatorTest {
 
     private final UUID playerId = UUID.randomUUID();
     private final List<Notification> delivered = new ArrayList<>();
-    private NotificationCoordinatorImpl coordinator;
+    private NotificationCoordinatorService coordinator;
     private boolean inRecipientContext;
     private NotificationDeliveryResult result = NotificationDeliveryResult.DELIVERED;
     private boolean failDelivery;
@@ -29,7 +29,7 @@ class NotificationCoordinatorTest {
 
     @BeforeEach
     void setUp() {
-        coordinator = new NotificationCoordinatorImpl((recipient, notification) -> {
+        coordinator = new NotificationCoordinatorService((recipient, notification) -> {
             assertThat(inRecipientContext).isTrue();
             if (clearAndRejoinDuringDelivery) {
                 clearAndRejoinDuringDelivery = false;

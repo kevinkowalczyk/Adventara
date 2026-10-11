@@ -9,7 +9,7 @@ import de.htwsaar.stl.adventara.campaign.domain.events.CampaignCompletedEvent;
 import de.htwsaar.stl.adventara.campaign.domain.events.CampaignTrackingChangedEvent;
 import de.htwsaar.stl.adventara.notification.application.model.CampaignTransition;
 import de.htwsaar.stl.adventara.notification.application.model.CampaignTransition.Kind;
-import de.htwsaar.stl.adventara.notification.application.port.inbound.CampaignTransitionNotificationPort;
+import de.htwsaar.stl.adventara.notification.application.port.inbound.CampaignTransitionRecorder;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLeftEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestActivatedEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
@@ -30,8 +30,8 @@ class CampaignTransitionNotificationListenerTest {
 
     private static final UUID PLAYER = UUID.fromString("34272542-9234-47e7-98cc-dd6050eb6612");
     private static final String SUBJECT = "fixture";
-    private final CampaignTransitionNotificationPort coordinator =
-            mock(CampaignTransitionNotificationPort.class);
+    private final CampaignTransitionRecorder coordinator =
+            mock(CampaignTransitionRecorder.class);
     private final EventBus eventBus = new EventBus();
     private final DomainEventSubscriptions subscriptions =
             new GreenrobotDomainEventSubscriptions(eventBus);
