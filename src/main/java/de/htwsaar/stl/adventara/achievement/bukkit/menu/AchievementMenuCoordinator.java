@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.achievement.infrastructure.menu;
+package de.htwsaar.stl.adventara.achievement.bukkit.menu;
 
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import java.time.Duration;

@@ -5,7 +5,7 @@ import de.htwsaar.stl.adventara.achievement.domain.events.AchievementProgressCha
 import de.htwsaar.stl.adventara.achievement.domain.events.AchievementUnlockedEvent;
 import de.htwsaar.stl.adventara.achievement.application.model.AchievementOverview;
 import de.htwsaar.stl.adventara.achievement.application.port.inbound.AchievementOverviewQuery;
-import de.htwsaar.stl.adventara.achievement.infrastructure.menu.AchievementMenuCoordinator;
+import de.htwsaar.stl.adventara.achievement.bukkit.menu.AchievementMenuCoordinator;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLeftEvent;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import jakarta.annotation.PostConstruct;
