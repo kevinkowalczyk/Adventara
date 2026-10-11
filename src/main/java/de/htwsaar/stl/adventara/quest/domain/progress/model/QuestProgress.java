@@ -88,20 +88,6 @@ public class QuestProgress {
         return changed;
     }
 
-    /**
-     * Sets one objective to its required amount.
-     *
-     * @return {@code true} when the objective progress changed
-     */
-    public synchronized boolean completeObjective(Objective objective) {
-        if (isDone(objective)) {
-            return false;
-        }
-
-        progress.put(objective.getKey(), objective.getAmount());
-        return true;
-    }
-
     public synchronized Map<String, Integer> asMap() {
         return Map.copyOf(progress);
     }

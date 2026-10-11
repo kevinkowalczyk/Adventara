@@ -58,7 +58,6 @@ class QuestDeliveryServiceImplTest {
         verify(itemGateway).remove(player, ITEM, REMAINING);
         verify(progressService).addObjectiveProgress(player, QUEST, OBJECTIVE, FIRST_DELIVERY);
         verify(progressService).addObjectiveProgress(player, QUEST, OBJECTIVE, REMAINING);
-        verify(progressService, never()).completeObjective(player, QUEST, OBJECTIVE);
     }
 
     @Test

@@ -65,15 +65,6 @@ class QuestServiceIntegrationTest {
     }
 
     @Test
-    void getDeprecatedQuests_ShouldReturnRetiredQuestsOnly() {
-        assertThat(questService.getDeprecatedQuests())
-                .containsOnlyKeys(RETIRED_ERRAND_QUEST_ID)
-                .extractingByKey(RETIRED_ERRAND_QUEST_ID)
-                .extracting(Quest::isDeprecated)
-                .isEqualTo(true);
-    }
-
-    @Test
     void getQuest_ShouldResolveKnownQuestAndReturnNullForUnknownQuest() {
         assertThat(questService.getQuest(DEFEND_WATCH_QUEST_ID))
                 .extracting(Quest::getName)

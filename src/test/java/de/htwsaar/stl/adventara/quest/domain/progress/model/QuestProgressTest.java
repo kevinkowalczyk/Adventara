@@ -58,19 +58,6 @@ class QuestProgressTest {
     }
 
     @Test
-    void completeObjective_ShouldReportNoChangeWhenAlreadyComplete() {
-        // Arrange
-        var progress = tracker(5);
-
-        // Act
-        boolean changed = progress.completeObjective(objective);
-
-        // Assert
-        assertThat(changed).isFalse();
-        assertThat(progress.getProgress("kill")).isEqualTo(5);
-    }
-
-    @Test
     void asMapOrEmpty_ShouldExposeExistingProgressAndHandleMissingTrackers() {
         // Arrange
         var progress = tracker(2);

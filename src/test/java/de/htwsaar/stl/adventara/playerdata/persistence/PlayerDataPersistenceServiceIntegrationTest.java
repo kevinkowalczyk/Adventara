@@ -143,7 +143,7 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
         QuestProgress persistedProgress = progress(11);
         skillsDao.saveSkills(player, List.of(persistedSkill));
         statusDao.insertQuestStatuses(player, List.of(quest));
-        statusDao.setQuestStatus(player, quest.getId(), QuestStatus.READY);
+        statusDao.savePlayer(player, Map.of(quest.getId(), QuestStatus.READY));
         progressDao.saveQuestProgress(player, quest.getId(), persistedProgress.snapshot());
         campaignDao.insertCampaignStatuses(player, List.of(CAMPAIGN_ID));
         campaignDao.setCampaignStatus(player, CAMPAIGN_ID, CampaignStatus.AVAILABLE);

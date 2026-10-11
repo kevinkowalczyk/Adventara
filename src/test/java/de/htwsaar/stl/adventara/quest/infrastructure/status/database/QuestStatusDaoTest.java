@@ -68,7 +68,7 @@ class QuestStatusDaoTest extends DatabaseIntegrationTest {
     void shouldUpdateQuestStatus(QuestStatus status) {
         questStatusDao.insertQuestStatuses(player, List.of(quest));
 
-        questStatusDao.setQuestStatus(player, quest.getId(), status);
+        questStatusDao.savePlayer(player, Map.of(quest.getId(), status));
 
         assertEquals(
                 status,
@@ -89,60 +89,9 @@ class QuestStatusDaoTest extends DatabaseIntegrationTest {
     }
 
     @Test
-    void shouldReturnQuestsWithGivenStatus() {
-        questStatusDao.insertQuestStatuses(player, allQuests());
-
-        questStatusDao.setQuestStatus(
-                player,
-                quest.getId(),
-                QuestStatus.UNLOCKED);
-
-        Set<String> lockedQuests =
-                questStatusDao.getQuestWithStatus(player, QuestStatus.LOCKED);
-
-        assertTrue(lockedQuests.contains(quest2.getId()));
-        assertFalse(lockedQuests.contains(quest.getId()));
-    }
-
-    @Test
-    void shouldReturnMissingQuestNames() {
-        Set<String> currentQuests = Set.of(
-                quest.getId(),
-                quest2.getId(),
-                "test-3");
-
-        questStatusDao.insertQuestStatuses(player, List.of(quest));
-
-        Set<String> missingQuests =
-                questStatusDao.getMissingQuestKeys(player, currentQuests);
-
-        assertFalse(missingQuests.contains(quest.getId()));
-        assertTrue(missingQuests.contains(quest2.getId()));
-        assertTrue(missingQuests.contains("test-3"));
-    }
-
-    @Test
-    void getMissingQuestKeys_ShouldReturnAllCandidatesForUnknownPlayer() {
-        // Arrange
-        Set<String> candidateQuestKeys = Set.of(quest.getId(), quest2.getId());
-
-        // Act
-        Set<String> missingQuestKeys = questStatusDao.getMissingQuestKeys(player, candidateQuestKeys);
-
-        // Assert
-        assertThat(missingQuestKeys)
-                .as("a player without saved statuses should be missing every candidate quest")
-                .containsExactlyInAnyOrderElementsOf(candidateQuestKeys);
-        assertThat(dsl.fetchCount(dsl.selectFrom("players")))
-                .as("checking missing quests should not create a player row")
-                .isZero();
-    }
-
-    @Test
     void readsForUnknownPlayer_ShouldNotCreatePlayerRow() {
         assertThat(questStatusDao.getQuestStatuses(player)).isEmpty();
         assertThat(questStatusDao.getQuestStatus(player, quest.getId())).isNull();
-        assertThat(questStatusDao.getQuestWithStatus(player, QuestStatus.ACTIVE)).isEmpty();
         assertThat(dsl.fetchCount(dsl.selectFrom("players"))).isZero();
     }
 

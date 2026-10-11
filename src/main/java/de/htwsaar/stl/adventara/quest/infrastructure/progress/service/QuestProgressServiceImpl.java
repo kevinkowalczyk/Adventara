@@ -140,48 +140,6 @@ public class QuestProgressServiceImpl implements QuestProgressService {
     }
 
     @Override
-    public void completeObjective(UUID player, String questKey, String objectiveKey) {
-        Quest quest = questService.getQuest(questKey);
-
-        if (quest == null) {
-            log.warn(
-                    "Skipping objective completion for player {} because quest definition '{}' no longer exists",
-                    player,
-                    questKey
-            );
-            return;
-        }
-
-        Optional<Objective> objective = quest.getObjectives().stream()
-                .filter(candidate -> candidate.getKey().equals(objectiveKey))
-                .findFirst();
-
-        if (objective.isEmpty()) {
-            log.warn(
-                    "Skipping objective completion for player {} because objective '{}' does not exist in quest '{}'",
-                    player,
-                    objectiveKey,
-                    questKey
-            );
-            return;
-        }
-
-        Optional<QuestProgress> progress = cache.get(player, questKey);
-
-        if (progress.isEmpty() || progress.get().isDone(objective.get())) {
-            return;
-        }
-
-        applyProgressChange(
-                player,
-                questKey,
-                quest,
-                progress.get(),
-                () -> progress.get().completeObjective(objective.get())
-        );
-    }
-
-    @Override
     public void handleBlockBreak(UUID player, BlockSource source) {
         Objects.requireNonNull(source, "source");
         cache.getAll(player).forEach((questKey, progress) ->

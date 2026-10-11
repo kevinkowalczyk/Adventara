@@ -224,53 +224,6 @@ class QuestProgressServiceUnitTest {
     }
 
     @Test
-    void completeObjective_ShouldCompleteObjectiveAndPublishProgressAndReadyEvents() {
-        // Arrange
-        UUID playerId = UUID.randomUUID();
-        Quest quest = questWithDeliveryObjective();
-        QuestProgress progress = progressWith(OBJECTIVE_KEY, INITIAL_PROGRESS);
-
-        when(questService.getQuest(QUEST_KEY)).thenReturn(quest);
-        when(questProgressCache.get(playerId, QUEST_KEY)).thenReturn(Optional.of(progress));
-        when(milestoneChecker.check(REQUIRED_PROGRESS, REQUIRED_PROGRESS))
-                .thenReturn(Optional.of(QuestProgressMileStone.DONE));
-
-        // Act
-        questProgressService.completeObjective(playerId, QUEST_KEY, OBJECTIVE_KEY);
-
-        // Assert
-        assertThat(progress.getProgress(OBJECTIVE_KEY))
-                .as("delivery should complete the selected objective in one operation")
-                .isEqualTo(REQUIRED_PROGRESS);
-        assertThat(progress.getMilestone(OBJECTIVE_KEY))
-                .isEqualTo(QuestProgressMileStone.DONE);
-        verify(questProgressCache).markDirty(playerId);
-        assertPublishedEvents(
-                ObjectiveProgressMilestoneEvent.class,
-                ProgressUpdatedEvent.class,
-                QuestReadyEvent.class
-        );
-    }
-
-    @Test
-    void completeObjective_ShouldDoNothingWhenObjectiveIsAlreadyComplete() {
-        // Arrange
-        UUID playerId = UUID.randomUUID();
-        Quest quest = questWithDeliveryObjective();
-        QuestProgress progress = progressWith(OBJECTIVE_KEY, REQUIRED_PROGRESS);
-
-        when(questService.getQuest(QUEST_KEY)).thenReturn(quest);
-        when(questProgressCache.get(playerId, QUEST_KEY)).thenReturn(Optional.of(progress));
-
-        // Act
-        questProgressService.completeObjective(playerId, QUEST_KEY, OBJECTIVE_KEY);
-
-        // Assert
-        verify(questProgressCache, never()).markDirty(playerId);
-        verifyNoInteractions(eventPublisher);
-    }
-
-    @Test
     void addObjectiveProgress_ShouldAccumulatePartialDeliveriesAndCapAtRequiredAmount() {
         UUID playerId = UUID.randomUUID();
         Quest quest = questWithDeliveryObjective();
@@ -359,28 +312,6 @@ class QuestProgressServiceUnitTest {
     }
 
     @Test
-    void completeObjective_ShouldCompleteOnlyRequestedObjective() {
-        // Arrange
-        UUID playerId = UUID.randomUUID();
-        String otherObjectiveKey = "other_delivery";
-        QuestProgress progress = twoObjectiveProgress(otherObjectiveKey);
-        givenTwoDeliveryObjectives(playerId, otherObjectiveKey, progress);
-        when(milestoneChecker.check(anyInt(), eq(REQUIRED_PROGRESS))).thenReturn(Optional.empty());
-
-        // Act
-        questProgressService.completeObjective(playerId, QUEST_KEY, otherObjectiveKey);
-
-        // Assert
-        assertThat(progress.getProgress(OBJECTIVE_KEY))
-                .as("completing the second objective should leave the first untouched")
-                .isZero();
-        assertThat(progress.getProgress(otherObjectiveKey))
-                .as("the selected objective should be complete")
-                .isEqualTo(REQUIRED_PROGRESS);
-        verify(questProgressCache).markDirty(playerId);
-    }
-
-    @Test
     void addObjectiveProgress_ShouldIgnoreZeroAmountWithoutPublishingEvents() {
         // Arrange
         UUID playerId = UUID.randomUUID();
@@ -396,25 +327,6 @@ class QuestProgressServiceUnitTest {
         assertThat(progress.getProgress(OBJECTIVE_KEY))
                 .as("zero delivery should leave objective progress unchanged")
                 .isZero();
-        verify(questProgressCache, never()).markDirty(playerId);
-        verifyNoInteractions(eventPublisher);
-    }
-
-    @Test
-    void completeObjective_ShouldNotPublishProgressWhenTrackerDeclinesChange() {
-        // Arrange
-        UUID playerId = UUID.randomUUID();
-        Quest quest = questWithDeliveryObjective();
-        QuestProgress progress = mock(QuestProgress.class);
-        when(questService.getQuest(QUEST_KEY)).thenReturn(quest);
-        when(questProgressCache.get(playerId, QUEST_KEY)).thenReturn(Optional.of(progress));
-        when(milestoneChecker.check(INITIAL_PROGRESS, REQUIRED_PROGRESS)).thenReturn(Optional.empty());
-
-        // Act
-        questProgressService.completeObjective(playerId, QUEST_KEY, OBJECTIVE_KEY);
-
-        // Assert
-        verify(progress).completeObjective(quest.getObjectives().getFirst());
         verify(questProgressCache, never()).markDirty(playerId);
         verifyNoInteractions(eventPublisher);
     }
@@ -603,32 +515,6 @@ class QuestProgressServiceUnitTest {
 
         // Act
         questProgressService.addObjectiveProgress(playerId, QUEST_KEY, OBJECTIVE_KEY, 1);
-
-        // Assert
-        verifyNoInteractions(questProgressCache, eventPublisher);
-    }
-
-    @Test
-    void completeObjective_ShouldIgnoreMissingQuestDefinitions() {
-        // Arrange
-        UUID playerId = UUID.randomUUID();
-
-        // Act
-        questProgressService.completeObjective(playerId, QUEST_KEY, OBJECTIVE_KEY);
-
-        // Assert
-        verifyNoInteractions(questProgressCache, eventPublisher);
-    }
-
-    @Test
-    void completeObjective_ShouldIgnoreUnknownObjectives() {
-        // Arrange
-        UUID playerId = UUID.randomUUID();
-        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, EnemyKey.minecraft("zombie"));
-        when(questService.getQuest(QUEST_KEY)).thenReturn(quest);
-
-        // Act
-        questProgressService.completeObjective(playerId, QUEST_KEY, "missing");
 
         // Assert
         verifyNoInteractions(questProgressCache, eventPublisher);

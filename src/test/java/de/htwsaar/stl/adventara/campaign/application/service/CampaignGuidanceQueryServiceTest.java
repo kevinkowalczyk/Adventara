@@ -646,11 +646,6 @@ class CampaignGuidanceQueryServiceTest {
         }
 
         @Override
-        public Map<String, Quest> getDeprecatedQuests() {
-            throw new AssertionError("guidance must not load deprecated quests");
-        }
-
-        @Override
         public Collection<Requirement> getRequirements(String key) {
             throw new AssertionError("guidance does not evaluate requirements directly");
         }
@@ -759,11 +754,6 @@ class CampaignGuidanceQueryServiceTest {
         @Override
         public boolean isCompleted(UUID player, String questKey, String objectiveKey) {
             throw new AssertionError("guidance should not evaluate progress transitions");
-        }
-
-        @Override
-        public void completeObjective(UUID player, String questKey, String objectiveKey) {
-            throw new AssertionError("guidance is read-only");
         }
 
         @Override

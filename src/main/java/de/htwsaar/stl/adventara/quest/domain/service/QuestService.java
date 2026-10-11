@@ -24,8 +24,6 @@ public interface QuestService {
      */
     Quest getQuest(String key);
 
-    Map<String, Quest> getDeprecatedQuests();
-
     /** Get requirements of a Quest by its key
      *
      * @param key key of the Quest

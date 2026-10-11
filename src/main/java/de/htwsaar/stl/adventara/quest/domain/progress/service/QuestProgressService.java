@@ -84,17 +84,6 @@ public interface QuestProgressService {
     boolean isCompleted(UUID player, String questKey, String objectiveKey);
 
     /**
-     * Completes one objective immediately and publishes the same progress,
-     * milestone and quest-ready events as regular incremental progress.
-     * Missing quests, objectives or progress trackers are ignored.
-     *
-     * @param player owner of the quest progress
-     * @param questKey quest definition identity
-     * @param objectiveKey objective identity to complete
-     */
-    void completeObjective(UUID player, String questKey, String objectiveKey);
-
-    /**
      * Applies a block snapshot to matching exact-key and tag objectives once each.
      *
      * @param player player credited with the block break

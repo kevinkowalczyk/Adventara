@@ -261,15 +261,6 @@ class QuestDefinitionSynchronizerTest {
         }
 
         @Override
-        public Map<String, Quest> getDeprecatedQuests() {
-            return Map.copyOf(quests.entrySet().stream()
-                    .filter(x -> x.getValue().isDeprecated())
-                    .collect(Collectors.toUnmodifiableMap(
-                            Map.Entry::getKey, Map.Entry::getValue)
-                    ));
-        }
-
-        @Override
         public Collection<Requirement> getRequirements(String key) {
             Quest quest = quests.get(key);
             return quest == null ? List.of() : List.copyOf(quest.getRequirements());
