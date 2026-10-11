@@ -1,8 +1,10 @@
 package de.htwsaar.stl.adventara.blocktracker.bukkit;
 
 import de.htwsaar.stl.adventara.blocktracker.domain.BlockPlacementStatus;
+import de.htwsaar.stl.adventara.blocktracker.domain.BlockPosition;
 import de.htwsaar.stl.adventara.blocktracker.infrastructure.cache.PlacedBlockCache;
 import de.htwsaar.stl.adventara.blocktracker.infrastructure.persistence.BlockPersistenceCoordinator;
+import de.htwsaar.stl.adventara.shared.domain.ChunkKeys;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -31,35 +33,31 @@ public class BlockTrackerServiceImpl implements BlockTrackerService {
     @Override
     public void addBlock(UUID worldUuid, int chunkX, int chunkZ, int x, int y, int z) {
         int worldId = requireWorldId(worldUuid);
-        long chunkKey = PlacedBlockCache.getChunkKey(chunkX, chunkZ);
-        int blockIndex = PlacedBlockCache.encode(x & 0xF, y, z & 0xF);
+        BlockPosition position = new BlockPosition(worldUuid, x, y, z);
 
-        cache.addBlock(worldId, chunkKey, blockIndex);
-        persistenceCoordinator.loadChunk(worldId, chunkKey);
+        cache.addBlock(worldId, position.chunkKey(), position.localIndex());
+        persistenceCoordinator.loadChunk(worldId, position.chunkKey());
     }
 
     @Override
     public BlockPlacementStatus removeBlock(UUID worldUuid, int chunkX, int chunkZ, int x, int y, int z) {
         int worldId = requireWorldId(worldUuid);
-        long chunkKey = PlacedBlockCache.getChunkKey(chunkX, chunkZ);
-        int blockIndex = PlacedBlockCache.encode(x & 0xF, y, z & 0xF);
+        BlockPosition position = new BlockPosition(worldUuid, x, y, z);
 
-        BlockPlacementStatus previous = cache.removeBlock(worldId, chunkKey, blockIndex);
-        persistenceCoordinator.loadChunk(worldId, chunkKey);
+        BlockPlacementStatus previous = cache.removeBlock(worldId, position.chunkKey(), position.localIndex());
+        persistenceCoordinator.loadChunk(worldId, position.chunkKey());
         return previous;
     }
 
     @Override
     public BlockPlacementStatus getPlacementStatus(UUID worldUuid, int chunkX, int chunkZ, int x, int y, int z) {
         int worldId = requireWorldId(worldUuid);
+        BlockPosition position = new BlockPosition(worldUuid, x, y, z);
 
-        long chunkKey = PlacedBlockCache.getChunkKey(chunkX, chunkZ);
-        int blockIndex = PlacedBlockCache.encode(x & 0xF, y, z & 0xF);
-
-        BlockPlacementStatus status = cache.getPlacementStatus(worldId, chunkKey, blockIndex);
+        BlockPlacementStatus status = cache.getPlacementStatus(worldId, position.chunkKey(), position.localIndex());
         if (status == BlockPlacementStatus.UNKNOWN) {
-            persistenceCoordinator.loadChunk(worldId, chunkKey);
-            return cache.getPlacementStatus(worldId, chunkKey, blockIndex);
+            persistenceCoordinator.loadChunk(worldId, position.chunkKey());
+            return cache.getPlacementStatus(worldId, position.chunkKey(), position.localIndex());
         }
         return status;
     }
@@ -72,19 +70,19 @@ public class BlockTrackerServiceImpl implements BlockTrackerService {
     @Override
     public void loadChunk(UUID worldUuid, int chunkX, int chunkZ) {
         int worldId = requireWorldId(worldUuid);
-        long chunkKey = PlacedBlockCache.getChunkKey(chunkX, chunkZ);
+        long chunkKey = ChunkKeys.of(chunkX, chunkZ);
 
         persistenceCoordinator.loadChunk(worldId, chunkKey);
     }
 
     @Override
     public void initializeEmptyChunk(UUID worldUuid, int chunkX, int chunkZ) {
-        cache.initializeEmptyChunk(requireWorldId(worldUuid), PlacedBlockCache.getChunkKey(chunkX, chunkZ));
+        cache.initializeEmptyChunk(requireWorldId(worldUuid), ChunkKeys.of(chunkX, chunkZ));
     }
 
     @Override
     public void unloadChunk(UUID worldUuid, int chunkX, int chunkZ) {
-        persistenceCoordinator.unloadChunk(requireWorldId(worldUuid), PlacedBlockCache.getChunkKey(chunkX, chunkZ));
+        persistenceCoordinator.unloadChunk(requireWorldId(worldUuid), ChunkKeys.of(chunkX, chunkZ));
     }
 
     @Override

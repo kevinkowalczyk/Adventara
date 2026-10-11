@@ -1,6 +1,7 @@
 package de.htwsaar.stl.adventara.blocktracker.infrastructure.persistence;
 
 import de.htwsaar.stl.adventara.blocktracker.infrastructure.cache.PlacedBlockCache;
+import de.htwsaar.stl.adventara.shared.domain.ChunkKeys;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import org.junit.jupiter.api.AfterEach;
@@ -27,7 +28,7 @@ import static org.mockito.Mockito.*;
 class BlockPersistenceCoordinatorTest {
 
     private static final int WORLD_ID = 1;
-    private static final long CHUNK_KEY = PlacedBlockCache.getChunkKey(-12, 8);
+    private static final long CHUNK_KEY = ChunkKeys.of(-12, 8);
 
     private final PlacedBlockCache cache = new PlacedBlockCache();
     private final BlockTrackerRepository repository = mock(BlockTrackerRepository.class);
@@ -48,7 +49,7 @@ class BlockPersistenceCoordinatorTest {
     @Test
     void saveAllBlocking_ShouldRetainFailedChunksAndContinueSavingOtherChunks() {
         // Arrange
-        long otherChunk = PlacedBlockCache.getChunkKey(8, -12);
+        long otherChunk = ChunkKeys.of(8, -12);
         cache.initializeEmptyChunk(WORLD_ID, CHUNK_KEY);
         cache.initializeEmptyChunk(WORLD_ID, otherChunk);
         cache.addBlock(WORLD_ID, CHUNK_KEY, 42);
@@ -137,7 +138,7 @@ class BlockPersistenceCoordinatorTest {
     void saveAllBlocking_ShouldPersistEveryChunkAcrossMultipleBatches() {
         // Arrange
         for (int index = 0; index < 300; index++) {
-            long chunkKey = PlacedBlockCache.getChunkKey(index, -index);
+            long chunkKey = ChunkKeys.of(index, -index);
             cache.initializeEmptyChunk(WORLD_ID, chunkKey);
             cache.addBlock(WORLD_ID, chunkKey, index);
         }

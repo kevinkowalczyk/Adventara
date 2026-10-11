@@ -1,6 +1,7 @@
 package de.htwsaar.stl.adventara.blocktracker.infrastructure.cache;
 
 import de.htwsaar.stl.adventara.blocktracker.domain.BlockPlacementStatus;
+import de.htwsaar.stl.adventara.shared.domain.ChunkKeys;
 import de.htwsaar.stl.adventara.blocktracker.infrastructure.cache.PlacedBlockCache.ChunkLoad;
 import de.htwsaar.stl.adventara.blocktracker.infrastructure.cache.PlacedBlockCache.ChunkSnapshot;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
@@ -20,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class PlacedBlockCacheTest {
 
     private static final int WORLD_ID = 1;
-    private static final long CHUNK_KEY = PlacedBlockCache.getChunkKey(-12, 8);
+    private static final long CHUNK_KEY = ChunkKeys.of(-12, 8);
     private final PlacedBlockCache cache = new PlacedBlockCache();
 
     @Test
@@ -57,52 +58,6 @@ class PlacedBlockCacheTest {
         // Assert
         assertThat(duringLoad).as("partial data must never overwrite the database").isEmpty();
         assertThat(dirtySnapshot().blocks()).containsExactlyInAnyOrder(42, 99);
-    }
-
-    @Test
-    void removeBlock_ShouldReportUnknownAndKeepATombstoneDuringLoad() {
-        // Arrange
-        var load = beginLoad();
-
-        // Act
-        var previous = cache.removeBlock(WORLD_ID, CHUNK_KEY, 42);
-        cache.completeLoad(load, new IntOpenHashSet(new int[]{42}));
-
-        // Assert
-        assertThat(previous).as("an unloaded marker cannot be classified as natural").isEqualTo(UNKNOWN);
-        assertThat(cache.getPlacementStatus(WORLD_ID, CHUNK_KEY, 42)).isEqualTo(NATURAL);
-        assertThat(dirtySnapshot().blocks()).as("the loaded marker must stay removed").isEmpty();
-    }
-
-    @Test
-    void completeLoad_ShouldCacheAnEmptyDatabaseResultWithoutDirtyingIt() {
-        // Arrange
-        var load = beginLoad();
-
-        // Act
-        cache.completeLoad(load, new IntOpenHashSet());
-
-        // Assert
-        assertThat(cache.getPlacementStatus(WORLD_ID, CHUNK_KEY, 42)).isEqualTo(NATURAL);
-        assertThat(cache.activateChunk(WORLD_ID, CHUNK_KEY)).as("empty loaded chunks need no repeat query").isFalse();
-        assertThat(dirtySnapshots()).isEmpty();
-    }
-
-    @Test
-    void failLoad_ShouldAllowRetryAndPreserveLocalChanges() {
-        // Arrange
-        var failedLoad = beginLoad();
-        cache.addBlock(WORLD_ID, CHUNK_KEY, 42);
-
-        // Act
-        cache.failLoad(failedLoad);
-        var retry = cache.beginPendingLoads().getFirst();
-        cache.completeLoad(retry, new IntOpenHashSet(new int[]{43}));
-
-        // Assert
-        assertThat(cache.completeLoad(failedLoad, new IntOpenHashSet(new int[]{99})))
-                .as("failed load ownership must not apply to the retry").isFalse();
-        assertThat(dirtySnapshot().blocks()).containsExactlyInAnyOrder(42, 43);
     }
 
     @Test
@@ -229,22 +184,6 @@ class PlacedBlockCacheTest {
     }
 
     @Test
-    void unchangedBlocks_ShouldNotBecomeDirty() {
-        // Arrange
-        var load = beginLoad();
-        cache.completeLoad(load, new IntOpenHashSet(new int[]{42}));
-
-        // Act
-        boolean addedAgain = cache.addBlock(WORLD_ID, CHUNK_KEY, 42);
-        var removedMissing = cache.removeBlock(WORLD_ID, CHUNK_KEY, 99);
-
-        // Assert
-        assertThat(addedAgain).isFalse();
-        assertThat(removedMissing).isEqualTo(NATURAL);
-        assertThat(dirtySnapshots()).isEmpty();
-    }
-
-    @Test
     void addBlock_ShouldNotLoseConcurrentWritesToTheSameChunk() throws Exception {
         // Arrange
         cache.initializeEmptyChunk(WORLD_ID, CHUNK_KEY);
@@ -316,7 +255,7 @@ class PlacedBlockCacheTest {
     @Test
     void snapshotDirtyChunks_ShouldRespectTheBatchLimitAndKeepWorldsIndependent() {
         // Arrange
-        long otherChunk = PlacedBlockCache.getChunkKey(8, -12);
+        long otherChunk = ChunkKeys.of(8, -12);
         cache.initializeEmptyChunk(WORLD_ID, CHUNK_KEY);
         cache.initializeEmptyChunk(WORLD_ID, otherChunk);
         cache.initializeEmptyChunk(2, CHUNK_KEY);

@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.blocktracker.infrastructure.cache;
 
 import de.htwsaar.stl.adventara.blocktracker.domain.BlockPlacementStatus;
-import de.htwsaar.stl.adventara.shared.domain.ChunkKeys;
+import de.htwsaar.stl.adventara.blocktracker.domain.TrackedChunk;
 import it.unimi.dsi.fastutil.HashCommon;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
@@ -17,21 +17,23 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.LongSupplier;
 
 /**
  * Primitive chunk storage behind 64 independent locks per world. Each lock
- * protects load ownership, local changes and persistence revisions together.
- * Unloaded changes remain owned by the cache until persistence acknowledges them.
+ * protects its {@link TrackedChunk}s, which hold load ownership, local changes and
+ * persistence revisions. Unloaded changes remain owned by the cache until
+ * persistence acknowledges them.
  */
 @Component
 public class PlacedBlockCache {
 
-    private static final int Y_OFFSET = 64;
     private static final int STRIPE_COUNT = 64;
 
     private final Map<UUID, Integer> worldIds = new ConcurrentHashMap<>();
     private final Map<Integer, WorldChunks> worlds = new ConcurrentHashMap<>();
     private final AtomicLong nextGeneration = new AtomicLong();
+    private final LongSupplier generations = nextGeneration::incrementAndGet;
     private volatile boolean trackingStopped;
 
     public record ChunkAddress(int worldId, long chunkKey) {}
@@ -50,8 +52,6 @@ public class PlacedBlockCache {
         }
     }
 
-    private enum LoadState { UNLOADED, LOADING, READY, FAILED }
-
     public void registerWorld(UUID uuid, int worldId) {
         worldIds.putIfAbsent(uuid, worldId);
     }
@@ -67,9 +67,7 @@ public class PlacedBlockCache {
             if (trackingStopped) {
                 return false;
             }
-            ChunkEntry chunk = stripe.chunks.computeIfAbsent(chunkKey, ignored -> newEntry());
-            chunk.active = true;
-            return chunk.needsLoad();
+            return chunk(stripe, chunkKey).activate();
         }
     }
 
@@ -78,12 +76,7 @@ public class PlacedBlockCache {
         ChunkStripe stripe = getOrCreateStripe(worldId, chunkKey);
         synchronized (stripe) {
             requireTracking();
-            ChunkEntry chunk = stripe.chunks.computeIfAbsent(chunkKey, ignored -> newEntry());
-            chunk.active = true;
-            if (chunk.needsLoad()) {
-                chunk.removedBlocks.clear();
-                chunk.state = LoadState.READY;
-            }
+            chunk(stripe, chunkKey).initializeEmpty();
         }
     }
 
@@ -93,7 +86,8 @@ public class PlacedBlockCache {
             return false;
         }
         synchronized (stripe) {
-            return matchesLoad(stripe.chunks.get(load.chunkKey()), load);
+            TrackedChunk chunk = stripe.chunks.get(load.chunkKey());
+            return chunk != null && chunk.isLoadCurrent(load.generation());
         }
     }
 
@@ -106,15 +100,10 @@ public class PlacedBlockCache {
             return false;
         }
         synchronized (stripe) {
-            ChunkEntry chunk = stripe.chunks.get(load.chunkKey());
-            if (!matchesLoad(chunk, load)) {
+            TrackedChunk chunk = stripe.chunks.get(load.chunkKey());
+            if (chunk == null || !chunk.completeLoad(load.generation(), mergedBlocks)) {
                 return false;
             }
-            mergedBlocks.removeAll(chunk.removedBlocks);
-            mergedBlocks.addAll(chunk.blocks);
-            chunk.blocks = mergedBlocks;
-            chunk.removedBlocks.clear();
-            chunk.state = LoadState.READY;
             discardIfUnused(stripe, load.chunkKey(), chunk);
             return true;
         }
@@ -124,9 +113,8 @@ public class PlacedBlockCache {
         ChunkStripe stripe = findStripe(load.worldId(), load.chunkKey());
         if (stripe != null) {
             synchronized (stripe) {
-                ChunkEntry chunk = stripe.chunks.get(load.chunkKey());
-                if (matchesLoad(chunk, load)) {
-                    chunk.state = LoadState.FAILED;
+                TrackedChunk chunk = stripe.chunks.get(load.chunkKey());
+                if (chunk != null && chunk.failLoad(load.generation())) {
                     discardIfUnused(stripe, load.chunkKey(), chunk);
                 }
             }
@@ -140,9 +128,9 @@ public class PlacedBlockCache {
             for (ChunkStripe stripe : world.stripes) {
                 synchronized (stripe) {
                     for (var entry : stripe.chunks.long2ObjectEntrySet()) {
-                        ChunkEntry chunk = entry.getValue();
+                        TrackedChunk chunk = entry.getValue();
                         if (chunk.needsLoad()) {
-                            loads.add(startLoad(worldId, entry.getLongKey(), chunk));
+                            loads.add(new ChunkLoad(worldId, entry.getLongKey(), chunk.startLoad()));
                         }
                     }
                 }
@@ -155,14 +143,7 @@ public class PlacedBlockCache {
         ChunkStripe stripe = getOrCreateStripe(worldId, chunkKey);
         synchronized (stripe) {
             requireTracking();
-            ChunkEntry chunk = stripe.chunks.computeIfAbsent(chunkKey, ignored -> newEntry());
-            chunk.active = true;
-            boolean added = chunk.blocks.add(blockIndex);
-            chunk.removedBlocks.remove(blockIndex);
-            if (added) {
-                chunk.revision++;
-            }
-            return added;
+            return chunk(stripe, chunkKey).add(blockIndex);
         }
     }
 
@@ -171,17 +152,7 @@ public class PlacedBlockCache {
         ChunkStripe stripe = getOrCreateStripe(worldId, chunkKey);
         synchronized (stripe) {
             requireTracking();
-            ChunkEntry chunk = stripe.chunks.computeIfAbsent(chunkKey, ignored -> newEntry());
-            chunk.active = true;
-            BlockPlacementStatus previous = placementStatus(chunk, blockIndex);
-            boolean changed = chunk.blocks.remove(blockIndex);
-            if (chunk.state != LoadState.READY) {
-                changed |= chunk.removedBlocks.add(blockIndex);
-            }
-            if (changed) {
-                chunk.revision++;
-            }
-            return previous;
+            return chunk(stripe, chunkKey).remove(blockIndex);
         }
     }
 
@@ -191,9 +162,8 @@ public class PlacedBlockCache {
             return BlockPlacementStatus.UNKNOWN;
         }
         synchronized (stripe) {
-            ChunkEntry chunk = stripe.chunks.get(chunkKey);
-            return chunk == null || !chunk.active ? BlockPlacementStatus.UNKNOWN
-                    : placementStatus(chunk, blockIndex);
+            TrackedChunk chunk = stripe.chunks.get(chunkKey);
+            return chunk == null ? BlockPlacementStatus.UNKNOWN : chunk.statusOf(blockIndex);
         }
     }
 
@@ -202,9 +172,9 @@ public class PlacedBlockCache {
         ChunkStripe stripe = findStripe(worldId, chunkKey);
         if (stripe != null) {
             synchronized (stripe) {
-                ChunkEntry chunk = stripe.chunks.get(chunkKey);
+                TrackedChunk chunk = stripe.chunks.get(chunkKey);
                 if (chunk != null) {
-                    deactivate(chunk);
+                    chunk.deactivate();
                     discardIfUnused(stripe, chunkKey, chunk);
                 }
             }
@@ -224,13 +194,13 @@ public class PlacedBlockCache {
             for (ChunkStripe stripe : worldEntry.getValue().stripes) {
                 synchronized (stripe) {
                     for (var entry : stripe.chunks.long2ObjectEntrySet()) {
-                        ChunkEntry chunk = entry.getValue();
+                        TrackedChunk chunk = entry.getValue();
                         int worldId = worldEntry.getKey();
                         long chunkKey = entry.getLongKey();
-                        if (chunk.state == LoadState.READY && chunk.isDirty()
+                        if (chunk.needsSave()
                                 && !attemptedChunks.contains(new ChunkAddress(worldId, chunkKey))) {
-                            snapshots.add(new ChunkSnapshot(worldId, chunkKey, chunk.generation,
-                                    chunk.revision, chunk.blocks));
+                            snapshots.add(new ChunkSnapshot(worldId, chunkKey, chunk.generation(),
+                                    chunk.revision(), chunk.blocks()));
                             if (snapshots.size() == limit) {
                                 return List.copyOf(snapshots);
                             }
@@ -247,9 +217,8 @@ public class PlacedBlockCache {
         ChunkStripe stripe = findStripe(snapshot.worldId(), snapshot.chunkKey());
         if (stripe != null) {
             synchronized (stripe) {
-                ChunkEntry chunk = stripe.chunks.get(snapshot.chunkKey());
-                if (chunk != null && chunk.generation == snapshot.generation()) {
-                    chunk.persistedRevision = Math.max(chunk.persistedRevision, snapshot.revision());
+                TrackedChunk chunk = stripe.chunks.get(snapshot.chunkKey());
+                if (chunk != null && chunk.acknowledge(snapshot.generation(), snapshot.revision())) {
                     discardIfUnused(stripe, snapshot.chunkKey(), chunk);
                 }
             }
@@ -264,9 +233,9 @@ public class PlacedBlockCache {
                 synchronized (stripe) {
                     var entries = stripe.chunks.long2ObjectEntrySet().iterator();
                     while (entries.hasNext()) {
-                        ChunkEntry chunk = entries.next().getValue();
-                        deactivate(chunk);
-                        if (!chunk.isDirty()) {
+                        TrackedChunk chunk = entries.next().getValue();
+                        chunk.deactivate();
+                        if (chunk.isUnused()) {
                             entries.remove();
                         }
                     }
@@ -275,38 +244,12 @@ public class PlacedBlockCache {
         }
     }
 
-    private static BlockPlacementStatus placementStatus(ChunkEntry chunk, int blockIndex) {
-        if (chunk.blocks.contains(blockIndex)) {
-            return BlockPlacementStatus.PLACED;
-        }
-        return chunk.state == LoadState.READY || chunk.removedBlocks.contains(blockIndex)
-                ? BlockPlacementStatus.NATURAL : BlockPlacementStatus.UNKNOWN;
+    private TrackedChunk chunk(ChunkStripe stripe, long chunkKey) {
+        return stripe.chunks.computeIfAbsent(chunkKey, ignored -> new TrackedChunk(generations));
     }
 
-    private ChunkLoad startLoad(int worldId, long chunkKey, ChunkEntry chunk) {
-        chunk.state = LoadState.LOADING;
-        chunk.generation = nextGeneration.incrementAndGet();
-        return new ChunkLoad(worldId, chunkKey, chunk.generation);
-    }
-
-    private ChunkEntry newEntry() {
-        return new ChunkEntry(nextGeneration.incrementAndGet());
-    }
-
-    private void deactivate(ChunkEntry chunk) {
-        chunk.active = false;
-        if (chunk.state == LoadState.LOADING) {
-            chunk.generation = nextGeneration.incrementAndGet();
-            chunk.state = LoadState.UNLOADED;
-        }
-    }
-
-    private static boolean matchesLoad(ChunkEntry chunk, ChunkLoad load) {
-        return chunk != null && chunk.state == LoadState.LOADING && chunk.generation == load.generation();
-    }
-
-    private static void discardIfUnused(ChunkStripe stripe, long chunkKey, ChunkEntry chunk) {
-        if (!chunk.active && !chunk.isDirty()) {
+    private static void discardIfUnused(ChunkStripe stripe, long chunkKey, TrackedChunk chunk) {
+        if (chunk.isUnused()) {
             stripe.chunks.remove(chunkKey);
         }
     }
@@ -330,14 +273,6 @@ public class PlacedBlockCache {
         return world == null ? null : world.stripe(chunkKey);
     }
 
-    public static int encode(int x, int y, int z) {
-        return ((y + Y_OFFSET) << 8) | (z << 4) | x;
-    }
-
-    public static long getChunkKey(int chunkX, int chunkZ) {
-        return ChunkKeys.of(chunkX, chunkZ);
-    }
-
     private static final class WorldChunks {
         private final ChunkStripe[] stripes = new ChunkStripe[STRIPE_COUNT];
 
@@ -352,31 +287,8 @@ public class PlacedBlockCache {
         }
     }
 
+    /** The map is accessed exclusively under the stripe's own lock. */
     private static final class ChunkStripe {
-        private final Long2ObjectMap<ChunkEntry> chunks = new Long2ObjectOpenHashMap<>();
-    }
-
-    /** Every field is accessed exclusively under the owning partition's lock. */
-    private static final class ChunkEntry {
-        // Most loaded chunks are empty; grow primitive storage only when needed.
-        private IntSet blocks = new IntOpenHashSet(0);
-        private final IntSet removedBlocks = new IntOpenHashSet(0);
-        private LoadState state = LoadState.UNLOADED;
-        private boolean active = true;
-        private long generation;
-        private long revision;
-        private long persistedRevision;
-
-        private ChunkEntry(long generation) {
-            this.generation = generation;
-        }
-
-        private boolean needsLoad() {
-            return state == LoadState.UNLOADED || state == LoadState.FAILED;
-        }
-
-        private boolean isDirty() {
-            return revision > persistedRevision;
-        }
+        private final Long2ObjectMap<TrackedChunk> chunks = new Long2ObjectOpenHashMap<>();
     }
 }
