@@ -67,7 +67,7 @@ If no dialogue is eligible, `DialogueSessionService.start` returns `false` and `
 
 `OPEN_QUESTS` delegates to `NpcQuestGuiController` after closing the session. This keeps item delivery and other NPC quest-menu actions in the existing quest and delivery subsystems rather than duplicating them in dialogue code.
 
-Quest definitions use `method: DEFAULT` when the field is omitted. `method: DIALOGUE` removes a locked dialogue quest from the ordinary global unlock path. The quest GUI and NPC quest GUI hide dialogue quests until their status is `ACTIVE`, `READY`, or `COMPLETED`; `PlayerQuestScopeService` provides that started-quest set. This lets a conversation introduce a quest while the existing menus continue to show its progress and delivery actions afterward.
+Quest definitions use `method: DEFAULT` when the field is omitted. `method: DIALOGUE` removes a locked dialogue quest from the ordinary global unlock path. The quest GUI and NPC quest GUI hide dialogue quests until their status is `ACTIVE`, `READY`, or `COMPLETED`; `PlayerQuestScopeQuery` provides that started-quest set. This lets a conversation introduce a quest while the existing menus continue to show its progress and delivery actions afterward.
 
 Dialogue conditions and quest requirements are distinct. A dialogue condition controls presentation, and `ACCEPT_QUEST` delegates status transitions to the quest lifecycle. In the current implementation, accepting a `LOCKED` quest through dialogue does not re-evaluate that quest's requirements; content authors must place the intended prerequisites on the dialogue or choice.
 

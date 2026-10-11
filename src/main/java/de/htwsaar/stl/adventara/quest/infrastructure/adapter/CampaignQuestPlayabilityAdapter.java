@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.quest.infrastructure.adapter;
 
-import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerQuestScopeService;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerQuestScopeQuery;
 import de.htwsaar.stl.adventara.quest.application.port.CampaignQuestPlayability;
 import java.util.Set;
 import java.util.UUID;
@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class CampaignQuestPlayabilityAdapter implements CampaignQuestPlayability {
 
-    private final PlayerQuestScopeService questScope;
+    private final PlayerQuestScopeQuery questScope;
 
     @Override
     public Set<String> playableQuestKeys(UUID player) {

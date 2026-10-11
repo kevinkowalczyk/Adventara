@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-class PlayerQuestScopeServiceImplTest {
+class PlayerQuestScopeServiceTest {
 
     private static final UUID PLAYER_ID = UUID.fromString("6f88088a-e08e-4d36-b681-a33800f97ab0");
     private static final String CAMPAIGN_ID = "ashwood_alarm";
@@ -31,7 +31,7 @@ class PlayerQuestScopeServiceImplTest {
     private CampaignRepository campaignRepository;
     private QuestStatusQuery statusService;
     private QuestCatalogQuery questService;
-    private PlayerQuestScopeServiceImpl scopeService;
+    private PlayerQuestScopeService scopeService;
 
     @BeforeEach
     void setUp() {
@@ -39,7 +39,7 @@ class PlayerQuestScopeServiceImplTest {
         campaignRepository = mock(CampaignRepository.class);
         statusService = mock(QuestStatusQuery.class);
         questService = mock(QuestCatalogQuery.class);
-        scopeService = new PlayerQuestScopeServiceImpl(
+        scopeService = new PlayerQuestScopeService(
                 statusService, campaignState, campaignRepository, questService);
     }
 

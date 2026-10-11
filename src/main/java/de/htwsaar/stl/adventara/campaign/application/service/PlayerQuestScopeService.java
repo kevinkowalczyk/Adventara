@@ -2,7 +2,7 @@ package de.htwsaar.stl.adventara.campaign.application.service;
 
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
-import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerQuestScopeService;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerQuestScopeQuery;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
@@ -20,7 +20,7 @@ import java.util.stream.Collectors;
 /** Campaign-backed implementation of the player-facing quest scopes. */
 @Service
 @RequiredArgsConstructor
-public class PlayerQuestScopeServiceImpl implements PlayerQuestScopeService {
+public class PlayerQuestScopeService implements PlayerQuestScopeQuery {
 
     private final QuestStatusQuery statusQuery;
     private final PlayerCampaignStateReader campaignState;

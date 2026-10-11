@@ -10,7 +10,7 @@ inventory rendering is separate from quest lifecycle decisions and event transpo
   the quest tracker and `PlatformTaskScheduler`.
 - `QuestGuiManager` stores the current inventory holder by player UUID. Each opening
   creates a fresh holder; closing removes only the matching instance.
-- `QuestGuiService` selects quests through `PlayerQuestScopeService`, reads cached
+- `QuestGuiService` selects quests through `PlayerQuestScopeQuery`, reads cached
   statuses and uses `QuestViewAssembler` to prepare the rendering data.
 - `QuestGuiMenu` renders that data and maintains filter, pagination and slot mappings.
 - `QuestGuiClickListener` and `QuestGuiCloseListener` forward Bukkit inventory events

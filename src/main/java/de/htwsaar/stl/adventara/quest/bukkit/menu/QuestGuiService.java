@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.quest.bukkit.menu;
 
-import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerQuestScopeService;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerQuestScopeQuery;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignGuidanceQuery;
 import de.htwsaar.stl.adventara.campaign.application.service.CampaignGuidancePresenter;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.filter.QuestScopeFilter;
@@ -30,7 +30,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class QuestGuiService {
 
-    private final PlayerQuestScopeService questScopeService;
+    private final PlayerQuestScopeQuery questScopeService;
     private final QuestStatusQuery statusQuery;
     private final QuestCatalogQuery questCatalog;
     private final QuestViewAssembler viewAssembler;

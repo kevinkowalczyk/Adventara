@@ -42,7 +42,7 @@ Only an `IN_PROGRESS` campaign can complete. Completion:
 
 ## Quest playability
 
-`PlayerQuestScopeService.getAllActiveQuestNames(player)` returns:
+`PlayerQuestScopeQuery.getAllActiveQuestNames(player)` returns:
 
 ```text
 all standalone quests
@@ -59,8 +59,8 @@ The quest lifecycle reads this set through its outbound `CampaignQuestPlayabilit
 
 ## Presentation scopes
 
-`campaign.application.port.inbound.PlayerQuestScopeService` is the incoming
-scope-query contract, implemented by `campaign.application.service.PlayerQuestScopeServiceImpl`.
+`campaign.application.port.inbound.PlayerQuestScopeQuery` is the incoming
+scope-query contract, implemented by `campaign.application.service.PlayerQuestScopeService`.
 It depends only on read ports, never on the lifecycle, so the constructor chain campaign
 lifecycle → quest unlock → campaign playability has no Spring bean cycle. It exposes several
 deliberate views:

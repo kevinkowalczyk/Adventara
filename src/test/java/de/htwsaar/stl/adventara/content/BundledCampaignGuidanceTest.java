@@ -17,7 +17,7 @@ import de.htwsaar.stl.adventara.campaign.application.service.CampaignLifecycleSe
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.CampaignCacheImpl;
 import de.htwsaar.stl.adventara.campaign.infrastructure.parser.YamlCampaignParserImpl;
 import de.htwsaar.stl.adventara.campaign.application.service.CampaignStateQueryService;
-import de.htwsaar.stl.adventara.campaign.application.service.PlayerQuestScopeServiceImpl;
+import de.htwsaar.stl.adventara.campaign.application.service.PlayerQuestScopeService;
 import de.htwsaar.stl.adventara.dialogue.application.port.DialogueRepository;
 import de.htwsaar.stl.adventara.dialogue.application.service.DialogueQuestOfferQueryService;
 import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
@@ -132,7 +132,7 @@ class BundledCampaignGuidanceTest {
         campaignState = new CampaignStateQueryService(campaignCache);
         var statuses = new QuestStatusQueryService(questStatuses);
         var statusWriter = new QuestStatusWriter(questStatuses, publisher);
-        var scope = new PlayerQuestScopeServiceImpl(
+        var scope = new PlayerQuestScopeService(
                 statuses, campaignState, campaigns, questCatalog);
         NpcRepository npcs = mock(NpcRepository.class);
         DialogueRepository dialogues = mock(DialogueRepository.class);

@@ -4,7 +4,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /** Reads cached quest scopes exposed to a player-facing campaign or quest use case. */
-public interface PlayerQuestScopeService {
+public interface PlayerQuestScopeQuery {
 
     /**
      * Returns standalone quests plus quests from the player's tracked campaign.

@@ -5,7 +5,7 @@ import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceActio
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceContact;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceState;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceStep;
-import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerQuestScopeService;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerQuestScopeQuery;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignGuidanceQuery;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.filter.QuestScopeFilter;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.view.QuestJournalView;
@@ -47,7 +47,7 @@ class QuestGuiServiceTest {
     private static final String OTHER_ACTIVE_CAMPAIGN_QUEST = "Rebuild the Arsenal";
 
     @Mock
-    private PlayerQuestScopeService questScopeService;
+    private PlayerQuestScopeQuery questScopeService;
     @Mock
     private QuestStatusQuery statusQuery;
     @Mock

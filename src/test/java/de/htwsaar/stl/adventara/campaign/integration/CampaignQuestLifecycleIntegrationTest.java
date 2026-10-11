@@ -15,7 +15,7 @@ import de.htwsaar.stl.adventara.campaign.infrastructure.cache.CampaignCacheImpl;
 import de.htwsaar.stl.adventara.campaign.infrastructure.listener.CampaignListener;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
 import de.htwsaar.stl.adventara.campaign.application.service.CampaignStateQueryService;
-import de.htwsaar.stl.adventara.campaign.application.service.PlayerQuestScopeServiceImpl;
+import de.htwsaar.stl.adventara.campaign.application.service.PlayerQuestScopeService;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCache;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
 import de.htwsaar.stl.adventara.quest.application.service.QuestLifecycleService;
@@ -92,7 +92,7 @@ class CampaignQuestLifecycleIntegrationTest {
                 questStatusWriter,
                 mock(QuestProgressService.class),
                 (player, completed, npcId) -> new RequirementContext(completed, List.of(), npcId),
-                new CampaignQuestPlayabilityAdapter(new PlayerQuestScopeServiceImpl(
+                new CampaignQuestPlayabilityAdapter(new PlayerQuestScopeService(
                         questStatuses, campaignState, campaignRepository, questService)),
                 new GreenrobotDomainEventPublisher(eventBus)
         );
