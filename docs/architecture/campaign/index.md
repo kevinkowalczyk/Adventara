@@ -29,9 +29,9 @@ It does not own:
 ```text
 campaign/
 ├── application/
-│   ├── model/          Immutable guidance results and the tracked-campaign quest view
+│   ├── model/          Immutable guidance results
 │   ├── port/           Outbound: CampaignStateStore, CampaignStatusRepository
-│   │   └── inbound/    State reader, quest scopes, lifecycle, initializer, guidance, quest view
+│   │   └── inbound/    State reader, quest scopes, lifecycle, initializer, guidance
 │   └── service/        Implementations of the inbound ports, guidance presenter
 ├── domain/
 │   ├── model/          Static campaign definitions
@@ -59,7 +59,6 @@ The campaign feature follows the [ports and adapters conventions](../ports-and-a
 | `CampaignLifecycleService` | interaction, activation, selection, completion, unlocking | `CampaignListener`, `PlayerDataLoader` |
 | `CampaignStatusInitializer` | `LOCKED` rows for newly configured campaigns | `PlayerDataLoader` |
 | `CampaignGuidanceQuery` | next steps of the tracked campaign | campaign and quest menus, notifications |
-| `CampaignQuestViewService` | quests of the tracked campaign with statuses (currently unused) | — |
 
 | Outbound port | Adapter |
 | --- | --- |

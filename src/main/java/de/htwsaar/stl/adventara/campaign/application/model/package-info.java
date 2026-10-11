@@ -1,2 +1,2 @@
-/** Immutable campaign guidance results and the tracked-campaign quest view. */
+/** Immutable campaign guidance results. */
 package de.htwsaar.stl.adventara.campaign.application.model;

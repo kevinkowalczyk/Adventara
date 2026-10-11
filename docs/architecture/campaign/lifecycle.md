@@ -74,8 +74,6 @@ deliberate views:
 
 This separates gameplay eligibility from display focus. A menu can stay concise without silently pausing background campaign progress.
 
-`CampaignQuestViewService` (inbound port, application service and `application.model.CampaignQuestView`) provides a read-only list of quest definitions and statuses for the tracked campaign. It does not mutate status or tracking and currently has no production caller.
-
 ## Newly added definitions
 
 After persisted player data loads, `PlayerDataLoader` calls `CampaignStatusInitializer.initializeMissing`, which compares cached campaign IDs with the current repository. Missing campaign definitions are inserted through `CampaignStatusRepository` with `LOCKED` status and added to the store without marking the player dirty; persistence failures propagate to the coordinated login. Eligibility is evaluated in the player's owning execution context through

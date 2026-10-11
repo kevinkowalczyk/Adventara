@@ -11,8 +11,6 @@ import de.htwsaar.stl.adventara.campaign.domain.model.CampaignRequirement;
 import de.htwsaar.stl.adventara.campaign.domain.model.CampaignType;
 import de.htwsaar.stl.adventara.campaign.domain.model.Completion;
 import de.htwsaar.stl.adventara.campaign.infrastructure.database.CampaignDao;
-import de.htwsaar.stl.adventara.campaign.application.model.CampaignQuestView;
-import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignQuestViewService;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
 import de.htwsaar.stl.adventara.campaign.application.port.CampaignStateStore;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignStatusInitializer;
@@ -72,8 +70,6 @@ class CampaignLifecycleIntegrationTest {
     private CampaignStatusInitializer campaignStatusInitializer;
     @Autowired
     private CampaignStateStore campaignStateStore;
-    @Autowired
-    private CampaignQuestViewService campaignQuestViewService;
     @Autowired
     private QuestLifecycleService questLifecycleService;
     @Autowired
@@ -215,45 +211,6 @@ class CampaignLifecycleIntegrationTest {
         assertThat(campaignState.getCampaignStatus(playerId, START_CAMPAIGN_ID))
                 .as("campaign status after reloading player data")
                 .contains(CampaignStatus.IN_PROGRESS);
-    }
-
-    @Test
-    void trackedCampaignQuestView_ShouldFollowSelectionAndExcludeUnrelatedQuests() {
-        // Arrange
-        initializePlayerData();
-        campaignLifecycleService.activateCampaign(playerId, START_CAMPAIGN_ID);
-        campaignLifecycleService.activateCampaign(playerId, SECOND_CAMPAIGN_ID);
-
-        // Act
-        List<CampaignQuestView> secondCampaignView =
-                campaignQuestViewService.getTrackedCampaignQuests(playerId);
-
-        // Assert
-        assertThat(secondCampaignView)
-                .as("quest view of the most recently tracked campaign")
-                .extracting(view -> view.quest().name(), CampaignQuestView::status)
-                .containsExactly(org.assertj.core.groups.Tuple.tuple(
-                        SECOND_QUEST,
-                        QuestStatus.UNLOCKED
-                ));
-
-        // Act
-        campaignLifecycleService.selectCampaign(playerId, START_CAMPAIGN_ID);
-        List<CampaignQuestView> startCampaignView =
-                campaignQuestViewService.getTrackedCampaignQuests(playerId);
-
-        // Assert
-        assertThat(startCampaignView)
-                .as("quest view after selecting another in-progress campaign")
-                .extracting(view -> view.quest().name(), CampaignQuestView::status)
-                .containsExactly(org.assertj.core.groups.Tuple.tuple(
-                        START_QUEST,
-                        QuestStatus.UNLOCKED
-                ));
-        assertThat(startCampaignView)
-                .as("campaign view should exclude standalone and other campaign quests")
-                .extracting(view -> view.quest().name())
-                .doesNotContain(STANDALONE_QUEST, SECOND_QUEST, FOLLOW_UP_QUEST);
     }
 
     @Test
