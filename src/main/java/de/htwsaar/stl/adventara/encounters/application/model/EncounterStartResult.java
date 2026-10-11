@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.encounters.domain.service;
+package de.htwsaar.stl.adventara.encounters.application.model;
 
 /** STARTED confirms the initial wave; failed or aborted starts have finished their cleanup. */
 public enum EncounterStartResult {

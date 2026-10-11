@@ -13,7 +13,7 @@ import de.htwsaar.stl.adventara.encounters.domain.model.Encounter;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterEnemy;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterOutcome;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterSession;
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartResult;
+import de.htwsaar.stl.adventara.encounters.application.model.EncounterStartResult;
 import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;

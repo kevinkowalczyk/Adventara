@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.encounters.bukkit.adapter;
 
 import de.htwsaar.stl.adventara.encounters.application.port.EncounterStartFeedback;
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartResult;
+import de.htwsaar.stl.adventara.encounters.application.model.EncounterStartResult;
 import de.htwsaar.stl.adventara.notification.application.service.NotificationFactory;
 import de.htwsaar.stl.adventara.notification.bukkit.adapter.NotificationManager;
 import java.util.UUID;

@@ -3,7 +3,7 @@ package de.htwsaar.stl.adventara.encounters.bukkit;
 import de.htwsaar.stl.adventara.encounters.application.port.EncounterStartFeedback;
 import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterService;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterSessionState;
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartResult;
+import de.htwsaar.stl.adventara.encounters.application.model.EncounterStartResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.bukkit.event.EventHandler;

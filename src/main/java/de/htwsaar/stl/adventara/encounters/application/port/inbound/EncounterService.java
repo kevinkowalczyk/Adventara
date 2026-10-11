@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.encounters.application.port.inbound;
 
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterSession;
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartResult;
+import de.htwsaar.stl.adventara.encounters.application.model.EncounterStartResult;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;

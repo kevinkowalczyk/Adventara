@@ -21,7 +21,7 @@ import de.htwsaar.stl.adventara.encounters.domain.model.EncounterSpawn;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterWave;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterOutcome;
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartResult;
+import de.htwsaar.stl.adventara.encounters.application.model.EncounterStartResult;
 import de.htwsaar.stl.adventara.encounters.infrastructure.cache.EncounterCacheImpl;
 import de.htwsaar.stl.adventara.encounters.infrastructure.listener.EncounterOutcomeListener;
 import de.htwsaar.stl.adventara.encounters.application.port.EncounterDefinitionSource;
