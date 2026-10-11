@@ -50,7 +50,7 @@ public class CampaignListener {
 
     @Subscribe
     public void onQuestCompleted(QuestCompletedEvent event) {
-        String questKey = event.getQuest().getId();
+        String questKey = event.getQuestKey();
 
         campaignRepository.findCampaignIdForQuest(questKey)
                 .flatMap(campaignRepository::findById)

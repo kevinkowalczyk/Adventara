@@ -105,7 +105,7 @@ class QuestLifecycleServiceTest {
         assertThat(statuses.get(player, QUEST)).contains(QuestStatus.COMPLETED);
         assertThat(statuses.get(player, FOLLOW_UP)).contains(QuestStatus.UNLOCKED);
         assertThat(events.eventsOf(QuestCompletedEvent.class)).singleElement()
-                .satisfies(event -> assertThat(event.getQuest().getId()).isEqualTo(QUEST));
+                .satisfies(event -> assertThat(event.getQuestKey()).isEqualTo(QUEST));
         assertThat(events.events()).extracting(Object::getClass).containsSubsequence(
                 QuestCompletedEvent.class, QuestUnlockedEvent.class);
     }

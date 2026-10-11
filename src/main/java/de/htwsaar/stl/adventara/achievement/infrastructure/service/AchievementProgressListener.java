@@ -12,12 +12,15 @@ import de.htwsaar.stl.adventara.gameplay.domain.model.BlockTagKey;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.BlockBrokenEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.EntityKillEvent;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
+import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.BlockTagObjective;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.skills.domain.events.LevelUpEvent;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.greenrobot.eventbus.Subscribe;
 import org.springframework.stereotype.Component;
@@ -28,6 +31,7 @@ public class AchievementProgressListener {
 
     private final DomainEventSubscriptions eventSubscriptions;
     private final AchievementService achievements;
+    private final QuestCatalogQuery questCatalog;
 
     @PostConstruct
     public void registerEventHandlers() {
@@ -36,19 +40,24 @@ public class AchievementProgressListener {
 
     @Subscribe
     public void questCompleted(QuestCompletedEvent event) {
-        var quest = event.getQuest();
-        String questId = quest.getId();
+        String questId = event.getQuestKey();
         achievements.observeSource(
                 event.getPlayer(),
                 new AchievementProgressKey(AchievementRequirementType.QUEST_COMPLETED,
                         new AchievementTarget.QuestId(questId)), questId, 1);
+        questCatalog.getQuest(questId).ifPresent(quest -> observeQuestTraits(event.getPlayer(), quest));
+    }
+
+    /** Category, fighting and wood achievements depend on the completed quest's definition. */
+    private void observeQuestTraits(UUID player, Quest quest) {
+        String questId = quest.getId();
         if (quest.getQuestType() != null) {
-            achievements.observeSource(event.getPlayer(),
+            achievements.observeSource(player,
                     new AchievementProgressKey(AchievementRequirementType.QUEST_CATEGORY_COMPLETED,
                             new AchievementTarget.QuestCategory(quest.getQuestType())), questId, 1);
         }
         if (quest.getQuestType() == QuestType.FIGHTING) {
-            achievements.observeSource(event.getPlayer(),
+            achievements.observeSource(player,
                     new AchievementProgressKey(AchievementRequirementType.FIGHTING_QUEST_COMPLETED,
                             AchievementTarget.All.INSTANCE), questId, 1);
         }
@@ -57,7 +66,7 @@ public class AchievementProgressListener {
                         && blocks.tag().equals(new BlockTagKey("minecraft:logs")));
         if (requiresWood) {
             achievements.observeSource(
-                    event.getPlayer(),
+                    player,
                     new AchievementProgressKey(AchievementRequirementType.WOOD_QUEST_COMPLETED,
                             AchievementTarget.All.INSTANCE), questId, 1);
         }

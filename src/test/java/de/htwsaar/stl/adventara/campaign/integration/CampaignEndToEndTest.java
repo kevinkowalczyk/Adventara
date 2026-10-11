@@ -153,7 +153,7 @@ public class CampaignEndToEndTest {
                 .contains(BUILDER_CAMPAIGN_ID);
         assertThat(eventRecorder.questCompletedEvents)
                 .as("quest completion event emitted for the final quest")
-                .extracting(event -> event.getQuest().getName())
+                .extracting(QuestCompletedEvent::getQuestKey)
                 .containsExactly(FOREST_QUEST);
         assertThat(eventRecorder.campaignCompletedEvents)
                 .as("campaign completion event emitted for the finished campaign")

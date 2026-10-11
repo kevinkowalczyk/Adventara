@@ -11,7 +11,6 @@ import de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleService
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignInteractionEvent;
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
-import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import java.util.Optional;
@@ -195,10 +194,7 @@ class CampaignListenerTest {
     }
 
     private QuestCompletedEvent completedQuest(String questName) {
-        Quest quest = new Quest();
-        quest.setId(questName);
-        quest.setName(questName);
-        return new QuestCompletedEvent(PLAYER_ID, quest);
+        return new QuestCompletedEvent(PLAYER_ID, questName);
     }
 
     private CampaignInteractionEvent campaignInteraction() {

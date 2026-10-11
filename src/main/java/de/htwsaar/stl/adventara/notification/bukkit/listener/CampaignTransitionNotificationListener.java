@@ -60,7 +60,7 @@ public class CampaignTransitionNotificationListener {
 
     @Subscribe
     public void onQuestCompleted(QuestCompletedEvent event) {
-        record(event.getPlayer(), Kind.QUEST_COMPLETED, event.getQuest().getId());
+        record(event.getPlayer(), Kind.QUEST_COMPLETED, event.getQuestKey());
     }
 
     @Subscribe

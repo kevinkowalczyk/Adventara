@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import de.htwsaar.stl.adventara.quest.application.port.QuestStatusStore;
+import de.htwsaar.stl.adventara.quest.application.service.QuestCatalogService;
 import de.htwsaar.stl.adventara.quest.application.service.QuestLifecycleService;
 import de.htwsaar.stl.adventara.quest.application.service.QuestProgressService;
 import de.htwsaar.stl.adventara.quest.application.service.QuestStatusWriter;
@@ -51,10 +52,12 @@ class QuestRewardCompletionTest {
                 effects.add("money:" + amount);
                 return RewardDeliveryResult.success();
             }, skills);
-    private final RewardsListener listener = new RewardsListener(mock(DomainEventSubscriptions.class), rewardService);
+    private final QuestCatalogService catalog = InMemoryQuestDefinitions.catalogOf(List.of(quest));
+    private final RewardsListener listener =
+            new RewardsListener(mock(DomainEventSubscriptions.class), rewardService, catalog);
     private final GreenrobotDomainEventPublisher publisher = new GreenrobotDomainEventPublisher(eventBus);
     private final QuestLifecycleService lifecycle = new QuestLifecycleService(
-            InMemoryQuestDefinitions.catalogOf(List.of(quest)),
+            catalog,
             statuses,
             new QuestStatusWriter(statuses, publisher),
             mock(QuestProgressService.class),
@@ -93,12 +96,21 @@ class QuestRewardCompletionTest {
     }
 
     @Test
+    void listener_ShouldGrantNothingForQuestWithoutLoadedDefinition() {
+        // Act
+        eventBus.post(new QuestCompletedEvent(player, "removed_quest"));
+
+        // Assert
+        assertThat(effects).isEmpty();
+    }
+
+    @Test
     void listener_ShouldStopGrantingAfterUnregistering() {
         // Arrange
         eventBus.unregister(listener);
 
         // Act
-        eventBus.post(new QuestCompletedEvent(player, quest));
+        eventBus.post(new QuestCompletedEvent(player, questId));
 
         // Assert
         assertThat(effects).isEmpty();

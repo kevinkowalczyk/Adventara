@@ -164,7 +164,7 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
         }
 
         statusWriter.write(player, questKey, QuestStatus.COMPLETED);
-        eventPublisher.publish(new QuestCompletedEvent(player, catalog.getQuest(questKey).orElse(null)));
+        eventPublisher.publish(new QuestCompletedEvent(player, questKey));
         unlockEligible(player);
     }
 

@@ -102,7 +102,8 @@ class AchievementLoadReconciliationTest {
         var service = new AchievementServiceImpl(cache, registry, sources, Clock.systemUTC(),
                 new PlayerDataCacheImpl(), new GreenrobotDomainEventPublisher(bus),
                 new AchievementEvaluator(registry));
-        var listener = new AchievementProgressListener(mock(DomainEventSubscriptions.class), service);
+        var catalog = mock(QuestCatalogQuery.class);
+        var listener = new AchievementProgressListener(mock(DomainEventSubscriptions.class), service, catalog);
         bus.register(listener);
         bus.post(new LevelUpEvent(player, SkillType.MINING, 9, 10));
         for (String id : List.of("first", "second")) {
@@ -110,7 +111,8 @@ class AchievementLoadReconciliationTest {
             when(quest.getId()).thenReturn(id);
             when(quest.getQuestType()).thenReturn(QuestType.FIGHTING);
             when(quest.getObjectives()).thenReturn(List.of());
-            bus.post(new QuestCompletedEvent(player, quest));
+            when(catalog.getQuest(id)).thenReturn(Optional.of(quest));
+            bus.post(new QuestCompletedEvent(player, id));
         }
         cache.replace(player, AchievementSnapshot.empty());
         service.completeLoad(player);

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.AchievementRank;
 import de.htwsaar.stl.adventara.achievement.domain.model.progress.AchievementStatisticKey;
@@ -45,7 +46,8 @@ class AchievementActionsTest {
         var service = new AchievementServiceImpl(cache, registry, requirements, Clock.systemUTC(),
                 new PlayerDataCacheImpl(), new GreenrobotDomainEventPublisher(bus),
                 new AchievementEvaluator(registry));
-        var listener = new AchievementProgressListener(mock(DomainEventSubscriptions.class), service);
+        var listener = new AchievementProgressListener(mock(DomainEventSubscriptions.class), service,
+                mock(QuestCatalogQuery.class));
         bus.register(listener);
         service.completeLoad(player);
 
