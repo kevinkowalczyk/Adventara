@@ -4,9 +4,6 @@ import static de.htwsaar.stl.adventara.testsupport.ConcurrentTestActions.runConc
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.player.PlayerAchievement;
-import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCache;
-import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureDiscovery;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
 import de.htwsaar.stl.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
@@ -20,7 +17,6 @@ import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.skills.infrastructure.cache.SkillCache;
 import de.htwsaar.stl.adventara.skills.infrastructure.cache.SkillCacheImpl;
 import java.time.LocalDateTime;
-import java.util.Collection;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -121,27 +117,5 @@ class PlayerCacheConcurrencyTest {
         assertThat(cache.getAll(PLAYER_ID).get(WORLD_ID))
                 .as("the discovery must remain cached")
                 .containsExactly(discovery);
-    }
-
-    @Test
-    void achievementCollections_ShouldBeIndependentOfLaterCacheWrites() {
-        // Arrange
-        AchievementCache cache = new AchievementCacheImpl();
-        String achievementId = "QUEST_HUNTER";
-        PlayerAchievement first = new PlayerAchievement(PLAYER_ID, achievementId, java.time.Instant.parse("2026-01-01T00:00:00Z"));
-        cache.saveAchievement(first);
-
-        // Act
-        Collection<PlayerAchievement> snapshot = cache.getAllPlayerAchievements(PLAYER_ID);
-        cache.saveAchievement(new PlayerAchievement(PLAYER_ID, achievementId, java.time.Instant.parse("2026-01-02T00:00:00Z")));
-
-        // Assert
-        assertThat(snapshot)
-                .as("a returned achievement collection must retain its original values")
-                .containsExactly(first);
-
-        assertThatThrownBy(snapshot::clear)
-                .as("callers must not remove achievements through a collection view")
-                .isInstanceOf(UnsupportedOperationException.class);
     }
 }

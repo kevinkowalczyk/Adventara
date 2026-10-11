@@ -4,7 +4,6 @@ import de.htwsaar.stl.adventara.achievement.domain.events.AchievementProgressCha
 import de.htwsaar.stl.adventara.achievement.domain.events.AchievementUnlockedEvent;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
 import de.htwsaar.stl.adventara.achievement.domain.model.player.AchievementPlayerState;
-import de.htwsaar.stl.adventara.achievement.domain.model.player.PlayerAchievement;
 import de.htwsaar.stl.adventara.achievement.domain.model.presentation.AchievementEntry;
 import de.htwsaar.stl.adventara.achievement.domain.model.presentation.AchievementOverview;
 import de.htwsaar.stl.adventara.achievement.domain.model.progress.AchievementChange;
@@ -29,7 +28,6 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -45,16 +43,6 @@ public class AchievementServiceImpl implements AchievementService {
     private final PlayerDataCache playerData;
     private final DomainEventPublisher events;
     private final AchievementEvaluator evaluator;
-
-    @Override
-    public Optional<PlayerAchievement> getPlayerAchievement(UUID playerId, String achievementId) {
-        return cache.getPlayerAchievement(playerId, achievementId);
-    }
-
-    @Override
-    public Collection<PlayerAchievement> getAllAchievements(UUID playerId) {
-        return cache.getAllPlayerAchievements(playerId);
-    }
 
     @Override
     public AchievementOverview overview(UUID playerId) {
@@ -88,69 +76,6 @@ public class AchievementServiceImpl implements AchievementService {
     }
 
     @Override
-    public boolean isReady(UUID playerId) {
-        return cache.withPlayer(playerId, AchievementPlayerState::ready);
-    }
-
-    @Override
-    public int getProgress(UUID playerId, String achievementId) {
-        return cache.withPlayer(playerId,
-                state -> sourceProgress(
-                        playerId,
-                        state,
-                        requireDefinition(achievementId).requirement().progressKey()));
-    }
-
-    @Override
-    public boolean checkRequirementsForAchievement(
-            UUID playerId,
-            String achievementId
-    ) {
-        return cache.withPlayer(playerId,
-                state -> isUnlockable(playerId, state, requireDefinition(achievementId)));
-    }
-
-    @Override
-    public PlayerAchievement unlockAchievement(
-            UUID playerId,
-            String achievementId
-    ) {
-        return cache.withPlayer(playerId, state -> {
-            if (state.unlocks().containsKey(achievementId)) {
-                return new PlayerAchievement(
-                        playerId, achievementId, state.unlocks().get(achievementId));
-            }
-            if (!isUnlockable(playerId, state, requireDefinition(achievementId))) {
-                throw new IllegalStateException("Achievement not unlockable: " + achievementId);
-            }
-            unlock(playerId, achievementId, state);
-            evaluate(playerId, state, registry.dependentsOf(achievementId));
-            return new PlayerAchievement(
-                    playerId, achievementId, state.unlocks().get(achievementId));
-        });
-    }
-
-    @Override
-    public Optional<PlayerAchievement> tryUnlockAchievement(
-            UUID playerId,
-            String achievementId
-    ) {
-        return cache.withPlayer(playerId, state -> {
-            if (state.unlocks().containsKey(achievementId)) {
-                return Optional.of(new PlayerAchievement(
-                        playerId, achievementId, state.unlocks().get(achievementId)));
-            }
-            if (!isUnlockable(playerId, state, requireDefinition(achievementId))) {
-                return Optional.empty();
-            }
-            unlock(playerId, achievementId, state);
-            evaluate(playerId, state, registry.dependentsOf(achievementId));
-            return Optional.of(new PlayerAchievement(
-                    playerId, achievementId, state.unlocks().get(achievementId)));
-        });
-    }
-
-    @Override
     public void completeLoad(UUID playerId) {
         cache.withPlayer(playerId, state -> {
             while (!state.pending().isEmpty()) {
@@ -171,11 +96,6 @@ public class AchievementServiceImpl implements AchievementService {
     @Override
     public void recordAction(UUID playerId, AchievementStatisticKey statistic) {
         acceptChange(playerId, new AchievementChange.Action(statistic));
-    }
-
-    @Override
-    public void sourceChanged(UUID playerId, AchievementProgressKey key) {
-        acceptChange(playerId, new AchievementChange.Source(key));
     }
 
     @Override
@@ -201,16 +121,6 @@ public class AchievementServiceImpl implements AchievementService {
             }
             return null;
         });
-    }
-
-    private boolean isUnlockable(
-            UUID playerId,
-            AchievementPlayerState state,
-            Achievement definition
-    ) {
-        return state.ready()
-                && evaluator.isSatisfied(definition, state.unlocks().keySet(),
-                        key -> sourceProgress(playerId, state, key));
     }
 
     private int sourceProgress(

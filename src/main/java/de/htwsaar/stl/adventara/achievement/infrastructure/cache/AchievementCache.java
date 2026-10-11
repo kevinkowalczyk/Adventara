@@ -2,9 +2,6 @@ package de.htwsaar.stl.adventara.achievement.infrastructure.cache;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.player.AchievementPlayerState;
 import de.htwsaar.stl.adventara.achievement.domain.model.player.AchievementSnapshot;
-import de.htwsaar.stl.adventara.achievement.domain.model.player.PlayerAchievement;
-import java.util.Collection;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 
@@ -43,28 +40,4 @@ public interface AchievementCache {
      * @param playerId owner of the cache entry to remove
      */
     void remove(UUID playerId);
-
-    /**
-     * Stores an unlock only if absent, preserving an existing first-unlock timestamp.
-     *
-     * @param achievement immutable unlock whose player and achievement ID identify the entry
-     */
-    void saveAchievement(PlayerAchievement achievement);
-
-    /**
-     * Looks up a cached unlock without consulting current definitions.
-     *
-     * @param playerId owner of the unlock
-     * @param achievementId stable current or historical achievement ID
-     * @return stored unlock or empty when no unlock is cached
-     */
-    Optional<PlayerAchievement> getPlayerAchievement(UUID playerId, String achievementId);
-
-    /**
-     * Copies all cached unlocks, including historical IDs missing from the active catalogue.
-     *
-     * @param playerId owner of the unlocks
-     * @return immutable collection of cached unlock values
-     */
-    Collection<PlayerAchievement> getAllPlayerAchievements(UUID playerId);
 }

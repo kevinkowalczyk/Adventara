@@ -74,7 +74,7 @@ class AchievementLoadReconciliationTest {
         cache.replace(player, AchievementSnapshot.empty());
         service.completeLoad(player);
 
-        assertThat(service.getProgress(player, "quests")).isEqualTo(3);
+        assertThat(progressOf(service, player, "quests")).isEqualTo(3);
         assertThat(cache.snapshot(player).unlocks()).containsKey("quests");
         assertThat(cache.snapshot(player).statistics()).isEmpty();
     }
@@ -115,8 +115,8 @@ class AchievementLoadReconciliationTest {
         cache.replace(player, AchievementSnapshot.empty());
         service.completeLoad(player);
 
-        assertThat(service.getProgress(player, "mining")).isEqualTo(10);
-        assertThat(service.getProgress(player, "fighting")).isEqualTo(2);
+        assertThat(progressOf(service, player, "mining")).isEqualTo(10);
+        assertThat(progressOf(service, player, "fighting")).isEqualTo(2);
         assertThat(cache.snapshot(player).unlocks()).containsOnlyKeys("mining", "fighting");
         assertThat(cache.snapshot(player).statistics()).isEmpty();
         Set<AchievementProgressKey> observationKeys = cache.withPlayer(
@@ -141,5 +141,11 @@ class AchievementLoadReconciliationTest {
                 new AchievementTarget.Block(BlockKey.minecraft("stone")));
         assertThatThrownBy(() -> service.observeSource(UUID.randomUUID(), actionKey, "fake", 500))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("recordAction");
+    }
+
+    private static int progressOf(AchievementServiceImpl service, UUID player, String id) {
+        return service.overview(player).entries().stream()
+                .filter(entry -> entry.achievementId().equals(id))
+                .findFirst().orElseThrow().progress();
     }
 }

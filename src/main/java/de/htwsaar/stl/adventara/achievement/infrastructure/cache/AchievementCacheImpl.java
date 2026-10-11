@@ -2,11 +2,8 @@ package de.htwsaar.stl.adventara.achievement.infrastructure.cache;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.player.AchievementPlayerState;
 import de.htwsaar.stl.adventara.achievement.domain.model.player.AchievementSnapshot;
-import de.htwsaar.stl.adventara.achievement.domain.model.player.PlayerAchievement;
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
@@ -34,31 +31,6 @@ public class AchievementCacheImpl implements AchievementCache {
 
     private Object lock(UUID playerId) {
         return locks[Math.floorMod(playerId.hashCode(), locks.length)];
-    }
-
-    @Override
-    public void saveAchievement(PlayerAchievement achievement) {
-        withPlayer(achievement.player(),
-                state -> state.unlocks().putIfAbsent(
-                        achievement.achievementId(), achievement.unlockedAt()));
-    }
-
-    @Override
-    public Optional<PlayerAchievement> getPlayerAchievement(UUID playerId, String id) {
-        return withPlayer(playerId,
-                state -> Optional.ofNullable(state.unlocks().get(id))
-                        .map(time -> new PlayerAchievement(playerId, id, time)));
-    }
-
-    @Override
-    public Collection<PlayerAchievement> getAllPlayerAchievements(UUID playerId) {
-        return withPlayer(playerId,
-                state -> state.unlocks()
-                        .entrySet()
-                        .stream()
-                        .map(entry -> new PlayerAchievement(
-                                playerId, entry.getKey(), entry.getValue()))
-                        .toList());
     }
 
     @Override

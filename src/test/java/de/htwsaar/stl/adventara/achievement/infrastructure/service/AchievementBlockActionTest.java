@@ -80,7 +80,7 @@ public class AchievementBlockActionTest {
         assertThat(cache.snapshot(player).unlocks()).containsOnlyKeys("exact", "logs");
         assertThat(collected.changed).extracting(AchievementProgressChangedEvent::achievementId)
                 .containsExactlyInAnyOrder("exact", "logs", "all");
-        assertThat(service.getProgress(player, "all")).isEqualTo(1);
+        assertThat(progressOf(service, player, "all")).isEqualTo(1);
     }
 
     @Test
@@ -98,7 +98,7 @@ public class AchievementBlockActionTest {
         assertThat(cache.snapshot(player).statistics()).hasSize(4);
         assertThat(cache.snapshot(player).statistics().values()).containsOnly(1L);
         assertThat(cache.snapshot(player).unlocks()).containsOnlyKeys("exact", "logs");
-        assertThat(service.getProgress(player, "all")).isEqualTo(1);
+        assertThat(progressOf(service, player, "all")).isEqualTo(1);
     }
 
     @Test
@@ -169,5 +169,11 @@ public class AchievementBlockActionTest {
         public void onChanged(AchievementProgressChangedEvent event) {
             changed.add(event);
         }
+    }
+
+    private static int progressOf(AchievementServiceImpl service, UUID player, String id) {
+        return service.overview(player).entries().stream()
+                .filter(entry -> entry.achievementId().equals(id))
+                .findFirst().orElseThrow().progress();
     }
 }
