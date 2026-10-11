@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.skills.application.passive;
+package de.htwsaar.stl.adventara.skills.application.model;
 
 /** Actual outcome, including disconnect or retirement before a queued effect can run. */
 public enum PassiveEffectStatus {

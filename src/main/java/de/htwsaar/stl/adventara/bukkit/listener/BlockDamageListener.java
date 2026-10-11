@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.bukkit.listener;
 
 import de.htwsaar.stl.adventara.gameplay.bukkit.adapter.BukkitBlockSourceFactory;
-import de.htwsaar.stl.adventara.skills.application.port.BlockSkillRewardResolver;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.BlockSkillRewardQuery;
 import de.htwsaar.stl.adventara.skills.bukkit.registries.damage.BlockDamageHandlerRegistry;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.block.Block;
@@ -18,7 +18,7 @@ public class BlockDamageListener implements Listener {
 
     private final BlockDamageHandlerRegistry handlerRegistry;
     private final BukkitBlockSourceFactory sourceFactory;
-    private final BlockSkillRewardResolver skillRewards;
+    private final BlockSkillRewardQuery skillRewards;
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onBlockDamageEvent(BlockDamageEvent event) {

@@ -1,12 +1,12 @@
-package de.htwsaar.stl.adventara.skills.infrastructure.ability.passive;
+package de.htwsaar.stl.adventara.skills.infrastructure.listener;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
-import de.htwsaar.stl.adventara.skills.application.passive.PassiveAbilityServiceImpl;
-import de.htwsaar.stl.adventara.skills.application.passive.PassiveEffectResult;
+import de.htwsaar.stl.adventara.skills.application.service.PassiveAbilityService;
+import de.htwsaar.stl.adventara.skills.application.model.PassiveEffectResult;
 import de.htwsaar.stl.adventara.skills.application.port.PassiveEffectPort;
 import de.htwsaar.stl.adventara.skills.domain.ability.definition.AbilityDefinition;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
@@ -24,16 +24,16 @@ import org.greenrobot.eventbus.EventBus;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-class AbilityApplierTest {
+class PassiveAbilityListenerTest {
 
     private final UUID player = UUID.randomUUID();
     private final EventBus eventBus = new EventBus();
     private final RecordingEffectPort effectPort = new RecordingEffectPort();
-    private final PassiveAbilityServiceImpl service = new PassiveAbilityServiceImpl(List.of(
+    private final PassiveAbilityService service = new PassiveAbilityService(List.of(
             new AbilityDefinition(SkillType.COMBAT, AbilityType.MAX_HEALTH,
                     new TreeMap<>(Map.of(1, new AbilityValue(1.0), 5, new AbilityValue(1.25))))),
             effectPort);
-    private final AbilityApplier applier = new AbilityApplier(mock(DomainEventSubscriptions.class), service);
+    private final PassiveAbilityListener applier = new PassiveAbilityListener(mock(DomainEventSubscriptions.class), service);
 
     @AfterEach
     void tearDown() {

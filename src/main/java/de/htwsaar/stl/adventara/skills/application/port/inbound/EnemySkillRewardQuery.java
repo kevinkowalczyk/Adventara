@@ -1,11 +1,11 @@
-package de.htwsaar.stl.adventara.skills.application.port;
+package de.htwsaar.stl.adventara.skills.application.port.inbound;
 
 import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillExperienceReward;
 import java.util.Optional;
 
 /** Resolves skill rewards from immutable enemy observations, independently of quest targets. */
-public interface EnemySkillRewardResolver {
+public interface EnemySkillRewardQuery {
 
     /**
      * Resolves the unscaled reward without world access, scheduling or experience assignment.

@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.skills.infrastructure.ability.definition;
+package de.htwsaar.stl.adventara.skills.infrastructure.definition;
 
 import de.htwsaar.stl.adventara.skills.domain.ability.definition.AbilityConfigException;
 import de.htwsaar.stl.adventara.skills.domain.ability.definition.AbilityDefinition;

@@ -5,7 +5,7 @@ import de.htwsaar.stl.adventara.blocktracker.domain.BlockPlacementStatus;
 import de.htwsaar.stl.adventara.debug.CorrelationContext;
 import de.htwsaar.stl.adventara.debug.CorrelationScope;
 import de.htwsaar.stl.adventara.gameplay.bukkit.adapter.BukkitBlockSourceFactory;
-import de.htwsaar.stl.adventara.skills.application.port.BlockSkillRewardResolver;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.BlockSkillRewardQuery;
 import de.htwsaar.stl.adventara.skills.bukkit.registries.block.BlockBreakHandlerRegistry;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Chunk;
@@ -28,7 +28,7 @@ public class BlockBreakListener implements Listener {
     private final BlockTrackerService trackerService;
     private final BlockBreakHandlerRegistry handlerRegistry;
     private final BukkitBlockSourceFactory sourceFactory;
-    private final BlockSkillRewardResolver skillRewards;
+    private final BlockSkillRewardQuery skillRewards;
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBlockBreak(BlockBreakEvent event) {

@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.skills.infrastructure.progression.experience;
+package de.htwsaar.stl.adventara.skills.infrastructure.definition;
 
 import de.htwsaar.stl.adventara.skills.domain.progression.experience.ExperienceCurve;
 import de.htwsaar.stl.adventara.skills.domain.progression.experience.ExponentialExperienceCurve;

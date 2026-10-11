@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.bootstrap.config;
 
 import de.htwsaar.stl.adventara.skills.domain.progression.experience.ExperienceCurve;
-import de.htwsaar.stl.adventara.skills.infrastructure.progression.experience.ExperienceCurveConfigLoader;
+import de.htwsaar.stl.adventara.skills.infrastructure.definition.ExperienceCurveConfigLoader;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

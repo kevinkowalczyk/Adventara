@@ -1,7 +1,9 @@
-package de.htwsaar.stl.adventara.skills.application.passive;
+package de.htwsaar.stl.adventara.skills.application.service;
 
+import de.htwsaar.stl.adventara.skills.application.model.PassiveEffectResult;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.PassiveAbilityUseCase;
 import de.htwsaar.stl.adventara.skills.application.port.PassiveEffectPort;
-import de.htwsaar.stl.adventara.skills.application.port.inbound.PassiveAbilityService;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.PassiveAbilityUseCase;
 import de.htwsaar.stl.adventara.skills.domain.ability.definition.AbilityDefinition;
 import de.htwsaar.stl.adventara.skills.domain.ability.definition.AbilityDefinitionIndex;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
@@ -19,12 +21,12 @@ import org.springframework.stereotype.Service;
 
 /** Chooses immutable desired values and isolates each platform effect outcome. */
 @Service
-public class PassiveAbilityServiceImpl implements PassiveAbilityService {
+public class PassiveAbilityService implements PassiveAbilityUseCase {
 
     private final AbilityDefinitionIndex abilityDefinitions;
     private final PassiveEffectPort passiveEffectPort;
 
-    public PassiveAbilityServiceImpl(
+    public PassiveAbilityService(
             List<AbilityDefinition> definitions,
             PassiveEffectPort passiveEffectPort
     ) {
@@ -32,8 +34,7 @@ public class PassiveAbilityServiceImpl implements PassiveAbilityService {
         this.passiveEffectPort = Objects.requireNonNull(passiveEffectPort, "passiveEffectPort");
     }
 
-    @Override
-    public Map<AbilityType, AbilityValue> selectEffects(SkillType skill, int level) {
+    private Map<AbilityType, AbilityValue> selectEffects(SkillType skill, int level) {
         Objects.requireNonNull(skill, "skill");
 
         Map<AbilityType, AbilityValue> selected = new EnumMap<>(AbilityType.class);

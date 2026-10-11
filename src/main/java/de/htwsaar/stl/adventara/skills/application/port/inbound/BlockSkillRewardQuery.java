@@ -1,11 +1,11 @@
-package de.htwsaar.stl.adventara.skills.application.port;
+package de.htwsaar.stl.adventara.skills.application.port.inbound;
 
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillExperienceReward;
 import java.util.Optional;
 
 /** Resolves skill rewards from immutable block observations, independently of quest targets. */
-public interface BlockSkillRewardResolver {
+public interface BlockSkillRewardQuery {
 
     /**
      * Resolves the unscaled reward without world access, scheduling or experience assignment.

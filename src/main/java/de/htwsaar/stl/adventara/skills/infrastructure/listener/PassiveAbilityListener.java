@@ -1,9 +1,9 @@
-package de.htwsaar.stl.adventara.skills.infrastructure.ability.passive;
+package de.htwsaar.stl.adventara.skills.infrastructure.listener;
 
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
-import de.htwsaar.stl.adventara.skills.application.passive.PassiveEffectResult;
-import de.htwsaar.stl.adventara.skills.application.passive.PassiveEffectStatus;
-import de.htwsaar.stl.adventara.skills.application.port.inbound.PassiveAbilityService;
+import de.htwsaar.stl.adventara.skills.application.model.PassiveEffectResult;
+import de.htwsaar.stl.adventara.skills.application.model.PassiveEffectStatus;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.PassiveAbilityUseCase;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
 import de.htwsaar.stl.adventara.skills.domain.events.LevelUpEvent;
 import jakarta.annotation.PostConstruct;
@@ -17,11 +17,11 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 @Slf4j
-public class AbilityApplier {
+public class PassiveAbilityListener {
 
     private final DomainEventSubscriptions eventSubscriptions;
 
-    private final PassiveAbilityService passiveAbilities;
+    private final PassiveAbilityUseCase passiveAbilities;
 
     @PostConstruct
     public void registerEventHandlers() {

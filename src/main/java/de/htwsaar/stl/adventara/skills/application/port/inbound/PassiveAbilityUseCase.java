@@ -1,26 +1,14 @@
 package de.htwsaar.stl.adventara.skills.application.port.inbound;
 
-import de.htwsaar.stl.adventara.skills.application.passive.PassiveEffectResult;
+import de.htwsaar.stl.adventara.skills.application.model.PassiveEffectResult;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
-import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityValue;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletionStage;
 
 /** Selects passive desired state independently of Bukkit and delegates actual effect application. */
-public interface PassiveAbilityService {
-
-    /**
-     * Selects the value at the highest reached threshold for each configured ability.
-     * Definitions are a startup snapshot; non-platform gameplay abilities may be selected,
-     * then explicitly skipped as unsupported by the effect adapter.
-     *
-     * @param skill non-null skill whose abilities are selected
-     * @param level current level; below-baseline levels yield no selected values
-     * @return immutable map in ability enum order, omitting absent or unmatched definitions
-     */
-    Map<AbilityType, AbilityValue> selectEffects(SkillType skill, int level);
+public interface PassiveAbilityUseCase {
 
     /**
      * Submits one absolute assignment for each selected ability without retry or incremental

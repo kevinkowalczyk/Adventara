@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.skills.application.passive;
+package de.htwsaar.stl.adventara.skills.application.model;
 
 import java.util.Objects;
 
