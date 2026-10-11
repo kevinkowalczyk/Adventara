@@ -372,11 +372,13 @@ class QuestProgressServiceUnitTest {
 
     /** Provides two delivery objectives so tests can detect selection of the wrong objective. */
     private void givenTwoDeliveryObjectives(UUID playerId, String otherObjectiveKey, QuestProgress progress) {
-        Quest quest = questWithDeliveryObjective();
-        quest.setObjectives(List.of(
-                quest.getObjectives().getFirst(),
-                new DeliveryObjective(otherObjectiveKey, "Other delivery", "test_npc", "stone", REQUIRED_PROGRESS)
-        ));
+        Quest deliveryQuest = questWithDeliveryObjective();
+        Quest quest = deliveryQuest.toBuilder()
+                .objectives(List.of(
+                        deliveryQuest.getObjectives().getFirst(),
+                        new DeliveryObjective(otherObjectiveKey, "Other delivery", "test_npc", "stone",
+                                REQUIRED_PROGRESS)))
+                .build();
         when(questService.getQuest(QUEST_KEY)).thenReturn(Optional.of(quest));
         when(questProgressCache.get(playerId, QUEST_KEY)).thenReturn(Optional.of(progress));
     }
@@ -395,10 +397,12 @@ class QuestProgressServiceUnitTest {
             String world, double x, double z, int expected) {
         // Arrange
         UUID playerId = UUID.randomUUID();
-        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, EnemyKey.minecraft("zombie"));
-        quest.setObjectives(List.of(new EntityKillObjective(OBJECTIVE_KEY, "Village",
-                EnemyKey.minecraft("zombie"), REQUIRED_PROGRESS,
-                Optional.of(new QuestArea("world", 0, 0, 10)))));
+        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, EnemyKey.minecraft("zombie"))
+                .toBuilder()
+                .objectives(List.of(new EntityKillObjective(OBJECTIVE_KEY, "Village",
+                        EnemyKey.minecraft("zombie"), REQUIRED_PROGRESS,
+                        Optional.of(new QuestArea("world", 0, 0, 10)))))
+                .build();
         QuestProgress progress = progressWith(OBJECTIVE_KEY, INITIAL_PROGRESS);
         givenActiveProgress(playerId, quest, progress);
 
@@ -472,18 +476,18 @@ class QuestProgressServiceUnitTest {
     private Quest questWithObjective(String objectiveKey, int requiredProgress, EnemyKey targetType) {
         Objective objective = new EntityKillObjective(objectiveKey, "Test objective", targetType, requiredProgress);
 
-        Quest quest = new Quest();
-        quest.setId(QUEST_KEY);
-        quest.setObjectives(List.of(objective));
-        return quest;
+        return Quest.builder()
+                .id(QUEST_KEY)
+                .objectives(List.of(objective))
+                .build();
     }
 
     private Quest questWithDeliveryObjective() {
-        Quest quest = new Quest();
-        quest.setId(QUEST_KEY);
-        quest.setObjectives(List.of(new DeliveryObjective(
-                OBJECTIVE_KEY, "Deliver items", "test_npc", "oak_log", REQUIRED_PROGRESS)));
-        return quest;
+        return Quest.builder()
+                .id(QUEST_KEY)
+                .objectives(List.of(new DeliveryObjective(
+                        OBJECTIVE_KEY, "Deliver items", "test_npc", "oak_log", REQUIRED_PROGRESS)))
+                .build();
     }
 
     private QuestProgress progressWith(String objectiveKey, int currentProgress) {

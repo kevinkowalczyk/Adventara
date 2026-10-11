@@ -121,11 +121,11 @@ class QuestStatusDaoTest extends DatabaseIntegrationTest {
     }
 
     private Quest createQuest(String id, String name, QuestType type) {
-        Quest quest = new Quest();
-        quest.setId(id);
-        quest.setName(name);
-        quest.setQuestType(type);
-        return quest;
+        return Quest.builder()
+                .id(id)
+                .name(name)
+                .questType(type)
+                .build();
     }
 
     private void createQuestDefinition(Quest quest) {

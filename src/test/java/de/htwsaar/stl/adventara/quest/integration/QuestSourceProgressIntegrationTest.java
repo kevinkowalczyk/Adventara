@@ -158,9 +158,10 @@ public class QuestSourceProgressIntegrationTest {
 
     /** Initializes real cached counters while replacing only the external quest lookup. */
     private void prepareQuest(List<Objective> objectives) {
-        Quest quest = new Quest();
-        quest.setId(QUEST_ID);
-        quest.setObjectives(objectives);
+        Quest quest = Quest.builder()
+                .id(QUEST_ID)
+                .objectives(objectives)
+                .build();
         when(questService.getQuest(QUEST_ID)).thenReturn(Optional.of(quest));
         progressService.startTracking(player, QUEST_ID);
         clearInvocations(playerDataCache);

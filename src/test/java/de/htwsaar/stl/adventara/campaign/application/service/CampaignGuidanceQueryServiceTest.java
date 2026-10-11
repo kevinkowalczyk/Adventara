@@ -148,9 +148,10 @@ class CampaignGuidanceQueryServiceTest {
                 Availability.DEFAULT);
         Quest readyZ = quest("ready_z", "Ready Z", Availability.DEFAULT);
         Quest readyA = quest("ready_a", "Ready A", Availability.DEFAULT);
-        Quest activeZ = quest("active_z", "Active Z", Availability.DEFAULT);
-        activeZ.setObjectives(List.of(
-                new BlockObjective("logs", "Gather oak logs", BlockKey.minecraft("oak_log"), 8)));
+        Quest activeZ = quest("active_z", "Active Z", Availability.DEFAULT).toBuilder()
+                .objectives(List.of(
+                        new BlockObjective("logs", "Gather oak logs", BlockKey.minecraft("oak_log"), 8)))
+                .build();
         Quest activeA = quest("active_a", "Active A", Availability.DEFAULT);
         Quest dialogueOnly = quest("dialogue_only", "Dialogue quest", Availability.DIALOGUE);
         Quest npcUnlock = quest("npc_unlock", "Unlock quest", Availability.DEFAULT);
@@ -262,9 +263,10 @@ class CampaignGuidanceQueryServiceTest {
         Fixture fixture = new Fixture();
         fixture.campaigns.questIds = List.of("first_story", "active_goal", "exploration");
         Quest firstStory = quest("first_story", "A New Beginning", Availability.DIALOGUE);
-        Quest activeGoal = quest("active_goal", "Prepare the village", Availability.DEFAULT);
-        activeGoal.setObjectives(List.of(new BlockObjective(
-                "logs", "Gather oak logs", BlockKey.minecraft("oak_log"), 8)));
+        Quest activeGoal = quest("active_goal", "Prepare the village", Availability.DEFAULT).toBuilder()
+                .objectives(List.of(new BlockObjective(
+                        "logs", "Gather oak logs", BlockKey.minecraft("oak_log"), 8)))
+                .build();
         Quest exploration = quest(
                 "exploration", "Explore the old road", Availability.DEFAULT);
         fixture.quests.definitions.put("first_story", firstStory);
@@ -313,8 +315,9 @@ class CampaignGuidanceQueryServiceTest {
         fixture.campaigns.questIds = List.of("active");
         List<Objective> activeObjectives = new ArrayList<>(List.of(
                 new BlockObjective("logs", "Gather oak logs", BlockKey.minecraft("oak_log"), 8)));
-        Quest active = quest("active", "Active quest", Availability.DEFAULT);
-        active.setObjectives(activeObjectives);
+        Quest active = quest("active", "Active quest", Availability.DEFAULT).toBuilder()
+                .objectives(activeObjectives)
+                .build();
         fixture.quests.definitions.put(active.getId(), active);
         fixture.statuses.values.put("active", QuestStatus.ACTIVE);
         fixture.progress.values.put("active", new HashMap<>(Map.of("logs", 3)));
@@ -327,7 +330,6 @@ class CampaignGuidanceQueryServiceTest {
         assertThat(activeStep.objectives())
                 .containsExactly(new CampaignGuidanceObjective(
                         "logs", "Gather oak logs", 3, 8));
-        active.setName("Changed after query");
         activeObjectives.clear();
         fixture.progress.values.get("active").clear();
         fixture.statuses.values.clear();
@@ -505,12 +507,12 @@ class CampaignGuidanceQueryServiceTest {
     }
 
     private static Quest quest(String id, String name, Availability availability) {
-        Quest quest = new Quest();
-        quest.setId(id);
-        quest.setName(name);
-        quest.setMethod(availability);
-        quest.setQuestType(QuestType.EXPLORATION);
-        return quest;
+        return Quest.builder()
+                .id(id)
+                .name(name)
+                .method(availability)
+                .questType(QuestType.EXPLORATION)
+                .build();
     }
 
     private static NpcDefinition npc(String id, String displayName) {

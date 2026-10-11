@@ -303,12 +303,12 @@ class NpcQuestOfferQueryServiceTest {
     }
 
     private static Quest quest(String id, Availability method, Requirement... requirements) {
-        Quest quest = new Quest();
-        quest.setId(id);
-        quest.setName(id);
-        quest.setMethod(method);
-        quest.setQuestType(QuestType.EXPLORATION);
-        quest.setRequirements(List.of(requirements));
-        return quest;
+        return Quest.builder()
+                .id(id)
+                .name(id)
+                .method(method)
+                .questType(QuestType.EXPLORATION)
+                .requirements(List.of(requirements))
+                .build();
     }
 }

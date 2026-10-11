@@ -117,16 +117,16 @@ class QuestRewardCompletionTest {
     }
 
     private Quest rewardQuest() {
-        Quest rewardQuest = new Quest();
-        rewardQuest.setId(questId);
         Reward bread = new Reward();
         bread.setName(RewardType.BREAD);
         bread.setAmount(3);
         Reward money = new Reward();
         money.setName(RewardType.MONEY);
         money.setAmount(5);
-        rewardQuest.setRewards(List.of(bread, money));
-        return rewardQuest;
+        return Quest.builder()
+                .id(questId)
+                .rewards(List.of(bread, money))
+                .build();
     }
 
     /** Records the moment a quest is stored as completed. */

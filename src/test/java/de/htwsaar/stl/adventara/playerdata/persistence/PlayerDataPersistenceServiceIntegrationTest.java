@@ -221,10 +221,11 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
     }
 
     private Quest quest(String name) {
-        Quest quest = new Quest();
-        quest.setId(name);
-        quest.setName(name);
-        quest.setQuestType(QuestType.FARMING);
+        Quest quest = Quest.builder()
+                .id(name)
+                .name(name)
+                .questType(QuestType.FARMING)
+                .build();
         questDefinitionRepository.upsert(new QuestDefinitionRecord(
                 quest.getId(),
                 quest.getName(),

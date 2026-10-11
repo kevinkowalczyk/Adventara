@@ -301,13 +301,13 @@ public class CampaignEndToEndTest {
             Objective objective = new BlockObjective(objectiveTitle, objectiveTitle,
                     sourceKey, REQUIRED_BLOCKS);
 
-            Quest quest = new Quest();
-            quest.setId(questName);
-            quest.setName(questName);
-            quest.setQuestType(QuestType.FARMING);
-            quest.setObjectives(List.of(objective));
-            quest.setRequirements(List.of());
-            return quest;
+            return Quest.builder()
+                    .id(questName)
+                    .name(questName)
+                    .questType(QuestType.FARMING)
+                    .objectives(List.of(objective))
+                    .requirements(List.of())
+                    .build();
         }
     }
 

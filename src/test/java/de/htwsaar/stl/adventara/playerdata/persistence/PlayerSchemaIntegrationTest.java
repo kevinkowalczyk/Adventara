@@ -105,10 +105,11 @@ class PlayerSchemaIntegrationTest extends DatabaseIntegrationTest {
     @Test
     void allPlayerDaos_ShouldShareOneInternalPlayerId() {
         UUID player = UUID.randomUUID();
-        Quest quest = new Quest();
-        quest.setId("shared-player-id");
-        quest.setName("shared-player-id");
-        quest.setQuestType(QuestType.FARMING);
+        Quest quest = Quest.builder()
+                .id("shared-player-id")
+                .name("shared-player-id")
+                .questType(QuestType.FARMING)
+                .build();
         createQuestDefinition(quest.getId());
 
         statusDao.insertInitial(player, Set.of(quest.getId()));

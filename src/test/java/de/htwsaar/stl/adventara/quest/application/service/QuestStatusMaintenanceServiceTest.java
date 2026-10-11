@@ -87,9 +87,9 @@ class QuestStatusMaintenanceServiceTest {
     }
 
     private static Quest quest(String key, boolean deprecated) {
-        Quest quest = new Quest();
-        quest.setId(key);
-        quest.setDeprecated(deprecated);
-        return quest;
+        return Quest.builder()
+                .id(key)
+                .deprecated(deprecated)
+                .build();
     }
 }

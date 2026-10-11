@@ -74,9 +74,10 @@ class CampaignTransitionNotificationCoordinatorTest {
         completion.setFinalQuest("last_watch");
         campaign.setCompletion(completion);
         when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(campaign));
-        Quest finalQuest = new Quest();
-        finalQuest.setId("last_watch");
-        finalQuest.setName("The Last Watch");
+        Quest finalQuest = Quest.builder()
+                .id("last_watch")
+                .name("The Last Watch")
+                .build();
         when(questService.getQuest("last_watch")).thenReturn(Optional.of(finalQuest));
         String hint = "The Last Watch and the Ashwood Alarm campaign are complete. "
                 + "Open Campaigns to choose your next adventure.";
@@ -319,10 +320,10 @@ class CampaignTransitionNotificationCoordinatorTest {
     }
 
     private Quest quest(String id, String name) {
-        Quest quest = new Quest();
-        quest.setId(id);
-        quest.setName(name);
-        return quest;
+        return Quest.builder()
+                .id(id)
+                .name(name)
+                .build();
     }
 
     private CampaignGuidance guidance(long generation, CampaignGuidanceState state) {

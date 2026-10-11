@@ -452,14 +452,14 @@ class CampaignLifecycleIntegrationTest {
         }
 
         private static Quest quest(String name) {
-            Quest quest = new Quest();
-            quest.setId(name);
-            quest.setName(name);
-            quest.setMethod(Availability.DEFAULT);
-            quest.setQuestType(QuestType.FARMING);
-            quest.setRequirements(List.of());
-            quest.setObjectives(List.of());
-            return quest;
+            return Quest.builder()
+                    .id(name)
+                    .name(name)
+                    .method(Availability.DEFAULT)
+                    .questType(QuestType.FARMING)
+                    .requirements(List.of())
+                    .objectives(List.of())
+                    .build();
         }
     }
 }

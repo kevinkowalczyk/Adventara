@@ -353,14 +353,14 @@ class QuestLifecycleServiceTest {
     }
 
     private static Quest quest(String key, Availability availability, List<Requirement> requirements) {
-        Quest quest = new Quest();
-        quest.setId(key);
-        quest.setName(key);
-        quest.setMethod(availability);
-        quest.setRequirements(requirements);
-        quest.setObjectives(List.<Objective>of(
-                new BlockTagObjective("logs", "Collect logs", new BlockTagKey("minecraft:logs"), 3)));
-        return quest;
+        return Quest.builder()
+                .id(key)
+                .name(key)
+                .method(availability)
+                .requirements(requirements)
+                .objectives(List.<Objective>of(
+                        new BlockTagObjective("logs", "Collect logs", new BlockTagKey("minecraft:logs"), 3)))
+                .build();
     }
 
 }

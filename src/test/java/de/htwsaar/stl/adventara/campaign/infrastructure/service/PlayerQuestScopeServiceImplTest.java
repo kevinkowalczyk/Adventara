@@ -111,9 +111,10 @@ class PlayerQuestScopeServiceImplTest {
     }
 
     private void givenQuest(String questId, Availability availability) {
-        Quest quest = new Quest();
-        quest.setId(questId);
-        quest.setMethod(availability);
+        Quest quest = Quest.builder()
+                .id(questId)
+                .method(availability)
+                .build();
         when(questService.getQuest(questId)).thenReturn(Optional.of(quest));
     }
 }

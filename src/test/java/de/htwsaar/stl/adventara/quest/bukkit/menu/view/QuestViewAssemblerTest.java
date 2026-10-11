@@ -120,10 +120,10 @@ class QuestViewAssemblerTest {
 
         Objective objective = new DeliveryObjective(OBJECTIVE_KEY, "Deliver items", NPC_ID, "oak_log", 1);
 
-        Quest quest = new Quest();
-        quest.setId(QUEST_KEY);
-        quest.setRequirements(List.of(requirement));
-        quest.setObjectives(List.of(objective));
-        return quest;
+        return Quest.builder()
+                .id(QUEST_KEY)
+                .requirements(List.of(requirement))
+                .objectives(List.of(objective))
+                .build();
     }
 }

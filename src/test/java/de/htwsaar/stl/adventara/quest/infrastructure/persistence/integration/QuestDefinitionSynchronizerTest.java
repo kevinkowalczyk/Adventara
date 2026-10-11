@@ -80,10 +80,11 @@ class QuestDefinitionSynchronizerTest {
                 .orElseThrow();
 
         // Arrange: second simulated YAML load with the same stable key
-        Quest changedQuest = getQuest(DaoIntegrationQuestTestConfig.GATHER_TIMBER_QUEST_ID);
-        changedQuest.setName(UPDATED_GATHER_TIMBER_QUEST_NAME);
-        changedQuest.setQuestType(UPDATED_GATHER_TIMBER_QUEST_TYPE);
-        changedQuest.setDeprecated(true);
+        Quest changedQuest = getQuest(DaoIntegrationQuestTestConfig.GATHER_TIMBER_QUEST_ID).toBuilder()
+                .name(UPDATED_GATHER_TIMBER_QUEST_NAME)
+                .questType(UPDATED_GATHER_TIMBER_QUEST_TYPE)
+                .deprecated(true)
+                .build();
         service.setQuests(changedQuest);
 
         // Act
@@ -114,8 +115,9 @@ class QuestDefinitionSynchronizerTest {
         synchronizer.synchronize();
 
         // Arrange: only the timber quest changes in the next YAML load
-        Quest changedQuest = getQuest(DaoIntegrationQuestTestConfig.GATHER_TIMBER_QUEST_ID);
-        changedQuest.setName(UPDATED_GATHER_TIMBER_QUEST_NAME);
+        Quest changedQuest = getQuest(DaoIntegrationQuestTestConfig.GATHER_TIMBER_QUEST_ID).toBuilder()
+                .name(UPDATED_GATHER_TIMBER_QUEST_NAME)
+                .build();
         service.setQuests(changedQuest, getQuest(DaoIntegrationQuestTestConfig.DEFEND_WATCH_QUEST_ID));
 
         // Act

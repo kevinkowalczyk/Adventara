@@ -124,11 +124,12 @@ class QuestDeliveryServiceImplTest {
         UUID playerId = UUID.randomUUID();
         String secondObjective = "deliver_stone";
         ItemKey stone = ItemKey.parse("stone");
-        Quest quest = quest();
-        quest.setObjectives(List.of(
-                quest.getObjectives().getFirst(),
-                new DeliveryObjective(secondObjective, "Deliver stone", NPC, "stone", REQUIRED)
-        ));
+        Quest singleDelivery = quest();
+        Quest quest = singleDelivery.toBuilder()
+                .objectives(List.of(
+                        singleDelivery.getObjectives().getFirst(),
+                        new DeliveryObjective(secondObjective, "Deliver stone", NPC, "stone", REQUIRED)))
+                .build();
         when(statusService.isActive(playerId, QUEST)).thenReturn(true);
         when(questService.getQuest(QUEST)).thenReturn(Optional.of(quest));
         when(progressQuery.progressOf(playerId, QUEST)).thenReturn(Map.of(OBJECTIVE, 0, secondObjective, 0));
@@ -238,10 +239,10 @@ class QuestDeliveryServiceImplTest {
     }
 
     private Quest quest() {
-        Quest quest = new Quest();
-        quest.setId(QUEST);
-        quest.setObjectives(List.of(new DeliveryObjective(
-                OBJECTIVE, "Deliver oak logs", NPC, "oak_log", REQUIRED)));
-        return quest;
+        return Quest.builder()
+                .id(QUEST)
+                .objectives(List.of(new DeliveryObjective(
+                        OBJECTIVE, "Deliver oak logs", NPC, "oak_log", REQUIRED)))
+                .build();
     }
 }

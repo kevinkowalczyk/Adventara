@@ -71,22 +71,20 @@ class QuestKillAreaProgressUnitTest {
     ) {
         // Arrange
         UUID player = UUID.randomUUID();
-        var quest = new Quest();
-        quest.setObjectives(List.of(
-                scoped("village", EnemyKey.minecraft("zombie"), new QuestArea("world", 0, 0, 10)),
-                scoped("overlap", EnemyKey.minecraft("zombie"), new QuestArea("world", 0, 0, 10)),
-                scoped("completed", EnemyKey.minecraft("zombie"), new QuestArea("world", 0, 0, 10)),
-                scoped("forest", EnemyKey.minecraft("zombie"), new QuestArea("world", 25, 25, 5)),
-                scoped("archer", EnemyKey.minecraft("skeleton"), new QuestArea("world", 0, 0, 10)),
-                new EntityKillObjective("anywhere", "Any goblin", EnemyKey.minecraft("zombie"), 20)));
+        var quest = Quest.builder()
+                .objectives(List.of(
+                        scoped("village", EnemyKey.minecraft("zombie"), new QuestArea("world", 0, 0, 10)),
+                        scoped("overlap", EnemyKey.minecraft("zombie"), new QuestArea("world", 0, 0, 10)),
+                        scoped("completed", EnemyKey.minecraft("zombie"), new QuestArea("world", 0, 0, 10)),
+                        scoped("forest", EnemyKey.minecraft("zombie"), new QuestArea("world", 25, 25, 5)),
+                        scoped("archer", EnemyKey.minecraft("skeleton"), new QuestArea("world", 0, 0, 10)),
+                        new EntityKillObjective("anywhere", "Any goblin", EnemyKey.minecraft("zombie"), 20)))
+                .build();
         var progress = new QuestProgress(new HashMap<>(Map.of("completed", 20)), new HashMap<>());
-        var secondQuest = new Quest();
-
-        secondQuest.setObjectives(
-                List.of(
-                        scoped("second", EnemyKey.minecraft("zombie"), new QuestArea("other", 0, 0, 10))
-                )
-        );
+        var secondQuest = Quest.builder()
+                .objectives(List.of(
+                        scoped("second", EnemyKey.minecraft("zombie"), new QuestArea("other", 0, 0, 10))))
+                .build();
 
         var secondProgress = new QuestProgress(new HashMap<>(), new HashMap<>());
         when(cache.getAll(player)).thenReturn(Map.of("first", progress, "second", secondProgress));

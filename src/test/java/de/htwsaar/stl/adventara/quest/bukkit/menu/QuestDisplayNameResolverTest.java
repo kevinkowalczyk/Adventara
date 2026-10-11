@@ -21,8 +21,9 @@ class QuestDisplayNameResolverTest {
     @Test
     void resolveRequirement_ShouldUseQuestDisplayNameForTypedQuestRequirement() {
         QuestCatalogQuery quests = mock(QuestCatalogQuery.class);
-        Quest requiredQuest = new Quest();
-        requiredQuest.setName(REQUIRED_QUEST_NAME);
+        Quest requiredQuest = Quest.builder()
+                .name(REQUIRED_QUEST_NAME)
+                .build();
         when(quests.getQuest(REQUIRED_QUEST_KEY)).thenReturn(Optional.of(requiredQuest));
 
         String displayName = new QuestDisplayNameResolver(quests)

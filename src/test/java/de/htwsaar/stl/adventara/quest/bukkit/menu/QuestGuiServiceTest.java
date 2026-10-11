@@ -231,17 +231,19 @@ class QuestGuiServiceTest {
     }
 
     private void givenQuest(String questKey) {
-        Quest quest = new Quest();
-        quest.setId(questKey);
-        quest.setName("Display name for " + questKey);
+        Quest quest = Quest.builder()
+                .id(questKey)
+                .name("Display name for " + questKey)
+                .build();
         when(questService.getQuest(questKey)).thenReturn(Optional.of(quest));
     }
 
     private void givenDialogueQuest(String questKey) {
-        Quest quest = new Quest();
-        quest.setId(questKey);
-        quest.setName("Display name for " + questKey);
-        quest.setMethod(Availability.DIALOGUE);
+        Quest quest = Quest.builder()
+                .id(questKey)
+                .name("Display name for " + questKey)
+                .method(Availability.DIALOGUE)
+                .build();
         when(questService.getQuest(questKey)).thenReturn(Optional.of(quest));
     }
 

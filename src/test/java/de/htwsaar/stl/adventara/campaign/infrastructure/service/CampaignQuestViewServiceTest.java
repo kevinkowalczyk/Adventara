@@ -136,8 +136,8 @@ class CampaignQuestViewServiceTest {
     }
 
     private Quest quest(String questName) {
-        Quest quest = new Quest();
-        quest.setName(questName);
-        return quest;
+        return Quest.builder()
+                .name(questName)
+                .build();
     }
 }

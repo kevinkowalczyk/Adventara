@@ -148,10 +148,12 @@ class NpcQuestGuiServiceTest {
     @Test
     void renderMenu_ShouldHideUnacceptedDialogueOfferAndShowAcceptedDelivery() {
         // Arrange
-        Quest dialogueOffer = quest("hidden_dialogue", "Hidden Dialogue Quest");
-        dialogueOffer.setMethod(Availability.DIALOGUE);
-        Quest acceptedDelivery = questWithoutRequirements(DELIVERY_QUEST, DELIVERY_QUEST_NAME);
-        acceptedDelivery.setMethod(Availability.DIALOGUE);
+        Quest dialogueOffer = quest("hidden_dialogue", "Hidden Dialogue Quest").toBuilder()
+                .method(Availability.DIALOGUE)
+                .build();
+        Quest acceptedDelivery = questWithoutRequirements(DELIVERY_QUEST, DELIVERY_QUEST_NAME).toBuilder()
+                .method(Availability.DIALOGUE)
+                .build();
         when(menu.getNpcId()).thenReturn(NPC_ID);
         when(statusQuery.allFor(PLAYER_ID)).thenReturn(Map.of(
                 "hidden_dialogue", QuestStatus.UNLOCKED,
@@ -180,23 +182,22 @@ class NpcQuestGuiServiceTest {
     private Quest quest(String questKey, String questName) {
         Requirement npcRequirement = new TalkToNpcRequirement(NPC_ID);
 
-        Quest quest = new Quest();
-        quest.setId(questKey);
-        quest.setName(questName);
-        quest.setRequirements(List.of(npcRequirement));
-        return quest;
+        return Quest.builder()
+                .id(questKey)
+                .name(questName)
+                .requirements(List.of(npcRequirement))
+                .build();
     }
 
     private Quest questWithoutRequirements(String questKey, String questName) {
-        Quest quest = new Quest();
-        quest.setId(questKey);
-        quest.setName(questName);
-        quest.setRequirements(List.of());
-        quest.setObjectives(List.of(
-                deliveryObjective(FIRST_DELIVERY_OBJECTIVE),
-                deliveryObjective(SECOND_DELIVERY_OBJECTIVE)
-        ));
-        return quest;
+        return Quest.builder()
+                .id(questKey)
+                .name(questName)
+                .requirements(List.of())
+                .objectives(List.of(
+                        deliveryObjective(FIRST_DELIVERY_OBJECTIVE),
+                        deliveryObjective(SECOND_DELIVERY_OBJECTIVE)))
+                .build();
     }
 
     private Objective deliveryObjective(String objectiveKey) {

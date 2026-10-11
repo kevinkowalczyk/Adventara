@@ -329,10 +329,10 @@ class CampaignQuestLifecycleIntegrationTest {
     }
 
     private Quest quest(String questName) {
-        Quest quest = new Quest();
-        quest.setId(questName);
-        quest.setName(questName);
-        quest.setMethod(Availability.DEFAULT);
-        return quest;
+        return Quest.builder()
+                .id(questName)
+                .name(questName)
+                .method(Availability.DEFAULT)
+                .build();
     }
 }

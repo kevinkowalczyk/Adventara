@@ -89,13 +89,13 @@ class QuestCatalogServiceTest {
             List<Requirement> requirements,
             boolean deprecated
     ) {
-        Quest quest = new Quest();
-        quest.setId(key);
-        quest.setName(key);
-        quest.setQuestType(QuestType.FARMING);
-        quest.setObjectives(objectives);
-        quest.setRequirements(requirements);
-        quest.setDeprecated(deprecated);
-        return quest;
+        return Quest.builder()
+                .id(key)
+                .name(key)
+                .questType(QuestType.FARMING)
+                .objectives(objectives)
+                .requirements(requirements)
+                .deprecated(deprecated)
+                .build();
     }
 }
