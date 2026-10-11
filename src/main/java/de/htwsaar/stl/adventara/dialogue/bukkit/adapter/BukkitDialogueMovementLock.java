@@ -11,7 +11,7 @@ import org.bukkit.util.Vector;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -22,7 +22,7 @@ public class BukkitDialogueMovementLock implements DialogueMovementLock {
     private static final int SLOWNESS_DURATION_TICKS = 20 * 60;
     private static final int SLOWNESS_AMPLIFIER = 6;
 
-    private final Map<UUID, FrozenPlayer> frozenPlayers = new HashMap<>();
+    private final Map<UUID, FrozenPlayer> frozenPlayers = new ConcurrentHashMap<>();
     private final SlownessController slowness;
 
     @Autowired

@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.Set;
 import java.util.UUID;
-import java.util.HashSet;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Component
 public class DialogueInputListener implements Listener {
@@ -28,7 +28,7 @@ public class DialogueInputListener implements Listener {
     private final DialogueConversationUseCase conversations;
     private final DialogueSessionQuery sessions;
     private final DialogueMovementLock movementLock;
-    private final Set<UUID> dialogueJumpPressed = new HashSet<>();
+    private final Set<UUID> dialogueJumpPressed = ConcurrentHashMap.newKeySet();
 
     public DialogueInputListener(
             DialogueConversationUseCase conversations,
