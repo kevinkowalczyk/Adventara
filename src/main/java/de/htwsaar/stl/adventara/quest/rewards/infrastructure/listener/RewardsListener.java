@@ -47,7 +47,7 @@ public class RewardsListener {
 
         try {
             List<RewardGrantRequest> rewards = quest.get().rewards().stream()
-                    .map(reward -> new RewardGrantRequest(reward.getName(), reward.getAmount()))
+                    .map(reward -> new RewardGrantRequest(reward.type(), reward.amount()))
                     .toList();
             RewardGrantReport report = rewardService.grantRewards(event.getPlayer(), rewards);
             logIncompleteEntries(event, report);

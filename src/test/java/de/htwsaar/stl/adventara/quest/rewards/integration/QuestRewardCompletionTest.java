@@ -117,12 +117,8 @@ class QuestRewardCompletionTest {
     }
 
     private Quest rewardQuest() {
-        Reward bread = new Reward();
-        bread.setName(RewardType.BREAD);
-        bread.setAmount(3);
-        Reward money = new Reward();
-        money.setName(RewardType.MONEY);
-        money.setAmount(5);
+        Reward bread = new Reward(RewardType.BREAD, 3);
+        Reward money = new Reward(RewardType.MONEY, 5);
         return Quest.builder()
                 .id(questId)
                 .rewards(List.of(bread, money))

@@ -39,9 +39,6 @@ public class QuestMapper {
     }
 
     private Reward mapReward(RewardConfig config) {
-        Reward reward = new Reward();
-        reward.setName(config.getName());
-        reward.setAmount(config.getAmount());
-        return reward;
+        return new Reward(config.getName(), config.getAmount());
     }
 }

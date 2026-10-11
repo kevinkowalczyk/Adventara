@@ -77,8 +77,8 @@ class QuestMapperTest {
         assertThat(quest.rewards())
                 .singleElement()
                 .satisfies(reward -> {
-                    assertThat(reward.getName()).isEqualTo(RewardType.MONEY);
-                    assertThat(reward.getAmount()).isEqualTo(10);
+                    assertThat(reward.type()).isEqualTo(RewardType.MONEY);
+                    assertThat(reward.amount()).isEqualTo(10);
                 });
     }
 }
