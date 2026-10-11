@@ -10,7 +10,7 @@ import java.util.Set;
 import java.util.function.Function;
 
 /**
- * The quests one player pinned to the sidebar, in pin order, limited by the sidebar's line budget.
+ * The quests one player pinned to the sidebar, in pin order and within its standalone line budget.
  * Not thread-safe; owned by the player's context.
  */
 final class QuestPins {
@@ -27,19 +27,21 @@ final class QuestPins {
     }
 
     /**
-     * Unpins a pinned quest, otherwise pins it if it is known, active and fits.
+     * Unpins a pinned quest, otherwise pins it if it is known, trackable, and fits by itself.
+     * Story guidance does not reduce the pin budget; a previously admitted pin may be hidden while
+     * the higher-priority story block is displayed and remains stored.
      *
      * @param definition the quest's current definition, if any
-     * @param active whether the quest is currently active
+     * @param trackable whether the quest is currently active or ready
      */
-    TrackingResult toggle(String questId, Optional<Quest> definition, boolean active) {
+    TrackingResult toggle(String questId, Optional<Quest> definition, boolean trackable) {
         if (unpin(questId)) {
             return TrackingResult.UNPINNED;
         }
         if (definition.isEmpty()) {
             return TrackingResult.UNKNOWN_QUEST;
         }
-        if (!active) {
+        if (!trackable) {
             return TrackingResult.NOT_ACTIVE;
         }
         if (!hasRoomFor(definition.get())) {
@@ -71,7 +73,7 @@ final class QuestPins {
         return Set.copyOf(pinned.keySet());
     }
 
-    /** Each quest needs a heading plus one line per objective; quests are separated by a blank line. */
+    /** Each quest needs a heading plus one line per objective; admission reserves a divider. */
     private boolean hasRoomFor(Quest additional) {
         int lines = pinned.values().stream().mapToInt(QuestPins::linesFor).sum() + pinned.size();
         return lines + linesFor(additional) <= maxLines;

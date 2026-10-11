@@ -14,7 +14,7 @@ public final class TrackingFeedback {
         return switch (result) {
             case PINNED -> questName + " is now tracked.";
             case UNPINNED -> questName + " is no longer tracked.";
-            case NOT_ACTIVE -> "Accept " + questName + " before tracking it.";
+            case NOT_ACTIVE -> "Only active or ready quests can be tracked.";
             case NO_ROOM -> MenuFeedback.SIDEBAR_FULL;
             case UNKNOWN_QUEST -> "This quest is no longer available.";
         };

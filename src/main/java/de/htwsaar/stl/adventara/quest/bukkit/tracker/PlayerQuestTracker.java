@@ -1,14 +1,16 @@
 package de.htwsaar.stl.adventara.quest.bukkit.tracker;
 
-import de.htwsaar.stl.adventara.quest.domain.model.Quest;
-import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressQuery;
+import de.htwsaar.stl.adventara.quest.domain.model.Quest;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.entity.Player;
-
-import java.util.*;
 
 /** Owns one player's pinned quests; accessed only on that player's entity scheduler. */
 public final class PlayerQuestTracker {
@@ -33,71 +35,45 @@ public final class PlayerQuestTracker {
         return pins.questIds();
     }
 
-    /** Unpins a pinned quest, otherwise pins it if it is known, active and fits on the sidebar. */
-    public TrackingResult toggle(String questId, Optional<Quest> definition, boolean active) {
-        return pins.toggle(questId, definition, active);
+    /** Unpins a pin or pins a known active or ready quest when it fits by itself. */
+    public TrackingResult toggle(String questId, Optional<Quest> definition, boolean trackable) {
+        return pins.toggle(questId, definition, trackable);
     }
 
     public boolean unpinQuest(String questId) {
         return pins.unpin(questId);
     }
 
-    public void refreshSidebar(QuestCatalogQuery questCatalog) {
-        // Resolve definitions by stable ID, including definitions changed by reload.
-        pins.refreshDefinitions(questCatalog::getQuest);
-
-        if (pins.isEmpty()) {
+    public void refreshSidebar(List<Component> lines) {
+        if (lines.isEmpty()) {
             sidebar.hide();
             return;
         }
 
-        sidebar.show(buildSidebarLines());
+        sidebar.show(lines);
     }
 
-    private List<Component> buildSidebarLines() {
-        List<Component> lines = new ArrayList<>();
-
-        for (Quest quest : pins.quests()) {
-            if (!lines.isEmpty()) {
-                lines.add(Component.empty());
-            }
-
-            lines.add(questHeading(quest));
-            appendObjectiveLines(lines, quest);
-        }
-
-        // Reloaded definitions may have more objectives than when they were pinned.
-        return List.copyOf(lines.subList(0, Math.min(lines.size(), QuestSidebar.MAX_LINES)));
+    List<QuestSidebarLayout.SidebarQuest> pinnedSidebarQuests(QuestCatalogQuery questCatalog) {
+        // Resolve definitions by stable ID, including definitions changed by reload.
+        pins.refreshDefinitions(questCatalog::getQuest);
+        return pins.quests().stream().map(this::sidebarQuest).toList();
     }
 
-    private Component questHeading(Quest quest) {
-        return Component.text("▶ ", NamedTextColor.GOLD)
-                .append(Component.text(quest.name(), NamedTextColor.YELLOW));
-    }
-
-    private void appendObjectiveLines(List<Component> lines, Quest quest) {
+    QuestSidebarLayout.SidebarQuest sidebarQuest(Quest quest) {
         Map<String, Integer> questProgress = progressQuery.progressOf(playerId, quest.id());
-
-        for (Objective objective : quest.objectives()) {
-            int currentAmount = questProgress.getOrDefault(objective.getKey(), 0);
-
-            lines.add(objectiveLine(objective, currentAmount));
-        }
+        List<QuestSidebarLayout.SidebarObjective> objectives = quest.objectives().stream()
+                .map(objective -> sidebarObjective(objective, questProgress))
+                .toList();
+        return new QuestSidebarLayout.SidebarQuest(quest.id(), quest.name(), objectives);
     }
 
-    private Component objectiveLine(Objective objective, int currentAmount) {
-        int requiredAmount = objective.getAmount();
-        boolean completed = currentAmount >= requiredAmount;
-
-        return Component.text(completed ? "✔ " : "▸ ",
-                        completed ? NamedTextColor.GREEN : NamedTextColor.GRAY)
-                .append(Component.text(objective.getTitle(), NamedTextColor.WHITE))
-                .append(Component.text(" (", NamedTextColor.DARK_GRAY))
-                .append(Component.text(currentAmount,
-                        completed ? NamedTextColor.GREEN : NamedTextColor.YELLOW))
-                .append(Component.text("/", NamedTextColor.GRAY))
-                .append(Component.text(requiredAmount,
-                        completed ? NamedTextColor.GREEN : NamedTextColor.WHITE))
-                .append(Component.text(")", NamedTextColor.DARK_GRAY));
+    private static QuestSidebarLayout.SidebarObjective sidebarObjective(
+            Objective objective,
+            Map<String, Integer> questProgress
+    ) {
+        return new QuestSidebarLayout.SidebarObjective(
+                objective.getTitle(),
+                questProgress.getOrDefault(objective.getKey(), 0),
+                objective.getAmount());
     }
 }

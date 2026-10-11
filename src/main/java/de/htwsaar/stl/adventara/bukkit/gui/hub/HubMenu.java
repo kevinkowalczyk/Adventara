@@ -1,6 +1,8 @@
 package de.htwsaar.stl.adventara.bukkit.gui.hub;
 
 import de.htwsaar.stl.adventara.bukkit.gui.AdventaraMenu;
+import de.htwsaar.stl.adventara.bukkit.gui.GuidanceSidebarControl;
+import de.htwsaar.stl.adventara.bukkit.gui.GuidanceSidebarTexts;
 import de.htwsaar.stl.adventara.bukkit.gui.MenuAction;
 import de.htwsaar.stl.adventara.bukkit.gui.MenuColor;
 import de.htwsaar.stl.adventara.bukkit.gui.MenuItems;
@@ -25,16 +27,24 @@ final class HubMenu extends AdventaraMenu {
 
     private static final int HEADER_SLOT = 4;
     private static final int BANNER_SLOT = 13;
+    private static final int SIDEBAR_SLOT = 46;
     private static final List<Integer> TILE_SLOTS = List.of(28, 30, 32, 34);
 
     private final Player viewer;
     private final MenuNavigator navigator;
+    private final GuidanceSidebarControl sidebarControl;
     private final Optional<HubBannerProvider> bannerProvider;
 
-    HubMenu(Player viewer, MenuNavigator navigator, Optional<HubBannerProvider> bannerProvider) {
+    HubMenu(
+            Player viewer,
+            MenuNavigator navigator,
+            GuidanceSidebarControl sidebarControl,
+            Optional<HubBannerProvider> bannerProvider
+    ) {
         super(Component.text(TITLE));
         this.viewer = viewer;
         this.navigator = navigator;
+        this.sidebarControl = sidebarControl;
         this.bannerProvider = bannerProvider;
     }
 
@@ -44,12 +54,29 @@ final class HubMenu extends AdventaraMenu {
                 new LoreBuilder().text(HEADER_TEXT).build()));
         bannerProvider.ifPresent(this::drawBanner);
         drawTiles();
+        drawSidebarToggle();
         set(MenuLayout.CLOSE, MenuItems.close(), MenuAction.onLeft(viewer::closeInventory));
+    }
+
+    private void drawSidebarToggle() {
+        boolean enabled = sidebarControl.enabled(viewer);
+        String state = enabled ? GuidanceSidebarTexts.ON : GuidanceSidebarTexts.OFF;
+        MenuAction action = MenuAction.builder()
+                .left(GuidanceSidebarTexts.TOGGLE_ACTION, () -> {
+                    sidebarControl.toggle(viewer);
+                    render();
+                })
+                .build();
+        set(SIDEBAR_SLOT, MenuItems.icon(Material.COMPASS,
+                LoreRenderer.title(GuidanceSidebarTexts.NAME + ": " + state,
+                        enabled ? MenuColor.ACTIVE : MenuColor.SECONDARY),
+                new LoreBuilder().text(GuidanceSidebarTexts.DESCRIPTION)
+                        .hints(action.hints()).build(), enabled), action);
     }
 
     private void drawBanner(HubBannerProvider provider) {
         HubBanner banner = provider.banner(viewer.getUniqueId());
-        MenuAction action = MenuAction.builder().left(OPEN_LABEL, () -> provider.open(viewer)).build();
+        MenuAction action = MenuAction.builder().left(OPEN_LABEL, () -> provider.open(viewer, this)).build();
         set(BANNER_SLOT, MenuItems.icon(Material.WRITTEN_BOOK,
                 LoreRenderer.title(banner.title(), banner.focus() ? MenuColor.READY : MenuColor.TEXT),
                 new LoreBuilder().append(banner.lore()).hints(action.hints()).build(),
