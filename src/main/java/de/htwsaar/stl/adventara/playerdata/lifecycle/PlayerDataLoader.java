@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.playerdata.lifecycle;
 
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
-import de.htwsaar.stl.adventara.achievement.domain.service.AchievementService;
+import de.htwsaar.stl.adventara.achievement.application.port.inbound.AchievementLoadCompletion;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignUnlockUseCase;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignStatusInitializer;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerJoinedEvent;
@@ -35,7 +35,7 @@ public class PlayerDataLoader {
 
     private final PlayerDataPersistenceService playerDataPersistenceService;
     private final PlayerLoadCoordinator loadCoordinator;
-    private final AchievementService achievementService;
+    private final AchievementLoadCompletion achievementLoadCompletion;
 
     @PostConstruct
     public void registerEventHandlers() {
@@ -75,7 +75,7 @@ public class PlayerDataLoader {
             campaignStatusInitializer.initializeMissing(player);
 
             playerDataPersistenceService.applyIfCurrent(
-                    loadResult, () -> achievementService.completeLoad(player));
+                    loadResult, () -> achievementLoadCompletion.completeLoad(player));
 
             PlayerLoadCoordinator.Session session = sessionFor(loadResult);
             boolean accepted = taskScheduler.executeForPlayer(player, () ->

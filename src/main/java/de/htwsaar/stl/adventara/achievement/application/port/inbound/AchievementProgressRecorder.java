@@ -1,33 +1,12 @@
-package de.htwsaar.stl.adventara.achievement.domain.service;
+package de.htwsaar.stl.adventara.achievement.application.port.inbound;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.presentation.AchievementOverview;
 import de.htwsaar.stl.adventara.achievement.domain.model.progress.AchievementStatisticKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
 import java.util.UUID;
 
-/**
- * Coordinates achievement progress and first unlocks atomically per player across region threads.
- */
-public interface AchievementService {
-    /**
-     * Builds a consistent display snapshot without database access or unlock side effects.
-     *
-     * @param playerId owner of the snapshot
-     * @return current definitions and progress, or a loading/failed snapshot before reconciliation
-     * @throws RuntimeException if a canonical progress source cannot be read
-     */
-    AchievementOverview overview(UUID playerId);
-
-    /**
-     * Reconciles buffered actions and source observations, then evaluates all definitions.
-     * The caller must guard this short operation with the current player-load session token.
-     *
-     * @param playerId player whose source caches were successfully loaded
-     * @throws RuntimeException if a canonical progress source cannot be read
-     */
-    void completeLoad(UUID playerId);
-
+/** Receives gameplay and source facts that advance achievement progress. */
+public interface AchievementProgressRecorder {
     /**
      * Records a canonical source fact. During loading, distinct identities are unioned with the
      * loaded source and levels use the greatest observed value; ready sessions reread their source.

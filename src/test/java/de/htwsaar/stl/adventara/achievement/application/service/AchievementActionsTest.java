@@ -1,5 +1,7 @@
-package de.htwsaar.stl.adventara.achievement.infrastructure.requirement;
+package de.htwsaar.stl.adventara.achievement.application.service;
 
+import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.KilledEntitiesProvider;
+import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.BrokenBlocksProvider;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
@@ -12,10 +14,11 @@ import de.htwsaar.stl.adventara.achievement.domain.model.progress.ActionStatisti
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.BlockRequirements;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
+import de.htwsaar.stl.adventara.achievement.application.port.AchievementDefinitionSource;
+import de.htwsaar.stl.adventara.achievement.application.port.AchievementStateStore;
 import de.htwsaar.stl.adventara.achievement.domain.service.AchievementEvaluator;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import de.htwsaar.stl.adventara.achievement.infrastructure.service.AchievementProgressListener;
-import de.htwsaar.stl.adventara.achievement.infrastructure.service.AchievementServiceImpl;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
 import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
@@ -40,10 +43,10 @@ class AchievementActionsTest {
         var cache = new AchievementCacheImpl();
         var registry = new AchievementRegistry(Map.of(
                 "first", definition(2), "second", definition(3)));
-        var requirements = new AchievementRequirementService(List.of(
+        var sources = new AchievementSourceProgress(List.of(
                 new BrokenBlocksProvider(cache), new KilledEntitiesProvider(cache)));
         var bus = new EventBus();
-        var service = new AchievementServiceImpl(cache, registry, requirements, Clock.systemUTC(),
+        var service = new AchievementProgressService(cache, registry, sources, Clock.systemUTC(),
                 new PlayerDataCacheImpl(), new GreenrobotDomainEventPublisher(bus),
                 new AchievementEvaluator(registry));
         var listener = new AchievementProgressListener(mock(DomainEventSubscriptions.class), service,
@@ -61,7 +64,7 @@ class AchievementActionsTest {
         assertThat(cache.snapshot(player).statistics()).containsEntry(
                 new AchievementStatisticKey(ActionStatisticType.BLOCK_BROKEN,
                         new AchievementTarget.Block(BlockKey.minecraft("oak_log"))), 3L);
-        assertThat(requirements.getProgress(player,
+        assertThat(sources.getProgress(player,
                 new BlockRequirements.OfType(
                         new AchievementTarget.Block(BlockKey.minecraft("oak_log")), 100)
                         .progressKey())).isEqualTo(3);
@@ -71,7 +74,7 @@ class AchievementActionsTest {
     @Test
     void providers_ShouldRejectDuplicateRegistrations() {
         var provider = new BrokenBlocksProvider(new AchievementCacheImpl());
-        assertThatThrownBy(() -> new AchievementRequirementService(List.of(provider, provider)))
+        assertThatThrownBy(() -> new AchievementSourceProgress(List.of(provider, provider)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Duplicate").hasMessageContaining("BLOCK_BROKEN");
     }

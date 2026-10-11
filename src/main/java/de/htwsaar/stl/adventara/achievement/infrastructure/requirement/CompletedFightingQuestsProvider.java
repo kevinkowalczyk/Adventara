@@ -2,7 +2,7 @@ package de.htwsaar.stl.adventara.achievement.infrastructure.requirement;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
-import de.htwsaar.stl.adventara.achievement.domain.requirement.AchievementRequirementProvider;
+import de.htwsaar.stl.adventara.achievement.application.port.AchievementRequirementProvider;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;

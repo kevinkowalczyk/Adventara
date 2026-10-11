@@ -5,7 +5,7 @@ import de.htwsaar.stl.adventara.achievement.domain.model.progress.ActionStatisti
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
-import de.htwsaar.stl.adventara.achievement.domain.service.AchievementService;
+import de.htwsaar.stl.adventara.achievement.application.port.inbound.AchievementProgressRecorder;
 import de.htwsaar.stl.adventara.campaign.domain.events.CampaignCompletedEvent;
 import de.htwsaar.stl.adventara.exploration.infrastructure.events.StructureDiscoveredEvent;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockTagKey;
@@ -30,7 +30,7 @@ import org.springframework.stereotype.Component;
 public class AchievementProgressListener {
 
     private final DomainEventSubscriptions eventSubscriptions;
-    private final AchievementService achievements;
+    private final AchievementProgressRecorder achievements;
     private final QuestCatalogQuery questCatalog;
 
     @PostConstruct

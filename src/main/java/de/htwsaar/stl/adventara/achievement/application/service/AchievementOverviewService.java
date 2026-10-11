@@ -1,0 +1,55 @@
+package de.htwsaar.stl.adventara.achievement.application.service;
+
+import de.htwsaar.stl.adventara.achievement.application.model.AchievementEntry;
+import de.htwsaar.stl.adventara.achievement.application.model.AchievementOverview;
+import de.htwsaar.stl.adventara.achievement.application.port.AchievementDefinitionSource;
+import de.htwsaar.stl.adventara.achievement.application.port.AchievementStateStore;
+import de.htwsaar.stl.adventara.achievement.application.port.inbound.AchievementOverviewQuery;
+import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
+import de.htwsaar.stl.adventara.achievement.domain.service.AchievementEvaluator;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+/** Builds display snapshots under the player's coordination boundary without side effects. */
+@Service
+@RequiredArgsConstructor
+public class AchievementOverviewService implements AchievementOverviewQuery {
+    private final AchievementStateStore store;
+    private final AchievementDefinitionSource definitions;
+    private final AchievementSourceProgress sources;
+    private final AchievementEvaluator evaluator;
+
+    @Override
+    public AchievementOverview overview(UUID playerId) {
+        return store.withPlayer(playerId, state -> {
+            if (!state.ready()) {
+                return new AchievementOverview(false, state.loadFailed(), List.of());
+            }
+
+            Map<AchievementProgressKey, Integer> progress = new HashMap<>();
+            List<AchievementEntry> entries = new ArrayList<>();
+
+            for (String achievementId : definitions.getIds()) {
+                Achievement definition = definitions.getAchievement(achievementId).orElseThrow(
+                        () -> new IllegalArgumentException("Unknown achievement: " + achievementId));
+                AchievementProgressKey key = definition.requirement().progressKey();
+                int currentProgress = progress.computeIfAbsent(
+                        key, ignored -> sources.read(playerId, state, key));
+
+                entries.add(new AchievementEntry(
+                        achievementId,
+                        definition,
+                        currentProgress,
+                        evaluator.prerequisitesMet(definition, state.unlocks().keySet()),
+                        state.unlocks().get(achievementId)));
+            }
+            return new AchievementOverview(true, entries);
+        });
+    }
+}

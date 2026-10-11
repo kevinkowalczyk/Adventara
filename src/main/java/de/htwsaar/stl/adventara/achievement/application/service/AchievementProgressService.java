@@ -1,22 +1,18 @@
-package de.htwsaar.stl.adventara.achievement.infrastructure.service;
+package de.htwsaar.stl.adventara.achievement.application.service;
 
+import de.htwsaar.stl.adventara.achievement.application.port.AchievementDefinitionSource;
+import de.htwsaar.stl.adventara.achievement.application.port.AchievementStateStore;
+import de.htwsaar.stl.adventara.achievement.application.port.inbound.AchievementLoadCompletion;
+import de.htwsaar.stl.adventara.achievement.application.port.inbound.AchievementProgressRecorder;
 import de.htwsaar.stl.adventara.achievement.domain.events.AchievementProgressChangedEvent;
 import de.htwsaar.stl.adventara.achievement.domain.events.AchievementUnlockedEvent;
-import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
 import de.htwsaar.stl.adventara.achievement.domain.model.player.AchievementPlayerState;
-import de.htwsaar.stl.adventara.achievement.domain.model.presentation.AchievementEntry;
-import de.htwsaar.stl.adventara.achievement.domain.model.presentation.AchievementOverview;
 import de.htwsaar.stl.adventara.achievement.domain.model.progress.AchievementChange;
 import de.htwsaar.stl.adventara.achievement.domain.model.progress.AchievementStatisticKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.progress.ActionStatisticType;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirement;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
-import de.htwsaar.stl.adventara.achievement.domain.service.AchievementService;
-import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCache;
 import de.htwsaar.stl.adventara.achievement.domain.service.AchievementEvaluator;
-import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
-import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.AchievementRequirementService;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCache;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
@@ -35,55 +31,25 @@ import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
-public class AchievementServiceImpl implements AchievementService {
-    private final AchievementCache cache;
-    private final AchievementRegistry registry;
-    private final AchievementRequirementService requirements;
+public class AchievementProgressService
+        implements AchievementProgressRecorder, AchievementLoadCompletion {
+    private final AchievementStateStore store;
+    private final AchievementDefinitionSource definitions;
+    private final AchievementSourceProgress sources;
     private final Clock clock;
     private final PlayerDataCache playerData;
     private final DomainEventPublisher events;
     private final AchievementEvaluator evaluator;
 
     @Override
-    public AchievementOverview overview(UUID playerId) {
-        return cache.withPlayer(playerId, state -> {
-            if (!state.ready()) {
-                return new AchievementOverview(false, state.loadFailed(), List.of());
-            }
-
-            Map<AchievementProgressKey, Integer> progress = new HashMap<>();
-            List<AchievementEntry> entries = new ArrayList<>();
-
-            for (String achievementId : registry.getIds()) {
-                Achievement definition = requireDefinition(achievementId);
-                AchievementRequirement requirement = definition.requirement();
-                int currentProgress = progress.computeIfAbsent(
-                        requirement.progressKey(),
-                        ignored -> sourceProgress(playerId, state, requirement.progressKey()));
-
-                entries.add(
-                        new AchievementEntry(
-                                achievementId,
-                                definition,
-                                currentProgress,
-                                evaluator.prerequisitesMet(definition, state.unlocks().keySet()),
-                                state.unlocks().get(achievementId)
-                        )
-                );
-            }
-            return new AchievementOverview(true, entries);
-        });
-    }
-
-    @Override
     public void completeLoad(UUID playerId) {
-        cache.withPlayer(playerId, state -> {
+        store.withPlayer(playerId, state -> {
             while (!state.pending().isEmpty()) {
                 applyChange(playerId, state, state.pending().remove(), false);
             }
             state.setReady(true);
             state.setLoadFailed(false);
-            evaluate(playerId, state, registry.getIds());
+            evaluate(playerId, state, definitions.getIds());
             return null;
         });
     }
@@ -109,7 +75,7 @@ public class AchievementServiceImpl implements AchievementService {
     }
 
     private void acceptChange(UUID playerId, AchievementChange change) {
-        cache.withPlayer(playerId, state -> {
+        store.withPlayer(playerId, state -> {
             if (!state.ready()) {
                 state.pending().add(change);
             } else {
@@ -121,23 +87,6 @@ public class AchievementServiceImpl implements AchievementService {
             }
             return null;
         });
-    }
-
-    private int sourceProgress(
-            UUID playerId,
-            AchievementPlayerState state,
-            AchievementProgressKey key
-    ) {
-        Map<String, Integer> observations = state.observations().getOrDefault(
-                key,
-                Map.of()
-        );
-
-        int currentProgress = observations.isEmpty()
-                ? requirements.getProgress(playerId, key)
-                : requirements.getProgress(playerId, key, observations);
-
-        return Math.max(0, currentProgress);
     }
 
     private void applyChange(
@@ -174,7 +123,7 @@ public class AchievementServiceImpl implements AchievementService {
         playerData.markDirty(playerId);
         if (evaluateAchievements) {
             Set<String> affected = new LinkedHashSet<>();
-            counters.forEach(counter -> affected.addAll(registry.forRequirement(counter.progressKey())));
+            counters.forEach(counter -> affected.addAll(definitions.forRequirement(counter.progressKey())));
             evaluate(playerId, state, affected);
             affected.forEach(id -> events.publish(new AchievementProgressChangedEvent(playerId, id)));
         }
@@ -209,7 +158,7 @@ public class AchievementServiceImpl implements AchievementService {
             AchievementPlayerState state,
             AchievementChange change
     ) {
-        Collection<String> affectedAchievementIds = registry.forRequirement(change.progressKey());
+        Collection<String> affectedAchievementIds = definitions.forRequirement(change.progressKey());
         evaluate(playerId, state, affectedAchievementIds);
 
         affectedAchievementIds.forEach(achievementId ->
@@ -241,7 +190,7 @@ public class AchievementServiceImpl implements AchievementService {
             Collection<String> affectedAchievementIds
     ) {
         evaluator.evaluate(affectedAchievementIds, state.unlocks().keySet(),
-                key -> sourceProgress(playerId, state, key),
+                key -> sources.read(playerId, state, key),
                 achievementId -> unlock(playerId, achievementId, state));
     }
 
@@ -259,10 +208,5 @@ public class AchievementServiceImpl implements AchievementService {
                         playerId, achievementId, time
                 )
         );
-    }
-
-    private Achievement requireDefinition(String achievementId) {
-        return registry.getAchievement(achievementId).orElseThrow(
-                () -> new IllegalArgumentException("Unknown achievement: " + achievementId));
     }
 }

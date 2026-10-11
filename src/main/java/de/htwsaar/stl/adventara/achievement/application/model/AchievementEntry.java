@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.achievement.domain.model.presentation;
+package de.htwsaar.stl.adventara.achievement.application.model;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
 import java.time.Instant;

@@ -5,7 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import de.htwsaar.stl.adventara.achievement.domain.service.AchievementService;
+import de.htwsaar.stl.adventara.achievement.application.port.inbound.AchievementLoadCompletion;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.persistence.AchievementPersistenceService;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignUnlockUseCase;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.persistence.CampaignPersistenceService;
@@ -445,8 +445,8 @@ public class EncounterE2ETest extends DatabaseIntegrationTest {
         }
 
         @Bean
-        AchievementService achievementService() {
-            return mock(AchievementService.class);
+        AchievementLoadCompletion achievementService() {
+            return mock(AchievementLoadCompletion.class);
         }
 
         @Bean

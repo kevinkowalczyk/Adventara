@@ -1,8 +1,9 @@
-package de.htwsaar.stl.adventara.achievement.infrastructure.requirement;
+package de.htwsaar.stl.adventara.achievement.application.service;
 
+import de.htwsaar.stl.adventara.achievement.application.port.AchievementRequirementProvider;
+import de.htwsaar.stl.adventara.achievement.domain.model.player.AchievementPlayerState;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
-import de.htwsaar.stl.adventara.achievement.domain.requirement.AchievementRequirementProvider;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
@@ -13,11 +14,11 @@ import org.springframework.stereotype.Component;
 
 /** Reads canonical measurements and reconciles source facts observed during player loading. */
 @Component
-public class AchievementRequirementService {
+class AchievementSourceProgress {
     private final Map<AchievementRequirementType, AchievementRequirementProvider> providers =
             new EnumMap<>(AchievementRequirementType.class);
 
-    public AchievementRequirementService(
+    public AchievementSourceProgress(
             List<AchievementRequirementProvider> providers
     ) {
         for (AchievementRequirementProvider provider : providers) {
@@ -29,6 +30,24 @@ public class AchievementRequirementService {
     }
 
     /**
+     * Reads the player's progress for a key, reconciling observations made while loading.
+     * Callers hold the player's coordination boundary and pass the live state.
+     *
+     * @param playerId player whose canonical source state is read
+     * @param state live player state providing the observations
+     * @param key source and target to measure
+     * @return nonnegative progress
+     * @throws RuntimeException if the source cannot be read
+     */
+    int read(UUID playerId, AchievementPlayerState state, AchievementProgressKey key) {
+        Map<String, Integer> observations = state.observations().getOrDefault(key, Map.of());
+        int progress = observations.isEmpty()
+                ? getProgress(playerId, key)
+                : getProgress(playerId, key, observations);
+        return Math.max(0, progress);
+    }
+
+    /**
      * Reads one source measurement without interpreting an achievement threshold.
      *
      * @param playerId player whose canonical source state is read
@@ -37,7 +56,7 @@ public class AchievementRequirementService {
      * @throws IllegalArgumentException if no provider supports the key's source
      * @throws RuntimeException if the source cannot be read
      */
-    public int getProgress(UUID playerId, AchievementProgressKey key) {
+    int getProgress(UUID playerId, AchievementProgressKey key) {
         return providerFor(key).getProgress(playerId, key);
     }
 
@@ -52,7 +71,7 @@ public class AchievementRequirementService {
      * @throws IllegalArgumentException if no provider supports the key's source
      * @throws RuntimeException if the source cannot be read
      */
-    public int getProgress(
+    int getProgress(
             UUID playerId,
             AchievementProgressKey key,
             Map<String, Integer> observations

@@ -1,5 +1,6 @@
-package de.htwsaar.stl.adventara.achievement.infrastructure.service;
+package de.htwsaar.stl.adventara.achievement.application.service;
 
+import de.htwsaar.stl.adventara.achievement.infrastructure.service.AchievementProgressListener;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.any;
@@ -16,9 +17,10 @@ import de.htwsaar.stl.adventara.achievement.domain.model.requirement.Achievement
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.QuestRequirements;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.SkillRequirements;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
+import de.htwsaar.stl.adventara.achievement.application.port.AchievementDefinitionSource;
+import de.htwsaar.stl.adventara.achievement.application.port.AchievementStateStore;
 import de.htwsaar.stl.adventara.achievement.domain.service.AchievementEvaluator;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
-import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.AchievementRequirementService;
 import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.CompletedQuestCategoriesProvider;
 import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.CompletedQuestsProvider;
 import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.SkillLevelProvider;
@@ -56,9 +58,9 @@ class AchievementLoadReconciliationTest {
         QuestStatusQuery statuses = mock(QuestStatusQuery.class);
         when(statuses.keysWithStatus(player,
                 QuestStatus.COMPLETED)).thenReturn(Set.of("stored", "overlap"));
-        var requirements
-                = new AchievementRequirementService(List.of(new CompletedQuestsProvider(statuses)));
-        var service = new AchievementServiceImpl(cache, registry, requirements, Clock.systemUTC(),
+        var sources
+                = new AchievementSourceProgress(List.of(new CompletedQuestsProvider(statuses)));
+        var service = new AchievementProgressService(cache, registry, sources, Clock.systemUTC(),
                 new PlayerDataCacheImpl(), new GreenrobotDomainEventPublisher(new EventBus()),
                 new AchievementEvaluator(registry));
 
@@ -74,7 +76,7 @@ class AchievementLoadReconciliationTest {
         cache.replace(player, AchievementSnapshot.empty());
         service.completeLoad(player);
 
-        assertThat(progressOf(service, player, "quests")).isEqualTo(3);
+        assertThat(progressOf(cache, registry, sources, player, "quests")).isEqualTo(3);
         assertThat(cache.snapshot(player).unlocks()).containsKey("quests");
         assertThat(cache.snapshot(player).statistics()).isEmpty();
     }
@@ -94,10 +96,10 @@ class AchievementLoadReconciliationTest {
                 .thenReturn(Optional.of(new Skill(4, 0, SkillType.MINING)));
         var statuses = mock(QuestStatusQuery.class);
         when(statuses.keysWithStatus(player, QuestStatus.COMPLETED)).thenReturn(Set.of());
-        var sources = new AchievementRequirementService(List.of(new SkillLevelProvider(skills),
+        var sources = new AchievementSourceProgress(List.of(new SkillLevelProvider(skills),
                 new CompletedQuestCategoriesProvider(statuses, mock(QuestCatalogQuery.class))));
         var bus = new EventBus();
-        var service = new AchievementServiceImpl(cache, registry, sources, Clock.systemUTC(),
+        var service = new AchievementProgressService(cache, registry, sources, Clock.systemUTC(),
                 new PlayerDataCacheImpl(), new GreenrobotDomainEventPublisher(bus),
                 new AchievementEvaluator(registry));
         var catalog = mock(QuestCatalogQuery.class);
@@ -115,8 +117,8 @@ class AchievementLoadReconciliationTest {
         cache.replace(player, AchievementSnapshot.empty());
         service.completeLoad(player);
 
-        assertThat(progressOf(service, player, "mining")).isEqualTo(10);
-        assertThat(progressOf(service, player, "fighting")).isEqualTo(2);
+        assertThat(progressOf(cache, registry, sources, player, "mining")).isEqualTo(10);
+        assertThat(progressOf(cache, registry, sources, player, "fighting")).isEqualTo(2);
         assertThat(cache.snapshot(player).unlocks()).containsOnlyKeys("mining", "fighting");
         assertThat(cache.snapshot(player).statistics()).isEmpty();
         Set<AchievementProgressKey> observationKeys = cache.withPlayer(
@@ -133,8 +135,8 @@ class AchievementLoadReconciliationTest {
     void observeSource_ShouldRejectActionFactsThatCouldBypassPersistentCounters() {
         var cache = new AchievementCacheImpl();
         var registry = new AchievementRegistry(Map.of());
-        var service = new AchievementServiceImpl(cache, registry,
-                new AchievementRequirementService(List.of()), Clock.systemUTC(),
+        var service = new AchievementProgressService(cache, registry,
+                new AchievementSourceProgress(List.of()), Clock.systemUTC(),
                 new PlayerDataCacheImpl(), new GreenrobotDomainEventPublisher(new EventBus()),
                 new AchievementEvaluator(registry));
         var actionKey = new AchievementProgressKey(AchievementRequirementType.BLOCK_BROKEN,
@@ -143,8 +145,11 @@ class AchievementLoadReconciliationTest {
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("recordAction");
     }
 
-    private static int progressOf(AchievementServiceImpl service, UUID player, String id) {
-        return service.overview(player).entries().stream()
+    private static int progressOf(AchievementStateStore cache, AchievementDefinitionSource registry,
+            AchievementSourceProgress sources, UUID player, String id) {
+        var overview = new AchievementOverviewService(cache, registry, sources,
+                new AchievementEvaluator(registry));
+        return overview.overview(player).entries().stream()
                 .filter(entry -> entry.achievementId().equals(id))
                 .findFirst().orElseThrow().progress();
     }

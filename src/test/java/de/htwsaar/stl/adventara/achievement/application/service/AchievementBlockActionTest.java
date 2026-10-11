@@ -1,5 +1,6 @@
-package de.htwsaar.stl.adventara.achievement.infrastructure.service;
+package de.htwsaar.stl.adventara.achievement.application.service;
 
+import de.htwsaar.stl.adventara.achievement.infrastructure.service.AchievementProgressListener;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
@@ -14,9 +15,10 @@ import de.htwsaar.stl.adventara.achievement.domain.model.requirement.Achievement
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.ActionStatisticTarget;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.BlockRequirements;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
+import de.htwsaar.stl.adventara.achievement.application.port.AchievementDefinitionSource;
+import de.htwsaar.stl.adventara.achievement.application.port.AchievementStateStore;
 import de.htwsaar.stl.adventara.achievement.domain.service.AchievementEvaluator;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
-import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.AchievementRequirementService;
 import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.BrokenBlocksProvider;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
@@ -55,8 +57,10 @@ public class AchievementBlockActionTest {
                     new BlockRequirements.OfTag(new AchievementTarget.BlockTag(logs), 1)),
             "all", new Achievement("Blocks", "Break two blocks", AchievementRank.BRONZE,
                     new BlockRequirements.Broken(2))));
-    private final AchievementServiceImpl service = new AchievementServiceImpl(cache, registry,
-            new AchievementRequirementService(List.of(new BrokenBlocksProvider(cache))),
+    private final AchievementSourceProgress sources =
+            new AchievementSourceProgress(List.of(new BrokenBlocksProvider(cache)));
+    private final AchievementProgressService service = new AchievementProgressService(cache, registry,
+            sources,
             Clock.systemUTC(), playerData, new GreenrobotDomainEventPublisher(bus),
             new AchievementEvaluator(registry));
 
@@ -80,7 +84,7 @@ public class AchievementBlockActionTest {
         assertThat(cache.snapshot(player).unlocks()).containsOnlyKeys("exact", "logs");
         assertThat(collected.changed).extracting(AchievementProgressChangedEvent::achievementId)
                 .containsExactlyInAnyOrder("exact", "logs", "all");
-        assertThat(progressOf(service, player, "all")).isEqualTo(1);
+        assertThat(progressOf(cache, registry, sources, player, "all")).isEqualTo(1);
     }
 
     @Test
@@ -98,7 +102,7 @@ public class AchievementBlockActionTest {
         assertThat(cache.snapshot(player).statistics()).hasSize(4);
         assertThat(cache.snapshot(player).statistics().values()).containsOnly(1L);
         assertThat(cache.snapshot(player).unlocks()).containsOnlyKeys("exact", "logs");
-        assertThat(progressOf(service, player, "all")).isEqualTo(1);
+        assertThat(progressOf(cache, registry, sources, player, "all")).isEqualTo(1);
     }
 
     @Test
@@ -171,8 +175,11 @@ public class AchievementBlockActionTest {
         }
     }
 
-    private static int progressOf(AchievementServiceImpl service, UUID player, String id) {
-        return service.overview(player).entries().stream()
+    private static int progressOf(AchievementStateStore cache, AchievementDefinitionSource registry,
+            AchievementSourceProgress sources, UUID player, String id) {
+        var overview = new AchievementOverviewService(cache, registry, sources,
+                new AchievementEvaluator(registry));
+        return overview.overview(player).entries().stream()
                 .filter(entry -> entry.achievementId().equals(id))
                 .findFirst().orElseThrow().progress();
     }

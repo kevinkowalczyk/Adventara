@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.achievement.infrastructure.service;
+package de.htwsaar.stl.adventara.achievement.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -8,6 +8,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import de.htwsaar.stl.adventara.achievement.application.port.AchievementRequirementProvider;
 import de.htwsaar.stl.adventara.achievement.domain.events.AchievementProgressChangedEvent;
 import de.htwsaar.stl.adventara.achievement.domain.events.AchievementUnlockedEvent;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
@@ -22,9 +23,10 @@ import de.htwsaar.stl.adventara.achievement.domain.model.requirement.Achievement
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.QuestRequirements;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.SkillRequirements;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
+import de.htwsaar.stl.adventara.achievement.application.port.AchievementDefinitionSource;
+import de.htwsaar.stl.adventara.achievement.application.port.AchievementStateStore;
 import de.htwsaar.stl.adventara.achievement.domain.service.AchievementEvaluator;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
-import de.htwsaar.stl.adventara.achievement.infrastructure.requirement.AchievementRequirementService;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
@@ -33,6 +35,7 @@ import de.htwsaar.stl.adventara.testsupport.ConcurrentTestActions;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -42,32 +45,58 @@ import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 import org.junit.jupiter.api.Test;
 
-public class AchievementServiceImplTest {
+public class AchievementProgressServiceTest {
     private final UUID player = UUID.randomUUID();
     private final Instant time = Instant.parse("2026-10-05T12:00:00Z");
     private final AchievementCacheImpl cache = new AchievementCacheImpl();
     private final PlayerDataCacheImpl dirty = new PlayerDataCacheImpl();
-    private final AchievementRequirementService requirements =
-            mock(AchievementRequirementService.class);
+    private final AchievementRequirementProvider requirements =
+            mock(AchievementRequirementProvider.class);
+    private final AchievementSourceProgress sources = new AchievementSourceProgress(
+            Arrays.stream(AchievementRequirementType.values())
+                    .<AchievementRequirementProvider>map(type -> new ForwardingProvider(type))
+                    .toList());
     private final EventBus bus = new EventBus();
     private final List<AchievementUnlockedEvent> events = new CopyOnWriteArrayList<>();
     private final List<AchievementProgressChangedEvent> progressEvents =
             new CopyOnWriteArrayList<>();
     private final AchievementRequirement requirement = new QuestRequirements.Completed(5);
 
-    private AchievementServiceImpl service;
+    private AchievementProgressService service;
+    private AchievementOverviewService overviewService;
 
     private void givenService(Map<String, Achievement> definitions) {
         bus.register(new EventRecorder(events, progressEvents));
         var registry = new AchievementRegistry(definitions);
-        service = new AchievementServiceImpl(cache, registry, requirements,
+        service = new AchievementProgressService(cache, registry, sources,
                 Clock.fixed(time, ZoneOffset.UTC), dirty,
                 new GreenrobotDomainEventPublisher(bus), new AchievementEvaluator(registry));
+        overviewService = new AchievementOverviewService(cache, registry, sources,
+                new AchievementEvaluator(registry));
     }
 
     private Achievement definition(Set<String> prerequisites) {
         return new Achievement("Quests", "Complete quests", "Quests", AchievementRank.BRONZE,
                 0, requirement, prerequisites);
+    }
+
+    /** Routes every source type to the single stubbed provider mock. */
+    private final class ForwardingProvider implements AchievementRequirementProvider {
+        private final AchievementRequirementType type;
+
+        private ForwardingProvider(AchievementRequirementType type) {
+            this.type = type;
+        }
+
+        @Override
+        public int getProgress(UUID playerId, AchievementProgressKey key) {
+            return requirements.getProgress(playerId, key);
+        }
+
+        @Override
+        public AchievementRequirementType getSupportedType() {
+            return type;
+        }
     }
 
     public static final class EventRecorder {
@@ -97,7 +126,7 @@ public class AchievementServiceImplTest {
     }
 
     private int progressOf(String achievementId) {
-        return service.overview(player).entries().stream()
+        return overviewService.overview(player).entries().stream()
                 .filter(entry -> entry.achievementId().equals(achievementId))
                 .findFirst().orElseThrow().progress();
     }
@@ -157,12 +186,12 @@ public class AchievementServiceImplTest {
         givenService(Map.of(
                 "first", definition(Set.of()), "second", definition(Set.of("first"))));
         when(requirements.getProgress(player, requirement.progressKey())).thenReturn(4);
-        assertThat(service.overview(player).ready()).isFalse();
-        assertThat(service.overview(player).entries()).isEmpty();
+        assertThat(overviewService.overview(player).ready()).isFalse();
+        assertThat(overviewService.overview(player).entries()).isEmpty();
 
         service.completeLoad(player);
 
-        var overview = service.overview(player);
+        var overview = overviewService.overview(player);
         assertThat(overview.ready()).isTrue();
         assertThat(overview.entries()).hasSize(2).allSatisfy(entry -> {
             assertThat(entry.progress()).isEqualTo(4);
@@ -178,14 +207,14 @@ public class AchievementServiceImplTest {
             state.setLoadFailed(true);
             return null;
         });
-        assertThat(service.overview(player).failed()).isTrue();
+        assertThat(overviewService.overview(player).failed()).isTrue();
 
         service.completeLoad(player);
 
-        assertThat(service.overview(player).ready()).isTrue();
+        assertThat(overviewService.overview(player).ready()).isTrue();
         boolean loadFailed = cache.withPlayer(player, state -> state.loadFailed());
         assertThat(loadFailed).isFalse();
-        assertThat(service.overview(player).failed()).isFalse();
+        assertThat(overviewService.overview(player).failed()).isFalse();
     }
 
     @Test

@@ -3,8 +3,8 @@ package de.htwsaar.stl.adventara.achievement.bukkit;
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.achievement.domain.events.AchievementProgressChangedEvent;
 import de.htwsaar.stl.adventara.achievement.domain.events.AchievementUnlockedEvent;
-import de.htwsaar.stl.adventara.achievement.domain.model.presentation.AchievementOverview;
-import de.htwsaar.stl.adventara.achievement.domain.service.AchievementService;
+import de.htwsaar.stl.adventara.achievement.application.model.AchievementOverview;
+import de.htwsaar.stl.adventara.achievement.application.port.inbound.AchievementOverviewQuery;
 import de.htwsaar.stl.adventara.achievement.infrastructure.menu.AchievementMenuCoordinator;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLeftEvent;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
@@ -28,12 +28,12 @@ public class AchievementMenuController {
     private static final Duration LOADING_REFRESH_INTERVAL = Duration.ofMillis(250);
 
     private final AchievementFactory itemFactory;
-    private final AchievementService achievements;
+    private final AchievementOverviewQuery achievements;
     private final AchievementMenuCoordinator<AchievementGui> menus;
 
     public AchievementMenuController(
             AchievementFactory itemFactory,
-            AchievementService achievements,
+            AchievementOverviewQuery achievements,
             PlatformTaskScheduler scheduler,
             DomainEventSubscriptions eventSubscriptions
     ) {

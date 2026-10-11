@@ -1,23 +1,11 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.cache;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.player.AchievementPlayerState;
+import de.htwsaar.stl.adventara.achievement.application.port.AchievementStateStore;
 import de.htwsaar.stl.adventara.achievement.domain.model.player.AchievementSnapshot;
 import java.util.UUID;
-import java.util.function.Function;
 
 /** Coordinates all mutable achievement state access for each player across region threads. */
-public interface AchievementCache {
-    /**
-     * Executes a short in-memory operation while holding this player's coordination boundary.
-     * Mutable state must not escape the callback; blocking I/O must run outside this boundary.
-     *
-     * @param playerId owner of the state; an empty state is created when absent
-     * @param action operation allowed to inspect or mutate the coordinated state
-     * @param <T> result type of the operation
-     * @return callback result
-     */
-    <T> T withPlayer(UUID playerId, Function<AchievementPlayerState, T> action);
-
+public interface AchievementCache extends AchievementStateStore {
     /**
      * Copies the player's persistent values under the same coordination boundary.
      *

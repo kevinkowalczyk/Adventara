@@ -5,7 +5,7 @@ import static org.mockito.Mockito.*;
 import static org.mockito.Mockito.mock;
 
 import de.htwsaar.stl.adventara.testsupport.TestPlatformTaskScheduler;
-import de.htwsaar.stl.adventara.achievement.domain.service.AchievementService;
+import de.htwsaar.stl.adventara.achievement.application.port.inbound.AchievementLoadCompletion;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignUnlockUseCase;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignStatusInitializer;
@@ -40,7 +40,7 @@ class PlayerDataLoaderTest {
         CampaignStatusInitializer campaignStatusInitializer = mock(CampaignStatusInitializer.class);
         CampaignUnlockUseCase campaignLifecycleService = mock(CampaignUnlockUseCase.class);
         PlayerDataPersistenceService persistenceService = mock(PlayerDataPersistenceService.class);
-        AchievementService achievementService = mock(AchievementService.class);
+        AchievementLoadCompletion achievementService = mock(AchievementLoadCompletion.class);
         PlayerDataLoadResult result = new PlayerDataLoadResult(player, session.generation(), true);
         when(persistenceService.load(player)).thenReturn(CompletableFuture.completedFuture(result));
         when(persistenceService.isCurrent(result)).thenReturn(true);
@@ -87,7 +87,7 @@ class PlayerDataLoaderTest {
         CampaignStatusInitializer campaignStatusInitializer = mock(CampaignStatusInitializer.class);
         CampaignUnlockUseCase campaignLifecycleService = mock(CampaignUnlockUseCase.class);
         PlayerDataPersistenceService persistenceService = mock(PlayerDataPersistenceService.class);
-        AchievementService achievementService = mock(AchievementService.class);
+        AchievementLoadCompletion achievementService = mock(AchievementLoadCompletion.class);
         PlayerDataLoadResult staleResult = new PlayerDataLoadResult(player, 1, false);
         when(persistenceService.load(player)).thenReturn(CompletableFuture.completedFuture(staleResult));
 
@@ -129,7 +129,7 @@ class PlayerDataLoaderTest {
         CampaignStatusInitializer campaignStatusInitializer = mock(CampaignStatusInitializer.class);
         CampaignUnlockUseCase campaignLifecycleService = mock(CampaignUnlockUseCase.class);
         PlayerDataPersistenceService persistenceService = mock(PlayerDataPersistenceService.class);
-        AchievementService achievementService = mock(AchievementService.class);
+        AchievementLoadCompletion achievementService = mock(AchievementLoadCompletion.class);
         PlayerDataLoadResult result = new PlayerDataLoadResult(player, oldSession.generation(), true);
         when(persistenceService.load(player)).thenReturn(CompletableFuture.completedFuture(result));
         when(persistenceService.isCurrent(result)).thenReturn(true, true);

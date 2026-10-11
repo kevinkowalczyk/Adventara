@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.achievement.domain.requirement;
+package de.htwsaar.stl.adventara.achievement.application.port;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;

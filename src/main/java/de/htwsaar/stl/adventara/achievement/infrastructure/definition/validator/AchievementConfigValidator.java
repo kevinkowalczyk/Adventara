@@ -2,7 +2,7 @@ package de.htwsaar.stl.adventara.achievement.infrastructure.definition.validator
 
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.AchievementRank;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
-import de.htwsaar.stl.adventara.achievement.domain.requirement.AchievementRequirementProvider;
+import de.htwsaar.stl.adventara.achievement.application.port.AchievementRequirementProvider;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.config.AchievementDefinitionConfig;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.config.AchievementFileConfig;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.config.AchievementRequirementConfig;
