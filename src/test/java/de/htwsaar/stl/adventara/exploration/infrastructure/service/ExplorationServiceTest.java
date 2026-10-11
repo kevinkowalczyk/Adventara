@@ -7,7 +7,7 @@ import de.htwsaar.stl.adventara.exploration.domain.model.StructureLocation;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
 import de.htwsaar.stl.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
 import de.htwsaar.stl.adventara.exploration.infrastructure.cache.PlayerDiscoveryCacheImpl;
-import de.htwsaar.stl.adventara.exploration.infrastructure.events.StructureDiscoveredEvent;
+import de.htwsaar.stl.adventara.exploration.domain.events.StructureDiscoveredEvent;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCache;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import java.util.ArrayList;
@@ -58,9 +58,9 @@ public class ExplorationServiceTest {
                 .singleElement()
                 .satisfies(event -> {
                     assertThat(event.getPlayer()).isEqualTo(PLAYER_ID);
-                    assertThat(event.getWorld()).isEqualTo(WORLD_ID);
-                    assertThat(event.getType()).isEqualTo(StructureType.ANCIENT_CITY);
-                    assertThat(event.getStructureKey()).isEqualTo(STRUCTURE_KEY);
+                    assertThat(event.world()).isEqualTo(WORLD_ID);
+                    assertThat(event.type()).isEqualTo(StructureType.ANCIENT_CITY);
+                    assertThat(event.structureKey()).isEqualTo(STRUCTURE_KEY);
                 });
     }
 

@@ -3,7 +3,7 @@ package de.htwsaar.stl.adventara.exploration.infrastructure.service;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureDiscovery;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureLocation;
 import de.htwsaar.stl.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
-import de.htwsaar.stl.adventara.exploration.infrastructure.events.StructureDiscoveredEvent;
+import de.htwsaar.stl.adventara.exploration.domain.events.StructureDiscoveredEvent;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCache;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import java.util.UUID;
