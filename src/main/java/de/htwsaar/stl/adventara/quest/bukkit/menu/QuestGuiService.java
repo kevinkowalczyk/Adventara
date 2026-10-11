@@ -9,9 +9,9 @@ import de.htwsaar.stl.adventara.quest.bukkit.menu.view.QuestView;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.view.QuestViewAssembler;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.QuestStatusCache;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -31,8 +31,8 @@ import java.util.stream.Collectors;
 public class QuestGuiService {
 
     private final PlayerQuestScopeService questScopeService;
-    private final QuestStatusCache statusCache;
-    private final QuestService questService;
+    private final QuestStatusQuery statusQuery;
+    private final QuestCatalogQuery questCatalog;
     private final QuestViewAssembler viewAssembler;
     private final CampaignGuidanceQuery guidanceQuery;
     private final CampaignGuidancePresenter guidancePresenter = new CampaignGuidancePresenter();
@@ -55,13 +55,13 @@ public class QuestGuiService {
         Objects.requireNonNull(player, "player");
         Objects.requireNonNull(scopeFilter, "scopeFilter");
 
-        Map<String, QuestStatus> statuses = Map.copyOf(statusCache.getAll(player));
+        Map<String, QuestStatus> statuses = statusQuery.allFor(player);
         Map<String, Quest> quests = getAvailableQuests(player, scopeFilter);
         Set<String> visibleDialogueQuests = questScopeService.getDialogueQuestNames(player);
 
         List<Quest> visibleQuests = quests.values().stream()
-                .filter(quest -> quest.getMethod() != Availability.DIALOGUE
-                        || visibleDialogueQuests.contains(quest.getId()))
+                .filter(quest -> quest.method() != Availability.DIALOGUE
+                        || visibleDialogueQuests.contains(quest.id()))
                 .toList();
         List<QuestView> questViews = viewAssembler.assembleForJournal(
                 player, visibleQuests, statuses, Optional.empty());
@@ -87,10 +87,9 @@ public class QuestGuiService {
     /** Resolves ids in their supplied order and ignores missing definitions. */
     private Map<String, Quest> getQuests(Collection<String> questKeys) {
         return questKeys.stream()
-                .map(questService::getQuest)
-                .filter(Objects::nonNull)
+                .flatMap(questKey -> questCatalog.getQuest(questKey).stream())
                 .collect(Collectors.toMap(
-                        Quest::getId,
+                        Quest::id,
                         Function.identity(),
                         (first, second) -> first,
                         LinkedHashMap::new

@@ -7,7 +7,7 @@ import de.htwsaar.stl.adventara.dialogue.infrastructure.loader.DialogueLoader;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.mapper.DialogueMapper;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.DialogueValidationResult;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.DialogueValidator;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterRegistry;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
@@ -24,20 +24,20 @@ public class DialogueRegistry {
     private final DialogueValidator validator;
     private final DialogueMapper mapper;
     private final List<String> dialogueNames;
-    private final QuestService questService;
+    private final QuestCatalogQuery questCatalog;
     private final EncounterRegistry encounterRegistry;
 
     public DialogueRegistry(
             DialogueLoader loader,
             DialogueValidator validator, DialogueMapper mapper,
-            @Qualifier("dialogueResourceNames") List<String> dialogueNames, QuestService questService,
+            @Qualifier("dialogueResourceNames") List<String> dialogueNames, QuestCatalogQuery questCatalog,
             EncounterRegistry encounterRegistry
     ) {
         this.loader = loader;
         this.validator = validator;
         this.mapper = mapper;
         this.dialogueNames = dialogueNames;
-        this.questService = questService;
+        this.questCatalog = questCatalog;
         this.encounterRegistry = encounterRegistry;
     }
 
@@ -45,7 +45,7 @@ public class DialogueRegistry {
 
         try {
             List<DialogueConfig> configs = loader.loadAll(dialogueNames);
-            Set<String> quests = questService.getAllQuests().keySet();
+            Set<String> quests = questCatalog.allQuests().keySet();
             List<DialogueValidationResult> errors = validator.validateAll(
                     configs, quests, encounterRegistry.getAll().keySet());
 

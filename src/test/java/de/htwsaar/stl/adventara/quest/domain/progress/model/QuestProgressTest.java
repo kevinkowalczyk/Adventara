@@ -58,33 +58,6 @@ class QuestProgressTest {
     }
 
     @Test
-    void completeObjective_ShouldReportNoChangeWhenAlreadyComplete() {
-        // Arrange
-        var progress = tracker(5);
-
-        // Act
-        boolean changed = progress.completeObjective(objective);
-
-        // Assert
-        assertThat(changed).isFalse();
-        assertThat(progress.getProgress("kill")).isEqualTo(5);
-    }
-
-    @Test
-    void asMapOrEmpty_ShouldExposeExistingProgressAndHandleMissingTrackers() {
-        // Arrange
-        var progress = tracker(2);
-
-        // Act
-        var existing = QuestProgress.asMapOrEmpty(progress);
-        var missing = QuestProgress.asMapOrEmpty(null);
-
-        // Assert
-        assertThat(existing).containsExactlyEntriesOf(Map.of("kill", 2));
-        assertThat(missing).isEmpty();
-    }
-
-    @Test
     void updateMilestone_ShouldNotStoreAnUnreachedMilestone() {
         // Arrange
         var progress = tracker(0);

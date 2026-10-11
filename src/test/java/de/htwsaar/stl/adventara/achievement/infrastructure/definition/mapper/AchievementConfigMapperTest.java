@@ -29,7 +29,7 @@ import de.htwsaar.stl.adventara.gameplay.domain.model.BlockTagKey;
 import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
@@ -46,7 +46,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 class AchievementConfigMapperTest {
     private final AchievementConfigMapper mapper = new AchievementConfigMapper();
-    private final QuestService quests = mock(QuestService.class);
+    private final QuestCatalogQuery quests = mock(QuestCatalogQuery.class);
     private final CampaignRepository campaigns = mock(CampaignRepository.class);
     private final AchievementConfigValidator validator = new AchievementConfigValidator(
             quests, campaigns,
@@ -125,7 +125,7 @@ class AchievementConfigMapperTest {
         var fileConfig = new AchievementFileConfig();
         fileConfig.setAchievements(Map.of("configured", definitionConfig));
 
-        when(quests.getQuest("first")).thenReturn(mock(Quest.class));
+        when(quests.getQuest("first")).thenReturn(Optional.of(mock(Quest.class)));
         when(campaigns.findById("first")).thenReturn(Optional.of(mock(Campaign.class)));
         validator.validate(fileConfig);
 

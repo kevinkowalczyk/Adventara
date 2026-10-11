@@ -22,13 +22,15 @@ import de.htwsaar.stl.adventara.quest.domain.model.requirement.CompletedQuestReq
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.Requirement;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.SkillLevelRequirement;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.TalkToNpcRequirement;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.NpcQuestDirectory;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillSnapshot;
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
+import java.util.Optional;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -48,11 +50,12 @@ class NpcQuestOfferQueryServiceTest {
     private static final String NPC_ID = "watch_captain";
     private static final String QUEST_ID = "routes_for_the_watch";
 
-    @Mock private QuestService questService;
+    @Mock private QuestCatalogQuery questCatalog;
+    @Mock private NpcQuestDirectory npcQuests;
     @Mock private PlayerQuestScopeService questScopeService;
     @Mock private DialogueRepository dialogueRepository;
     @Mock private SkillProgressionService skillService;
-    @Mock private QuestStatusService statusService;
+    @Mock private QuestStatusQuery statusService;
     @Mock private EncounterStatusService encounterStatusService;
 
     private NpcQuestOfferQueryService offerQuery;
@@ -62,7 +65,7 @@ class NpcQuestOfferQueryServiceTest {
         DialogueService dialogueService = new DialogueServiceImpl(
                 skillService, statusService, encounterStatusService);
         offerQuery = new NpcQuestOfferQueryService(
-                questService, questScopeService, dialogueService, dialogueRepository);
+                questCatalog, npcQuests, questScopeService, dialogueService, dialogueRepository);
     }
 
     @Test
@@ -87,7 +90,7 @@ class NpcQuestOfferQueryServiceTest {
         // Assert
         assertThat(offers).containsExactly(new NpcQuestOffer(
                 NPC_ID, QUEST_ID, NpcQuestOfferAction.UNLOCK_AT_NPC));
-        verify(statusService).getAllFor(PLAYER_ID);
+        verify(statusService).allFor(PLAYER_ID);
         verify(skillService).getSkills(PLAYER_ID);
         verify(encounterStatusService).getAllFor(PLAYER_ID);
     }
@@ -287,12 +290,12 @@ class NpcQuestOfferQueryServiceTest {
             Set<String> visibleQuestIds,
             List<Dialogue> dialogues
     ) {
-        when(questService.getEligibleOffers(NPC_ID)).thenReturn(candidateQuests);
+        when(npcQuests.offersFor(NPC_ID)).thenReturn(candidateQuests);
         candidateQuests.stream().distinct().forEach(quest ->
-                lenient().when(questService.getQuest(quest.getId())).thenReturn(quest));
+                lenient().when(questCatalog.getQuest(quest.id())).thenReturn(Optional.of(quest)));
         when(questScopeService.getCurrentQuestNames(PLAYER_ID)).thenReturn(visibleQuestIds);
         when(dialogueRepository.findByNpcId(NPC_ID)).thenReturn(dialogues);
-        when(statusService.getAllFor(PLAYER_ID)).thenReturn(questStatuses);
+        when(statusService.allFor(PLAYER_ID)).thenReturn(questStatuses);
         when(skillService.getSkills(PLAYER_ID)).thenReturn(
                 skills.stream().map(skill -> new Skill(
                         skill.abilityLevel(), skill.currentExperience(), skill.skillType())).toList());
@@ -300,12 +303,12 @@ class NpcQuestOfferQueryServiceTest {
     }
 
     private static Quest quest(String id, Availability method, Requirement... requirements) {
-        Quest quest = new Quest();
-        quest.setId(id);
-        quest.setName(id);
-        quest.setMethod(method);
-        quest.setQuestType(QuestType.EXPLORATION);
-        quest.setRequirements(List.of(requirements));
-        return quest;
+        return Quest.builder()
+                .id(id)
+                .name(id)
+                .method(method)
+                .questType(QuestType.EXPLORATION)
+                .requirements(List.of(requirements))
+                .build();
     }
 }

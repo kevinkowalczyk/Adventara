@@ -4,6 +4,7 @@ import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.Reward;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.config.QuestConfig;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.config.RewardConfig;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -16,23 +17,25 @@ public class QuestMapper {
     private final RequirementFactory requirementFactory;
 
     public Quest map(QuestConfig config) {
-        Quest quest = mapQuest(config);
-
-        quest.setRewards(config.getRewards()
-                .stream()
-                .map(this::mapReward)
-                .toList());
-
-        quest.setObjectives(config.getObjectives()
-                .stream()
-                .map(objectiveFactory::create)
-                .toList());
-
-        quest.setRequirements(config.getRequirements() == null
-                ? java.util.List.of()
-                : config.getRequirements().stream().map(requirementFactory::create).toList());
-
-        return quest;
+        return Quest.builder()
+                .id(config.getId())
+                .name(config.getName())
+                .method(config.getMethod())
+                .description(config.getDescription())
+                .questType(config.getQuestType())
+                .deprecated(config.isDeprecated())
+                .rewards(config.getRewards()
+                        .stream()
+                        .map(this::mapReward)
+                        .toList())
+                .objectives(config.getObjectives()
+                        .stream()
+                        .map(objectiveFactory::create)
+                        .toList())
+                .requirements(config.getRequirements() == null
+                        ? List.of()
+                        : config.getRequirements().stream().map(requirementFactory::create).toList())
+                .build();
     }
 
     private Reward mapReward(RewardConfig config) {
@@ -40,16 +43,5 @@ public class QuestMapper {
         reward.setName(config.getName());
         reward.setAmount(config.getAmount());
         return reward;
-    }
-
-    private Quest mapQuest(QuestConfig config) {
-        Quest quest = new Quest();
-        quest.setId(config.getId());
-        quest.setName(config.getName());
-        quest.setMethod(config.getMethod());
-        quest.setDescription(config.getDescription());
-        quest.setQuestType(config.getQuestType());
-        quest.setDeprecated(config.isDeprecated());
-        return quest;
     }
 }

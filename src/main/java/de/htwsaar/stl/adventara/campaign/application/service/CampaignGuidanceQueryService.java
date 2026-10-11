@@ -23,10 +23,10 @@ import de.htwsaar.stl.adventara.quest.application.port.inbound.NpcQuestOfferQuer
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
-import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressQuery;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -47,9 +47,9 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
     private final PlayerDataReadinessQuery readinessQuery;
     private final PlayerCampaignStateReader campaignStateReader;
     private final CampaignRepository campaignRepository;
-    private final QuestService questService;
-    private final QuestStatusService questStatusService;
-    private final QuestProgressService questProgressService;
+    private final QuestCatalogQuery questCatalog;
+    private final QuestStatusQuery questStatuses;
+    private final QuestProgressQuery questProgress;
     private final NpcRepository npcRepository;
     private final NpcQuestOfferQuery npcQuestOfferQuery;
     private final DialogueQuestOfferQuery dialogueQuestOfferQuery;
@@ -60,7 +60,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
      * @param readinessQuery source of the current player-data generation and readiness
      * @param campaignStateReader source of the player's tracked campaign and cached campaign status
      * @param campaignRepository source of configured campaign definitions and quest order
-     * @param questService source of loaded quest definitions
+     * @param questCatalog source of loaded quest definitions
      * @param questStatusService source of cached quest statuses
      * @param questProgressService source of cached objective progress
      * @param npcRepository source of loaded NPC definitions
@@ -71,9 +71,9 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
             PlayerDataReadinessQuery readinessQuery,
             PlayerCampaignStateReader campaignStateReader,
             CampaignRepository campaignRepository,
-            QuestService questService,
-            QuestStatusService questStatusService,
-            QuestProgressService questProgressService,
+            QuestCatalogQuery questCatalog,
+            QuestStatusQuery questStatuses,
+            QuestProgressQuery questProgress,
             NpcRepository npcRepository,
             NpcQuestOfferQuery npcQuestOfferQuery,
             DialogueQuestOfferQuery dialogueQuestOfferQuery
@@ -81,9 +81,9 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
         this.readinessQuery = Objects.requireNonNull(readinessQuery);
         this.campaignStateReader = Objects.requireNonNull(campaignStateReader);
         this.campaignRepository = Objects.requireNonNull(campaignRepository);
-        this.questService = Objects.requireNonNull(questService);
-        this.questStatusService = Objects.requireNonNull(questStatusService);
-        this.questProgressService = Objects.requireNonNull(questProgressService);
+        this.questCatalog = Objects.requireNonNull(questCatalog);
+        this.questStatuses = Objects.requireNonNull(questStatuses);
+        this.questProgress = Objects.requireNonNull(questProgress);
         this.npcRepository = Objects.requireNonNull(npcRepository);
         this.npcQuestOfferQuery = Objects.requireNonNull(npcQuestOfferQuery);
         this.dialogueQuestOfferQuery = Objects.requireNonNull(dialogueQuestOfferQuery);
@@ -135,7 +135,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
         List<String> questIds = List.copyOf(
                 new LinkedHashSet<>(campaignRepository.getQuestKeys(campaignId))
         );
-        Map<String, QuestStatus> statuses = Map.copyOf(questStatusService.getAllFor(playerId));
+        Map<String, QuestStatus> statuses = questStatuses.allFor(playerId);
         Map<String, Quest> questsById = loadCampaignQuests(questIds);
         List<NpcDefinition> npcs = loadKnownNpcs();
 
@@ -157,7 +157,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
                 steps.add(step(quest, CampaignGuidanceAction.TRACK_OBJECTIVES, Optional.empty(),
                         objectiveProgress(playerId, quest)));
             } else if (status == QuestStatus.UNLOCKED
-                    && quest.getMethod() == Availability.DEFAULT) {
+                    && quest.method() == Availability.DEFAULT) {
                 steps.add(step(quest, CampaignGuidanceAction.ACCEPT_FROM_JOURNAL, Optional.empty(),
                         List.of()));
             }
@@ -176,10 +176,9 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
     private Map<String, Quest> loadCampaignQuests(List<String> questIds) {
         Map<String, Quest> quests = new HashMap<>();
         for (String questId : questIds) {
-            Quest quest = questService.getQuest(questId);
-            if (quest != null && quest.getId() != null && quest.getId().equals(questId)) {
-                quests.put(questId, quest);
-            }
+            questCatalog.getQuest(questId)
+                    .filter(quest -> questId.equals(quest.id()))
+                    .ifPresent(quest -> quests.put(questId, quest));
         }
         return quests;
     }
@@ -237,7 +236,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
         Quest quest = questsById.get(offer.questId());
         QuestStatus status = statuses.get(offer.questId());
         if (!offer.npcId().equals(contact.npcId()) || quest == null
-                || quest.getMethod() != Availability.DEFAULT || status == null) {
+                || quest.method() != Availability.DEFAULT || status == null) {
             return;
         }
 
@@ -294,9 +293,9 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
     /** Copies existing objective text and progress for one active quest. */
     private List<CampaignGuidanceObjective> objectiveProgress(UUID playerId, Quest quest) {
         Map<String, Integer> progress = Map.copyOf(
-                questProgressService.getProgress(playerId, quest.getId())
+                questProgress.progressOf(playerId, quest.id())
         );
-        return quest.getObjectives().stream()
+        return quest.objectives().stream()
                 .map(objective -> objectiveSnapshot(objective, progress))
                 .toList();
     }
@@ -322,7 +321,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
             List<CampaignGuidanceObjective> objectives
     ) {
         return new CampaignGuidanceStep(
-                quest.getId(), quest.getName(), action, contact, objectives
+                quest.id(), quest.name(), action, contact, objectives
         );
     }
 

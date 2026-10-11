@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -16,6 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class QuestProgressCacheImpl implements QuestProgressCache {
 
     private final Map<UUID, Map<String, QuestProgress>> cache = new ConcurrentHashMap<>();
+    private final Map<UUID, Set<String>> pendingRemovals = new ConcurrentHashMap<>();
 
     private final PlayerDataCache playerDataCache;
 
@@ -48,6 +50,7 @@ public class QuestProgressCacheImpl implements QuestProgressCache {
 
     @Override
     public Map<String, QuestProgress> remove(UUID player) {
+        pendingRemovals.remove(player);
         Map<String, QuestProgress> removed = cache.remove(player);
         return removed == null ? Map.of() : Map.copyOf(removed);
     }
@@ -64,6 +67,21 @@ public class QuestProgressCacheImpl implements QuestProgressCache {
         cache.computeIfPresent(player, (ignored, progresses) -> {
             progresses.remove(questName);
             return progresses;
+        });
+        pendingRemovals.computeIfAbsent(player, ignored -> ConcurrentHashMap.newKeySet()).add(questName);
+        playerDataCache.markDirty(player);
+    }
+
+    @Override
+    public Set<String> pendingRemovals(UUID player) {
+        return Set.copyOf(pendingRemovals.getOrDefault(player, Set.of()));
+    }
+
+    @Override
+    public void clearPendingRemovals(UUID player, Set<String> deletedQuestKeys) {
+        pendingRemovals.computeIfPresent(player, (ignored, pending) -> {
+            pending.removeAll(deletedQuestKeys);
+            return pending.isEmpty() ? null : pending;
         });
     }
 

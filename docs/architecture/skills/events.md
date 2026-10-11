@@ -59,7 +59,7 @@ Because dispatch is synchronous, quest requirement evaluation triggered by `Leve
 
 ## Quest integration
 
-The skill subsystem does not know quest definitions. `LevelUpListener` reacts to level changes and asks `QuestLifecycleService` to re-evaluate currently playable locked quests.
+The skill subsystem does not know quest definitions. `LevelUpListener` reacts to level changes and asks `QuestUnlockUseCase.unlockEligible` to re-evaluate currently playable locked quests.
 
 Quest rewards can feed back into progression through `XpSource.QUEST_REWARD`, but the progression service treats those awards like any other source.
 

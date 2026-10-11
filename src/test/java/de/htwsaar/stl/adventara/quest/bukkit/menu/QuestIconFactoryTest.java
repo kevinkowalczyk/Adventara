@@ -60,8 +60,8 @@ class QuestIconFactoryTest {
 
     /** Builds only the display data needed for icon selection. */
     private Quest questWithObjectives(Objective... objectives) {
-        Quest quest = new Quest();
-        quest.setObjectives(List.of(objectives));
-        return quest;
+        return Quest.builder()
+                .objectives(List.of(objectives))
+                .build();
     }
 }

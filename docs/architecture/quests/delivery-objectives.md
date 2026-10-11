@@ -13,11 +13,11 @@ NpcQuestGuiController
     │ QuestDeliveryService.deliver(player, npc, quest, objective)
     ▼
 QuestDeliveryServiceImpl
-    ├─ verify quest is active and tracker contains objective
+    ├─ verify quest is active (QuestStatusQuery) and tracked (QuestProgressQuery)
     ├─ verify objective is a DeliveryObjective for this NPC
     ├─ calculate remaining = required - current progress
     ├─ remove min(remaining, inventory count) using PlayerItemGateway
-    └─ add removed amount through QuestProgressService
+    └─ add removed amount through QuestProgressRecorder.addDeliveryProgress
           ├─ mark player data dirty
           ├─ publish progress / milestone events
           └─ publish QuestReadyEvent when all objectives are complete

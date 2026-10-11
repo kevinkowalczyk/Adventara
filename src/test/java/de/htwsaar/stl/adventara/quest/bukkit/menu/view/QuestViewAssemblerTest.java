@@ -7,8 +7,7 @@ import de.htwsaar.stl.adventara.quest.domain.model.objective.DeliveryObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.Requirement;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.TalkToNpcRequirement;
-import de.htwsaar.stl.adventara.quest.domain.progress.model.QuestProgress;
-import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
 import org.junit.jupiter.api.Test;
@@ -38,7 +37,7 @@ class QuestViewAssemblerTest {
     private static final int DELIVERED_LOGS = 4;
 
     @Mock
-    private QuestProgressService progressService;
+    private QuestProgressQuery progressQuery;
     @Mock
     private SkillProgressionService skillService;
     @Mock
@@ -51,12 +50,12 @@ class QuestViewAssemblerTest {
         npc.setDisplayName(NPC_NAME);
         when(npcRepository.find(NPC_ID)).thenReturn(Optional.of(npc));
         when(skillService.getSkills(PLAYER_ID)).thenReturn(List.of());
-        when(progressService.getQuestProgress(PLAYER_ID)).thenReturn(Map.of(
+        when(progressQuery.allProgressOf(PLAYER_ID)).thenReturn(Map.of(
                 QUEST_KEY,
-                new QuestProgress(Map.of(OBJECTIVE_KEY, DELIVERED_LOGS), Map.of())
+                Map.of(OBJECTIVE_KEY, DELIVERED_LOGS)
         ));
 
-        QuestView view = new QuestViewAssembler(progressService, skillService, npcRepository)
+        QuestView view = new QuestViewAssembler(progressQuery, skillService, npcRepository)
                 .assemble(
                         PLAYER_ID,
                         List.of(quest),
@@ -70,7 +69,7 @@ class QuestViewAssemblerTest {
         assertThat(view.requirementContext().completedQuests()).containsExactly(COMPLETED_QUEST_KEY);
         assertThat(view.requirementContext().activatedViaNpc()).contains(NPC_ID);
         assertThat(view.npcDisplayNames()).containsEntry(NPC_ID, NPC_NAME);
-        verify(progressService, times(1)).getQuestProgress(PLAYER_ID);
+        verify(progressQuery, times(1)).allProgressOf(PLAYER_ID);
         verify(skillService, times(1)).getSkills(PLAYER_ID);
         verify(npcRepository, times(1)).find(NPC_ID);
     }
@@ -80,9 +79,9 @@ class QuestViewAssemblerTest {
         Quest quest = deliveryQuest();
         when(npcRepository.find(NPC_ID)).thenReturn(Optional.empty());
         when(skillService.getSkills(PLAYER_ID)).thenReturn(List.of());
-        when(progressService.getQuestProgress(PLAYER_ID)).thenReturn(Map.of());
+        when(progressQuery.allProgressOf(PLAYER_ID)).thenReturn(Map.of());
 
-        QuestView view = new QuestViewAssembler(progressService, skillService, npcRepository)
+        QuestView view = new QuestViewAssembler(progressQuery, skillService, npcRepository)
                 .assemble(PLAYER_ID, List.of(quest), Map.of(), Optional.empty())
                 .getFirst();
 
@@ -98,9 +97,9 @@ class QuestViewAssemblerTest {
         Quest quest = deliveryQuest();
         when(npcRepository.find(NPC_ID)).thenReturn(Optional.empty());
         when(skillService.getSkills(PLAYER_ID)).thenReturn(List.of());
-        when(progressService.getQuestProgress(PLAYER_ID)).thenReturn(Map.of());
+        when(progressQuery.allProgressOf(PLAYER_ID)).thenReturn(Map.of());
         QuestViewAssembler assembler =
-                new QuestViewAssembler(progressService, skillService, npcRepository);
+                new QuestViewAssembler(progressQuery, skillService, npcRepository);
         Map<String, QuestStatus> statuses = Map.of(QUEST_KEY, QuestStatus.READY);
 
         // Act
@@ -121,10 +120,10 @@ class QuestViewAssemblerTest {
 
         Objective objective = new DeliveryObjective(OBJECTIVE_KEY, "Deliver items", NPC_ID, "oak_log", 1);
 
-        Quest quest = new Quest();
-        quest.setId(QUEST_KEY);
-        quest.setRequirements(List.of(requirement));
-        quest.setObjectives(List.of(objective));
-        return quest;
+        return Quest.builder()
+                .id(QUEST_KEY)
+                .requirements(List.of(requirement))
+                .objectives(List.of(objective))
+                .build();
     }
 }

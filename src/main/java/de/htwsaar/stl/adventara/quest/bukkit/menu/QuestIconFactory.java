@@ -17,11 +17,11 @@ import org.springframework.stereotype.Component;
 public class QuestIconFactory {
 
     public Material iconFor(Quest quest) {
-        return quest.getObjectives().stream()
+        return quest.objectives().stream()
                 .map(this::objectiveIcon)
                 .flatMap(Optional::stream)
                 .findFirst()
-                .orElseGet(() -> fallbackFor(quest.getQuestType()));
+                .orElseGet(() -> fallbackFor(quest.questType()));
     }
 
     /** Chooses a usable inventory item while keeping non-item blocks on the category fallback. */

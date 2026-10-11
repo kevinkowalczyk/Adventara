@@ -236,7 +236,7 @@ public class QuestItemFactory {
     }
 
     public ItemStack createQuestItem(QuestView questView) {
-        String questName = questView.quest().getName();
+        String questName = questView.quest().name();
         QuestStatus status = questView.status();
 
         ItemStack stack = new ItemStack(questIconFactory.iconFor(questView.quest()));
@@ -314,7 +314,7 @@ public class QuestItemFactory {
     private Component getQuestTypeText(Quest quest) {
         return Component.text("Type: ", NamedTextColor.GOLD)
                 .append(Component.text(
-                        upperCaseFirstLetter(quest.getQuestType().toString()),
+                        upperCaseFirstLetter(quest.questType().toString()),
                         NamedTextColor.GRAY));
     }
 
@@ -331,7 +331,7 @@ public class QuestItemFactory {
         description.add(Component.text("Description:", NamedTextColor.GOLD));
 
         String wrapped = WordUtils.wrap(
-                quest.getDescription(),
+                quest.description(),
                 MAX_DESCRIPTION_WIDTH,
                 "\n",
                 true
@@ -353,7 +353,7 @@ public class QuestItemFactory {
 
         objectives.add(Component.text("Objectives:", NamedTextColor.GOLD));
 
-        for (Objective o : quest.getObjectives()) {
+        for (Objective o : quest.objectives()) {
             int current = progress.getOrDefault(o.getKey(), 0);
 
             if (status == QuestStatus.COMPLETED || status == QuestStatus.READY) {
@@ -467,10 +467,10 @@ public class QuestItemFactory {
         Quest quest = view.quest();
 
         rewards.add(Component.text(
-                quest.getRewards().size() == 1 ? "Reward:" : "Rewards:",
+                quest.rewards().size() == 1 ? "Reward:" : "Rewards:",
                 NamedTextColor.GOLD));
 
-        for (Reward reward : view.quest().getRewards()) {
+        for (Reward reward : view.quest().rewards()) {
             rewards.add(Component.text("★ ", NamedTextColor.GREEN)
                     .append(Component.text(
                             reward.getAmount() + " " +
@@ -486,7 +486,7 @@ public class QuestItemFactory {
         Quest quest = view.quest();
         RequirementContext context = view.requirementContext();
 
-        for (Requirement requirement : quest.getRequirements()) {
+        for (Requirement requirement : quest.requirements()) {
 
             if (requirement instanceof TalkToNpcRequirement) {
                 continue;
@@ -506,7 +506,7 @@ public class QuestItemFactory {
         }
 
         // Keep the NPC prerequisite visible after unlocking, below the other requirements.
-        quest.getRequirements().stream()
+        quest.requirements().stream()
                 .filter(TalkToNpcRequirement.class::isInstance)
                 .map(TalkToNpcRequirement.class::cast)
                 .findFirst()

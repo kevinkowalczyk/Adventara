@@ -2,8 +2,8 @@ package de.htwsaar.stl.adventara.quest.bukkit.tracker;
 
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
-import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressQuery;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.entity.Player;
@@ -14,13 +14,13 @@ import java.util.*;
 public final class PlayerQuestTracker {
 
     private final UUID playerId;
-    private final QuestProgressCache progressCache;
+    private final QuestProgressQuery progressQuery;
     private final QuestSidebar sidebar;
     private final Map<String, Quest> pinnedQuests = new LinkedHashMap<>();
 
-    public PlayerQuestTracker(Player player, QuestProgressCache progressCache) {
+    public PlayerQuestTracker(Player player, QuestProgressQuery progressQuery) {
         this.playerId = player.getUniqueId();
-        this.progressCache = progressCache;
+        this.progressQuery = progressQuery;
         this.sidebar = new QuestSidebar(player);
     }
 
@@ -29,7 +29,7 @@ public final class PlayerQuestTracker {
     }
 
     public boolean tryPinQuest(Quest quest) {
-        if (isPinned(quest.getId())) {
+        if (isPinned(quest.id())) {
             return true;
         }
 
@@ -37,7 +37,7 @@ public final class PlayerQuestTracker {
             return false;
         }
 
-        pinnedQuests.put(quest.getId(), quest);
+        pinnedQuests.put(quest.id(), quest);
         return true;
     }
 
@@ -45,8 +45,8 @@ public final class PlayerQuestTracker {
         return pinnedQuests.remove(questId) != null;
     }
 
-    public void refreshSidebar(QuestService questService) {
-        refreshQuestDefinitions(questService);
+    public void refreshSidebar(QuestCatalogQuery questCatalog) {
+        refreshQuestDefinitions(questCatalog);
 
         if (pinnedQuests.isEmpty()) {
             sidebar.hide();
@@ -56,9 +56,10 @@ public final class PlayerQuestTracker {
         sidebar.show(buildSidebarLines());
     }
 
-    private void refreshQuestDefinitions(QuestService questService) {
+    private void refreshQuestDefinitions(QuestCatalogQuery questCatalog) {
         // Resolve definitions by stable ID, including definitions changed by reload.
-        pinnedQuests.replaceAll((questId, previousDefinition) -> questService.getQuest(questId));
+        pinnedQuests.replaceAll((questId, previousDefinition) ->
+                questCatalog.getQuest(questId).orElse(null));
         pinnedQuests.values().removeIf(Objects::isNull);
     }
 
@@ -80,16 +81,14 @@ public final class PlayerQuestTracker {
 
     private Component questHeading(Quest quest) {
         return Component.text("▶ ", NamedTextColor.GOLD)
-                .append(Component.text(quest.getName(), NamedTextColor.YELLOW));
+                .append(Component.text(quest.name(), NamedTextColor.YELLOW));
     }
 
     private void appendObjectiveLines(List<Component> lines, Quest quest) {
-        var questProgress = progressCache.get(playerId, quest.getId());
+        Map<String, Integer> questProgress = progressQuery.progressOf(playerId, quest.id());
 
-        for (Objective objective : quest.getObjectives()) {
-            int currentAmount = questProgress
-                    .map(progress -> progress.getProgress(objective.getKey()))
-                    .orElse(0);
+        for (Objective objective : quest.objectives()) {
+            int currentAmount = questProgress.getOrDefault(objective.getKey(), 0);
 
             lines.add(objectiveLine(objective, currentAmount));
         }
@@ -122,6 +121,6 @@ public final class PlayerQuestTracker {
     }
 
     private int requiredLinesForQuest(Quest quest) {
-        return 1 + quest.getObjectives().size();
+        return 1 + quest.objectives().size();
     }
 }

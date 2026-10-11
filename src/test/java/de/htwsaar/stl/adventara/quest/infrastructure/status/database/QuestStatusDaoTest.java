@@ -52,33 +52,33 @@ class QuestStatusDaoTest extends DatabaseIntegrationTest {
 
     @Test
     void shouldInsertQuestStatuses() {
-        questStatusDao.insertQuestStatuses(player, allQuests());
+        questStatusDao.insertInitial(player, allQuestKeys());
 
         assertEquals(
                 QuestStatus.LOCKED,
-                questStatusDao.getQuestStatus(player, quest.getId()));
+                questStatusDao.getQuestStatus(player, quest.id()));
 
         assertEquals(
                 QuestStatus.LOCKED,
-                questStatusDao.getQuestStatus(player, quest2.getId()));
+                questStatusDao.getQuestStatus(player, quest2.id()));
     }
 
     @ParameterizedTest
     @EnumSource(QuestStatus.class)
     void shouldUpdateQuestStatus(QuestStatus status) {
-        questStatusDao.insertQuestStatuses(player, List.of(quest));
+        questStatusDao.insertInitial(player, List.of(quest.id()));
 
-        questStatusDao.setQuestStatus(player, quest.getId(), status);
+        questStatusDao.savePlayer(player, Map.of(quest.id(), status));
 
         assertEquals(
                 status,
-                questStatusDao.getQuestStatus(player, quest.getId()));
+                questStatusDao.getQuestStatus(player, quest.id()));
     }
 
     @Test
     void shouldReturnAllQuestStatusesForPlayer() {
-        questStatusDao.insertQuestStatuses(player, allQuests());
-        questStatusDao.insertQuestStatuses(player2, allQuests());
+        questStatusDao.insertInitial(player, allQuestKeys());
+        questStatusDao.insertInitial(player2, allQuestKeys());
 
         Set<QuestStatusSqlRecord> statuses = questStatusDao.getQuestStatuses(player);
 
@@ -89,71 +89,20 @@ class QuestStatusDaoTest extends DatabaseIntegrationTest {
     }
 
     @Test
-    void shouldReturnQuestsWithGivenStatus() {
-        questStatusDao.insertQuestStatuses(player, allQuests());
-
-        questStatusDao.setQuestStatus(
-                player,
-                quest.getId(),
-                QuestStatus.UNLOCKED);
-
-        Set<String> lockedQuests =
-                questStatusDao.getQuestWithStatus(player, QuestStatus.LOCKED);
-
-        assertTrue(lockedQuests.contains(quest2.getId()));
-        assertFalse(lockedQuests.contains(quest.getId()));
-    }
-
-    @Test
-    void shouldReturnMissingQuestNames() {
-        Set<String> currentQuests = Set.of(
-                quest.getId(),
-                quest2.getId(),
-                "test-3");
-
-        questStatusDao.insertQuestStatuses(player, List.of(quest));
-
-        Set<String> missingQuests =
-                questStatusDao.getMissingQuestKeys(player, currentQuests);
-
-        assertFalse(missingQuests.contains(quest.getId()));
-        assertTrue(missingQuests.contains(quest2.getId()));
-        assertTrue(missingQuests.contains("test-3"));
-    }
-
-    @Test
-    void getMissingQuestKeys_ShouldReturnAllCandidatesForUnknownPlayer() {
-        // Arrange
-        Set<String> candidateQuestKeys = Set.of(quest.getId(), quest2.getId());
-
-        // Act
-        Set<String> missingQuestKeys = questStatusDao.getMissingQuestKeys(player, candidateQuestKeys);
-
-        // Assert
-        assertThat(missingQuestKeys)
-                .as("a player without saved statuses should be missing every candidate quest")
-                .containsExactlyInAnyOrderElementsOf(candidateQuestKeys);
-        assertThat(dsl.fetchCount(dsl.selectFrom("players")))
-                .as("checking missing quests should not create a player row")
-                .isZero();
-    }
-
-    @Test
     void readsForUnknownPlayer_ShouldNotCreatePlayerRow() {
         assertThat(questStatusDao.getQuestStatuses(player)).isEmpty();
-        assertThat(questStatusDao.getQuestStatus(player, quest.getId())).isNull();
-        assertThat(questStatusDao.getQuestWithStatus(player, QuestStatus.ACTIVE)).isEmpty();
+        assertThat(questStatusDao.getQuestStatus(player, quest.id())).isNull();
         assertThat(dsl.fetchCount(dsl.selectFrom("players"))).isZero();
     }
 
     @Test
     void shouldSavePlayerStatuses() {
         Map<String, QuestStatus> expected = Map.of(
-                quest.getId(), QuestStatus.COMPLETED,
-                quest2.getId(), QuestStatus.COMPLETED
+                quest.id(), QuestStatus.COMPLETED,
+                quest2.id(), QuestStatus.COMPLETED
         );
 
-        questStatusDao.insertQuestStatuses(player, allQuests());
+        questStatusDao.insertInitial(player, allQuestKeys());
 
         questStatusDao.savePlayer(player, expected);
 
@@ -167,24 +116,24 @@ class QuestStatusDaoTest extends DatabaseIntegrationTest {
                 .containsExactlyInAnyOrderEntriesOf(expected);
     }
 
-    private List<Quest> allQuests() {
-        return List.of(quest, quest2);
+    private List<String> allQuestKeys() {
+        return List.of(quest.id(), quest2.id());
     }
 
     private Quest createQuest(String id, String name, QuestType type) {
-        Quest quest = new Quest();
-        quest.setId(id);
-        quest.setName(name);
-        quest.setQuestType(type);
-        return quest;
+        return Quest.builder()
+                .id(id)
+                .name(name)
+                .questType(type)
+                .build();
     }
 
     private void createQuestDefinition(Quest quest) {
         questDefinitionRepository.upsert(new QuestDefinitionRecord(
-                quest.getId(),
-                quest.getName(),
-                quest.getQuestType(),
-                quest.isDeprecated()
+                quest.id(),
+                quest.name(),
+                quest.questType(),
+                quest.deprecated()
         ));
     }
 }

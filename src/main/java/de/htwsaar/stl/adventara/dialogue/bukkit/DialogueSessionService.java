@@ -10,7 +10,7 @@ import de.htwsaar.stl.adventara.encounters.domain.events.EncounterStartRequested
 import de.htwsaar.stl.adventara.npc.bukkit.menu.NpcQuestGuiController;
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
 import de.htwsaar.stl.adventara.npc.domain.repository.NpcRepository;
-import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestInteractionUseCase;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import java.util.List;
 import java.util.Map;
@@ -25,7 +25,7 @@ import org.bukkit.entity.Player;
 @org.springframework.stereotype.Component
 public class DialogueSessionService {
 
-    private final QuestLifecycleService questLifecycleService;
+    private final QuestInteractionUseCase questInteractions;
     private final DialogueRepository dialogueRepository;
     private final NpcRepository npcRepository;
     private final PlayerDialogue display;
@@ -36,7 +36,7 @@ public class DialogueSessionService {
     private final Map<UUID, Session> sessions = new ConcurrentHashMap<>();
 
     public DialogueSessionService(
-            QuestLifecycleService questLifecycleService,
+            QuestInteractionUseCase questInteractions,
             DialogueRepository dialogueRepository,
             NpcRepository npcRepository,
             PlayerDialogue display,
@@ -45,7 +45,7 @@ public class DialogueSessionService {
             DialogueService dialogueService,
             DomainEventPublisher eventPublisher
     ) {
-        this.questLifecycleService = questLifecycleService;
+        this.questInteractions = questInteractions;
         this.dialogueRepository = dialogueRepository;
         this.npcRepository = npcRepository;
         this.display = display;
@@ -165,7 +165,7 @@ public class DialogueSessionService {
         }
 
         if (choice.action() == DialogueAction.ACCEPT_QUEST) {
-            questLifecycleService.acceptQuestFromDialogue(playerId, choice.quest());
+            questInteractions.acceptFromDialogue(playerId, choice.quest());
         }
 
         if (choice.action() == DialogueAction.START_ENCOUNTER) {

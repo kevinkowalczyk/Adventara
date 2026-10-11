@@ -2,7 +2,6 @@ package de.htwsaar.stl.adventara.quest.infrastructure.status.database;
 
 import de.htwsaar.stl.adventara.playerdata.persistence.PlayerRepository;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
-import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.infrastructure.persistence.QuestDefinitionRepository;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.database.model.QuestStatusSqlRecord;
@@ -12,7 +11,6 @@ import org.jooq.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 import static de.htwsaar.stl.adventara.jooq.generated.tables.QuestDefinitions.QUEST_DEFINITIONS;
 import static de.htwsaar.stl.adventara.jooq.generated.tables.QuestStatus.QUEST_STATUS;
@@ -57,29 +55,8 @@ public class QuestStatusDaoJooqImpl implements QuestStatusDao {
     }
 
     @Override
-    public Set<String> getMissingQuestKeys(UUID player, Set<String> questKeys) {
-        OptionalLong playerId = playerRepository.findId(player);
-
-        if (playerId.isEmpty()) {
-            return new HashSet<>(questKeys);
-        }
-
-        Set<String> existingQuestKeys = dsl
-                .select(QUEST_DEFINITIONS.QUEST_KEY)
-                .from(QUEST_STATUS)
-                .join(QUEST_DEFINITIONS)
-                .on(QUEST_STATUS.QUEST_DEFINITION_ID.eq(QUEST_DEFINITIONS.ID))
-                .where(QUEST_STATUS.PLAYER_ID.eq(playerId.getAsLong()))
-                .fetchSet(QUEST_DEFINITIONS.QUEST_KEY);
-
-        return questKeys.stream()
-                .filter(questKey -> !existingQuestKeys.contains(questKey))
-                .collect(Collectors.toSet());
-    }
-
-    @Override
-    public void insertQuestStatuses(UUID player, Collection<Quest> quests) {
-        if (quests.isEmpty()) {
+    public void insertInitial(UUID player, Collection<String> questKeys) {
+        if (questKeys.isEmpty()) {
             return;
         }
 
@@ -87,9 +64,9 @@ public class QuestStatusDaoJooqImpl implements QuestStatusDao {
 
         List<Query> queries = new ArrayList<>();
 
-        for (Quest quest : quests) {
+        for (String questKey : questKeys) {
             OptionalLong questDefinitionId =
-                    questDefinitionRepository.findIdByKey(quest.getId());
+                    questDefinitionRepository.findIdByKey(questKey);
 
             if (questDefinitionId.isEmpty()) {
                 continue;
@@ -116,32 +93,6 @@ public class QuestStatusDaoJooqImpl implements QuestStatusDao {
     }
 
     @Override
-    public void setQuestStatus(
-            UUID player,
-            String questKey,
-            QuestStatus questStatus
-    ) {
-        OptionalLong playerId = playerRepository.findId(player);
-
-        if (playerId.isEmpty()) {
-            return;
-        }
-
-        OptionalLong questDefinitionId =
-                questDefinitionRepository.findIdByKey(questKey);
-
-        if (questDefinitionId.isEmpty()) {
-            return;
-        }
-
-        dsl.update(QUEST_STATUS)
-                .set(QUEST_STATUS.QUEST_STATUS_, questStatus.name())
-                .where(QUEST_STATUS.PLAYER_ID.eq(playerId.getAsLong()))
-                .and(QUEST_STATUS.QUEST_DEFINITION_ID.eq(questDefinitionId.getAsLong()))
-                .execute();
-    }
-
-    @Override
     public Set<QuestStatusSqlRecord> getQuestStatuses(UUID player) {
         OptionalLong playerId = playerRepository.findId(player);
 
@@ -164,26 +115,6 @@ public class QuestStatusDaoJooqImpl implements QuestStatusDao {
                         QuestStatus.valueOf(record.get(QUEST_STATUS.QUEST_STATUS_)),
                         QuestType.valueOf(record.get(QUEST_DEFINITIONS.QUEST_TYPE))
                 )));
-    }
-
-    @Override
-    public Set<String> getQuestWithStatus(
-            UUID player,
-            QuestStatus questStatus
-    ) {
-        OptionalLong playerId = playerRepository.findId(player);
-
-        if (playerId.isEmpty()) {
-            return Set.of();
-        }
-
-        return dsl.select(QUEST_DEFINITIONS.QUEST_KEY)
-                .from(QUEST_STATUS)
-                .join(QUEST_DEFINITIONS)
-                .on(QUEST_STATUS.QUEST_DEFINITION_ID.eq(QUEST_DEFINITIONS.ID))
-                .where(QUEST_STATUS.PLAYER_ID.eq(playerId.getAsLong()))
-                .and(QUEST_STATUS.QUEST_STATUS_.eq(questStatus.name()))
-                .fetchSet(QUEST_DEFINITIONS.QUEST_KEY);
     }
 
     @Override

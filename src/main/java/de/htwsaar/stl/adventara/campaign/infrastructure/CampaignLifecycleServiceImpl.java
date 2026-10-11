@@ -9,7 +9,7 @@ import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignAvailable
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignCompletedEvent;
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignTrackingChangedEvent;
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
-import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestUnlockUseCase;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import java.util.List;
 import java.util.Optional;
@@ -29,7 +29,7 @@ public class CampaignLifecycleServiceImpl implements CampaignLifecycleService {
 
     private final CampaignService campaignService;
     private final CampaignRepository campaignRepository;
-    private final QuestLifecycleService questLifecycleService;
+    private final QuestUnlockUseCase questUnlocks;
     private final DomainEventPublisher eventPublisher;
 
     @Override
@@ -128,7 +128,7 @@ public class CampaignLifecycleServiceImpl implements CampaignLifecycleService {
         campaignService.updateStatus(playerId, campaignId, CampaignStatus.IN_PROGRESS);
         campaignService.trackCampaign(playerId, campaignId);
         eventPublisher.publish(new CampaignActivatedEvent(playerId, campaignId));
-        questLifecycleService.unlockQuests(
+        questUnlocks.unlockEligible(
                 playerId,
                 campaignRepository.getQuestKeys(campaignId)
         );

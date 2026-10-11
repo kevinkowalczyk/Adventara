@@ -18,8 +18,8 @@ import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerJoinedEvent;
 import de.htwsaar.stl.adventara.playerdata.domain.model.PlayerDataReadiness;
 import de.htwsaar.stl.adventara.playerdata.domain.model.PlayerDataReadinessState;
-import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
-import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestUnlockUseCase;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusInitializer;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLoadedEvent;
@@ -78,7 +78,7 @@ class PlayerDataLoaderReadinessTest {
         var order = inOrder(dependencies.campaignLifecycle(), dependencies.questLifecycle(),
                 eventPublisher);
         order.verify(dependencies.campaignLifecycle()).unlockEligibleCampaigns(player);
-        order.verify(dependencies.questLifecycle()).unlockQuests(player);
+        order.verify(dependencies.questLifecycle()).unlockEligible(player);
         order.verify(eventPublisher).publish(any(PlayerLoadedEvent.class));
         eventBus.unregister(loader);
     }
@@ -105,7 +105,7 @@ class PlayerDataLoaderReadinessTest {
         assertThat(coordinator.getReadiness(player))
                 .isEqualTo(new PlayerDataReadiness(session.generation(), PlayerDataReadinessState.FAILED));
         verify(dependencies.campaignLifecycle(), never()).unlockEligibleCampaigns(player);
-        verify(dependencies.questLifecycle(), never()).unlockQuests(player);
+        verify(dependencies.questLifecycle(), never()).unlockEligible(player);
         verify(eventPublisher, never()).publish(any());
         eventBus.unregister(loader);
     }
@@ -163,7 +163,7 @@ class PlayerDataLoaderReadinessTest {
         // Assert
         assertThat(coordinator.getReadiness(player))
                 .isEqualTo(new PlayerDataReadiness(session.generation(), PlayerDataReadinessState.FAILED));
-        verify(dependencies.questLifecycle(), never()).unlockQuests(player);
+        verify(dependencies.questLifecycle(), never()).unlockEligible(player);
         verify(eventPublisher, never()).publish(any());
         eventBus.unregister(loader);
     }
@@ -194,7 +194,7 @@ class PlayerDataLoaderReadinessTest {
         assertThat(coordinator.getReadiness(player).state())
                 .isEqualTo(PlayerDataReadinessState.UNAVAILABLE);
         verify(dependencies.campaignLifecycle(), never()).unlockEligibleCampaigns(player);
-        verify(dependencies.questLifecycle(), never()).unlockQuests(player);
+        verify(dependencies.questLifecycle(), never()).unlockEligible(player);
         verify(eventPublisher, never()).publish(any());
         eventBus.unregister(loader);
     }
@@ -225,15 +225,15 @@ class PlayerDataLoaderReadinessTest {
                 .isEqualTo(new PlayerDataReadiness(
                         newSession.generation(), PlayerDataReadinessState.LOADING));
         verify(dependencies.campaignLifecycle(), never()).unlockEligibleCampaigns(player);
-        verify(dependencies.questLifecycle(), never()).unlockQuests(player);
+        verify(dependencies.questLifecycle(), never()).unlockEligible(player);
         verify(eventPublisher, never()).publish(any());
         eventBus.unregister(loader);
     }
 
     private static Dependencies dependencies() {
         return new Dependencies(
-                mock(QuestStatusService.class),
-                mock(QuestLifecycleService.class),
+                mock(QuestStatusInitializer.class),
+                mock(QuestUnlockUseCase.class),
                 mock(CampaignService.class),
                 mock(CampaignLifecycleService.class),
                 mock(PlayerDataPersistenceService.class),
@@ -264,7 +264,6 @@ class PlayerDataLoaderReadinessTest {
             invocation.<Runnable>getArgument(1).run();
             return true;
         });
-        when(dependencies.statusService().findMissingQuests(player)).thenReturn(List.of());
         when(dependencies.campaignService().findMissingCampaigns(player)).thenReturn(List.of());
     }
 
@@ -276,7 +275,7 @@ class PlayerDataLoaderReadinessTest {
         return new PlayerDataLoader(
                 mock(DomainEventSubscriptions.class),
                 eventPublisher,
-                dependencies.statusService(),
+                dependencies.statusInitializer(),
                 scheduler,
                 dependencies.questLifecycle(),
                 dependencies.campaignService(),
@@ -287,8 +286,8 @@ class PlayerDataLoaderReadinessTest {
     }
 
     private record Dependencies(
-            QuestStatusService statusService,
-            QuestLifecycleService questLifecycle,
+            QuestStatusInitializer statusInitializer,
+            QuestUnlockUseCase questLifecycle,
             CampaignService campaignService,
             CampaignLifecycleService campaignLifecycle,
             PlayerDataPersistenceService persistence,

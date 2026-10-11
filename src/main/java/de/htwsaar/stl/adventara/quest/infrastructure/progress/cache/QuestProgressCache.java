@@ -1,27 +1,25 @@
 package de.htwsaar.stl.adventara.quest.infrastructure.progress.cache;
 
+import de.htwsaar.stl.adventara.quest.application.port.QuestProgressStore;
 import de.htwsaar.stl.adventara.quest.domain.progress.model.QuestProgress;
 
 import java.util.Map;
-import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
-public interface QuestProgressCache {
-
-    void put(UUID player, String questName, QuestProgress progress);
+/** Gameplay progress store plus the bulk operations used by load, save and unload. */
+public interface QuestProgressCache extends QuestProgressStore {
 
     void putAll(UUID player, Map<String, QuestProgress> progressByQuest);
-
-    Optional<QuestProgress> get(UUID player, String questName);
-
-    Map<String, QuestProgress> getAll(UUID player);
 
     Map<String, QuestProgress> remove(UUID player);
 
     Map<UUID, Map<String, QuestProgress>> getAllCached();
 
-    void removeProgress(UUID player, String questName);
+    /** @return immutable quest keys whose persisted rows must be deleted by the next save */
+    Set<String> pendingRemovals(UUID player);
 
-    void markDirty(UUID player);
+    /** Forgets removals that a successful save has deleted; newer removals stay pending. */
+    void clearPendingRemovals(UUID player, Set<String> deletedQuestKeys);
 
 }

@@ -6,7 +6,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import de.htwsaar.stl.adventara.bukkit.commands.CommandHolder;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusAdministration;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import lombok.RequiredArgsConstructor;
@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class QuestStatusCommand implements CommandHolder {
 
-    private final QuestStatusService service;
+    private final QuestStatusAdministration statusAdministration;
 
     @Override
     public LiteralCommandNode<CommandSourceStack> createCommand() {
@@ -40,7 +40,9 @@ public class QuestStatusCommand implements CommandHolder {
         String status = StringArgumentType.getString(ctx, "status");
         try {
             QuestStatus questStatus = QuestStatus.valueOf(status);
-            service.updateStatus(player.getUniqueId(), quest, questStatus);
+            if (!statusAdministration.forceStatus(player.getUniqueId(), quest, questStatus)) {
+                player.sendRichMessage("Unknown quest");
+            }
         } catch (IllegalArgumentException e) {
             player.sendRichMessage("Illegal quest status");
         }

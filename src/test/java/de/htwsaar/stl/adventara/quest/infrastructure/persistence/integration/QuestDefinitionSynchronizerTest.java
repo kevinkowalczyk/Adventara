@@ -6,16 +6,14 @@ import de.htwsaar.stl.adventara.TestConfig;
 import de.htwsaar.stl.adventara.quest.domain.definition.registry.QuestRegistry;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
-import de.htwsaar.stl.adventara.quest.domain.model.requirement.Requirement;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.QuestDefinitionCleanupMode;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.QuestDefinitionSynchronizer;
 import de.htwsaar.stl.adventara.quest.infrastructure.persistence.QuestDefinitionRecord;
 import de.htwsaar.stl.adventara.quest.infrastructure.persistence.QuestDefinitionRepository;
 import de.htwsaar.stl.testconfig.DaoIntegrationQuestTestConfig;
+import java.util.Optional;
 import java.util.Arrays;
-import java.util.Collection;
-import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -38,7 +36,7 @@ class QuestDefinitionSynchronizerTest {
     private static final QuestType UPDATED_GATHER_TIMBER_QUEST_TYPE = QuestType.FIGHTING;
     private static final String MISSING_QUEST_KEY = "missing_quest";
 
-    private final MutableQuestService service = new MutableQuestService();
+    private final MutableQuestCatalog service = new MutableQuestCatalog();
 
     @Autowired
     private QuestDefinitionRepository repository;
@@ -79,10 +77,11 @@ class QuestDefinitionSynchronizerTest {
                 .orElseThrow();
 
         // Arrange: second simulated YAML load with the same stable key
-        Quest changedQuest = getQuest(DaoIntegrationQuestTestConfig.GATHER_TIMBER_QUEST_ID);
-        changedQuest.setName(UPDATED_GATHER_TIMBER_QUEST_NAME);
-        changedQuest.setQuestType(UPDATED_GATHER_TIMBER_QUEST_TYPE);
-        changedQuest.setDeprecated(true);
+        Quest changedQuest = getQuest(DaoIntegrationQuestTestConfig.GATHER_TIMBER_QUEST_ID).toBuilder()
+                .name(UPDATED_GATHER_TIMBER_QUEST_NAME)
+                .questType(UPDATED_GATHER_TIMBER_QUEST_TYPE)
+                .deprecated(true)
+                .build();
         service.setQuests(changedQuest);
 
         // Act
@@ -113,8 +112,9 @@ class QuestDefinitionSynchronizerTest {
         synchronizer.synchronize();
 
         // Arrange: only the timber quest changes in the next YAML load
-        Quest changedQuest = getQuest(DaoIntegrationQuestTestConfig.GATHER_TIMBER_QUEST_ID);
-        changedQuest.setName(UPDATED_GATHER_TIMBER_QUEST_NAME);
+        Quest changedQuest = getQuest(DaoIntegrationQuestTestConfig.GATHER_TIMBER_QUEST_ID).toBuilder()
+                .name(UPDATED_GATHER_TIMBER_QUEST_NAME)
+                .build();
         service.setQuests(changedQuest, getQuest(DaoIntegrationQuestTestConfig.DEFEND_WATCH_QUEST_ID));
 
         // Act
@@ -155,10 +155,10 @@ class QuestDefinitionSynchronizerTest {
         synchronizer.synchronize(QuestDefinitionCleanupMode.DELETE_DEPRECATED);
 
         // Assert
-        assertThat(repository.findByKey(playableQuest.getId()))
+        assertThat(repository.findByKey(playableQuest.id()))
                 .as("playable definitions should still be synchronized before cleanup")
                 .isPresent();
-        assertThat(repository.findByKey(deprecatedQuest.getId()))
+        assertThat(repository.findByKey(deprecatedQuest.id()))
                 .as("deprecated definitions should be removed after synchronization")
                 .isEmpty();
     }
@@ -179,7 +179,7 @@ class QuestDefinitionSynchronizerTest {
         synchronizer.synchronize(QuestDefinitionCleanupMode.DELETE_MISSING);
 
         // Assert
-        assertThat(repository.findByKey(loadedQuest.getId()))
+        assertThat(repository.findByKey(loadedQuest.id()))
                 .as("definitions present in YAML should remain")
                 .isPresent();
         assertThat(repository.findByKey(MISSING_QUEST_KEY))
@@ -218,71 +218,44 @@ class QuestDefinitionSynchronizerTest {
 
     private Quest getQuest(String key) {
         return registry.loadValidatedQuests().stream()
-                .filter(quest -> quest.getId().equals(key))
+                .filter(quest -> quest.id().equals(key))
                 .findFirst()
                 .orElseThrow();
     }
 
     private QuestDefinitionRecord definitionOf(Quest quest) {
         return new QuestDefinitionRecord(
-                quest.getId(),
-                quest.getName(),
-                quest.getQuestType(),
-                quest.isDeprecated()
+                quest.id(),
+                quest.name(),
+                quest.questType(),
+                quest.deprecated()
         );
     }
 
-    private static final class MutableQuestService implements QuestService {
+    private static final class MutableQuestCatalog implements QuestCatalogQuery {
 
         private Map<String, Quest> quests = Map.of();
 
         void setQuests(Quest... quests) {
             this.quests = Arrays.stream(quests)
-                    .collect(Collectors.toUnmodifiableMap(Quest::getId, Function.identity()));
+                    .collect(Collectors.toUnmodifiableMap(Quest::id, Function.identity()));
         }
 
         @Override
-        public Map<String, Quest> getAllQuests() {
-            return Map.copyOf(quests);
+        public Map<String, Quest> allQuests() {
+            return quests;
         }
 
         @Override
-        public Map<String, Quest> getPlayableQuests() {
-            return Map.copyOf(quests.entrySet().stream()
-                    .filter(x -> !x.getValue().isDeprecated())
-                    .collect(Collectors.toUnmodifiableMap(
-                            Map.Entry::getKey, Map.Entry::getValue)
-                    ));
+        public Map<String, Quest> playableQuests() {
+            return quests.entrySet().stream()
+                    .filter(entry -> !entry.getValue().deprecated())
+                    .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
         }
 
         @Override
-        public Quest getQuest(String key) {
-            return quests.get(key);
-        }
-
-        @Override
-        public Map<String, Quest> getDeprecatedQuests() {
-            return Map.copyOf(quests.entrySet().stream()
-                    .filter(x -> x.getValue().isDeprecated())
-                    .collect(Collectors.toUnmodifiableMap(
-                            Map.Entry::getKey, Map.Entry::getValue)
-                    ));
-        }
-
-        @Override
-        public Collection<Requirement> getRequirements(String key) {
-            Quest quest = quests.get(key);
-            return quest == null ? List.of() : List.copyOf(quest.getRequirements());
-        }
-
-        @Override
-        public List<Quest> getEligibleOffers(String npcId) {
-            return List.of();
-        }
-
-        @Override
-        public List<Quest> getDeliveryQuests(String npcId) {
-            return List.of();
+        public Optional<Quest> getQuest(String key) {
+            return Optional.ofNullable(quests.get(key));
         }
     }
 }

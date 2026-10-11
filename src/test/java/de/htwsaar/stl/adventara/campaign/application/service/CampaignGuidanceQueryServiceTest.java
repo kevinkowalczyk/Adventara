@@ -30,14 +30,11 @@ import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.BlockObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
-import de.htwsaar.stl.adventara.quest.domain.model.requirement.Requirement;
-import de.htwsaar.stl.adventara.quest.domain.progress.model.QuestProgress;
-import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressQuery;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -148,23 +145,24 @@ class CampaignGuidanceQueryServiceTest {
                 Availability.DEFAULT);
         Quest readyZ = quest("ready_z", "Ready Z", Availability.DEFAULT);
         Quest readyA = quest("ready_a", "Ready A", Availability.DEFAULT);
-        Quest activeZ = quest("active_z", "Active Z", Availability.DEFAULT);
-        activeZ.setObjectives(List.of(
-                new BlockObjective("logs", "Gather oak logs", BlockKey.minecraft("oak_log"), 8)));
+        Quest activeZ = quest("active_z", "Active Z", Availability.DEFAULT).toBuilder()
+                .objectives(List.of(
+                        new BlockObjective("logs", "Gather oak logs", BlockKey.minecraft("oak_log"), 8)))
+                .build();
         Quest activeA = quest("active_a", "Active A", Availability.DEFAULT);
         Quest dialogueOnly = quest("dialogue_only", "Dialogue quest", Availability.DIALOGUE);
         Quest npcUnlock = quest("npc_unlock", "Unlock quest", Availability.DEFAULT);
         Quest completed = quest("completed", "Completed quest", Availability.DEFAULT);
         Quest missingStatus = quest("missing_status", "Missing status", Availability.DEFAULT);
-        fixture.quests.definitions.put(unlocked.getId(), unlocked);
-        fixture.quests.definitions.put(readyZ.getId(), readyZ);
-        fixture.quests.definitions.put(readyA.getId(), readyA);
-        fixture.quests.definitions.put(activeZ.getId(), activeZ);
-        fixture.quests.definitions.put(activeA.getId(), activeA);
-        fixture.quests.definitions.put(dialogueOnly.getId(), dialogueOnly);
-        fixture.quests.definitions.put(npcUnlock.getId(), npcUnlock);
-        fixture.quests.definitions.put(completed.getId(), completed);
-        fixture.quests.definitions.put(missingStatus.getId(), missingStatus);
+        fixture.quests.definitions.put(unlocked.id(), unlocked);
+        fixture.quests.definitions.put(readyZ.id(), readyZ);
+        fixture.quests.definitions.put(readyA.id(), readyA);
+        fixture.quests.definitions.put(activeZ.id(), activeZ);
+        fixture.quests.definitions.put(activeA.id(), activeA);
+        fixture.quests.definitions.put(dialogueOnly.id(), dialogueOnly);
+        fixture.quests.definitions.put(npcUnlock.id(), npcUnlock);
+        fixture.quests.definitions.put(completed.id(), completed);
+        fixture.quests.definitions.put(missingStatus.id(), missingStatus);
         fixture.statuses.values.putAll(Map.of(
                 "unlocked", QuestStatus.UNLOCKED,
                 "ready_z", QuestStatus.READY,
@@ -262,9 +260,10 @@ class CampaignGuidanceQueryServiceTest {
         Fixture fixture = new Fixture();
         fixture.campaigns.questIds = List.of("first_story", "active_goal", "exploration");
         Quest firstStory = quest("first_story", "A New Beginning", Availability.DIALOGUE);
-        Quest activeGoal = quest("active_goal", "Prepare the village", Availability.DEFAULT);
-        activeGoal.setObjectives(List.of(new BlockObjective(
-                "logs", "Gather oak logs", BlockKey.minecraft("oak_log"), 8)));
+        Quest activeGoal = quest("active_goal", "Prepare the village", Availability.DEFAULT).toBuilder()
+                .objectives(List.of(new BlockObjective(
+                        "logs", "Gather oak logs", BlockKey.minecraft("oak_log"), 8)))
+                .build();
         Quest exploration = quest(
                 "exploration", "Explore the old road", Availability.DEFAULT);
         fixture.quests.definitions.put("first_story", firstStory);
@@ -313,9 +312,10 @@ class CampaignGuidanceQueryServiceTest {
         fixture.campaigns.questIds = List.of("active");
         List<Objective> activeObjectives = new ArrayList<>(List.of(
                 new BlockObjective("logs", "Gather oak logs", BlockKey.minecraft("oak_log"), 8)));
-        Quest active = quest("active", "Active quest", Availability.DEFAULT);
-        active.setObjectives(activeObjectives);
-        fixture.quests.definitions.put(active.getId(), active);
+        Quest active = quest("active", "Active quest", Availability.DEFAULT).toBuilder()
+                .objectives(activeObjectives)
+                .build();
+        fixture.quests.definitions.put(active.id(), active);
         fixture.statuses.values.put("active", QuestStatus.ACTIVE);
         fixture.progress.values.put("active", new HashMap<>(Map.of("logs", 3)));
 
@@ -327,7 +327,6 @@ class CampaignGuidanceQueryServiceTest {
         assertThat(activeStep.objectives())
                 .containsExactly(new CampaignGuidanceObjective(
                         "logs", "Gather oak logs", 3, 8));
-        active.setName("Changed after query");
         activeObjectives.clear();
         fixture.progress.values.get("active").clear();
         fixture.statuses.values.clear();
@@ -347,7 +346,7 @@ class CampaignGuidanceQueryServiceTest {
         Fixture fixture = new Fixture();
         fixture.campaigns.questIds = List.of("completed", "missing_status", "missing_definition");
         Quest completed = quest("completed", "Already complete", Availability.DEFAULT);
-        fixture.quests.definitions.put(completed.getId(), completed);
+        fixture.quests.definitions.put(completed.id(), completed);
         fixture.statuses.values.put("completed", QuestStatus.COMPLETED);
         fixture.statuses.values.put("missing_definition", QuestStatus.LOCKED);
 
@@ -389,7 +388,7 @@ class CampaignGuidanceQueryServiceTest {
         Fixture fixture = new Fixture();
         fixture.campaigns.questIds = List.of("dialogue_only");
         Quest dialogueOnly = quest("dialogue_only", "Dialogue quest", Availability.DIALOGUE);
-        fixture.quests.definitions.put(dialogueOnly.getId(), dialogueOnly);
+        fixture.quests.definitions.put(dialogueOnly.id(), dialogueOnly);
         fixture.statuses.values.put("dialogue_only", QuestStatus.UNLOCKED);
         fixture.dialogueOffers.byNpc.put("alpha", List.of(
                 new DialogueQuestOffer("alpha", "dialogue_only")));
@@ -440,7 +439,7 @@ class CampaignGuidanceQueryServiceTest {
                 new PlayerDataReadiness(2, PlayerDataReadinessState.READY));
         fixture.campaigns.questIds = List.of("ready");
         Quest ready = quest("ready", "Ready quest", Availability.DEFAULT);
-        fixture.quests.definitions.put(ready.getId(), ready);
+        fixture.quests.definitions.put(ready.id(), ready);
         fixture.statuses.values.put("ready", QuestStatus.READY);
 
         // Act
@@ -464,7 +463,7 @@ class CampaignGuidanceQueryServiceTest {
                 new PlayerDataReadiness(1, state));
         fixture.campaigns.questIds = List.of("ready");
         Quest ready = quest("ready", "Ready quest", Availability.DEFAULT);
-        fixture.quests.definitions.put(ready.getId(), ready);
+        fixture.quests.definitions.put(ready.id(), ready);
         fixture.statuses.values.put("ready", QuestStatus.READY);
 
         // Act
@@ -505,12 +504,12 @@ class CampaignGuidanceQueryServiceTest {
     }
 
     private static Quest quest(String id, String name, Availability availability) {
-        Quest quest = new Quest();
-        quest.setId(id);
-        quest.setName(name);
-        quest.setMethod(availability);
-        quest.setQuestType(QuestType.EXPLORATION);
-        return quest;
+        return Quest.builder()
+                .id(id)
+                .name(name)
+                .method(availability)
+                .questType(QuestType.EXPLORATION)
+                .build();
     }
 
     private static NpcDefinition npc(String id, String displayName) {
@@ -622,51 +621,31 @@ class CampaignGuidanceQueryServiceTest {
         }
     }
 
-    private static final class FakeQuestService implements QuestService {
+    private static final class FakeQuestService implements QuestCatalogQuery {
 
         private final Map<String, Quest> definitions = new LinkedHashMap<>();
         private final List<String> requestedIds = new ArrayList<>();
         private int reads;
 
         @Override
-        public Map<String, Quest> getAllQuests() {
+        public Map<String, Quest> allQuests() {
             throw new AssertionError("guidance must not load all quests");
         }
 
         @Override
-        public Map<String, Quest> getPlayableQuests() {
+        public Map<String, Quest> playableQuests() {
             throw new AssertionError("guidance must not load playable quests");
         }
 
         @Override
-        public Quest getQuest(String key) {
+        public Optional<Quest> getQuest(String key) {
             reads++;
             requestedIds.add(key);
-            return definitions.get(key);
-        }
-
-        @Override
-        public Map<String, Quest> getDeprecatedQuests() {
-            throw new AssertionError("guidance must not load deprecated quests");
-        }
-
-        @Override
-        public Collection<Requirement> getRequirements(String key) {
-            throw new AssertionError("guidance does not evaluate requirements directly");
-        }
-
-        @Override
-        public List<Quest> getEligibleOffers(String npcId) {
-            throw new AssertionError("guidance must use the read-only offer query");
-        }
-
-        @Override
-        public List<Quest> getDeliveryQuests(String npcId) {
-            throw new AssertionError("guidance must not query delivery quests");
+            return Optional.ofNullable(definitions.get(key));
         }
     }
 
-    private static final class FakeQuestStatusService implements QuestStatusService {
+    private static final class FakeQuestStatusService implements QuestStatusQuery {
 
         private final Map<String, QuestStatus> values = new HashMap<>();
         private int reads;
@@ -677,43 +656,23 @@ class CampaignGuidanceQueryServiceTest {
         }
 
         @Override
-        public Map<String, QuestStatus> getAllFor(UUID playerId) {
+        public Map<String, QuestStatus> allFor(UUID playerId) {
             reads++;
-            return values;
+            return Map.copyOf(values);
         }
 
         @Override
-        public QuestStatus getQuestStatus(UUID player, String quest) {
+        public Optional<QuestStatus> statusOf(UUID player, String quest) {
             throw new AssertionError("guidance should read one status snapshot");
         }
 
         @Override
-        public Set<String> getQuestsWithStatus(UUID player, QuestStatus questStatus) {
+        public Set<String> keysWithStatus(UUID player, QuestStatus questStatus) {
             throw new AssertionError("guidance should read one status snapshot");
-        }
-
-        @Override
-        public void updateStatus(UUID player, String questName, QuestStatus questStatus) {
-            throw new AssertionError("guidance is read-only");
-        }
-
-        @Override
-        public void addMissingQuests(UUID player, Collection<Quest> quests) {
-            throw new AssertionError("guidance is read-only");
-        }
-
-        @Override
-        public Collection<Quest> findMissingQuests(UUID player) {
-            throw new AssertionError("guidance is read-only");
-        }
-
-        @Override
-        public void empty() {
-            throw new AssertionError("guidance is read-only");
         }
     }
 
-    private static final class FakeQuestProgressService implements QuestProgressService {
+    private static final class FakeQuestProgressService implements QuestProgressQuery {
 
         private final Map<String, Map<String, Integer>> values = new HashMap<>();
         private int reads;
@@ -724,65 +683,14 @@ class CampaignGuidanceQueryServiceTest {
         }
 
         @Override
-        public void addObjectiveProgress(
-                UUID player, String questKey, String objectiveKey, int amount
-        ) {
-            throw new AssertionError("guidance is read-only");
-        }
-
-        @Override
-        public void deleteProgress(UUID player, String questKey) {
-            throw new AssertionError("guidance is read-only");
-        }
-
-        @Override
-        public void createProgress(UUID player, String questKey) {
-            throw new AssertionError("guidance is read-only");
-        }
-
-        @Override
-        public Optional<QuestProgress> getTracker(UUID player, String questKey) {
-            throw new AssertionError("guidance should copy objective progress");
-        }
-
-        @Override
-        public Map<String, Integer> getProgress(UUID player, String questKey) {
+        public Map<String, Integer> progressOf(UUID player, String questKey) {
             reads++;
             return values.getOrDefault(questKey, Map.of());
         }
 
         @Override
-        public Map<String, QuestProgress> getQuestProgress(UUID player) {
-            throw new AssertionError("guidance should only read active quest progress");
-        }
-
-        @Override
-        public boolean isCompleted(UUID player, String questKey, String objectiveKey) {
-            throw new AssertionError("guidance should not evaluate progress transitions");
-        }
-
-        @Override
-        public void completeObjective(UUID player, String questKey, String objectiveKey) {
-            throw new AssertionError("guidance is read-only");
-        }
-
-        @Override
-        public void handleBlockBreak(UUID player,
-                de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource source) {
-            throw new AssertionError("guidance is read-only");
-        }
-
-        @Override
-        public void handleEntityKill(UUID player,
-                de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey source,
-                de.htwsaar.stl.adventara.quest.domain.model.WorldPosition deathPosition) {
-            throw new AssertionError("guidance is read-only");
-        }
-
-        @Override
-        public void handleStructureDiscovery(UUID player,
-                de.htwsaar.stl.adventara.exploration.domain.model.StructureType structure) {
-            throw new AssertionError("guidance is read-only");
+        public Map<String, Map<String, Integer>> allProgressOf(UUID player) {
+            throw new AssertionError("guidance reads progress of selected quests only");
         }
     }
 

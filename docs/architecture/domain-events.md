@@ -45,7 +45,7 @@ point. No automatic retries or durable event log are introduced.
 @Component
 @RequiredArgsConstructor
 public class QuestProgressListener {
-    private final QuestProgressService progressService;
+    private final QuestProgressRecorder progressRecorder;
     private final DomainEventSubscriptions subscriptions;
 
     @PostConstruct
@@ -60,7 +60,7 @@ public class QuestProgressListener {
 
     @Subscribe
     public void onEntityKill(EntityKillEvent event) {
-        progressService.handleEntityKill(
+        progressRecorder.onEntityKill(
                 event.getPlayer(), event.getSource(), event.getPosition());
     }
 }

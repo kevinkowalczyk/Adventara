@@ -17,7 +17,7 @@ import de.htwsaar.stl.adventara.notification.application.model.CampaignTransitio
 import de.htwsaar.stl.adventara.playerdata.application.port.inbound.PlayerDataReadinessQuery;
 import de.htwsaar.stl.adventara.playerdata.domain.model.PlayerDataReadiness;
 import de.htwsaar.stl.adventara.playerdata.domain.model.PlayerDataReadinessState;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import jakarta.annotation.PreDestroy;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -27,7 +27,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -46,7 +45,7 @@ public class CampaignTransitionNotificationCoordinator implements CampaignTransi
     private final PlayerDataReadinessQuery readinessQuery;
     private final CampaignGuidanceQuery guidanceQuery;
     private final CampaignRepository campaignRepository;
-    private final QuestService questService;
+    private final QuestCatalogQuery questCatalog;
     private final NotificationFactory notificationFactory;
     private final GuidanceNotificationOutput output;
     private final Map<UUID, LoginSession> sessions = new ConcurrentHashMap<>();
@@ -57,7 +56,7 @@ public class CampaignTransitionNotificationCoordinator implements CampaignTransi
             PlayerDataReadinessQuery readinessQuery,
             CampaignGuidanceQuery guidanceQuery,
             CampaignRepository campaignRepository,
-            QuestService questService,
+            QuestCatalogQuery questCatalog,
             NotificationFactory notificationFactory,
             GuidanceNotificationOutput output
     ) {
@@ -65,7 +64,7 @@ public class CampaignTransitionNotificationCoordinator implements CampaignTransi
         this.readinessQuery = Objects.requireNonNull(readinessQuery);
         this.guidanceQuery = Objects.requireNonNull(guidanceQuery);
         this.campaignRepository = Objects.requireNonNull(campaignRepository);
-        this.questService = Objects.requireNonNull(questService);
+        this.questCatalog = Objects.requireNonNull(questCatalog);
         this.notificationFactory = Objects.requireNonNull(notificationFactory);
         this.output = Objects.requireNonNull(output);
     }
@@ -378,8 +377,8 @@ public class CampaignTransitionNotificationCoordinator implements CampaignTransi
 
     /** Resolves a display name, retaining the identifier if the definition disappeared. */
     private String questName(String questId) {
-        return Optional.ofNullable(questService.getQuest(questId))
-                .map(quest -> quest.getName())
+        return questCatalog.getQuest(questId)
+                .map(quest -> quest.name())
                 .orElse(questId);
     }
 

@@ -7,6 +7,7 @@ import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCache;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
 import de.htwsaar.stl.adventara.quest.domain.progress.model.QuestProgress;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -106,5 +107,40 @@ class QuestProgressCacheTest {
         assertThatThrownBy(() ->
                 result.put("AnotherQuest", new QuestProgress(Map.of(), Map.of()))
         ).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void removeProgress_ShouldRememberRemovalForTheNextSaveAndMarkPlayerDirty() {
+        PlayerDataCache playerDataCache = new PlayerDataCacheImpl();
+        QuestProgressCache dirtyAwareCache = new QuestProgressCacheImpl(playerDataCache);
+        UUID player = UUID.randomUUID();
+        dirtyAwareCache.putAll(player, Map.of("TestQuest", new QuestProgress(Map.of(), Map.of())));
+
+        dirtyAwareCache.removeProgress(player, "TestQuest");
+
+        assertThat(dirtyAwareCache.get(player, "TestQuest")).isEmpty();
+        assertThat(dirtyAwareCache.pendingRemovals(player)).containsExactly("TestQuest");
+        assertThat(playerDataCache.getDirtyPlayers()).contains(player);
+    }
+
+    @Test
+    void clearPendingRemovals_ShouldOnlyForgetRemovalsThatWereSaved() {
+        UUID player = UUID.randomUUID();
+        cache.removeProgress(player, "Saved");
+        cache.removeProgress(player, "RemovedDuringSave");
+
+        cache.clearPendingRemovals(player, Set.of("Saved"));
+
+        assertThat(cache.pendingRemovals(player)).containsExactly("RemovedDuringSave");
+    }
+
+    @Test
+    void remove_ShouldDropPendingRemovalsWhenThePlayerIsUnloaded() {
+        UUID player = UUID.randomUUID();
+        cache.removeProgress(player, "TestQuest");
+
+        cache.remove(player);
+
+        assertThat(cache.pendingRemovals(player)).isEmpty();
     }
 }

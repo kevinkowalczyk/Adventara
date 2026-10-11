@@ -28,7 +28,7 @@ The listener, rather than the inventory, owns this interpretation. A crafted or 
 
 ### `QuestCompletedEvent`
 
-When a quest completes, `CampaignListener` uses the repository's reverse index to find its owning campaign. The campaign completes only if:
+When a quest completes, `CampaignListener` takes the quest key from the event and uses the repository's reverse index to find its owning campaign. The campaign completes only if:
 
 - the quest belongs to a campaign;
 - the campaign definition exists;
@@ -59,7 +59,7 @@ Campaigns narrow the set of campaign quests that the quest lifecycle may operate
 ```text
 campaign activation
         │
-        └─ unlockQuests(player, this campaign's quest keys)
+        └─ QuestUnlockUseCase.unlockEligible(player, this campaign's quest keys)
 
 global quest unlock/completion
         │
@@ -70,7 +70,7 @@ final quest completed
         └─ complete owning campaign
 ```
 
-Individual quest requirements are still evaluated by `QuestLifecycleService`. Campaign activation does not blindly unlock every member quest.
+Individual quest requirements are still evaluated by the quest lifecycle (`QuestUnlockUseCase`). Campaign activation does not blindly unlock every member quest.
 
 ## Notification integration
 

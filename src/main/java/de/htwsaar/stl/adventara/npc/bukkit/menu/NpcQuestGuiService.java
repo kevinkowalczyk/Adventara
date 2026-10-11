@@ -6,9 +6,9 @@ import de.htwsaar.stl.adventara.quest.bukkit.menu.view.QuestViewAssembler;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.DeliveryObjective;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.NpcQuestDirectory;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.QuestStatusCache;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -19,34 +19,34 @@ import java.util.*;
 public class NpcQuestGuiService {
 
     private final QuestViewAssembler viewAssembler;
-    private final QuestStatusCache statusCache;
-    private final QuestService questService;
+    private final QuestStatusQuery statusQuery;
+    private final NpcQuestDirectory npcQuestDirectory;
     private final PlayerQuestScopeService questScopeService;
 
     public void renderMenu(NpcQuestGuiMenu menu, UUID player) {
         String npcId = menu.getNpcId();
 
-        Map<String, QuestStatus> statuses = statusCache.getAll(player);
+        Map<String, QuestStatus> statuses = statusQuery.allFor(player);
 
         Set<String> visibleQuestKeys = questScopeService.getCurrentQuestNames(player);
         Set<String> visibleDialogueQuests = questScopeService.getDialogueQuestNames(player);
 
         Map<String, Quest> npcQuests = new LinkedHashMap<>();
 
-        questService.getEligibleOffers(npcId)
-                .forEach(quest -> npcQuests.put(quest.getId(), quest));
+        npcQuestDirectory.offersFor(npcId)
+                .forEach(quest -> npcQuests.put(quest.id(), quest));
 
-        questService.getDeliveryQuests(npcId).stream()
+        npcQuestDirectory.deliveriesFor(npcId).stream()
                 .filter(quest -> {
-                    QuestStatus status = statuses.getOrDefault(quest.getId(), QuestStatus.LOCKED);
+                    QuestStatus status = statuses.getOrDefault(quest.id(), QuestStatus.LOCKED);
                     return status == QuestStatus.ACTIVE || status == QuestStatus.READY;
                 })
-                .forEach(quest -> npcQuests.putIfAbsent(quest.getId(), quest));
+                .forEach(quest -> npcQuests.putIfAbsent(quest.id(), quest));
 
         List<Quest> visibleQuests = npcQuests.values().stream()
-                .filter(quest -> visibleQuestKeys.contains(quest.getId()))
-                .filter(quest -> quest.getMethod() != Availability.DIALOGUE
-                        || visibleDialogueQuests.contains(quest.getId()))
+                .filter(quest -> visibleQuestKeys.contains(quest.id()))
+                .filter(quest -> quest.method() != Availability.DIALOGUE
+                        || visibleDialogueQuests.contains(quest.id()))
                 .toList();
 
         List<NpcQuestMenuEntry> entries = viewAssembler.assemble(
@@ -62,10 +62,10 @@ public class NpcQuestGuiService {
         Quest quest = view.quest();
 
         if (view.status() != QuestStatus.ACTIVE) {
-            return new NpcMenuAction.QuestInteraction(quest.getId());
+            return new NpcMenuAction.QuestInteraction(quest.id());
         }
 
-        List<String> objectiveKeys = quest.getObjectives().stream()
+        List<String> objectiveKeys = quest.objectives().stream()
                 .filter(DeliveryObjective.class::isInstance)
                 .map(DeliveryObjective.class::cast)
                 .filter(objective -> npcId.equals(objective.npc()))
@@ -76,10 +76,10 @@ public class NpcQuestGuiService {
                 .toList();
 
         if (objectiveKeys.isEmpty()) {
-            return new NpcMenuAction.QuestInteraction(quest.getId());
+            return new NpcMenuAction.QuestInteraction(quest.id());
         }
 
-        return new NpcMenuAction.ItemDelivery(quest.getId(), objectiveKeys);
+        return new NpcMenuAction.ItemDelivery(quest.id(), objectiveKeys);
     }
 
 }

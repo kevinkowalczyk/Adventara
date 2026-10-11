@@ -67,14 +67,14 @@ class QuestMapperTest {
 
         Quest quest = new QuestMapper(new ObjectiveFactory(), new RequirementFactory()).map(config);
 
-        assertThat(quest.getObjectives()).containsExactly(
+        assertThat(quest.objectives()).containsExactly(
                 new BlockTagObjective(PROGRESS_KEY, "Gather logs", new BlockTagKey("minecraft:logs"), REQUIRED_AMOUNT),
                 new DeliveryObjective(DELIVERY_KEY, "Deliver logs", NPC_KEY, ITEM_KEY, REQUIRED_AMOUNT));
-        assertThat(quest.getRequirements()).containsExactly(
+        assertThat(quest.requirements()).containsExactly(
                 new CompletedQuestRequirement("earlier_quest"),
                 new SkillLevelRequirement(de.htwsaar.stl.adventara.skills.domain.model.SkillType.WOODCUTTING, 2),
                 new TalkToNpcRequirement(NPC_KEY));
-        assertThat(quest.getRewards())
+        assertThat(quest.rewards())
                 .singleElement()
                 .satisfies(reward -> {
                     assertThat(reward.getName()).isEqualTo(RewardType.MONEY);

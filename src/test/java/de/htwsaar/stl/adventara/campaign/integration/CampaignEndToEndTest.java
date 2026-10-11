@@ -22,15 +22,17 @@ import de.htwsaar.stl.adventara.quest.domain.events.progress.ProgressUpdatedEven
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestInteractionEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestReadyEvent;
-import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
+import de.htwsaar.stl.adventara.quest.application.service.QuestLifecycleService;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.BlockObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.QuestDefinitionSource;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusInitializer;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import de.htwsaar.stl.adventara.testsupport.InMemoryCampaignRepository;
-import de.htwsaar.stl.adventara.testsupport.InMemoryQuestService;
+import de.htwsaar.stl.adventara.testsupport.InMemoryQuestDefinitions;
 import java.util.*;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
@@ -80,11 +82,13 @@ public class CampaignEndToEndTest {
     @Autowired
     private QuestLifecycleService questLifecycleService;
     @Autowired
-    private QuestStatusService questStatusService;
+    private QuestStatusQuery questStatuses;
+    @Autowired
+    private QuestStatusInitializer questStatusInitializer;
     @Autowired
     private CampaignRepository campaignRepository;
     @Autowired
-    private QuestService questService;
+    private QuestCatalogQuery questService;
 
     private UUID playerId;
     private CampaignEventRecorder eventRecorder;
@@ -113,9 +117,9 @@ public class CampaignEndToEndTest {
         postBlockBroken(BlockKey.minecraft("oak_log"));
 
         // Assert
-        assertThat(questStatusService.getQuestStatus(playerId, FOREST_QUEST))
+        assertThat(questStatuses.statusOf(playerId, FOREST_QUEST))
                 .as("active quest of an untracked in-progress campaign should become ready")
-                .isEqualTo(QuestStatus.READY);
+                .contains(QuestStatus.READY);
         assertThat(campaignService.getTrackedCampaign(playerId))
                 .as("progress in another campaign should not change the tracked campaign")
                 .contains(BUILDER_CAMPAIGN_ID);
@@ -132,9 +136,9 @@ public class CampaignEndToEndTest {
         eventBus.post(new QuestInteractionEvent(playerId, FOREST_QUEST));
 
         // Assert
-        assertThat(questStatusService.getQuestStatus(playerId, FOREST_QUEST))
+        assertThat(questStatuses.statusOf(playerId, FOREST_QUEST))
                 .as("ready quest should complete through the interaction event")
-                .isEqualTo(QuestStatus.COMPLETED);
+                .contains(QuestStatus.COMPLETED);
         assertThat(campaignService.getCampaignStatus(playerId, FOREST_CAMPAIGN_ID))
                 .as("campaign should complete when its final quest completes")
                 .contains(CampaignStatus.COMPLETED);
@@ -149,7 +153,7 @@ public class CampaignEndToEndTest {
                 .contains(BUILDER_CAMPAIGN_ID);
         assertThat(eventRecorder.questCompletedEvents)
                 .as("quest completion event emitted for the final quest")
-                .extracting(event -> event.getQuest().getName())
+                .extracting(QuestCompletedEvent::getQuestKey)
                 .containsExactly(FOREST_QUEST);
         assertThat(eventRecorder.campaignCompletedEvents)
                 .as("campaign completion event emitted for the finished campaign")
@@ -173,12 +177,12 @@ public class CampaignEndToEndTest {
         postBlockBroken(BlockKey.minecraft("oak_log"));
 
         // Assert
-        assertThat(questStatusService.getQuestStatus(playerId, FOREST_QUEST))
+        assertThat(questStatuses.statusOf(playerId, FOREST_QUEST))
                 .as("matching active quest in the untracked campaign")
-                .isEqualTo(QuestStatus.READY);
-        assertThat(questStatusService.getQuestStatus(playerId, BUILDER_QUEST))
+                .contains(QuestStatus.READY);
+        assertThat(questStatuses.statusOf(playerId, BUILDER_QUEST))
                 .as("matching active quest in the tracked campaign")
-                .isEqualTo(QuestStatus.READY);
+                .contains(QuestStatus.READY);
         assertThat(eventRecorder.progressUpdatedEvents)
                 .as("one progress event should be emitted for each matching active quest")
                 .extracting(ProgressUpdatedEvent::getQuestKey)
@@ -203,9 +207,9 @@ public class CampaignEndToEndTest {
         postBlockBroken(BlockKey.minecraft("stone"));
 
         // Assert
-        assertThat(questStatusService.getQuestStatus(playerId, FOREST_QUEST))
+        assertThat(questStatuses.statusOf(playerId, FOREST_QUEST))
                 .as("quest should stay active when the broken block does not match its objective")
-                .isEqualTo(QuestStatus.ACTIVE);
+                .contains(QuestStatus.ACTIVE);
         assertThat(eventRecorder.allEvents())
                 .as("a non-matching block should emit no campaign progress events")
                 .isEmpty();
@@ -214,10 +218,10 @@ public class CampaignEndToEndTest {
     /** Initializes persisted/cached player state and evaluates initial campaign and quest unlocks. */
     private void initializePlayerData() {
         playerDataPersistenceService.load(playerId).join();
-        questStatusService.addMissingQuests(playerId, questService.getPlayableQuests().values());
+        questStatusInitializer.initializeMissing(playerId);
         campaignService.addMissingCampaigns(playerId, campaignRepository.findAll());
         campaignLifecycleService.unlockEligibleCampaigns(playerId);
-        questLifecycleService.unlockQuests(playerId);
+        questLifecycleService.unlockEligible(playerId);
     }
 
     /** Starts a campaign and activates its unlocked quest through the real interaction event. */
@@ -248,8 +252,8 @@ public class CampaignEndToEndTest {
 
         @Bean
         @Primary
-        QuestService questService() {
-            return new InMemoryQuestService(List.of(
+        QuestDefinitionSource questDefinitions() {
+            return new InMemoryQuestDefinitions(List.of(
                     quest(FOREST_QUEST, FOREST_OBJECTIVE, BlockKey.minecraft("oak_log")),
                     quest(BUILDER_QUEST, BUILDER_OBJECTIVE, BlockKey.minecraft("oak_log")),
                     quest(FOLLOW_UP_QUEST, FOLLOW_UP_OBJECTIVE, BlockKey.minecraft("stone")),
@@ -297,13 +301,13 @@ public class CampaignEndToEndTest {
             Objective objective = new BlockObjective(objectiveTitle, objectiveTitle,
                     sourceKey, REQUIRED_BLOCKS);
 
-            Quest quest = new Quest();
-            quest.setId(questName);
-            quest.setName(questName);
-            quest.setQuestType(QuestType.FARMING);
-            quest.setObjectives(List.of(objective));
-            quest.setRequirements(List.of());
-            return quest;
+            return Quest.builder()
+                    .id(questName)
+                    .name(questName)
+                    .questType(QuestType.FARMING)
+                    .objectives(List.of(objective))
+                    .requirements(List.of())
+                    .build();
         }
     }
 

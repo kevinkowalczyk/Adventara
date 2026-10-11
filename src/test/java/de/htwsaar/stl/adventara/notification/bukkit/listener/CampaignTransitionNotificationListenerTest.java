@@ -15,7 +15,6 @@ import de.htwsaar.stl.adventara.quest.domain.events.status.QuestActivatedEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestReadyEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestUnlockedEvent;
-import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import java.util.Optional;
@@ -71,8 +70,6 @@ class CampaignTransitionNotificationListenerTest {
     }
 
     private static Stream<Arguments> transitions() {
-        Quest quest = new Quest();
-        quest.setId(SUBJECT);
         return Stream.of(
                 Arguments.of(new CampaignActivatedEvent(PLAYER, SUBJECT), Kind.CAMPAIGN_ACTIVATED),
                 Arguments.of(new CampaignAvailableEvent(PLAYER, SUBJECT), Kind.CAMPAIGN_AVAILABLE),
@@ -82,6 +79,6 @@ class CampaignTransitionNotificationListenerTest {
                 Arguments.of(new QuestActivatedEvent(PLAYER, SUBJECT), Kind.QUEST_ACTIVATED),
                 Arguments.of(new QuestUnlockedEvent(PLAYER, SUBJECT), Kind.QUEST_UNLOCKED),
                 Arguments.of(new QuestReadyEvent(PLAYER, SUBJECT), Kind.QUEST_READY),
-                Arguments.of(new QuestCompletedEvent(PLAYER, quest), Kind.QUEST_COMPLETED));
+                Arguments.of(new QuestCompletedEvent(PLAYER, SUBJECT), Kind.QUEST_COMPLETED));
     }
 }

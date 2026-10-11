@@ -1,20 +1,19 @@
 package de.htwsaar.stl.adventara.quest.rewards.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
-import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
+import de.htwsaar.stl.adventara.quest.application.port.QuestStatusStore;
+import de.htwsaar.stl.adventara.quest.application.service.QuestCatalogService;
+import de.htwsaar.stl.adventara.quest.application.service.QuestLifecycleService;
+import de.htwsaar.stl.adventara.quest.application.service.QuestProgressService;
+import de.htwsaar.stl.adventara.quest.application.service.QuestStatusWriter;
 import de.htwsaar.stl.adventara.quest.domain.enums.RewardType;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.Reward;
-import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.domain.model.requirement.RequirementContext;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
-import de.htwsaar.stl.adventara.quest.infrastructure.lifecycle.QuestLifecycleServiceImpl;
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardDeliveryResult;
 import de.htwsaar.stl.adventara.quest.rewards.application.port.InventoryRewardPort;
 import de.htwsaar.stl.adventara.quest.rewards.application.service.RewardGrantServiceImpl;
@@ -23,8 +22,12 @@ import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
+import de.htwsaar.stl.adventara.testsupport.InMemoryQuestDefinitions;
+import de.htwsaar.stl.adventara.testsupport.InMemoryQuestStatusStore;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.greenrobot.eventbus.EventBus;
@@ -40,58 +43,41 @@ class QuestRewardCompletionTest {
     private final String questId = "reward_order";
     private final List<String> effects = new ArrayList<>();
     private final EventBus eventBus = new EventBus();
-    private final QuestStatusService statuses = mock(QuestStatusService.class);
-    private final QuestService quests = mock(QuestService.class);
-    private final CampaignService campaigns = mock(CampaignService.class);
+    private final Quest quest = rewardQuest();
+    private final RecordingStatusStore statuses = new RecordingStatusStore();
     private final SkillProgressionService skills = mock(SkillProgressionService.class);
-    private final QuestProgressService progress = mock(QuestProgressService.class);
     private final RecordingInventory inventory = new RecordingInventory();
     private final RewardGrantServiceImpl rewardService = new RewardGrantServiceImpl(
             inventory, (playerId, amount) -> {
                 effects.add("money:" + amount);
                 return RewardDeliveryResult.success();
             }, skills);
-    private final RewardsListener listener = new RewardsListener(mock(DomainEventSubscriptions.class), rewardService);
-    private final QuestLifecycleServiceImpl lifecycle = new QuestLifecycleServiceImpl(mock(DomainEventSubscriptions.class),
-            skills, statuses, progress, quests, campaigns,
-            new GreenrobotDomainEventPublisher(eventBus));
-    private QuestStatus currentStatus = QuestStatus.READY;
-    private Quest quest;
+    private final QuestCatalogService catalog = InMemoryQuestDefinitions.catalogOf(List.of(quest));
+    private final RewardsListener listener =
+            new RewardsListener(mock(DomainEventSubscriptions.class), rewardService, catalog);
+    private final GreenrobotDomainEventPublisher publisher = new GreenrobotDomainEventPublisher(eventBus);
+    private final QuestLifecycleService lifecycle = new QuestLifecycleService(
+            catalog,
+            statuses,
+            new QuestStatusWriter(statuses, publisher),
+            mock(QuestProgressService.class),
+            (playerId, completed, npcId) -> {
+                effects.add("unlock");
+                return new RequirementContext(completed, List.of(), npcId);
+            },
+            playerId -> Set.of(questId),
+            publisher);
 
     @BeforeEach
     void setUp() {
-        quest = new Quest();
-        quest.setId(questId);
-        Reward bread = new Reward();
-        bread.setName(RewardType.BREAD);
-        bread.setAmount(3);
-        Reward money = new Reward();
-        money.setName(RewardType.MONEY);
-        money.setAmount(5);
-        quest.setRewards(List.of(bread, money));
-        when(campaigns.getPlayableQuestNames(player)).thenReturn(Set.of(questId));
-        when(quests.getQuest(questId)).thenReturn(quest);
-        when(statuses.getQuestStatus(player, questId)).thenAnswer(ignored -> currentStatus);
-        doAnswer(invocation -> {
-            currentStatus = invocation.getArgument(2);
-            effects.add("completed");
-            return null;
-        }).when(statuses).updateStatus(player, questId, QuestStatus.COMPLETED);
-        when(statuses.getQuestsWithStatus(player, QuestStatus.COMPLETED)).thenAnswer(ignored -> {
-            effects.add("unlock");
-            return Set.of(questId);
-        });
-        when(statuses.getQuestsWithStatus(player, QuestStatus.LOCKED)).thenReturn(Set.of());
-        when(skills.getSkills(player)).thenReturn(List.of());
-        var subscriptions = new GreenrobotDomainEventSubscriptions(eventBus);
-        subscriptions.register(listener);
-        subscriptions.register(lifecycle);
+        statuses.put(player, questId, QuestStatus.READY);
+        effects.clear();
+        new GreenrobotDomainEventSubscriptions(eventBus).register(listener);
     }
 
     @AfterEach
     void tearDown() {
         eventBus.unregister(listener);
-        eventBus.unregister(lifecycle);
     }
 
     @ParameterizedTest
@@ -101,12 +87,21 @@ class QuestRewardCompletionTest {
         inventory.failItems = failItems;
 
         // Act
-        lifecycle.completeQuest(player, questId);
-        lifecycle.completeQuest(player, questId);
+        lifecycle.interact(player, questId);
+        lifecycle.interact(player, questId);
 
         // Assert
-        assertThat(currentStatus).isEqualTo(QuestStatus.COMPLETED);
+        assertThat(statuses.get(player, questId)).contains(QuestStatus.COMPLETED);
         assertThat(effects).containsExactly("completed", "item:BREAD:3", "money:5", "unlock");
+    }
+
+    @Test
+    void listener_ShouldGrantNothingForQuestWithoutLoadedDefinition() {
+        // Act
+        eventBus.post(new QuestCompletedEvent(player, "removed_quest"));
+
+        // Assert
+        assertThat(effects).isEmpty();
     }
 
     @Test
@@ -115,10 +110,46 @@ class QuestRewardCompletionTest {
         eventBus.unregister(listener);
 
         // Act
-        eventBus.post(new QuestCompletedEvent(player, quest));
+        eventBus.post(new QuestCompletedEvent(player, questId));
 
         // Assert
         assertThat(effects).isEmpty();
+    }
+
+    private Quest rewardQuest() {
+        Reward bread = new Reward();
+        bread.setName(RewardType.BREAD);
+        bread.setAmount(3);
+        Reward money = new Reward();
+        money.setName(RewardType.MONEY);
+        money.setAmount(5);
+        return Quest.builder()
+                .id(questId)
+                .rewards(List.of(bread, money))
+                .build();
+    }
+
+    /** Records the moment a quest is stored as completed. */
+    private class RecordingStatusStore implements QuestStatusStore {
+        private final InMemoryQuestStatusStore delegate = new InMemoryQuestStatusStore();
+
+        @Override
+        public Optional<QuestStatus> get(UUID playerId, String questKey) {
+            return delegate.get(playerId, questKey);
+        }
+
+        @Override
+        public Map<String, QuestStatus> getAll(UUID playerId) {
+            return delegate.getAll(playerId);
+        }
+
+        @Override
+        public void put(UUID playerId, String questKey, QuestStatus status) {
+            delegate.put(playerId, questKey, status);
+            if (status == QuestStatus.COMPLETED) {
+                effects.add("completed");
+            }
+        }
     }
 
     private class RecordingInventory implements InventoryRewardPort {

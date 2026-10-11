@@ -13,10 +13,10 @@ import de.htwsaar.stl.adventara.quest.bukkit.menu.view.QuestView;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.view.QuestViewAssembler;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
-import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressQuery;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.QuestStatusCache;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import de.htwsaar.stl.adventara.npc.domain.repository.NpcRepository;
 import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
 import org.junit.jupiter.api.BeforeEach;
@@ -49,11 +49,11 @@ class QuestGuiServiceTest {
     @Mock
     private PlayerQuestScopeService questScopeService;
     @Mock
-    private QuestStatusCache statusCache;
+    private QuestStatusQuery statusQuery;
     @Mock
-    private QuestService questService;
+    private QuestCatalogQuery questService;
     @Mock
-    private QuestProgressService progressService;
+    private QuestProgressQuery progressQuery;
     @Mock
     private SkillProgressionService skillService;
     @Mock
@@ -67,13 +67,13 @@ class QuestGuiServiceTest {
     void setUp() {
         guiService = new QuestGuiService(
                 questScopeService,
-                statusCache,
+                statusQuery,
                 questService,
-                new QuestViewAssembler(progressService, skillService, npcRepository),
+                new QuestViewAssembler(progressQuery, skillService, npcRepository),
                 guidanceQuery
         );
-        lenient().when(statusCache.getAll(PLAYER_ID)).thenReturn(Map.of());
-        when(progressService.getQuestProgress(PLAYER_ID)).thenReturn(Map.of());
+        lenient().when(statusQuery.allFor(PLAYER_ID)).thenReturn(Map.of());
+        when(progressQuery.allProgressOf(PLAYER_ID)).thenReturn(Map.of());
         when(skillService.getSkills(PLAYER_ID)).thenReturn(List.of());
         lenient().when(questScopeService.getDialogueQuestNames(PLAYER_ID)).thenReturn(Set.of());
         lenient().when(guidanceQuery.getGuidance(PLAYER_ID)).thenReturn(trackedGuidance());
@@ -200,7 +200,7 @@ class QuestGuiServiceTest {
         givenQuest("unlocked");
         givenQuest("active");
         givenQuest("ready");
-        when(statusCache.getAll(PLAYER_ID)).thenReturn(Map.of(
+        when(statusQuery.allFor(PLAYER_ID)).thenReturn(Map.of(
                 "unlocked", QuestStatus.UNLOCKED,
                 "active", QuestStatus.ACTIVE,
                 "ready", QuestStatus.READY
@@ -219,30 +219,32 @@ class QuestGuiServiceTest {
     }
 
     private Set<String> questIds(QuestJournalView view) {
-        return view.quests().stream().map(questView -> questView.quest().getId())
+        return view.quests().stream().map(questView -> questView.quest().id())
                 .collect(Collectors.toSet());
     }
 
     private QuestView viewFor(QuestJournalView view, String questId) {
         return view.quests().stream()
-                .filter(questView -> questView.quest().getId().equals(questId))
+                .filter(questView -> questView.quest().id().equals(questId))
                 .findFirst()
                 .orElseThrow();
     }
 
     private void givenQuest(String questKey) {
-        Quest quest = new Quest();
-        quest.setId(questKey);
-        quest.setName("Display name for " + questKey);
-        when(questService.getQuest(questKey)).thenReturn(quest);
+        Quest quest = Quest.builder()
+                .id(questKey)
+                .name("Display name for " + questKey)
+                .build();
+        when(questService.getQuest(questKey)).thenReturn(Optional.of(quest));
     }
 
     private void givenDialogueQuest(String questKey) {
-        Quest quest = new Quest();
-        quest.setId(questKey);
-        quest.setName("Display name for " + questKey);
-        quest.setMethod(Availability.DIALOGUE);
-        when(questService.getQuest(questKey)).thenReturn(quest);
+        Quest quest = Quest.builder()
+                .id(questKey)
+                .name("Display name for " + questKey)
+                .method(Availability.DIALOGUE)
+                .build();
+        when(questService.getQuest(questKey)).thenReturn(Optional.of(quest));
     }
 
     private CampaignGuidance trackedGuidance() {

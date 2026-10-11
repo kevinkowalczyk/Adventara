@@ -35,7 +35,7 @@ The cost is one small allocation and two map copies per tracker during a save. Q
 
 ## Milestone policy
 
-`ProgressMileStoneChecker` maps an objective percentage to the highest relevant milestone:
+The pure domain rule `MilestonePolicy.reached` maps an objective percentage to the highest relevant milestone:
 
 | Milestone        | Threshold | Minimum objective size |
 |------------------|----------:|-----------------------:|
@@ -48,19 +48,29 @@ Small objectives intentionally skip intermediate notifications. A three-step obj
 
 Quest validation is expected to reject non-positive required amounts; the milestone calculation assumes that invariant.
 
-## `QuestProgressService`
+## Ports and `QuestProgressService`
 
-The service is the public use-case boundary.
+Progress is exposed through role-specific ports:
+
+| Port | Direction | Callers |
+| --- | --- | --- |
+| `QuestProgressQuery` | inbound, read-only | delivery, campaign guidance, journal view, sidebar tracker |
+| `QuestProgressRecorder` | inbound | progress listeners, delivery |
+| `QuestProgressStore` | outbound | implemented by `QuestProgressCache` |
+
+`quest.application.service.QuestProgressService` implements both inbound ports. The
+lifecycle additionally uses its `startTracking` and `stopTracking` methods, which are
+not part of any port.
 
 ### Creating progress
 
-`createProgress(player, questKey)` retrieves the quest definition and creates zero-valued counters with `NONE` milestones for all objectives. `QuestLifecycleServiceImpl` calls it after changing an `UNLOCKED` quest to `ACTIVE`.
+`startTracking(player, questKey)` retrieves the quest definition and creates zero-valued counters with `NONE` milestones for all objectives. The lifecycle calls it after changing an `UNLOCKED` quest to `ACTIVE`. Unknown quests are ignored.
 
-The cache insertion marks aggregate player data dirty. The new tracker is saved by the next autosave or logout save.
+The store insertion marks aggregate player data dirty. The new tracker is saved by the next autosave or logout save.
 
 ### Handling progress
 
-The action-specific progress methods iterate over the player's cached trackers. For each tracker it:
+The recorder methods (`onBlockBreak`, `onEntityKill`, `onStructureDiscovery`) iterate over the player's cached trackers; `addDeliveryProgress` updates one delivery objective. For each tracker the service:
 
 1. resolves the current quest definition;
 2. records whether the quest was already complete;
@@ -74,21 +84,21 @@ If a cached tracker references a definition that no longer exists, it is skipped
 
 ### Reading progress
 
-- `getTracker` returns an optional tracker for one quest.
-- `getProgress` returns an immutable objective map, or an empty map when no tracker exists.
-- `getQuestProgress` returns an immutable quest-to-tracker map, or an empty map for an uncached player.
+- `currentProgress` returns one objective count, or zero when nothing is tracked.
+- `progressOf` returns an immutable objective map, or an empty map when no tracker exists.
+- `allProgressOf` returns immutable objective maps for every tracked quest of the player.
 
-An absent tracker is therefore a defined state, not `null`.
+Callers never receive the live `QuestProgress` tracker, so presentation and other features cannot mutate gameplay state. An absent tracker is a defined state, not `null`.
 
 ### Deleting progress
 
-`deleteProgress` removes the tracker from the cache and deletes its database rows. The lifecycle invokes it when an active quest becomes `READY`.
+`stopTracking` removes the tracker from the store and marks the quest as a pending removal; the player becomes dirty. The lifecycle invokes it when an active quest becomes `READY`.
 
-The immediate delete prevents a later load from restoring obsolete active progress. Unlike ordinary increments, this path performs database work directly and must therefore remain infrequent. It is a lifecycle operation, not a hot gameplay operation.
+`QuestProgressPersistenceService.savePlayer` first deletes the rows of all pending removals and then writes the current trackers, in the same call. A quest that was reset and accepted again before the save is therefore deleted and immediately re-inserted with its new progress; an independent asynchronous delete could otherwise run after the new rows were saved and remove them. Pending removals are only forgotten after a successful save and are dropped when the player is unloaded. Until the next save the database keeps the old rows, which matches the status, since the `READY` status is also persisted by that save.
 
 ## Cache design
 
-`QuestProgressCacheImpl` uses concurrent maps at both player and quest level:
+`QuestProgressCacheImpl` implements `QuestProgressStore` and uses concurrent maps at both player and quest level:
 
 ```text
 UUID -> quest key -> QuestProgress
@@ -97,7 +107,7 @@ UUID -> quest key -> QuestProgress
 - `put` is a gameplay change and marks the player dirty.
 - `putAll` replaces one player's state without marking it dirty; it is the load path.
 - `remove` unloads all progress for one player.
-- `removeProgress` removes one lifecycle-owned tracker.
+- `removeProgress` removes one lifecycle-owned tracker, records it as a pending removal for the next save and marks the player dirty.
 - collection reads return unmodifiable map copies.
 
 The cache delegates dirty tracking to the shared `PlayerDataCache`. Progress does not maintain an independent dirty-player set, which avoids conflicting save decisions across status, skills, campaigns, and exploration.

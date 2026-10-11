@@ -3,6 +3,7 @@ package de.htwsaar.stl.adventara.achievement.infrastructure.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.achievement.domain.events.AchievementProgressChangedEvent;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.AchievementRank;
@@ -138,7 +139,8 @@ public class AchievementBlockActionTest {
     void killEvent_ShouldCountPreviouslyUnmappedEnemyAndAggregateOnce() {
         // Arrange
         service.completeLoad(player);
-        var listener = new AchievementProgressListener(mock(DomainEventSubscriptions.class), service);
+        var listener = new AchievementProgressListener(mock(DomainEventSubscriptions.class), service,
+                mock(QuestCatalogQuery.class));
         bus.register(listener);
         EnemyKey bat = EnemyKey.minecraft("bat");
 

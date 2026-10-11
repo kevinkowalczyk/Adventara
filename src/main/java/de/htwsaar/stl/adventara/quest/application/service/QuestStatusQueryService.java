@@ -1,0 +1,43 @@
+package de.htwsaar.stl.adventara.quest.application.service;
+
+import de.htwsaar.stl.adventara.quest.application.port.QuestStatusStore;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
+import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+/** Answers status questions from the gameplay store without changing it. */
+@Service
+@RequiredArgsConstructor
+public class QuestStatusQueryService implements QuestStatusQuery {
+
+    private final QuestStatusStore store;
+
+    @Override
+    public Optional<QuestStatus> statusOf(UUID player, String questKey) {
+        return store.get(player, questKey);
+    }
+
+    @Override
+    public Map<String, QuestStatus> allFor(UUID player) {
+        return Map.copyOf(store.getAll(player));
+    }
+
+    @Override
+    public Set<String> keysWithStatus(UUID player, QuestStatus status) {
+        return store.getAll(player).entrySet().stream()
+                .filter(entry -> entry.getValue() == status)
+                .map(Map.Entry::getKey)
+                .collect(Collectors.toUnmodifiableSet());
+    }
+
+    @Override
+    public boolean isActive(UUID player, String questKey) {
+        return store.get(player, questKey).filter(status -> status == QuestStatus.ACTIVE).isPresent();
+    }
+}

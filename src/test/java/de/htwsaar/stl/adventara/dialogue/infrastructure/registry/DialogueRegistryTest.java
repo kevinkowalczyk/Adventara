@@ -26,7 +26,7 @@ import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules.Dialogue
 import de.htwsaar.stl.adventara.encounters.domain.model.Encounter;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
 import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterRegistry;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -42,7 +42,7 @@ class DialogueRegistryTest {
     private final DialogueParserYamlImpl parser = new DialogueParserYamlImpl();
     private final DialogueLoader loader = mock(DialogueLoader.class);
     private final EncounterRegistry encounterRegistry = mock(EncounterRegistry.class);
-    private final QuestService questService = mock(QuestService.class);
+    private final QuestCatalogQuery questService = mock(QuestCatalogQuery.class);
 
     private final DialogueRegistry registry = new DialogueRegistry(
             loader,

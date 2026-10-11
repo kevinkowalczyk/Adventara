@@ -5,9 +5,9 @@ import de.htwsaar.stl.adventara.achievement.domain.model.requirement.Achievement
 import de.htwsaar.stl.adventara.achievement.domain.requirement.AchievementRequirementProvider;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockTagKey;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.BlockTagObjective;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
 /**
  * Counts distinct completed quests with a wood progress objective.
  *
- * <p>{@link QuestStatusService} supplies completed IDs; {@link QuestService} identifies
+ * <p>{@link QuestStatusQuery} supplies completed IDs; {@link QuestCatalogQuery} identifies
  * definitions containing a {@link BlockTagObjective} for the {@code minecraft:logs} tag.
  * Only {@code AchievementTarget.All} is supported, and each matching quest ID contributes
  * one unit even when it contains multiple wood objectives. Progress is derived from existing
@@ -27,8 +27,8 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class CompletedWoodQuestsProvider implements AchievementRequirementProvider {
-    private final QuestStatusService questStatusService;
-    private final QuestService questService;
+    private final QuestStatusQuery questStatuses;
+    private final QuestCatalogQuery questCatalog;
 
     @Override
     public AchievementRequirementType getSupportedType() {
@@ -43,7 +43,7 @@ public class CompletedWoodQuestsProvider implements AchievementRequirementProvid
     @Override
     public Optional<Set<String>> getDistinctIdentities(
             UUID playerId, AchievementProgressKey key) {
-        Set<String> completedQuestIds = questStatusService.getQuestsWithStatus(
+        Set<String> completedQuestIds = questStatuses.keysWithStatus(
                 playerId, QuestStatus.COMPLETED).stream()
                 .filter(this::requiresWood)
                 .collect(Collectors.toSet());
@@ -52,9 +52,10 @@ public class CompletedWoodQuestsProvider implements AchievementRequirementProvid
 
     /** Wood quests explicitly require the shared logs tag; exact blocks remain distinct targets. */
     private boolean requiresWood(String questId) {
-        var quest = questService.getQuest(questId);
-        return quest != null && quest.getObjectives().stream().anyMatch(objective ->
-                objective instanceof BlockTagObjective blocks
-                        && blocks.tag().equals(new BlockTagKey("minecraft:logs")));
+        return questCatalog.getQuest(questId)
+                .filter(quest -> quest.objectives().stream().anyMatch(objective ->
+                        objective instanceof BlockTagObjective blocks
+                                && blocks.tag().equals(new BlockTagKey("minecraft:logs"))))
+                .isPresent();
     }
 }

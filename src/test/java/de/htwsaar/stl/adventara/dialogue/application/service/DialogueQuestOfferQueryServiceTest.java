@@ -20,7 +20,7 @@ import de.htwsaar.stl.adventara.dialogue.infrastructure.service.DialogueServiceI
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStatusService;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
@@ -41,7 +41,7 @@ class DialogueQuestOfferQueryServiceTest {
 
     @Mock private DialogueRepository dialogueRepository;
     @Mock private SkillProgressionService skillService;
-    @Mock private QuestStatusService statusService;
+    @Mock private QuestStatusQuery statusService;
     @Mock private EncounterStatusService encounterStatusService;
 
     private DialogueService dialogueService;
@@ -88,7 +88,7 @@ class DialogueQuestOfferQueryServiceTest {
                         new DialogueQuestOffer(NPC_ID, "direct_offer"),
                         new DialogueQuestOffer(NPC_ID, "branch_offer"),
                         new DialogueQuestOffer(NPC_ID, "final_offer"));
-        verify(statusService).getAllFor(PLAYER_ID);
+        verify(statusService).allFor(PLAYER_ID);
         verify(skillService).getSkills(PLAYER_ID);
         verify(encounterStatusService).getAllFor(PLAYER_ID);
     }
@@ -216,7 +216,7 @@ class DialogueQuestOfferQueryServiceTest {
 
         // Assert
         assertThat(offers).isEmpty();
-        verify(statusService, org.mockito.Mockito.never()).getAllFor(PLAYER_ID);
+        verify(statusService, org.mockito.Mockito.never()).allFor(PLAYER_ID);
         verify(skillService, org.mockito.Mockito.never()).getSkills(PLAYER_ID);
         verify(encounterStatusService, org.mockito.Mockito.never()).getAllFor(PLAYER_ID);
     }
@@ -243,7 +243,7 @@ class DialogueQuestOfferQueryServiceTest {
             List<Skill> skills,
             Map<String, EncounterStatus> encounterStatuses
     ) {
-        when(statusService.getAllFor(PLAYER_ID)).thenReturn(questStatuses);
+        when(statusService.allFor(PLAYER_ID)).thenReturn(questStatuses);
         when(skillService.getSkills(PLAYER_ID)).thenReturn(skills);
         when(encounterStatusService.getAllFor(PLAYER_ID)).thenReturn(encounterStatuses);
     }

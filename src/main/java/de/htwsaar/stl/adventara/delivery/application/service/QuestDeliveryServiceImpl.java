@@ -8,9 +8,11 @@ import de.htwsaar.stl.adventara.delivery.domain.RemovalResult;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.DeliveryObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
-import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
-import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressQuery;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressRecorder;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -19,9 +21,10 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class QuestDeliveryServiceImpl implements QuestDeliveryService {
 
-    private final QuestProgressService progressService;
-    private final QuestStatusService statusService;
-    private final QuestService questService;
+    private final QuestProgressQuery progressQuery;
+    private final QuestProgressRecorder progressRecorder;
+    private final QuestStatusQuery statusQuery;
+    private final QuestCatalogQuery questCatalog;
     private final PlayerItemGateway itemGateway;
 
     @Override
@@ -32,17 +35,19 @@ public class QuestDeliveryServiceImpl implements QuestDeliveryService {
             String objectiveKey
     ) {
 
-        if (!statusService.isActive(playerId, questKey)) {
+        if (!statusQuery.isActive(playerId, questKey)) {
             return DeliveryResult.QUEST_NOT_ACTIVE;
         }
 
-        Quest quest = questService.getQuest(questKey);
+        Optional<Quest> definition = questCatalog.getQuest(questKey);
 
-        if (quest == null) {
+        if (definition.isEmpty()) {
             return DeliveryResult.QUEST_NOT_FOUND;
         }
 
-        Objective objective = quest.getObjectives()
+        Quest quest = definition.get();
+
+        Objective objective = quest.objectives()
                 .stream()
                 .filter(obj -> obj.getKey().equals(objectiveKey))
                 .findFirst()
@@ -56,13 +61,11 @@ public class QuestDeliveryServiceImpl implements QuestDeliveryService {
             return DeliveryResult.WRONG_NPC;
         }
 
-        if (progressService.getTracker(playerId, questKey)
-                .filter(tracker -> tracker.asMap().containsKey(objectiveKey))
-                .isEmpty()) {
+        if (!progressQuery.progressOf(playerId, questKey).containsKey(objectiveKey)) {
             return DeliveryResult.QUEST_NOT_ACTIVE;
         }
 
-        int current = progressService.currentProgress(playerId, questKey, objectiveKey);
+        int current = progressQuery.currentProgress(playerId, questKey, objectiveKey);
         int remaining = delivery.amount() - current;
 
         if (remaining <= 0) {
@@ -88,7 +91,7 @@ public class QuestDeliveryServiceImpl implements QuestDeliveryService {
             return mapRemovalFailure(removal);
         }
 
-        progressService.addObjectiveProgress(playerId, questKey, objectiveKey, toDeliver);
+        progressRecorder.addDeliveryProgress(playerId, questKey, objectiveKey, toDeliver);
 
         return DeliveryResult.SUCCESS;
     }

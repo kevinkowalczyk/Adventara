@@ -4,7 +4,7 @@ import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
 import de.htwsaar.stl.adventara.campaign.infrastructure.exceptions.CampaignException;
 import de.htwsaar.stl.adventara.campaign.infrastructure.loader.CampaignLoader;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Repository;
 
@@ -26,7 +26,7 @@ public class YamlCampaignRepositoryImpl implements CampaignRepository {
 
     public YamlCampaignRepositoryImpl(
             CampaignLoader campaignLoader,
-            QuestService questService,
+            QuestCatalogQuery questCatalog,
             @Qualifier("campaignResourceNames") List<String> resourceNames
     ) {
         List<Campaign> campaigns = loadCampaigns(campaignLoader, resourceNames);
@@ -57,7 +57,7 @@ public class YamlCampaignRepositoryImpl implements CampaignRepository {
             }
         }
 
-        Set<String> standaloneQuestNames = new LinkedHashSet<>(questService.getPlayableQuests().keySet());
+        Set<String> standaloneQuestNames = new LinkedHashSet<>(questCatalog.playableQuests().keySet());
         standaloneQuestNames.removeAll(campaignIdByQuestKey.keySet());
 
         this.campaignsById = Map.copyOf(campaignsById);

@@ -51,7 +51,7 @@ Bukkit listener / exploration service
    progress EventBus listener
              │
              ▼
- QuestProgressService.handleProgress
+ QuestProgressRecorder (QuestProgressService)
        │          │          │
        │          │          └─ QuestReadyEvent ──► quest lifecycle
        │          └─ milestone event ─────────────► notification UI

@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
@@ -48,10 +49,16 @@ public class QuestProgressPersistenceServiceImpl implements QuestProgressPersist
     @Override
     public void savePlayer(UUID player) {
         try {
+            // Deletions first: a quest restarted after its removal is written again below.
+            Set<String> removedQuests = progressCache.pendingRemovals(player);
+            removedQuests.forEach(questKey -> progressDao.removeProgress(player, questKey));
+
             Map<String, QuestProgress> progresses = progressCache.getAll(player);
             progresses.forEach((name, progress) ->
                     progressDao.saveQuestProgress(player, name, progress.snapshot())
             );
+
+            progressCache.clearPendingRemovals(player, removedQuests);
         } catch (DataAccessException e) {
             log.error(
                     "Failed to save quest progress for player {}",

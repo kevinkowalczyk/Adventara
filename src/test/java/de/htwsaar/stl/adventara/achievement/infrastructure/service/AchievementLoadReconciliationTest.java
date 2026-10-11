@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -28,12 +27,11 @@ import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
-import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import de.htwsaar.stl.adventara.skills.domain.events.LevelUpEvent;
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
@@ -55,8 +53,8 @@ class AchievementLoadReconciliationTest {
         var registry = new AchievementRegistry(Map.of("quests",
                 new Achievement("Quests", "Complete three quests", AchievementRank.BRONZE,
                         new QuestRequirements.Completed(3))));
-        QuestStatusService statuses = mock(QuestStatusService.class);
-        when(statuses.getQuestsWithStatus(player,
+        QuestStatusQuery statuses = mock(QuestStatusQuery.class);
+        when(statuses.keysWithStatus(player,
                 QuestStatus.COMPLETED)).thenReturn(Set.of("stored", "overlap"));
         var requirements
                 = new AchievementRequirementService(List.of(new CompletedQuestsProvider(statuses)));
@@ -79,7 +77,6 @@ class AchievementLoadReconciliationTest {
         assertThat(service.getProgress(player, "quests")).isEqualTo(3);
         assertThat(cache.snapshot(player).unlocks()).containsKey("quests");
         assertThat(cache.snapshot(player).statistics()).isEmpty();
-        verify(statuses, never()).updateStatus(any(), any(), any());
     }
     @Test
     void skillAndCategoryEventsDuringLoad_ShouldNotConstructUnsupportedAggregateKeys() {
@@ -95,23 +92,25 @@ class AchievementLoadReconciliationTest {
         var skills = mock(SkillCache.class);
         when(skills.getSkill(player, SkillType.MINING))
                 .thenReturn(Optional.of(new Skill(4, 0, SkillType.MINING)));
-        var statuses = mock(QuestStatusService.class);
-        when(statuses.getQuestsWithStatus(player, QuestStatus.COMPLETED)).thenReturn(Set.of());
+        var statuses = mock(QuestStatusQuery.class);
+        when(statuses.keysWithStatus(player, QuestStatus.COMPLETED)).thenReturn(Set.of());
         var sources = new AchievementRequirementService(List.of(new SkillLevelProvider(skills),
-                new CompletedQuestCategoriesProvider(statuses, mock(QuestService.class))));
+                new CompletedQuestCategoriesProvider(statuses, mock(QuestCatalogQuery.class))));
         var bus = new EventBus();
         var service = new AchievementServiceImpl(cache, registry, sources, Clock.systemUTC(),
                 new PlayerDataCacheImpl(), new GreenrobotDomainEventPublisher(bus),
                 new AchievementEvaluator(registry));
-        var listener = new AchievementProgressListener(mock(DomainEventSubscriptions.class), service);
+        var catalog = mock(QuestCatalogQuery.class);
+        var listener = new AchievementProgressListener(mock(DomainEventSubscriptions.class), service, catalog);
         bus.register(listener);
         bus.post(new LevelUpEvent(player, SkillType.MINING, 9, 10));
         for (String id : List.of("first", "second")) {
             var quest = mock(Quest.class);
-            when(quest.getId()).thenReturn(id);
-            when(quest.getQuestType()).thenReturn(QuestType.FIGHTING);
-            when(quest.getObjectives()).thenReturn(List.of());
-            bus.post(new QuestCompletedEvent(player, quest));
+            when(quest.id()).thenReturn(id);
+            when(quest.questType()).thenReturn(QuestType.FIGHTING);
+            when(quest.objectives()).thenReturn(List.of());
+            when(catalog.getQuest(id)).thenReturn(Optional.of(quest));
+            bus.post(new QuestCompletedEvent(player, id));
         }
         cache.replace(player, AchievementSnapshot.empty());
         service.completeLoad(player);

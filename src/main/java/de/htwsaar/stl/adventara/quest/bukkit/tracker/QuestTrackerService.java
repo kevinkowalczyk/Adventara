@@ -2,10 +2,9 @@ package de.htwsaar.stl.adventara.quest.bukkit.tracker;
 
 import de.htwsaar.stl.adventara.bukkit.coalescing.PlayerTaskCoalescer;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
-import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
-import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.QuestStatusCache;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressQuery;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import lombok.RequiredArgsConstructor;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -15,6 +14,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
@@ -24,9 +24,9 @@ import java.util.function.Consumer;
 public class QuestTrackerService {
 
     private final Map<UUID, PlayerQuestTracker> playerTrackers = new ConcurrentHashMap<>();
-    private final QuestProgressCache progressCache;
-    private final QuestStatusCache questStatusCache;
-    private final QuestService questService;
+    private final QuestProgressQuery progressQuery;
+    private final QuestStatusQuery statusQuery;
+    private final QuestCatalogQuery questCatalog;
     private final PlayerTaskCoalescer coalescer;
     private final JavaPlugin plugin;
 
@@ -44,12 +44,12 @@ public class QuestTrackerService {
                 return;
             }
 
-            Quest quest = questService.getQuest(questId);
-            if (quest == null || !isActiveQuest(playerId, questId)) {
+            Optional<Quest> quest = questCatalog.getQuest(questId);
+            if (quest.isEmpty() || !isActiveQuest(playerId, questId)) {
                 return;
             }
 
-            pinQuest(player, quest);
+            pinQuest(player, quest.get());
             queueSidebarRefresh(player);
         });
     }
@@ -72,21 +72,19 @@ public class QuestTrackerService {
     }
 
     private boolean isActiveQuest(UUID playerId, String questId) {
-        return questStatusCache.get(playerId, questId)
-                .filter(status -> status == QuestStatus.ACTIVE)
-                .isPresent();
+        return statusQuery.isActive(playerId, questId);
     }
 
     private void pinQuest(Player player, Quest quest) {
         PlayerQuestTracker tracker = playerTrackers.computeIfAbsent(
-                player.getUniqueId(), ignored -> new PlayerQuestTracker(player, progressCache));
+                player.getUniqueId(), ignored -> new PlayerQuestTracker(player, progressQuery));
 
         if (!tracker.tryPinQuest(quest)) {
             player.sendMessage(Component.text(
                             "Your quest tracker is full. Unpin another quest before adding ",
                             NamedTextColor.RED)
                     .append(Component.text(
-                            quest.getName(), NamedTextColor.YELLOW))
+                            quest.name(), NamedTextColor.YELLOW))
                     .append(Component.text(".", NamedTextColor.RED)));
         }
     }
@@ -105,7 +103,7 @@ public class QuestTrackerService {
                 () -> {
                     // Rebuild from current state rather than an individual progress event.
                     if (isCurrentPlayer(player) && playerTrackers.get(playerId) == tracker) {
-                        tracker.refreshSidebar(questService);
+                        tracker.refreshSidebar(questCatalog);
                     }
                 });
     }

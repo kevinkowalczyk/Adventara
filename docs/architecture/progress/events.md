@@ -29,7 +29,7 @@ Quest and achievement listeners may consume the same quest event. Skill XP is re
 ### Exploration
 
 `ExplorationQuestProgressListener` consumes `StructureDiscoveredEvent` and directly
-calls `handleStructureDiscovery` with its `StructureType`. Supported discoveries
+calls `QuestProgressRecorder.onStructureDiscovery` with its `StructureType`. Supported discoveries
 match `StructureObjective`; no mapper to a second target enum is needed. Discovery
 continues to deduplicate specific structures before publishing events.
 
@@ -39,7 +39,7 @@ continues to deduplicate specific structures before publishing events.
 
 Published once per quest when at least one matching objective counter changes. The sidebar listener uses it to redraw the affected quest.
 
-The event contains player and quest key rather than a copied counter map. Consumers retrieve current state through the service, ensuring they see the completed mutation.
+The event contains player and quest key rather than a copied counter map. Consumers retrieve current state through `QuestProgressQuery`, ensuring they see the completed mutation.
 
 ### `ObjectiveProgressMilestoneEvent`
 
@@ -49,7 +49,7 @@ Published for every newly reached milestone. It includes player, quest key, obje
 
 Published only when a quest changes from incomplete to complete during the current update. It is not emitted again for an already-complete tracker.
 
-`QuestLifecycleServiceImpl` consumes the event synchronously:
+`QuestLifecycleEventListener` consumes the event synchronously and calls `QuestReadinessUseCase.markReady`:
 
 ```text
 last objective increment
@@ -60,7 +60,7 @@ QuestReadyEvent
         ▼
 status ACTIVE -> READY
         │
-        └─ remove cached and persisted progress
+        └─ remove cached progress; the next save deletes the persisted rows
 ```
 
 The event means “all objectives are complete,” not “the quest reward has been claimed.” Completion still requires the normal quest interaction and campaign playability checks.
@@ -71,9 +71,9 @@ The quest lifecycle and progress subsystem cooperate in both directions:
 
 | Transition           | Owner                          | Progress action                    |
 |----------------------|--------------------------------|------------------------------------|
-| `UNLOCKED -> ACTIVE` | quest lifecycle                | `createProgress`                   |
+| `UNLOCKED -> ACTIVE` | quest lifecycle                | `startTracking`                    |
 | objective increment  | progress                       | mutate tracker and publish updates |
-| `ACTIVE -> READY`    | lifecycle reacting to progress | `deleteProgress`                   |
+| `ACTIVE -> READY`    | lifecycle reacting to progress | `stopTracking`                     |
 | `READY -> COMPLETED` | quest lifecycle                | no progress tracker exists         |
 
 This boundary avoids duplicating quest-state rules in the progress service. A tracker represents runtime work for an active quest, while `QuestStatus` remains the authoritative lifecycle state.
@@ -84,8 +84,8 @@ A new source should:
 
 1. publish a domain-level event containing a normalized semantic value;
 2. capture immutable source values at event ingress;
-3. use `handleBlockBreak` / the snapshot `handleEntityKill` for block and enemy actions,
-   or `handleStructureDiscovery(player, type)` for supported structure discoveries;
+3. call `QuestProgressRecorder.onBlockBreak` / the snapshot `onEntityKill` for block and enemy
+   actions, or `onStructureDiscovery(player, type)` for supported structure discoveries;
 4. keep Bukkit objects out of the progress service and model;
 5. add listener mapping tests and an integration test using a real quest definition.
 

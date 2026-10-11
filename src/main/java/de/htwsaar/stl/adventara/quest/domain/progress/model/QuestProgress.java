@@ -12,7 +12,6 @@ import de.htwsaar.stl.adventara.quest.domain.model.objective.StructureObjective;
 import de.htwsaar.stl.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
 import lombok.RequiredArgsConstructor;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -88,20 +87,6 @@ public class QuestProgress {
         return changed;
     }
 
-    /**
-     * Sets one objective to its required amount.
-     *
-     * @return {@code true} when the objective progress changed
-     */
-    public synchronized boolean completeObjective(Objective objective) {
-        if (isDone(objective)) {
-            return false;
-        }
-
-        progress.put(objective.getKey(), objective.getAmount());
-        return true;
-    }
-
     public synchronized Map<String, Integer> asMap() {
         return Map.copyOf(progress);
     }
@@ -139,9 +124,4 @@ public class QuestProgress {
         );
     }
 
-    public static Map<String, Integer> asMapOrEmpty(QuestProgress progress) {
-        return progress != null
-                ? progress.asMap()
-                : Collections.emptyMap();
-    }
 }

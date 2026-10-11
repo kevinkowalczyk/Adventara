@@ -25,7 +25,7 @@ import de.htwsaar.stl.adventara.playerdata.application.port.inbound.PlayerDataRe
 import de.htwsaar.stl.adventara.playerdata.domain.model.PlayerDataReadiness;
 import de.htwsaar.stl.adventara.playerdata.domain.model.PlayerDataReadinessState;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.List;
@@ -45,7 +45,7 @@ class CampaignTransitionNotificationCoordinatorTest {
     private final CampaignRepository campaignRepository = mock(CampaignRepository.class);
     private final CampaignGuidanceQuery guidanceQuery = mock(CampaignGuidanceQuery.class);
     private final PlayerDataReadinessQuery readinessQuery = mock(PlayerDataReadinessQuery.class);
-    private final QuestService questService = mock(QuestService.class);
+    private final QuestCatalogQuery questService = mock(QuestCatalogQuery.class);
     private final NotificationFactory notificationFactory = mock(NotificationFactory.class);
     private final GuidanceNotificationOutput output = mock(GuidanceNotificationOutput.class);
     private final Notification notification = new Notification.ConfiguredTitle(
@@ -74,10 +74,11 @@ class CampaignTransitionNotificationCoordinatorTest {
         completion.setFinalQuest("last_watch");
         campaign.setCompletion(completion);
         when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(campaign));
-        Quest finalQuest = new Quest();
-        finalQuest.setId("last_watch");
-        finalQuest.setName("The Last Watch");
-        when(questService.getQuest("last_watch")).thenReturn(finalQuest);
+        Quest finalQuest = Quest.builder()
+                .id("last_watch")
+                .name("The Last Watch")
+                .build();
+        when(questService.getQuest("last_watch")).thenReturn(Optional.of(finalQuest));
         String hint = "The Last Watch and the Ashwood Alarm campaign are complete. "
                 + "Open Campaigns to choose your next adventure.";
         Notification.GuidedTitle expected = new Notification.GuidedTitle(
@@ -101,8 +102,8 @@ class CampaignTransitionNotificationCoordinatorTest {
         // Arrange
         Quest first = quest("first", "First Quest");
         Quest second = quest("second", "Second Quest");
-        when(questService.getQuest("first")).thenReturn(first);
-        when(questService.getQuest("second")).thenReturn(second);
+        when(questService.getQuest("first")).thenReturn(Optional.of(first));
+        when(questService.getQuest("second")).thenReturn(Optional.of(second));
         Notification secondNotice = new Notification.ConfiguredTitle(
                 "second", "quest", "Second Quest", NotificationPriority.HIGH);
         String hint = "Open your Quest Journal and complete the quest to claim your rewards.";
@@ -188,8 +189,8 @@ class CampaignTransitionNotificationCoordinatorTest {
             RecordingOutput recordingOutput = new RecordingOutput();
             CampaignTransitionNotificationCoordinator subject = coordinator(
                     tasks, new NotificationFactory(), recordingOutput);
-            when(questService.getQuest("shared_quest")).thenReturn(
-                    quest("shared_quest", "Shared Quest"));
+            when(questService.getQuest("shared_quest")).thenReturn(Optional.of(
+                    quest("shared_quest", "Shared Quest")));
 
             // Act
             eventOrder.forEach(kind -> subject.record(PLAYER,
@@ -319,10 +320,10 @@ class CampaignTransitionNotificationCoordinatorTest {
     }
 
     private Quest quest(String id, String name) {
-        Quest quest = new Quest();
-        quest.setId(id);
-        quest.setName(name);
-        return quest;
+        return Quest.builder()
+                .id(id)
+                .name(name)
+                .build();
     }
 
     private CampaignGuidance guidance(long generation, CampaignGuidanceState state) {

@@ -12,7 +12,8 @@ import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.RequirementContext;
 import de.htwsaar.stl.adventara.quest.domain.service.QuestRequirementEvaluator;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.NpcQuestDirectory;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -28,7 +29,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class NpcQuestOfferQueryService implements NpcQuestOfferQuery {
 
-    private final QuestService questService;
+    private final QuestCatalogQuery questCatalog;
+    private final NpcQuestDirectory npcQuests;
     private final PlayerQuestScopeService questScopeService;
     private final DialogueService dialogueService;
     private final DialogueRepository dialogueRepository;
@@ -38,18 +40,21 @@ public class NpcQuestOfferQueryService implements NpcQuestOfferQuery {
     /**
      * Creates the query from quest definitions, player scope, and existing dialogue rules.
      *
-     * @param questService source of NPC quest candidates and their requirements
+     * @param questCatalog source of current quest definitions and their requirements
+     * @param npcQuests source of NPC quest candidates
      * @param questScopeService source of quest identifiers visible to the player
      * @param dialogueService shared player dialogue selection and state snapshot rules
      * @param dialogueRepository source of NPC dialogue candidates for fallback detection
      */
     public NpcQuestOfferQueryService(
-            QuestService questService,
+            QuestCatalogQuery questCatalog,
+            NpcQuestDirectory npcQuests,
             PlayerQuestScopeService questScopeService,
             DialogueService dialogueService,
             DialogueRepository dialogueRepository
     ) {
-        this.questService = Objects.requireNonNull(questService);
+        this.questCatalog = Objects.requireNonNull(questCatalog);
+        this.npcQuests = Objects.requireNonNull(npcQuests);
         this.questScopeService = Objects.requireNonNull(questScopeService);
         this.dialogueService = Objects.requireNonNull(dialogueService);
         this.dialogueRepository = Objects.requireNonNull(dialogueRepository);
@@ -70,25 +75,26 @@ public class NpcQuestOfferQueryService implements NpcQuestOfferQuery {
         );
 
         Set<NpcQuestOffer> distinctOffers = new LinkedHashSet<>();
-        for (Quest quest : questService.getEligibleOffers(npcId)) {
+        for (Quest quest : npcQuests.offersFor(npcId)) {
             if (!isVisibleDefaultQuest(quest, visibleQuestIds)) {
                 continue;
             }
 
-            String questId = quest.getId();
+            String questId = quest.id();
             QuestStatus status = playerState.questStatuses().get(questId);
             if (status == null) {
                 continue;
             }
 
-            Quest currentQuest = questService.getQuest(questId);
-            if (currentQuest == null) {
+            Optional<Quest> definition = questCatalog.getQuest(questId);
+            if (definition.isEmpty()) {
                 continue;
             }
+            Quest currentQuest = definition.get();
 
             if (status == QuestStatus.LOCKED) {
                 if (npcMenuFallbackReachable && requirementEvaluator.areMet(
-                        currentQuest.getRequirements(), requirementContext)) {
+                        currentQuest.requirements(), requirementContext)) {
                     distinctOffers.add(new NpcQuestOffer(
                             npcId,
                             questId,
@@ -134,8 +140,8 @@ public class NpcQuestOfferQueryService implements NpcQuestOfferQuery {
     /** Limits ordinary NPC offers to configured default quests in the current player scope. */
     private boolean isVisibleDefaultQuest(Quest quest, Set<String> visibleQuestIds) {
         return quest != null
-                && quest.getId() != null
-                && visibleQuestIds.contains(quest.getId())
-                && quest.getMethod() == Availability.DEFAULT;
+                && quest.id() != null
+                && visibleQuestIds.contains(quest.id())
+                && quest.method() == Availability.DEFAULT;
     }
 }

@@ -1,0 +1,22 @@
+package de.htwsaar.stl.adventara.quest.application.port;
+
+import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Holds the gameplay-time quest statuses of loaded players. Calls are synchronous, in-memory and
+ * safe from any thread; writes mark the player dirty so the next save persists them.
+ */
+public interface QuestStatusStore {
+
+    /** @return the cached status, or empty for unknown quests or players that are not loaded */
+    Optional<QuestStatus> get(UUID player, String questKey);
+
+    /** @return an immutable snapshot of all cached statuses of the player, possibly empty */
+    Map<String, QuestStatus> getAll(UUID player);
+
+    /** Replaces one cached status and marks the player dirty. */
+    void put(UUID player, String questKey, QuestStatus status);
+}

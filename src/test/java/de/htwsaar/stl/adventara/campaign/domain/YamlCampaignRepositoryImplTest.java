@@ -5,7 +5,7 @@ import de.htwsaar.stl.adventara.campaign.infrastructure.exceptions.CampaignExcep
 import de.htwsaar.stl.adventara.campaign.infrastructure.loader.CampaignLoader;
 import de.htwsaar.stl.adventara.campaign.infrastructure.repository.YamlCampaignRepositoryImpl;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -35,7 +35,7 @@ class YamlCampaignRepositoryImplTest {
     private CampaignLoader campaignLoader;
 
     @Mock
-    private QuestService questService;
+    private QuestCatalogQuery questService;
 
     @Test
     void constructor_ShouldBuildCampaignAndQuestIndexes() throws IOException {
@@ -144,9 +144,9 @@ class YamlCampaignRepositoryImplTest {
     }
 
     private void givenConfiguredQuests() {
-        when(questService.getPlayableQuests()).thenReturn(Map.of(
-                CAMPAIGN_QUEST_NAME, new Quest(),
-                STANDALONE_QUEST_NAME, new Quest()
+        when(questService.playableQuests()).thenReturn(Map.of(
+                CAMPAIGN_QUEST_NAME, Quest.builder().build(),
+                STANDALONE_QUEST_NAME, Quest.builder().build()
         ));
     }
 }

@@ -1,8 +1,9 @@
 package de.htwsaar.stl.adventara.quest.domain.lifecycle;
 
+/** Outcome of accepting a quest through a dialogue choice. */
 public enum AcceptanceResult {
-    UNLOCKED,
-    ALREADY_UNLOCKED,
+    /** The quest was started; it is now active. */
+    ACCEPTED,
     ALREADY_ACTIVE,
     ALREADY_READY,
     ALREADY_COMPLETED,

@@ -1,9 +1,10 @@
 package de.htwsaar.stl.adventara.quest.bukkit.menu;
 
+import java.util.Optional;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.CompletedQuestRequirement;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.SkillLevelRequirement;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import org.junit.jupiter.api.Test;
 
@@ -19,10 +20,11 @@ class QuestDisplayNameResolverTest {
 
     @Test
     void resolveRequirement_ShouldUseQuestDisplayNameForTypedQuestRequirement() {
-        QuestService quests = mock(QuestService.class);
-        Quest requiredQuest = new Quest();
-        requiredQuest.setName(REQUIRED_QUEST_NAME);
-        when(quests.getQuest(REQUIRED_QUEST_KEY)).thenReturn(requiredQuest);
+        QuestCatalogQuery quests = mock(QuestCatalogQuery.class);
+        Quest requiredQuest = Quest.builder()
+                .name(REQUIRED_QUEST_NAME)
+                .build();
+        when(quests.getQuest(REQUIRED_QUEST_KEY)).thenReturn(Optional.of(requiredQuest));
 
         String displayName = new QuestDisplayNameResolver(quests)
                 .resolveRequirement(new CompletedQuestRequirement(REQUIRED_QUEST_KEY));
@@ -32,7 +34,7 @@ class QuestDisplayNameResolverTest {
 
     @Test
     void resolveRequirement_ShouldFormatTypedSkillRequirement() {
-        String displayName = new QuestDisplayNameResolver(mock(QuestService.class))
+        String displayName = new QuestDisplayNameResolver(mock(QuestCatalogQuery.class))
                 .resolveRequirement(new SkillLevelRequirement(SkillType.WOODCUTTING, REQUIRED_LEVEL));
 
         assertThat(displayName).isEqualTo("Woodcutting Level: " + REQUIRED_LEVEL);
