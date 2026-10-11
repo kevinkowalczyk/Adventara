@@ -28,18 +28,18 @@ The feature is split into four cooperating areas:
 ┌───────────────────────────────────────────────────────────┐
 │                    Paper integration                      │
 │                                                           │
-│  ChunkLoadEvent ──► StructureMapper ──► StructureCache    │
-│  ChunkUnloadEvent ─────────────────────► cache cleanup    │
-│  PlayerMoveEvent ──► piece containment check              │
+│  ChunkLoadEvent ──► StructureMapper ──► LoadedStructureIndex │
+│  ChunkUnloadEvent ───────────────────► index cleanup      │
+│  PlayerMoveEvent ──► StructureDiscoveryRecorder           │
 └─────────────────────────────┬─────────────────────────────┘
                               │ StructureLocation
                               ▼
 ┌───────────────────────────────────────────────────────────┐
 │                    Discovery runtime                      │
 │                                                           │
-│  ExplorationService ──► PlayerDiscoveryCache              │
+│  StructureDiscoveryService ──► DiscoveryStore             │
 │          │                                                │
-│          ├── mark PlayerData dirty                        │
+│          ├── mark the player dirty via the store          │
 │          └── publish StructureDiscoveredEvent             │
 └──────────────────────┬───────────────────┬────────────────┘
                        │                   │
@@ -63,8 +63,8 @@ different lifetimes.
 
 | Cache | Contents | Lifetime | Persistent |
 |---|---|---|---|
-| `StructureCache` | Geometry of supported structures in currently loaded chunks | Chunk load to chunk unload | No |
-| `PlayerDiscoveryCache` | Structures already discovered by loaded players | Player login to logout | Yes |
+| `StructureCache` (`StructureLocationStore`) | Geometry of supported structures in currently loaded chunks | Chunk load to chunk unload | No |
+| `PlayerDiscoveryCache` (`DiscoveryStore`) | Structures already discovered by loaded players | Player login to logout | Yes |
 
 Keeping these responsibilities separate is important:
 

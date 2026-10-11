@@ -11,10 +11,10 @@ Exploration model.
 
 | Component | Responsibility |
 |---|---|
-| `StructureListener` | Scans a chunk when it loads and removes its cached scan when it unloads |
+| `StructureListener` | Scans a chunk when it loads and reports the result to `LoadedStructureIndex`; reports unloads |
 | `StructureMapper` | Converts supported Paper structures and bounding boxes into domain models |
-| `PlayerMoveListener` | Detects entry into cached structure pieces and delegates discoveries |
-| `StructureCache` | Stores scan results for currently loaded chunks |
+| `PlayerMoveListener` | Passes block-changing movement (world, chunk, position) to `StructureDiscoveryRecorder` |
+| `StructureCache` | Infrastructure implementation of `StructureLocationStore` for loaded chunks |
 
 No database access occurs in these listeners.
 
@@ -39,7 +39,8 @@ StructureMapper.map(...)
        StructureLocation
               │
               ▼
-StructureCache.putStructures(world, chunkX, chunkZ, set)
+LoadedStructureIndex.chunkLoaded(world, chunkX, chunkZ, set)
+      └── StructureLocationStore.putStructures(...)
 ```
 
 The complete scan result is cached, including an empty set. Remembering empty
@@ -94,12 +95,12 @@ mapper is updated.
 `PlayerMoveListener` first checks `PlayerMoveEvent.hasChangedBlock()`.
 Rotation and sub-block movement are ignored.
 
-For a changed block position, it:
+For a changed block position, the listener resolves the destination chunk, world UUID and
+coordinates and calls `StructureDiscoveryRecorder.recordPosition`. The use case:
 
-1. resolves the destination chunk and world UUID,
-2. reads the structures cached for that chunk,
-3. tests the destination against every structure's individual pieces,
-4. delegates each matching structure to `ExplorationService.discover(...)`.
+1. reads the structures indexed for that chunk,
+2. tests the destination against every structure's individual pieces,
+3. discovers each matching structure.
 
 ```text
 PlayerMoveEvent
@@ -117,7 +118,7 @@ piece containment checks
       ├── outside every piece ──► stop
       │
       ▼
-ExplorationService.discover(...)
+StructureDiscoveryService discovery
 ```
 
 ### Why block changes instead of chunk changes?

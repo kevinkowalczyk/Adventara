@@ -9,7 +9,7 @@
 | Operation                   | Execution context                              | State accessed                         |
 |-----------------------------|------------------------------------------------|----------------------------------------|
 | Chunk load/unload listeners | Bukkit main thread                             | `StructureCache`                       |
-| Player movement detection   | Bukkit main thread                             | `StructureCache`, `ExplorationService` |
+| Player movement detection   | Bukkit main thread                             | `StructureLocationStore`, `StructureDiscoveryService` |
 | Discovery event dispatch    | Posting thread, normally Bukkit main thread    | Event consumers                        |
 | Discovery database load     | `discoveryExecutor`                            | DAO, prepared cache replacement        |
 | Coordinated save/logout     | `playerDataExecutor`                           | cache snapshot, DAO                    |
