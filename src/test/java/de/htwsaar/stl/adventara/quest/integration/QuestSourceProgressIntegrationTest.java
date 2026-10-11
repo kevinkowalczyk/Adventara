@@ -7,7 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import de.htwsaar.stl.adventara.gameplay.application.GameplayProgressService;
+import de.htwsaar.stl.adventara.gameplay.application.service.GameplayProgressService;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockTagKey;

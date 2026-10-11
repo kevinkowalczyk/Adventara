@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.bukkit.listener;
 
-import de.htwsaar.stl.adventara.gameplay.application.GameplayProgressService;
+import de.htwsaar.stl.adventara.gameplay.application.port.inbound.GameplayActionRecorder;
 import de.htwsaar.stl.adventara.gameplay.bukkit.adapter.BukkitEnemyKeyFactory;
 import de.htwsaar.stl.adventara.quest.domain.model.WorldPosition;
 import lombok.RequiredArgsConstructor;
@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class PlayerKillListener implements Listener {
 
-    private final GameplayProgressService progress;
+    private final GameplayActionRecorder progress;
     private final BukkitEnemyKeyFactory sourceFactory;
 
     @EventHandler

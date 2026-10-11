@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.bukkit.listener;
 
-import de.htwsaar.stl.adventara.gameplay.application.GameplayProgressService;
+import de.htwsaar.stl.adventara.gameplay.application.port.inbound.GameplayActionRecorder;
 import de.htwsaar.stl.adventara.gameplay.bukkit.adapter.BukkitBlockSourceFactory;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
 import lombok.RequiredArgsConstructor;
@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 public class BlockBreakEventPublisher {
 
     private final BukkitBlockSourceFactory sourceFactory;
-    private final GameplayProgressService progress;
+    private final GameplayActionRecorder progress;
 
     /** Captures each synthetic block action immediately before its existing break operation. */
     public void publish(Player player, Block block) {
