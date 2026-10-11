@@ -15,6 +15,7 @@ import de.htwsaar.stl.adventara.playerdata.domain.model.PlayerDataReadinessState
 import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import java.util.ArrayDeque;
 import java.util.List;
@@ -57,6 +58,7 @@ class PlayerDataLoaderTest {
         when(campaignService.findMissingCampaigns(player)).thenReturn(List.of(missingCampaign));
 
         PlayerDataLoader loader = new PlayerDataLoader(mock(DomainEventSubscriptions.class),
+                mock(DomainEventPublisher.class),
                 statusService,
                 new TestPlatformTaskScheduler(),
                 lifecycleService,
@@ -94,6 +96,7 @@ class PlayerDataLoaderTest {
         when(persistenceService.load(player)).thenReturn(CompletableFuture.completedFuture(staleResult));
 
         PlayerDataLoader loader = new PlayerDataLoader(mock(DomainEventSubscriptions.class),
+                mock(DomainEventPublisher.class),
                 statusService,
                 new TestPlatformTaskScheduler(),
                 lifecycleService,
@@ -146,6 +149,7 @@ class PlayerDataLoaderTest {
         });
 
         PlayerDataLoader loader = new PlayerDataLoader(mock(DomainEventSubscriptions.class),
+                mock(DomainEventPublisher.class),
                 statusService,
                 taskScheduler,
                 lifecycleService,

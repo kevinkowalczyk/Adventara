@@ -9,6 +9,12 @@ Kampagnenführung, die getrennte Questannahme und Gebietsziele ausprobieren.
 Aufgabe **vor** dem Sammeln oder Kämpfen an. Nach erfüllten Zielen schließt du
 sie mit einem Linksklick im Journal ab und erhältst die Belohnung.
 
+## Bei der Rückkehr
+
+Nach dem vollständigen Laden der Spielerdaten meldet Adventara im Chat, wie viele
+Quests zur Abholung bereitstehen. Klicke auf den Journal-Link, um ihre Belohnungen
+abzuholen. Wenn keine Quest bereit ist, erscheint keine zusätzliche Begrüßungsmeldung.
+
 ## Zwei Kampagnen mit klarer Reihenfolge
 
 | Kampagne | Reihenfolge | Abschlussquest |

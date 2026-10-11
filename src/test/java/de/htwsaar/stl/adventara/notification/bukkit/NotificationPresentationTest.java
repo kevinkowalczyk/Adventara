@@ -2,6 +2,7 @@ package de.htwsaar.stl.adventara.notification.bukkit;
 
 import de.htwsaar.stl.adventara.notification.application.model.NotificationPriority;
 import de.htwsaar.stl.adventara.notification.bukkit.adapter.chat.AbilityChatNotification;
+import de.htwsaar.stl.adventara.notification.bukkit.adapter.chat.ReadyQuestsWelcomeNotification;
 import de.htwsaar.stl.adventara.notification.bukkit.adapter.chat.QuestChatNotification;
 import de.htwsaar.stl.adventara.notification.bukkit.adapter.title.TitleNotification;
 import de.htwsaar.stl.adventara.notification.bukkit.adapter.title.GuidedTitleNotification;
@@ -63,6 +64,22 @@ class NotificationPresentationTest {
         assertThat(notification.displayDuration()).isEqualTo(times.fadeIn().plus(times.stay()).plus(times.fadeOut()));
         assertThat(notification.displayDuration()).isEqualTo(Duration.ofMillis(2400));
     }
+    @ParameterizedTest
+    @CsvSource({"1,1 quest ready to complete!", "5,5 quests ready to complete!"})
+    void readyQuestWelcome_ShouldUseNaturalGrammarAndLinkToTheJournal(int count, String summary) {
+        // Arrange
+        ReadyQuestsWelcomeNotification notification = new ReadyQuestsWelcomeNotification(count);
+
+        // Act
+        Component message = notification.message("Alex");
+
+        // Assert
+        assertThat(PlainTextComponentSerializer.plainText().serialize(message))
+                .contains("Welcome back, Alex!", summary, "claim your rewards");
+        assertThat(message.children().getLast().clickEvent())
+                .isEqualTo(net.kyori.adventure.text.event.ClickEvent.runCommand("/quests"));
+    }
+
     @Test
     void guidedTitle_ShouldKeepTitleTimingAndPriorityWithASeparateHint() {
         // Arrange

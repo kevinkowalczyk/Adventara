@@ -3,6 +3,7 @@ package de.htwsaar.stl.adventara.playerdata.lifecycle;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -20,6 +21,8 @@ import de.htwsaar.stl.adventara.playerdata.domain.model.PlayerDataReadinessState
 import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
+import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLoadedEvent;
 import de.htwsaar.stl.adventara.testsupport.TestPlatformTaskScheduler;
 import java.util.ArrayDeque;
 import java.util.List;
@@ -30,6 +33,8 @@ import org.greenrobot.eventbus.EventBus;
 import org.junit.jupiter.api.Test;
 
 class PlayerDataLoaderReadinessTest {
+
+    private final DomainEventPublisher eventPublisher = mock(DomainEventPublisher.class);
 
     @Test
     void load_ShouldRemainLoadingUntilScheduledPlayerUnlockChecksFinish() {
@@ -47,6 +52,14 @@ class PlayerDataLoaderReadinessTest {
         givenPostLoadWorkCompletesSynchronously(dependencies, result);
         PlayerDataLoader loader = createLoader(coordinator, scheduler, dependencies);
         eventBus.register(loader);
+        doAnswer(invocation -> {
+            PlayerLoadedEvent loaded = invocation.getArgument(0);
+            assertThat(loaded.getPlayer()).isEqualTo(player);
+            assertThat(loaded.getGeneration()).isEqualTo(session.generation());
+            assertThat(coordinator.getReadiness(player).state())
+                    .isEqualTo(PlayerDataReadinessState.READY);
+            return null;
+        }).when(eventPublisher).publish(any(PlayerLoadedEvent.class));
 
         // Act
         eventBus.post(new PlayerJoinedEvent(player));
@@ -62,9 +75,11 @@ class PlayerDataLoaderReadinessTest {
         assertThat(beforePlayerCallback.state()).isEqualTo(PlayerDataReadinessState.LOADING);
         assertThat(afterPlayerCallback)
                 .isEqualTo(new PlayerDataReadiness(session.generation(), PlayerDataReadinessState.READY));
-        var order = inOrder(dependencies.campaignLifecycle(), dependencies.questLifecycle());
+        var order = inOrder(dependencies.campaignLifecycle(), dependencies.questLifecycle(),
+                eventPublisher);
         order.verify(dependencies.campaignLifecycle()).unlockEligibleCampaigns(player);
         order.verify(dependencies.questLifecycle()).unlockQuests(player);
+        order.verify(eventPublisher).publish(any(PlayerLoadedEvent.class));
         eventBus.unregister(loader);
     }
 
@@ -91,6 +106,7 @@ class PlayerDataLoaderReadinessTest {
                 .isEqualTo(new PlayerDataReadiness(session.generation(), PlayerDataReadinessState.FAILED));
         verify(dependencies.campaignLifecycle(), never()).unlockEligibleCampaigns(player);
         verify(dependencies.questLifecycle(), never()).unlockQuests(player);
+        verify(eventPublisher, never()).publish(any());
         eventBus.unregister(loader);
     }
 
@@ -119,6 +135,7 @@ class PlayerDataLoaderReadinessTest {
         // Assert
         assertThat(coordinator.getReadiness(player))
                 .isEqualTo(new PlayerDataReadiness(session.generation(), PlayerDataReadinessState.FAILED));
+        verify(eventPublisher, never()).publish(any());
         eventBus.unregister(loader);
     }
 
@@ -147,6 +164,7 @@ class PlayerDataLoaderReadinessTest {
         assertThat(coordinator.getReadiness(player))
                 .isEqualTo(new PlayerDataReadiness(session.generation(), PlayerDataReadinessState.FAILED));
         verify(dependencies.questLifecycle(), never()).unlockQuests(player);
+        verify(eventPublisher, never()).publish(any());
         eventBus.unregister(loader);
     }
 
@@ -177,6 +195,7 @@ class PlayerDataLoaderReadinessTest {
                 .isEqualTo(PlayerDataReadinessState.UNAVAILABLE);
         verify(dependencies.campaignLifecycle(), never()).unlockEligibleCampaigns(player);
         verify(dependencies.questLifecycle(), never()).unlockQuests(player);
+        verify(eventPublisher, never()).publish(any());
         eventBus.unregister(loader);
     }
 
@@ -207,6 +226,7 @@ class PlayerDataLoaderReadinessTest {
                         newSession.generation(), PlayerDataReadinessState.LOADING));
         verify(dependencies.campaignLifecycle(), never()).unlockEligibleCampaigns(player);
         verify(dependencies.questLifecycle(), never()).unlockQuests(player);
+        verify(eventPublisher, never()).publish(any());
         eventBus.unregister(loader);
     }
 
@@ -248,13 +268,14 @@ class PlayerDataLoaderReadinessTest {
         when(dependencies.campaignService().findMissingCampaigns(player)).thenReturn(List.of());
     }
 
-    private static PlayerDataLoader createLoader(
+    private PlayerDataLoader createLoader(
             PlayerLoadCoordinator coordinator,
             PlatformTaskScheduler scheduler,
             Dependencies dependencies
     ) {
         return new PlayerDataLoader(
                 mock(DomainEventSubscriptions.class),
+                eventPublisher,
                 dependencies.statusService(),
                 scheduler,
                 dependencies.questLifecycle(),

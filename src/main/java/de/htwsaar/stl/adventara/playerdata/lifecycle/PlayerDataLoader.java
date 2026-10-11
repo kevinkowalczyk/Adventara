@@ -6,10 +6,12 @@ import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
 import de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerJoinedEvent;
+import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLoadedEvent;
 import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import java.util.Collection;
@@ -26,6 +28,7 @@ import org.springframework.stereotype.Component;
 public class PlayerDataLoader {
 
     private final DomainEventSubscriptions eventSubscriptions;
+    private final DomainEventPublisher eventPublisher;
 
     private final QuestStatusService statusService;
     private final PlatformTaskScheduler taskScheduler;
@@ -104,14 +107,23 @@ public class PlayerDataLoader {
             PlayerLoadCoordinator.Session session
     ) {
         UUID player = loadResult.player();
+        boolean completed;
         try {
-            loadCoordinator.completePostLoad(session, () -> {
+            completed = loadCoordinator.completePostLoad(session, () -> {
                 campaignLifecycleService.unlockEligibleCampaigns(player);
                 lifecycleService.unlockQuests(player);
             });
         } catch (RuntimeException failure) {
             loadCoordinator.markFailed(session);
             log.error("Could not finish post-load checks for player {}", player, failure);
+            return;
+        }
+        if (completed) {
+            try {
+                eventPublisher.publish(new PlayerLoadedEvent(player, session.generation()));
+            } catch (RuntimeException failure) {
+                log.warn("Could not announce completed player load for {}", player, failure);
+            }
         }
     }
 

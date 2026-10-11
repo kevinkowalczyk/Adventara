@@ -35,7 +35,9 @@ window, which can also be advanced deterministically in tests.
 
 Receipt only reads player-data readiness and captures its login generation.
 The complete campaign-guidance query runs at deferred evaluation time. Nothing
-polls for progress, and loading data does not produce an unsolicited login toast.
+polls for progress, and this coordinator does not send campaign hints on login.
+A separate ready-quest welcome summary listens to the successful, generation-aware
+`PlayerLoadedEvent`; it is sent only when quest rewards await collection.
 
 ## Combining feedback
 

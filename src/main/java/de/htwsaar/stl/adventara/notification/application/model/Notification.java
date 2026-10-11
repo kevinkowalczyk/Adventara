@@ -11,6 +11,7 @@ import java.util.Objects;
 /** Immutable, presentation-neutral data describing feedback for a player. */
 public sealed interface Notification permits Notification.ConfiguredTitle,
         Notification.GuidedTitle,
+        Notification.ReadyQuestsWelcome,
         Notification.AchievementUnlocked,
         Notification.LevelUp,
         Notification.AbilityUpgrade,
@@ -183,6 +184,30 @@ public sealed interface Notification permits Notification.ConfiguredTitle,
         @Override
         public NotificationPriority priority() {
             return NotificationPriority.LOW;
+        }
+
+        @Override
+        public Duration displayDuration() {
+            return CHAT_DURATION;
+        }
+    }
+
+    /**
+     * Login summary shown only when rewards are waiting to be claimed.
+     *
+     * @param count positive number of ready quests in the loaded state
+     */
+    record ReadyQuestsWelcome(int count) implements Notification {
+
+        public ReadyQuestsWelcome {
+            if (count <= 0) {
+                throw new IllegalArgumentException("count must be positive");
+            }
+        }
+
+        @Override
+        public NotificationPriority priority() {
+            return NotificationPriority.NORMAL;
         }
 
         @Override

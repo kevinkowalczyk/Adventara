@@ -63,9 +63,16 @@ shown as loading rather than an empty recommendation list; `FAILED` must remain
 distinguishable from having no next step. Missing quest statuses must not be
 invented as `LOCKED`.
 
-The existing `PlayerLoadedEvent` is not published by this flow and is not a
-readiness signal. The first guidance issues provide queries and readiness only;
-their menu and notification integration belongs to subsequent issues.
+`PlayerLoadedEvent` is published once after `completePostLoad` succeeds, outside
+the coordinator's per-player map operation and in the owning player context. It
+contains the originating login generation. Failed, obsolete and already-ready
+load callbacks publish nothing. Consumers must still validate readiness and
+generation; the event does not reserve the session against a later logout.
+
+The notification binding uses this signal to summarize quests whose status is
+`READY`. It stays silent for zero ready quests and hands the immutable count to
+the existing notification queue. Platform rendering resolves the player name
+only during recipient-context delivery.
 
 See also [campaign lifecycle](../campaign/lifecycle.md) and
 [platform execution contexts](../execution-contexts.md).

@@ -15,6 +15,8 @@ import de.htwsaar.stl.adventara.exploration.infrastructure.events.StructureDisco
 import de.htwsaar.stl.adventara.notification.application.model.Notification;
 import de.htwsaar.stl.adventara.notification.application.model.NotificationPriority;
 import de.htwsaar.stl.adventara.notification.application.service.NotificationFactory;
+import de.htwsaar.stl.adventara.notification.application.port.inbound.ReadyQuestWelcome;
+import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLoadedEvent;
 import de.htwsaar.stl.adventara.notification.bukkit.adapter.NotificationManager;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.QuestDisplayNameResolver;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
@@ -45,6 +47,8 @@ class NotificationListenerCampaignTest {
             "fixture", "subject", "Fixture", NotificationPriority.NORMAL);
     @Mock
     private QuestDisplayNameResolver resolver;
+    @Mock
+    private ReadyQuestWelcome welcomeNotifications;
 
     private EventBus eventBus;
     private NotificationListener listener;
@@ -55,7 +59,8 @@ class NotificationListenerCampaignTest {
         listener = new NotificationListener(mock(DomainEventSubscriptions.class),
                 notificationManager,
                 notificationFactory,
-                resolver
+                resolver,
+                welcomeNotifications
         );
         eventBus.register(listener);
     }
@@ -63,6 +68,18 @@ class NotificationListenerCampaignTest {
     @AfterEach
     void tearDown() {
         eventBus.unregister(listener);
+    }
+
+    @Test
+    void playerLoaded_ShouldForwardTheSuccessfulLoginGeneration() {
+        // Arrange
+        PlayerLoadedEvent event = new PlayerLoadedEvent(PLAYER_ID, 7);
+
+        // Act
+        eventBus.post(event);
+
+        // Assert
+        verify(welcomeNotifications).welcome(PLAYER_ID, 7);
     }
 
     @ParameterizedTest

@@ -274,8 +274,10 @@ public class QuestItemFactory {
         lore.add(getQuestTypeText(quest));
         lore.add(getQuestStatusText(status, statusColor));
 
-        questView.journalActionText().ifPresent(action ->
-                lore.addAll(hintLines(action)));
+        questView.journalActionText().ifPresent(action -> {
+            lore.add(Component.empty());
+            lore.addAll(wrappedLines(action, NamedTextColor.AQUA, MAX_DESCRIPTION_WIDTH));
+        });
 
         lore.add(Component.empty());
 
@@ -519,20 +521,6 @@ public class QuestItemFactory {
         return requirements;
     }
 
-
-    /** Highlights actionable advice while keeping wrapped continuation lines readable. */
-    private List<Component> hintLines(String message) {
-        List<Component> lines = new ArrayList<>();
-        String wrapped = WordUtils.wrap("Hint: " + message, MAX_DESCRIPTION_WIDTH, "\n", true);
-        String[] paragraphs = wrapped.split("\\R");
-        lines.add(Component.text("Hint: ", NamedTextColor.GOLD)
-                .append(Component.text(paragraphs[0].substring("Hint: ".length()),
-                        NamedTextColor.AQUA)));
-        for (int index = 1; index < paragraphs.length; index++) {
-            lines.add(Component.text(paragraphs[index], NamedTextColor.AQUA));
-        }
-        return lines;
-    }
 
     private String upperCaseFirstLetter(String str) {
         return str.substring(0, 1).toUpperCase() + str.substring(1).toLowerCase();

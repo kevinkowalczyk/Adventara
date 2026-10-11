@@ -4,6 +4,7 @@ import de.htwsaar.stl.adventara.GuiTextFormat;
 import de.htwsaar.stl.adventara.notification.application.model.Notification;
 import de.htwsaar.stl.adventara.notification.application.model.NotificationPriority;
 import de.htwsaar.stl.adventara.notification.bukkit.adapter.chat.AbilityChatNotification;
+import de.htwsaar.stl.adventara.notification.bukkit.adapter.chat.ReadyQuestsWelcomeNotification;
 import de.htwsaar.stl.adventara.notification.bukkit.adapter.chat.QuestChatNotification;
 import de.htwsaar.stl.adventara.notification.bukkit.adapter.title.TitleNotification;
 import de.htwsaar.stl.adventara.notification.bukkit.adapter.title.GuidedTitleNotification;
@@ -35,6 +36,8 @@ public class NotificationPresenter {
         return switch (notification) {
             case Notification.ConfiguredTitle title -> configuredTitle(title);
             case Notification.GuidedTitle title -> guidedTitle(title);
+            case Notification.ReadyQuestsWelcome welcome ->
+                    new ReadyQuestsWelcomeNotification(welcome.count());
             case Notification.AchievementUnlocked achievement -> achievementUnlocked(achievement);
             case Notification.LevelUp levelUp -> levelUp(levelUp);
             case Notification.AbilityUpgrade upgrade -> new AbilityChatNotification(

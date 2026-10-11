@@ -4,6 +4,8 @@ import de.htwsaar.stl.adventara.exploration.infrastructure.events.StructureDisco
 import de.htwsaar.stl.adventara.notification.application.service.NotificationFactory;
 import de.htwsaar.stl.adventara.notification.bukkit.adapter.NotificationManager;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLeftEvent;
+import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLoadedEvent;
+import de.htwsaar.stl.adventara.notification.application.port.inbound.ReadyQuestWelcome;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.QuestDisplayNameResolver;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.ObjectiveProgressMilestoneEvent;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
@@ -24,6 +26,7 @@ public class NotificationListener {
     private final NotificationManager notificationManager;
     private final NotificationFactory notificationFactory;
     private final QuestDisplayNameResolver displayNameResolver;
+    private final ReadyQuestWelcome welcomeNotifications;
 
     @PostConstruct
     public void registerEventHandlers() {
@@ -60,6 +63,11 @@ public class NotificationListener {
                 event.getPlayer(),
                 notificationFactory.structureDiscovered(event.getType())
         );
+    }
+
+    @Subscribe
+    public void onPlayerLoaded(PlayerLoadedEvent event) {
+        welcomeNotifications.welcome(event.getPlayer(), event.getGeneration());
     }
 
     @Subscribe
