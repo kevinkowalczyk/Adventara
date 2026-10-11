@@ -1,5 +1,7 @@
 package de.htwsaar.stl.adventara.encounters.infrastructure.lifecycle;
 
+import de.htwsaar.stl.adventara.encounters.application.service.EncounterOutcomeService;
+import de.htwsaar.stl.adventara.encounters.application.service.EncounterStatusQueryService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
@@ -24,7 +26,6 @@ import de.htwsaar.stl.adventara.encounters.infrastructure.mapper.EncounterMapper
 import de.htwsaar.stl.adventara.encounters.infrastructure.parser.EncounterParserYamlImpl;
 import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterDefinitionRegistrar;
 import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterRegistry;
-import de.htwsaar.stl.adventara.encounters.infrastructure.status.service.EncounterStatusServiceImpl;
 import de.htwsaar.stl.adventara.encounters.infrastructure.validator.EncounterValidatorImpl;
 import de.htwsaar.stl.adventara.encounters.infrastructure.validator.rules.EncounterFieldsRule;
 import de.htwsaar.stl.adventara.encounters.infrastructure.validator.rules.EncounterSpawnRule;
@@ -204,7 +205,7 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
     @Import({DatabaseIntegrationTestConfig.class, PlayerDataCacheImpl.class,
             PlayerLoadCoordinator.class, EncounterCacheImpl.class,
             EncounterDefinitionRegistrar.class, EncounterPersistenceServiceImpl.class,
-            EncounterStatusServiceImpl.class, EncounterLifecycleServiceImpl.class,
+            EncounterOutcomeService.class, EncounterStatusQueryService.class,
             EncounterOutcomeListener.class, EncounterServiceImpl.class,
             PlayerDataPersistenceServiceImpl.class, PlayerDataUnloader.class, PluginShutdown.class})
     public static class TestConfig {

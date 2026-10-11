@@ -1,5 +1,7 @@
 package de.htwsaar.stl.adventara.encounters.e2e;
 
+import de.htwsaar.stl.adventara.encounters.application.service.EncounterOutcomeService;
+import de.htwsaar.stl.adventara.encounters.application.service.EncounterStatusQueryService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -26,7 +28,6 @@ import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterSession
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStartResult;
 import de.htwsaar.stl.adventara.encounters.infrastructure.cache.EncounterCacheImpl;
 import de.htwsaar.stl.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceServiceImpl;
-import de.htwsaar.stl.adventara.encounters.infrastructure.lifecycle.EncounterLifecycleServiceImpl;
 import de.htwsaar.stl.adventara.encounters.infrastructure.listener.EncounterOutcomeListener;
 import de.htwsaar.stl.adventara.encounters.infrastructure.listener.EncounterStartListener;
 import de.htwsaar.stl.adventara.encounters.infrastructure.loader.EncounterLoaderYamlImpl;
@@ -34,7 +35,6 @@ import de.htwsaar.stl.adventara.encounters.infrastructure.mapper.EncounterMapper
 import de.htwsaar.stl.adventara.encounters.infrastructure.parser.EncounterParserYamlImpl;
 import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterDefinitionRegistrar;
 import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterRegistry;
-import de.htwsaar.stl.adventara.encounters.infrastructure.status.service.EncounterStatusServiceImpl;
 import de.htwsaar.stl.adventara.encounters.infrastructure.validator.EncounterValidatorImpl;
 import de.htwsaar.stl.adventara.encounters.infrastructure.validator.rules.EncounterFieldsRule;
 import de.htwsaar.stl.adventara.encounters.infrastructure.validator.rules.EncounterSpawnRule;
@@ -339,7 +339,7 @@ public class EncounterE2ETest extends DatabaseIntegrationTest {
     @Import({DatabaseIntegrationTestConfig.class, PlayerDataCacheImpl.class,
             PlayerLoadCoordinator.class, EncounterCacheImpl.class,
             EncounterDefinitionRegistrar.class, EncounterPersistenceServiceImpl.class,
-            EncounterStatusServiceImpl.class, EncounterLifecycleServiceImpl.class,
+            EncounterOutcomeService.class, EncounterStatusQueryService.class,
             EncounterOutcomeListener.class, EncounterServiceImpl.class, EncounterStartListener.class,
             PlayerDataPersistenceServiceImpl.class, PlayerDataLoader.class, PlayerDataUnloader.class,
             EncounterLoaderYamlImpl.class, EncounterParserYamlImpl.class, EncounterValidatorImpl.class,
