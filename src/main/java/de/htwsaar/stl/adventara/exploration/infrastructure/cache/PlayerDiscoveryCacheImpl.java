@@ -15,25 +15,6 @@ public class PlayerDiscoveryCacheImpl implements PlayerDiscoveryCache {
 
     private final Map<UUID, Map<UUID, Set<StructureDiscovery>>> discoveries = new ConcurrentHashMap<>();
 
-    @Override
-    public void addAll(
-            UUID player,
-            UUID worldId,
-            Set<StructureDiscovery> structures
-    ) {
-        Objects.requireNonNull(player, "player");
-        Objects.requireNonNull(worldId, "worldId");
-        Objects.requireNonNull(structures, "structures");
-
-        Set<StructureDiscovery> loaded = Set.copyOf(structures);
-        discoveries.compute(player, (ignored, byWorld) -> {
-            if (byWorld == null) {
-                byWorld = new ConcurrentHashMap<>();
-            }
-            byWorld.computeIfAbsent(worldId, key -> ConcurrentHashMap.newKeySet()).addAll(loaded);
-            return byWorld;
-        });
-    }
 
     @Override
     public void replaceAll(

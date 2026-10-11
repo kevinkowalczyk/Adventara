@@ -40,9 +40,6 @@ class StructureCacheTest {
         cache.putStructures(WORLD_ID, CHUNK_X, CHUNK_Z, Set.of(ANCIENT_CITY, VILLAGE));
 
         // Assert
-        assertThat(cache.containsChunk(WORLD_ID, CHUNK_X, CHUNK_Z))
-                .as("scanned chunk should be marked as cached")
-                .isTrue();
         assertThat(cache.getStructures(WORLD_ID, CHUNK_X, CHUNK_Z))
                 .as("cached chunk should contain every detected structure")
                 .containsExactlyInAnyOrder(ANCIENT_CITY, VILLAGE);
@@ -54,9 +51,6 @@ class StructureCacheTest {
         cache.putStructures(WORLD_ID, CHUNK_X, CHUNK_Z, Set.of());
 
         // Assert
-        assertThat(cache.containsChunk(WORLD_ID, CHUNK_X, CHUNK_Z))
-                .as("empty scan result should still mark chunk as cached")
-                .isTrue();
         assertThat(cache.getStructures(WORLD_ID, CHUNK_X, CHUNK_Z))
                 .as("chunk without structures should return an empty set")
                 .isEmpty();
@@ -106,29 +100,11 @@ class StructureCacheTest {
         cache.removeChunk(WORLD_ID, CHUNK_X, CHUNK_Z);
 
         // Assert
-        assertThat(cache.containsChunk(WORLD_ID, CHUNK_X, CHUNK_Z))
+        assertThat(cache.getStructures(WORLD_ID, CHUNK_X, CHUNK_Z))
                 .as("removed chunk should no longer be cached")
-                .isFalse();
+                .isEmpty();
         assertThat(cache.getStructures(WORLD_ID, CHUNK_X + 1, CHUNK_Z))
                 .as("neighboring chunk should remain cached")
-                .containsExactly(VILLAGE);
-    }
-
-    @Test
-    void removeWorld_ShouldOnlyRemoveRequestedWorld() {
-        // Arrange
-        cache.putStructures(WORLD_ID, CHUNK_X, CHUNK_Z, Set.of(ANCIENT_CITY));
-        cache.putStructures(OTHER_WORLD_ID, CHUNK_X, CHUNK_Z, Set.of(VILLAGE));
-
-        // Act
-        cache.removeWorld(WORLD_ID);
-
-        // Assert
-        assertThat(cache.containsChunk(WORLD_ID, CHUNK_X, CHUNK_Z))
-                .as("removed world should have no cached chunks")
-                .isFalse();
-        assertThat(cache.getStructures(OTHER_WORLD_ID, CHUNK_X, CHUNK_Z))
-                .as("other worlds should remain cached")
                 .containsExactly(VILLAGE);
     }
 

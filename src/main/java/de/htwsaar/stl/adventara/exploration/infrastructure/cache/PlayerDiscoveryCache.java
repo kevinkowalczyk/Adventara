@@ -15,8 +15,6 @@ import java.util.UUID;
  */
 public interface PlayerDiscoveryCache extends DiscoveryStore {
 
-    /** Adds discoveries loaded from persistent storage. */
-    void addAll(UUID player, UUID worldId, Set<StructureDiscovery> structures);
 
     /**
      * Atomically replaces a player's complete cached state with data loaded

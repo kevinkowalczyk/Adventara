@@ -57,22 +57,6 @@ class PlayerDiscoveryCacheTest {
     }
 
     @Test
-    void addAll_ShouldLoadDiscoveriesWithoutRetainingCallerSet() {
-        Set<StructureDiscovery> loaded = new HashSet<>();
-        loaded.add(ANCIENT_CITY);
-
-        cache.addAll(PLAYER_ID, WORLD_ID, loaded);
-        loaded.clear();
-
-        assertThat(cache.getAll(PLAYER_ID))
-                .as("loaded discoveries should remain after caller mutates source set")
-                .containsEntry(WORLD_ID, Set.of(ANCIENT_CITY));
-        assertThat(cache.add(PLAYER_ID, WORLD_ID, ANCIENT_CITY))
-                .as("loaded discovery should prevent a duplicate event later")
-                .isFalse();
-    }
-
-    @Test
     void getAll_ShouldReturnDeepImmutableSnapshot() {
         cache.add(PLAYER_ID, WORLD_ID, ANCIENT_CITY);
 
