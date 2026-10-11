@@ -25,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class QuestDeliveryServiceImplTest {
+class QuestDeliveryServiceTest {
 
     private static final String NPC = "village_warden";
     private static final String QUEST = "supplies_for_the_watch";
@@ -40,7 +40,7 @@ class QuestDeliveryServiceImplTest {
     @Mock private QuestStatusQuery statusService;
     @Mock private QuestCatalogQuery questService;
     @Mock private PlayerItemGateway itemGateway;
-    @InjectMocks private QuestDeliveryServiceImpl deliveryService;
+    @InjectMocks private QuestDeliveryService deliveryService;
 
     @Test
     void deliver_ShouldAcceptPartialDeliveryAndOnlyTakeRemainingOnNextVisit() {

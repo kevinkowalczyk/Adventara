@@ -10,9 +10,9 @@ NPC menu click
     │
     ▼
 NpcQuestGuiController (quest.bukkit.menu.npc)
-    │ QuestDeliveryService.deliver(player, npc, quest, objective)
+    │ QuestDeliveryUseCase.deliver(player, npc, quest, objective)
     ▼
-QuestDeliveryServiceImpl
+QuestDeliveryService
     ├─ verify quest is active (QuestStatusQuery) and tracked (QuestProgressQuery)
     ├─ verify objective is a DeliveryObjective for this NPC
     ├─ calculate remaining = required - current progress

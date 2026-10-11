@@ -51,8 +51,8 @@ Delivery illustrates the direction:
 
 ```mermaid
 flowchart LR
-    A["Bukkit interaction adapter"] --> B["QuestDeliveryService · incoming port"]
-    B --> C["QuestDeliveryServiceImpl · application"]
+    A["Bukkit interaction adapter"] --> B["QuestDeliveryUseCase · incoming port"]
+    B --> C["QuestDeliveryService · application"]
     C --> D["PlayerItemGateway · outgoing port"]
     E["BukkitPlayerItemGateway · outgoing adapter"] -. implements .-> D
     C --> F["Quest rules and immutable domain values"]
