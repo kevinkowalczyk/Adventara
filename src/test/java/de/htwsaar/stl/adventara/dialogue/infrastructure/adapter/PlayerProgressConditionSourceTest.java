@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.dialogue.infrastructure.service;
+package de.htwsaar.stl.adventara.dialogue.infrastructure.adapter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
@@ -9,6 +9,7 @@ import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueChoice;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueNode;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.Condition;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.ConditionContext;
+import de.htwsaar.stl.adventara.dialogue.domain.selection.DialogueSelector;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.EncounterCondition;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.QuestCondition;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.SkillCondition;
@@ -34,7 +35,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
-class DialogueServiceTest {
+class PlayerProgressConditionSourceTest {
 
     private static final UUID PLAYER_ID = UUID.fromString("20c5d22b-2f4c-42fa-97db-e8dd2eb22152");
     private static final String MATERIALS_QUEST = "miners_materials";
@@ -44,11 +45,12 @@ class DialogueServiceTest {
     @Mock private QuestStatusQuery statusService;
     @Mock private EncounterStatusQuery encounterStatusService;
 
-    private DialogueServiceImpl dialogueService;
+    private final DialogueSelector selector = new DialogueSelector();
+    private PlayerProgressConditionSource conditions;
 
     @BeforeEach
     void setUp() {
-        dialogueService = new DialogueServiceImpl(skillService, statusService, encounterStatusService);
+        conditions = new PlayerProgressConditionSource(skillService, statusService, encounterStatusService);
     }
 
     @Test
@@ -63,7 +65,7 @@ class DialogueServiceTest {
         givenPlayerProgress(Map.of(MATERIALS_QUEST, QuestStatus.LOCKED), skill(SkillType.COMBAT, 3));
 
         // Act
-        List<DialogueChoice> visibleChoices = dialogueService.getPlayerChoices(PLAYER_ID, node);
+        List<DialogueChoice> visibleChoices = getPlayerChoices(node);
 
         // Assert
         assertThat(visibleChoices)
@@ -79,7 +81,7 @@ class DialogueServiceTest {
         givenPlayerProgress(Map.of());
 
         // Act
-        List<DialogueChoice> visibleChoices = dialogueService.getPlayerChoices(PLAYER_ID, node(locked, active));
+        List<DialogueChoice> visibleChoices = getPlayerChoices(node(locked, active));
 
         // Assert
         assertThat(visibleChoices)
@@ -96,8 +98,7 @@ class DialogueServiceTest {
         givenPlayerProgress(Map.of(), skill(SkillType.COMBAT, 3));
 
         // Act
-        List<DialogueChoice> visibleChoices = dialogueService.getPlayerChoices(PLAYER_ID,
-                node(exactLevel, higherLevel, wrongSkill));
+        List<DialogueChoice> visibleChoices = getPlayerChoices(node(exactLevel, higherLevel, wrongSkill));
 
         // Assert
         assertThat(visibleChoices)
@@ -113,7 +114,7 @@ class DialogueServiceTest {
         givenPlayerProgress(Map.of(MATERIALS_QUEST, QuestStatus.LOCKED), skill(SkillType.COMBAT, 2));
 
         // Act
-        List<DialogueChoice> visibleChoices = dialogueService.getPlayerChoices(PLAYER_ID, node(conditional));
+        List<DialogueChoice> visibleChoices = getPlayerChoices(node(conditional));
 
         // Assert
         assertThat(visibleChoices)
@@ -132,8 +133,7 @@ class DialogueServiceTest {
         givenPlayerProgress(Map.of(MATERIALS_QUEST, QuestStatus.COMPLETED));
 
         // Act
-        Optional<Dialogue> selected = dialogueService.getPlayerDialogue(PLAYER_ID,
-                List.of(fallback, unavailable, tools));
+        Optional<Dialogue> selected = getPlayerDialogue(List.of(fallback, unavailable, tools));
 
         // Assert
         assertThat(selected)
@@ -150,7 +150,7 @@ class DialogueServiceTest {
         givenPlayerProgress(Map.of(MATERIALS_QUEST, QuestStatus.ACTIVE));
 
         // Act
-        Optional<Dialogue> selected = dialogueService.getPlayerDialogue(PLAYER_ID, List.of(tools, fallback));
+        Optional<Dialogue> selected = getPlayerDialogue(List.of(tools, fallback));
 
         // Assert
         assertThat(selected)
@@ -167,7 +167,7 @@ class DialogueServiceTest {
         givenPlayerProgress(Map.of(TOOLS_QUEST, QuestStatus.COMPLETED), skill(SkillType.COMBAT, 2));
 
         // Act
-        Optional<Dialogue> selected = dialogueService.getPlayerDialogue(PLAYER_ID, List.of(watch));
+        Optional<Dialogue> selected = getPlayerDialogue(List.of(watch));
 
         // Assert
         assertThat(selected)
@@ -181,7 +181,7 @@ class DialogueServiceTest {
         givenPlayerProgress(Map.of());
 
         // Act
-        Optional<Dialogue> selected = dialogueService.getPlayerDialogue(PLAYER_ID, List.of());
+        Optional<Dialogue> selected = getPlayerDialogue(List.of());
 
         // Assert
         assertThat(selected)
@@ -205,8 +205,7 @@ class DialogueServiceTest {
                 .thenReturn(Map.of("farmer_rescue", status));
 
         // Act
-        var choices = dialogueService.getPlayerChoices(PLAYER_ID,
-                node(incomplete, failed, leave, completed));
+        var choices = getPlayerChoices(node(incomplete, failed, leave, completed));
 
         // Assert
         switch (status) {
@@ -230,8 +229,7 @@ class DialogueServiceTest {
                 .thenReturn(Map.of("farmer_rescue", status));
 
         // Act
-        var selected = dialogueService.getPlayerDialogue(PLAYER_ID,
-                List.of(fallback, unrelated, matching));
+        var selected = getPlayerDialogue(List.of(fallback, unrelated, matching));
 
         // Assert
         assertThat(selected).contains(matching);
@@ -251,8 +249,8 @@ class DialogueServiceTest {
         when(encounterStatusService.allFor(PLAYER_ID)).thenReturn(Map.of());
 
         // Act
-        var selected = dialogueService.getPlayerDialogue(PLAYER_ID, List.of(conditional, fallback));
-        var choices = dialogueService.getPlayerChoices(PLAYER_ID, node(conditionalChoice, leave));
+        var selected = getPlayerDialogue(List.of(conditional, fallback));
+        var choices = getPlayerChoices(node(conditionalChoice, leave));
 
         // Assert
         assertThat(selected).contains(fallback);
@@ -275,8 +273,8 @@ class DialogueServiceTest {
                 .thenReturn(Map.of("farmer_rescue", EncounterStatus.COMPLETED));
 
         // Act
-        var choices = dialogueService.getPlayerChoices(PLAYER_ID, node(wrongQuest, eligible, wrongSkill));
-        var selected = dialogueService.getPlayerDialogue(PLAYER_ID, List.of(unavailable));
+        var choices = getPlayerChoices(node(wrongQuest, eligible, wrongSkill));
+        var selected = getPlayerDialogue(List.of(unavailable));
 
         // Assert
         assertThat(choices).containsExactly(eligible);
@@ -294,8 +292,8 @@ class DialogueServiceTest {
                 Map.of("farmer_rescue", EncounterStatus.COMPLETED));
 
         // Act
-        var before = dialogueService.getPlayerChoices(PLAYER_ID, node(completed));
-        var after = dialogueService.getPlayerChoices(PLAYER_ID, node(completed));
+        var before = getPlayerChoices(node(completed));
+        var after = getPlayerChoices(node(completed));
 
         // Assert
         assertThat(before).isEmpty();
@@ -311,7 +309,7 @@ class DialogueServiceTest {
                 .thenReturn(Map.of("farmer_rescue", EncounterStatus.FAILED));
 
         // Act
-        ConditionContext context = dialogueService.snapshot(PLAYER_ID);
+        ConditionContext context = conditions.snapshot(PLAYER_ID);
         mutableSkill.setLevel(5);
 
         // Assert
@@ -327,6 +325,14 @@ class DialogueServiceTest {
         verify(statusService).allFor(PLAYER_ID);
         verify(skillService).snapshotsOf(PLAYER_ID);
         verify(encounterStatusService).allFor(PLAYER_ID);
+    }
+
+    private List<DialogueChoice> getPlayerChoices(DialogueNode node) {
+        return selector.availableChoices(conditions.snapshot(PLAYER_ID), node);
+    }
+
+    private Optional<Dialogue> getPlayerDialogue(List<Dialogue> candidates) {
+        return selector.select(conditions.snapshot(PLAYER_ID), candidates);
     }
 
     private void givenPlayerProgress(Map<String, QuestStatus> questStatuses, Skill... skills) {

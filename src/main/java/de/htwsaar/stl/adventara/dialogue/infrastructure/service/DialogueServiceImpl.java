@@ -4,15 +4,10 @@ import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueChoice;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueNode;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.ConditionContext;
+import de.htwsaar.stl.adventara.dialogue.domain.selection.DialogueSelector;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.adapter.PlayerProgressConditionSource;
 import de.htwsaar.stl.adventara.dialogue.domain.service.DialogueService;
-import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterStatusQuery;
-import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
-import de.htwsaar.stl.adventara.skills.domain.model.SkillSnapshot;
-import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillSnapshotQuery;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -22,20 +17,17 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class DialogueServiceImpl implements DialogueService {
 
-    private final SkillSnapshotQuery skillSnapshots;
-    private final QuestStatusQuery statusQuery;
-    private final EncounterStatusQuery encounterStatuses;
+    private final PlayerProgressConditionSource conditions;
+    private final DialogueSelector selector = new DialogueSelector();
 
     @Override
     public List<DialogueChoice> getPlayerChoices(UUID playerId, DialogueNode node) {
-        return getPlayerChoices(snapshot(playerId), node);
+        return selector.availableChoices(snapshot(playerId), node);
     }
 
     @Override
     public List<DialogueChoice> getPlayerChoices(ConditionContext context, DialogueNode node) {
-        return node.choices().stream()
-                .filter(choice -> choice.isAvailable(context))
-                .toList();
+        return selector.availableChoices(context, node);
     }
 
     @Override
@@ -48,20 +40,13 @@ public class DialogueServiceImpl implements DialogueService {
             ConditionContext context,
             List<Dialogue> candidates
     ) {
-        return candidates.stream()
-                .filter(dialogue -> dialogue.isAvailable(context))
-                .max(Comparator.comparingInt(Dialogue::priority));
+        return selector.select(context, candidates);
     }
 
     @Override
     public ConditionContext snapshot(UUID playerId) {
-        return contextFor(playerId);
+        return conditions.snapshot(playerId);
     }
 
     /** Captures cached player progress once for consistent filtering within this evaluation. */
-    private ConditionContext contextFor(UUID playerId) {
-        Map<String, QuestStatus> statuses = statusQuery.allFor(playerId);
-        List<SkillSnapshot> skills = skillSnapshots.snapshotsOf(playerId);
-        return new ConditionContext(statuses, skills, encounterStatuses.allFor(playerId));
-    }
 }

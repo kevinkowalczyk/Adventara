@@ -63,7 +63,8 @@ class NpcQuestOfferQueryServiceTest {
     @BeforeEach
     void setUp() {
         DialogueService dialogueService = new DialogueServiceImpl(
-                skillService, statusService, encounterStatusService);
+                new de.htwsaar.stl.adventara.dialogue.infrastructure.adapter.PlayerProgressConditionSource(
+                skillService, statusService, encounterStatusService));
         offerQuery = new NpcQuestOfferQueryService(
                 questCatalog, npcQuests, questScopeService, dialogueService, dialogueRepository);
     }

@@ -49,7 +49,8 @@ class DialogueQuestOfferQueryServiceTest {
 
     @BeforeEach
     void setUp() {
-        dialogueService = new DialogueServiceImpl(skillService, statusService, encounterStatusService);
+        dialogueService = new DialogueServiceImpl(
+                new de.htwsaar.stl.adventara.dialogue.infrastructure.adapter.PlayerProgressConditionSource(skillService, statusService, encounterStatusService));
         offerQuery = new DialogueQuestOfferQueryService(dialogueRepository, dialogueService);
     }
 

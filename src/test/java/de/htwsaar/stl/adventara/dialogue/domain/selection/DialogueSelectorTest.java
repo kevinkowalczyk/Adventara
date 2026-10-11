@@ -1,0 +1,55 @@
+package de.htwsaar.stl.adventara.dialogue.domain.selection;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
+import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueAction;
+import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueChoice;
+import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueNode;
+import de.htwsaar.stl.adventara.dialogue.domain.model.condition.Condition;
+import de.htwsaar.stl.adventara.dialogue.domain.model.condition.ConditionContext;
+import de.htwsaar.stl.adventara.dialogue.domain.model.condition.QuestCondition;
+import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
+class DialogueSelectorTest {
+    private final DialogueSelector selector = new DialogueSelector();
+    private final ConditionContext context = new ConditionContext(
+            Map.of("quest", QuestStatus.COMPLETED), List.of(), Map.of());
+
+    private static Dialogue dialogue(String id, int priority, Condition... conditions) {
+        return new Dialogue(id, "start", Map.of(), List.of(conditions), priority);
+    }
+
+    @Test
+    void select_ShouldKeepTheFirstCandidateAmongEqualPriorities() {
+        Dialogue first = dialogue("first", 5);
+        Dialogue second = dialogue("second", 5);
+        Dialogue lower = dialogue("lower", 1);
+
+        assertThat(selector.select(context, List.of(lower, first, second))).contains(first);
+        assertThat(selector.select(context, List.of(second, first))).contains(second);
+    }
+
+    @Test
+    void select_ShouldIgnoreUnavailableDialoguesEvenWithHigherPriority() {
+        Dialogue unavailable = dialogue("blocked", 9, new QuestCondition("quest", QuestStatus.ACTIVE));
+        Dialogue available = dialogue("open", 1, new QuestCondition("quest", QuestStatus.COMPLETED));
+
+        assertThat(selector.select(context, List.of(unavailable, available))).contains(available);
+    }
+
+    @Test
+    void visibleNode_ShouldKeepTextAndOnlyAvailableChoices() {
+        DialogueChoice leave = new DialogueChoice("Leave", null, null, DialogueAction.CLOSE, List.of());
+        DialogueChoice hidden = new DialogueChoice("Hidden", null, null, DialogueAction.CLOSE,
+                List.of(new QuestCondition("quest", QuestStatus.LOCKED)));
+
+        DialogueNode visible = selector.visibleNode(context, new DialogueNode("Hello", List.of(hidden, leave)));
+
+        assertThat(visible.text()).isEqualTo("Hello");
+        assertThat(visible.choices()).containsExactly(leave);
+    }
+}

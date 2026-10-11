@@ -155,7 +155,8 @@ class BundledCampaignGuidanceTest {
         subscriptions.register(new QuestLifecycleEventListener(subscriptions, questLifecycle, questLifecycle));
         campaignLifecycle = new CampaignLifecycleService(
                 campaignCache, campaigns, questLifecycle, publisher);
-        var dialogueService = new DialogueServiceImpl(skills, statuses, encounterStatuses);
+        var dialogueService = new DialogueServiceImpl(
+                new de.htwsaar.stl.adventara.dialogue.infrastructure.adapter.PlayerProgressConditionSource(skills, statuses, encounterStatuses));
         guidanceQuery = new CampaignGuidanceQueryService(
                 readiness, campaignState, campaigns, questCatalog, statuses,
                 mock(QuestProgressQuery.class), npcs,
