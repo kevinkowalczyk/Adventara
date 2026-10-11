@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.skills.application.reward;
+package de.htwsaar.stl.adventara.skills.domain.reward;
 
 import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillExperienceReward;

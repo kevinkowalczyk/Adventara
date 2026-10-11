@@ -31,8 +31,8 @@ import de.htwsaar.stl.adventara.quest.infrastructure.listener.QuestProgressListe
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
-import de.htwsaar.stl.adventara.skills.application.reward.VanillaBlockSkillRewards;
-import de.htwsaar.stl.adventara.skills.application.reward.VanillaEnemySkillRewards;
+import de.htwsaar.stl.adventara.skills.domain.reward.VanillaBlockSkillRewards;
+import de.htwsaar.stl.adventara.skills.domain.reward.VanillaEnemySkillRewards;
 import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
 import java.util.ArrayList;
 import java.util.List;
