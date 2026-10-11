@@ -23,7 +23,7 @@ Campaigns affect status operations in two ways:
 
 The tracked campaign is a display choice and does not change quest status or playability.
 
-`CampaignQuestViewService` pairs campaign quest definitions with their current statuses for campaign-specific displays.
+`CampaignQuestViewService` (campaign inbound port) pairs campaign quest definitions with their current statuses for campaign-specific displays.
 
 ## Achievements
 

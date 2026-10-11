@@ -1,2 +1,2 @@
-/** Immutable campaign guidance actions, contacts and objective-progress snapshots. */
+/** Immutable campaign guidance results and the tracked-campaign quest view. */
 package de.htwsaar.stl.adventara.campaign.application.model;
