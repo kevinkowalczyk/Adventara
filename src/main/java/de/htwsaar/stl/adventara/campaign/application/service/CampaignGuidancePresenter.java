@@ -45,9 +45,8 @@ public final class CampaignGuidancePresenter {
                     + " in your Quest Journal and claim its rewards.";
             case TRACK_OBJECTIVES -> formatObjectives(step, questName);
             case ACCEPT_FROM_JOURNAL -> "Accept " + questName + " in your Quest Journal.";
-            case UNLOCK_AT_NPC -> "Open the quest menu at " + contactName(step) + " and select "
-                    + questName + " to unlock it. Then accept it separately in your Quest Journal.";
-            case ACCEPT_AT_NPC -> "Talk to " + contactName(step) + " to accept " + questName + ".";
+            case UNLOCK_AT_NPC, ACCEPT_AT_NPC -> "Talk to " + contactName(step) + " to accept "
+                    + questName + ".";
             case ACCEPT_IN_DIALOGUE -> "Talk to " + contactName(step) + " and accept " + questName
                     + " in dialogue.";
         };

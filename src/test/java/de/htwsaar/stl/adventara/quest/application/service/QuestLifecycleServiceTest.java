@@ -137,14 +137,32 @@ class QuestLifecycleServiceTest {
     // --- NPC interaction --------------------------------------------------------------------
 
     @Test
-    void interactAtNpc_ShouldOnlyUnlockLockedQuestWhenNpcRequirementIsMet() {
+    void interactAtNpc_ShouldUnlockAndAcceptLockedQuestInOneClickWhenNpcRequirementIsMet() {
         given(NPC_QUEST, QuestStatus.LOCKED);
 
         lifecycle.interactAtNpc(player, NPC_QUEST, NPC);
 
-        assertThat(statuses.get(player, NPC_QUEST)).contains(QuestStatus.UNLOCKED);
-        assertThat(progress.get(player, NPC_QUEST)).isEmpty();
-        assertThat(events.eventsOf(QuestUnlockedEvent.class)).hasSize(1);
+        assertThat(statuses.get(player, NPC_QUEST)).contains(QuestStatus.ACTIVE);
+        assertThat(progress.get(player, NPC_QUEST)).isPresent();
+        assertThat(events.events()).extracting(Object::getClass).containsExactly(
+                QuestStatusUpdatedEvent.class, QuestUnlockedEvent.class,
+                QuestStatusUpdatedEvent.class, QuestActivatedEvent.class);
+    }
+
+    @Test
+    void interactAtNpc_ShouldKeepQuestLockedWhileOtherRequirementsAreMissing() {
+        Quest guarded = quest("guarded", Availability.DEFAULT, List.of(
+                new TalkToNpcRequirement(NPC), new CompletedQuestRequirement(QUEST)));
+        QuestCatalogService guardedCatalog = InMemoryQuestDefinitions.catalogOf(List.of(guarded));
+        QuestLifecycleService guardedLifecycle = new QuestLifecycleService(guardedCatalog, statuses,
+                new QuestStatusWriter(statuses, events), new QuestProgressService(progress, guardedCatalog, events),
+                requirementContexts, player -> Set.of("guarded"), events);
+        given("guarded", QuestStatus.LOCKED);
+
+        guardedLifecycle.interactAtNpc(player, "guarded", NPC);
+
+        assertThat(statuses.get(player, "guarded")).contains(QuestStatus.LOCKED);
+        assertThat(events.events()).isEmpty();
     }
 
     @Test

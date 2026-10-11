@@ -345,8 +345,7 @@ public class CampaignTransitionNotificationService implements CampaignTransition
             case CLAIM_REWARD -> "Open your Quest Journal and claim the rewards for " + quest + ".";
             case TRACK_OBJECTIVES -> "Continue " + quest + " in your Quest Journal.";
             case ACCEPT_FROM_JOURNAL -> "Accept " + quest + " in your Quest Journal.";
-            case UNLOCK_AT_NPC -> "Open " + contactName + "'s quest menu to unlock " + quest + ".";
-            case ACCEPT_AT_NPC -> "Talk to " + contactName + " to accept " + quest + ".";
+            case UNLOCK_AT_NPC, ACCEPT_AT_NPC -> "Talk to " + contactName + " to accept " + quest + ".";
             case ACCEPT_IN_DIALOGUE -> "Talk to " + contactName + " to accept " + quest + ".";
         };
     }

@@ -168,13 +168,17 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
         unlockEligible(player);
     }
 
-    /** LOCKED -> UNLOCKED when every requirement, including talking to the NPC, is met. */
+    /**
+     * LOCKED -> UNLOCKED -> ACTIVE in one interaction when every requirement, including talking
+     * to the NPC, is met. The unlock event precedes the activation event.
+     */
     private void unlockAtNpc(UUID player, String questKey, String npcId) {
         RequirementContext context = requirementContexts.forNpcInteraction(player, npcId);
 
         // A status may outlive its definition after a reload; such quests stay locked.
         if (catalog.getQuest(questKey).filter(quest -> requirementsMet(quest, context)).isPresent()) {
             unlock(player, questKey);
+            activate(player, questKey);
         }
     }
 

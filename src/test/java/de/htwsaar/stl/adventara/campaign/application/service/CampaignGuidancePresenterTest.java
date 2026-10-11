@@ -68,8 +68,7 @@ class CampaignGuidancePresenterTest {
                         + " rewards.",
                 "Continue \"Guard the Northern Road\":\nDeliver logs (2/5)",
                 "Accept \"Supplies for the Watch\" in your Quest Journal.",
-                "Open the quest menu at \"Farmer Elin\" and select \"Repair the Barricade\" to"
-                        + " unlock it. Then accept it separately in your Quest Journal.",
+                "Talk to \"Farmer Elin\" to accept \"Repair the Barricade\".",
                 "Talk to \"Farmer Elin\" to accept \"Meet the Watch\".",
                 "Talk to \"Farmer Elin\" and accept \"A Word with the Farmer\" in dialogue."
         );

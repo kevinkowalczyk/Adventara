@@ -18,8 +18,8 @@ public interface QuestInteractionUseCase {
 
     /**
      * Handles an interaction with an NPC offering or receiving the quest. Ready quests are handed
-     * in, unlocked quests are accepted and locked quests are unlocked if all requirements,
-     * including talking to this NPC, are met.
+     * in, unlocked quests are accepted and locked quests are unlocked and accepted at once if all
+     * requirements, including talking to this NPC, are met.
      */
     void interactAtNpc(UUID player, String questKey, String npcId);
 
