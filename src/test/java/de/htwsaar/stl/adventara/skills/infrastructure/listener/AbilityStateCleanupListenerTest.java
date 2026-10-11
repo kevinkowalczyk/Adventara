@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.skills.infrastructure.ability;
+package de.htwsaar.stl.adventara.skills.infrastructure.listener;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
@@ -12,18 +12,22 @@ import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLeftEvent;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
-import de.htwsaar.stl.adventara.skills.domain.ability.SkillAbility;
-import de.htwsaar.stl.adventara.skills.domain.ability.activation.ActivationResult;
+import de.htwsaar.stl.adventara.skills.application.model.ActivationResult;
+import de.htwsaar.stl.adventara.skills.application.service.AbilityActivationService;
+import de.htwsaar.stl.adventara.skills.domain.ability.definition.AbilityDefinition;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
+import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityValue;
+import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
-import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
-import de.htwsaar.stl.adventara.skills.infrastructure.ability.activation.AbilityActivationServiceImpl;
-import de.htwsaar.stl.adventara.skills.infrastructure.ability.cooldown.InMemoryCooldownServiceImpl;
+import de.htwsaar.stl.adventara.skills.infrastructure.ability.InMemoryAbilityCooldownStore;
+import de.htwsaar.stl.adventara.skills.infrastructure.ability.InMemoryActiveAbilityEffectStore;
+import de.htwsaar.stl.adventara.testsupport.InMemorySkillStore;
 import de.htwsaar.stl.adventara.testsupport.MutableClock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.RejectedExecutionException;
 import org.greenrobot.eventbus.EventBus;
@@ -34,21 +38,23 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 /** Uses real time-based stores and a captured scheduler so leave/rejoin races need no sleeps. */
-class CooldownCleanupTest {
+class AbilityStateCleanupListenerTest {
 
     private final UUID playerId = UUID.randomUUID();
     private MutableClock clock;
-    private InMemoryCooldownServiceImpl cooldowns;
+    private InMemoryAbilityCooldownStore cooldowns;
     private InMemoryActiveAbilityEffectStore effects;
     private PlatformTaskScheduler scheduler;
     private EventBus events;
-    private CooldownCleanup cleanup;
+    private AbilityStateCleanupListener cleanup;
+    private AbilityActivationService abilityState;
+    private InMemorySkillStore skills;
     private List<PlannedTask> tasks;
 
     @BeforeEach
     void setUp() {
         clock = new MutableClock(Instant.parse("2026-01-01T00:00:00Z"));
-        cooldowns = spy(new InMemoryCooldownServiceImpl(clock));
+        cooldowns = spy(new InMemoryAbilityCooldownStore(clock));
         effects = spy(new InMemoryActiveAbilityEffectStore(clock));
         events = new EventBus();
         tasks = new ArrayList<>();
@@ -59,8 +65,13 @@ class CooldownCleanupTest {
             tasks.add(new PlannedTask(call.getArgument(1), clock.instant().plus(duration), handle));
             return handle;
         });
-        cleanup = new CooldownCleanup(
-                scheduler, effects, cooldowns, mock(DomainEventSubscriptions.class));
+        skills = new InMemorySkillStore();
+        abilityState = new AbilityActivationService(
+                List.of(new AbilityDefinition(SkillType.MINING, AbilityType.SUPER_BREAKER,
+                        new java.util.TreeMap<>(Map.of(1, new AbilityValue(30.0))))),
+                skills, cooldowns, effects, new GreenrobotDomainEventPublisher(events));
+        cleanup = new AbilityStateCleanupListener(
+                scheduler, abilityState, mock(DomainEventSubscriptions.class));
         events.register(cleanup);
     }
 
@@ -316,16 +327,8 @@ class CooldownCleanupTest {
     @Test
     void activationAfterRejoin_ShouldStayBlockedUntilTheOriginalCooldownExpires() {
         // Arrange
-        SkillAbility ability = mock(SkillAbility.class);
-        SkillProgressionService progression = mock(SkillProgressionService.class);
-        when(ability.abilityType()).thenReturn(AbilityType.SUPER_BREAKER);
-        when(ability.skillType()).thenReturn(SkillType.MINING);
-        when(progression.getLevel(playerId, SkillType.MINING)).thenReturn(50);
-        when(ability.isUnlocked(50)).thenReturn(true);
-        when(ability.getCooldown(50)).thenReturn(Duration.ofSeconds(30));
-        AbilityActivationServiceImpl activation = new AbilityActivationServiceImpl(
-                new GreenrobotDomainEventPublisher(events), cooldowns, progression,
-                List.of(ability));
+        skills.put(playerId, new Skill(50, 0, SkillType.MINING));
+        AbilityActivationService activation = abilityState;
         activation.activate(playerId, AbilityType.SUPER_BREAKER);
         events.post(new PlayerLeftEvent(playerId));
 
@@ -333,9 +336,11 @@ class CooldownCleanupTest {
         clock.advance(Duration.ofSeconds(5));
         events.post(new PlayerJoinedEvent(playerId));
         tasks.getFirst().command().run();
-        ActivationResult duringCooldown = activation.activate(playerId, AbilityType.SUPER_BREAKER);
+        ActivationResult duringCooldown =
+                activation.activate(playerId, AbilityType.SUPER_BREAKER).result();
         clock.advance(Duration.ofSeconds(25));
-        ActivationResult atExpiry = activation.activate(playerId, AbilityType.SUPER_BREAKER);
+        ActivationResult atExpiry =
+                activation.activate(playerId, AbilityType.SUPER_BREAKER).result();
 
         // Assert
         assertThat(duringCooldown)
@@ -345,7 +350,7 @@ class CooldownCleanupTest {
                 .as("the ability should become usable at its original expiry")
                 .isEqualTo(ActivationResult.ACTIVATED);
 
-        verify(ability, times(2)).activate(playerId);
+        verify(effects, times(2)).activate(any(), any(), any());
     }
 
     /** Gives both real stores independently expiring state for the same player. */

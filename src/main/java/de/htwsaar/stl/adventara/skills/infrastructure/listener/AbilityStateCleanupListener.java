@@ -1,12 +1,11 @@
-package de.htwsaar.stl.adventara.skills.infrastructure.ability;
+package de.htwsaar.stl.adventara.skills.infrastructure.listener;
 
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.TaskHandle;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerJoinedEvent;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLeftEvent;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
-import de.htwsaar.stl.adventara.skills.application.port.ActiveAbilityEffectStore;
-import de.htwsaar.stl.adventara.skills.domain.ability.cooldown.CooldownService;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.AbilityStateRetention;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import java.time.Duration;
@@ -19,27 +18,24 @@ import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
-public class CooldownCleanup {
+public class AbilityStateCleanupListener {
 
     private final DomainEventSubscriptions eventSubscriptions;
 
     private final PlatformTaskScheduler taskScheduler;
 
-    private final ActiveAbilityEffectStore activeEffectService;
-    private final CooldownService cooldownService;
+    private final AbilityStateRetention abilityState;
 
     private final Map<UUID, PendingCleanup> pending = new HashMap<>();
 
-    public CooldownCleanup(
+    public AbilityStateCleanupListener(
             PlatformTaskScheduler taskScheduler,
-            ActiveAbilityEffectStore activeEffectService,
-            CooldownService cooldownService,
+            AbilityStateRetention abilityState,
             DomainEventSubscriptions eventSubscriptions
     ) {
         this.eventSubscriptions = eventSubscriptions;
         this.taskScheduler = taskScheduler;
-        this.activeEffectService = activeEffectService;
-        this.cooldownService = cooldownService;
+        this.abilityState = abilityState;
     }
 
     @PreDestroy
@@ -59,16 +55,7 @@ public class CooldownCleanup {
         UUID playerId = event.getPlayer();
         cancelPending(playerId);
 
-        Duration longestCooldown = cooldownService.longestDuration(playerId);
-        Duration longestActiveEffect = activeEffectService.longestDuration(playerId);
-
-        Duration delay = longestCooldown.compareTo(longestActiveEffect) >= 0
-                ? longestCooldown
-                : longestActiveEffect;
-
-        if (delay.isNegative()) {
-            delay = Duration.ZERO;
-        }
+        Duration delay = abilityState.longestRemaining(playerId);
 
         PendingCleanup task = new PendingCleanup();
         pending.put(playerId, task);
@@ -102,16 +89,7 @@ public class CooldownCleanup {
             return;
         }
 
-        try {
-            cooldownService.remove(playerId);
-        } catch (Exception exception) {
-            log.error("Could not remove cooldowns for {}", playerId, exception);
-        }
-        try {
-            activeEffectService.remove(playerId);
-        } catch (Exception exception) {
-            log.error("Could not remove active effects for {}", playerId, exception);
-        }
+        abilityState.forget(playerId);
     }
 
     private static final class PendingCleanup {

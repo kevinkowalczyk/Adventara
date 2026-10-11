@@ -1,9 +1,9 @@
-package de.htwsaar.stl.adventara.skills.infrastructure.ability.cooldown;
+package de.htwsaar.stl.adventara.skills.infrastructure.ability;
 
-import de.htwsaar.stl.adventara.skills.domain.ability.cooldown.CooldownService;
+import de.htwsaar.stl.adventara.skills.application.port.AbilityCooldownStore;
 
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -14,15 +14,15 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-@Service
-public class InMemoryCooldownServiceImpl implements CooldownService {
+@Component
+public class InMemoryAbilityCooldownStore implements AbilityCooldownStore {
 
     private record CooldownEntry(Instant activatedAt, Duration duration) {}
 
     private final Clock clock;
     private final Map<UUID, Map<AbilityType, CooldownEntry>> activeCooldowns = new ConcurrentHashMap<>();
 
-    public InMemoryCooldownServiceImpl(Clock clock) {
+    public InMemoryAbilityCooldownStore(Clock clock) {
         this.clock = clock;
     }
 

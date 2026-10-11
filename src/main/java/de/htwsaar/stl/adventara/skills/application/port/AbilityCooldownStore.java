@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.skills.domain.ability.cooldown;
+package de.htwsaar.stl.adventara.skills.application.port;
 
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
 
@@ -13,7 +13,7 @@ import java.util.UUID;
  * whether an ability can currently be activated and for tracking the
  * remaining cooldown duration.</p>
  */
-public interface CooldownService {
+public interface AbilityCooldownStore {
 
     /**
      * Checks whether the given ability is currently available for the player.

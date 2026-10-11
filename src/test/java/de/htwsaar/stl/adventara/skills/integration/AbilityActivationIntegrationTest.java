@@ -1,10 +1,10 @@
-package de.htwsaar.stl.adventara.skills.infrastructure.ability.activation;
+package de.htwsaar.stl.adventara.skills.integration;
 
 import de.htwsaar.stl.adventara.TestConfig;
 import de.htwsaar.stl.adventara.skills.application.port.ActiveAbilityEffectStore;
-import de.htwsaar.stl.adventara.skills.domain.ability.activation.AbilityActivationService;
-import de.htwsaar.stl.adventara.skills.domain.ability.activation.ActivationResult;
-import de.htwsaar.stl.adventara.skills.domain.ability.cooldown.CooldownService;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.AbilityActivationUseCase;
+import de.htwsaar.stl.adventara.skills.application.model.ActivationResult;
+import de.htwsaar.stl.adventara.skills.application.port.AbilityCooldownStore;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
@@ -21,10 +21,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @ExtendWith(SpringExtension.class)
 @ContextConfiguration(classes = {TestConfig.class})
-public class AbilityActivationServiceIntegrationTest {
+public class AbilityActivationIntegrationTest {
 
     @Autowired
-    AbilityActivationService activationService;
+    AbilityActivationUseCase activationService;
 
     @Autowired
     SkillCache skillCache;
@@ -33,7 +33,7 @@ public class AbilityActivationServiceIntegrationTest {
     ActiveAbilityEffectStore activeEffectService;
 
     @Autowired
-    CooldownService cooldownService;
+    AbilityCooldownStore cooldownService;
 
     @Test
     public void activatingAbility_ShouldReturnActivated_WhenAbilityIsAvailable() {
@@ -43,7 +43,7 @@ public class AbilityActivationServiceIntegrationTest {
 
         skillCache.saveSkill(player, skill);
 
-        ActivationResult result = activationService.activate(player, AbilityType.SUPER_BREAKER);
+        ActivationResult result = activationService.activate(player, AbilityType.SUPER_BREAKER).result();
 
         assertThat(result).isEqualTo(ActivationResult.ACTIVATED);
 
@@ -66,7 +66,7 @@ public class AbilityActivationServiceIntegrationTest {
 
         skillCache.saveSkill(player, skill);
 
-        ActivationResult result = activationService.activate(player, AbilityType.SUPER_BREAKER);
+        ActivationResult result = activationService.activate(player, AbilityType.SUPER_BREAKER).result();
 
         assertThat(result).isEqualTo(ActivationResult.LOCKED);
 
@@ -84,9 +84,9 @@ public class AbilityActivationServiceIntegrationTest {
 
         skillCache.saveSkill(player, skill);
 
-        activationService.activate(player, AbilityType.SUPER_BREAKER);
+        activationService.activate(player, AbilityType.SUPER_BREAKER).result();
 
-        ActivationResult result = activationService.activate(player, AbilityType.SUPER_BREAKER);
+        ActivationResult result = activationService.activate(player, AbilityType.SUPER_BREAKER).result();
 
         assertThat(result).isEqualTo(ActivationResult.ON_COOLDOWN);
 
@@ -109,9 +109,9 @@ public class AbilityActivationServiceIntegrationTest {
 
         skillCache.saveSkill(player, skill);
 
-        activationService.activate(player, AbilityType.ATTACK_DAMAGE);
+        activationService.activate(player, AbilityType.ATTACK_DAMAGE).result();
 
-        ActivationResult result = activationService.activate(player, AbilityType.ATTACK_DAMAGE);
+        ActivationResult result = activationService.activate(player, AbilityType.ATTACK_DAMAGE).result();
 
         assertThat(result).isEqualTo(ActivationResult.ABILITY_NOT_FOUND);
     }
@@ -126,8 +126,8 @@ public class AbilityActivationServiceIntegrationTest {
         skillCache.saveSkill(player, miningSkill);
         skillCache.saveSkill(player, woodcuttingSkill);
 
-        ActivationResult superBreakerResult = activationService.activate(player, AbilityType.SUPER_BREAKER);
-        ActivationResult treeFellerResult = activationService.activate(player, AbilityType.TREE_FELLER);
+        ActivationResult superBreakerResult = activationService.activate(player, AbilityType.SUPER_BREAKER).result();
+        ActivationResult treeFellerResult = activationService.activate(player, AbilityType.TREE_FELLER).result();
 
         assertThat(superBreakerResult).isEqualTo(ActivationResult.ACTIVATED);
         assertThat(treeFellerResult).isEqualTo(ActivationResult.ACTIVATED);

@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.skills.domain.ability.activation;
+package de.htwsaar.stl.adventara.skills.application.model;
 
 public enum ActivationResult {
     ABILITY_NOT_FOUND,

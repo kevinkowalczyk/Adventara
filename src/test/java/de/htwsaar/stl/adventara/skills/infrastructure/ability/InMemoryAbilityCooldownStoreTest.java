@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.skills.infrastructure.ability.cooldown;
+package de.htwsaar.stl.adventara.skills.infrastructure.ability;
 
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
 import de.htwsaar.stl.adventara.testsupport.MutableClock;
@@ -11,17 +11,17 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class InMemoryCooldownServiceImplTest {
+class InMemoryAbilityCooldownStoreTest {
 
     private static final Duration COOLDOWN = Duration.ofSeconds(10);
 
     private MutableClock clock;
-    private InMemoryCooldownServiceImpl cooldowns;
+    private InMemoryAbilityCooldownStore cooldowns;
 
     @BeforeEach
     void setUp() {
         clock = new MutableClock(Instant.parse("2026-01-01T00:00:00Z"));
-        cooldowns = new InMemoryCooldownServiceImpl(clock);
+        cooldowns = new InMemoryAbilityCooldownStore(clock);
     }
 
 

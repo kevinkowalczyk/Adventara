@@ -9,7 +9,7 @@ import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillSnapshot;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.skills.domain.model.XpSource;
-import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillProgressQuery;
 import de.htwsaar.stl.adventara.skills.infrastructure.cache.SkillCache;
 import de.htwsaar.stl.adventara.skills.infrastructure.database.SkillsDao;
 import java.util.UUID;
@@ -25,7 +25,7 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 public class SkillServiceIntegrationTest {
 
     @Autowired
-    SkillProgressionService skillProgressionService;
+    SkillProgressQuery skillProgress;
 
     @Autowired
     SkillExperienceRecorder experienceRecorder;
@@ -43,15 +43,15 @@ public class SkillServiceIntegrationTest {
     EventBus eventBus;
 
     @Test
-    void getLevel_ShouldReturnDefaultLevel_WhenAbilityDoesNotExist() {
+    void progressOf_ShouldReturnDefaultLevel_WhenAbilityDoesNotExist() {
         UUID player = UUID.randomUUID();
 
-        assertThat(skillProgressionService.getLevel(player, SkillType.MINING))
+        assertThat(skillProgress.progressOf(player, SkillType.MINING).level())
                 .isEqualTo(1);
     }
 
     @Test
-    void getLevel_ShouldReturnCachedLevel_WhenAbilityExists() {
+    void progressOf_ShouldReturnCachedLevel_WhenAbilityExists() {
         UUID player = UUID.randomUUID();
 
         skillCache.saveSkill(
@@ -59,7 +59,7 @@ public class SkillServiceIntegrationTest {
                 new Skill(10, 500, SkillType.MINING)
         );
 
-        assertThat(skillProgressionService.getLevel(player, SkillType.MINING))
+        assertThat(skillProgress.progressOf(player, SkillType.MINING).level())
                 .isEqualTo(10);
     }
 
