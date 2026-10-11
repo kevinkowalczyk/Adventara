@@ -299,6 +299,22 @@ class PlacedBlockCacheTest {
         assertThat(dirtySnapshot().blocks()).containsExactlyInAnyOrder(42, 43);
     }
 
+    @Test
+    void unload_ShouldNotInvalidateARecoveryLoadReservedByTheFinalFlush() {
+        // Arrange
+        cache.add(at(WORLD_ID, CHUNK_X, CHUNK_Z, 42));
+        cache.stopTracking();
+        var recovery = cache.beginPendingLoads().getFirst();
+
+        // Act
+        cache.unload(WORLD_ID, CHUNK_X, CHUNK_Z);
+        boolean accepted = cache.completeLoad(recovery, new IntOpenHashSet(new int[]{43}));
+
+        // Assert
+        assertThat(accepted).as("a late unload must not discard the flush's load").isTrue();
+        assertThat(dirtySnapshot().blocks()).containsExactlyInAnyOrder(42, 43);
+    }
+
     /** Activates the chunk and reserves its initial database load. */
     private ChunkLoad beginLoad() {
         cache.activate(WORLD_ID, CHUNK_X, CHUNK_Z);

@@ -132,7 +132,8 @@ newer writes. A successful pass cancels an unnecessary scheduled retry.
 ## Shutdown and limits
 
 The coordinator's Spring destruction callback stops accepting sync requests, freezes gameplay
-mutations (further changes throw) and invalidates outstanding loads. It cancels delayed retry work,
+mutations (further changes throw; late unloads are ignored so they cannot invalidate the final
+flush's recovery loads) and invalidates outstanding loads. It cancels delayed retry work,
 then submits a final flush behind already queued I/O and waits for it. The final pass resolves
 retained overlays and attempts all complete dirty chunks; failures are reported together and the
 executor is shut down in any case. Because the coordinator depends on the repository and executor,

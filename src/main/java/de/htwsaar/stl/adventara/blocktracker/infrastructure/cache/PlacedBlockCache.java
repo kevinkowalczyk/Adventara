@@ -165,13 +165,19 @@ public class PlacedBlockCache implements PlacedBlockStore {
         }
     }
 
-    /** Invalidates an outstanding load; dirty data stays available for retry/reload. */
+    /**
+     * Invalidates an outstanding load; dirty data stays available for retry/reload.
+     * Ignored once tracking has stopped: the final flush owns the reserved recovery loads.
+     */
     @Override
     public void unload(UUID world, int chunkX, int chunkZ) {
         long chunkKey = ChunkKeys.of(chunkX, chunkZ);
         ChunkStripe stripe = findStripe(world, chunkKey);
         if (stripe != null) {
             synchronized (stripe) {
+                if (trackingStopped) {
+                    return;
+                }
                 TrackedChunk chunk = stripe.chunks.get(chunkKey);
                 if (chunk != null) {
                     chunk.deactivate();
