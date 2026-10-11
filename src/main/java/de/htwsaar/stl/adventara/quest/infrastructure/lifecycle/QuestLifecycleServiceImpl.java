@@ -124,7 +124,7 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
         switch (current) {
             case UNLOCKED -> {
                 activateQuest(player, questKey);
-                return AcceptanceResult.UNLOCKED;
+                return AcceptanceResult.ACCEPTED;
             }
             case ACTIVE -> {
                 return AcceptanceResult.ALREADY_ACTIVE;
@@ -140,7 +140,7 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
         unlockQuest(player, questKey);
         activateQuest(player, questKey);
 
-        return AcceptanceResult.UNLOCKED;
+        return AcceptanceResult.ACCEPTED;
     }
 
     @Override

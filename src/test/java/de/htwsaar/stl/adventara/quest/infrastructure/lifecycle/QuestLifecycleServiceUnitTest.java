@@ -414,7 +414,7 @@ class QuestLifecycleServiceUnitTest {
 
         // Assert
         assertThat(result).as("dialogue acceptance should succeed for a locked quest")
-                .isEqualTo(AcceptanceResult.UNLOCKED);
+                .isEqualTo(AcceptanceResult.ACCEPTED);
         var order = inOrder(statusWriter);
         order.verify(statusWriter).write(playerId, questKey, QuestStatus.UNLOCKED);
         order.verify(statusWriter).write(playerId, questKey, QuestStatus.ACTIVE);
@@ -680,7 +680,7 @@ class QuestLifecycleServiceUnitTest {
         AcceptanceResult result = questLifecycleService.acceptQuestFromDialogue(playerId, questKey);
 
         assertThat(result).as("accepting an unlocked quest through dialogue should start it")
-                .isEqualTo(AcceptanceResult.UNLOCKED);
+                .isEqualTo(AcceptanceResult.ACCEPTED);
         verify(statusWriter).write(playerId, questKey, QuestStatus.ACTIVE);
         verify(progressService).startTracking(playerId, questKey);
         verify(eventPublisher).publish(isA(QuestActivatedEvent.class));
