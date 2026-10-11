@@ -13,7 +13,6 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -71,20 +70,6 @@ public class PlacedBlockCache {
             ChunkEntry chunk = stripe.chunks.computeIfAbsent(chunkKey, ignored -> newEntry());
             chunk.active = true;
             return chunk.needsLoad();
-        }
-    }
-
-    /** Atomically activates a chunk and reserves a load only when one is needed. */
-    public Optional<ChunkLoad> beginLoad(int worldId, long chunkKey) {
-        ChunkStripe stripe = getOrCreateStripe(worldId, chunkKey);
-        synchronized (stripe) {
-            if (trackingStopped) {
-                return Optional.empty();
-            }
-            ChunkEntry chunk = stripe.chunks.computeIfAbsent(chunkKey, ignored -> newEntry());
-            chunk.active = true;
-            return chunk.needsLoad()
-                    ? Optional.of(startLoad(worldId, chunkKey, chunk)) : Optional.empty();
         }
     }
 

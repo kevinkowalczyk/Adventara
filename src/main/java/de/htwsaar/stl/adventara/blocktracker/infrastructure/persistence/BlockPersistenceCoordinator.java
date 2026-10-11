@@ -75,7 +75,10 @@ public class BlockPersistenceCoordinator {
         }
     }
 
-    /** Waits behind all earlier I/O and reports any chunks this pass could not save. */
+    /**
+     * Waits behind all earlier I/O and reports any chunks this pass could not save.
+     * Meant for tests and shutdown diagnostics; production code only requests {@link #saveAll()}.
+     */
     public void saveAllBlocking() {
         CompletableFuture<Void> completion;
         synchronized (lifecycleLock) {

@@ -92,11 +92,6 @@ public class BlockTrackerServiceImpl implements BlockTrackerService {
         persistenceCoordinator.saveAll();
     }
 
-    @Override
-    public void saveAllBlocking() {
-        persistenceCoordinator.saveAllBlocking();
-    }
-
     private int requireWorldId(UUID worldUuid) {
         Integer worldId = cache.getWorldId(worldUuid);
         if (worldId == null) {

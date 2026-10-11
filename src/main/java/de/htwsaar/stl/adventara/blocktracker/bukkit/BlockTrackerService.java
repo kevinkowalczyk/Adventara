@@ -62,10 +62,4 @@ public interface BlockTrackerService {
      */
     void saveAll();
 
-    /**
-     * Like {@link #saveAll()}, but blocks until all changes have been
-     * written, including earlier queued I/O. Shutdown is handled by the persistence coordinator.
-     */
-    void saveAllBlocking();
-
 }
