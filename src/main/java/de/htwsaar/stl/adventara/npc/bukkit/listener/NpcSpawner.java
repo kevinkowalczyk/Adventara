@@ -1,9 +1,8 @@
-package de.htwsaar.stl.adventara.npc.bukkit;
+package de.htwsaar.stl.adventara.npc.bukkit.listener;
 
-import de.htwsaar.stl.adventara.npc.application.NpcPresentationResult;
-import de.htwsaar.stl.adventara.npc.application.NpcPresentationStatus;
-import de.htwsaar.stl.adventara.npc.application.port.inbound.NpcPresentationService;
-import de.htwsaar.stl.adventara.npc.bukkit.adapter.BukkitNpcPresentationAdapter;
+import de.htwsaar.stl.adventara.npc.application.model.NpcPresentationResult;
+import de.htwsaar.stl.adventara.npc.application.model.NpcPresentationStatus;
+import de.htwsaar.stl.adventara.npc.application.port.inbound.NpcPresentationUseCase;
 import jakarta.annotation.PreDestroy;
 import java.util.Map;
 import java.util.concurrent.CompletionStage;
@@ -25,8 +24,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class NpcSpawner implements Listener {
 
-    private final NpcPresentationService presentationService;
-    private final BukkitNpcPresentationAdapter presentationAdapter;
+    private final NpcPresentationUseCase presentationService;
 
     /** Initializes already loaded chunks after this listener has been registered. */
     public void initialize() {
@@ -53,7 +51,6 @@ public class NpcSpawner implements Listener {
     /** Stops queued creation work before requesting removal of tracked presentations. */
     @PreDestroy
     public void destroy() {
-        presentationAdapter.beginShutdown();
         observe("shutdown", presentationService.shutdown());
     }
 

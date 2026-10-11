@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.npc.application;
+package de.htwsaar.stl.adventara.npc.application.model;
 
 import java.util.Objects;
 

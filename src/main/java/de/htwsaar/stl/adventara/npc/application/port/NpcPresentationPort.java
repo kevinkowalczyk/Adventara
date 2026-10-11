@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.npc.application.port;
 
-import de.htwsaar.stl.adventara.npc.application.NpcPresentation;
-import de.htwsaar.stl.adventara.npc.application.NpcPresentationResult;
+import de.htwsaar.stl.adventara.npc.application.model.NpcPresentation;
+import de.htwsaar.stl.adventara.npc.application.model.NpcPresentationResult;
 import java.util.concurrent.CompletionStage;
 
 /**
@@ -32,4 +32,10 @@ public interface NpcPresentationPort {
      * @throws NullPointerException if npcId is null
      */
     CompletionStage<NpcPresentationResult> remove(String npcId);
+
+    /**
+     * Stops accepting creation work and completes requests that have not started on a platform
+     * scheduler yet with a failure. Called once before the shutdown removals are queued.
+     */
+    void stopAccepting();
 }

@@ -1,8 +1,8 @@
 package de.htwsaar.stl.adventara.npc.bukkit.adapter;
 
-import de.htwsaar.stl.adventara.npc.application.NpcPresentation;
+import de.htwsaar.stl.adventara.npc.application.model.NpcPresentation;
 import de.htwsaar.stl.adventara.npc.application.port.NpcPresentationPort;
-import de.htwsaar.stl.adventara.npc.application.NpcPresentationResult;
+import de.htwsaar.stl.adventara.npc.application.model.NpcPresentationResult;
 import de.htwsaar.stl.adventara.npc.bukkit.NpcKeys;
 import io.papermc.paper.threadedregions.scheduler.EntityScheduler;
 import java.util.ArrayDeque;
@@ -63,7 +63,8 @@ public final class BukkitNpcPresentationAdapter implements NpcPresentationPort {
      * Stops accepting creation work and completes requests that have not started on a Bukkit
      * scheduler yet. The lifecycle owner should call this before queuing shutdown removals.
      */
-    public void beginShutdown() {
+    @Override
+    public void stopAccepting() {
         accepting = false;
         for (var entry : lanes.entrySet()) {
             Lane lane = entry.getValue();

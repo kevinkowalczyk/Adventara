@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.npc.bukkit;
+package de.htwsaar.stl.adventara.npc.bukkit.listener;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;

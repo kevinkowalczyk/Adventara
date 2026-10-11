@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.npc.application.port.inbound;
 
-import de.htwsaar.stl.adventara.npc.application.NpcPresentationResult;
+import de.htwsaar.stl.adventara.npc.application.model.NpcPresentationResult;
 import java.util.Map;
 import java.util.concurrent.CompletionStage;
 
@@ -8,7 +8,7 @@ import java.util.concurrent.CompletionStage;
  * Coordinates asynchronous presentation of NPCs as chunks enter and leave the world.
  * Callers may invoke this service from any thread; the presentation port owns platform dispatch.
  */
-public interface NpcPresentationService {
+public interface NpcPresentationUseCase {
 
     /**
      * Presents the NPCs defined in a chunk.

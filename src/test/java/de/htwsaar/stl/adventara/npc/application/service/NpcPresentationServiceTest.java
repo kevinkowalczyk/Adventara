@@ -1,5 +1,8 @@
-package de.htwsaar.stl.adventara.npc.application;
+package de.htwsaar.stl.adventara.npc.application.service;
 
+import de.htwsaar.stl.adventara.npc.application.model.NpcPresentationStatus;
+import de.htwsaar.stl.adventara.npc.application.model.NpcPresentationResult;
+import de.htwsaar.stl.adventara.npc.application.model.NpcPresentation;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -19,7 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
 @Timeout(10)
-class DefaultNpcPresentationServiceTest {
+class NpcPresentationServiceTest {
 
     private static final String WORLD = "world";
 
@@ -28,7 +31,7 @@ class DefaultNpcPresentationServiceTest {
         // Arrange
         FakeNpcSource repository = new FakeNpcSource(npc("zeta"), npc("alpha"));
         FakePresentationPort port = new FakePresentationPort();
-        DefaultNpcPresentationService service = new DefaultNpcPresentationService(repository, port);
+        NpcPresentationService service = new NpcPresentationService(repository, port);
 
         // Act
         CompletionStage<Map<String, NpcPresentationResult>> first = service.initializeChunk(
@@ -58,7 +61,7 @@ class DefaultNpcPresentationServiceTest {
         // Arrange
         FakeNpcSource repository = new FakeNpcSource(npc("one"));
         FakePresentationPort port = new FakePresentationPort();
-        DefaultNpcPresentationService service = new DefaultNpcPresentationService(repository, port);
+        NpcPresentationService service = new NpcPresentationService(repository, port);
 
         // Act
         AtomicReference<CompletionStage<Map<String, NpcPresentationResult>>> first =
@@ -81,7 +84,7 @@ class DefaultNpcPresentationServiceTest {
         // Arrange
         FakeNpcSource repository = new FakeNpcSource(npc("bad"), npc("good"));
         FakePresentationPort port = new FakePresentationPort();
-        DefaultNpcPresentationService service = new DefaultNpcPresentationService(repository, port);
+        NpcPresentationService service = new NpcPresentationService(repository, port);
 
         // Act
         CompletionStage<Map<String, NpcPresentationResult>> batch = service.initializeChunk(
@@ -111,7 +114,7 @@ class DefaultNpcPresentationServiceTest {
         NpcDefinition definition = npc("one");
         FakeNpcSource repository = new FakeNpcSource(definition);
         FakePresentationPort port = new FakePresentationPort();
-        DefaultNpcPresentationService service = new DefaultNpcPresentationService(repository, port);
+        NpcPresentationService service = new NpcPresentationService(repository, port);
 
         // Act
         CompletionStage<Map<String, NpcPresentationResult>> create = service.initializeChunk(
@@ -131,7 +134,7 @@ class DefaultNpcPresentationServiceTest {
         // Arrange
         FakeNpcSource repository = new FakeNpcSource();
         FakePresentationPort port = new FakePresentationPort();
-        DefaultNpcPresentationService service = new DefaultNpcPresentationService(repository, port);
+        NpcPresentationService service = new NpcPresentationService(repository, port);
 
         // Act
         Map<String, NpcPresentationResult> initialized = service.initializeChunk(WORLD, 0, 0)
@@ -153,7 +156,7 @@ class DefaultNpcPresentationServiceTest {
         // Arrange
         FakeNpcSource repository = new FakeNpcSource(npc("one"));
         FakePresentationPort port = new FakePresentationPort();
-        DefaultNpcPresentationService service = new DefaultNpcPresentationService(repository, port);
+        NpcPresentationService service = new NpcPresentationService(repository, port);
 
         // Act
         CompletionStage<Map<String, NpcPresentationResult>> initialization =
@@ -170,7 +173,7 @@ class DefaultNpcPresentationServiceTest {
         // Arrange
         FakeNpcSource repository = new FakeNpcSource(npc("one"));
         FakePresentationPort port = new FakePresentationPort();
-        DefaultNpcPresentationService service = new DefaultNpcPresentationService(repository, port);
+        NpcPresentationService service = new NpcPresentationService(repository, port);
 
         // Act
         CompletionStage<Map<String, NpcPresentationResult>> create = service.initializeChunk(
@@ -200,7 +203,7 @@ class DefaultNpcPresentationServiceTest {
         // Arrange
         FakeNpcSource repository = new FakeNpcSource(npc("one"));
         FakePresentationPort port = new FakePresentationPort();
-        DefaultNpcPresentationService service = new DefaultNpcPresentationService(repository, port);
+        NpcPresentationService service = new NpcPresentationService(repository, port);
 
         // Act
         CompletionStage<Map<String, NpcPresentationResult>> removal = service.removeChunk(
@@ -232,7 +235,7 @@ class DefaultNpcPresentationServiceTest {
         // Arrange
         FakeNpcSource repository = new FakeNpcSource(npc("one"));
         FakePresentationPort port = new FakePresentationPort();
-        DefaultNpcPresentationService service = new DefaultNpcPresentationService(repository, port);
+        NpcPresentationService service = new NpcPresentationService(repository, port);
 
         // Act
         CompletionStage<Map<String, NpcPresentationResult>> firstCreate = service.initializeChunk(
@@ -263,7 +266,7 @@ class DefaultNpcPresentationServiceTest {
         // Arrange
         FakeNpcSource repository = new FakeNpcSource(npc("one"));
         FakePresentationPort port = new FakePresentationPort();
-        DefaultNpcPresentationService service = new DefaultNpcPresentationService(repository, port);
+        NpcPresentationService service = new NpcPresentationService(repository, port);
 
         // Act
         CompletionStage<Map<String, NpcPresentationResult>> first = service.removeChunk(
@@ -289,7 +292,7 @@ class DefaultNpcPresentationServiceTest {
         // Arrange
         FakeNpcSource repository = new FakeNpcSource(npc("one"));
         FakePresentationPort port = new FakePresentationPort();
-        DefaultNpcPresentationService service = new DefaultNpcPresentationService(repository, port);
+        NpcPresentationService service = new NpcPresentationService(repository, port);
 
         // Act
         CompletionStage<Map<String, NpcPresentationResult>> creation = service.initializeChunk(
@@ -330,7 +333,7 @@ class DefaultNpcPresentationServiceTest {
         // Arrange
         FakeNpcSource repository = new FakeNpcSource(npc("one"));
         FakePresentationPort port = new FakePresentationPort();
-        DefaultNpcPresentationService service = new DefaultNpcPresentationService(repository, port);
+        NpcPresentationService service = new NpcPresentationService(repository, port);
         CompletionStage<Map<String, NpcPresentationResult>> creation = service.initializeChunk(
                 WORLD, 0, 0);
         port.complete(0, NpcPresentationResult.created());
@@ -361,7 +364,7 @@ class DefaultNpcPresentationServiceTest {
         FakePresentationPort port = new FakePresentationPort();
         port.throwOnNpcId = "throws";
         port.nullStageNpcId = "null-stage";
-        DefaultNpcPresentationService service = new DefaultNpcPresentationService(repository, port);
+        NpcPresentationService service = new NpcPresentationService(repository, port);
 
         // Act
         CompletionStage<Map<String, NpcPresentationResult>> batch = service.initializeChunk(
@@ -374,6 +377,23 @@ class DefaultNpcPresentationServiceTest {
         assertThat(results.values()).extracting(NpcPresentationResult::status)
                 .containsOnly(NpcPresentationStatus.FAILED);
         assertThat(results).hasSize(4);
+    }
+
+    @Test
+    void shutdown_ShouldStopAcceptingBeforeQueueingAnyRemoval() {
+        // Arrange
+        FakeNpcSource repository = new FakeNpcSource(npc("one"), npc("two"));
+        FakePresentationPort port = new FakePresentationPort();
+        NpcPresentationService service = new NpcPresentationService(repository, port);
+        service.initializeChunk(WORLD, 0, 0);
+        port.complete(0, NpcPresentationResult.created());
+        port.complete(1, NpcPresentationResult.created());
+
+        // Act
+        service.shutdown();
+
+        // Assert
+        assertThat(port.callOrder).containsExactly("stopAccepting", "remove:one", "remove:two");
     }
 
     private static NpcDefinition npc(String id) {
@@ -408,8 +428,14 @@ class DefaultNpcPresentationServiceTest {
     private static final class FakePresentationPort implements NpcPresentationPort {
         private final List<PendingOperation> operations = Collections.synchronizedList(
                 new ArrayList<>());
+        private final List<String> callOrder = Collections.synchronizedList(new ArrayList<>());
         private String throwOnNpcId;
         private String nullStageNpcId;
+
+        @Override
+        public void stopAccepting() {
+            callOrder.add("stopAccepting");
+        }
 
         @Override
         public CompletionStage<NpcPresentationResult> ensurePresent(NpcPresentation presentation) {
@@ -424,6 +450,7 @@ class DefaultNpcPresentationServiceTest {
 
         @Override
         public CompletionStage<NpcPresentationResult> remove(String npcId) {
+            callOrder.add("remove:" + npcId);
             return add("remove", npcId, null);
         }
 

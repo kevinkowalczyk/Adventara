@@ -1,5 +1,6 @@
-package de.htwsaar.stl.adventara.npc.bukkit;
+package de.htwsaar.stl.adventara.npc.bukkit.listener;
 
+import de.htwsaar.stl.adventara.npc.bukkit.NpcKeys;
 import de.htwsaar.stl.adventara.dialogue.application.port.inbound.DialogueConversationUseCase;
 import de.htwsaar.stl.adventara.dialogue.application.port.inbound.DialogueSessionQuery;
 import de.htwsaar.stl.adventara.dialogue.domain.session.DialogueInput;

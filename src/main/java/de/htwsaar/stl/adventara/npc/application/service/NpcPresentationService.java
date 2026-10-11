@@ -1,7 +1,10 @@
-package de.htwsaar.stl.adventara.npc.application;
+package de.htwsaar.stl.adventara.npc.application.service;
 
+import de.htwsaar.stl.adventara.npc.application.model.NpcPresentation;
+import de.htwsaar.stl.adventara.npc.application.model.NpcPresentationResult;
+import de.htwsaar.stl.adventara.npc.application.model.NpcPresentationStatus;
 import de.htwsaar.stl.adventara.npc.application.port.NpcPresentationPort;
-import de.htwsaar.stl.adventara.npc.application.port.inbound.NpcPresentationService;
+import de.htwsaar.stl.adventara.npc.application.port.inbound.NpcPresentationUseCase;
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
 import de.htwsaar.stl.adventara.npc.application.port.NpcDefinitionSource;
 import java.util.ArrayDeque;
@@ -18,7 +21,7 @@ import org.springframework.stereotype.Service;
 
 /** Default asynchronous NPC presentation coordinator. */
 @Service
-public final class DefaultNpcPresentationService implements NpcPresentationService {
+public final class NpcPresentationService implements NpcPresentationUseCase {
 
     private final NpcDefinitionSource repository;
     private final NpcPresentationPort port;
@@ -26,7 +29,7 @@ public final class DefaultNpcPresentationService implements NpcPresentationServi
     private final Map<String, NpcLane> lanes = new HashMap<>();
     private boolean shutdownRequested;
 
-    public DefaultNpcPresentationService(NpcDefinitionSource repository, NpcPresentationPort port) {
+    public NpcPresentationService(NpcDefinitionSource repository, NpcPresentationPort port) {
         this.repository = Objects.requireNonNull(repository, "repository");
         this.port = Objects.requireNonNull(port, "port");
     }
@@ -85,6 +88,9 @@ public final class DefaultNpcPresentationService implements NpcPresentationServi
 
     @Override
     public CompletionStage<Map<String, NpcPresentationResult>> shutdown() {
+        // Stop new creations first; the port synchronizes on its own lanes, so this runs outside
+        // the lifecycle lock.
+        port.stopAccepting();
         Map<String, CompletableFuture<NpcPresentationResult>> results = new TreeMap<>();
         List<NpcLane> toStart = new ArrayList<>();
         synchronized (lifecycleLock) {
