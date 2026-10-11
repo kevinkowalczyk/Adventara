@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.achievement.bukkit.menu;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.presentation.AchievementEntry;
-import de.htwsaar.stl.adventara.achievement.domain.model.presentation.AchievementOverview;
+import de.htwsaar.stl.adventara.achievement.application.model.AchievementEntry;
+import de.htwsaar.stl.adventara.achievement.application.model.AchievementOverview;
 import de.htwsaar.stl.adventara.bukkit.gui.Page;
 import de.htwsaar.stl.adventara.bukkit.gui.Pagination;
 import java.util.List;

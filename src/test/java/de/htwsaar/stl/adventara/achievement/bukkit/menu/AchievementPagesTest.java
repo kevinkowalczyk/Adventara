@@ -4,9 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.AchievementRank;
-import de.htwsaar.stl.adventara.achievement.domain.model.presentation.AchievementDisplayStatus;
-import de.htwsaar.stl.adventara.achievement.domain.model.presentation.AchievementEntry;
-import de.htwsaar.stl.adventara.achievement.domain.model.presentation.AchievementOverview;
+import de.htwsaar.stl.adventara.achievement.application.model.AchievementDisplayStatus;
+import de.htwsaar.stl.adventara.achievement.application.model.AchievementEntry;
+import de.htwsaar.stl.adventara.achievement.application.model.AchievementOverview;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.QuestRequirements;
 import java.time.Instant;
 import java.util.List;

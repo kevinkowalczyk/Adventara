@@ -2,11 +2,9 @@ package de.htwsaar.stl.adventara.achievement.infrastructure.cache;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.player.AchievementPlayerState;
 import de.htwsaar.stl.adventara.achievement.domain.model.player.AchievementSnapshot;
-import de.htwsaar.stl.adventara.achievement.domain.model.player.PlayerAchievement;
+import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCache;
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
@@ -19,8 +17,16 @@ public class AchievementCacheImpl implements AchievementCache {
 
     private final Object[] locks = new Object[COORDINATION_LOCK_COUNT];
 
-    public AchievementCacheImpl() {
+    private final PlayerDataCache playerData;
+
+    public AchievementCacheImpl(PlayerDataCache playerData) {
+        this.playerData = playerData;
         Arrays.setAll(locks, ignored -> new Object());
+    }
+
+    @Override
+    public void markDirty(UUID playerId) {
+        playerData.markDirty(playerId);
     }
 
     /** Serializes each playerId's transitions, snapshots, replacement and removal. */
@@ -34,31 +40,6 @@ public class AchievementCacheImpl implements AchievementCache {
 
     private Object lock(UUID playerId) {
         return locks[Math.floorMod(playerId.hashCode(), locks.length)];
-    }
-
-    @Override
-    public void saveAchievement(PlayerAchievement achievement) {
-        withPlayer(achievement.player(),
-                state -> state.unlocks().putIfAbsent(
-                        achievement.achievementId(), achievement.unlockedAt()));
-    }
-
-    @Override
-    public Optional<PlayerAchievement> getPlayerAchievement(UUID playerId, String id) {
-        return withPlayer(playerId,
-                state -> Optional.ofNullable(state.unlocks().get(id))
-                        .map(time -> new PlayerAchievement(playerId, id, time)));
-    }
-
-    @Override
-    public Collection<PlayerAchievement> getAllPlayerAchievements(UUID playerId) {
-        return withPlayer(playerId,
-                state -> state.unlocks()
-                        .entrySet()
-                        .stream()
-                        .map(entry -> new PlayerAchievement(
-                                playerId, entry.getKey(), entry.getValue()))
-                        .toList());
     }
 
     @Override

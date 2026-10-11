@@ -12,7 +12,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
-import de.htwsaar.stl.adventara.achievement.domain.service.AchievementService;
+import de.htwsaar.stl.adventara.achievement.application.port.inbound.AchievementLoadCompletion;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignUnlockUseCase;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignStatusInitializer;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerJoinedEvent;
@@ -237,7 +237,7 @@ class PlayerDataLoaderReadinessTest {
                 mock(CampaignStatusInitializer.class),
                 mock(CampaignUnlockUseCase.class),
                 mock(PlayerDataPersistenceService.class),
-                mock(AchievementService.class));
+                mock(AchievementLoadCompletion.class));
     }
 
     private static void givenSuccessfulLoadAndPostLoadWork(
@@ -290,7 +290,7 @@ class PlayerDataLoaderReadinessTest {
             CampaignStatusInitializer campaignStatusInitializer,
             CampaignUnlockUseCase campaignLifecycle,
             PlayerDataPersistenceService persistence,
-            AchievementService achievementService
+            AchievementLoadCompletion achievementService
     ) {
     }
 

@@ -4,6 +4,25 @@ Achievement identity is a stable YAML string key. Category, rank, presentation,
 requirement type and threshold are independent of that identity. Definitions
 and registry views are immutable and deterministic.
 
+## Structure
+
+The feature follows the ports-and-adapters layout of quests and campaigns.
+
+| Layer | Contents |
+| --- | --- |
+| `domain` | Definitions, requirements, player state, progress keys, events and the pure `AchievementEvaluator`, which reads the catalogue through `AchievementDefinitionLookup`. |
+| `application.port.inbound` | `AchievementOverviewQuery` (menu), `AchievementProgressRecorder` (listener: `recordAction`, `recordBlockAction`, `observeSource`), `AchievementLoadCompletion` (`PlayerDataLoader`) and `AchievementDefinitionQuery` (notifications). |
+| `application.port` | Outgoing `AchievementDefinitionSource`, `AchievementStateStore` and `AchievementRequirementProvider`. |
+| `application.service` | `AchievementProgressService`, `AchievementOverviewService`, `AchievementDefinitionQueryService` and the package-private `AchievementSourceProgress`. |
+| `application.model` | `AchievementOverview`, `AchievementEntry`, `AchievementDisplayStatus`. |
+| `infrastructure` | Definition pipeline, `AchievementRegistry` (source), `AchievementCache` (store), database and persistence, requirement providers and the event listener. |
+| `bukkit` | Menu, controller and `AchievementMenuCoordinator`, which owns player-thread dispatch. |
+
+The providers read other features only through their public ports: `QuestStatusQuery`,
+`QuestCatalogQuery`, `PlayerCampaignStateReader`, `SkillLevelQuery` and `DiscoveredStructureQuery`.
+`QuestAchievementTraits` holds the fighting and wood quest classification shared by the
+providers and the progress listener. `AchievementBoundaryRulesTest` guards these boundaries.
+
 ## Definition loading
 
 SnakeYAML reads raw configuration beans containing strings, integers and lists.
@@ -58,13 +77,13 @@ zero. It contains no services, player objects or mutable player state.
 
 Providers receive measurement keys rather than requirements. They read the canonical
 source value or distinct identities without interpreting thresholds.
-AchievementRequirementService dispatches to the registered provider and reconciles
+AchievementSourceProgress dispatches to the registered provider and reconciles
 load-time observations using an identity union or the greatest known value.
 AchievementEvaluator checks prerequisites, prepares contexts and invokes
 requirement.isMet(context). It traverses dependent achievements and requests
 measurements through a callback, without reading caches or publishing events.
-AchievementServiceImpl invokes the evaluator under the existing player coordination
-monitor. It supplies reconciled measurements and applies each accepted unlock
+AchievementProgressService invokes the evaluator inside AchievementStateStore.withPlayer,
+which runs under the existing player coordination monitor and hands out the live player state. It supplies reconciled measurements and applies each accepted unlock
 immediately, including its timestamp, dirty tracking and events. The evaluator
 uses the live unlock-ID view, so subsequent dependents see the applied transition.
 This preserves event order and lets source or transition failures propagate;
@@ -87,8 +106,8 @@ action targets. AchievementProgressKey identifies measurements for indexing,
 evaluation and transient source observations; it is never persisted. Several
 achievement thresholds share one measurement. Aggregate action counters update
 alongside concrete targets; skill and category measurements have no aggregate.
-The service exposes separate recordAction, sourceChanged and observeSource APIs,
-so derived source observations cannot create action counters.
+The recorder exposes separate recordAction, recordBlockAction and observeSource
+operations, so derived source observations cannot create action counters.
 
 The cache has 64 coordination monitors. Every operation on one player's mutable
 achievement state, including snapshotting, replacement, first unlock and removal,
@@ -138,8 +157,9 @@ immutable AchievementOverview data and owns only its inventory, item factory and
 navigation state. It has no service, EventBus or scheduler dependency. Filtering
 and page selection use the shared Pagination implementation.
 
-AchievementMenuController obtains display snapshots and coordinates opening,
-updates and loading refreshes through PlatformTaskScheduler.executeForPlayer.
+AchievementMenuController obtains display snapshots from AchievementOverviewQuery and
+coordinates opening, updates and loading refreshes through AchievementMenuCoordinator,
+which dispatches with PlatformTaskScheduler.executeForPlayer.
 Click cancellation is immediate; navigation executes on a subsequent player tick.
 Close operations compare the exact holder identity, and pending updates cannot
 mutate replacement menus. Progress and unlock signals coalesce into one scheduled

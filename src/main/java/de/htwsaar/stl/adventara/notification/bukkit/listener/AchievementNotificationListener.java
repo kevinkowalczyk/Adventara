@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.notification.bukkit.listener;
 
 import de.htwsaar.stl.adventara.achievement.domain.events.AchievementUnlockedEvent;
-import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
+import de.htwsaar.stl.adventara.achievement.application.port.inbound.AchievementDefinitionQuery;
 import de.htwsaar.stl.adventara.notification.application.service.NotificationFactory;
 import de.htwsaar.stl.adventara.notification.bukkit.adapter.NotificationManager;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
@@ -18,7 +18,7 @@ public class AchievementNotificationListener {
     private final DomainEventSubscriptions eventSubscriptions;
     private final NotificationManager notifications;
     private final NotificationFactory factory;
-    private final AchievementRegistry definitions;
+    private final AchievementDefinitionQuery definitions;
 
     @PostConstruct
     public void registerEventHandlers() {
@@ -27,7 +27,7 @@ public class AchievementNotificationListener {
 
     @Subscribe
     public void unlocked(AchievementUnlockedEvent event) {
-        definitions.getAchievement(event.achievementId()).ifPresent(definition ->
+        definitions.definition(event.achievementId()).ifPresent(definition ->
                 notifications.enqueue(
                         event.player(),
                         factory.achievementUnlocked(definition.title(), definition.rank())));

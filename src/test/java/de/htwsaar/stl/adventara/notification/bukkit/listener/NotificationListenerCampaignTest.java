@@ -9,6 +9,7 @@ import de.htwsaar.stl.adventara.achievement.domain.events.AchievementUnlockedEve
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.AchievementRank;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.QuestRequirements;
+import de.htwsaar.stl.adventara.achievement.application.service.AchievementDefinitionQueryService;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
 import de.htwsaar.stl.adventara.exploration.infrastructure.events.StructureDiscoveredEvent;
@@ -106,7 +107,8 @@ class NotificationListenerCampaignTest {
                         new QuestRequirements.Completed(25))));
         var achievementBus = new EventBus();
         var listener = new AchievementNotificationListener(mock(DomainEventSubscriptions.class),
-                notificationManager, notificationFactory, registry);
+                notificationManager, notificationFactory,
+                new AchievementDefinitionQueryService(registry));
         achievementBus.register(listener);
         try {
             when(notificationFactory.achievementUnlocked("Quest Expert",

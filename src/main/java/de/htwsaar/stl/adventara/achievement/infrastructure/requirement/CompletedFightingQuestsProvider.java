@@ -2,8 +2,7 @@ package de.htwsaar.stl.adventara.achievement.infrastructure.requirement;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
-import de.htwsaar.stl.adventara.achievement.domain.requirement.AchievementRequirementProvider;
-import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
+import de.htwsaar.stl.adventara.achievement.application.port.AchievementRequirementProvider;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
@@ -18,7 +17,7 @@ import org.springframework.stereotype.Component;
  * Counts distinct completed fighting quest IDs from {@link QuestStatusQuery}.
  *
  * <p>Only {@code AchievementTarget.All} is supported. {@link QuestCatalogQuery} identifies quests
- * classified as {@link QuestType#FIGHTING}; each matching completed ID contributes one unit.
+ * classified as fighting by {@link QuestAchievementTraits#isFighting}; each matching completed ID contributes one unit.
  * Progress is derived from quest statuses and definitions rather than a persisted achievement
  * counter. This preserves the original fighting-quest requirement's meaning.
  */
@@ -44,7 +43,7 @@ public class CompletedFightingQuestsProvider implements AchievementRequirementPr
         Set<String> completedQuestIds = questStatuses.keysWithStatus(
                 playerId, QuestStatus.COMPLETED).stream()
                 .filter(questId -> questCatalog.getQuest(questId)
-                        .filter(quest -> quest.questType() == QuestType.FIGHTING)
+                        .filter(QuestAchievementTraits::isFighting)
                         .isPresent())
                 .collect(Collectors.toSet());
         return Optional.of(completedQuestIds);

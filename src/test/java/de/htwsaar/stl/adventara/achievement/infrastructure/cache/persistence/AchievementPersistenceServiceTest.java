@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.player.AchievementSnapshot;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
+import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
 import de.htwsaar.stl.adventara.achievement.infrastructure.database.AchievementDao;
 import java.time.Instant;
 import java.util.Map;
@@ -13,7 +14,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class AchievementPersistenceServiceTest {
-    private final AchievementCacheImpl cache = new AchievementCacheImpl();
+    private final AchievementCacheImpl cache = new AchievementCacheImpl(new PlayerDataCacheImpl());
     private final AchievementDao dao = mock(AchievementDao.class);
     private final AchievementPersistenceService service = new AchievementPersistenceService(cache, dao, Runnable::run);
 

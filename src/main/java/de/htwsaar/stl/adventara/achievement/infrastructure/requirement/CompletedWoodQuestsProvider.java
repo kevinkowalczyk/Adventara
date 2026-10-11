@@ -2,9 +2,7 @@ package de.htwsaar.stl.adventara.achievement.infrastructure.requirement;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
-import de.htwsaar.stl.adventara.achievement.domain.requirement.AchievementRequirementProvider;
-import de.htwsaar.stl.adventara.gameplay.domain.model.BlockTagKey;
-import de.htwsaar.stl.adventara.quest.domain.model.objective.BlockTagObjective;
+import de.htwsaar.stl.adventara.achievement.application.port.AchievementRequirementProvider;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
@@ -50,12 +48,9 @@ public class CompletedWoodQuestsProvider implements AchievementRequirementProvid
         return Optional.of(completedQuestIds);
     }
 
-    /** Wood quests explicitly require the shared logs tag; exact blocks remain distinct targets. */
     private boolean requiresWood(String questId) {
         return questCatalog.getQuest(questId)
-                .filter(quest -> quest.objectives().stream().anyMatch(objective ->
-                        objective instanceof BlockTagObjective blocks
-                                && blocks.tag().equals(new BlockTagKey("minecraft:logs"))))
+                .filter(QuestAchievementTraits::requiresWood)
                 .isPresent();
     }
 }

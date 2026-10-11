@@ -4,7 +4,7 @@ import de.htwsaar.stl.adventara.achievement.bukkit.menu.AchievementPage;
 import de.htwsaar.stl.adventara.achievement.bukkit.menu.AchievementPageState;
 import de.htwsaar.stl.adventara.achievement.bukkit.menu.AchievementPages;
 import de.htwsaar.stl.adventara.achievement.bukkit.menu.AchievementStatusFilter;
-import de.htwsaar.stl.adventara.achievement.domain.model.presentation.AchievementOverview;
+import de.htwsaar.stl.adventara.achievement.application.model.AchievementOverview;
 import de.htwsaar.stl.adventara.bukkit.gui.PaginatedMenu;
 import java.util.ArrayList;
 import java.util.Arrays;

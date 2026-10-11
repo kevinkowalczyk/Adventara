@@ -5,7 +5,7 @@ import de.htwsaar.stl.adventara.achievement.domain.model.progress.ActionStatisti
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
-import de.htwsaar.stl.adventara.achievement.domain.requirement.AchievementRequirementProvider;
+import de.htwsaar.stl.adventara.achievement.application.port.AchievementRequirementProvider;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCache;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

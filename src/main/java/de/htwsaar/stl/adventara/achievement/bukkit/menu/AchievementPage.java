@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.achievement.bukkit.menu;
 
-import de.htwsaar.stl.adventara.achievement.domain.model.presentation.AchievementEntry;
+import de.htwsaar.stl.adventara.achievement.application.model.AchievementEntry;
 import java.util.List;
 
 public record AchievementPage(List<AchievementEntry> entries, int pageIndex, int pageCount,
