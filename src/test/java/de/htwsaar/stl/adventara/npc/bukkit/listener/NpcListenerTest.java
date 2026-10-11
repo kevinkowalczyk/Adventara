@@ -8,12 +8,11 @@ import static org.mockito.Mockito.when;
 
 import de.htwsaar.stl.adventara.dialogue.application.port.inbound.DialogueConversationUseCase;
 import de.htwsaar.stl.adventara.dialogue.application.port.inbound.DialogueSessionQuery;
-import de.htwsaar.stl.adventara.npc.bukkit.menu.NpcQuestGuiController;
+import de.htwsaar.stl.adventara.npc.application.port.NpcQuestMenuPort;
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
 import de.htwsaar.stl.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import java.util.Optional;
 import java.util.UUID;
-import net.kyori.adventure.text.Component;
 import org.bukkit.Input;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Entity;
@@ -28,7 +27,7 @@ import org.junit.jupiter.api.Test;
 
 class NpcListenerTest {
     private final UUID playerId = UUID.randomUUID();
-    private final NpcQuestGuiController controller = mock(NpcQuestGuiController.class);
+    private final NpcQuestMenuPort controller = mock(NpcQuestMenuPort.class);
     private final NpcCatalogQuery npcs = mock(NpcCatalogQuery.class);
     private final DialogueConversationUseCase conversations = mock(DialogueConversationUseCase.class);
     private final DialogueSessionQuery sessions = mock(DialogueSessionQuery.class);
@@ -65,7 +64,7 @@ class NpcListenerTest {
         listener.onNpcClick(event);
 
         verify(event, never()).setCancelled(true);
-        verify(controller, never()).openMenu(any(), any(), any());
+        verify(controller, never()).open(any(), any(), any());
     }
 
     @Test
@@ -87,7 +86,7 @@ class NpcListenerTest {
 
         verify(event).setCancelled(true);
         verify(conversations, never()).start(any(), any(), any());
-        verify(controller, never()).openMenu(any(), any(), any());
+        verify(controller, never()).open(any(), any(), any());
     }
 
     @Test
@@ -108,7 +107,7 @@ class NpcListenerTest {
 
         listener.onNpcClick(event);
 
-        verify(controller, never()).openMenu(any(), any(), any());
+        verify(controller, never()).open(any(), any(), any());
     }
 
     @Test
@@ -118,6 +117,6 @@ class NpcListenerTest {
 
         listener.onNpcClick(event);
 
-        verify(controller).openMenu(playerId, "miner", Component.text("Miner Menu"));
+        verify(controller).open(playerId, "miner", "Miner");
     }
 }

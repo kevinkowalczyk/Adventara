@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.npc.bukkit.menu;
+package de.htwsaar.stl.adventara.quest.bukkit.menu.npc;
 
 import de.htwsaar.stl.adventara.bukkit.gui.Page;
 import de.htwsaar.stl.adventara.bukkit.gui.PaginatedMenu;

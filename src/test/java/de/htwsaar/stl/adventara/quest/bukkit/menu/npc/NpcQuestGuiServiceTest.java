@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.npc.bukkit.menu;
+package de.htwsaar.stl.adventara.quest.bukkit.menu.npc;
 
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerQuestScopeQuery;
 import de.htwsaar.stl.adventara.npc.application.port.inbound.NpcCatalogQuery;

@@ -1,9 +1,9 @@
-package de.htwsaar.stl.adventara.npc.bukkit.menu.listener;
+package de.htwsaar.stl.adventara.quest.bukkit.menu.npc.listener;
 
 import de.htwsaar.stl.adventara.debug.CorrelationContext;
 import de.htwsaar.stl.adventara.debug.CorrelationScope;
-import de.htwsaar.stl.adventara.npc.bukkit.menu.NpcQuestGuiController;
-import de.htwsaar.stl.adventara.npc.bukkit.menu.NpcQuestGuiMenu;
+import de.htwsaar.stl.adventara.quest.bukkit.menu.npc.NpcQuestGuiController;
+import de.htwsaar.stl.adventara.quest.bukkit.menu.npc.NpcQuestGuiMenu;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;

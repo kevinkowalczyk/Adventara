@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.npc.bukkit.menu;
+package de.htwsaar.stl.adventara.quest.bukkit.menu.npc;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;

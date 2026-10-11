@@ -4,9 +4,8 @@ import de.htwsaar.stl.adventara.npc.bukkit.NpcKeys;
 import de.htwsaar.stl.adventara.dialogue.application.port.inbound.DialogueConversationUseCase;
 import de.htwsaar.stl.adventara.dialogue.application.port.inbound.DialogueSessionQuery;
 import de.htwsaar.stl.adventara.dialogue.domain.session.DialogueInput;
-import de.htwsaar.stl.adventara.npc.bukkit.menu.NpcQuestGuiController;
+import de.htwsaar.stl.adventara.npc.application.port.NpcQuestMenuPort;
 import de.htwsaar.stl.adventara.npc.application.port.inbound.NpcCatalogQuery;
-import net.kyori.adventure.text.Component;
 import org.bukkit.Input;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Entity;
@@ -20,7 +19,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 @org.springframework.stereotype.Component
 public class NpcListener implements Listener {
 
-    private final NpcQuestGuiController controller;
+    private final NpcQuestMenuPort menus;
     private final NpcCatalogQuery npcCatalog;
     private final DialogueConversationUseCase conversations;
     private final DialogueSessionQuery dialogueSessions;
@@ -28,12 +27,12 @@ public class NpcListener implements Listener {
 
     public NpcListener(
             JavaPlugin plugin,
-            NpcQuestGuiController controller,
+            NpcQuestMenuPort menus,
             NpcCatalogQuery npcCatalog,
             DialogueConversationUseCase conversations,
             DialogueSessionQuery dialogueSessions
     ) {
-        this.controller = controller;
+        this.menus = menus;
         this.npcCatalog = npcCatalog;
         this.conversations = conversations;
         this.dialogueSessions = dialogueSessions;
@@ -69,10 +68,8 @@ public class NpcListener implements Listener {
                 return;
             }
 
-            controller.openMenu(event.getPlayer().getUniqueId(),
-                    def.id(),
-                    Component.text(npcCatalog.displayNameOf(def.id()) + " Menu")
-            );
+            menus.open(event.getPlayer().getUniqueId(), def.id(),
+                    npcCatalog.displayNameOf(def.id()));
         });
     }
 }

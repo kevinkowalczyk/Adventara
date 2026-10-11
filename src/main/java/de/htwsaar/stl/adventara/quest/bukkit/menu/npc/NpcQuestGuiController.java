@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.npc.bukkit.menu;
+package de.htwsaar.stl.adventara.quest.bukkit.menu.npc;
 
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.delivery.application.port.inbound.QuestDeliveryService;
