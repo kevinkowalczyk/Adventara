@@ -12,7 +12,7 @@ import de.htwsaar.stl.adventara.dialogue.domain.model.condition.QuestCondition;
 import de.htwsaar.stl.adventara.dialogue.domain.service.DialogueService;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.service.DialogueServiceImpl;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStatusService;
+import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterStatusQuery;
 import de.htwsaar.stl.adventara.quest.application.model.NpcQuestOffer;
 import de.htwsaar.stl.adventara.quest.application.model.NpcQuestOfferAction;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
@@ -56,7 +56,7 @@ class NpcQuestOfferQueryServiceTest {
     @Mock private DialogueRepository dialogueRepository;
     @Mock private SkillSnapshotQuery skillService;
     @Mock private QuestStatusQuery statusService;
-    @Mock private EncounterStatusService encounterStatusService;
+    @Mock private EncounterStatusQuery encounterStatusService;
 
     private NpcQuestOfferQueryService offerQuery;
 
@@ -92,7 +92,7 @@ class NpcQuestOfferQueryServiceTest {
                 NPC_ID, QUEST_ID, NpcQuestOfferAction.UNLOCK_AT_NPC));
         verify(statusService).allFor(PLAYER_ID);
         verify(skillService).snapshotsOf(PLAYER_ID);
-        verify(encounterStatusService).getAllFor(PLAYER_ID);
+        verify(encounterStatusService).allFor(PLAYER_ID);
     }
 
     @Test
@@ -297,7 +297,7 @@ class NpcQuestOfferQueryServiceTest {
         when(dialogueRepository.findByNpcId(NPC_ID)).thenReturn(dialogues);
         when(statusService.allFor(PLAYER_ID)).thenReturn(questStatuses);
         when(skillService.snapshotsOf(PLAYER_ID)).thenReturn(List.copyOf(skills));
-        when(encounterStatusService.getAllFor(PLAYER_ID)).thenReturn(Map.<String, EncounterStatus>of());
+        when(encounterStatusService.allFor(PLAYER_ID)).thenReturn(Map.<String, EncounterStatus>of());
     }
 
     private static Quest quest(String id, Availability method, Requirement... requirements) {

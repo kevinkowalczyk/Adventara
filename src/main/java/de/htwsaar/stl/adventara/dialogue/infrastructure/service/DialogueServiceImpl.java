@@ -5,7 +5,7 @@ import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueChoice;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueNode;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.ConditionContext;
 import de.htwsaar.stl.adventara.dialogue.domain.service.DialogueService;
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStatusService;
+import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterStatusQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillSnapshot;
@@ -24,7 +24,7 @@ public class DialogueServiceImpl implements DialogueService {
 
     private final SkillSnapshotQuery skillSnapshots;
     private final QuestStatusQuery statusQuery;
-    private final EncounterStatusService encounterStatusService;
+    private final EncounterStatusQuery encounterStatuses;
 
     @Override
     public List<DialogueChoice> getPlayerChoices(UUID playerId, DialogueNode node) {
@@ -62,6 +62,6 @@ public class DialogueServiceImpl implements DialogueService {
     private ConditionContext contextFor(UUID playerId) {
         Map<String, QuestStatus> statuses = statusQuery.allFor(playerId);
         List<SkillSnapshot> skills = skillSnapshots.snapshotsOf(playerId);
-        return new ConditionContext(statuses, skills, encounterStatusService.getAllFor(playerId));
+        return new ConditionContext(statuses, skills, encounterStatuses.allFor(playerId));
     }
 }

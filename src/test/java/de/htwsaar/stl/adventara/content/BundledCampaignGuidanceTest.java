@@ -24,7 +24,7 @@ import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.mapper.DialogueMapper;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.parser.DialogueParserYamlImpl;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.service.DialogueServiceImpl;
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStatusService;
+import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterStatusQuery;
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
 import de.htwsaar.stl.adventara.npc.domain.repository.NpcRepository;
 import de.htwsaar.stl.adventara.npc.infrastructure.parser.NpcParserImpl;
@@ -146,8 +146,8 @@ class BundledCampaignGuidanceTest {
                 npc.getDialogues().stream().map(dialogueDefinitions::get).toList()));
         SkillSnapshotQuery skills = mock(SkillSnapshotQuery.class);
         when(skills.snapshotsOf(PLAYER)).thenReturn(List.of());
-        EncounterStatusService encounterStatuses = mock(EncounterStatusService.class);
-        when(encounterStatuses.getAllFor(PLAYER)).thenReturn(Map.of());
+        EncounterStatusQuery encounterStatuses = mock(EncounterStatusQuery.class);
+        when(encounterStatuses.allFor(PLAYER)).thenReturn(Map.of());
         questLifecycle = new QuestLifecycleService(
                 questCatalog, questStatuses, statusWriter, mock(QuestProgressService.class),
                 new SkillRequirementContextSource(skills),

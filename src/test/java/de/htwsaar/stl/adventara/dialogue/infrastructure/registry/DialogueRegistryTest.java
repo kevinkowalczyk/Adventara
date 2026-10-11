@@ -23,9 +23,8 @@ import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules.Dialogue
 import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules.DialogueEncountersRule;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules.DialogueIdentityRule;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.rules.DialogueNodesRule;
-import de.htwsaar.stl.adventara.encounters.domain.model.Encounter;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
-import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterRegistry;
+import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterCatalogQuery;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -41,7 +40,7 @@ class DialogueRegistryTest {
     private static final List<String> RESOURCE_NAMES = List.of("miner.yml");
     private final DialogueParserYamlImpl parser = new DialogueParserYamlImpl();
     private final DialogueLoader loader = mock(DialogueLoader.class);
-    private final EncounterRegistry encounterRegistry = mock(EncounterRegistry.class);
+    private final EncounterCatalogQuery encounterRegistry = mock(EncounterCatalogQuery.class);
     private final QuestCatalogQuery questService = mock(QuestCatalogQuery.class);
 
     private final DialogueRegistry registry = new DialogueRegistry(
@@ -61,7 +60,7 @@ class DialogueRegistryTest {
                 .node("greeting", "Help me!", startEncounterChoice("Yes", "farmer_rescue"))
                 .build();
         when(loader.loadAll(RESOURCE_NAMES)).thenReturn(List.of(config));
-        when(encounterRegistry.getAll()).thenReturn(Map.of("farmer_rescue", mock(Encounter.class)));
+        when(encounterRegistry.encounterIds()).thenReturn(java.util.Set.of("farmer_rescue"));
 
         // Act
         List<Dialogue> dialogues = registry.loadValidatedDialogues();
@@ -111,7 +110,7 @@ class DialogueRegistryTest {
         DialogueConfig config = parser.parse(
                 new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8)));
         when(loader.loadAll(RESOURCE_NAMES)).thenReturn(List.of(config));
-        when(encounterRegistry.getAll()).thenReturn(Map.of("farmer_rescue", mock(Encounter.class)));
+        when(encounterRegistry.encounterIds()).thenReturn(java.util.Set.of("farmer_rescue"));
 
         // Act
         var dialogues = registry.loadValidatedDialogues();

@@ -14,7 +14,7 @@ import de.htwsaar.stl.adventara.dialogue.domain.model.condition.QuestCondition;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.SkillCondition;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueAction;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStatusService;
+import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterStatusQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
@@ -42,7 +42,7 @@ class DialogueServiceTest {
 
     @Mock private SkillSnapshotQuery skillService;
     @Mock private QuestStatusQuery statusService;
-    @Mock private EncounterStatusService encounterStatusService;
+    @Mock private EncounterStatusQuery encounterStatusService;
 
     private DialogueServiceImpl dialogueService;
 
@@ -201,7 +201,7 @@ class DialogueServiceTest {
         DialogueChoice completed = choice("Thank you",
                 new EncounterCondition("farmer_rescue", EncounterStatus.COMPLETED));
         givenPlayerProgress(Map.of());
-        when(encounterStatusService.getAllFor(PLAYER_ID))
+        when(encounterStatusService.allFor(PLAYER_ID))
                 .thenReturn(Map.of("farmer_rescue", status));
 
         // Act
@@ -226,7 +226,7 @@ class DialogueServiceTest {
         Dialogue unrelated = dialogue("unrelated", 20,
                 new EncounterCondition("other_rescue", status));
         givenPlayerProgress(Map.of());
-        when(encounterStatusService.getAllFor(PLAYER_ID))
+        when(encounterStatusService.allFor(PLAYER_ID))
                 .thenReturn(Map.of("farmer_rescue", status));
 
         // Act
@@ -248,7 +248,7 @@ class DialogueServiceTest {
         DialogueChoice conditionalChoice = choice("Help",
                 new EncounterCondition("farmer_rescue", status));
         givenPlayerProgress(Map.of());
-        when(encounterStatusService.getAllFor(PLAYER_ID)).thenReturn(Map.of());
+        when(encounterStatusService.allFor(PLAYER_ID)).thenReturn(Map.of());
 
         // Act
         var selected = dialogueService.getPlayerDialogue(PLAYER_ID, List.of(conditional, fallback));
@@ -271,7 +271,7 @@ class DialogueServiceTest {
         Dialogue unavailable = dialogue("unavailable", 20, encounter,
                 skillLevel(SkillType.COMBAT, 4));
         givenPlayerProgress(Map.of(MATERIALS_QUEST, QuestStatus.COMPLETED), skill(SkillType.COMBAT, 3));
-        when(encounterStatusService.getAllFor(PLAYER_ID))
+        when(encounterStatusService.allFor(PLAYER_ID))
                 .thenReturn(Map.of("farmer_rescue", EncounterStatus.COMPLETED));
 
         // Act
@@ -289,7 +289,7 @@ class DialogueServiceTest {
         DialogueChoice completed = choice("Thank you",
                 new EncounterCondition("farmer_rescue", EncounterStatus.COMPLETED));
         givenPlayerProgress(Map.of());
-        when(encounterStatusService.getAllFor(PLAYER_ID)).thenReturn(
+        when(encounterStatusService.allFor(PLAYER_ID)).thenReturn(
                 Map.of("farmer_rescue", EncounterStatus.INCOMPLETE),
                 Map.of("farmer_rescue", EncounterStatus.COMPLETED));
 
@@ -307,7 +307,7 @@ class DialogueServiceTest {
         // Arrange
         Skill mutableSkill = skill(SkillType.COMBAT, 3);
         givenPlayerProgress(Map.of(MATERIALS_QUEST, QuestStatus.COMPLETED), mutableSkill);
-        when(encounterStatusService.getAllFor(PLAYER_ID))
+        when(encounterStatusService.allFor(PLAYER_ID))
                 .thenReturn(Map.of("farmer_rescue", EncounterStatus.FAILED));
 
         // Act
@@ -326,7 +326,7 @@ class DialogueServiceTest {
                 .containsEntry("farmer_rescue", EncounterStatus.FAILED);
         verify(statusService).allFor(PLAYER_ID);
         verify(skillService).snapshotsOf(PLAYER_ID);
-        verify(encounterStatusService).getAllFor(PLAYER_ID);
+        verify(encounterStatusService).allFor(PLAYER_ID);
     }
 
     private void givenPlayerProgress(Map<String, QuestStatus> questStatuses, Skill... skills) {

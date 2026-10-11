@@ -8,7 +8,7 @@ import de.htwsaar.stl.adventara.dialogue.infrastructure.mapper.DialogueMapper;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.DialogueValidationResult;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.validator.DialogueValidator;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
-import de.htwsaar.stl.adventara.encounters.infrastructure.registry.EncounterRegistry;
+import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterCatalogQuery;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
@@ -25,20 +25,20 @@ public class DialogueRegistry {
     private final DialogueMapper mapper;
     private final List<String> dialogueNames;
     private final QuestCatalogQuery questCatalog;
-    private final EncounterRegistry encounterRegistry;
+    private final EncounterCatalogQuery encounterCatalog;
 
     public DialogueRegistry(
             DialogueLoader loader,
             DialogueValidator validator, DialogueMapper mapper,
             @Qualifier("dialogueResourceNames") List<String> dialogueNames, QuestCatalogQuery questCatalog,
-            EncounterRegistry encounterRegistry
+            EncounterCatalogQuery encounterCatalog
     ) {
         this.loader = loader;
         this.validator = validator;
         this.mapper = mapper;
         this.dialogueNames = dialogueNames;
         this.questCatalog = questCatalog;
-        this.encounterRegistry = encounterRegistry;
+        this.encounterCatalog = encounterCatalog;
     }
 
     public List<Dialogue> loadValidatedDialogues() {
@@ -47,7 +47,7 @@ public class DialogueRegistry {
             List<DialogueConfig> configs = loader.loadAll(dialogueNames);
             Set<String> quests = questCatalog.allQuests().keySet();
             List<DialogueValidationResult> errors = validator.validateAll(
-                    configs, quests, encounterRegistry.getAll().keySet());
+                    configs, quests, encounterCatalog.encounterIds());
 
             if (!errors.isEmpty()) {
                 String details = errors.stream()

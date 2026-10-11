@@ -18,7 +18,7 @@ import de.htwsaar.stl.adventara.dialogue.domain.model.condition.SkillCondition;
 import de.htwsaar.stl.adventara.dialogue.domain.service.DialogueService;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.service.DialogueServiceImpl;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStatusService;
+import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterStatusQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
@@ -42,7 +42,7 @@ class DialogueQuestOfferQueryServiceTest {
     @Mock private DialogueRepository dialogueRepository;
     @Mock private SkillSnapshotQuery skillService;
     @Mock private QuestStatusQuery statusService;
-    @Mock private EncounterStatusService encounterStatusService;
+    @Mock private EncounterStatusQuery encounterStatusService;
 
     private DialogueService dialogueService;
     private DialogueQuestOfferQueryService offerQuery;
@@ -90,7 +90,7 @@ class DialogueQuestOfferQueryServiceTest {
                         new DialogueQuestOffer(NPC_ID, "final_offer"));
         verify(statusService).allFor(PLAYER_ID);
         verify(skillService).snapshotsOf(PLAYER_ID);
-        verify(encounterStatusService).getAllFor(PLAYER_ID);
+        verify(encounterStatusService).allFor(PLAYER_ID);
     }
 
     @Test
@@ -218,7 +218,7 @@ class DialogueQuestOfferQueryServiceTest {
         assertThat(offers).isEmpty();
         verify(statusService, org.mockito.Mockito.never()).allFor(PLAYER_ID);
         verify(skillService, org.mockito.Mockito.never()).snapshotsOf(PLAYER_ID);
-        verify(encounterStatusService, org.mockito.Mockito.never()).getAllFor(PLAYER_ID);
+        verify(encounterStatusService, org.mockito.Mockito.never()).allFor(PLAYER_ID);
     }
 
     @Test
@@ -246,7 +246,7 @@ class DialogueQuestOfferQueryServiceTest {
         when(statusService.allFor(PLAYER_ID)).thenReturn(questStatuses);
         when(skillService.snapshotsOf(PLAYER_ID)).thenAnswer(call ->
                 skills.stream().map(Skill::snapshot).toList());
-        when(encounterStatusService.getAllFor(PLAYER_ID)).thenReturn(encounterStatuses);
+        when(encounterStatusService.allFor(PLAYER_ID)).thenReturn(encounterStatuses);
     }
 
     private static Dialogue dialogue(String id, int priority, Map<String, DialogueNode> nodes) {
