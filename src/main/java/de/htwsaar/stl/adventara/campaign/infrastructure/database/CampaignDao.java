@@ -1,20 +1,18 @@
 package de.htwsaar.stl.adventara.campaign.infrastructure.database;
 
+import de.htwsaar.stl.adventara.campaign.application.port.CampaignStatusRepository;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
 
 import java.util.*;
 
 /** Database access for persisted player-to-campaign status mappings. */
-public interface CampaignDao {
+public interface CampaignDao extends CampaignStatusRepository {
 
     /** Persists all supplied campaign statuses for an existing player. */
     void savePlayer(UUID player, Map<String, CampaignStatus> statuses);
 
     /** Returns campaign ids that have no database row for the player. */
     Set<String> getMissingCampaignIds(UUID player, Set<String> campaignIds);
-
-    /** Creates missing rows with the defined initial {@code LOCKED} status. */
-    void insertCampaignStatuses(UUID player, Collection<String> campaignIds);
 
     /** Reads one persisted campaign status. */
     Optional<CampaignStatus> getCampaignStatus(UUID player, String campaignId);

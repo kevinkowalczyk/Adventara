@@ -9,7 +9,7 @@ import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
 import de.htwsaar.stl.adventara.campaign.domain.model.Completion;
 import de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignInteractionEvent;
-import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
@@ -31,7 +31,7 @@ class CampaignListenerTest {
     private static final String STANDALONE_QUEST = "DailyChallenge";
 
     private CampaignLifecycleService lifecycleService;
-    private CampaignService campaignService;
+    private PlayerCampaignStateReader campaignState;
     private CampaignRepository campaignRepository;
     private EventBus eventBus;
     private CampaignListener listener;
@@ -39,12 +39,12 @@ class CampaignListenerTest {
     @BeforeEach
     void setUp() {
         lifecycleService = mock(CampaignLifecycleService.class);
-        campaignService = mock(CampaignService.class);
+        campaignState = mock(PlayerCampaignStateReader.class);
         campaignRepository = mock(CampaignRepository.class);
         eventBus = new EventBus();
         listener = new CampaignListener(mock(DomainEventSubscriptions.class),
                 lifecycleService,
-                campaignService,
+                campaignState,
                 campaignRepository
         );
         eventBus.register(listener);
@@ -73,7 +73,7 @@ class CampaignListenerTest {
     @Test
     void campaignInteraction_ShouldSelectCampaignForTracking() {
         // Arrange
-        when(campaignService.getCampaignStatus(PLAYER_ID, CAMPAIGN_ID))
+        when(campaignState.getCampaignStatus(PLAYER_ID, CAMPAIGN_ID))
                 .thenReturn(Optional.of(CampaignStatus.IN_PROGRESS));
 
         // Act
@@ -87,7 +87,7 @@ class CampaignListenerTest {
     @Test
     void campaignInteraction_ShouldActivateAvailableCampaign() {
         // Arrange
-        when(campaignService.getCampaignStatus(PLAYER_ID, CAMPAIGN_ID))
+        when(campaignState.getCampaignStatus(PLAYER_ID, CAMPAIGN_ID))
                 .thenReturn(Optional.of(CampaignStatus.AVAILABLE));
 
         // Act
@@ -102,7 +102,7 @@ class CampaignListenerTest {
     @EnumSource(value = CampaignStatus.class, names = {"LOCKED", "COMPLETED"})
     void campaignInteraction_ShouldIgnoreNonInteractiveCampaignStatus(CampaignStatus status) {
         // Arrange
-        when(campaignService.getCampaignStatus(PLAYER_ID, CAMPAIGN_ID))
+        when(campaignState.getCampaignStatus(PLAYER_ID, CAMPAIGN_ID))
                 .thenReturn(Optional.of(status));
 
         // Act
@@ -115,7 +115,7 @@ class CampaignListenerTest {
     @Test
     void campaignInteraction_ShouldIgnoreMissingCampaignStatus() {
         // Arrange
-        when(campaignService.getCampaignStatus(PLAYER_ID, CAMPAIGN_ID))
+        when(campaignState.getCampaignStatus(PLAYER_ID, CAMPAIGN_ID))
                 .thenReturn(Optional.empty());
 
         // Act

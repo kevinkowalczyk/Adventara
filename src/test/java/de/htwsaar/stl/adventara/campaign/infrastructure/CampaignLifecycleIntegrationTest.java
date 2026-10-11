@@ -12,7 +12,9 @@ import de.htwsaar.stl.adventara.campaign.domain.model.Completion;
 import de.htwsaar.stl.adventara.campaign.infrastructure.database.CampaignDao;
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignQuestView;
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignQuestViewService;
-import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
+import de.htwsaar.stl.adventara.campaign.application.port.CampaignStateStore;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignStatusInitializer;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.quest.application.service.QuestLifecycleService;
@@ -64,7 +66,11 @@ class CampaignLifecycleIntegrationTest {
     @Autowired
     private CampaignLifecycleService campaignLifecycleService;
     @Autowired
-    private CampaignService campaignService;
+    private PlayerCampaignStateReader campaignState;
+    @Autowired
+    private CampaignStatusInitializer campaignStatusInitializer;
+    @Autowired
+    private CampaignStateStore campaignStateStore;
     @Autowired
     private CampaignQuestViewService campaignQuestViewService;
     @Autowired
@@ -106,7 +112,7 @@ class CampaignLifecycleIntegrationTest {
         // could be replaced with eventBus.post(new PlayerJoinedEvent(playerId)); since it triggers this exact sequence
         playerDataPersistenceService.load(playerId).join();
         questStatusInitializer.initializeMissing(playerId);
-        campaignService.addMissingCampaigns(playerId, campaignRepository.findAll());
+        campaignStatusInitializer.initializeMissing(playerId);
 
         campaignLifecycleService.unlockEligibleCampaigns(playerId);
         questLifecycleService.unlockEligible(playerId);
@@ -122,13 +128,13 @@ class CampaignLifecycleIntegrationTest {
         campaignLifecycleService.activateCampaign(playerId, SECOND_CAMPAIGN_ID);
 
         // Assert
-        assertThat(campaignService.getCampaignStatus(playerId, SECOND_CAMPAIGN_ID))
+        assertThat(campaignState.getCampaignStatus(playerId, SECOND_CAMPAIGN_ID))
                 .as("second campaign should be in progress")
                 .contains(CampaignStatus.IN_PROGRESS);
-        assertThat(campaignService.getCampaignStatus(playerId, START_CAMPAIGN_ID))
+        assertThat(campaignState.getCampaignStatus(playerId, START_CAMPAIGN_ID))
                 .as("previous campaign should remain in progress")
                 .contains(CampaignStatus.IN_PROGRESS);
-        assertThat(campaignService.getTrackedCampaign(playerId))
+        assertThat(campaignState.getTrackedCampaign(playerId))
                 .as("most recently activated campaign should be tracked")
                 .contains(SECOND_CAMPAIGN_ID);
     }
@@ -152,13 +158,13 @@ class CampaignLifecycleIntegrationTest {
         campaignLifecycleService.selectCampaign(playerId, START_CAMPAIGN_ID);
 
         // Assert
-        assertThat(campaignService.getTrackedCampaign(playerId))
+        assertThat(campaignState.getTrackedCampaign(playerId))
                 .as("selected in-progress campaign should be tracked")
                 .contains(START_CAMPAIGN_ID);
-        assertThat(campaignService.getCampaignStatus(playerId, START_CAMPAIGN_ID))
+        assertThat(campaignState.getCampaignStatus(playerId, START_CAMPAIGN_ID))
                 .as("newly tracked campaign should remain in progress")
                 .contains(CampaignStatus.IN_PROGRESS);
-        assertThat(campaignService.getCampaignStatus(playerId, SECOND_CAMPAIGN_ID))
+        assertThat(campaignState.getCampaignStatus(playerId, SECOND_CAMPAIGN_ID))
                 .as("previously tracked campaign should remain in progress")
                 .contains(CampaignStatus.IN_PROGRESS);
         assertThat(questStatuses.statusOf(playerId, START_QUEST))
@@ -179,14 +185,14 @@ class CampaignLifecycleIntegrationTest {
         campaignLifecycleService.selectCampaign(playerId, FOLLOW_UP_CAMPAIGN_ID);
 
         // Assert
-        assertThat(campaignService.getTrackedCampaign(playerId))
+        assertThat(campaignState.getTrackedCampaign(playerId))
                 .as("invalid selection should preserve the currently tracked campaign")
                 .contains(START_CAMPAIGN_ID);
-        assertThat(campaignService.getCampaignStatus(playerId, FOLLOW_UP_CAMPAIGN_ID))
+        assertThat(campaignState.getCampaignStatus(playerId, FOLLOW_UP_CAMPAIGN_ID))
                 .as("follow up campaign should stay locked")
                 .contains(CampaignStatus.LOCKED);
 
-        assertThat(campaignService.getCampaignStatus(playerId, START_CAMPAIGN_ID))
+        assertThat(campaignState.getCampaignStatus(playerId, START_CAMPAIGN_ID))
                 .as("start campaign should still be in progress")
                 .contains(CampaignStatus.IN_PROGRESS);
     }
@@ -202,10 +208,10 @@ class CampaignLifecycleIntegrationTest {
         playerDataPersistenceService.load(playerId).join();
 
         // Assert
-        assertThat(campaignService.getTrackedCampaign(playerId))
+        assertThat(campaignState.getTrackedCampaign(playerId))
                 .as("tracked campaign after reloading player data")
                 .contains(START_CAMPAIGN_ID);
-        assertThat(campaignService.getCampaignStatus(playerId, START_CAMPAIGN_ID))
+        assertThat(campaignState.getCampaignStatus(playerId, START_CAMPAIGN_ID))
                 .as("campaign status after reloading player data")
                 .contains(CampaignStatus.IN_PROGRESS);
     }
@@ -257,10 +263,10 @@ class CampaignLifecycleIntegrationTest {
         initializePlayerData();
 
         // Assert
-        assertThat(campaignService.getCampaignStatus(playerId, START_CAMPAIGN_ID))
+        assertThat(campaignState.getCampaignStatus(playerId, START_CAMPAIGN_ID))
                 .as("root campaign should be unlocked on init")
                 .contains(CampaignStatus.AVAILABLE);
-        assertThat(campaignService.getCampaignStatus(playerId, FOLLOW_UP_CAMPAIGN_ID))
+        assertThat(campaignState.getCampaignStatus(playerId, FOLLOW_UP_CAMPAIGN_ID))
                 .as("dependent campaign should stay locked until its requirement is met")
                 .contains(CampaignStatus.LOCKED);
         assertThat(questStatuses.statusOf(playerId, STANDALONE_QUEST))
@@ -292,7 +298,7 @@ class CampaignLifecycleIntegrationTest {
         campaignLifecycleService.activateCampaign(playerId, START_CAMPAIGN_ID);
 
         // Assert
-        assertThat(campaignService.getCampaignStatus(playerId, START_CAMPAIGN_ID))
+        assertThat(campaignState.getCampaignStatus(playerId, START_CAMPAIGN_ID))
                 .as("activated campaign status in the cache")
                 .contains(CampaignStatus.IN_PROGRESS);
         assertThat(questStatuses.statusOf(playerId, START_QUEST))
@@ -330,10 +336,10 @@ class CampaignLifecycleIntegrationTest {
         assertThat(questStatuses.statusOf(playerId, START_QUEST))
                 .as("completed final quest status")
                 .contains(QuestStatus.COMPLETED);
-        assertThat(campaignService.getCampaignStatus(playerId, START_CAMPAIGN_ID))
+        assertThat(campaignState.getCampaignStatus(playerId, START_CAMPAIGN_ID))
                 .as("campaign should complete once its final quest is completed")
                 .contains(CampaignStatus.COMPLETED);
-        assertThat(campaignService.getCampaignStatus(playerId, FOLLOW_UP_CAMPAIGN_ID))
+        assertThat(campaignState.getCampaignStatus(playerId, FOLLOW_UP_CAMPAIGN_ID))
                 .as("dependent campaign should become available once its requirement is met")
                 .contains(CampaignStatus.AVAILABLE);
     }
@@ -351,7 +357,7 @@ class CampaignLifecycleIntegrationTest {
         assertThat(questStatuses.statusOf(playerId, START_QUEST))
                 .as("quest should not complete while its campaign is not in progress")
                 .contains(QuestStatus.READY);
-        assertThat(campaignService.getCampaignStatus(playerId, START_CAMPAIGN_ID))
+        assertThat(campaignState.getCampaignStatus(playerId, START_CAMPAIGN_ID))
                 .as("campaign status after rejected quest completion")
                 .contains(CampaignStatus.AVAILABLE);
     }
@@ -360,7 +366,7 @@ class CampaignLifecycleIntegrationTest {
     void globalUnlock_ShouldConsiderStandaloneAndInProgressCampaignQuestsOnly() {
         // Arrange
         initializePlayerData();
-        campaignService.updateStatus(playerId, START_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS);
+        campaignStateStore.put(playerId, START_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS);
 
         // Act
         questLifecycleService.unlockEligible(playerId);

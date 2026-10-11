@@ -21,7 +21,7 @@ import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
 import de.htwsaar.stl.adventara.campaign.domain.model.CampaignRequirement;
 import de.htwsaar.stl.adventara.campaign.domain.model.CampaignType;
-import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -39,14 +39,14 @@ class CampaignGuiServiceTest {
     private static final String REQUIRED_CAMPAIGN_ID = "ancient_ruins";
     private static final String REQUIRED_CAMPAIGN_NAME = "Ancient Ruins";
 
-    private CampaignService campaignService;
+    private PlayerCampaignStateReader campaignState;
     private CampaignRepository campaignRepository;
     private CampaignGuidanceQuery guidanceQuery;
     private CampaignGuiService guiService;
 
     @BeforeEach
     void setUp() {
-        campaignService = mock(CampaignService.class);
+        campaignState = mock(PlayerCampaignStateReader.class);
         campaignRepository = mock(CampaignRepository.class);
         guidanceQuery = mock(CampaignGuidanceQuery.class);
         when(guidanceQuery.getGuidance(any())).thenReturn(new CampaignGuidance(
@@ -55,7 +55,7 @@ class CampaignGuiServiceTest {
                 Optional.empty(),
                 List.of()
         ));
-        guiService = new CampaignGuiService(campaignService, campaignRepository, guidanceQuery);
+        guiService = new CampaignGuiService(campaignState, campaignRepository, guidanceQuery);
     }
 
     @Test
@@ -75,7 +75,7 @@ class CampaignGuiServiceTest {
         givenStatus(AVAILABLE_CAMPAIGN_ID, CampaignStatus.AVAILABLE);
         givenStatus(LOCKED_CAMPAIGN_ID, CampaignStatus.LOCKED);
         givenStatus(COMPLETED_CAMPAIGN_ID, CampaignStatus.COMPLETED);
-        when(campaignService.getTrackedCampaign(PLAYER_ID))
+        when(campaignState.getTrackedCampaign(PLAYER_ID))
                 .thenReturn(Optional.of(IN_PROGRESS_CAMPAIGN_ID));
 
         // Act
@@ -107,9 +107,6 @@ class CampaignGuiServiceTest {
         assertThat(view.entries(CampaignStatus.COMPLETED))
                 .extracting(CampaignEntryView::campaignId)
                 .containsExactly(COMPLETED_CAMPAIGN_ID);
-        verify(campaignService, never()).updateStatus(any(), any(), any());
-        verify(campaignService, never()).trackCampaign(any(), any());
-        verify(campaignService, never()).clearTrackedCampaign(any());
     }
 
     @Test
@@ -142,7 +139,7 @@ class CampaignGuiServiceTest {
         // Arrange
         Campaign campaignWithoutStatus = campaign(LOCKED_CAMPAIGN_ID, "Village Story");
         when(campaignRepository.findAll()).thenReturn(List.of(campaignWithoutStatus));
-        when(campaignService.getCampaignStatus(PLAYER_ID, LOCKED_CAMPAIGN_ID))
+        when(campaignState.getCampaignStatus(PLAYER_ID, LOCKED_CAMPAIGN_ID))
                 .thenReturn(Optional.empty());
 
         // Act
@@ -160,7 +157,7 @@ class CampaignGuiServiceTest {
         Campaign trackedCampaign = campaign(IN_PROGRESS_CAMPAIGN_ID, "Forest Story");
         when(campaignRepository.findAll()).thenReturn(List.of(trackedCampaign));
         givenStatus(IN_PROGRESS_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS);
-        when(campaignService.getTrackedCampaign(PLAYER_ID))
+        when(campaignState.getTrackedCampaign(PLAYER_ID))
                 .thenReturn(Optional.of(IN_PROGRESS_CAMPAIGN_ID));
         CampaignGuidance guidance = new CampaignGuidance(
                 2L,
@@ -189,8 +186,6 @@ class CampaignGuiServiceTest {
                     .contains("Farmer Elin", "Timber for the Barricades", "Quest Journal");
         });
         verify(guidanceQuery).getGuidance(PLAYER_ID);
-        verify(campaignService, never()).trackCampaign(any(), any());
-        verify(campaignService, never()).updateStatus(any(), any(), any());
     }
 
     @Test
@@ -198,7 +193,7 @@ class CampaignGuiServiceTest {
         Campaign trackedCampaign = campaign(IN_PROGRESS_CAMPAIGN_ID, "Forest Story");
         when(campaignRepository.findAll()).thenReturn(List.of(trackedCampaign));
         givenStatus(IN_PROGRESS_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS);
-        when(campaignService.getTrackedCampaign(PLAYER_ID))
+        when(campaignState.getTrackedCampaign(PLAYER_ID))
                 .thenReturn(Optional.of(IN_PROGRESS_CAMPAIGN_ID));
         when(guidanceQuery.getGuidance(PLAYER_ID)).thenReturn(new CampaignGuidance(
                 2L,
@@ -220,7 +215,7 @@ class CampaignGuiServiceTest {
 
     /** Stubs the player's current status for one campaign. */
     private void givenStatus(String campaignId, CampaignStatus status) {
-        when(campaignService.getCampaignStatus(PLAYER_ID, campaignId))
+        when(campaignState.getCampaignStatus(PLAYER_ID, campaignId))
                 .thenReturn(Optional.of(status));
     }
 

@@ -2,6 +2,7 @@ package de.htwsaar.stl.adventara.playerdata.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.player.AchievementSnapshot;
 import de.htwsaar.stl.adventara.achievement.domain.model.progress.AchievementStatisticKey;
@@ -14,8 +15,7 @@ import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.CampaignCache;
 import de.htwsaar.stl.adventara.campaign.infrastructure.database.CampaignDao;
-import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
-import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignServiceImpl;
+import de.htwsaar.stl.adventara.campaign.application.service.CampaignStatusInitializationService;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCache;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
@@ -110,7 +110,7 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
         Quest quest = quest("autosave-quest");
         QuestProgress dirtyProgress = progress(6);
         statusDao.insertInitial(dirtyPlayer, List.of(quest.id()));
-        campaignDao.insertCampaignStatuses(dirtyPlayer, List.of(CAMPAIGN_ID));
+        campaignDao.insertInitial(dirtyPlayer, List.of(CAMPAIGN_ID));
 
         skillCache.saveSkill(dirtyPlayer, dirtySkill);
         progressCache.put(dirtyPlayer, quest.id(), dirtyProgress);
@@ -145,7 +145,7 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
         statusDao.insertInitial(player, List.of(quest.id()));
         statusDao.savePlayer(player, Map.of(quest.id(), QuestStatus.READY));
         progressDao.saveQuestProgress(player, quest.id(), persistedProgress.snapshot());
-        campaignDao.insertCampaignStatuses(player, List.of(CAMPAIGN_ID));
+        campaignDao.insertInitial(player, List.of(CAMPAIGN_ID));
         campaignDao.setCampaignStatus(player, CAMPAIGN_ID, CampaignStatus.AVAILABLE);
 
         persistenceService.load(player).join();
@@ -164,7 +164,7 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
     @Test
     void campaignStatus_ShouldRemainIdenticalAfterSaveUnloadAndReload() {
         UUID player = UUID.randomUUID();
-        campaignDao.insertCampaignStatuses(player, List.of(CAMPAIGN_ID));
+        campaignDao.insertInitial(player, List.of(CAMPAIGN_ID));
         persistenceService.load(player).join();
         campaignCache.put(player, CAMPAIGN_ID, CampaignStatus.COMPLETED);
 
@@ -206,13 +206,12 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
         UUID player = UUID.randomUUID();
         Campaign campaign = new Campaign();
         campaign.setId(CAMPAIGN_ID);
-        CampaignService campaignService = new CampaignServiceImpl(
-                campaignDao,
-                campaignCache,
-                mock(CampaignRepository.class)
-        );
+        CampaignRepository campaignRepository = mock(CampaignRepository.class);
+        when(campaignRepository.findAll()).thenReturn(List.of(campaign));
+        var initializer = new CampaignStatusInitializationService(
+                campaignRepository, campaignCache, campaignDao);
 
-        campaignService.addMissingCampaigns(player, List.of(campaign));
+        initializer.initializeMissing(player);
 
         assertThat(campaignCache.get(player, CAMPAIGN_ID)).contains(CampaignStatus.LOCKED);
         assertThat(campaignDao.getCampaignStatus(player,

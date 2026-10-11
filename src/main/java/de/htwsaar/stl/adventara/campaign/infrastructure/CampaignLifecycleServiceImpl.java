@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.campaign.infrastructure;
 
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
@@ -28,26 +29,27 @@ import org.springframework.stereotype.Service;
 public class CampaignLifecycleServiceImpl implements CampaignLifecycleService {
 
     private final CampaignService campaignService;
+    private final PlayerCampaignStateReader campaignState;
     private final CampaignRepository campaignRepository;
     private final QuestUnlockUseCase questUnlocks;
     private final DomainEventPublisher eventPublisher;
 
     @Override
     public void selectCampaign(UUID playerId, String campaignId) {
-        boolean inProgress = campaignService.getCampaignStatus(playerId, campaignId)
+        boolean inProgress = campaignState.getCampaignStatus(playerId, campaignId)
                 .map(status -> status == CampaignStatus.IN_PROGRESS)
                 .orElse(false);
         if (!inProgress) {
             return;
         }
 
-        Optional<String> previousCampaign = campaignService.getTrackedCampaign(playerId);
+        Optional<String> previousCampaign = campaignState.getTrackedCampaign(playerId);
         if (previousCampaign.filter(campaignId::equals).isPresent()) {
             return;
         }
 
         campaignService.trackCampaign(playerId, campaignId);
-        if (campaignService.getTrackedCampaign(playerId).filter(campaignId::equals).isPresent()) {
+        if (campaignState.getTrackedCampaign(playerId).filter(campaignId::equals).isPresent()) {
             eventPublisher.publish(new CampaignTrackingChangedEvent(
                     playerId, previousCampaign, campaignId));
         }
@@ -64,14 +66,14 @@ public class CampaignLifecycleServiceImpl implements CampaignLifecycleService {
 
     @Override
     public void completeCampaign(UUID player, String campaignId) {
-        campaignService.getCampaignStatus(player, campaignId).ifPresent(c -> {
+        campaignState.getCampaignStatus(player, campaignId).ifPresent(c -> {
 
             if (c != CampaignStatus.IN_PROGRESS) {
                 return;
             }
 
             campaignService.updateStatus(player, campaignId, CampaignStatus.COMPLETED);
-            campaignService.getTrackedCampaign(player)
+            campaignState.getTrackedCampaign(player)
                     .filter(campaignId::equals)
                     .ifPresent(ignored -> campaignService.clearTrackedCampaign(player));
 
@@ -110,7 +112,7 @@ public class CampaignLifecycleServiceImpl implements CampaignLifecycleService {
         return requirements.stream().allMatch(requirement ->
                 switch (requirement.getType()) {
                     case CAMPAIGN_COMPLETED ->
-                            campaignService
+                            campaignState
                                     .getCampaignStatus(player, requirement.getCampaign())
                                     .map(status -> status == CampaignStatus.COMPLETED)
                                     .orElse(false);
@@ -119,7 +121,7 @@ public class CampaignLifecycleServiceImpl implements CampaignLifecycleService {
     }
 
     private boolean isAvailable(UUID playerId, String campaignId) {
-        return campaignService.getCampaignStatus(playerId, campaignId)
+        return campaignState.getCampaignStatus(playerId, campaignId)
                 .map(status -> status == CampaignStatus.AVAILABLE)
                 .orElse(false);
     }

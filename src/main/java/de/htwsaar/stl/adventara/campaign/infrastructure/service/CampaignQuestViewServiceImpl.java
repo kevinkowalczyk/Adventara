@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.campaign.infrastructure.service;
 
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
@@ -14,14 +15,14 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class CampaignQuestViewServiceImpl implements CampaignQuestViewService {
 
-    private final CampaignService campaignService;
+    private final PlayerCampaignStateReader campaignState;
     private final CampaignRepository campaignRepository;
     private final QuestCatalogQuery questCatalog;
     private final QuestStatusQuery questStatuses;
 
     @Override
     public List<CampaignQuestView> getTrackedCampaignQuests(UUID playerId) {
-        return campaignService.getTrackedCampaign(playerId)
+        return campaignState.getTrackedCampaign(playerId)
                 .map(campaignRepository::getQuestKeys)
                 .orElseGet(List::of)
                 .stream()

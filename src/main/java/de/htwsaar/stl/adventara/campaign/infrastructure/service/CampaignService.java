@@ -1,6 +1,5 @@
 package de.htwsaar.stl.adventara.campaign.infrastructure.service;
 
-import de.htwsaar.stl.adventara.campaign.application.port.PlayerCampaignStateReader;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
 
@@ -10,7 +9,7 @@ import java.util.*;
  * Coordinates access to campaign definitions and a player's cached campaign
  * statuses. It does not itself decide which lifecycle transition is valid.
  */
-public interface CampaignService extends PlayerCampaignStateReader {
+public interface CampaignService {
 
     /** Returns configured campaigns that currently have the requested player status. */
     List<Campaign> getCampaignsWithStatus(UUID player, CampaignStatus status);
@@ -23,12 +22,6 @@ public interface CampaignService extends PlayerCampaignStateReader {
 
     /** Clears the tracked campaign without changing any campaign status. */
     void clearTrackedCampaign(UUID playerId);
-
-    /** Persists and initializes newly introduced campaign definitions as {@code LOCKED}. */
-    void addMissingCampaigns(UUID player, Collection<Campaign> campaigns);
-
-    /** Returns configured campaigns for which the player has no cached status yet. */
-    Collection<Campaign> findMissingCampaigns(UUID player);
 
     /**
      * Returns quests that currently belong to the player's playable scope:

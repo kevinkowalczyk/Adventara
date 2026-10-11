@@ -4,7 +4,6 @@ import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.CampaignCache;
-import de.htwsaar.stl.adventara.campaign.infrastructure.database.CampaignDao;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -22,49 +21,15 @@ class CampaignServiceTest {
     private static final String IN_PROGRESS_QUEST_NAME = "VillageTrial";
     private static final String LOCKED_CAMPAIGN_QUEST_NAME = "DragonHunt";
 
-    private CampaignDao campaignDao;
     private CampaignCache campaignCache;
     private CampaignRepository campaignRepository;
     private CampaignService campaignService;
 
     @BeforeEach
     void setUp() {
-        campaignDao = mock(CampaignDao.class);
         campaignCache = mock(CampaignCache.class);
         campaignRepository = mock(CampaignRepository.class);
-        campaignService = new CampaignServiceImpl(campaignDao, campaignCache, campaignRepository);
-    }
-
-    @Test
-    void getCampaignStatus_ShouldReturnCachedStatus() {
-        // Arrange
-        when(campaignCache.get(PLAYER_ID, STORY_CAMPAIGN_ID))
-                .thenReturn(Optional.of(CampaignStatus.IN_PROGRESS));
-
-        // Act
-        Optional<CampaignStatus> status = campaignService.getCampaignStatus(
-                PLAYER_ID,
-                STORY_CAMPAIGN_ID
-        );
-
-        // Assert
-        assertThat(status)
-                .contains(CampaignStatus.IN_PROGRESS);
-    }
-
-    @Test
-    void getCampaignStatus_ShouldReturnEmpty_WhenCampaignIsNotCached() {
-        // Arrange
-        when(campaignCache.get(PLAYER_ID, STORY_CAMPAIGN_ID)).thenReturn(Optional.empty());
-
-        // Act
-        Optional<CampaignStatus> status = campaignService.getCampaignStatus(
-                PLAYER_ID,
-                STORY_CAMPAIGN_ID
-        );
-
-        // Assert
-        assertThat(status).isEmpty();
+        campaignService = new CampaignServiceImpl(campaignCache, campaignRepository);
     }
 
     @Test
@@ -82,24 +47,6 @@ class CampaignServiceTest {
                 STORY_CAMPAIGN_ID,
                 CampaignStatus.COMPLETED
         );
-        verify(campaignDao, never()).setCampaignStatus(
-                PLAYER_ID,
-                STORY_CAMPAIGN_ID,
-                CampaignStatus.COMPLETED
-        );
-    }
-
-    @Test
-    void getTrackedCampaign_ShouldReturnCachedSelection() {
-        // Arrange
-        when(campaignCache.getTrackedCampaign(PLAYER_ID))
-                .thenReturn(Optional.of(STORY_CAMPAIGN_ID));
-
-        // Act
-        Optional<String> trackedCampaignId = campaignService.getTrackedCampaign(PLAYER_ID);
-
-        // Assert
-        assertThat(trackedCampaignId).contains(STORY_CAMPAIGN_ID);
     }
 
     @Test
@@ -123,58 +70,6 @@ class CampaignServiceTest {
 
         // Assert
         verify(campaignCache).clearTrackedCampaign(PLAYER_ID);
-    }
-
-    @Test
-    void addMissingCampaigns_ShouldPersistAndCacheLockedStatuses() {
-        // Arrange
-        Campaign storyCampaign = campaign(STORY_CAMPAIGN_ID);
-        Campaign playtestCampaign = campaign(PLAYTEST_CAMPAIGN_ID);
-
-        // Act
-        campaignService.addMissingCampaigns(
-                PLAYER_ID,
-                List.of(storyCampaign, playtestCampaign)
-        );
-
-        // Assert
-        verify(campaignDao).insertCampaignStatuses(
-                PLAYER_ID,
-                List.of(STORY_CAMPAIGN_ID, PLAYTEST_CAMPAIGN_ID)
-        );
-        verify(campaignCache).putAll(PLAYER_ID, Map.of(
-                STORY_CAMPAIGN_ID, CampaignStatus.LOCKED,
-                PLAYTEST_CAMPAIGN_ID, CampaignStatus.LOCKED
-        ));
-    }
-
-    @Test
-    void addMissingCampaigns_ShouldDoNothing_WhenCollectionIsEmpty() {
-        // Act
-        campaignService.addMissingCampaigns(PLAYER_ID, List.of());
-
-        // Assert
-        verifyNoInteractions(campaignDao, campaignCache, campaignRepository);
-    }
-
-    @Test
-    void findMissingCampaigns_ShouldExcludeCachedCampaigns() {
-        // Arrange
-        Campaign storyCampaign = campaign(STORY_CAMPAIGN_ID);
-        Campaign playtestCampaign = campaign(PLAYTEST_CAMPAIGN_ID);
-        when(campaignRepository.findAll()).thenReturn(List.of(storyCampaign, playtestCampaign));
-        when(campaignCache.getAll(PLAYER_ID)).thenReturn(Map.of(
-                STORY_CAMPAIGN_ID,
-                CampaignStatus.COMPLETED
-        ));
-
-        // Act
-        var missingCampaigns = campaignService.findMissingCampaigns(PLAYER_ID);
-
-        // Assert
-        assertThat(missingCampaigns)
-                .as("already cached campaign statuses should not be initialized again")
-                .containsExactly(playtestCampaign);
     }
 
     @Test

@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.campaign.infrastructure.service;
 
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
@@ -24,7 +25,7 @@ class CampaignQuestViewServiceTest {
     private static final String SECOND_QUEST_NAME = "Defend the Village";
     private static final String STANDALONE_QUEST_NAME = "Daily Challenge";
 
-    private CampaignService campaignService;
+    private PlayerCampaignStateReader campaignState;
     private CampaignRepository campaignRepository;
     private QuestCatalogQuery questService;
     private QuestStatusQuery questStatusService;
@@ -32,12 +33,12 @@ class CampaignQuestViewServiceTest {
 
     @BeforeEach
     void setUp() {
-        campaignService = mock(CampaignService.class);
+        campaignState = mock(PlayerCampaignStateReader.class);
         campaignRepository = mock(CampaignRepository.class);
         questService = mock(QuestCatalogQuery.class);
         questStatusService = mock(QuestStatusQuery.class);
         viewService = new CampaignQuestViewServiceImpl(
-                campaignService,
+                campaignState,
                 campaignRepository,
                 questService,
                 questStatusService
@@ -49,7 +50,7 @@ class CampaignQuestViewServiceTest {
         // Arrange
         Quest firstQuest = quest(FIRST_QUEST_NAME);
         Quest secondQuest = quest(SECOND_QUEST_NAME);
-        when(campaignService.getTrackedCampaign(PLAYER_ID)).thenReturn(Optional.of(CAMPAIGN_ID));
+        when(campaignState.getTrackedCampaign(PLAYER_ID)).thenReturn(Optional.of(CAMPAIGN_ID));
         when(campaignRepository.getQuestKeys(CAMPAIGN_ID))
                 .thenReturn(List.of(FIRST_QUEST_NAME, SECOND_QUEST_NAME));
         when(questService.getQuest(FIRST_QUEST_NAME)).thenReturn(Optional.of(firstQuest));
@@ -70,15 +71,12 @@ class CampaignQuestViewServiceTest {
                         new CampaignQuestView(secondQuest, QuestStatus.LOCKED)
                 );
         verify(questService, never()).getQuest(STANDALONE_QUEST_NAME);
-        verify(campaignService, never()).trackCampaign(any(), any());
-        verify(campaignService, never()).clearTrackedCampaign(any());
-        verify(campaignService, never()).updateStatus(any(), any(), any());
     }
 
     @Test
     void getTrackedCampaignQuests_ShouldReturnEmptyView_WhenNoCampaignIsTracked() {
         // Arrange
-        when(campaignService.getTrackedCampaign(PLAYER_ID)).thenReturn(Optional.empty());
+        when(campaignState.getTrackedCampaign(PLAYER_ID)).thenReturn(Optional.empty());
 
         // Act
         List<CampaignQuestView> questViews = viewService.getTrackedCampaignQuests(PLAYER_ID);
@@ -93,7 +91,7 @@ class CampaignQuestViewServiceTest {
     @Test
     void getTrackedCampaignQuests_ShouldReturnEmptyView_WhenCampaignHasNoQuests() {
         // Arrange
-        when(campaignService.getTrackedCampaign(PLAYER_ID)).thenReturn(Optional.of(CAMPAIGN_ID));
+        when(campaignState.getTrackedCampaign(PLAYER_ID)).thenReturn(Optional.of(CAMPAIGN_ID));
         when(campaignRepository.getQuestKeys(CAMPAIGN_ID)).thenReturn(List.of());
 
         // Act
@@ -111,7 +109,7 @@ class CampaignQuestViewServiceTest {
         // Arrange
         Quest firstQuest = quest(FIRST_QUEST_NAME);
         Quest secondQuest = quest(SECOND_QUEST_NAME);
-        when(campaignService.getTrackedCampaign(PLAYER_ID))
+        when(campaignState.getTrackedCampaign(PLAYER_ID))
                 .thenReturn(Optional.of(CAMPAIGN_ID), Optional.of(OTHER_CAMPAIGN_ID));
         when(campaignRepository.getQuestKeys(CAMPAIGN_ID)).thenReturn(List.of(FIRST_QUEST_NAME));
         when(campaignRepository.getQuestKeys(OTHER_CAMPAIGN_ID)).thenReturn(List.of(SECOND_QUEST_NAME));

@@ -15,9 +15,9 @@ import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
 import de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleServiceImpl;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.CampaignCacheImpl;
-import de.htwsaar.stl.adventara.campaign.infrastructure.database.CampaignDao;
 import de.htwsaar.stl.adventara.campaign.infrastructure.parser.YamlCampaignParserImpl;
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
+import de.htwsaar.stl.adventara.campaign.application.service.CampaignStateQueryService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignServiceImpl;
 import de.htwsaar.stl.adventara.campaign.infrastructure.service.PlayerQuestScopeServiceImpl;
 import de.htwsaar.stl.adventara.dialogue.application.port.DialogueRepository;
@@ -94,6 +94,7 @@ class BundledCampaignGuidanceTest {
     private final CampaignCacheImpl campaignCache = new CampaignCacheImpl(playerData);
     private final QuestStatusCacheImpl questStatuses = new QuestStatusCacheImpl(playerData);
     private CampaignService campaignService;
+    private CampaignStateQueryService campaignState;
     private CampaignLifecycleService campaignLifecycle;
     private CampaignGuidanceQuery guidanceQuery;
     private CampaignGuiService menuService;
@@ -131,12 +132,12 @@ class BundledCampaignGuidanceTest {
             campaign.getQuests().forEach(id -> when(campaigns.findCampaignIdForQuest(id))
                     .thenReturn(Optional.of(campaign.getId())));
         });
-        campaignService = new CampaignServiceImpl(
-                mock(CampaignDao.class), campaignCache, campaigns);
+        campaignService = new CampaignServiceImpl(campaignCache, campaigns);
+        campaignState = new CampaignStateQueryService(campaignCache);
         var statuses = new QuestStatusQueryService(questStatuses);
         var statusWriter = new QuestStatusWriter(questStatuses, publisher);
         var scope = new PlayerQuestScopeServiceImpl(
-                statuses, campaignService, campaigns, questCatalog);
+                statuses, campaignService, campaignState, campaigns, questCatalog);
         NpcRepository npcs = mock(NpcRepository.class);
         DialogueRepository dialogues = mock(DialogueRepository.class);
         List<NpcDefinition> npcDefinitions;
@@ -157,16 +158,16 @@ class BundledCampaignGuidanceTest {
                 new CampaignQuestPlayabilityAdapter(campaignService), publisher);
         subscriptions.register(new QuestLifecycleEventListener(subscriptions, questLifecycle, questLifecycle));
         campaignLifecycle = new CampaignLifecycleServiceImpl(
-                campaignService, campaigns, questLifecycle, publisher);
+                campaignService, campaignState, campaigns, questLifecycle, publisher);
         var dialogueService = new DialogueServiceImpl(skills, statuses, encounterStatuses);
         guidanceQuery = new CampaignGuidanceQueryService(
-                readiness, campaignService, campaigns, questCatalog, statuses,
+                readiness, campaignState, campaigns, questCatalog, statuses,
                 mock(QuestProgressQuery.class), npcs,
                 new NpcQuestOfferQueryService(questCatalog, questCatalog, scope, dialogueService, dialogues),
                 new DialogueQuestOfferQueryService(dialogues, dialogueService));
-        menuService = new CampaignGuiService(campaignService, campaigns, guidanceQuery);
+        menuService = new CampaignGuiService(campaignState, campaigns, guidanceQuery);
         campaignListener = new CampaignListener(
-                subscriptions, campaignLifecycle, campaignService, campaigns);
+                subscriptions, campaignLifecycle, campaignState, campaigns);
         var coordinator = new CampaignTransitionNotificationCoordinator(
                 campaignNotificationScheduler, readiness, guidanceQuery, campaigns, questCatalog,
                 new NotificationFactory(), (player, notification) -> notifications.add(notification));
@@ -251,7 +252,7 @@ class BundledCampaignGuidanceTest {
         scheduler.advanceTimeBy(Duration.ofMillis(50));
 
         // Assert
-        assertThat(campaignService.getCampaignStatus(PLAYER, "broken_banner"))
+        assertThat(campaignState.getCampaignStatus(PLAYER, "broken_banner"))
                 .contains(CampaignStatus.AVAILABLE);
         assertThat(notifications).hasSize(2);
         assertThat(notifications.getFirst()).isInstanceOfSatisfying(

@@ -12,7 +12,8 @@ import de.htwsaar.stl.adventara.campaign.domain.model.Completion;
 import de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignAvailableEvent;
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignCompletedEvent;
-import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignStatusInitializer;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
 import de.htwsaar.stl.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
@@ -78,7 +79,9 @@ public class CampaignEndToEndTest {
     @Autowired
     private CampaignLifecycleService campaignLifecycleService;
     @Autowired
-    private CampaignService campaignService;
+    private PlayerCampaignStateReader campaignState;
+    @Autowired
+    private CampaignStatusInitializer campaignStatusInitializer;
     @Autowired
     private QuestLifecycleService questLifecycleService;
     @Autowired
@@ -120,7 +123,7 @@ public class CampaignEndToEndTest {
         assertThat(questStatuses.statusOf(playerId, FOREST_QUEST))
                 .as("active quest of an untracked in-progress campaign should become ready")
                 .contains(QuestStatus.READY);
-        assertThat(campaignService.getTrackedCampaign(playerId))
+        assertThat(campaignState.getTrackedCampaign(playerId))
                 .as("progress in another campaign should not change the tracked campaign")
                 .contains(BUILDER_CAMPAIGN_ID);
         assertThat(eventRecorder.progressUpdatedEvents)
@@ -139,16 +142,16 @@ public class CampaignEndToEndTest {
         assertThat(questStatuses.statusOf(playerId, FOREST_QUEST))
                 .as("ready quest should complete through the interaction event")
                 .contains(QuestStatus.COMPLETED);
-        assertThat(campaignService.getCampaignStatus(playerId, FOREST_CAMPAIGN_ID))
+        assertThat(campaignState.getCampaignStatus(playerId, FOREST_CAMPAIGN_ID))
                 .as("campaign should complete when its final quest completes")
                 .contains(CampaignStatus.COMPLETED);
-        assertThat(campaignService.getCampaignStatus(playerId, FOLLOW_UP_CAMPAIGN_ID))
+        assertThat(campaignState.getCampaignStatus(playerId, FOLLOW_UP_CAMPAIGN_ID))
                 .as("dependent campaign should become available")
                 .contains(CampaignStatus.AVAILABLE);
-        assertThat(campaignService.getCampaignStatus(playerId, BUILDER_CAMPAIGN_ID))
+        assertThat(campaignState.getCampaignStatus(playerId, BUILDER_CAMPAIGN_ID))
                 .as("unrelated in-progress campaign should remain unchanged")
                 .contains(CampaignStatus.IN_PROGRESS);
-        assertThat(campaignService.getTrackedCampaign(playerId))
+        assertThat(campaignState.getTrackedCampaign(playerId))
                 .as("completing an untracked campaign should preserve tracking")
                 .contains(BUILDER_CAMPAIGN_ID);
         assertThat(eventRecorder.questCompletedEvents)
@@ -191,7 +194,7 @@ public class CampaignEndToEndTest {
                 .as("both completed objectives should emit ready events")
                 .extracting(QuestReadyEvent::getQuestKey)
                 .containsExactlyInAnyOrder(FOREST_QUEST, BUILDER_QUEST);
-        assertThat(campaignService.getTrackedCampaign(playerId))
+        assertThat(campaignState.getTrackedCampaign(playerId))
                 .as("parallel quest progress should preserve the selected campaign")
                 .contains(BUILDER_CAMPAIGN_ID);
     }
@@ -219,7 +222,7 @@ public class CampaignEndToEndTest {
     private void initializePlayerData() {
         playerDataPersistenceService.load(playerId).join();
         questStatusInitializer.initializeMissing(playerId);
-        campaignService.addMissingCampaigns(playerId, campaignRepository.findAll());
+        campaignStatusInitializer.initializeMissing(playerId);
         campaignLifecycleService.unlockEligibleCampaigns(playerId);
         questLifecycleService.unlockEligible(playerId);
     }

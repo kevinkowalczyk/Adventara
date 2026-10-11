@@ -2,6 +2,7 @@ package de.htwsaar.stl.adventara.campaign.infrastructure.service;
 
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.application.port.PlayerQuestScopeService;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
@@ -22,6 +23,7 @@ public class PlayerQuestScopeServiceImpl implements PlayerQuestScopeService {
 
     private final QuestStatusQuery statusQuery;
     private final CampaignService campaignService;
+    private final PlayerCampaignStateReader campaignState;
     private final CampaignRepository campaignRepository;
     private final QuestCatalogQuery questCatalog;
 
@@ -34,7 +36,7 @@ public class PlayerQuestScopeServiceImpl implements PlayerQuestScopeService {
 
     @Override
     public Set<String> getTrackedCampaignQuestNames(UUID playerId) {
-        return campaignService.getTrackedCampaign(playerId)
+        return campaignState.getTrackedCampaign(playerId)
                 .map(campaignRepository::getQuestKeys)
                 .map(Set::copyOf)
                 .orElseGet(Set::of);

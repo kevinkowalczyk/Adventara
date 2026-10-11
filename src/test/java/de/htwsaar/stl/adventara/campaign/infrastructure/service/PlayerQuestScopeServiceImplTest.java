@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.campaign.infrastructure.service;
 
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
@@ -26,6 +27,7 @@ class PlayerQuestScopeServiceImplTest {
     private static final String CAMPAIGN_QUEST = "Defend Ashwood";
 
     private CampaignService campaignService;
+    private PlayerCampaignStateReader campaignState;
     private CampaignRepository campaignRepository;
     private QuestStatusQuery statusService;
     private QuestCatalogQuery questService;
@@ -34,18 +36,19 @@ class PlayerQuestScopeServiceImplTest {
     @BeforeEach
     void setUp() {
         campaignService = mock(CampaignService.class);
+        campaignState = mock(PlayerCampaignStateReader.class);
         campaignRepository = mock(CampaignRepository.class);
         statusService = mock(QuestStatusQuery.class);
         questService = mock(QuestCatalogQuery.class);
         scopeService = new PlayerQuestScopeServiceImpl(
-                statusService, campaignService, campaignRepository, questService);
+                statusService, campaignService, campaignState, campaignRepository, questService);
     }
 
     @Test
     void getCurrentQuestNames_ShouldCombineStandaloneAndTrackedCampaign() {
         // Arrange
         when(campaignRepository.getStandaloneQuestNames()).thenReturn(Set.of(STANDALONE_QUEST));
-        when(campaignService.getTrackedCampaign(PLAYER_ID)).thenReturn(Optional.of(CAMPAIGN_ID));
+        when(campaignState.getTrackedCampaign(PLAYER_ID)).thenReturn(Optional.of(CAMPAIGN_ID));
         when(campaignRepository.getQuestKeys(CAMPAIGN_ID)).thenReturn(List.of(CAMPAIGN_QUEST));
 
         // Act
@@ -60,7 +63,7 @@ class PlayerQuestScopeServiceImplTest {
     @Test
     void getTrackedCampaignQuestNames_ShouldBeEmptyWithoutTrackedCampaign() {
         // Arrange
-        when(campaignService.getTrackedCampaign(PLAYER_ID)).thenReturn(Optional.empty());
+        when(campaignState.getTrackedCampaign(PLAYER_ID)).thenReturn(Optional.empty());
 
         // Act
         Set<String> questNames = scopeService.getTrackedCampaignQuestNames(PLAYER_ID);

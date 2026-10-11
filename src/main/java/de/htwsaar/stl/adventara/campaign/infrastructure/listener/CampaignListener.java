@@ -1,10 +1,10 @@
 package de.htwsaar.stl.adventara.campaign.infrastructure.listener;
 
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
 import de.htwsaar.stl.adventara.campaign.infrastructure.CampaignLifecycleService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.events.CampaignInteractionEvent;
-import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import jakarta.annotation.PostConstruct;
@@ -26,7 +26,7 @@ public class CampaignListener {
     private final DomainEventSubscriptions eventSubscriptions;
 
     private final CampaignLifecycleService lifecycleService;
-    private final CampaignService campaignService;
+    private final PlayerCampaignStateReader campaignState;
     private final CampaignRepository campaignRepository;
 
     @PostConstruct
@@ -39,7 +39,7 @@ public class CampaignListener {
         UUID player = event.getPlayer();
         String campaignId = event.getCampaignId();
 
-        campaignService.getCampaignStatus(player, campaignId).ifPresent(status -> {
+        campaignState.getCampaignStatus(player, campaignId).ifPresent(status -> {
             if (status == CampaignStatus.AVAILABLE) {
                 lifecycleService.activateCampaign(player, campaignId);
             } else if (status == CampaignStatus.IN_PROGRESS) {

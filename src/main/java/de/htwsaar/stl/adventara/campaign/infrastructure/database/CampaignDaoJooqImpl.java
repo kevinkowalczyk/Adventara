@@ -62,7 +62,7 @@ public class CampaignDaoJooqImpl implements CampaignDao {
     }
 
     @Override
-    public void insertCampaignStatuses(UUID player, Collection<String> campaignIds) {
+    public void insertInitial(UUID player, Collection<String> campaignIds) {
         if (campaignIds.isEmpty()) {
             return;
         }
