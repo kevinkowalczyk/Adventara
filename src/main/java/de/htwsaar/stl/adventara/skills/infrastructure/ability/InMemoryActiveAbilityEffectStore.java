@@ -1,9 +1,9 @@
 package de.htwsaar.stl.adventara.skills.infrastructure.ability;
 
-import de.htwsaar.stl.adventara.skills.domain.ability.ActiveEffectService;
+import de.htwsaar.stl.adventara.skills.application.port.ActiveAbilityEffectStore;
 
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -11,8 +11,8 @@ import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
-@Service
-public class InMemoryActiveEffectServiceImpl implements ActiveEffectService {
+@Component
+public class InMemoryActiveAbilityEffectStore implements ActiveAbilityEffectStore {
 
     private record ActiveEntry(Instant activatedAt, Duration duration) {
         boolean isExpired(Clock clock) {
@@ -23,7 +23,7 @@ public class InMemoryActiveEffectServiceImpl implements ActiveEffectService {
     private final Clock clock;
     private final Map<UUID, Map<AbilityType, ActiveEntry>> activeEffects = new ConcurrentHashMap<>();
 
-    public InMemoryActiveEffectServiceImpl(Clock clock) {
+    public InMemoryActiveAbilityEffectStore(Clock clock) {
         this.clock = clock;
     }
 

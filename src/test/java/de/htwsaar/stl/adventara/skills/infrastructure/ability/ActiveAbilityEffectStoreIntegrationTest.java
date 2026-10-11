@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.skills.infrastructure.ability;
 
 import de.htwsaar.stl.adventara.TestConfig;
-import de.htwsaar.stl.adventara.skills.domain.ability.ActiveEffectService;
+import de.htwsaar.stl.adventara.skills.application.port.ActiveAbilityEffectStore;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -16,10 +16,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @ExtendWith(SpringExtension.class)
 @ContextConfiguration(classes = {TestConfig.class})
-public class ActiveEffectServiceIntegrationTest {
+public class ActiveAbilityEffectStoreIntegrationTest {
 
     @Autowired
-    ActiveEffectService effectService;
+    ActiveAbilityEffectStore effectService;
 
     @Test
     public void activatingAbility_ShouldBeIndependent_ForDifferentPlayers() {

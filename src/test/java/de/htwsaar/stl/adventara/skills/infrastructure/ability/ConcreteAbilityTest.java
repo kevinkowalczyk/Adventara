@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.skills.infrastructure.ability;
 
 import de.htwsaar.stl.adventara.skills.domain.ability.AbilityService;
-import de.htwsaar.stl.adventara.skills.domain.ability.ActiveEffectService;
+import de.htwsaar.stl.adventara.skills.application.port.ActiveAbilityEffectStore;
 import de.htwsaar.stl.adventara.skills.domain.ability.SkillAbility;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityValue;
@@ -122,7 +122,7 @@ class ConcreteAbilityTest {
     /** Creates either ability with isolated collaborators for identical behavior checks. */
     private AbilityFixture fixture(AbilityType abilityType) {
         AbilityService abilityService = mock(AbilityService.class);
-        ActiveEffectService activeEffectService = mock(ActiveEffectService.class);
+        ActiveAbilityEffectStore activeEffectService = mock(ActiveAbilityEffectStore.class);
         return switch (abilityType) {
             case TREE_FELLER -> new AbilityFixture(
                     new TreeFellerAbility(abilityService, activeEffectService),
@@ -138,7 +138,7 @@ class ConcreteAbilityTest {
             SkillAbility ability,
             SkillType skillType,
             AbilityService abilityService,
-            ActiveEffectService activeEffectService
+            ActiveAbilityEffectStore activeEffectService
     ) {
     }
 }

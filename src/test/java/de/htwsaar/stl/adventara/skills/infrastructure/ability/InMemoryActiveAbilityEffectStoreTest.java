@@ -11,17 +11,17 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class InMemoryActiveEffectServiceImplTest {
+class InMemoryActiveAbilityEffectStoreTest {
 
     private static final Duration EFFECT_DURATION = Duration.ofSeconds(10);
 
     private MutableClock clock;
-    private InMemoryActiveEffectServiceImpl activeEffects;
+    private InMemoryActiveAbilityEffectStore activeEffects;
 
     @BeforeEach
     void setUp() {
         clock = new MutableClock(Instant.parse("2026-01-01T00:00:00Z"));
-        activeEffects = new InMemoryActiveEffectServiceImpl(clock);
+        activeEffects = new InMemoryActiveAbilityEffectStore(clock);
     }
 
 

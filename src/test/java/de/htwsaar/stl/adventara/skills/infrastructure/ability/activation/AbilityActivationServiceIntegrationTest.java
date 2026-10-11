@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.skills.infrastructure.ability.activation;
 
 import de.htwsaar.stl.adventara.TestConfig;
-import de.htwsaar.stl.adventara.skills.domain.ability.ActiveEffectService;
+import de.htwsaar.stl.adventara.skills.application.port.ActiveAbilityEffectStore;
 import de.htwsaar.stl.adventara.skills.domain.ability.activation.AbilityActivationService;
 import de.htwsaar.stl.adventara.skills.domain.ability.activation.ActivationResult;
 import de.htwsaar.stl.adventara.skills.domain.ability.cooldown.CooldownService;
@@ -30,7 +30,7 @@ public class AbilityActivationServiceIntegrationTest {
     SkillCache skillCache;
 
     @Autowired
-    ActiveEffectService activeEffectService;
+    ActiveAbilityEffectStore activeEffectService;
 
     @Autowired
     CooldownService cooldownService;

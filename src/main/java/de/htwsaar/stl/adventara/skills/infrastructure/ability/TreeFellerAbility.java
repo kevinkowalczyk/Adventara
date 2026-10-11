@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.skills.infrastructure.ability;
 
 import de.htwsaar.stl.adventara.skills.domain.ability.AbilityService;
-import de.htwsaar.stl.adventara.skills.domain.ability.ActiveEffectService;
+import de.htwsaar.stl.adventara.skills.application.port.ActiveAbilityEffectStore;
 import de.htwsaar.stl.adventara.skills.domain.ability.SkillAbility;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityValue;
@@ -19,7 +19,7 @@ public class TreeFellerAbility implements SkillAbility {
     private static final Duration ACTIVE_DURATION = Duration.ofSeconds(15);
 
     private final AbilityService abilityService;
-    private final ActiveEffectService activeEffectService;
+    private final ActiveAbilityEffectStore activeEffectService;
 
     @Override
     public SkillType skillType() {

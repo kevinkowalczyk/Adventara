@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.skills.domain.ability;
+package de.htwsaar.stl.adventara.skills.application.port;
 
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
 
@@ -12,7 +12,7 @@ import java.util.UUID;
  * activation. This service is responsible only for tracking the effect state
  * and does not define the behavior of the effect itself.</p>
  */
-public interface ActiveEffectService {
+public interface ActiveAbilityEffectStore {
 
     /**
      * Checks whether an ability's active effect is currently active for a player.

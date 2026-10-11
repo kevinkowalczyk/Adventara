@@ -39,7 +39,7 @@ class CooldownCleanupTest {
     private final UUID playerId = UUID.randomUUID();
     private MutableClock clock;
     private InMemoryCooldownServiceImpl cooldowns;
-    private InMemoryActiveEffectServiceImpl effects;
+    private InMemoryActiveAbilityEffectStore effects;
     private PlatformTaskScheduler scheduler;
     private EventBus events;
     private CooldownCleanup cleanup;
@@ -49,7 +49,7 @@ class CooldownCleanupTest {
     void setUp() {
         clock = new MutableClock(Instant.parse("2026-01-01T00:00:00Z"));
         cooldowns = spy(new InMemoryCooldownServiceImpl(clock));
-        effects = spy(new InMemoryActiveEffectServiceImpl(clock));
+        effects = spy(new InMemoryActiveAbilityEffectStore(clock));
         events = new EventBus();
         tasks = new ArrayList<>();
         scheduler = mock(PlatformTaskScheduler.class);

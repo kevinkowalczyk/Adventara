@@ -1,11 +1,10 @@
 package de.htwsaar.stl.adventara.skills.bukkit.registries.block.Mining;
 
+import de.htwsaar.stl.adventara.skills.application.port.inbound.AbilityCheckQuery;
 import de.htwsaar.stl.adventara.skills.bukkit.registries.block.BlockBreakHandler;
-import de.htwsaar.stl.adventara.skills.domain.ability.AbilityService;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillExperienceReward;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
-import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
@@ -16,8 +15,8 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class MiningBlockHandler implements BlockBreakHandler {
 
-    private final AbilityService abilityService;
-    private final SkillProgressionService skillProgressionService;
+    private final AbilityCheckQuery abilities;
+
 
     @Override
     public boolean supports(SkillExperienceReward reward) {
@@ -26,9 +25,7 @@ public class MiningBlockHandler implements BlockBreakHandler {
 
     @Override
     public void handle(Player player, Block block, SkillExperienceReward reward) {
-        int playerLevel = skillProgressionService.getLevel(player.getUniqueId(), SkillType.MINING);
-
-        if (abilityService.rollChance(SkillType.MINING, AbilityType.DOUBLE_DROP_CHANCE, playerLevel)) {
+        if (abilities.rollChance(player.getUniqueId(), SkillType.MINING, AbilityType.DOUBLE_DROP_CHANCE)) {
             increaseDrops(player, block);
         }
     }

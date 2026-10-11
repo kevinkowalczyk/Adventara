@@ -5,7 +5,7 @@ import de.htwsaar.stl.adventara.TaskHandle;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerJoinedEvent;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLeftEvent;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
-import de.htwsaar.stl.adventara.skills.domain.ability.ActiveEffectService;
+import de.htwsaar.stl.adventara.skills.application.port.ActiveAbilityEffectStore;
 import de.htwsaar.stl.adventara.skills.domain.ability.cooldown.CooldownService;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
@@ -15,24 +15,24 @@ import java.util.Map;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.greenrobot.eventbus.Subscribe;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
 @Slf4j
-@Service
+@Component
 public class CooldownCleanup {
 
     private final DomainEventSubscriptions eventSubscriptions;
 
     private final PlatformTaskScheduler taskScheduler;
 
-    private final ActiveEffectService activeEffectService;
+    private final ActiveAbilityEffectStore activeEffectService;
     private final CooldownService cooldownService;
 
     private final Map<UUID, PendingCleanup> pending = new HashMap<>();
 
     public CooldownCleanup(
             PlatformTaskScheduler taskScheduler,
-            ActiveEffectService activeEffectService,
+            ActiveAbilityEffectStore activeEffectService,
             CooldownService cooldownService,
             DomainEventSubscriptions eventSubscriptions
     ) {

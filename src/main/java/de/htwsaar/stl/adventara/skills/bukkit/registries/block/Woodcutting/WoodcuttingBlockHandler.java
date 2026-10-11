@@ -1,12 +1,10 @@
 package de.htwsaar.stl.adventara.skills.bukkit.registries.block.Woodcutting;
 
+import de.htwsaar.stl.adventara.skills.application.port.inbound.AbilityCheckQuery;
 import de.htwsaar.stl.adventara.skills.bukkit.registries.block.BlockBreakHandler;
-import de.htwsaar.stl.adventara.skills.domain.ability.AbilityService;
-import de.htwsaar.stl.adventara.skills.domain.ability.ActiveEffectService;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillExperienceReward;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
-import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Tag;
 import org.bukkit.block.Block;
@@ -19,9 +17,8 @@ import org.springframework.stereotype.Component;
 public class WoodcuttingBlockHandler implements BlockBreakHandler {
 
     private final TreeFellingService treeFellingService;
-    private final AbilityService abilityService;
-    private final SkillProgressionService skillProgressionService;
-    private final ActiveEffectService activeEffectService;
+    private final AbilityCheckQuery abilities;
+
 
     @Override
     public boolean supports(SkillExperienceReward reward) {
@@ -30,13 +27,11 @@ public class WoodcuttingBlockHandler implements BlockBreakHandler {
 
     @Override
     public void handle(Player player, Block block, SkillExperienceReward reward) {
-        int playerLevel = skillProgressionService.getLevel(player.getUniqueId(), SkillType.WOODCUTTING);
-
-        if (abilityService.rollChance(SkillType.WOODCUTTING, AbilityType.DOUBLE_DROP_CHANCE, playerLevel)) {
+        if (abilities.rollChance(player.getUniqueId(), SkillType.WOODCUTTING, AbilityType.DOUBLE_DROP_CHANCE)) {
             increaseDrops(player, block);
         }
 
-        if (activeEffectService.isActive(player.getUniqueId(), AbilityType.TREE_FELLER)) {
+        if (abilities.isActive(player.getUniqueId(), AbilityType.TREE_FELLER)) {
             chopWholeTree(player, block);
         }
     }
