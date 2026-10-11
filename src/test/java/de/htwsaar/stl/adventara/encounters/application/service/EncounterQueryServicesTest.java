@@ -7,7 +7,7 @@ import static org.mockito.Mockito.when;
 import de.htwsaar.stl.adventara.encounters.application.port.EncounterDefinitionSource;
 import de.htwsaar.stl.adventara.encounters.domain.model.Encounter;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStatusService;
+import de.htwsaar.stl.adventara.encounters.application.port.EncounterStatusStore;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -17,8 +17,8 @@ class EncounterQueryServicesTest {
 
     @Test
     void statusQuery_ShouldReturnTheStatusesOfThePlayer() {
-        EncounterStatusService statuses = mock(EncounterStatusService.class);
-        when(statuses.getAllFor(player)).thenReturn(Map.of("boss", EncounterStatus.COMPLETED));
+        EncounterStatusStore statuses = mock(EncounterStatusStore.class);
+        when(statuses.getAll(player)).thenReturn(Map.of("boss", EncounterStatus.COMPLETED));
 
         assertThat(new EncounterStatusQueryService(statuses).allFor(player))
                 .containsExactly(Map.entry("boss", EncounterStatus.COMPLETED));

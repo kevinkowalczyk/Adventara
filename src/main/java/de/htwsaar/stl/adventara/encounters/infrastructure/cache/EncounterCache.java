@@ -1,12 +1,13 @@
 package de.htwsaar.stl.adventara.encounters.infrastructure.cache;
 
+import de.htwsaar.stl.adventara.encounters.application.port.EncounterStatusStore;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
 /** Thread-safe player outcomes; active encounter sessions are managed separately. */
-public interface EncounterCache {
+public interface EncounterCache extends EncounterStatusStore {
     /**
      * Stores a status and marks the player dirty only when the cached value changes.
      *
