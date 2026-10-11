@@ -24,7 +24,7 @@ class PlayerDiscoveryCacheTest {
 
     @BeforeEach
     void setUp() {
-        cache = new PlayerDiscoveryCacheImpl();
+        cache = new PlayerDiscoveryCacheImpl(new de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl());
     }
 
     @Test

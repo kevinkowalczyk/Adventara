@@ -1,11 +1,12 @@
 package de.htwsaar.stl.adventara.exploration.infrastructure.cache;
 
+import de.htwsaar.stl.adventara.exploration.application.port.StructureLocationStore;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureLocation;
 
 import java.util.Set;
 import java.util.UUID;
 
-public interface StructureCache {
+public interface StructureCache extends StructureLocationStore {
 
 
     /**

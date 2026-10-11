@@ -28,6 +28,7 @@ public interface PlayerDiscoveryCache extends DiscoveryStore {
      * @return {@code true} only when this player had not discovered the same
      *         structure in this world before
      */
+    @Override
     boolean add(UUID player, UUID worldId, StructureDiscovery discovery);
 
     /** Returns an immutable snapshot grouped by world. */

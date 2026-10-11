@@ -1,7 +1,11 @@
-package de.htwsaar.stl.adventara.exploration.bukkit;
+package de.htwsaar.stl.adventara.exploration.bukkit.listener;
 
+import de.htwsaar.stl.adventara.exploration.application.port.inbound.LoadedStructureIndex;
+import de.htwsaar.stl.adventara.exploration.bukkit.adapter.StructureMapper;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureLocation;
-import de.htwsaar.stl.adventara.exploration.infrastructure.cache.StructureCache;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Chunk;
 import org.bukkit.event.EventHandler;
@@ -11,45 +15,26 @@ import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.generator.structure.GeneratedStructure;
 import org.springframework.stereotype.Component;
 
-import java.util.HashSet;
-import java.util.Set;
-import java.util.UUID;
-
+/** Scans loaded chunks for supported structures and keeps the loaded-structure index current. */
 @Component
 @RequiredArgsConstructor
 public class StructureListener implements Listener {
-
-    private final StructureCache structureCache;
+    private final LoadedStructureIndex index;
     private final StructureMapper structureMapper;
 
     @EventHandler
     public void onChunkLoad(ChunkLoadEvent event) {
         Chunk chunk = event.getChunk();
-
-        UUID worldId = chunk.getWorld().getUID();
-
         Set<StructureLocation> structureLocations = new HashSet<>();
-
         for (GeneratedStructure structure : chunk.getStructures()) {
-            structureMapper.map(structure)
-                    .ifPresent(structureLocations::add);
+            structureMapper.map(structure).ifPresent(structureLocations::add);
         }
-
-        structureCache.putStructures(
-                worldId,
-                chunk.getX(),
-                chunk.getZ(),
-                structureLocations
-        );
+        index.chunkLoaded(chunk.getWorld().getUID(), chunk.getX(), chunk.getZ(), structureLocations);
     }
 
     @EventHandler
     public void onChunkUnload(ChunkUnloadEvent event) {
         Chunk chunk = event.getChunk();
-
-        UUID worldId = chunk.getWorld().getUID();
-
-        structureCache.removeChunk(worldId, chunk.getX(), chunk.getZ());
+        index.chunkUnloaded(chunk.getWorld().getUID(), chunk.getX(), chunk.getZ());
     }
-
 }

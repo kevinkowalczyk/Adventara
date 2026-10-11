@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.exploration.bukkit;
+package de.htwsaar.stl.adventara.exploration.bukkit.adapter;
 
 import de.htwsaar.stl.adventara.exploration.domain.StructureKeys;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureLocation;
