@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.skills.infrastructure.cache;
 
+import de.htwsaar.stl.adventara.skills.application.port.SkillStore;
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.skills.infrastructure.cache.persistence.SkillPersistenceService;
@@ -17,7 +18,7 @@ import java.util.UUID;
  * Persistence of the cached data is handled separately by the
  * {@link SkillPersistenceService}.</p>
  */
-public interface SkillCache {
+public interface SkillCache extends SkillStore {
 
     /**
      * Returns all skills currently cached for the given player.

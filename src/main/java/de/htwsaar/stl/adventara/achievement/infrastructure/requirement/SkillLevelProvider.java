@@ -4,14 +4,13 @@ import de.htwsaar.stl.adventara.achievement.domain.model.requirement.Achievement
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
 import de.htwsaar.stl.adventara.achievement.application.port.AchievementRequirementProvider;
-import de.htwsaar.stl.adventara.skills.domain.model.Skill;
-import de.htwsaar.stl.adventara.skills.infrastructure.cache.SkillCache;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillLevelQuery;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * Reads the current level of one skill from {@link SkillCache}.
+ * Reads the current level of one skill through {@link SkillLevelQuery}.
  *
  * <p>The required {@code AchievementTarget.Skill} selects the skill. Progress is measured
  * in levels, with zero for an absent skill; aggregate targets are unsupported. Values are
@@ -21,7 +20,7 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class SkillLevelProvider implements AchievementRequirementProvider {
-    private final SkillCache skills;
+    private final SkillLevelQuery skills;
 
     @Override
     public AchievementRequirementType getSupportedType() {
@@ -33,8 +32,6 @@ public class SkillLevelProvider implements AchievementRequirementProvider {
         if (!(key.target() instanceof AchievementTarget.Skill skill)) {
             throw new IllegalArgumentException("Not a skill measurement: " + key);
         }
-        return skills.getSkill(playerId, skill.value())
-                .map(Skill::getAbilityLevel)
-                .orElse(0);
+        return skills.levelOf(playerId, skill.value());
     }
 }
