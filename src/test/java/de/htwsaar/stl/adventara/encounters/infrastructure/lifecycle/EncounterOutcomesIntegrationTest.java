@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.encounters.infrastructure.lifecycle;
 
+import de.htwsaar.stl.adventara.encounters.application.port.EncounterStartFeedback;
 import de.htwsaar.stl.adventara.encounters.application.service.EncounterOutcomeService;
 import de.htwsaar.stl.adventara.encounters.application.service.EncounterStatusQueryService;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -13,8 +14,8 @@ import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.PluginShutdown;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.persistence.AchievementPersistenceService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.persistence.CampaignPersistenceService;
-import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterService;
-import de.htwsaar.stl.adventara.encounters.application.service.EncounterServiceImpl;
+import de.htwsaar.stl.adventara.encounters.application.service.EncounterSessionService;
+import de.htwsaar.stl.adventara.encounters.application.service.EncounterSessionService;
 import de.htwsaar.stl.adventara.encounters.domain.database.EncounterDao;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterFinishedEvent;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
@@ -74,7 +75,7 @@ import org.springframework.test.context.ContextConfiguration;
 @DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)
 public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
     private final UUID player = UUID.randomUUID();
-    @Autowired private EncounterService encounters;
+    @Autowired private EncounterSessionService encounters;
     @Autowired private PlayerDataPersistenceService persistence;
     @Autowired private EncounterCacheImpl cache;
     @Autowired private EncounterDao dao;
@@ -206,7 +207,7 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
             PlayerLoadCoordinator.class, EncounterCacheImpl.class,
             EncounterDefinitionRegistrar.class, EncounterPersistenceServiceImpl.class,
             EncounterOutcomeService.class, EncounterStatusQueryService.class,
-            EncounterOutcomeListener.class, EncounterServiceImpl.class,
+            EncounterOutcomeListener.class, EncounterSessionService.class,
             PlayerDataPersistenceServiceImpl.class, PlayerDataUnloader.class, PluginShutdown.class})
     public static class TestConfig {
         @Bean
@@ -227,6 +228,11 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
         @Bean
         TestEncounterEntitySpawner spawner() {
             return spy(new TestEncounterEntitySpawner());
+        }
+
+        @Bean
+        EncounterStartFeedback startFeedback() {
+            return (player, result) -> { };
         }
 
         @Bean

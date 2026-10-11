@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.encounters.application.service;
 
+import de.htwsaar.stl.adventara.encounters.application.port.EncounterStartFeedback;
 import de.htwsaar.stl.adventara.encounters.application.service.EncounterOutcomeService;
 import de.htwsaar.stl.adventara.encounters.application.service.EncounterStatusQueryService;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -11,7 +12,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
-import de.htwsaar.stl.adventara.encounters.application.service.EncounterServiceImpl;
+import de.htwsaar.stl.adventara.encounters.application.service.EncounterSessionService;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterFinishedEvent;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterStatusUpdatedEvent;
 import de.htwsaar.stl.adventara.encounters.domain.model.Encounter;
@@ -62,13 +63,13 @@ public class EncounterSessionOutcomeTest {
     private final EncounterOutcomeListener listener =
             new EncounterOutcomeListener(mock(DomainEventSubscriptions.class),
                     new GreenrobotDomainEventPublisher(events), lifecycle, playerLoads);
-    private final EncounterServiceImpl encounters = new EncounterServiceImpl(
+    private final EncounterSessionService encounters = new EncounterSessionService(
             registry, spawner, scheduler, new GreenrobotDomainEventPublisher(events), playerLoads,
-            listener);
+            listener, mock(EncounterStartFeedback.class));
     private final PlatformTaskScheduler failingScheduler = mock(PlatformTaskScheduler.class);
-    private final EncounterServiceImpl timeoutFailingService = new EncounterServiceImpl(
+    private final EncounterSessionService timeoutFailingService = new EncounterSessionService(
             registry, spawner, failingScheduler, new GreenrobotDomainEventPublisher(events),
-            playerLoads, listener);
+            playerLoads, listener, mock(EncounterStartFeedback.class));
     private final Queue<EncounterFinishedEvent> results = new ConcurrentLinkedQueue<>();
     private final Queue<EncounterStatusUpdatedEvent> changes = new ConcurrentLinkedQueue<>();
     private PlayerLoadCoordinator.Session login;

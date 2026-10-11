@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.encounters.application.service;
 
+import de.htwsaar.stl.adventara.encounters.application.port.EncounterStartFeedback;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -9,8 +10,7 @@ import static org.mockito.Mockito.when;
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.encounters.application.port.EncounterEntitySpawner;
 import de.htwsaar.stl.adventara.encounters.application.port.EncounterOutcomePublisher;
-import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterService;
-import de.htwsaar.stl.adventara.encounters.application.service.EncounterServiceImpl;
+import de.htwsaar.stl.adventara.encounters.application.service.EncounterSessionService;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterSessionLifecycleEvent;
 import de.htwsaar.stl.adventara.encounters.domain.model.Encounter;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterCenter;
@@ -39,7 +39,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.UnsatisfiedDependencyException;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
-public class EncounterServiceContextTest {
+public class EncounterSessionServiceContextTest {
     private final EncounterDefinitionSource registry = mock(EncounterDefinitionSource.class);
     private final EncounterEntitySpawner spawner = mock(EncounterEntitySpawner.class);
     private final PlatformTaskScheduler scheduler = new TestPlatformTaskScheduler();
@@ -51,12 +51,13 @@ public class EncounterServiceContextTest {
     void startup_ShouldRejectMissingPlatformAdapter() {
         // Arrange
         try (var context = new AnnotationConfigApplicationContext()) {
-            context.register(EncounterServiceImpl.class);
+            context.register(EncounterSessionService.class);
             context.registerBean(EventBus.class, () -> events);
             registerDomainEventPorts(context);
             context.registerBean(PlayerLoadCoordinator.class, EncounterTestSupport::loadedPlayers);
             context.registerBean(EncounterOutcomePublisher.class,
                     () -> event -> CompletableFuture.completedStage(null));
+            context.registerBean(EncounterStartFeedback.class, () -> mock(EncounterStartFeedback.class));
             context.registerBean(EncounterDefinitionSource.class, () -> registry);
             context.registerBean(PlatformTaskScheduler.class, () -> scheduler);
             // Act
@@ -72,18 +73,19 @@ public class EncounterServiceContextTest {
         // Arrange
         when(registry.getAll()).thenReturn(Map.of());
         try (var context = new AnnotationConfigApplicationContext()) {
-            context.register(EncounterServiceImpl.class);
+            context.register(EncounterSessionService.class);
             context.registerBean(EventBus.class, () -> events);
             registerDomainEventPorts(context);
             context.registerBean(PlayerLoadCoordinator.class, EncounterTestSupport::loadedPlayers);
             context.registerBean(EncounterOutcomePublisher.class,
                     () -> event -> CompletableFuture.completedStage(null));
+            context.registerBean(EncounterStartFeedback.class, () -> mock(EncounterStartFeedback.class));
             context.registerBean(EncounterDefinitionSource.class, () -> registry);
             context.registerBean(EncounterEntitySpawner.class, () -> spawner);
             context.registerBean(PlatformTaskScheduler.class, () -> scheduler);
             context.refresh();
             // Act
-            EncounterService service = context.getBean(EncounterService.class);
+            EncounterSessionService service = context.getBean(EncounterSessionService.class);
             EncounterStartResult result = service.start(UUID.randomUUID(), "farmer", "unknown")
                     .toCompletableFuture().join();
             // Assert
@@ -101,17 +103,18 @@ public class EncounterServiceContextTest {
         when(registry.getAll()).thenReturn(Map.of(encounter.id(), encounter));
         events.register(this);
         try (var context = new AnnotationConfigApplicationContext()) {
-            context.register(EncounterServiceImpl.class);
+            context.register(EncounterSessionService.class);
             context.registerBean(EventBus.class, () -> events);
             registerDomainEventPorts(context);
             context.registerBean(PlayerLoadCoordinator.class, EncounterTestSupport::loadedPlayers);
             context.registerBean(EncounterOutcomePublisher.class,
                     () -> event -> CompletableFuture.completedStage(null));
+            context.registerBean(EncounterStartFeedback.class, () -> mock(EncounterStartFeedback.class));
             context.registerBean(EncounterDefinitionSource.class, () -> registry);
             context.registerBean(EncounterEntitySpawner.class, () -> integrationSpawner);
             context.registerBean(PlatformTaskScheduler.class, () -> scheduler);
             context.refresh();
-            EncounterService service = context.getBean(EncounterService.class);
+            EncounterSessionService service = context.getBean(EncounterSessionService.class);
             // Act
             EncounterStartResult result = service.start(UUID.randomUUID(), "farmer", "rescue")
                     .toCompletableFuture().join();
@@ -139,17 +142,18 @@ public class EncounterServiceContextTest {
                         List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)))), 180);
         when(registry.getAll()).thenReturn(Map.of(encounter.id(), encounter));
         try (var context = new AnnotationConfigApplicationContext()) {
-            context.register(EncounterServiceImpl.class);
+            context.register(EncounterSessionService.class);
             context.registerBean(EventBus.class, () -> events);
             registerDomainEventPorts(context);
             context.registerBean(PlayerLoadCoordinator.class, EncounterTestSupport::loadedPlayers);
             context.registerBean(EncounterOutcomePublisher.class,
                     () -> event -> CompletableFuture.completedStage(null));
+            context.registerBean(EncounterStartFeedback.class, () -> mock(EncounterStartFeedback.class));
             context.registerBean(EncounterDefinitionSource.class, () -> registry);
             context.registerBean(EncounterEntitySpawner.class, () -> integrationSpawner);
             context.registerBean(PlatformTaskScheduler.class, () -> scheduler);
             context.refresh();
-            EncounterService service = context.getBean(EncounterService.class);
+            EncounterSessionService service = context.getBean(EncounterSessionService.class);
             UUID playerId = UUID.randomUUID();
             service.start(playerId, "farmer", "rescue").toCompletableFuture().join();
             // Act

@@ -5,7 +5,12 @@ import de.htwsaar.stl.adventara.TaskHandle;
 import de.htwsaar.stl.adventara.encounters.application.port.EncounterDefinitionSource;
 import de.htwsaar.stl.adventara.encounters.application.port.EncounterEntitySpawner;
 import de.htwsaar.stl.adventara.encounters.application.port.EncounterOutcomePublisher;
-import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterService;
+import de.htwsaar.stl.adventara.encounters.application.port.EncounterStartFeedback;
+import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterSessionControl;
+import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterSessionQuery;
+import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterSessionTermination;
+import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterStartUseCase;
+import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterSessionState;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterFinishedEvent;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterSessionLifecycleEvent;
 import de.htwsaar.stl.adventara.encounters.domain.exception.EncounterSpawnException;
@@ -38,7 +43,8 @@ import org.springframework.stereotype.Service;
  */
 @Slf4j
 @Service
-public class EncounterServiceImpl implements EncounterService {
+public class EncounterSessionService implements EncounterStartUseCase, EncounterSessionControl,
+        EncounterSessionQuery, EncounterSessionTermination {
 
     private final ConcurrentMap<String, EncounterSessionRuntime> sessions =
             new ConcurrentHashMap<>();
@@ -57,14 +63,16 @@ public class EncounterServiceImpl implements EncounterService {
     private final DomainEventPublisher events;
     private final PlayerLoadCoordinator playerLoads;
     private final EncounterOutcomePublisher outcomes;
+    private final EncounterStartFeedback feedback;
 
-    public EncounterServiceImpl(
+    public EncounterSessionService(
             EncounterDefinitionSource registry,
             EncounterEntitySpawner spawner,
             PlatformTaskScheduler scheduler,
             DomainEventPublisher events,
             PlayerLoadCoordinator playerLoads,
-            EncounterOutcomePublisher outcomes
+            EncounterOutcomePublisher outcomes,
+            EncounterStartFeedback feedback
     ) {
         this.registry = Objects.requireNonNull(registry, "registry");
         this.spawner = Objects.requireNonNull(spawner, "spawner");
@@ -72,6 +80,7 @@ public class EncounterServiceImpl implements EncounterService {
         this.events = Objects.requireNonNull(events, "events");
         this.playerLoads = Objects.requireNonNull(playerLoads, "playerLoads");
         this.outcomes = Objects.requireNonNull(outcomes, "outcomes");
+        this.feedback = Objects.requireNonNull(feedback, "feedback");
     }
 
     /** Starts nonblocking fallback cleanup; explicit shutdown persistence awaits results first. */
@@ -165,6 +174,45 @@ public class EncounterServiceImpl implements EncounterService {
         }
 
         return startWave(session, session.wave());
+    }
+
+    @Override
+    public void requestStart(UUID playerId, String npcId, String encounterId) {
+        try {
+            start(playerId, npcId, encounterId).whenComplete((result, failure) -> {
+                if (failure != null) {
+                    reportStartFailure(playerId, npcId, encounterId, failure);
+                } else {
+                    feedback.send(playerId, result);
+                }
+            });
+        } catch (RuntimeException failure) {
+            reportStartFailure(playerId, npcId, encounterId, failure);
+        }
+    }
+
+    private void reportStartFailure(UUID playerId, String npcId, String encounterId,
+                                    Throwable failure) {
+        log.error("Cannot start encounter {} for player {} via NPC {}",
+                encounterId, playerId, npcId, failure);
+        feedback.send(playerId, EncounterStartResult.FAILED);
+    }
+
+    @Override
+    public void enemyRemoved(UUID entityId, String cause) {
+        findSessionByEntity(entityId)
+                .filter(session -> session.state() != EncounterSessionState.STOPPING)
+                .ifPresent(session -> {
+                    log.warn("Encounter {} interrupted: enemy {} removed ({})",
+                            session.encounterId(), entityId, cause);
+                    stop(session.id()).whenComplete((ignored, failure) -> {
+                        if (failure != null) {
+                            log.error("Cannot clean up interrupted encounter {}",
+                                    session.encounterId(), failure);
+                        }
+                        feedback.send(session.playerId(), EncounterStartResult.ABORTED);
+                    });
+                });
     }
 
     @Override

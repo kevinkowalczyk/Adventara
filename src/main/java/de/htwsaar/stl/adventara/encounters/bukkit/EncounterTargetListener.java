@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.encounters.bukkit;
 
-import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterService;
+import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterSessionQuery;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterSession;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterSessionState;
 import org.bukkit.Bukkit;
@@ -18,11 +18,11 @@ import org.springframework.stereotype.Component;
 /** Restricts encounter mobs' target changes to the player assigned to their current session. */
 @Component
 public class EncounterTargetListener implements Listener {
-    private final EncounterService encounters;
+    private final EncounterSessionQuery encounters;
     private final NamespacedKey sessionKey;
     private final NamespacedKey encounterKey;
 
-    public EncounterTargetListener(JavaPlugin plugin, EncounterService encounters) {
+    public EncounterTargetListener(JavaPlugin plugin, EncounterSessionQuery encounters) {
         this.encounters = encounters;
         sessionKey = new NamespacedKey(plugin, "encounter_session");
         encounterKey = new NamespacedKey(plugin, "encounter_id");

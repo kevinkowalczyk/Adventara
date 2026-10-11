@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.encounters.e2e;
 
+import de.htwsaar.stl.adventara.encounters.application.port.EncounterStartFeedback;
 import de.htwsaar.stl.adventara.encounters.application.service.EncounterOutcomeService;
 import de.htwsaar.stl.adventara.encounters.application.service.EncounterStatusQueryService;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -13,8 +14,8 @@ import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignUnlock
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.persistence.CampaignPersistenceService;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignStatusInitializer;
 import de.htwsaar.stl.adventara.encounters.application.port.EncounterEntitySpawner;
-import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterService;
-import de.htwsaar.stl.adventara.encounters.application.service.EncounterServiceImpl;
+import de.htwsaar.stl.adventara.encounters.application.service.EncounterSessionService;
+import de.htwsaar.stl.adventara.encounters.application.service.EncounterSessionService;
 import de.htwsaar.stl.adventara.encounters.domain.database.EncounterDao;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterFinishedEvent;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterStartRequestedEvent;
@@ -98,7 +99,7 @@ public class EncounterE2ETest extends DatabaseIntegrationTest {
     private static final String ENCOUNTER = "rescue";
     private final UUID player = UUID.randomUUID();
     @Autowired private EventBus events;
-    @Autowired private EncounterService encounters;
+    @Autowired private EncounterSessionService encounters;
     @Autowired private EncounterCacheImpl cache;
     @Autowired private EncounterDao dao;
     @Autowired private EncounterDefinitionRegistrar registrar;
@@ -340,7 +341,7 @@ public class EncounterE2ETest extends DatabaseIntegrationTest {
             PlayerLoadCoordinator.class, EncounterCacheImpl.class,
             EncounterDefinitionRegistrar.class, EncounterPersistenceServiceImpl.class,
             EncounterOutcomeService.class, EncounterStatusQueryService.class,
-            EncounterOutcomeListener.class, EncounterServiceImpl.class, EncounterStartListener.class,
+            EncounterOutcomeListener.class, EncounterSessionService.class, EncounterStartListener.class,
             PlayerDataPersistenceServiceImpl.class, PlayerDataLoader.class, PlayerDataUnloader.class,
             EncounterLoaderYamlImpl.class, EncounterParserYamlImpl.class, EncounterValidatorImpl.class,
             EncounterFieldsRule.class, EncounterSpawnRule.class, EncounterWavesRule.class,

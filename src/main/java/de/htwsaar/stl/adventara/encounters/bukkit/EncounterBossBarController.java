@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.encounters.bukkit;
 
-import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterService;
+import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterSessionQuery;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterSessionLifecycleEvent;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterSession;
 import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterSessionState;
@@ -34,7 +34,7 @@ public class EncounterBossBarController implements Listener {
     private static final long REFRESH_INTERVAL_TICKS = 5L;
     private final ConcurrentMap<UUID, View> views = new ConcurrentHashMap<>();
     private final JavaPlugin plugin;
-    private final EncounterService encounters;
+    private final EncounterSessionQuery encounters;
 
     @PreDestroy
     public synchronized void destroy() {

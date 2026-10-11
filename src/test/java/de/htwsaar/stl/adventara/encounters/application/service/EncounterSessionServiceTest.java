@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.encounters.application.service;
 
+import de.htwsaar.stl.adventara.encounters.application.port.EncounterStartFeedback;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -20,7 +21,7 @@ import static org.mockito.Mockito.when;
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.TaskHandle;
 import de.htwsaar.stl.adventara.encounters.application.port.EncounterEntitySpawner;
-import de.htwsaar.stl.adventara.encounters.application.service.EncounterServiceImpl;
+import de.htwsaar.stl.adventara.encounters.application.service.EncounterSessionService;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterSessionLifecycleEvent;
 import de.htwsaar.stl.adventara.encounters.domain.exception.EncounterSpawnException;
 import de.htwsaar.stl.adventara.encounters.domain.model.Encounter;
@@ -51,18 +52,18 @@ import java.util.function.BiFunction;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
-class EncounterServiceTest {
+class EncounterSessionServiceTest {
     private final DomainEventPublisher eventPublisher = mock(DomainEventPublisher.class);
     private final EncounterDefinitionSource registry = mock(EncounterDefinitionSource.class);
     private final EncounterEntitySpawner spawner = mock(EncounterEntitySpawner.class);
     private final TestPlatformTaskScheduler scheduler = new TestPlatformTaskScheduler();
-    private final EncounterServiceImpl service =
-            new EncounterServiceImpl(registry, spawner, scheduler, eventPublisher, EncounterTestSupport.loadedPlayers(),
-                    event -> CompletableFuture.completedStage(null));
+    private final EncounterSessionService service =
+            new EncounterSessionService(registry, spawner, scheduler, eventPublisher, EncounterTestSupport.loadedPlayers(),
+                    event -> CompletableFuture.completedStage(null), mock(EncounterStartFeedback.class));
     private final PlatformTaskScheduler failingScheduler = mock(PlatformTaskScheduler.class);
-    private final EncounterServiceImpl delayedService =
-            new EncounterServiceImpl(registry, spawner, failingScheduler, eventPublisher, EncounterTestSupport.loadedPlayers(),
-                    event -> CompletableFuture.completedStage(null));
+    private final EncounterSessionService delayedService =
+            new EncounterSessionService(registry, spawner, failingScheduler, eventPublisher, EncounterTestSupport.loadedPlayers(),
+                    event -> CompletableFuture.completedStage(null), mock(EncounterStartFeedback.class));
     private final UUID playerId = UUID.randomUUID();
     private final UUID firstEntityId = UUID.randomUUID();
     private final UUID secondEntityId = UUID.randomUUID();

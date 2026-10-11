@@ -192,7 +192,7 @@ class PortsAndAdaptersRulesTest {
     static final ArchRule applicationsShouldNotDispatchPlatformWork = noClasses()
             .that().resideInAPackage("..application..")
             .and().doNotHaveFullyQualifiedName(LayerDependencyRulesTest.BASE_PACKAGE
-                    + ".encounters.application.service.EncounterServiceImpl")
+                    + ".encounters.application.service.EncounterSessionService")
             .should().dependOnClassesThat()
             .haveFullyQualifiedName(PlatformTaskScheduler.class.getName())
             .because("platform adapters own player and region dispatch");
@@ -235,7 +235,7 @@ class PortsAndAdaptersRulesTest {
     @ArchTest
     static final ArchRule encounterApplicationUsesOnlyBackgroundDelays = classes()
             .that().haveFullyQualifiedName(LayerDependencyRulesTest.BASE_PACKAGE
-                    + ".encounters.application.service.EncounterServiceImpl")
+                    + ".encounters.application.service.EncounterSessionService")
             .should(new ArchCondition<>("use the shared scheduler only for background delays") {
                 @Override
                 public void check(JavaClass type, ConditionEvents events) {

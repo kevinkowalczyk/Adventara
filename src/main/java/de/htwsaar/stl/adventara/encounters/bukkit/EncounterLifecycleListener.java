@@ -1,9 +1,7 @@
 package de.htwsaar.stl.adventara.encounters.bukkit;
 
-import de.htwsaar.stl.adventara.encounters.application.port.EncounterStartFeedback;
-import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterService;
-import de.htwsaar.stl.adventara.encounters.domain.model.session.EncounterSessionState;
-import de.htwsaar.stl.adventara.encounters.application.model.EncounterStartResult;
+import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterSessionControl;
+import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterSessionQuery;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.bukkit.event.EventHandler;
@@ -19,12 +17,12 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class EncounterLifecycleListener implements Listener {
-    private final EncounterService encounters;
-    private final EncounterStartFeedback feedback;
+    private final EncounterSessionControl control;
+    private final EncounterSessionQuery sessions;
 
     @EventHandler
     public void onEnemyDeath(EntityDeathEvent event) {
-        encounters.enemyDefeated(event.getEntity().getUniqueId());
+        control.enemyDefeated(event.getEntity().getUniqueId());
     }
 
     @EventHandler
@@ -32,25 +30,13 @@ public class EncounterLifecycleListener implements Listener {
         if (event.getCause() == EntityRemoveEvent.Cause.DEATH) {
             return;
         }
-        encounters.findSessionByEntity(event.getEntity().getUniqueId())
-                .filter(session -> session.state() != EncounterSessionState.STOPPING)
-                .ifPresent(session -> {
-                    log.warn("Encounter {} interrupted: enemy {} removed ({})",
-                            session.encounterId(), event.getEntity().getUniqueId(), event.getCause());
-                    encounters.stop(session.id()).whenComplete((ignored, failure) -> {
-                        if (failure != null) {
-                            log.error("Cannot clean up interrupted encounter {}",
-                                    session.encounterId(), failure);
-                        }
-                        feedback.send(session.playerId(), EncounterStartResult.ABORTED);
-                    });
-                });
+        control.enemyRemoved(event.getEntity().getUniqueId(), event.getCause().name());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlayerDeath(PlayerDeathEvent event) {
-        encounters.findSessionsForPlayer(event.getEntity().getUniqueId()).forEach(session ->
-                encounters.stop(session.id()).whenComplete((ignored, failure) -> {
+        sessions.findSessionsForPlayer(event.getEntity().getUniqueId()).forEach(session ->
+                control.stop(session.id()).whenComplete((ignored, failure) -> {
                     if (failure != null) {
                         log.error("Cannot clean up encounter {} after player death",
                                 session.encounterId(), failure);
