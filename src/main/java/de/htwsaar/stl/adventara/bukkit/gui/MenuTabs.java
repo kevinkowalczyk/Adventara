@@ -16,6 +16,7 @@ public final class MenuTabs {
     private MenuTabs() {
     }
 
+    /** @param current the section to highlight, or {@code null} for menus outside the sections */
     public static void render(AdventaraMenu menu, MenuNavigator navigator, Player viewer, MenuTarget current) {
         menu.set(MenuLayout.HUB, MenuItems.hub(),
                 MenuAction.onLeft(() -> navigator.open(viewer, MenuTarget.HUB)));

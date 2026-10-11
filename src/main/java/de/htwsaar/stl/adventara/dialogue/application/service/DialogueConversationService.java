@@ -185,7 +185,7 @@ public class DialogueConversationService
         // Release movement restrictions before opening a menu or changing quest state.
         end(player, session.id());
         if (choice.action() == DialogueAction.OPEN_QUESTS) {
-            questMenu.open(player, session.npcId(), session.speakerName() + " Menu");
+            questMenu.open(player, session.npcId(), session.speakerName());
         }
         if (choice.action() == DialogueAction.ACCEPT_QUEST) {
             questInteractions.acceptFromDialogue(player, choice.quest());

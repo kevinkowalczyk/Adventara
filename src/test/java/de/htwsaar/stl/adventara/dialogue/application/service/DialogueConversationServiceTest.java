@@ -223,7 +223,7 @@ class DialogueConversationServiceTest {
 
         assertThat(service.isActive(PLAYER)).isFalse();
         assertThat(lock.isLocked(PLAYER)).isFalse();
-        verify(questMenu).open(PLAYER, NPC, "Miner Bob Menu");
+        verify(questMenu).open(PLAYER, NPC, "Miner Bob");
     }
 
     @Test
