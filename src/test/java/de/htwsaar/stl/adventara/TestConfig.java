@@ -16,7 +16,7 @@ import de.htwsaar.stl.adventara.delivery.domain.RemovalResult;
 import de.htwsaar.stl.adventara.encounters.infrastructure.definition.registry.EncounterDefinitionRegistrar;
 import de.htwsaar.stl.adventara.npc.application.port.NpcPresentationPort;
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
-import de.htwsaar.stl.adventara.npc.infrastructure.loader.NpcLoader;
+import de.htwsaar.stl.adventara.npc.infrastructure.definition.loader.NpcLoader;
 import de.htwsaar.stl.adventara.notification.application.model.NotificationDeliveryResult;
 import de.htwsaar.stl.adventara.notification.application.port.CampaignNotificationScheduler;
 import de.htwsaar.stl.adventara.notification.application.port.GuidanceNotificationOutput;

@@ -3,7 +3,8 @@ package de.htwsaar.stl.adventara.testsupport;
 import de.htwsaar.stl.adventara.blocktracker.infrastructure.persistence.WorldRepositoryJooqImpl;
 import de.htwsaar.stl.adventara.campaign.infrastructure.database.CampaignDaoJooqImpl;
 import de.htwsaar.stl.adventara.exploration.infrastructure.database.ExplorationDaoJooqImpl;
-import de.htwsaar.stl.adventara.npc.infrastructure.repository.YamlNpcRepositoryImpl;
+import de.htwsaar.stl.adventara.npc.application.service.NpcCatalogQueryService;
+import de.htwsaar.stl.adventara.npc.infrastructure.definition.InMemoryNpcDefinitionSource;
 import de.htwsaar.stl.adventara.playerdata.persistence.PlayerRepositoryJooqImpl;
 import de.htwsaar.stl.adventara.quest.infrastructure.persistence.QuestsDefinitionRepositoryJooqImpl;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.database.QuestProgressDaoJooqImpl;
@@ -24,7 +25,8 @@ import javax.sql.DataSource;
 
 @Configuration(proxyBeanMethods = false)
 @Import({
-        YamlNpcRepositoryImpl.class,
+        InMemoryNpcDefinitionSource.class,
+        NpcCatalogQueryService.class,
         QuestsDefinitionRepositoryJooqImpl.class,
         PlayerRepositoryJooqImpl.class,
         CampaignDaoJooqImpl.class,

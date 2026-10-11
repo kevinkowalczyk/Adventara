@@ -7,8 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterStartRequestedEvent;
-import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
-import de.htwsaar.stl.adventara.npc.domain.repository.NpcRepository;
+import de.htwsaar.stl.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestInteractionUseCase;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.testsupport.FakeDialogueMovementLock;
@@ -47,7 +46,7 @@ class DialogueConversationServiceTest {
     private final FakeDialogueMovementLock lock = new FakeDialogueMovementLock();
     private final RecordingDomainEventPublisher events = new RecordingDomainEventPublisher();
     private final QuestInteractionUseCase quests = mock(QuestInteractionUseCase.class);
-    private final NpcRepository npcs = mock(NpcRepository.class);
+    private final NpcCatalogQuery npcs = mock(NpcCatalogQuery.class);
     private final NpcQuestMenuPort questMenu = mock(NpcQuestMenuPort.class);
 
     private DialogueConversationService service;
@@ -56,9 +55,7 @@ class DialogueConversationServiceTest {
     void setUp() {
         service = new DialogueConversationService(quests, definitions, npcs, conditions,
                 presenter, lock, questMenu, events);
-        NpcDefinition npc = mock(NpcDefinition.class);
-        when(npc.getDisplayName()).thenReturn("Miner Bob");
-        when(npcs.find(NPC)).thenReturn(Optional.of(npc));
+        when(npcs.displayNameOf(NPC)).thenReturn("Miner Bob");
     }
 
     private static DialogueChoice close(String text) {
@@ -103,15 +100,13 @@ class DialogueConversationServiceTest {
 
     @Test
     void start_ShouldFallBackToTheNpcIdWithoutDisplayName() {
-        NpcDefinition blank = mock(NpcDefinition.class);
-        when(blank.getDisplayName()).thenReturn("  ");
-        when(npcs.find(NPC)).thenReturn(Optional.of(blank));
+        when(npcs.displayNameOf(NPC)).thenReturn(NPC);
         givenDialogue(close("Leave"));
 
         service.start(PLAYER, NPC, NONE);
         assertThat(presenter.lastView().speakerName()).isEqualTo(NPC);
 
-        when(npcs.find(NPC)).thenReturn(Optional.empty());
+        when(npcs.displayNameOf(NPC)).thenReturn(NPC);
         service.start(PLAYER, NPC, NONE);
         assertThat(presenter.lastView().speakerName()).isEqualTo(NPC);
     }

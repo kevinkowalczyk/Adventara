@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.npc.infrastructure.repository;
+package de.htwsaar.stl.adventara.npc.infrastructure.definition;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -7,21 +7,16 @@ import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-class YamlNpcRepositoryImplTest {
+class InMemoryNpcDefinitionSourceTest {
     private static NpcDefinition npc(String id, String world, double x, double z) {
-        NpcDefinition npc = new NpcDefinition();
-        npc.setId(id);
-        npc.setWorld(world);
-        npc.setX(x);
-        npc.setZ(z);
-        return npc;
+        return new NpcDefinition(id, null, null, world, x, 64, z, 0);
     }
 
     @Test
     void findByChunk_ShouldUseFlooredBlockCoordinatesAlsoForNegativeValues() {
         NpcDefinition negative = npc("west", "world", -0.5, -16.5);
         NpcDefinition positive = npc("east", "world", 15.9, 16.0);
-        var repository = new YamlNpcRepositoryImpl(List.of(negative, positive));
+        var repository = new InMemoryNpcDefinitionSource(List.of(negative, positive));
 
         assertThat(repository.findByChunk("world", -1, -2)).containsExactly(negative);
         assertThat(repository.findByChunk("world", 0, 1)).containsExactly(positive);
@@ -29,7 +24,7 @@ class YamlNpcRepositoryImplTest {
 
     @Test
     void findByChunk_ShouldBeEmptyForUnknownWorldOrChunk() {
-        var repository = new YamlNpcRepositoryImpl(List.of(npc("a", "world", 1, 1)));
+        var repository = new InMemoryNpcDefinitionSource(List.of(npc("a", "world", 1, 1)));
 
         assertThat(repository.findByChunk("nether", 0, 0)).isEmpty();
         assertThat(repository.findByChunk("world", 5, 5)).isEmpty();
@@ -37,7 +32,7 @@ class YamlNpcRepositoryImplTest {
 
     @Test
     void find_ShouldReturnEmptyForNullAndUnknownIds() {
-        var repository = new YamlNpcRepositoryImpl(List.of(npc("a", "world", 1, 1)));
+        var repository = new InMemoryNpcDefinitionSource(List.of(npc("a", "world", 1, 1)));
 
         assertThat(repository.find(null)).isEmpty();
         assertThat(repository.find("missing")).isEmpty();
@@ -46,7 +41,7 @@ class YamlNpcRepositoryImplTest {
 
     @Test
     void constructor_ShouldRejectDuplicateIds() {
-        assertThatThrownBy(() -> new YamlNpcRepositoryImpl(
+        assertThatThrownBy(() -> new InMemoryNpcDefinitionSource(
                 List.of(npc("a", "world", 1, 1), npc("a", "world", 2, 2))))
                 .isInstanceOf(IllegalStateException.class);
     }

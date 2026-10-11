@@ -27,8 +27,11 @@ import de.htwsaar.stl.adventara.dialogue.application.service.DialogueSelectionQu
 import de.htwsaar.stl.adventara.dialogue.infrastructure.adapter.PlayerProgressConditionSource;
 import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterStatusQuery;
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
-import de.htwsaar.stl.adventara.npc.domain.repository.NpcRepository;
-import de.htwsaar.stl.adventara.npc.infrastructure.parser.NpcParserImpl;
+import de.htwsaar.stl.adventara.npc.application.port.inbound.NpcCatalogQuery;
+import de.htwsaar.stl.adventara.npc.application.service.NpcCatalogQueryService;
+import de.htwsaar.stl.adventara.npc.infrastructure.definition.InMemoryNpcDefinitionSource;
+import de.htwsaar.stl.adventara.npc.infrastructure.definition.mapper.NpcDefinitionMapper;
+import de.htwsaar.stl.adventara.npc.infrastructure.definition.parser.NpcParserImpl;
 import de.htwsaar.stl.adventara.playerdata.application.port.inbound.PlayerDataReadinessQuery;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
 import de.htwsaar.stl.adventara.playerdata.domain.model.PlayerDataReadiness;
@@ -135,16 +138,16 @@ class BundledCampaignGuidanceTest {
         var statusWriter = new QuestStatusWriter(questStatuses, publisher);
         var scope = new PlayerQuestScopeService(
                 statuses, campaignState, campaigns, questCatalog);
-        NpcRepository npcs = mock(NpcRepository.class);
+        NpcCatalogQuery npcs;
         DialogueDefinitionSource dialogues = mock(DialogueDefinitionSource.class);
         List<NpcDefinition> npcDefinitions;
         try (InputStream input = resource("npcs.yml")) {
-            npcDefinitions = npcParser.parse(input);
+            npcDefinitions = new NpcDefinitionMapper().map("npcs.yml", npcParser.parse(input));
         }
-        when(npcs.findAll()).thenReturn(npcDefinitions);
+        npcs = new NpcCatalogQueryService(new InMemoryNpcDefinitionSource(npcDefinitions));
         Map<String, Dialogue> dialogueDefinitions = loadDialogues();
-        npcDefinitions.forEach(npc -> when(dialogues.findByNpcId(npc.getId())).thenReturn(
-                npc.getDialogues().stream().map(dialogueDefinitions::get).toList()));
+        npcDefinitions.forEach(npc -> when(dialogues.findByNpcId(npc.id())).thenReturn(
+                npc.dialogues().stream().map(dialogueDefinitions::get).toList()));
         SkillSnapshotQuery skills = mock(SkillSnapshotQuery.class);
         when(skills.snapshotsOf(PLAYER)).thenReturn(List.of());
         EncounterStatusQuery encounterStatuses = mock(EncounterStatusQuery.class);

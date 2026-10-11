@@ -3,7 +3,7 @@ package de.htwsaar.stl.adventara.npc.application;
 import de.htwsaar.stl.adventara.npc.application.port.NpcPresentationPort;
 import de.htwsaar.stl.adventara.npc.application.port.inbound.NpcPresentationService;
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
-import de.htwsaar.stl.adventara.npc.domain.repository.NpcRepository;
+import de.htwsaar.stl.adventara.npc.application.port.NpcDefinitionSource;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -20,13 +20,13 @@ import org.springframework.stereotype.Service;
 @Service
 public final class DefaultNpcPresentationService implements NpcPresentationService {
 
-    private final NpcRepository repository;
+    private final NpcDefinitionSource repository;
     private final NpcPresentationPort port;
     private final Object lifecycleLock = new Object();
     private final Map<String, NpcLane> lanes = new HashMap<>();
     private boolean shutdownRequested;
 
-    public DefaultNpcPresentationService(NpcRepository repository, NpcPresentationPort port) {
+    public DefaultNpcPresentationService(NpcDefinitionSource repository, NpcPresentationPort port) {
         this.repository = Objects.requireNonNull(repository, "repository");
         this.port = Objects.requireNonNull(port, "port");
     }
@@ -110,13 +110,13 @@ public final class DefaultNpcPresentationService implements NpcPresentationServi
         Map<String, NpcPresentation> presentations = new TreeMap<>();
         for (NpcDefinition definition : definitions) {
             NpcPresentation presentation = new NpcPresentation(
-                    definition.getId(),
-                    definition.getDisplayName(),
-                    definition.getWorld(),
-                    definition.getX(),
-                    definition.getY(),
-                    definition.getZ(),
-                    definition.getYaw());
+                    definition.id(),
+                    definition.displayName(),
+                    definition.world(),
+                    definition.x(),
+                    definition.y(),
+                    definition.z(),
+                    definition.yaw());
             presentations.putIfAbsent(presentation.id(), presentation);
         }
         return List.copyOf(presentations.values());

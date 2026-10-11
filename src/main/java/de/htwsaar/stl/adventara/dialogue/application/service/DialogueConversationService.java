@@ -1,8 +1,7 @@
 package de.htwsaar.stl.adventara.dialogue.application.service;
 
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterStartRequestedEvent;
-import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
-import de.htwsaar.stl.adventara.npc.domain.repository.NpcRepository;
+import de.htwsaar.stl.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestInteractionUseCase;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import de.htwsaar.stl.adventara.dialogue.application.model.DialogueView;
@@ -38,7 +37,7 @@ public class DialogueConversationService
         implements DialogueConversationUseCase, DialogueSessionQuery {
     private final QuestInteractionUseCase questInteractions;
     private final DialogueDefinitionSource definitions;
-    private final NpcRepository npcs;
+    private final NpcCatalogQuery npcs;
     private final DialogueConditionSource conditions;
     private final DialoguePresenter presenter;
     private final DialogueMovementLock movementLock;
@@ -50,7 +49,7 @@ public class DialogueConversationService
     public DialogueConversationService(
             QuestInteractionUseCase questInteractions,
             DialogueDefinitionSource definitions,
-            NpcRepository npcs,
+            NpcCatalogQuery npcs,
             DialogueConditionSource conditions,
             DialoguePresenter presenter,
             DialogueMovementLock movementLock,
@@ -88,10 +87,7 @@ public class DialogueConversationService
             return true;
         }
         DialogueNode visibleStart = selector.visibleNode(context, dialogue.nodes().get(dialogue.start()));
-        String speakerName = npcs.find(npcId)
-                .map(NpcDefinition::getDisplayName)
-                .filter(name -> !name.isBlank())
-                .orElse(npcId);
+        String speakerName = npcs.displayNameOf(npcId);
         DialogueSession session = DialogueSession.begin(
                 UUID.randomUUID(), npcId, speakerName, dialogue, visibleStart, heldInput);
         sessions.put(player, session);

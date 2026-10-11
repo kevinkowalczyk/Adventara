@@ -1,6 +1,6 @@
 package de.htwsaar.stl.testconfig;
 
-import de.htwsaar.stl.adventara.npc.domain.repository.NpcRepository;
+import de.htwsaar.stl.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.definition.registry.QuestRegistry;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.loader.QuestLoader;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.parser.QuestMapper;
@@ -38,7 +38,7 @@ public class DaoIntegrationQuestTestConfig {
     @Bean
     @Primary
     QuestRegistry daoIntegrationQuestRegistry(
-            NpcRepository npcRepository,
+            NpcCatalogQuery npcRepository,
             QuestLoader questLoader,
             QuestValidator questValidator,
             CyclicDependencyValidator cyclicDependencyValidator,

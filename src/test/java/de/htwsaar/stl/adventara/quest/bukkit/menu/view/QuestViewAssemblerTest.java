@@ -1,7 +1,6 @@
 package de.htwsaar.stl.adventara.quest.bukkit.menu.view;
 
-import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
-import de.htwsaar.stl.adventara.npc.domain.repository.NpcRepository;
+import de.htwsaar.stl.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.DeliveryObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
@@ -41,14 +40,12 @@ class QuestViewAssemblerTest {
     @Mock
     private SkillSnapshotQuery skillService;
     @Mock
-    private NpcRepository npcRepository;
+    private NpcCatalogQuery npcRepository;
 
     @Test
     void assemble_ShouldSharePlayerContextAndResolveDeliveryNpcAndSavedProgress() {
         Quest quest = deliveryQuest();
-        NpcDefinition npc = new NpcDefinition();
-        npc.setDisplayName(NPC_NAME);
-        when(npcRepository.find(NPC_ID)).thenReturn(Optional.of(npc));
+        when(npcRepository.displayNameOf(NPC_ID)).thenReturn(NPC_NAME);
         when(skillService.snapshotsOf(PLAYER_ID)).thenReturn(List.of());
         when(progressQuery.allProgressOf(PLAYER_ID)).thenReturn(Map.of(
                 QUEST_KEY,
@@ -71,13 +68,13 @@ class QuestViewAssemblerTest {
         assertThat(view.npcDisplayNames()).containsEntry(NPC_ID, NPC_NAME);
         verify(progressQuery, times(1)).allProgressOf(PLAYER_ID);
         verify(skillService, times(1)).snapshotsOf(PLAYER_ID);
-        verify(npcRepository, times(1)).find(NPC_ID);
+        verify(npcRepository, times(1)).displayNameOf(NPC_ID);
     }
 
     @Test
     void assemble_ShouldUseLockedStatusAndNpcIdWhenPlayerAndNpcDataAreMissing() {
         Quest quest = deliveryQuest();
-        when(npcRepository.find(NPC_ID)).thenReturn(Optional.empty());
+        when(npcRepository.displayNameOf(NPC_ID)).thenReturn(NPC_ID);
         when(skillService.snapshotsOf(PLAYER_ID)).thenReturn(List.of());
         when(progressQuery.allProgressOf(PLAYER_ID)).thenReturn(Map.of());
 
@@ -95,7 +92,7 @@ class QuestViewAssemblerTest {
     void assembleForJournal_ShouldExplainRewardClaimWithoutChangingNpcCards() {
         // Arrange
         Quest quest = deliveryQuest();
-        when(npcRepository.find(NPC_ID)).thenReturn(Optional.empty());
+        when(npcRepository.displayNameOf(NPC_ID)).thenReturn(NPC_ID);
         when(skillService.snapshotsOf(PLAYER_ID)).thenReturn(List.of());
         when(progressQuery.allProgressOf(PLAYER_ID)).thenReturn(Map.of());
         QuestViewAssembler assembler =

@@ -4,7 +4,7 @@ import de.htwsaar.stl.adventara.dialogue.application.port.inbound.DialogueConver
 import de.htwsaar.stl.adventara.dialogue.application.port.inbound.DialogueSessionQuery;
 import de.htwsaar.stl.adventara.dialogue.domain.session.DialogueInput;
 import de.htwsaar.stl.adventara.npc.bukkit.menu.NpcQuestGuiController;
-import de.htwsaar.stl.adventara.npc.domain.repository.NpcRepository;
+import de.htwsaar.stl.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Input;
 import org.bukkit.NamespacedKey;
@@ -20,7 +20,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 public class NpcListener implements Listener {
 
     private final NpcQuestGuiController controller;
-    private final NpcRepository npcRepository;
+    private final NpcCatalogQuery npcCatalog;
     private final DialogueConversationUseCase conversations;
     private final DialogueSessionQuery dialogueSessions;
     private final NamespacedKey npcIdKey;
@@ -28,12 +28,12 @@ public class NpcListener implements Listener {
     public NpcListener(
             JavaPlugin plugin,
             NpcQuestGuiController controller,
-            NpcRepository npcRepository,
+            NpcCatalogQuery npcCatalog,
             DialogueConversationUseCase conversations,
             DialogueSessionQuery dialogueSessions
     ) {
         this.controller = controller;
-        this.npcRepository = npcRepository;
+        this.npcCatalog = npcCatalog;
         this.conversations = conversations;
         this.dialogueSessions = dialogueSessions;
         this.npcIdKey = NpcKeys.npcId(plugin);
@@ -50,7 +50,7 @@ public class NpcListener implements Listener {
             return; // no Quest-NPC, normal Villager
         }
 
-        npcRepository.find(npcId).ifPresent(def -> {
+        npcCatalog.find(npcId).ifPresent(def -> {
             event.setCancelled(true);
 
             if (dialogueSessions.isActive(event.getPlayer().getUniqueId())) {
@@ -64,13 +64,13 @@ public class NpcListener implements Listener {
             Input held = event.getPlayer().getCurrentInput();
             DialogueInput heldInput = new DialogueInput(
                     held.isForward(), held.isBackward(), held.isJump(), held.isSneak());
-            if (conversations.start(event.getPlayer().getUniqueId(), def.getId(), heldInput)) {
+            if (conversations.start(event.getPlayer().getUniqueId(), def.id(), heldInput)) {
                 return;
             }
 
             controller.openMenu(event.getPlayer().getUniqueId(),
-                    def.getId(),
-                    Component.text(def.getDisplayName() + " Menu")
+                    def.id(),
+                    Component.text(npcCatalog.displayNameOf(def.id()) + " Menu")
             );
         });
     }

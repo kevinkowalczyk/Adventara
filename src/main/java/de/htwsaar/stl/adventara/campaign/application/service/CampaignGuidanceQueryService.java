@@ -13,7 +13,7 @@ import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
 import de.htwsaar.stl.adventara.dialogue.application.model.DialogueQuestOffer;
 import de.htwsaar.stl.adventara.dialogue.application.port.inbound.DialogueQuestOfferQuery;
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
-import de.htwsaar.stl.adventara.npc.domain.repository.NpcRepository;
+import de.htwsaar.stl.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import de.htwsaar.stl.adventara.playerdata.application.port.inbound.PlayerDataReadinessQuery;
 import de.htwsaar.stl.adventara.playerdata.domain.model.PlayerDataReadiness;
 import de.htwsaar.stl.adventara.playerdata.domain.model.PlayerDataReadinessState;
@@ -50,7 +50,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
     private final QuestCatalogQuery questCatalog;
     private final QuestStatusQuery questStatuses;
     private final QuestProgressQuery questProgress;
-    private final NpcRepository npcRepository;
+    private final NpcCatalogQuery npcCatalog;
     private final NpcQuestOfferQuery npcQuestOfferQuery;
     private final DialogueQuestOfferQuery dialogueQuestOfferQuery;
 
@@ -63,7 +63,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
      * @param questCatalog source of loaded quest definitions
      * @param questStatusService source of cached quest statuses
      * @param questProgressService source of cached objective progress
-     * @param npcRepository source of loaded NPC definitions
+     * @param npcCatalog source of loaded NPC definitions
      * @param npcQuestOfferQuery source of currently actionable normal NPC offers
      * @param dialogueQuestOfferQuery source of currently reachable dialogue offers
      */
@@ -74,7 +74,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
             QuestCatalogQuery questCatalog,
             QuestStatusQuery questStatuses,
             QuestProgressQuery questProgress,
-            NpcRepository npcRepository,
+            NpcCatalogQuery npcCatalog,
             NpcQuestOfferQuery npcQuestOfferQuery,
             DialogueQuestOfferQuery dialogueQuestOfferQuery
     ) {
@@ -84,7 +84,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
         this.questCatalog = Objects.requireNonNull(questCatalog);
         this.questStatuses = Objects.requireNonNull(questStatuses);
         this.questProgress = Objects.requireNonNull(questProgress);
-        this.npcRepository = Objects.requireNonNull(npcRepository);
+        this.npcCatalog = Objects.requireNonNull(npcCatalog);
         this.npcQuestOfferQuery = Objects.requireNonNull(npcQuestOfferQuery);
         this.dialogueQuestOfferQuery = Objects.requireNonNull(dialogueQuestOfferQuery);
     }
@@ -186,9 +186,9 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
     /** Deduplicates loaded NPC definitions and orders their IDs before any offer query runs. */
     private List<NpcDefinition> loadKnownNpcs() {
         Map<String, NpcDefinition> definitionsById = new TreeMap<>();
-        for (NpcDefinition npc : npcRepository.findAll()) {
-            if (npc != null && npc.getId() != null && !npc.getId().isBlank()) {
-                definitionsById.putIfAbsent(npc.getId(), npc);
+        for (NpcDefinition npc : npcCatalog.all()) {
+            if (npc != null && !npc.id().isBlank()) {
+                definitionsById.putIfAbsent(npc.id(), npc);
             }
         }
         return List.copyOf(definitionsById.values());
@@ -204,11 +204,11 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
         Map<String, List<CampaignGuidanceStep>> offersByQuest = new LinkedHashMap<>();
         for (NpcDefinition npc : npcs) {
             CampaignGuidanceContact contact = npcContact(npc);
-            for (NpcQuestOffer offer : npcQuestOfferQuery.findOffers(playerId, npc.getId())) {
+            for (NpcQuestOffer offer : npcQuestOfferQuery.findOffers(playerId, npc.id())) {
                 addNormalNpcOffer(offersByQuest, offer, contact, questsById, statuses);
             }
             for (DialogueQuestOffer offer : dialogueQuestOfferQuery.findReachableOffers(
-                    playerId, npc.getId()
+                    playerId, npc.id()
             )) {
                 addDialogueOffer(offersByQuest, offer, contact, questsById, statuses);
             }
@@ -218,11 +218,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
 
     /** Uses the configured NPC name verbatim, falling back to its ID when the name is absent. */
     private CampaignGuidanceContact npcContact(NpcDefinition npc) {
-        String displayName = npc.getDisplayName();
-        if (displayName == null || displayName.isBlank()) {
-            displayName = npc.getId();
-        }
-        return new CampaignGuidanceContact(npc.getId(), displayName);
+        return new CampaignGuidanceContact(npc.id(), npcCatalog.displayNameOf(npc.id()));
     }
 
     /** Keeps only the normal NPC action that matches the copied quest status. */

@@ -1,7 +1,6 @@
 package de.htwsaar.stl.adventara.quest.bukkit.menu.view;
 
-import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
-import de.htwsaar.stl.adventara.npc.domain.repository.NpcRepository;
+import de.htwsaar.stl.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.DeliveryObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.RequirementContext;
@@ -30,7 +29,7 @@ public final class QuestViewAssembler {
 
     private final QuestProgressQuery progressQuery;
     private final SkillSnapshotQuery skills;
-    private final NpcRepository npcRepository;
+    private final NpcCatalogQuery npcCatalog;
 
     public List<QuestView> assemble(
             UUID player,
@@ -106,9 +105,6 @@ public final class QuestViewAssembler {
     }
 
     private String resolveNpcName(String npcId) {
-        return npcRepository.find(npcId)
-                .map(NpcDefinition::getDisplayName)
-                .filter(name -> !name.isBlank())
-                .orElse(npcId);
+        return npcCatalog.displayNameOf(npcId);
     }
 }

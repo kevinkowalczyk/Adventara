@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.htwsaar.stl.adventara.npc.application.port.NpcPresentationPort;
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
-import de.htwsaar.stl.adventara.npc.domain.repository.NpcRepository;
+import de.htwsaar.stl.adventara.npc.application.port.NpcDefinitionSource;
 import de.htwsaar.stl.adventara.testsupport.ConcurrentTestActions;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -26,7 +26,7 @@ class DefaultNpcPresentationServiceTest {
     @Test
     void initializeChunk_CallsPortForEachRequestAndReturnsImmutableSortedResults() {
         // Arrange
-        FakeNpcRepository repository = new FakeNpcRepository(npc("zeta"), npc("alpha"));
+        FakeNpcSource repository = new FakeNpcSource(npc("zeta"), npc("alpha"));
         FakePresentationPort port = new FakePresentationPort();
         DefaultNpcPresentationService service = new DefaultNpcPresentationService(repository, port);
 
@@ -56,7 +56,7 @@ class DefaultNpcPresentationServiceTest {
     @Test
     void concurrentInitializations_SharePendingCreation() throws Exception {
         // Arrange
-        FakeNpcRepository repository = new FakeNpcRepository(npc("one"));
+        FakeNpcSource repository = new FakeNpcSource(npc("one"));
         FakePresentationPort port = new FakePresentationPort();
         DefaultNpcPresentationService service = new DefaultNpcPresentationService(repository, port);
 
@@ -79,7 +79,7 @@ class DefaultNpcPresentationServiceTest {
     @Test
     void failedCreation_CanRetryAndOtherChunkEntriesStillComplete() {
         // Arrange
-        FakeNpcRepository repository = new FakeNpcRepository(npc("bad"), npc("good"));
+        FakeNpcSource repository = new FakeNpcSource(npc("bad"), npc("good"));
         FakePresentationPort port = new FakePresentationPort();
         DefaultNpcPresentationService service = new DefaultNpcPresentationService(repository, port);
 
@@ -109,19 +109,13 @@ class DefaultNpcPresentationServiceTest {
     void initializeChunk_UsesAnImmutablePresentationSnapshot() {
         // Arrange
         NpcDefinition definition = npc("one");
-        FakeNpcRepository repository = new FakeNpcRepository(definition);
+        FakeNpcSource repository = new FakeNpcSource(definition);
         FakePresentationPort port = new FakePresentationPort();
         DefaultNpcPresentationService service = new DefaultNpcPresentationService(repository, port);
 
         // Act
         CompletionStage<Map<String, NpcPresentationResult>> create = service.initializeChunk(
                 WORLD, 0, 0);
-        definition.setDisplayName("Changed");
-        definition.setWorld("other-world");
-        definition.setX(99.5);
-        definition.setY(5.0);
-        definition.setZ(-20.0);
-        definition.setYaw(180.0);
         port.complete(0, NpcPresentationResult.created());
 
         // Assert
@@ -135,7 +129,7 @@ class DefaultNpcPresentationServiceTest {
     @Test
     void emptyRepository_DoesNotCallPortDuringInitializationRemovalOrShutdown() {
         // Arrange
-        FakeNpcRepository repository = new FakeNpcRepository();
+        FakeNpcSource repository = new FakeNpcSource();
         FakePresentationPort port = new FakePresentationPort();
         DefaultNpcPresentationService service = new DefaultNpcPresentationService(repository, port);
 
@@ -157,7 +151,7 @@ class DefaultNpcPresentationServiceTest {
     @Test
     void initializeChunk_PropagatesWorldUnavailable() {
         // Arrange
-        FakeNpcRepository repository = new FakeNpcRepository(npc("one"));
+        FakeNpcSource repository = new FakeNpcSource(npc("one"));
         FakePresentationPort port = new FakePresentationPort();
         DefaultNpcPresentationService service = new DefaultNpcPresentationService(repository, port);
 
@@ -174,7 +168,7 @@ class DefaultNpcPresentationServiceTest {
     @Test
     void removeDuringCreation_WaitsForCreationEvenWhenItFails() {
         // Arrange
-        FakeNpcRepository repository = new FakeNpcRepository(npc("one"));
+        FakeNpcSource repository = new FakeNpcSource(npc("one"));
         FakePresentationPort port = new FakePresentationPort();
         DefaultNpcPresentationService service = new DefaultNpcPresentationService(repository, port);
 
@@ -204,7 +198,7 @@ class DefaultNpcPresentationServiceTest {
     @Test
     void initializeDuringRemoval_QueuesCreationAfterRemoval() {
         // Arrange
-        FakeNpcRepository repository = new FakeNpcRepository(npc("one"));
+        FakeNpcSource repository = new FakeNpcSource(npc("one"));
         FakePresentationPort port = new FakePresentationPort();
         DefaultNpcPresentationService service = new DefaultNpcPresentationService(repository, port);
 
@@ -236,7 +230,7 @@ class DefaultNpcPresentationServiceTest {
     @Test
     void loadUnloadLoadDuringCreation_PreservesFinalLoadedState() {
         // Arrange
-        FakeNpcRepository repository = new FakeNpcRepository(npc("one"));
+        FakeNpcSource repository = new FakeNpcSource(npc("one"));
         FakePresentationPort port = new FakePresentationPort();
         DefaultNpcPresentationService service = new DefaultNpcPresentationService(repository, port);
 
@@ -267,7 +261,7 @@ class DefaultNpcPresentationServiceTest {
     @Test
     void repeatedRemoveCallsSharePendingRemovalAndFailedRemovalCanRetry() {
         // Arrange
-        FakeNpcRepository repository = new FakeNpcRepository(npc("one"));
+        FakeNpcSource repository = new FakeNpcSource(npc("one"));
         FakePresentationPort port = new FakePresentationPort();
         DefaultNpcPresentationService service = new DefaultNpcPresentationService(repository, port);
 
@@ -293,7 +287,7 @@ class DefaultNpcPresentationServiceTest {
     @Test
     void shutdown_WaitsForInFlightCreateThenRemovesAndRejectsLaterCreates() {
         // Arrange
-        FakeNpcRepository repository = new FakeNpcRepository(npc("one"));
+        FakeNpcSource repository = new FakeNpcSource(npc("one"));
         FakePresentationPort port = new FakePresentationPort();
         DefaultNpcPresentationService service = new DefaultNpcPresentationService(repository, port);
 
@@ -334,7 +328,7 @@ class DefaultNpcPresentationServiceTest {
     @Test
     void shutdown_CanRetryAnUnsuccessfulRemoval() {
         // Arrange
-        FakeNpcRepository repository = new FakeNpcRepository(npc("one"));
+        FakeNpcSource repository = new FakeNpcSource(npc("one"));
         FakePresentationPort port = new FakePresentationPort();
         DefaultNpcPresentationService service = new DefaultNpcPresentationService(repository, port);
         CompletionStage<Map<String, NpcPresentationResult>> creation = service.initializeChunk(
@@ -362,7 +356,7 @@ class DefaultNpcPresentationServiceTest {
     @Test
     void exceptionalOrNullPortOutcomes_AreReportedAsFailed() {
         // Arrange
-        FakeNpcRepository repository = new FakeNpcRepository(
+        FakeNpcSource repository = new FakeNpcSource(
                 npc("exception"), npc("null"), npc("throws"), npc("null-stage"));
         FakePresentationPort port = new FakePresentationPort();
         port.throwOnNpcId = "throws";
@@ -383,37 +377,29 @@ class DefaultNpcPresentationServiceTest {
     }
 
     private static NpcDefinition npc(String id) {
-        NpcDefinition definition = new NpcDefinition();
-        definition.setId(id);
-        definition.setDisplayName("Display " + id);
-        definition.setWorld(WORLD);
-        definition.setX(2.5);
-        definition.setY(64.0);
-        definition.setZ(3.5);
-        definition.setYaw(90.0);
-        return definition;
+        return new NpcDefinition(id, "Display " + id, null, WORLD, 2.5, 64.0, 3.5, 90.0);
     }
 
-    private static final class FakeNpcRepository implements NpcRepository {
+    private static final class FakeNpcSource implements NpcDefinitionSource {
         private final List<NpcDefinition> definitions;
 
-        private FakeNpcRepository(NpcDefinition... definitions) {
+        private FakeNpcSource(NpcDefinition... definitions) {
             this.definitions = List.of(definitions);
         }
 
         @Override
         public Optional<NpcDefinition> find(String npcId) {
-            return definitions.stream().filter(definition -> definition.getId().equals(npcId))
+            return definitions.stream().filter(definition -> definition.id().equals(npcId))
                     .findFirst();
         }
 
         @Override
-        public List<NpcDefinition> findByChunk(String worldId, int chunkX, int chunkZ) {
+        public List<NpcDefinition> findByChunk(String worldName, int chunkX, int chunkZ) {
             return definitions;
         }
 
         @Override
-        public List<NpcDefinition> findAll() {
+        public List<NpcDefinition> all() {
             return definitions;
         }
 

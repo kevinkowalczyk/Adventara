@@ -10,7 +10,7 @@ import de.htwsaar.stl.adventara.dialogue.application.port.inbound.DialogueConver
 import de.htwsaar.stl.adventara.dialogue.application.port.inbound.DialogueSessionQuery;
 import de.htwsaar.stl.adventara.npc.bukkit.menu.NpcQuestGuiController;
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
-import de.htwsaar.stl.adventara.npc.domain.repository.NpcRepository;
+import de.htwsaar.stl.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import java.util.Optional;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Test;
 class NpcListenerTest {
     private final UUID playerId = UUID.randomUUID();
     private final NpcQuestGuiController controller = mock(NpcQuestGuiController.class);
-    private final NpcRepository npcs = mock(NpcRepository.class);
+    private final NpcCatalogQuery npcs = mock(NpcCatalogQuery.class);
     private final DialogueConversationUseCase conversations = mock(DialogueConversationUseCase.class);
     private final DialogueSessionQuery sessions = mock(DialogueSessionQuery.class);
     private final PlayerInteractEntityEvent event = mock(PlayerInteractEntityEvent.class);
@@ -54,10 +54,10 @@ class NpcListenerTest {
 
     private void givenNpc(String displayName) {
         when(data.get(any(NamespacedKey.class), any(PersistentDataType.class))).thenReturn("miner");
-        NpcDefinition definition = new NpcDefinition();
-        definition.setId("miner");
-        definition.setDisplayName(displayName);
+        NpcDefinition definition = new NpcDefinition(
+                "miner", displayName, null, "world", 0, 64, 0, 0);
         when(npcs.find("miner")).thenReturn(Optional.of(definition));
+        when(npcs.displayNameOf("miner")).thenReturn(displayName);
     }
 
     @Test
