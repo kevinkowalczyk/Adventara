@@ -18,13 +18,14 @@ import de.htwsaar.stl.adventara.campaign.infrastructure.cache.CampaignCacheImpl;
 import de.htwsaar.stl.adventara.campaign.infrastructure.parser.YamlCampaignParserImpl;
 import de.htwsaar.stl.adventara.campaign.application.service.CampaignStateQueryService;
 import de.htwsaar.stl.adventara.campaign.application.service.PlayerQuestScopeService;
-import de.htwsaar.stl.adventara.dialogue.application.port.DialogueRepository;
+import de.htwsaar.stl.adventara.dialogue.application.port.DialogueDefinitionSource;
 import de.htwsaar.stl.adventara.dialogue.application.service.DialogueQuestOfferQueryService;
 import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
-import de.htwsaar.stl.adventara.dialogue.infrastructure.mapper.DialogueMapper;
-import de.htwsaar.stl.adventara.dialogue.infrastructure.parser.DialogueParserYamlImpl;
-import de.htwsaar.stl.adventara.dialogue.infrastructure.service.DialogueServiceImpl;
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStatusService;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.definition.mapper.DialogueMapper;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.definition.parser.DialogueParserYamlImpl;
+import de.htwsaar.stl.adventara.dialogue.application.service.DialogueSelectionQueryService;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.adapter.PlayerProgressConditionSource;
+import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterStatusQuery;
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
 import de.htwsaar.stl.adventara.npc.domain.repository.NpcRepository;
 import de.htwsaar.stl.adventara.npc.infrastructure.parser.NpcParserImpl;
@@ -135,7 +136,7 @@ class BundledCampaignGuidanceTest {
         var scope = new PlayerQuestScopeService(
                 statuses, campaignState, campaigns, questCatalog);
         NpcRepository npcs = mock(NpcRepository.class);
-        DialogueRepository dialogues = mock(DialogueRepository.class);
+        DialogueDefinitionSource dialogues = mock(DialogueDefinitionSource.class);
         List<NpcDefinition> npcDefinitions;
         try (InputStream input = resource("npcs.yml")) {
             npcDefinitions = npcParser.parse(input);
@@ -146,8 +147,8 @@ class BundledCampaignGuidanceTest {
                 npc.getDialogues().stream().map(dialogueDefinitions::get).toList()));
         SkillSnapshotQuery skills = mock(SkillSnapshotQuery.class);
         when(skills.snapshotsOf(PLAYER)).thenReturn(List.of());
-        EncounterStatusService encounterStatuses = mock(EncounterStatusService.class);
-        when(encounterStatuses.getAllFor(PLAYER)).thenReturn(Map.of());
+        EncounterStatusQuery encounterStatuses = mock(EncounterStatusQuery.class);
+        when(encounterStatuses.allFor(PLAYER)).thenReturn(Map.of());
         questLifecycle = new QuestLifecycleService(
                 questCatalog, questStatuses, statusWriter, mock(QuestProgressService.class),
                 new SkillRequirementContextSource(skills),
@@ -155,12 +156,13 @@ class BundledCampaignGuidanceTest {
         subscriptions.register(new QuestLifecycleEventListener(subscriptions, questLifecycle, questLifecycle));
         campaignLifecycle = new CampaignLifecycleService(
                 campaignCache, campaigns, questLifecycle, publisher);
-        var dialogueService = new DialogueServiceImpl(skills, statuses, encounterStatuses);
+        var conditions = new PlayerProgressConditionSource(skills, statuses, encounterStatuses);
+        var dialogueSelection = new DialogueSelectionQueryService(conditions, dialogues);
         guidanceQuery = new CampaignGuidanceQueryService(
                 readiness, campaignState, campaigns, questCatalog, statuses,
                 mock(QuestProgressQuery.class), npcs,
-                new NpcQuestOfferQueryService(questCatalog, questCatalog, scope, dialogueService, dialogues),
-                new DialogueQuestOfferQueryService(dialogues, dialogueService));
+                new NpcQuestOfferQueryService(questCatalog, questCatalog, scope, dialogueSelection),
+                new DialogueQuestOfferQueryService(dialogues, conditions));
         menuService = new CampaignGuiService(campaignState, campaigns, guidanceQuery);
         campaignListener = new CampaignListener(subscriptions, campaignLifecycle, campaignLifecycle);
         var coordinator = new CampaignTransitionNotificationCoordinator(

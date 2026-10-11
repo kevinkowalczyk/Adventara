@@ -1,9 +1,12 @@
 package de.htwsaar.stl.adventara.npc.bukkit;
 
-import de.htwsaar.stl.adventara.dialogue.bukkit.DialogueSessionService;
+import de.htwsaar.stl.adventara.dialogue.application.port.inbound.DialogueConversationUseCase;
+import de.htwsaar.stl.adventara.dialogue.application.port.inbound.DialogueSessionQuery;
+import de.htwsaar.stl.adventara.dialogue.domain.session.DialogueInput;
 import de.htwsaar.stl.adventara.npc.bukkit.menu.NpcQuestGuiController;
 import de.htwsaar.stl.adventara.npc.domain.repository.NpcRepository;
 import net.kyori.adventure.text.Component;
+import org.bukkit.Input;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Entity;
 import org.bukkit.event.EventHandler;
@@ -18,17 +21,20 @@ public class NpcListener implements Listener {
 
     private final NpcQuestGuiController controller;
     private final NpcRepository npcRepository;
-    private final DialogueSessionService dialogueSessions;
+    private final DialogueConversationUseCase conversations;
+    private final DialogueSessionQuery dialogueSessions;
     private final NamespacedKey npcIdKey;
 
     public NpcListener(
             JavaPlugin plugin,
             NpcQuestGuiController controller,
             NpcRepository npcRepository,
-            DialogueSessionService dialogueSessions
+            DialogueConversationUseCase conversations,
+            DialogueSessionQuery dialogueSessions
     ) {
         this.controller = controller;
         this.npcRepository = npcRepository;
+        this.conversations = conversations;
         this.dialogueSessions = dialogueSessions;
         this.npcIdKey = NpcKeys.npcId(plugin);
     }
@@ -55,7 +61,10 @@ public class NpcListener implements Listener {
                 return;
             }
 
-            if (dialogueSessions.start(event.getPlayer().getUniqueId(), def.getId())) {
+            Input held = event.getPlayer().getCurrentInput();
+            DialogueInput heldInput = new DialogueInput(
+                    held.isForward(), held.isBackward(), held.isJump(), held.isSneak());
+            if (conversations.start(event.getPlayer().getUniqueId(), def.getId(), heldInput)) {
                 return;
             }
 

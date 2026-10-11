@@ -1,14 +1,15 @@
 package de.htwsaar.stl.adventara.dialogue.application.service;
 
 import de.htwsaar.stl.adventara.dialogue.application.model.DialogueQuestOffer;
-import de.htwsaar.stl.adventara.dialogue.application.port.DialogueRepository;
+import de.htwsaar.stl.adventara.dialogue.application.port.DialogueDefinitionSource;
 import de.htwsaar.stl.adventara.dialogue.application.port.inbound.DialogueQuestOfferQuery;
 import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueAction;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueChoice;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueNode;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.ConditionContext;
-import de.htwsaar.stl.adventara.dialogue.domain.service.DialogueService;
+import de.htwsaar.stl.adventara.dialogue.application.port.DialogueConditionSource;
+import de.htwsaar.stl.adventara.dialogue.domain.selection.DialogueSelector;
 import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -22,21 +23,22 @@ import org.springframework.stereotype.Service;
 @Service
 public class DialogueQuestOfferQueryService implements DialogueQuestOfferQuery {
 
-    private final DialogueRepository dialogueRepository;
-    private final DialogueService dialogueService;
+    private final DialogueDefinitionSource dialogueRepository;
+    private final DialogueConditionSource conditions;
+    private final DialogueSelector selector = new DialogueSelector();
 
     /**
      * Creates the query service from the dialogue definition reader and shared dialogue rules.
      *
      * @param dialogueRepository source of configured NPC conversations
-     * @param dialogueService shared conversation selection and condition evaluation rules
+     * @param conditions captures the player state conditions are evaluated against
      */
     public DialogueQuestOfferQueryService(
-            DialogueRepository dialogueRepository,
-            DialogueService dialogueService
+            DialogueDefinitionSource dialogueRepository,
+            DialogueConditionSource conditions
     ) {
         this.dialogueRepository = Objects.requireNonNull(dialogueRepository);
-        this.dialogueService = Objects.requireNonNull(dialogueService);
+        this.conditions = Objects.requireNonNull(conditions);
     }
 
     @Override
@@ -49,8 +51,8 @@ public class DialogueQuestOfferQueryService implements DialogueQuestOfferQuery {
             return List.of();
         }
 
-        ConditionContext context = dialogueService.snapshot(playerId);
-        Dialogue dialogue = dialogueService.getPlayerDialogue(context, candidates).orElse(null);
+        ConditionContext context = conditions.snapshot(playerId);
+        Dialogue dialogue = selector.select(context, candidates).orElse(null);
         if (dialogue == null) {
             return List.of();
         }
@@ -80,7 +82,7 @@ public class DialogueQuestOfferQueryService implements DialogueQuestOfferQuery {
                 continue;
             }
 
-            for (DialogueChoice choice : dialogueService.getPlayerChoices(context, node)) {
+            for (DialogueChoice choice : selector.availableChoices(context, node)) {
                 if (choice.next() != null) {
                     if (choice.action() == null) {
                         pendingNodes.addLast(choice.next());

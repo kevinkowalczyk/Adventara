@@ -64,6 +64,6 @@ Validation covers both dialogue-level and choice-level conditions. The registry 
 
 `DialogueMapper` implements `Function<DialogueConfig, Dialogue>`. It converts action strings to `DialogueAction`, status strings to `QuestStatus` or `EncounterStatus`, and skill strings to `SkillType`. It also turns condition entries into `QuestCondition`, `SkillCondition` and `EncounterCondition` objects. The runtime records copy node, choice, and condition collections so a conversation does not depend on mutable SnakeYAML beans.
 
-`YamlDialogueRepository` builds two startup indexes: dialogue ID to `Dialogue`, and NPC ID to the NPC's candidate dialogue list. It rejects duplicate dialogue IDs and NPC references to missing dialogue IDs. These indexes avoid reparsing YAML on an NPC click. File changes require restarting or rebuilding this catalogue.
+`InMemoryDialogueDefinitionSource` (the adapter of `DialogueDefinitionSource`) builds two startup indexes: dialogue ID to `Dialogue`, and NPC ID to the NPC's candidate dialogue list. It rejects duplicate dialogue IDs and NPC references to missing dialogue IDs. These indexes avoid reparsing YAML on an NPC click. File changes require restarting or rebuilding this catalogue.
 
-The repository copies its outer maps, but currently stores mutable lists as NPC index values and returns those lists directly. Callers should treat them as read-only; a future defensive copy would make that contract enforceable.
+The source copies its outer maps, but currently stores mutable lists as NPC index values and returns those lists directly. Callers should treat them as read-only; a future defensive copy would make that contract enforceable.

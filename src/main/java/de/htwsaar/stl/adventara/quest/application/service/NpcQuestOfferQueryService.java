@@ -1,10 +1,8 @@
 package de.htwsaar.stl.adventara.quest.application.service;
 
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerQuestScopeQuery;
-import de.htwsaar.stl.adventara.dialogue.application.port.DialogueRepository;
-import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.ConditionContext;
-import de.htwsaar.stl.adventara.dialogue.domain.service.DialogueService;
+import de.htwsaar.stl.adventara.dialogue.application.port.inbound.DialogueSelectionQuery;
 import de.htwsaar.stl.adventara.quest.application.model.NpcQuestOffer;
 import de.htwsaar.stl.adventara.quest.application.model.NpcQuestOfferAction;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.NpcQuestOfferQuery;
@@ -32,8 +30,7 @@ public class NpcQuestOfferQueryService implements NpcQuestOfferQuery {
     private final QuestCatalogQuery questCatalog;
     private final NpcQuestDirectory npcQuests;
     private final PlayerQuestScopeQuery questScopeService;
-    private final DialogueService dialogueService;
-    private final DialogueRepository dialogueRepository;
+    private final DialogueSelectionQuery dialogues;
     private final QuestRequirementEvaluator requirementEvaluator =
             new QuestRequirementEvaluator();
 
@@ -43,21 +40,18 @@ public class NpcQuestOfferQueryService implements NpcQuestOfferQuery {
      * @param questCatalog source of current quest definitions and their requirements
      * @param npcQuests source of NPC quest candidates
      * @param questScopeService source of quest identifiers visible to the player
-     * @param dialogueService shared player dialogue selection and state snapshot rules
-     * @param dialogueRepository source of NPC dialogue candidates for fallback detection
+     * @param dialogues player state snapshot and dialogue selection of the dialogue feature
      */
     public NpcQuestOfferQueryService(
             QuestCatalogQuery questCatalog,
             NpcQuestDirectory npcQuests,
             PlayerQuestScopeQuery questScopeService,
-            DialogueService dialogueService,
-            DialogueRepository dialogueRepository
+            DialogueSelectionQuery dialogues
     ) {
         this.questCatalog = Objects.requireNonNull(questCatalog);
         this.npcQuests = Objects.requireNonNull(npcQuests);
         this.questScopeService = Objects.requireNonNull(questScopeService);
-        this.dialogueService = Objects.requireNonNull(dialogueService);
-        this.dialogueRepository = Objects.requireNonNull(dialogueRepository);
+        this.dialogues = Objects.requireNonNull(dialogues);
     }
 
     @Override
@@ -65,7 +59,7 @@ public class NpcQuestOfferQueryService implements NpcQuestOfferQuery {
         Objects.requireNonNull(playerId, "playerId");
         Objects.requireNonNull(npcId, "npcId");
 
-        ConditionContext playerState = dialogueService.snapshot(playerId);
+        ConditionContext playerState = dialogues.snapshot(playerId);
         Set<String> visibleQuestIds = questScopeService.getCurrentQuestNames(playerId);
         boolean npcMenuFallbackReachable = !hasSelectedDialogue(playerState, npcId);
         RequirementContext requirementContext = new RequirementContext(
@@ -125,8 +119,7 @@ public class NpcQuestOfferQueryService implements NpcQuestOfferQuery {
 
     private boolean hasSelectedDialogue(ConditionContext playerState, String npcId) {
         // The same captured progress drives selection and requirement evaluation in this query.
-        List<Dialogue> candidates = dialogueRepository.findByNpcId(npcId);
-        return dialogueService.getPlayerDialogue(playerState, candidates).isPresent();
+        return dialogues.hasSelectedDialogue(playerState, npcId);
     }
 
     private Set<String> completedQuestIds(ConditionContext playerState) {

@@ -6,13 +6,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerQuestScopeQuery;
-import de.htwsaar.stl.adventara.dialogue.application.port.DialogueRepository;
+import de.htwsaar.stl.adventara.dialogue.application.port.DialogueDefinitionSource;
 import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.QuestCondition;
-import de.htwsaar.stl.adventara.dialogue.domain.service.DialogueService;
-import de.htwsaar.stl.adventara.dialogue.infrastructure.service.DialogueServiceImpl;
+import de.htwsaar.stl.adventara.dialogue.application.service.DialogueSelectionQueryService;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.adapter.PlayerProgressConditionSource;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
-import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStatusService;
+import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterStatusQuery;
 import de.htwsaar.stl.adventara.quest.application.model.NpcQuestOffer;
 import de.htwsaar.stl.adventara.quest.application.model.NpcQuestOfferAction;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
@@ -53,19 +53,20 @@ class NpcQuestOfferQueryServiceTest {
     @Mock private QuestCatalogQuery questCatalog;
     @Mock private NpcQuestDirectory npcQuests;
     @Mock private PlayerQuestScopeQuery questScopeService;
-    @Mock private DialogueRepository dialogueRepository;
+    @Mock private DialogueDefinitionSource dialogueRepository;
     @Mock private SkillSnapshotQuery skillService;
     @Mock private QuestStatusQuery statusService;
-    @Mock private EncounterStatusService encounterStatusService;
+    @Mock private EncounterStatusQuery encounterStatusService;
 
     private NpcQuestOfferQueryService offerQuery;
 
     @BeforeEach
     void setUp() {
-        DialogueService dialogueService = new DialogueServiceImpl(
-                skillService, statusService, encounterStatusService);
+        DialogueSelectionQueryService dialogues = new DialogueSelectionQueryService(
+                new PlayerProgressConditionSource(skillService, statusService, encounterStatusService),
+                dialogueRepository);
         offerQuery = new NpcQuestOfferQueryService(
-                questCatalog, npcQuests, questScopeService, dialogueService, dialogueRepository);
+                questCatalog, npcQuests, questScopeService, dialogues);
     }
 
     @Test
@@ -92,7 +93,7 @@ class NpcQuestOfferQueryServiceTest {
                 NPC_ID, QUEST_ID, NpcQuestOfferAction.UNLOCK_AT_NPC));
         verify(statusService).allFor(PLAYER_ID);
         verify(skillService).snapshotsOf(PLAYER_ID);
-        verify(encounterStatusService).getAllFor(PLAYER_ID);
+        verify(encounterStatusService).allFor(PLAYER_ID);
     }
 
     @Test
@@ -297,7 +298,7 @@ class NpcQuestOfferQueryServiceTest {
         when(dialogueRepository.findByNpcId(NPC_ID)).thenReturn(dialogues);
         when(statusService.allFor(PLAYER_ID)).thenReturn(questStatuses);
         when(skillService.snapshotsOf(PLAYER_ID)).thenReturn(List.copyOf(skills));
-        when(encounterStatusService.getAllFor(PLAYER_ID)).thenReturn(Map.<String, EncounterStatus>of());
+        when(encounterStatusService.allFor(PLAYER_ID)).thenReturn(Map.<String, EncounterStatus>of());
     }
 
     private static Quest quest(String id, Availability method, Requirement... requirements) {

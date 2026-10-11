@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.dialogue.bukkit.listener;
 
-import de.htwsaar.stl.adventara.dialogue.bukkit.DialogueSessionService;
+import de.htwsaar.stl.adventara.dialogue.application.port.inbound.DialogueConversationUseCase;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
@@ -12,29 +12,29 @@ import org.springframework.stereotype.Component;
 @Component
 public class DialogueQuitListener implements Listener {
 
-    private final DialogueSessionService sessions;
+    private final DialogueConversationUseCase conversations;
 
-    public DialogueQuitListener(DialogueSessionService sessions) {
-        this.sessions = sessions;
+    public DialogueQuitListener(DialogueConversationUseCase conversations) {
+        this.conversations = conversations;
     }
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
-        sessions.endCurrent(event.getPlayer().getUniqueId());
+        conversations.endCurrent(event.getPlayer().getUniqueId());
     }
 
     @EventHandler
     public void onDeath(PlayerDeathEvent event) {
-        sessions.endCurrent(event.getEntity().getUniqueId());
+        conversations.endCurrent(event.getEntity().getUniqueId());
     }
 
     @EventHandler
     public void onTeleport(PlayerTeleportEvent event) {
-        sessions.endCurrent(event.getPlayer().getUniqueId());
+        conversations.endCurrent(event.getPlayer().getUniqueId());
     }
 
     @EventHandler
     public void onWorldChange(PlayerChangedWorldEvent event) {
-        sessions.endCurrent(event.getPlayer().getUniqueId());
+        conversations.endCurrent(event.getPlayer().getUniqueId());
     }
 }
