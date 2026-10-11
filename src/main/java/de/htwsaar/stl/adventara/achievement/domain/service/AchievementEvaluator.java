@@ -1,10 +1,9 @@
-package de.htwsaar.stl.adventara.achievement.infrastructure.evaluation;
+package de.htwsaar.stl.adventara.achievement.domain.service;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementContext;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirement;
-import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import java.util.ArrayDeque;
 import java.util.Collection;
 import java.util.HashMap;
@@ -15,14 +14,12 @@ import java.util.Queue;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.ToIntFunction;
-import org.springframework.stereotype.Component;
 
 /** Evaluates conditions and dependency cascades without accessing caches or publishing events. */
-@Component
 public final class AchievementEvaluator {
-    private final AchievementRegistry registry;
+    private final AchievementDefinitionLookup registry;
 
-    public AchievementEvaluator(AchievementRegistry registry) {
+    public AchievementEvaluator(AchievementDefinitionLookup registry) {
         this.registry = Objects.requireNonNull(registry);
     }
 

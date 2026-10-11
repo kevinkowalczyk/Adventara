@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.achievement.infrastructure.evaluation;
+package de.htwsaar.stl.adventara.achievement.domain.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

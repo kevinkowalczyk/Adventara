@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.registry;
 
+import de.htwsaar.stl.adventara.achievement.application.port.AchievementDefinitionSource;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
@@ -20,7 +21,7 @@ import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
-public class AchievementRegistry {
+public class AchievementRegistry implements AchievementDefinitionSource {
 
     private final Map<String, Achievement> achievements;
 
@@ -63,10 +64,12 @@ public class AchievementRegistry {
         }
     }
 
+    @Override
     public Optional<Achievement> getAchievement(String achievementId) {
         return Optional.ofNullable(achievements.get(achievementId));
     }
 
+    @Override
     public List<String> forRequirement(AchievementProgressKey key) {
         Map<AchievementTarget, List<String>> targets =
                 requirementIndex.getOrDefault(key.type(), Map.of());
@@ -83,14 +86,17 @@ public class AchievementRegistry {
         return List.copyOf(affectedAchievementIds);
     }
 
+    @Override
     public List<String> dependentsOf(String achievementId) {
         return List.copyOf(dependents.getOrDefault(achievementId, List.of()));
     }
 
+    @Override
     public Set<String> getIds() {
         return achievements.keySet();
     }
 
+    @Override
     public Collection<Achievement> getAllAchievements() {
         return achievements.values();
     }

@@ -12,7 +12,7 @@ import de.htwsaar.stl.adventara.achievement.domain.model.progress.ActionStatisti
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.BlockRequirements;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
-import de.htwsaar.stl.adventara.achievement.infrastructure.evaluation.AchievementEvaluator;
+import de.htwsaar.stl.adventara.achievement.domain.service.AchievementEvaluator;
 import de.htwsaar.stl.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import de.htwsaar.stl.adventara.achievement.infrastructure.service.AchievementProgressListener;
 import de.htwsaar.stl.adventara.achievement.infrastructure.service.AchievementServiceImpl;

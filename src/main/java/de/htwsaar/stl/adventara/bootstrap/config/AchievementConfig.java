@@ -1,6 +1,8 @@
 package de.htwsaar.stl.adventara.bootstrap.config;
 
+import de.htwsaar.stl.adventara.achievement.application.port.AchievementDefinitionSource;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
+import de.htwsaar.stl.adventara.achievement.domain.service.AchievementEvaluator;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.loader.AchievementLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -23,5 +25,10 @@ public class AchievementConfig {
         }
 
         return loader.loadAllAchievements();
+    }
+
+    @Bean
+    public AchievementEvaluator achievementEvaluator(AchievementDefinitionSource definitions) {
+        return new AchievementEvaluator(definitions);
     }
 }
