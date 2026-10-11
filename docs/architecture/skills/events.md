@@ -13,7 +13,7 @@ Gameplay actions retain the incoming Bukkit entity or region context. `GameplayP
 ## Gameplay coordination
 
 `GameplayProgressService` resolves source snapshots through separate block/enemy
-skill-reward ports and calls `SkillProgressionService.addExperience` with
+skill-reward queries and calls `SkillExperienceRecorder.addExperience` with
 `BLOCK_BREAK` or `ENTITY_KILL`. Quest targets are resolved independently and
 published as quest events for quest and achievement consumers.
 
@@ -59,7 +59,7 @@ Because dispatch is synchronous, quest requirement evaluation triggered by `Leve
 
 ## Quest integration
 
-The skill subsystem does not know quest definitions. `LevelUpListener` reacts to level changes and asks `QuestUnlockUseCase.unlockEligible` to re-evaluate currently playable locked quests.
+The skill subsystem does not know quests. `SkillLevelQuestUnlockListener`, owned by the quest feature, reacts to `LevelUpEvent` and asks `QuestUnlockUseCase.unlockEligible` to re-evaluate currently playable locked quests.
 
 Quest rewards can feed back into progression through `XpSource.QUEST_REWARD`, but the progression service treats those awards like any other source.
 

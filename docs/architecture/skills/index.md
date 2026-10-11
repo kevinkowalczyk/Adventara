@@ -2,7 +2,7 @@
 
 The skills system turns gameplay activity and quest rewards into persistent player progression. It owns skill levels, experience curves, configurable ability values, active ability state, and the events used by Minecraft presentation and quest requirements.
 
-The domain is independent of Bukkit. Minecraft-specific listeners and effects live under `skills.bukkit` and consume the domain API.
+The domain and application layers are independent of Bukkit. Minecraft-specific listeners and effects live under `skills.bukkit` and consume the inbound ports. `SkillBoundaryRulesTest` guards this boundary.
 
 ## Responsibilities
 
@@ -27,25 +27,49 @@ It does not own:
 ```text
 skills/
 ├── domain/
-│   ├── model/          Skill state and immutable snapshots
-│   ├── progression/    XP calculation and experience curves
-│   └── ability/        Definitions, registry, rolls, activation, cooldowns
+│   ├── model/          Skill state, snapshots, XP sources
+│   ├── experience/     Stored XP units
+│   ├── progression/    Experience curves
+│   ├── events/         Published skill signals
+│   ├── reward/         Vanilla XP tables and fallback rules
+│   └── ability/        Definitions, upgrade policy, activatable abilities
 ├── application/
-│   ├── port/           Neutral reward and passive effect contracts
-│   ├── passive/        Desired-state selection and per-effect outcomes
-│   └── reward/         Pure vanilla XP definitions and fallback rules
+│   ├── model/          SkillProgress, ActivationOutcome, passive effect results
+│   ├── port/inbound/   Use-case and query contracts per caller role
+│   ├── port/           SkillStore, AbilityCooldownStore, ActiveAbilityEffectStore, PassiveEffectPort
+│   └── service/        Progression, queries, activation, passive effects, rewards
 └── infrastructure/
-    ├── listener/       EventBus adapters
-    ├── cache/          Runtime player skills
-    └── database/       Synchronous and asynchronous DAO APIs
+    ├── cache/          SkillCache implements SkillStore (+ persistence, legacy exception)
+    ├── database/       SkillsDao
+    ├── ability/        In-memory cooldown and active-effect stores
+    ├── definition/     Ability and experience-curve config loaders
+    └── listener/       Passive-effect and state-cleanup event adapters
 
 skills/bukkit/
-├── adapter/reward/     Platform bindings for neutral reward ports
 ├── adapter/passive/    Player-scheduled attribute application
+├── commands/           /skill and /ability
+├── menu/               Skill menu rendering SkillProgress
 ├── passive/            Bukkit attribute effects
 ├── progressbar/        XP feedback
 └── registries/         Block, mining, woodcutting, and combat behavior
 ```
+
+### Ports by caller
+
+| Port | Used by |
+|---|---|
+| `SkillExperienceRecorder` | gameplay, quest rewards |
+| `SkillAdministration` | `/skill` command |
+| `SkillLevelQuery` | achievements (0 when the skill is not cached) |
+| `SkillSnapshotQuery` | quest requirements, dialogue conditions, quest journal |
+| `SkillProgressQuery` | skill menu, `/skill <player>` |
+| `AbilityCatalogQuery`, `AbilityCheckQuery` | skill menu, block/combat handlers |
+| `AbilityActivationUseCase` | `/ability activate` |
+| `AbilityStateRetention` | `AbilityStateCleanupListener` |
+| `PassiveAbilityUseCase` | `PassiveAbilityListener` |
+| `BlockSkillRewardQuery`, `EnemySkillRewardQuery` | gameplay, block listeners |
+
+No port returns a live `Skill`; other features receive `SkillSnapshot` or `SkillProgress`.
 
 ## Main progression flow
 
@@ -58,10 +82,11 @@ captured BlockSource / EnemyKey
         ▼
 GameplayProgressService
     ├─ independent quest target -> quest event
-    └─ skill reward resolver
+    └─ BlockSkillRewardQuery / EnemySkillRewardQuery
         │
         ▼
-SkillProgressionService.addExperience
+SkillExperienceRecorder.addExperience
+    (SkillProgressionService)
     ├─ resolve XP multiplier
     ├─ create or obtain Skill
     ├─ mutate level and XP atomically
@@ -80,7 +105,7 @@ This avoids replacing cache entries for every block or kill while still giving a
 
 ### Sparse ability configuration
 
-Ability values are configured only at levels where they change. The registry resolves the greatest configured level less than or equal to the player's level.
+Ability values are configured only at levels where they change. The ability definition index resolves the greatest configured level less than or equal to the player's level.
 
 This keeps YAML concise, but every ability needs a level-one baseline so lookups have a defined value from the start.
 

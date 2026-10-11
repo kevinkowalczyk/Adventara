@@ -59,7 +59,7 @@ The previous independent skill loader/unloader model is no longer part of the ar
 
 Cooldown and active-effect stores use nested concurrent maps. Entries are immutable timestamp/duration records, so availability checks do not observe partially mutated timing state.
 
-Expired entries currently remain in their maps until overwritten; there is no periodic cleanup or player-leave cleanup. This is a bounded concern only when the active player/ability population is bounded. A long-running server with many unique players may benefit from explicit cleanup later.
+Expired entries remain in their maps until overwritten or until the player's state is dropped. `AbilityStateCleanupListener` schedules that removal when the player leaves, after the longest remaining cooldown or active effect (`AbilityStateRetention.longestRemaining`). A rejoin cancels the pending removal; a callback that was already queued cannot remove state of a newer session. Each store is removed with isolated error handling (`AbilityStateRetention.forget`), and shutdown cancels all pending removals.
 
 ## Remaining operational constraints
 
