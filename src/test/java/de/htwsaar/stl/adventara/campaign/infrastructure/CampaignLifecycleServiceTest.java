@@ -352,6 +352,59 @@ class CampaignLifecycleServiceTest {
                 .isEqualTo(PLAYER_ID);
     }
 
+    @Test
+    void activateCampaign_ShouldPublishActivationBeforeUnlockingCampaignQuests() {
+        // Arrange
+        givenCampaignIsAvailable(CAMPAIGN_ID);
+        when(campaignRepository.getQuestKeys(CAMPAIGN_ID)).thenReturn(List.of(START_QUEST));
+
+        // Act
+        lifecycleService.activateCampaign(PLAYER_ID, CAMPAIGN_ID);
+
+        // Assert
+        var order = inOrder(campaignService, eventPublisher, questLifecycleService);
+        order.verify(campaignService).updateStatus(PLAYER_ID, CAMPAIGN_ID, CampaignStatus.IN_PROGRESS);
+        order.verify(campaignService).trackCampaign(PLAYER_ID, CAMPAIGN_ID);
+        order.verify(eventPublisher).publish(isA(CampaignActivatedEvent.class));
+        order.verify(questLifecycleService).unlockEligible(PLAYER_ID, List.of(START_QUEST));
+    }
+
+    @Test
+    void completeCampaign_ShouldKeepTracking_WhenAnotherCampaignIsTracked() {
+        // Arrange
+        when(campaignService.getCampaignStatus(PLAYER_ID, CAMPAIGN_ID))
+                .thenReturn(Optional.of(CampaignStatus.IN_PROGRESS));
+        when(campaignService.getTrackedCampaign(PLAYER_ID))
+                .thenReturn(Optional.of(OTHER_CAMPAIGN_ID));
+        when(campaignService.getCampaignsWithStatus(PLAYER_ID, CampaignStatus.LOCKED))
+                .thenReturn(List.of());
+
+        // Act
+        lifecycleService.completeCampaign(PLAYER_ID, CAMPAIGN_ID);
+
+        // Assert
+        verify(campaignService).updateStatus(PLAYER_ID, CAMPAIGN_ID, CampaignStatus.COMPLETED);
+        verify(campaignService, never()).clearTrackedCampaign(any());
+    }
+
+    @Test
+    void completeCampaign_ShouldPublishCompletionBeforeUnlockingDependentCampaigns() {
+        // Arrange
+        Campaign nextCampaign = campaign(OTHER_CAMPAIGN_ID, List.of());
+        when(campaignService.getCampaignStatus(PLAYER_ID, CAMPAIGN_ID))
+                .thenReturn(Optional.of(CampaignStatus.IN_PROGRESS));
+        when(campaignService.getCampaignsWithStatus(PLAYER_ID, CampaignStatus.LOCKED))
+                .thenReturn(List.of(nextCampaign));
+
+        // Act
+        lifecycleService.completeCampaign(PLAYER_ID, CAMPAIGN_ID);
+
+        // Assert
+        var order = inOrder(eventPublisher);
+        order.verify(eventPublisher).publish(isA(CampaignCompletedEvent.class));
+        order.verify(eventPublisher).publish(isA(CampaignAvailableEvent.class));
+    }
+
     private Campaign campaign(String id, List<String> quests) {
         Campaign campaign = new Campaign();
         campaign.setId(id);
