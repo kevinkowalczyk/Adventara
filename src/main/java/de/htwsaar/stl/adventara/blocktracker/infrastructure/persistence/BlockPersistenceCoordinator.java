@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -31,7 +32,7 @@ public class BlockPersistenceCoordinator {
     private static final int SAVE_BATCH_SIZE = 128;
     private static final int RETRY_DELAY_SECONDS = 5;
 
-    private final BlockTrackerRepository repository;
+    private final PlacedBlockRepository repository;
     private final PlacedBlockCache cache;
     private final ScheduledExecutorService executor;
     private final Object lifecycleLock = new Object();
@@ -42,7 +43,7 @@ public class BlockPersistenceCoordinator {
     private CompletableFuture<Void> shutdownCompletion;
 
     public BlockPersistenceCoordinator(
-            BlockTrackerRepository repository,
+            PlacedBlockRepository repository,
             PlacedBlockCache cache,
             @Qualifier("blockTrackerExecutor") ScheduledExecutorService executor
     ) {
@@ -51,17 +52,17 @@ public class BlockPersistenceCoordinator {
         this.executor = executor;
     }
 
-    public void loadChunk(int worldId, long chunkKey) {
+    public void loadChunk(UUID world, long chunkKey) {
         // Complete chunks need only their partition lock, not the shared queue lock.
-        if (cache.activateChunk(worldId, chunkKey)) {
+        if (cache.activateChunk(world, chunkKey)) {
             saveAll();
         }
     }
 
-    public void unloadChunk(int worldId, long chunkKey) {
+    public void unloadChunk(UUID world, long chunkKey) {
         synchronized (lifecycleLock) {
             if (shutdownCompletion == null) {
-                cache.unloadChunk(worldId, chunkKey);
+                cache.unloadChunk(world, chunkKey);
                 queueWork();
             }
         }
@@ -153,7 +154,7 @@ public class BlockPersistenceCoordinator {
                 break;
             }
             for (ChunkSnapshot snapshot : batch) {
-                attemptedChunks.add(new ChunkAddress(snapshot.worldId(), snapshot.chunkKey()));
+                attemptedChunks.add(new ChunkAddress(snapshot.world(), snapshot.chunkKey()));
                 saveChunk(snapshot, failures);
             }
         }
@@ -190,27 +191,27 @@ public class BlockPersistenceCoordinator {
             return;
         }
         try {
-            cache.completeLoad(load, repository.find(load.worldId(), load.chunkKey()).orElse(IntSets.EMPTY_SET));
+            cache.completeLoad(load, repository.find(load.world(), load.chunkKey()).orElse(IntSets.EMPTY_SET));
         } catch (Exception exception) {
             cache.failLoad(load);
             failures.add(exception);
             log.error("Failed to load placed blocks for world {}, chunk {}; retaining local changes",
-                    load.worldId(), load.chunkKey(), exception);
+                    load.world(), load.chunkKey(), exception);
         }
     }
 
     private void saveChunk(ChunkSnapshot snapshot, List<Exception> failures) {
         try {
             if (snapshot.blocks().isEmpty()) {
-                repository.delete(snapshot.worldId(), snapshot.chunkKey());
+                repository.delete(snapshot.world(), snapshot.chunkKey());
             } else {
-                repository.save(snapshot.worldId(), snapshot.chunkKey(), snapshot.blocks());
+                repository.save(snapshot.world(), snapshot.chunkKey(), snapshot.blocks());
             }
             cache.acknowledgeSave(snapshot);
         } catch (Exception exception) {
             failures.add(exception);
             log.error("Failed to save placed blocks for world {}, chunk {}, revision {}; retaining dirty data",
-                    snapshot.worldId(), snapshot.chunkKey(), snapshot.revision(), exception);
+                    snapshot.world(), snapshot.chunkKey(), snapshot.revision(), exception);
         }
     }
 

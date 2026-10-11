@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -20,7 +21,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class PlacedBlockCacheTest {
 
-    private static final int WORLD_ID = 1;
+    private static final UUID WORLD_ID = UUID.fromString("0f0f5c7e-3b0b-4a34-8c1d-9d0b7d4f1a01");
+    private static final UUID OTHER_WORLD_ID = UUID.fromString("7a3c1e55-52f1-4d7b-b6f4-0b6f2d5c9e02");
     private static final long CHUNK_KEY = ChunkKeys.of(-12, 8);
     private final PlacedBlockCache cache = new PlacedBlockCache();
 
@@ -258,10 +260,10 @@ class PlacedBlockCacheTest {
         long otherChunk = ChunkKeys.of(8, -12);
         cache.initializeEmptyChunk(WORLD_ID, CHUNK_KEY);
         cache.initializeEmptyChunk(WORLD_ID, otherChunk);
-        cache.initializeEmptyChunk(2, CHUNK_KEY);
+        cache.initializeEmptyChunk(OTHER_WORLD_ID, CHUNK_KEY);
         cache.addBlock(WORLD_ID, CHUNK_KEY, 42);
         cache.addBlock(WORLD_ID, otherChunk, 43);
-        cache.addBlock(2, CHUNK_KEY, 44);
+        cache.addBlock(OTHER_WORLD_ID, CHUNK_KEY, 44);
 
         // Act
         List<ChunkSnapshot> batch = cache.snapshotDirtyChunks(1,
@@ -270,7 +272,7 @@ class PlacedBlockCacheTest {
 
         // Assert
         assertThat(batch).hasSize(1);
-        assertThat(batch.getFirst().worldId()).isEqualTo(2);
+        assertThat(batch.getFirst().world()).isEqualTo(OTHER_WORLD_ID);
         assertThat(batch.getFirst().blocks()).containsExactly(44);
         assertThat(dirtySnapshots()).hasSize(3);
     }

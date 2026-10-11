@@ -1,6 +1,7 @@
 package de.htwsaar.stl.adventara.blocktracker.infrastructure.persistence;
 
 import de.htwsaar.stl.adventara.blocktracker.infrastructure.serialization.BlockSetSerializer;
+import de.htwsaar.stl.adventara.shared.infrastructure.persistence.WorldRepository;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import lombok.RequiredArgsConstructor;
 import org.jooq.DSLContext;
@@ -9,14 +10,22 @@ import org.jooq.Record;
 import org.jooq.Table;
 import org.springframework.stereotype.Repository;
 
+import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import static org.jooq.impl.DSL.field;
 import static org.jooq.impl.DSL.table;
 
+/**
+ * Called only from the blocktracker persistence executor, so world lookups and creation
+ * never run on the server thread. Reads leave unknown worlds alone; the first save creates them.
+ */
 @Repository
 @RequiredArgsConstructor
-public class BlockTrackerJooqImpl implements BlockTrackerRepository {
+public class PlacedBlockRepositoryJooqImpl implements PlacedBlockRepository {
 
     private static final Table<Record> PLACED_BLOCKS = table("placed_blocks");
     private static final Field<Integer> WORLD_ID = field("world_id", Integer.class);
@@ -24,19 +33,26 @@ public class BlockTrackerJooqImpl implements BlockTrackerRepository {
     private static final Field<byte[]> BLOCKS = field("blocks", byte[].class);
 
     private final DSLContext dsl;
+    private final WorldRepository worldRepository;
+    private final Map<UUID, Integer> worldIds = new ConcurrentHashMap<>();
 
     @Override
-    public Optional<IntSet> find(int worldId, long chunkKey) {
+    public Optional<IntSet> find(UUID world, long chunkKey) {
+        OptionalInt worldId = existingWorldId(world);
+        if (worldId.isEmpty()) {
+            return Optional.empty();
+        }
         return dsl.select(BLOCKS)
                 .from(PLACED_BLOCKS)
-                .where(WORLD_ID.eq(worldId))
+                .where(WORLD_ID.eq(worldId.getAsInt()))
                 .and(CHUNK_KEY.eq(chunkKey))
                 .fetchOptional(BLOCKS)
                 .map(BlockSetSerializer::deserialize);
     }
 
     @Override
-    public void save(int worldId, long chunkKey, IntSet blocks) {
+    public void save(UUID world, long chunkKey, IntSet blocks) {
+        int worldId = worldIds.computeIfAbsent(world, worldRepository::getOrCreate);
         byte[] data = BlockSetSerializer.serialize(blocks);
 
         dsl.insertInto(PLACED_BLOCKS)
@@ -50,10 +66,24 @@ public class BlockTrackerJooqImpl implements BlockTrackerRepository {
     }
 
     @Override
-    public void delete(int worldId, long chunkKey) {
+    public void delete(UUID world, long chunkKey) {
+        OptionalInt worldId = existingWorldId(world);
+        if (worldId.isEmpty()) {
+            return;
+        }
         dsl.deleteFrom(PLACED_BLOCKS)
-                .where(WORLD_ID.eq(worldId))
+                .where(WORLD_ID.eq(worldId.getAsInt()))
                 .and(CHUNK_KEY.eq(chunkKey))
                 .execute();
+    }
+
+    private OptionalInt existingWorldId(UUID world) {
+        Integer known = worldIds.get(world);
+        if (known != null) {
+            return OptionalInt.of(known);
+        }
+        OptionalInt found = worldRepository.findId(world);
+        found.ifPresent(id -> worldIds.put(world, id));
+        return found;
     }
 }

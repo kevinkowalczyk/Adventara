@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
@@ -27,17 +28,18 @@ import static org.mockito.Mockito.*;
 
 class BlockPersistenceCoordinatorTest {
 
-    private static final int WORLD_ID = 1;
+    private static final UUID WORLD_ID = UUID.fromString("0f0f5c7e-3b0b-4a34-8c1d-9d0b7d4f1a01");
+    private static final UUID OTHER_WORLD_ID = UUID.fromString("7a3c1e55-52f1-4d7b-b6f4-0b6f2d5c9e02");
     private static final long CHUNK_KEY = ChunkKeys.of(-12, 8);
 
     private final PlacedBlockCache cache = new PlacedBlockCache();
-    private final BlockTrackerRepository repository = mock(BlockTrackerRepository.class);
+    private final PlacedBlockRepository repository = mock(PlacedBlockRepository.class);
     private final ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor();
     private final BlockPersistenceCoordinator coordinator = new BlockPersistenceCoordinator(repository, cache, executor);
 
     @BeforeEach
     void setUp() {
-        when(repository.find(anyInt(), anyLong())).thenReturn(Optional.empty());
+        when(repository.find(any(UUID.class), anyLong())).thenReturn(Optional.empty());
     }
 
     @AfterEach
@@ -187,7 +189,7 @@ class BlockPersistenceCoordinatorTest {
         // Assert
         assertThat(writes).containsExactly(
                 new IntOpenHashSet(new int[]{42}), new IntOpenHashSet(new int[]{42, 43}));
-        verify(repository, never()).find(anyInt(), anyLong());
+        verify(repository, never()).find(any(UUID.class), anyLong());
     }
 
     @Test

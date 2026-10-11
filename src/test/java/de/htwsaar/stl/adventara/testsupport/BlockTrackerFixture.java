@@ -19,7 +19,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 public final class BlockTrackerFixture implements AutoCloseable {
 
     public static final UUID WORLD = UUID.fromString("5d4a7e0c-7b0f-4e13-9a39-3f6f0c8f9d11");
-    public static final int WORLD_ID = 1;
 
     public final PlacedBlockCache cache = new PlacedBlockCache();
     public final InMemoryPlacedBlockRepository repository = new InMemoryPlacedBlockRepository();
@@ -31,7 +30,6 @@ public final class BlockTrackerFixture implements AutoCloseable {
     public BlockTrackerFixture() {
         coordinator = new BlockPersistenceCoordinator(repository, cache, executor);
         service = new BlockTrackerServiceImpl(cache, coordinator);
-        service.registerWorld(WORLD, WORLD_ID);
     }
 
     /** Waits behind all queued loads and saves; rethrows if the pass could not persist everything. */

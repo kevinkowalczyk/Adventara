@@ -15,7 +15,6 @@ import static de.htwsaar.stl.adventara.blocktracker.domain.BlockPlacementStatus.
 import static de.htwsaar.stl.adventara.blocktracker.domain.BlockPlacementStatus.PLACED;
 import static de.htwsaar.stl.adventara.blocktracker.domain.BlockPlacementStatus.UNKNOWN;
 import static de.htwsaar.stl.adventara.testsupport.BlockTrackerFixture.WORLD;
-import static de.htwsaar.stl.adventara.testsupport.BlockTrackerFixture.WORLD_ID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -42,14 +41,14 @@ class BlockTrackerServiceImplTest {
         long chunkKey = ChunkKeys.of(0, 0);
 
         // Assert: the unconfirmed data is retained but the chunk is inactive
-        assertThat(tracker.cache.getPlacementStatus(WORLD_ID, chunkKey, index)).isEqualTo(UNKNOWN);
+        assertThat(tracker.cache.getPlacementStatus(WORLD, chunkKey, index)).isEqualTo(UNKNOWN);
 
         // Act
         var status = service.getPlacementStatus(WORLD, 0, 0, 5, 64, 5);
 
         // Assert
         assertThat(status).as("the retained marker answers once the chunk is active again").isEqualTo(PLACED);
-        assertThat(tracker.cache.getPlacementStatus(WORLD_ID, chunkKey, index)).isEqualTo(PLACED);
+        assertThat(tracker.cache.getPlacementStatus(WORLD, chunkKey, index)).isEqualTo(PLACED);
         assertThat(service.getPlacementStatus(WORLD, 0, 0, 6, 64, 5)).isEqualTo(NATURAL);
         assertThat(tracker.repository.findCount()).isZero();
     }
@@ -58,7 +57,7 @@ class BlockTrackerServiceImplTest {
     void getPlacementStatus_ShouldBeUnknownUntilTheLoadOfADiscardedChunkCompletes() {
         // Arrange
         int index = (70 << 8) | (3 << 4) | 4;
-        tracker.repository.givenRow(WORLD_ID, ChunkKeys.of(2, -3), index);
+        tracker.repository.givenRow(WORLD, ChunkKeys.of(2, -3), index);
         tracker.service.initializeEmptyChunk(WORLD, 2, -3);
         tracker.service.unloadChunk(WORLD, 2, -3);
         tracker.settle();
@@ -79,7 +78,7 @@ class BlockTrackerServiceImplTest {
     @Test
     void initializeEmptyChunk_ShouldBeNaturalImmediatelyWithoutADatabaseLoad() {
         // Arrange
-        tracker.repository.givenRow(WORLD_ID, ChunkKeys.of(1, 1), 1, 2, 3);
+        tracker.repository.givenRow(WORLD, ChunkKeys.of(1, 1), 1, 2, 3);
 
         // Act
         service.initializeEmptyChunk(WORLD, 1, 1);
@@ -96,7 +95,7 @@ class BlockTrackerServiceImplTest {
         // Arrange
         int index = (10 << 8) | (2 << 4) | 1;
         long chunkKey = ChunkKeys.of(0, 0);
-        tracker.repository.givenRow(WORLD_ID, chunkKey, index);
+        tracker.repository.givenRow(WORLD, chunkKey, index);
         CountDownLatch loadStarted = new CountDownLatch(1);
         CountDownLatch finishLoad = new CountDownLatch(1);
         tracker.repository.beforeFind(() -> {
@@ -114,7 +113,7 @@ class BlockTrackerServiceImplTest {
         // Assert
         assertThat(previous).as("the stored marker is not yet known").isEqualTo(UNKNOWN);
         assertThat(service.getPlacementStatus(WORLD, 0, 0, 1, -54, 2)).isEqualTo(NATURAL);
-        assertThat(tracker.repository.row(WORLD_ID, chunkKey))
+        assertThat(tracker.repository.row(WORLD, chunkKey))
                 .as("the removal wins over the stored marker and deletes the emptied row").isEmpty();
     }
 
@@ -136,24 +135,27 @@ class BlockTrackerServiceImplTest {
         tracker.settle();
 
         // Assert
-        assertThat(tracker.repository.row(WORLD_ID, ChunkKeys.of(chunkX, chunkZ)))
+        assertThat(tracker.repository.row(WORLD, ChunkKeys.of(chunkX, chunkZ)))
                 .as("existing databases must stay readable")
                 .hasValueSatisfying(blocks -> assertThat(blocks).containsExactly(expectedIndex));
     }
 
     @Test
-    void unregisteredWorld_ShouldCurrentlyFailEveryTrackingCall() {
+    void worldLoadedAfterStartup_ShouldBeTrackedLikeAnyOtherWorld() {
         // Arrange
         UUID lateWorld = UUID.fromString("0c3d9d2c-8c41-4b0f-8d6e-0f1d9d8e6a77");
+        service.initializeEmptyChunk(lateWorld, 0, 0);
+
+        // Act
+        service.addBlock(lateWorld, 0, 0, 1, 70, 1);
+        tracker.settle();
 
         // Assert
-        assertThatThrownBy(() -> service.addBlock(lateWorld, 0, 0, 1, 1, 1))
-                .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> service.removeBlock(lateWorld, 0, 0, 1, 1, 1))
-                .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> service.getPlacementStatus(lateWorld, 0, 0, 1, 1, 1))
-                .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> service.loadChunk(lateWorld, 0, 0)).isInstanceOf(IllegalStateException.class);
+        assertThat(service.getPlacementStatus(lateWorld, 0, 0, 1, 70, 1)).isEqualTo(PLACED);
+        assertThat(service.getPlacementStatus(WORLD, 0, 0, 1, 70, 1)).as("worlds stay independent")
+                .isEqualTo(UNKNOWN);
+        assertThat(tracker.repository.row(lateWorld, ChunkKeys.of(0, 0)))
+                .hasValueSatisfying(blocks -> assertThat(blocks).hasSize(1));
     }
 
     private static void await(CountDownLatch latch) {

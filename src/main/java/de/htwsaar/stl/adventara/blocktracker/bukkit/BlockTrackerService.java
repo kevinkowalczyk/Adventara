@@ -1,7 +1,6 @@
 package de.htwsaar.stl.adventara.blocktracker.bukkit;
 
 import de.htwsaar.stl.adventara.blocktracker.domain.BlockPlacementStatus;
-import org.bukkit.event.world.ChunkLoadEvent;
 
 import java.util.UUID;
 
@@ -13,12 +12,6 @@ import java.util.UUID;
  * stated otherwise.
  */
 public interface BlockTrackerService {
-
-    /**
-     * Initializes tracking for chunks that were already loaded when the plugin started
-     * and whose {@link ChunkLoadEvent} may therefore have been missed.
-     */
-    void initialize();
 
     /**
      * Marks the block at the given position as placed by a player.
@@ -36,11 +29,6 @@ public interface BlockTrackerService {
      * @return the classification before removal; UNKNOWN must not grant natural-block rewards.
      */
     BlockPlacementStatus removeBlock(UUID worldId, int chunkX, int chunkZ, int x, int y, int z);
-
-    /**
-     * Registers a world's internal database id for cache lookups.
-     */
-    void registerWorld(UUID uuid, int worldId);
 
     /**
      * Asynchronously loads a chunk's saved block data from the database into

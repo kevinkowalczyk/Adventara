@@ -6,9 +6,6 @@ import de.htwsaar.stl.adventara.blocktracker.infrastructure.cache.PlacedBlockCac
 import de.htwsaar.stl.adventara.blocktracker.infrastructure.persistence.BlockPersistenceCoordinator;
 import de.htwsaar.stl.adventara.shared.domain.ChunkKeys;
 import lombok.RequiredArgsConstructor;
-import org.bukkit.Bukkit;
-import org.bukkit.Chunk;
-import org.bukkit.World;
 import org.springframework.stereotype.Service;
 
 import java.util.UUID;
@@ -21,80 +18,51 @@ public class BlockTrackerServiceImpl implements BlockTrackerService {
     private final BlockPersistenceCoordinator persistenceCoordinator;
 
     @Override
-    public void initialize() {
-        for (World world : Bukkit.getWorlds()) {
-            UUID worldId = world.getUID();
-            for (Chunk chunk : world.getLoadedChunks()) {
-                loadChunk(worldId, chunk.getX(), chunk.getZ());
-            }
-        }
-    }
-
-    @Override
     public void addBlock(UUID worldUuid, int chunkX, int chunkZ, int x, int y, int z) {
-        int worldId = requireWorldId(worldUuid);
         BlockPosition position = new BlockPosition(worldUuid, x, y, z);
 
-        cache.addBlock(worldId, position.chunkKey(), position.localIndex());
-        persistenceCoordinator.loadChunk(worldId, position.chunkKey());
+        cache.addBlock(worldUuid, position.chunkKey(), position.localIndex());
+        persistenceCoordinator.loadChunk(worldUuid, position.chunkKey());
     }
 
     @Override
     public BlockPlacementStatus removeBlock(UUID worldUuid, int chunkX, int chunkZ, int x, int y, int z) {
-        int worldId = requireWorldId(worldUuid);
         BlockPosition position = new BlockPosition(worldUuid, x, y, z);
 
-        BlockPlacementStatus previous = cache.removeBlock(worldId, position.chunkKey(), position.localIndex());
-        persistenceCoordinator.loadChunk(worldId, position.chunkKey());
+        BlockPlacementStatus previous = cache.removeBlock(worldUuid, position.chunkKey(), position.localIndex());
+        persistenceCoordinator.loadChunk(worldUuid, position.chunkKey());
         return previous;
     }
 
     @Override
     public BlockPlacementStatus getPlacementStatus(UUID worldUuid, int chunkX, int chunkZ, int x, int y, int z) {
-        int worldId = requireWorldId(worldUuid);
         BlockPosition position = new BlockPosition(worldUuid, x, y, z);
 
-        BlockPlacementStatus status = cache.getPlacementStatus(worldId, position.chunkKey(), position.localIndex());
+        BlockPlacementStatus status = cache.getPlacementStatus(worldUuid, position.chunkKey(), position.localIndex());
         if (status == BlockPlacementStatus.UNKNOWN) {
-            persistenceCoordinator.loadChunk(worldId, position.chunkKey());
-            return cache.getPlacementStatus(worldId, position.chunkKey(), position.localIndex());
+            persistenceCoordinator.loadChunk(worldUuid, position.chunkKey());
+            return cache.getPlacementStatus(worldUuid, position.chunkKey(), position.localIndex());
         }
         return status;
     }
 
     @Override
-    public void registerWorld(UUID uuid, int worldId) {
-        cache.registerWorld(uuid, worldId);
-    }
-
-    @Override
     public void loadChunk(UUID worldUuid, int chunkX, int chunkZ) {
-        int worldId = requireWorldId(worldUuid);
-        long chunkKey = ChunkKeys.of(chunkX, chunkZ);
-
-        persistenceCoordinator.loadChunk(worldId, chunkKey);
+        persistenceCoordinator.loadChunk(worldUuid, ChunkKeys.of(chunkX, chunkZ));
     }
 
     @Override
     public void initializeEmptyChunk(UUID worldUuid, int chunkX, int chunkZ) {
-        cache.initializeEmptyChunk(requireWorldId(worldUuid), ChunkKeys.of(chunkX, chunkZ));
+        cache.initializeEmptyChunk(worldUuid, ChunkKeys.of(chunkX, chunkZ));
     }
 
     @Override
     public void unloadChunk(UUID worldUuid, int chunkX, int chunkZ) {
-        persistenceCoordinator.unloadChunk(requireWorldId(worldUuid), ChunkKeys.of(chunkX, chunkZ));
+        persistenceCoordinator.unloadChunk(worldUuid, ChunkKeys.of(chunkX, chunkZ));
     }
 
     @Override
     public void saveAll() {
         persistenceCoordinator.saveAll();
-    }
-
-    private int requireWorldId(UUID worldUuid) {
-        Integer worldId = cache.getWorldId(worldUuid);
-        if (worldId == null) {
-            throw new IllegalStateException("World has not been registered: " + worldUuid);
-        }
-        return worldId;
     }
 }
