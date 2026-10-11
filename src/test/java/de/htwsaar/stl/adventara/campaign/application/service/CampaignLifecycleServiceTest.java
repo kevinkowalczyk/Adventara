@@ -10,6 +10,7 @@ import de.htwsaar.stl.adventara.campaign.domain.events.CampaignActivatedEvent;
 import de.htwsaar.stl.adventara.campaign.domain.events.CampaignAvailableEvent;
 import de.htwsaar.stl.adventara.campaign.domain.events.CampaignCompletedEvent;
 import de.htwsaar.stl.adventara.campaign.domain.events.CampaignTrackingChangedEvent;
+import de.htwsaar.stl.adventara.campaign.domain.events.CampaignUntrackedEvent;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
 import de.htwsaar.stl.adventara.campaign.domain.model.CampaignRequirement;
 import de.htwsaar.stl.adventara.campaign.domain.model.CampaignType;
@@ -127,6 +128,36 @@ class CampaignLifecycleServiceTest {
 
         lifecycle.interact(PLAYER, CAMPAIGN);
 
+        assertThat(timeline).isEmpty();
+    }
+
+    @Test
+    void untrack_ShouldClearOnlyTheSelectedCampaignAndPublishPlayerEvent() {
+        given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
+        given(OTHER_CAMPAIGN, CampaignStatus.IN_PROGRESS);
+        store.setTrackedCampaign(PLAYER, CAMPAIGN);
+
+        lifecycle.untrack(PLAYER, CAMPAIGN);
+
+        assertThat(store.getTrackedCampaign(PLAYER)).isEmpty();
+        assertThat(store.get(PLAYER, CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
+        assertThat(timeline).singleElement().isInstanceOfSatisfying(CampaignUntrackedEvent.class,
+                event -> {
+                    assertThat(event.player()).isEqualTo(PLAYER);
+                    assertThat(event.getPlayer()).isEqualTo(PLAYER);
+                    assertThat(event.campaignId()).isEqualTo(CAMPAIGN);
+                });
+    }
+
+    @Test
+    void untrack_ShouldNotClearAnotherTrackedCampaign() {
+        given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
+        given(OTHER_CAMPAIGN, CampaignStatus.IN_PROGRESS);
+        store.setTrackedCampaign(PLAYER, OTHER_CAMPAIGN);
+
+        lifecycle.untrack(PLAYER, CAMPAIGN);
+
+        assertThat(store.getTrackedCampaign(PLAYER)).contains(OTHER_CAMPAIGN);
         assertThat(timeline).isEmpty();
     }
 

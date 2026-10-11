@@ -7,8 +7,9 @@ import static org.mockito.Mockito.when;
 import de.htwsaar.stl.adventara.bootstrap.config.DefaultDefinitionConfig;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceAction;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignGuidanceQuery;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignOverviewQuery;
 import de.htwsaar.stl.adventara.campaign.application.service.CampaignGuidanceQueryService;
-import de.htwsaar.stl.adventara.campaign.bukkit.menu.CampaignGuiService;
+import de.htwsaar.stl.adventara.campaign.application.service.CampaignOverviewQueryService;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
@@ -98,7 +99,7 @@ class BundledCampaignGuidanceTest {
     private CampaignStateQueryService campaignState;
     private CampaignLifecycleService campaignLifecycle;
     private CampaignGuidanceQuery guidanceQuery;
-    private CampaignGuiService menuService;
+    private CampaignOverviewQuery overviewQuery;
     private final EventBus events = new EventBus();
     private final GreenrobotDomainEventPublisher publisher =
             new GreenrobotDomainEventPublisher(events);
@@ -166,7 +167,8 @@ class BundledCampaignGuidanceTest {
                 mock(QuestProgressQuery.class), npcs,
                 new NpcQuestOfferQueryService(questCatalog, questCatalog, scope, dialogueSelection),
                 new DialogueQuestOfferQueryService(dialogues, conditions));
-        menuService = new CampaignGuiService(campaignState, campaigns, guidanceQuery);
+        overviewQuery = new CampaignOverviewQueryService(
+                campaignState, campaigns, guidanceQuery, statuses);
         campaignListener = new CampaignListener(subscriptions, campaignLifecycle, campaignLifecycle);
         var coordinator = new CampaignTransitionNotificationService(
                 campaignNotificationScheduler, readiness, guidanceQuery, campaigns, questCatalog,
@@ -190,16 +192,18 @@ class BundledCampaignGuidanceTest {
         // Act
         campaignLifecycle.interact(PLAYER, campaignId);
         var guidance = guidanceQuery.getGuidance(PLAYER);
-        var view = menuService.createView(PLAYER);
+        var card = overviewQuery.overviewFor(PLAYER).stream()
+                .filter(entry -> entry.campaignId().equals(campaignId))
+                .findFirst()
+                .orElseThrow();
 
         // Assert
         assertThat(guidance.steps()).singleElement().satisfies(step -> {
             assertThat(step.questId()).isEqualTo(firstQuestId);
             assertThat(step.action()).isEqualTo(CampaignGuidanceAction.UNLOCK_AT_NPC);
         });
-        assertThat(view.guidance()).hasValueSatisfying(presentation ->
-                assertThat(presentation.highlightedStep()).hasValueSatisfying(hint ->
-                        assertThat(hint).contains("Talk to", npcName, "accept")));
+        assertThat(card.nextGuidanceStep()).hasValueSatisfying(hint ->
+                assertThat(hint).contains("Talk to", npcName, "accept"));
     }
 
     @Test
@@ -210,13 +214,15 @@ class BundledCampaignGuidanceTest {
         questStatuses.put(PLAYER, "timber_for_the_barricades", QuestStatus.UNLOCKED);
 
         // Act
-        var view = menuService.createView(PLAYER);
+        var entry = overviewQuery.overviewFor(PLAYER).stream()
+                .filter(candidate -> candidate.campaignId().equals("ashwood_alarm"))
+                .findFirst()
+                .orElseThrow();
 
         // Assert
-        assertThat(view.guidance()).hasValueSatisfying(presentation ->
-                assertThat(presentation.highlightedStep()).hasValueSatisfying(hint ->
-                        assertThat(hint).contains("Accept", "Timber for the Barricades")
-                                .doesNotContain("unlock")));
+        assertThat(entry.nextGuidanceStep()).hasValueSatisfying(hint ->
+                assertThat(hint).contains("Accept", "Timber for the Barricades")
+                        .doesNotContain("unlock"));
     }
 
     @Test
@@ -225,13 +231,14 @@ class BundledCampaignGuidanceTest {
         campaignCache.put(PLAYER, "ashwood_alarm", CampaignStatus.IN_PROGRESS);
 
         // Act
-        var view = menuService.createView(PLAYER);
+        var entry = overviewQuery.overviewFor(PLAYER).stream()
+                .filter(candidate -> candidate.campaignId().equals("ashwood_alarm"))
+                .findFirst()
+                .orElseThrow();
 
         // Assert
-        assertThat(view.guidance()).hasValueSatisfying(presentation -> {
-            assertThat(presentation.highlightedStep()).isEmpty();
-            assertThat(presentation.statusText()).contains("Track an in-progress campaign");
-        });
+        assertThat(entry.tracked()).isFalse();
+        assertThat(entry.nextGuidanceStep()).isEmpty();
     }
 
     @ParameterizedTest
