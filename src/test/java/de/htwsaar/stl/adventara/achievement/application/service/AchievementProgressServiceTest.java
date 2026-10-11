@@ -2,13 +2,7 @@ package de.htwsaar.stl.adventara.achievement.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
-import de.htwsaar.stl.adventara.achievement.application.port.AchievementRequirementProvider;
 import de.htwsaar.stl.adventara.achievement.domain.events.AchievementProgressChangedEvent;
 import de.htwsaar.stl.adventara.achievement.domain.events.AchievementUnlockedEvent;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
@@ -18,7 +12,6 @@ import de.htwsaar.stl.adventara.achievement.domain.model.progress.AchievementSta
 import de.htwsaar.stl.adventara.achievement.domain.model.progress.ActionStatisticType;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.QuestRequirements;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.SkillRequirements;
@@ -31,10 +24,10 @@ import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.testsupport.ConcurrentTestActions;
+import de.htwsaar.stl.adventara.testsupport.FakeAchievementSources;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -49,12 +42,9 @@ public class AchievementProgressServiceTest {
     private final Instant time = Instant.parse("2026-10-05T12:00:00Z");
     private final PlayerDataCacheImpl dirty = new PlayerDataCacheImpl();
     private final AchievementCacheImpl cache = new AchievementCacheImpl(dirty);
-    private final AchievementRequirementProvider requirements =
-            mock(AchievementRequirementProvider.class);
-    private final AchievementSourceProgress sources = new AchievementSourceProgress(
-            Arrays.stream(AchievementRequirementType.values())
-                    .<AchievementRequirementProvider>map(type -> new ForwardingProvider(type))
-                    .toList());
+    private final FakeAchievementSources sourceValues = new FakeAchievementSources();
+    private final AchievementSourceProgress sources =
+            new AchievementSourceProgress(sourceValues.providers());
     private final EventBus bus = new EventBus();
     private final List<AchievementUnlockedEvent> events = new CopyOnWriteArrayList<>();
     private final List<AchievementProgressChangedEvent> progressEvents =
@@ -76,25 +66,6 @@ public class AchievementProgressServiceTest {
     private Achievement definition(Set<String> prerequisites) {
         return new Achievement("Quests", "Complete quests", "Quests", AchievementRank.BRONZE,
                 0, requirement, prerequisites);
-    }
-
-    /** Routes every source type to the single stubbed provider mock. */
-    private final class ForwardingProvider implements AchievementRequirementProvider {
-        private final AchievementRequirementType type;
-
-        private ForwardingProvider(AchievementRequirementType type) {
-            this.type = type;
-        }
-
-        @Override
-        public int getProgress(UUID playerId, AchievementProgressKey key) {
-            return requirements.getProgress(playerId, key);
-        }
-
-        @Override
-        public AchievementRequirementType getSupportedType() {
-            return type;
-        }
     }
 
     public static final class EventRecorder {
@@ -136,12 +107,12 @@ public class AchievementProgressServiceTest {
     @Test
     void completeLoad_ShouldUnlockFromExistingSourcesWithoutGuiAndRetainHistory() {
         givenService(Map.of("quests", definition(Set.of())));
-        when(requirements.getProgress(player, requirement.progressKey())).thenReturn(5);
+        sourceValues.set(requirement.progressKey(), 5);
         service.completeLoad(player);
         service.completeLoad(player);
         assertThat(progressOf("quests")).isEqualTo(5);
         assertThat(cache.snapshot(player).unlocks()).containsOnlyKeys("quests");
-        when(requirements.getProgress(player, requirement.progressKey())).thenReturn(0);
+        sourceValues.set(requirement.progressKey(), 0);
         observeQuest("quest-a");
 
         assertThat(events).hasSize(1);
@@ -153,7 +124,7 @@ public class AchievementProgressServiceTest {
     void observation_ShouldProduceOneTransitionUnderConcurrentAttempts() throws Exception {
         givenService(Map.of("quests", definition(Set.of())));
         service.completeLoad(player);
-        when(requirements.getProgress(player, requirement.progressKey())).thenReturn(5);
+        sourceValues.set(requirement.progressKey(), 5);
 
         ConcurrentTestActions.runConcurrently(
                 () -> observeQuest("quest-a"),
@@ -168,7 +139,7 @@ public class AchievementProgressServiceTest {
                 new SkillRequirements.Level(SkillType.MINING, 10));
         givenService(Map.of("quests", definition(Set.of()), "mining", unrelated));
         service.completeLoad(player);
-        when(requirements.getProgress(player, requirement.progressKey())).thenReturn(5);
+        sourceValues.set(requirement.progressKey(), 5);
 
         observeQuest("quest-a");
 
@@ -183,7 +154,7 @@ public class AchievementProgressServiceTest {
     void overview_ShouldReflectLoadingProgressAndBlockedPrerequisites() {
         givenService(Map.of(
                 "first", definition(Set.of()), "second", definition(Set.of("first"))));
-        when(requirements.getProgress(player, requirement.progressKey())).thenReturn(4);
+        sourceValues.set(requirement.progressKey(), 4);
         assertThat(overviewService.overview(player).ready()).isFalse();
         assertThat(overviewService.overview(player).entries()).isEmpty();
 
@@ -220,7 +191,7 @@ public class AchievementProgressServiceTest {
         givenService(Map.of(
                 "first", definition(Set.of()), "second", definition(Set.of("first"))));
         service.completeLoad(player);
-        when(requirements.getProgress(player, requirement.progressKey())).thenReturn(5);
+        sourceValues.set(requirement.progressKey(), 5);
 
         observeQuest("quest-a");
 
@@ -235,7 +206,7 @@ public class AchievementProgressServiceTest {
                 Map.of("first", time.minusSeconds(60)), Map.of()));
         givenService(Map.of(
                 "first", definition(Set.of()), "second", definition(Set.of("first"))));
-        when(requirements.getProgress(player, requirement.progressKey())).thenReturn(5);
+        sourceValues.set(requirement.progressKey(), 5);
         service.completeLoad(player);
 
         assertThat(events).extracting(AchievementUnlockedEvent::achievementId)
@@ -267,8 +238,8 @@ public class AchievementProgressServiceTest {
     void observation_ShouldPropagateSourceFailuresRatherThanTreatThemAsUnmetRequirements() {
         givenService(Map.of("quests", definition(Set.of())));
         service.completeLoad(player);
-        when(requirements.getProgress(player, requirement.progressKey()))
-                .thenThrow(new IllegalStateException("Source unavailable"));
+        sourceValues.fail(requirement.progressKey(),
+                new IllegalStateException("Source unavailable"));
 
         assertThatThrownBy(() -> observeQuest("quest-a"))
                 .isInstanceOf(IllegalStateException.class)
@@ -285,11 +256,11 @@ public class AchievementProgressServiceTest {
                 new QuestRequirements.Completed(5));
         givenService(Map.of("first", first, "second", second));
         var key = first.requirement().progressKey();
-        when(requirements.getProgress(player, key)).thenReturn(3);
+        sourceValues.set(key, 3);
 
         service.completeLoad(player);
 
-        verify(requirements, times(1)).getProgress(player, key);
+        assertThat(sourceValues.reads(key)).isEqualTo(1);
         assertThat(cache.snapshot(player).unlocks()).containsOnlyKeys("first");
         assertThat(events).extracting(AchievementUnlockedEvent::achievementId)
                 .containsExactly("first");
@@ -301,13 +272,13 @@ public class AchievementProgressServiceTest {
         var dependent = new Achievement("Mining", "Reach level ten", "Skills",
                 AchievementRank.BRONZE, 0, skill, Set.of("first"));
         givenService(Map.of("first", definition(Set.of()), "dependent", dependent));
-        when(requirements.getProgress(player, requirement.progressKey())).thenReturn(0);
-        when(requirements.getProgress(player, skill.progressKey()))
-                .thenThrow(new IllegalStateException("Skill source unavailable"));
+        sourceValues.set(requirement.progressKey(), 0);
+        sourceValues.fail(skill.progressKey(),
+                new IllegalStateException("Skill source unavailable"));
 
         service.completeLoad(player);
 
-        verify(requirements, never()).getProgress(player, skill.progressKey());
+        assertThat(sourceValues.reads(skill.progressKey())).isZero();
         assertThat(cache.snapshot(player).unlocks()).isEmpty();
     }
 
@@ -316,12 +287,12 @@ public class AchievementProgressServiceTest {
         cache.replace(player, new AchievementSnapshot(
                 Map.of("quests", time, "removed-definition", time.minusSeconds(60)), Map.of()));
         givenService(Map.of("quests", definition(Set.of())));
-        when(requirements.getProgress(player, requirement.progressKey()))
-                .thenThrow(new IllegalStateException("Quest source unavailable"));
+        sourceValues.fail(requirement.progressKey(),
+                new IllegalStateException("Quest source unavailable"));
 
         service.completeLoad(player);
 
-        verify(requirements, never()).getProgress(player, requirement.progressKey());
+        assertThat(sourceValues.reads(requirement.progressKey())).isZero();
         assertThat(cache.snapshot(player).unlocks())
                 .containsEntry("removed-definition", time.minusSeconds(60));
         assertThat(events).isEmpty();
