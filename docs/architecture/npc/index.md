@@ -7,15 +7,28 @@ visibility and client-side NPCs remain separate features.
 
 ## Responsibilities and packages
 
-| Package / type                                  | Responsibility                                                                      |
-|-------------------------------------------------|-------------------------------------------------------------------------------------|
-| `npc.domain.repository.NpcRepository`           | Loaded definitions indexed by world and chunk                                       |
-| `npc.application.NpcPresentation`               | Immutable identity, display name and position snapshot                              |
-| `npc.application.port.NpcPresentationPort`           | Ensure/remove contract with actual asynchronous outcomes                            |
-| `npc.application.DefaultNpcPresentationService` | Chunk-level definition selection and per-ID request ordering                        |
-| `npc.bukkit.adapter.BukkitNpcPresentationPort`  | Live entity association and owner-context operations                                |
-| `npc.bukkit.NpcSpawner`                         | Startup and incoming chunk lifecycle binding                                        |
-| `npc.bukkit.NpcListener`                        | Recognize interaction markers and dispatch the NPC identity to dialogue/quest flows |
+| Package / type | Responsibility |
+|---|---|
+| `npc.domain.model.NpcDefinition` | Immutable record of identity, display name, dialogue IDs and position |
+| `npc.application.port.NpcDefinitionSource` | Outgoing catalogue indexed by ID and chunk, implemented by `InMemoryNpcDefinitionSource` |
+| `npc.application.port.inbound.NpcCatalogQuery` | Read-only catalogue for campaign, dialogue and quest, including `displayNameOf` (blank or unknown name falls back to the ID) |
+| `npc.application.model.NpcPresentation` | Immutable identity, display name and position snapshot |
+| `npc.application.port.NpcPresentationPort` | Ensure/remove contract with actual asynchronous outcomes, plus `stopAccepting` for shutdown |
+| `npc.application.service.NpcPresentationService` | Chunk-level definition selection, per-ID request ordering and the shutdown order (`NpcPresentationUseCase`) |
+| `npc.application.port.NpcQuestMenuPort` | Outgoing capability to open the NPC quest menu; implemented by `QuestNpcMenuAdapter` |
+| `npc.infrastructure.definition` | `npcs.yml` loading: raw `NpcEntryConfig`/`NpcFileConfig`, parser, `NpcDefinitionMapper` validation, loader |
+| `npc.bukkit.adapter.BukkitNpcPresentationAdapter` | Live entity association and owner-context operations |
+| `npc.bukkit.listener.NpcSpawner` | Startup and incoming chunk lifecycle binding |
+| `npc.bukkit.listener.NpcListener` | Recognize interaction markers; routes to a dialogue first and otherwise to the quest menu port |
+
+The NPC quest menu itself (`NpcQuestGuiController`, menu, listeners) is quest presentation and lives in
+`quest.bukkit.menu.npc`. `NpcBoundaryRulesTest` guards these boundaries.
+
+### Loading and validation
+
+`NpcDefinitionMapper` turns the raw file into definitions and fails startup with a file-named
+`NpcException` for a missing `npcs` list, an entry without id or world, or a duplicate id. The
+loader keeps the cause of read failures.
 
 ## Startup and chunk lifecycle
 
@@ -23,7 +36,7 @@ visibility and client-side NPCs remain separate features.
 Initialization observes currently loaded chunks; subsequent chunk-load events use the
 same service entry point. No NPC request forces an unloaded chunk to load.
 
-The service copies mutable definition data before calling the port. For each identity,
+The service copies definition data into presentation snapshots before calling the port. For each identity,
 creation and removal are ordered without blocking a caller. Adjacent equivalent pending
 requests share an operation. In particular, load → unload → load preserves creation →
 removal → creation instead of incorrectly coalescing the final creation with the first.
@@ -55,9 +68,9 @@ presentation: further creation requests report failure until it has been cleaned
 
 ## Shutdown constraints
 
-`NpcSpawner.destroy` first closes the adapter to new creation requests and settles queued
-work that has not begun. It then requests service shutdown, which orders removal after
-any in-flight operation. Completion is observed and failures logged; shutdown never waits
+`NpcSpawner.destroy` only requests service shutdown. The service first calls
+`NpcPresentationPort.stopAccepting`, which closes the adapter to new creation requests and settles
+queued work that has not begun, and then orders removal after any in-flight operation. Completion is observed and failures logged; shutdown never waits
 for region ticks with a blocking `join`.
 
 Paper marks the plugin disabled before calling `onDisable`. New cross-region scheduler
