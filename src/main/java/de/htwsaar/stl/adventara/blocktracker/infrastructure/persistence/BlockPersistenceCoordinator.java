@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.blocktracker.infrastructure.persistence;
 
+import de.htwsaar.stl.adventara.blocktracker.application.port.PlacedBlockSync;
 import de.htwsaar.stl.adventara.blocktracker.infrastructure.cache.PlacedBlockCache;
 import de.htwsaar.stl.adventara.blocktracker.infrastructure.cache.PlacedBlockCache.ChunkAddress;
 import de.htwsaar.stl.adventara.blocktracker.infrastructure.cache.PlacedBlockCache.ChunkLoad;
@@ -26,12 +27,12 @@ import java.util.concurrent.TimeUnit;
  */
 @Slf4j
 @Component
-public class BlockPersistenceCoordinator {
+public class BlockPersistenceCoordinator implements PlacedBlockSync {
 
     private static final int SAVE_BATCH_SIZE = 128;
     private static final int RETRY_DELAY_SECONDS = 5;
 
-    private final BlockTrackerRepository repository;
+    private final PlacedBlockRepository repository;
     private final PlacedBlockCache cache;
     private final ScheduledExecutorService executor;
     private final Object lifecycleLock = new Object();
@@ -42,7 +43,7 @@ public class BlockPersistenceCoordinator {
     private CompletableFuture<Void> shutdownCompletion;
 
     public BlockPersistenceCoordinator(
-            BlockTrackerRepository repository,
+            PlacedBlockRepository repository,
             PlacedBlockCache cache,
             @Qualifier("blockTrackerExecutor") ScheduledExecutorService executor
     ) {
@@ -51,23 +52,8 @@ public class BlockPersistenceCoordinator {
         this.executor = executor;
     }
 
-    public void loadChunk(int worldId, long chunkKey) {
-        // Complete chunks need only their partition lock, not the shared queue lock.
-        if (cache.activateChunk(worldId, chunkKey)) {
-            saveAll();
-        }
-    }
-
-    public void unloadChunk(int worldId, long chunkKey) {
-        synchronized (lifecycleLock) {
-            if (shutdownCompletion == null) {
-                cache.unloadChunk(worldId, chunkKey);
-                queueWork();
-            }
-        }
-    }
-
-    public void saveAll() {
+    @Override
+    public void requestSync() {
         synchronized (lifecycleLock) {
             if (shutdownCompletion == null) {
                 queueWork();
@@ -75,7 +61,10 @@ public class BlockPersistenceCoordinator {
         }
     }
 
-    /** Waits behind all earlier I/O and reports any chunks this pass could not save. */
+    /**
+     * Waits behind all earlier I/O and reports any chunks this pass could not save.
+     * Meant for tests and shutdown diagnostics; production code only calls {@link #requestSync()}.
+     */
     public void saveAllBlocking() {
         CompletableFuture<Void> completion;
         synchronized (lifecycleLock) {
@@ -150,7 +139,7 @@ public class BlockPersistenceCoordinator {
                 break;
             }
             for (ChunkSnapshot snapshot : batch) {
-                attemptedChunks.add(new ChunkAddress(snapshot.worldId(), snapshot.chunkKey()));
+                attemptedChunks.add(new ChunkAddress(snapshot.world(), snapshot.chunkKey()));
                 saveChunk(snapshot, failures);
             }
         }
@@ -187,27 +176,27 @@ public class BlockPersistenceCoordinator {
             return;
         }
         try {
-            cache.completeLoad(load, repository.find(load.worldId(), load.chunkKey()).orElse(IntSets.EMPTY_SET));
+            cache.completeLoad(load, repository.find(load.world(), load.chunkKey()).orElse(IntSets.EMPTY_SET));
         } catch (Exception exception) {
             cache.failLoad(load);
             failures.add(exception);
             log.error("Failed to load placed blocks for world {}, chunk {}; retaining local changes",
-                    load.worldId(), load.chunkKey(), exception);
+                    load.world(), load.chunkKey(), exception);
         }
     }
 
     private void saveChunk(ChunkSnapshot snapshot, List<Exception> failures) {
         try {
             if (snapshot.blocks().isEmpty()) {
-                repository.delete(snapshot.worldId(), snapshot.chunkKey());
+                repository.delete(snapshot.world(), snapshot.chunkKey());
             } else {
-                repository.save(snapshot.worldId(), snapshot.chunkKey(), snapshot.blocks());
+                repository.save(snapshot.world(), snapshot.chunkKey(), snapshot.blocks());
             }
             cache.acknowledgeSave(snapshot);
         } catch (Exception exception) {
             failures.add(exception);
             log.error("Failed to save placed blocks for world {}, chunk {}, revision {}; retaining dirty data",
-                    snapshot.worldId(), snapshot.chunkKey(), snapshot.revision(), exception);
+                    snapshot.world(), snapshot.chunkKey(), snapshot.revision(), exception);
         }
     }
 

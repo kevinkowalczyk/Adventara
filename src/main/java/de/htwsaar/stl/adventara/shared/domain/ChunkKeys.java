@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.blocktracker.domain;
+package de.htwsaar.stl.adventara.shared.domain;
 
 public final class ChunkKeys {
     private ChunkKeys() {}

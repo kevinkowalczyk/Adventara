@@ -1,8 +1,8 @@
 package de.htwsaar.stl.adventara.bukkit.listener;
 
-import de.htwsaar.stl.adventara.blocktracker.bukkit.BlockTrackerService;
+import de.htwsaar.stl.adventara.blocktracker.application.port.inbound.PlacedBlockRecorder;
+import de.htwsaar.stl.adventara.blocktracker.domain.BlockPosition;
 import lombok.RequiredArgsConstructor;
-import org.bukkit.Chunk;
 import org.bukkit.block.Block;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -10,13 +10,11 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.springframework.stereotype.Component;
 
-import java.util.UUID;
-
 @Component
 @RequiredArgsConstructor
 public class BlockPlaceListener implements Listener {
 
-    private final BlockTrackerService trackerService;
+    private final PlacedBlockRecorder placedBlocks;
 
     @EventHandler(priority = EventPriority.NORMAL)
     public void onBlockPlaced(BlockPlaceEvent event) {
@@ -30,16 +28,7 @@ public class BlockPlaceListener implements Listener {
             return;
         }
 
-        Chunk chunk = block.getChunk();
-        UUID worldId = block.getWorld().getUID();
-
-        trackerService.addBlock(
-                worldId,
-                chunk.getX(),
-                chunk.getZ(),
-                block.getX(),
-                block.getY(),
-                block.getZ()
-        );
+        placedBlocks.placed(new BlockPosition(
+                block.getWorld().getUID(), block.getX(), block.getY(), block.getZ()));
     }
 }

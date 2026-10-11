@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.bukkit.listener;
 
-import de.htwsaar.stl.adventara.blocktracker.bukkit.BlockTrackerService;
+import de.htwsaar.stl.adventara.blocktracker.application.port.inbound.ChunkTracking;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Chunk;
 import org.bukkit.event.EventHandler;
@@ -14,20 +14,17 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class BlockTrackerListener implements Listener {
 
-    private final BlockTrackerService blockTrackerService;
+    private final ChunkTracking chunkTracking;
 
     @EventHandler
     public void onChunkLoad(ChunkLoadEvent event) {
         Chunk chunk = event.getChunk();
-        if (event.isNewChunk()) {
-            blockTrackerService.initializeEmptyChunk(chunk.getWorld().getUID(), chunk.getX(), chunk.getZ());
-            return;
-        }
 
-        blockTrackerService.loadChunk(
+        chunkTracking.chunkLoaded(
                 chunk.getWorld().getUID(),
                 chunk.getX(),
-                chunk.getZ()
+                chunk.getZ(),
+                event.isNewChunk()
         );
     }
 
@@ -35,7 +32,7 @@ public class BlockTrackerListener implements Listener {
     public void onChunkUnload(ChunkUnloadEvent event) {
         Chunk chunk = event.getChunk();
 
-        blockTrackerService.unloadChunk(
+        chunkTracking.chunkUnloaded(
                 chunk.getWorld().getUID(),
                 chunk.getX(),
                 chunk.getZ()

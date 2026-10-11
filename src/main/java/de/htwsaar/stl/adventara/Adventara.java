@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara;
 
-import de.htwsaar.stl.adventara.blocktracker.bukkit.PluginInitializer;
+import de.htwsaar.stl.adventara.blocktracker.bukkit.LoadedChunkInitializer;
 import de.htwsaar.stl.adventara.bukkit.commands.CommandHolder;
 import de.htwsaar.stl.adventara.npc.bukkit.listener.NpcSpawner;
 import de.htwsaar.stl.adventara.encounters.infrastructure.definition.registry.EncounterDefinitionRegistrar;
@@ -65,8 +65,8 @@ public final class Adventara extends JavaPlugin {
             ctx.getBean(QuestDefinitionSynchronizer.class).synchronize(mode);
             ctx.getBean(EncounterDefinitionRegistrar.class).registerDefinitions();
 
-            // 1 - Register Plugin, see PluginInitializer doc for more info
-            ctx.getBean(PluginInitializer.class).initialize();
+            // 1 - Track chunks that were already loaded before this plugin was enabled
+            ctx.getBean(LoadedChunkInitializer.class).initialize();
 
             // 2 - Load all Listeners
             registerListener();

@@ -1,10 +1,10 @@
 package de.htwsaar.stl.adventara.skills.bukkit.registries.block.woodcutting;
 
-import de.htwsaar.stl.adventara.blocktracker.bukkit.BlockTrackerService;
+import de.htwsaar.stl.adventara.blocktracker.application.port.inbound.PlacedBlockQuery;
 import de.htwsaar.stl.adventara.blocktracker.domain.BlockPlacementStatus;
+import de.htwsaar.stl.adventara.blocktracker.domain.BlockPosition;
 import de.htwsaar.stl.adventara.bukkit.listener.BlockBreakEventPublisher;
 import lombok.RequiredArgsConstructor;
-import org.bukkit.Chunk;
 import org.bukkit.Tag;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
@@ -18,7 +18,7 @@ import java.util.*;
 public class TreeFellingService {
 
     private final BlockBreakEventPublisher blockBreakPublisher;
-    private final BlockTrackerService trackerService;
+    private final PlacedBlockQuery placedBlocks;
 
     public void fellTree(Player player, Block startBlock) {
         ItemStack tool = player.getInventory().getItemInMainHand();
@@ -39,10 +39,10 @@ public class TreeFellingService {
 
             // Break the block if it isn't the initial trigger (or include it)
             if (current != startBlock) {
-                Chunk chunk = current.getChunk();
+                BlockPosition position = new BlockPosition(
+                        worldId, current.getX(), current.getY(), current.getZ());
 
-                if (trackerService.getPlacementStatus(worldId, chunk.getX(), chunk.getZ(),
-                        current.getX(), current.getY(), current.getZ()) != BlockPlacementStatus.NATURAL) {
+                if (placedBlocks.statusAt(position) != BlockPlacementStatus.NATURAL) {
                     continue;
                 }
 

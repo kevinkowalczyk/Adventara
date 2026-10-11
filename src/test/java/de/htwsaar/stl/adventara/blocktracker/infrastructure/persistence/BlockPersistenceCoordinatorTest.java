@@ -1,6 +1,7 @@
 package de.htwsaar.stl.adventara.blocktracker.infrastructure.persistence;
 
 import de.htwsaar.stl.adventara.blocktracker.infrastructure.cache.PlacedBlockCache;
+import de.htwsaar.stl.adventara.shared.domain.ChunkKeys;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import org.junit.jupiter.api.AfterEach;
@@ -10,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
@@ -19,6 +21,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static de.htwsaar.stl.adventara.blocktracker.domain.BlockPlacementStatus.PLACED;
 import static de.htwsaar.stl.adventara.blocktracker.domain.BlockPlacementStatus.UNKNOWN;
+import static de.htwsaar.stl.adventara.testsupport.BlockPositions.at;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.*;
@@ -26,17 +29,20 @@ import static org.mockito.Mockito.*;
 
 class BlockPersistenceCoordinatorTest {
 
-    private static final int WORLD_ID = 1;
-    private static final long CHUNK_KEY = PlacedBlockCache.getChunkKey(-12, 8);
+    private static final UUID WORLD_ID = UUID.fromString("0f0f5c7e-3b0b-4a34-8c1d-9d0b7d4f1a01");
+    private static final UUID OTHER_WORLD_ID = UUID.fromString("7a3c1e55-52f1-4d7b-b6f4-0b6f2d5c9e02");
+    private static final int CHUNK_X = -12;
+    private static final int CHUNK_Z = 8;
+    private static final long CHUNK_KEY = ChunkKeys.of(CHUNK_X, CHUNK_Z);
 
     private final PlacedBlockCache cache = new PlacedBlockCache();
-    private final BlockTrackerRepository repository = mock(BlockTrackerRepository.class);
+    private final PlacedBlockRepository repository = mock(PlacedBlockRepository.class);
     private final ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor();
     private final BlockPersistenceCoordinator coordinator = new BlockPersistenceCoordinator(repository, cache, executor);
 
     @BeforeEach
     void setUp() {
-        when(repository.find(anyInt(), anyLong())).thenReturn(Optional.empty());
+        when(repository.find(any(UUID.class), anyLong())).thenReturn(Optional.empty());
     }
 
     @AfterEach
@@ -48,11 +54,11 @@ class BlockPersistenceCoordinatorTest {
     @Test
     void saveAllBlocking_ShouldRetainFailedChunksAndContinueSavingOtherChunks() {
         // Arrange
-        long otherChunk = PlacedBlockCache.getChunkKey(8, -12);
-        cache.initializeEmptyChunk(WORLD_ID, CHUNK_KEY);
-        cache.initializeEmptyChunk(WORLD_ID, otherChunk);
-        cache.addBlock(WORLD_ID, CHUNK_KEY, 42);
-        cache.addBlock(WORLD_ID, otherChunk, 43);
+        long otherChunk = ChunkKeys.of(8, -12);
+        cache.initializeEmpty(WORLD_ID, CHUNK_X, CHUNK_Z);
+        cache.initializeEmpty(WORLD_ID, 8, -12);
+        cache.add(at(WORLD_ID, CHUNK_X, CHUNK_Z, 42));
+        cache.add(at(WORLD_ID, 8, -12, 43));
         doThrow(new IllegalStateException("database unavailable"))
                 .when(repository).save(eq(WORLD_ID), eq(CHUNK_KEY), any());
 
@@ -78,7 +84,7 @@ class BlockPersistenceCoordinatorTest {
     @Test
     void saveAllBlocking_ShouldRetryFailedLoadsBeforeSavingTheirOverlay() {
         // Arrange
-        cache.addBlock(WORLD_ID, CHUNK_KEY, 42);
+        cache.add(at(WORLD_ID, CHUNK_X, CHUNK_Z, 42));
         when(repository.find(WORLD_ID, CHUNK_KEY))
                 .thenThrow(new IllegalStateException("load failed"))
                 .thenReturn(Optional.of(new IntOpenHashSet(new int[]{43})));
@@ -89,14 +95,14 @@ class BlockPersistenceCoordinatorTest {
 
         // Assert
         verify(repository).save(WORLD_ID, CHUNK_KEY, new IntOpenHashSet(new int[]{42, 43}));
-        assertThat(cache.getPlacementStatus(WORLD_ID, CHUNK_KEY, 43)).isEqualTo(PLACED);
+        assertThat(cache.status(at(WORLD_ID, CHUNK_X, CHUNK_Z, 43))).isEqualTo(PLACED);
         assertThat(cache.snapshotDirtyChunks(10, Set.of())).isEmpty();
     }
 
     @Test
     void loadChunk_ShouldAutomaticallyRetryAFailedLoadAndSaveTheOverlay() throws Exception {
         // Arrange
-        cache.addBlock(WORLD_ID, CHUNK_KEY, 42);
+        cache.add(at(WORLD_ID, CHUNK_X, CHUNK_Z, 42));
         when(repository.find(WORLD_ID, CHUNK_KEY))
                 .thenThrow(new IllegalStateException("temporary load failure"))
                 .thenReturn(Optional.of(new IntOpenHashSet(new int[]{43})));
@@ -107,7 +113,7 @@ class BlockPersistenceCoordinatorTest {
         }).when(repository).save(eq(WORLD_ID), eq(CHUNK_KEY), any());
 
         // Act
-        coordinator.loadChunk(WORLD_ID, CHUNK_KEY);
+        loadChunk();
         await(saved);
         coordinator.saveAllBlocking();
 
@@ -120,10 +126,10 @@ class BlockPersistenceCoordinatorTest {
     @Test
     void saveAllBlocking_ShouldDeleteAnEmptySnapshot() {
         // Arrange
-        cache.initializeEmptyChunk(WORLD_ID, CHUNK_KEY);
-        cache.addBlock(WORLD_ID, CHUNK_KEY, 42);
+        cache.initializeEmpty(WORLD_ID, CHUNK_X, CHUNK_Z);
+        cache.add(at(WORLD_ID, CHUNK_X, CHUNK_Z, 42));
         coordinator.saveAllBlocking();
-        cache.removeBlock(WORLD_ID, CHUNK_KEY, 42);
+        cache.remove(at(WORLD_ID, CHUNK_X, CHUNK_Z, 42));
 
         // Act
         coordinator.saveAllBlocking();
@@ -137,9 +143,8 @@ class BlockPersistenceCoordinatorTest {
     void saveAllBlocking_ShouldPersistEveryChunkAcrossMultipleBatches() {
         // Arrange
         for (int index = 0; index < 300; index++) {
-            long chunkKey = PlacedBlockCache.getChunkKey(index, -index);
-            cache.initializeEmptyChunk(WORLD_ID, chunkKey);
-            cache.addBlock(WORLD_ID, chunkKey, index);
+            cache.initializeEmpty(WORLD_ID, index, -index);
+            cache.add(at(WORLD_ID, index, -index, index));
         }
 
         // Act
@@ -153,8 +158,8 @@ class BlockPersistenceCoordinatorTest {
     @Test
     void unloadAndReload_ShouldUseNewerDataWhileAnOlderSaveIsRunning() throws Exception {
         // Arrange
-        cache.initializeEmptyChunk(WORLD_ID, CHUNK_KEY);
-        cache.addBlock(WORLD_ID, CHUNK_KEY, 42);
+        cache.initializeEmpty(WORLD_ID, CHUNK_X, CHUNK_Z);
+        cache.add(at(WORLD_ID, CHUNK_X, CHUNK_Z, 42));
         CountDownLatch saveStarted = new CountDownLatch(1);
         CountDownLatch finishSave = new CountDownLatch(1);
         var writes = new ArrayList<IntSet>();
@@ -167,17 +172,17 @@ class BlockPersistenceCoordinatorTest {
             }
             return null;
         }).when(repository).save(eq(WORLD_ID), eq(CHUNK_KEY), any());
-        coordinator.saveAll();
+        coordinator.requestSync();
         await(saveStarted);
 
         try {
             // Act
-            cache.addBlock(WORLD_ID, CHUNK_KEY, 43);
-            coordinator.unloadChunk(WORLD_ID, CHUNK_KEY);
-            coordinator.loadChunk(WORLD_ID, CHUNK_KEY);
+            cache.add(at(WORLD_ID, CHUNK_X, CHUNK_Z, 43));
+            unloadChunk();
+            loadChunk();
 
             // Assert
-            assertThat(cache.getPlacementStatus(WORLD_ID, CHUNK_KEY, 43)).isEqualTo(PLACED);
+            assertThat(cache.status(at(WORLD_ID, CHUNK_X, CHUNK_Z, 43))).isEqualTo(PLACED);
         } finally {
             finishSave.countDown();
         }
@@ -186,7 +191,7 @@ class BlockPersistenceCoordinatorTest {
         // Assert
         assertThat(writes).containsExactly(
                 new IntOpenHashSet(new int[]{42}), new IntOpenHashSet(new int[]{42, 43}));
-        verify(repository, never()).find(anyInt(), anyLong());
+        verify(repository, never()).find(any(UUID.class), anyLong());
     }
 
     @Test
@@ -204,14 +209,14 @@ class BlockPersistenceCoordinatorTest {
             database.set(new IntOpenHashSet((IntSet) invocation.getArgument(2)));
             return null;
         }).when(repository).save(eq(WORLD_ID), eq(CHUNK_KEY), any());
-        coordinator.loadChunk(WORLD_ID, CHUNK_KEY);
+        loadChunk();
         await(loadStarted);
 
         try {
             // Act
-            cache.addBlock(WORLD_ID, CHUNK_KEY, 42);
-            cache.removeBlock(WORLD_ID, CHUNK_KEY, 43);
-            coordinator.unloadChunk(WORLD_ID, CHUNK_KEY);
+            cache.add(at(WORLD_ID, CHUNK_X, CHUNK_Z, 42));
+            cache.remove(at(WORLD_ID, CHUNK_X, CHUNK_Z, 43));
+            unloadChunk();
         } finally {
             finishLoad.countDown();
         }
@@ -219,15 +224,15 @@ class BlockPersistenceCoordinatorTest {
 
         // Assert
         assertThat(database.get()).containsExactly(42);
-        assertThat(cache.getPlacementStatus(WORLD_ID, CHUNK_KEY, 42)).isEqualTo(UNKNOWN);
+        assertThat(cache.status(at(WORLD_ID, CHUNK_X, CHUNK_Z, 42))).isEqualTo(UNKNOWN);
         assertThat(cache.snapshotDirtyChunks(10, Set.of())).isEmpty();
     }
 
     @Test
     void shutdown_ShouldWaitForEarlierWritesAndPersistTheLatestRevision() throws Exception {
         // Arrange
-        cache.initializeEmptyChunk(WORLD_ID, CHUNK_KEY);
-        cache.addBlock(WORLD_ID, CHUNK_KEY, 42);
+        cache.initializeEmpty(WORLD_ID, CHUNK_X, CHUNK_Z);
+        cache.add(at(WORLD_ID, CHUNK_X, CHUNK_Z, 42));
         CountDownLatch saveStarted = new CountDownLatch(1);
         CountDownLatch finishSave = new CountDownLatch(1);
         AtomicReference<IntSet> database = new AtomicReference<>();
@@ -239,9 +244,9 @@ class BlockPersistenceCoordinatorTest {
             database.set(new IntOpenHashSet((IntSet) invocation.getArgument(2)));
             return null;
         }).when(repository).save(eq(WORLD_ID), eq(CHUNK_KEY), any());
-        coordinator.saveAll();
+        coordinator.requestSync();
         await(saveStarted);
-        cache.addBlock(WORLD_ID, CHUNK_KEY, 43);
+        cache.add(at(WORLD_ID, CHUNK_X, CHUNK_Z, 43));
 
         // Act
         CompletableFuture<Void> shutdown = CompletableFuture.runAsync(coordinator::shutdown);
@@ -251,19 +256,19 @@ class BlockPersistenceCoordinatorTest {
             finishSave.countDown();
         }
         shutdown.get(10, TimeUnit.SECONDS);
-        coordinator.saveAll();
+        coordinator.requestSync();
 
         // Assert
         assertThat(database.get()).containsExactlyInAnyOrder(42, 43);
         assertThat(executor.isShutdown()).isTrue();
         assertThat(cache.snapshotDirtyChunks(10, Set.of())).isEmpty();
-        assertThatThrownBy(() -> cache.addBlock(WORLD_ID, CHUNK_KEY, 99)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> cache.add(at(WORLD_ID, CHUNK_X, CHUNK_Z, 99))).isInstanceOf(IllegalStateException.class);
     }
 
     @Test
     void shutdown_ShouldReportUnsavedChangesAndStillCloseTheExecutor() {
         // Arrange
-        cache.addBlock(WORLD_ID, CHUNK_KEY, 42);
+        cache.add(at(WORLD_ID, CHUNK_X, CHUNK_Z, 42));
         when(repository.find(WORLD_ID, CHUNK_KEY)).thenThrow(new IllegalStateException("load failed"));
 
         // Act
@@ -272,7 +277,19 @@ class BlockPersistenceCoordinatorTest {
         // Assert
         assertThat(executor.isShutdown()).isTrue();
         assertThat(cache.beginPendingLoads()).as("failed shutdown must retain the overlay").hasSize(1);
-        assertThat(cache.getPlacementStatus(WORLD_ID, CHUNK_KEY, 42)).isEqualTo(UNKNOWN);
+        assertThat(cache.status(at(WORLD_ID, CHUNK_X, CHUNK_Z, 42))).isEqualTo(UNKNOWN);
+    }
+
+    /** What the tracking service does when gameplay touches a chunk. */
+    private void loadChunk() {
+        if (cache.activate(WORLD_ID, CHUNK_X, CHUNK_Z)) {
+            coordinator.requestSync();
+        }
+    }
+
+    private void unloadChunk() {
+        cache.unload(WORLD_ID, CHUNK_X, CHUNK_Z);
+        coordinator.requestSync();
     }
 
     private static void await(CountDownLatch latch) throws InterruptedException {

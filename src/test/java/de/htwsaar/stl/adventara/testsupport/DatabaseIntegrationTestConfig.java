@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.testsupport;
 
-import de.htwsaar.stl.adventara.blocktracker.infrastructure.persistence.WorldRepositoryJooqImpl;
+import de.htwsaar.stl.adventara.shared.infrastructure.persistence.WorldRepositoryJooqImpl;
 import de.htwsaar.stl.adventara.campaign.infrastructure.database.CampaignDaoJooqImpl;
 import de.htwsaar.stl.adventara.exploration.infrastructure.database.ExplorationDaoJooqImpl;
 import de.htwsaar.stl.adventara.npc.application.service.NpcCatalogQueryService;
