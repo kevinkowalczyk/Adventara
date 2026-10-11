@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.npc.bukkit.menu;
 
-import de.htwsaar.stl.adventara.campaign.application.port.PlayerQuestScopeService;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerQuestScopeService;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.view.QuestView;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.view.QuestViewAssembler;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;

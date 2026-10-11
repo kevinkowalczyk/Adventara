@@ -5,7 +5,7 @@ import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceActio
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceContact;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceState;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceStep;
-import de.htwsaar.stl.adventara.campaign.application.port.PlayerQuestScopeService;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerQuestScopeService;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignGuidanceQuery;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.filter.QuestScopeFilter;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.view.QuestJournalView;

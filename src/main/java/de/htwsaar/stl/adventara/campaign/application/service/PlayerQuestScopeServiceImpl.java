@@ -1,7 +1,8 @@
-package de.htwsaar.stl.adventara.campaign.infrastructure.service;
+package de.htwsaar.stl.adventara.campaign.application.service;
 
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
-import de.htwsaar.stl.adventara.campaign.application.port.PlayerQuestScopeService;
+import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerQuestScopeService;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
@@ -22,7 +23,6 @@ import java.util.stream.Collectors;
 public class PlayerQuestScopeServiceImpl implements PlayerQuestScopeService {
 
     private final QuestStatusQuery statusQuery;
-    private final CampaignService campaignService;
     private final PlayerCampaignStateReader campaignState;
     private final CampaignRepository campaignRepository;
     private final QuestCatalogQuery questCatalog;
@@ -44,7 +44,11 @@ public class PlayerQuestScopeServiceImpl implements PlayerQuestScopeService {
 
     @Override
     public Set<String> getAllActiveQuestNames(UUID playerId) {
-        return campaignService.getPlayableQuestNames(playerId);
+        Set<String> questNames = new LinkedHashSet<>(getStandaloneQuestNames());
+        campaignState.getCampaignIdsWithStatus(playerId, CampaignStatus.IN_PROGRESS).stream()
+                .map(campaignRepository::getQuestKeys)
+                .forEach(questNames::addAll);
+        return Set.copyOf(questNames);
     }
 
     @Override

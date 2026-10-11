@@ -16,10 +16,8 @@ import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignLifecy
 import de.htwsaar.stl.adventara.campaign.application.service.CampaignLifecycleServiceImpl;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.CampaignCacheImpl;
 import de.htwsaar.stl.adventara.campaign.infrastructure.parser.YamlCampaignParserImpl;
-import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
 import de.htwsaar.stl.adventara.campaign.application.service.CampaignStateQueryService;
-import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignServiceImpl;
-import de.htwsaar.stl.adventara.campaign.infrastructure.service.PlayerQuestScopeServiceImpl;
+import de.htwsaar.stl.adventara.campaign.application.service.PlayerQuestScopeServiceImpl;
 import de.htwsaar.stl.adventara.dialogue.application.port.DialogueRepository;
 import de.htwsaar.stl.adventara.dialogue.application.service.DialogueQuestOfferQueryService;
 import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
@@ -93,7 +91,6 @@ class BundledCampaignGuidanceTest {
     private final PlayerDataCacheImpl playerData = new PlayerDataCacheImpl();
     private final CampaignCacheImpl campaignCache = new CampaignCacheImpl(playerData);
     private final QuestStatusCacheImpl questStatuses = new QuestStatusCacheImpl(playerData);
-    private CampaignService campaignService;
     private CampaignStateQueryService campaignState;
     private CampaignLifecycleService campaignLifecycle;
     private CampaignGuidanceQuery guidanceQuery;
@@ -132,12 +129,11 @@ class BundledCampaignGuidanceTest {
             campaign.getQuests().forEach(id -> when(campaigns.findCampaignIdForQuest(id))
                     .thenReturn(Optional.of(campaign.getId())));
         });
-        campaignService = new CampaignServiceImpl(campaignCache, campaigns);
         campaignState = new CampaignStateQueryService(campaignCache);
         var statuses = new QuestStatusQueryService(questStatuses);
         var statusWriter = new QuestStatusWriter(questStatuses, publisher);
         var scope = new PlayerQuestScopeServiceImpl(
-                statuses, campaignService, campaignState, campaigns, questCatalog);
+                statuses, campaignState, campaigns, questCatalog);
         NpcRepository npcs = mock(NpcRepository.class);
         DialogueRepository dialogues = mock(DialogueRepository.class);
         List<NpcDefinition> npcDefinitions;
@@ -155,7 +151,7 @@ class BundledCampaignGuidanceTest {
         questLifecycle = new QuestLifecycleService(
                 questCatalog, questStatuses, statusWriter, mock(QuestProgressService.class),
                 new SkillRequirementContextSource(skills),
-                new CampaignQuestPlayabilityAdapter(campaignService), publisher);
+                new CampaignQuestPlayabilityAdapter(scope), publisher);
         subscriptions.register(new QuestLifecycleEventListener(subscriptions, questLifecycle, questLifecycle));
         campaignLifecycle = new CampaignLifecycleServiceImpl(
                 campaignCache, campaigns, questLifecycle, publisher);

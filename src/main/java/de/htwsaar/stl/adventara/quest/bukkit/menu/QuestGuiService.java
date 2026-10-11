@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.quest.bukkit.menu;
 
-import de.htwsaar.stl.adventara.campaign.application.port.PlayerQuestScopeService;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerQuestScopeService;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignGuidanceQuery;
 import de.htwsaar.stl.adventara.campaign.application.service.CampaignGuidancePresenter;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.filter.QuestScopeFilter;

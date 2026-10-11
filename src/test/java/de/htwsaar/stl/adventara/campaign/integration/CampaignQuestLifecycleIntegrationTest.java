@@ -13,10 +13,9 @@ import de.htwsaar.stl.adventara.campaign.application.service.CampaignLifecycleSe
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.CampaignCache;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.CampaignCacheImpl;
 import de.htwsaar.stl.adventara.campaign.infrastructure.listener.CampaignListener;
-import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignService;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
 import de.htwsaar.stl.adventara.campaign.application.service.CampaignStateQueryService;
-import de.htwsaar.stl.adventara.campaign.infrastructure.service.CampaignServiceImpl;
+import de.htwsaar.stl.adventara.campaign.application.service.PlayerQuestScopeServiceImpl;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCache;
 import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
 import de.htwsaar.stl.adventara.quest.application.service.QuestLifecycleService;
@@ -63,7 +62,6 @@ class CampaignQuestLifecycleIntegrationTest {
     private QuestCatalogQuery questService;
     private CampaignCache campaignCache;
     private QuestStatusCache questStatusCache;
-    private CampaignService campaignService;
     private PlayerCampaignStateReader campaignState;
     private QuestStatusQuery questStatuses;
     private QuestLifecycleService questLifecycleService;
@@ -81,7 +79,6 @@ class CampaignQuestLifecycleIntegrationTest {
         campaignCache = new CampaignCacheImpl(playerDataCache);
         questStatusCache = new QuestStatusCacheImpl(playerDataCache);
 
-        campaignService = new CampaignServiceImpl(campaignCache, campaignRepository);
         campaignState = new CampaignStateQueryService(campaignCache);
         questStatuses = new QuestStatusQueryService(questStatusCache);
         QuestStatusWriter questStatusWriter = new QuestStatusWriter(
@@ -95,7 +92,8 @@ class CampaignQuestLifecycleIntegrationTest {
                 questStatusWriter,
                 mock(QuestProgressService.class),
                 (player, completed, npcId) -> new RequirementContext(completed, List.of(), npcId),
-                new CampaignQuestPlayabilityAdapter(campaignService),
+                new CampaignQuestPlayabilityAdapter(new PlayerQuestScopeServiceImpl(
+                        questStatuses, campaignState, campaignRepository, questService)),
                 new GreenrobotDomainEventPublisher(eventBus)
         );
         questLifecycleEvents = new QuestLifecycleEventListener(

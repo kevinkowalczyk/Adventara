@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.campaign.application.port;
+package de.htwsaar.stl.adventara.campaign.application.port.inbound;
 
 import java.util.Set;
 import java.util.UUID;
