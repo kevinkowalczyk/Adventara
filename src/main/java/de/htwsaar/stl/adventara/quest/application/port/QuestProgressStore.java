@@ -20,7 +20,11 @@ public interface QuestProgressStore {
     /** Stores a tracker and marks the player dirty. */
     void put(UUID player, String questKey, QuestProgress progress);
 
-    /** Removes one tracker from memory only. */
+    /**
+     * Removes one tracker and marks its persisted rows for deletion. The rows are deleted by the
+     * next save of the player, before current trackers are written, so a tracker started again for
+     * the same quest in the meantime is persisted afterwards and never lost.
+     */
     void removeProgress(UUID player, String questKey);
 
     /** Marks the player dirty after a tracker was mutated in place. */

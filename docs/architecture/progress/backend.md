@@ -57,7 +57,6 @@ Progress is exposed through role-specific ports:
 | `QuestProgressQuery` | inbound, read-only | delivery, campaign guidance, journal view, sidebar tracker |
 | `QuestProgressRecorder` | inbound | progress listeners, delivery |
 | `QuestProgressStore` | outbound | implemented by `QuestProgressCache` |
-| `QuestProgressRepository` | outbound | implemented by `AsyncQuestProgressRepository` |
 
 `quest.application.service.QuestProgressService` implements both inbound ports. The
 lifecycle additionally uses its `startTracking` and `stopTracking` methods, which are
@@ -93,9 +92,9 @@ Callers never receive the live `QuestProgress` tracker, so presentation and othe
 
 ### Deleting progress
 
-`stopTracking` removes the tracker from the store immediately and asks `QuestProgressRepository.delete` to remove the database rows. The lifecycle invokes it when an active quest becomes `READY`.
+`stopTracking` removes the tracker from the store and marks the quest as a pending removal; the player becomes dirty. The lifecycle invokes it when an active quest becomes `READY`.
 
-`AsyncQuestProgressRepository` runs the delete on the progress executor and returns a `CompletionStage`; failures are logged. The cache removal alone already prevents a later save from writing the obsolete tracker again, so the gameplay thread that posted `QuestReadyEvent` no longer waits for the database.
+`QuestProgressPersistenceService.savePlayer` first deletes the rows of all pending removals and then writes the current trackers, in the same call. A quest that was reset and accepted again before the save is therefore deleted and immediately re-inserted with its new progress; an independent asynchronous delete could otherwise run after the new rows were saved and remove them. Pending removals are only forgotten after a successful save and are dropped when the player is unloaded. Until the next save the database keeps the old rows, which matches the status, since the `READY` status is also persisted by that save.
 
 ## Cache design
 
@@ -108,7 +107,7 @@ UUID -> quest key -> QuestProgress
 - `put` is a gameplay change and marks the player dirty.
 - `putAll` replaces one player's state without marking it dirty; it is the load path.
 - `remove` unloads all progress for one player.
-- `removeProgress` removes one lifecycle-owned tracker.
+- `removeProgress` removes one lifecycle-owned tracker, records it as a pending removal for the next save and marks the player dirty.
 - collection reads return unmodifiable map copies.
 
 The cache delegates dirty tracking to the shared `PlayerDataCache`. Progress does not maintain an independent dirty-player set, which avoids conflicting save decisions across status, skills, campaigns, and exploration.

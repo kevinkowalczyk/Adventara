@@ -22,7 +22,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import org.greenrobot.eventbus.EventBus;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,7 +34,7 @@ class QuestKillAreaProgressUnitTest {
     private final QuestProgressCache cache = mock(QuestProgressCache.class);
     private final QuestCatalogQuery quests = mock(QuestCatalogQuery.class);
     private final QuestProgressService service = new QuestProgressService(
-            cache, (player, questKey) -> CompletableFuture.completedFuture(null), quests,
+            cache, quests,
             new GreenrobotDomainEventPublisher(bus));
     private final QuestProgressListener listener = new QuestProgressListener(mock(DomainEventSubscriptions.class), service);
 

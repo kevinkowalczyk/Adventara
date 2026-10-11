@@ -38,7 +38,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 import org.junit.jupiter.api.AfterEach;
@@ -58,7 +57,7 @@ public class QuestSourceProgressIntegrationTest {
     private final QuestCatalogQuery questService = mock(QuestCatalogQuery.class);
     private final QuestProgressCacheImpl cache = new QuestProgressCacheImpl(playerDataCache);
     private final QuestProgressService progressService = new QuestProgressService(
-            cache, (player, questKey) -> CompletableFuture.completedFuture(null), questService,
+            cache, questService,
             new GreenrobotDomainEventPublisher(eventBus));
     private final QuestProgressListener progressListener =
             new QuestProgressListener(mock(DomainEventSubscriptions.class), progressService);

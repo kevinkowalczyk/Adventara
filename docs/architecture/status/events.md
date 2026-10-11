@@ -56,7 +56,7 @@ later player interaction
         └─ evaluate newly unlockable quests
 ```
 
-`QuestReadyEvent` is produced by progress rather than status. Status is changed by the lifecycle subscriber during the same synchronous event chain. Deleting the persisted progress rows of the ready quest runs asynchronously on the progress executor.
+`QuestReadyEvent` is produced by progress rather than status. Status is changed by the lifecycle subscriber during the same synchronous event chain. The persisted progress rows of the ready quest are deleted by the next player save, before any tracker restarted for the same quest is written.
 
 `QuestCompletedEvent` carries only the player and the quest key. Subscribers that need the definition, such as rewards and achievements, resolve it through `QuestCatalogQuery`.
 

@@ -3,7 +3,6 @@ package de.htwsaar.stl.adventara.quest.application.service;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
 import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
-import de.htwsaar.stl.adventara.quest.application.port.QuestProgressRepository;
 import de.htwsaar.stl.adventara.quest.application.port.QuestProgressStore;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressQuery;
@@ -40,7 +39,6 @@ import org.springframework.stereotype.Service;
 public class QuestProgressService implements QuestProgressQuery, QuestProgressRecorder {
 
     private final QuestProgressStore store;
-    private final QuestProgressRepository repository;
     private final QuestCatalogQuery catalog;
     private final DomainEventPublisher eventPublisher;
 
@@ -137,17 +135,11 @@ public class QuestProgressService implements QuestProgressQuery, QuestProgressRe
     }
 
     /**
-     * Drops the tracker of a quest that is no longer active. The cache entry is removed
-     * immediately; the persisted rows are deleted asynchronously by the repository.
+     * Drops the tracker of a quest that is no longer active. The persisted rows are deleted by
+     * the next player save, ordered before any tracker that is started again for the same quest.
      */
     public void stopTracking(UUID player, String questKey) {
         store.removeProgress(player, questKey);
-        repository.delete(player, questKey).whenComplete((ignored, failure) -> {
-            if (failure != null) {
-                log.error("Could not delete persisted progress of quest {} for player {}",
-                        questKey, player, failure);
-            }
-        });
     }
 
     /** Updates one tracked quest and preserves its shared dirty, milestone and readiness rules. */

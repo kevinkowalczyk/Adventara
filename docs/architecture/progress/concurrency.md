@@ -79,6 +79,6 @@ Consumers of `QuestReadyEvent` must not assume that the tracker will remain avai
 ## Operational constraints
 
 - A process crash can lose changes made after the last successful save. This is the accepted trade-off of cache-first progress.
-- `stopTracking` removes the cached tracker immediately and deletes the persisted rows asynchronously on the progress executor, so the posting thread never blocks on the database.
+- `stopTracking` removes the cached tracker and only marks its rows for deletion. The next player save deletes them before writing current trackers, so the posting thread never blocks on the database and a quest restarted in the meantime cannot lose its new progress to a late delete.
 - Event producers outside Bukkit must deliberately choose their execution context. The event bus itself provides no main-thread guarantee.
 - Quest definitions must be synchronized before progress persistence. Missing and deprecated definitions are intentionally skipped rather than producing invalid foreign-key data.

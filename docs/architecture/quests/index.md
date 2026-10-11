@@ -37,7 +37,7 @@ Ports are cut by caller role rather than one interface per method:
 | --- | --- |
 | `QuestDefinitionSource` | `InMemoryQuestDefinitionSource` (validated YAML snapshot) |
 | `QuestStatusStore` / `QuestStatusRepository` | `QuestStatusCache` / `QuestStatusDao` |
-| `QuestProgressStore` / `QuestProgressRepository` | `QuestProgressCache` / `AsyncQuestProgressRepository` |
+| `QuestProgressStore` | `QuestProgressCache` (removals are persisted by the next player save) |
 | `CampaignQuestPlayability` | `CampaignQuestPlayabilityAdapter` (campaign feature) |
 | `RequirementContextSource` | `SkillRequirementContextSource` (skill feature) |
 | `QuestSourceCatalog` | `BukkitQuestSourceCatalog` |

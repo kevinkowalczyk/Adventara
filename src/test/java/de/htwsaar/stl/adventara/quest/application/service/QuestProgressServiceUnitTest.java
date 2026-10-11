@@ -22,11 +22,9 @@ import de.htwsaar.stl.adventara.quest.domain.progress.milestone.QuestProgressMil
 import de.htwsaar.stl.adventara.quest.domain.progress.model.QuestProgress;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.application.port.QuestProgressStore;
-import de.htwsaar.stl.adventara.quest.application.port.QuestProgressRepository;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import de.htwsaar.stl.adventara.shared.domain.DomainEvent;
 import java.util.*;
-import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -58,8 +56,6 @@ class QuestProgressServiceUnitTest {
     @Mock
     private DomainEventPublisher eventPublisher;
 
-    @Mock
-    private QuestProgressRepository questProgressRepository;
 
     @Mock
     private QuestCatalogQuery questService;
@@ -118,18 +114,15 @@ class QuestProgressServiceUnitTest {
     }
 
     @Test
-    void stopTracking_ShouldRemoveCachedAndPersistedProgress() {
+    void stopTracking_ShouldRemoveTrackerAndLeavePersistedRowsToTheNextSave() {
         // Arrange
         UUID playerId = UUID.randomUUID();
-        when(questProgressRepository.delete(playerId, QUEST_KEY))
-                .thenReturn(CompletableFuture.completedFuture(null));
 
         // Act
         questProgressService.stopTracking(playerId, QUEST_KEY);
 
         // Assert
         verify(questProgressCache).removeProgress(playerId, QUEST_KEY);
-        verify(questProgressRepository).delete(playerId, QUEST_KEY);
     }
 
     @ParameterizedTest

@@ -60,7 +60,7 @@ QuestReadyEvent
         ▼
 status ACTIVE -> READY
         │
-        └─ remove cached progress, delete persisted rows asynchronously
+        └─ remove cached progress; the next save deletes the persisted rows
 ```
 
 The event means “all objectives are complete,” not “the quest reward has been claimed.” Completion still requires the normal quest interaction and campaign playability checks.

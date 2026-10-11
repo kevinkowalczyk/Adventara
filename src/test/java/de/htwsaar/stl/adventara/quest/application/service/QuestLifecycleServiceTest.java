@@ -25,13 +25,11 @@ import de.htwsaar.stl.adventara.testsupport.InMemoryQuestDefinitions;
 import de.htwsaar.stl.adventara.testsupport.InMemoryQuestProgressStore;
 import de.htwsaar.stl.adventara.testsupport.InMemoryQuestStatusStore;
 import de.htwsaar.stl.adventara.testsupport.RecordingDomainEventPublisher;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -52,7 +50,6 @@ class QuestLifecycleServiceTest {
     private final InMemoryQuestStatusStore statuses = new InMemoryQuestStatusStore();
     private final InMemoryQuestProgressStore progress = new InMemoryQuestProgressStore();
     private final RecordingDomainEventPublisher events = new RecordingDomainEventPublisher();
-    private final List<String> deletedProgress = new ArrayList<>();
     private final Set<String> playableQuests = new HashSet<>(
             Set.of(QUEST, FOLLOW_UP, NPC_QUEST, DIALOGUE_QUEST, SKILLED_QUEST));
     private List<SkillSnapshot> skills = List.of();
@@ -73,10 +70,7 @@ class QuestLifecycleServiceTest {
             catalog,
             statuses,
             new QuestStatusWriter(statuses, events),
-            new QuestProgressService(progress, (player, questKey) -> {
-                deletedProgress.add(questKey);
-                return CompletableFuture.completedFuture(null);
-            }, catalog, events),
+            new QuestProgressService(progress, catalog, events),
             requirementContexts,
             player -> Set.copyOf(playableQuests),
             events);
@@ -246,7 +240,7 @@ class QuestLifecycleServiceTest {
 
         assertThat(statuses.get(player, QUEST)).contains(QuestStatus.READY);
         assertThat(progress.get(player, QUEST)).isEmpty();
-        assertThat(deletedProgress).containsExactly(QUEST);
+        assertThat(progress.pendingRemovals(player)).containsExactly(QUEST);
     }
 
     @ParameterizedTest
@@ -257,7 +251,7 @@ class QuestLifecycleServiceTest {
         lifecycle.markReady(player, QUEST);
 
         assertThat(statuses.get(player, QUEST)).contains(status);
-        assertThat(deletedProgress).isEmpty();
+        assertThat(progress.pendingRemovals(player)).isEmpty();
     }
 
     // --- automatic unlocking ----------------------------------------------------------------

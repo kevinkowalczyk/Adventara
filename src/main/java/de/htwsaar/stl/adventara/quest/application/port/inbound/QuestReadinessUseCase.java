@@ -7,7 +7,7 @@ public interface QuestReadinessUseCase {
 
     /**
      * Moves an active quest to {@code READY} and drops its progress tracker; persisted progress is
-     * deleted asynchronously. Quests in other statuses are ignored.
+     * deleted by the next player save. Quests in other statuses are ignored.
      */
     void markReady(UUID player, String questKey);
 }
