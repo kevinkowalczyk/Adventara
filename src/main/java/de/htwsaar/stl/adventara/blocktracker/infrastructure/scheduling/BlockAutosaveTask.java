@@ -1,6 +1,6 @@
-package de.htwsaar.stl.adventara.blocktracker.bukkit.autosave;
+package de.htwsaar.stl.adventara.blocktracker.infrastructure.scheduling;
 
-import de.htwsaar.stl.adventara.blocktracker.bukkit.BlockTrackerService;
+import de.htwsaar.stl.adventara.blocktracker.application.port.PlacedBlockSync;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -9,10 +9,10 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class BlockAutosaveTask {
 
-    private final BlockTrackerService blockTrackerService;
+    private final PlacedBlockSync sync;
 
     @Scheduled(fixedRate = 2 * 60 * 1000)
     public void saveAll() {
-        blockTrackerService.saveAll();
+        sync.requestSync();
     }
 }

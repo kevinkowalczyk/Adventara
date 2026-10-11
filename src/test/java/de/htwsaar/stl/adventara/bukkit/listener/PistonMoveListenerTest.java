@@ -1,23 +1,22 @@
 package de.htwsaar.stl.adventara.bukkit.listener;
 
+import de.htwsaar.stl.adventara.blocktracker.application.service.PlacedBlockTrackingService;
 import de.htwsaar.stl.adventara.blocktracker.domain.BlockPlacementStatus;
-import de.htwsaar.stl.adventara.testsupport.BlockTrackerFixture;
-import org.bukkit.Chunk;
+import de.htwsaar.stl.adventara.blocktracker.domain.BlockPosition;
+import de.htwsaar.stl.adventara.blocktracker.infrastructure.cache.PlacedBlockCache;
+import de.htwsaar.stl.adventara.testsupport.RecordingPlacedBlockSync;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.event.block.BlockPistonExtendEvent;
 import org.bukkit.event.block.BlockPistonRetractEvent;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
+import java.util.UUID;
 
 import static de.htwsaar.stl.adventara.blocktracker.domain.BlockPlacementStatus.NATURAL;
 import static de.htwsaar.stl.adventara.blocktracker.domain.BlockPlacementStatus.PLACED;
-import static de.htwsaar.stl.adventara.testsupport.BlockTrackerFixture.WORLD;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -27,20 +26,19 @@ import static org.mockito.Mockito.when;
 
 class PistonMoveListenerTest {
 
-    private final BlockTrackerFixture tracker = new BlockTrackerFixture();
-    private final PistonMoveListener listener = new PistonMoveListener(tracker.service);
-    private final World world = mock(World.class);
+    private static final UUID WORLD = UUID.fromString("5d4a7e0c-7b0f-4e13-9a39-3f6f0c8f9d11");
 
-    @AfterEach
-    void tearDown() throws InterruptedException {
-        tracker.close();
-    }
+    private final PlacedBlockCache cache = new PlacedBlockCache();
+    private final PlacedBlockTrackingService tracking =
+            new PlacedBlockTrackingService(cache, new RecordingPlacedBlockSync());
+    private final PistonMoveListener listener = new PistonMoveListener(tracking);
+    private final World world = mock(World.class);
 
     @Test
     void onPistonExtend_ShouldMoveOnlyPlacedBlocksAndSkipNaturalOnes() {
         // Arrange
-        tracker.service.initializeEmptyChunk(WORLD, 0, 0);
-        tracker.service.addBlock(WORLD, 0, 0, 2, 70, 3);
+        tracking.chunkLoaded(WORLD, 0, 0, true);
+        tracking.placed(new BlockPosition(WORLD, 2, 70, 3));
         var event = extendEvent(BlockFace.EAST, block(1, 70, 3), block(2, 70, 3));
 
         // Act
@@ -57,15 +55,12 @@ class PistonMoveListenerTest {
     @Test
     void onPistonExtend_ShouldCancelWithoutAnyChangeWhenASourceMarkerIsUnknown() {
         // Arrange
-        tracker.service.initializeEmptyChunk(WORLD, 0, 0);
-        tracker.service.addBlock(WORLD, 0, 0, 4, 70, 4);
+        tracking.chunkLoaded(WORLD, 0, 0, true);
+        tracking.placed(new BlockPosition(WORLD, 4, 70, 4));
         var event = extendEvent(BlockFace.EAST, block(4, 70, 4), block(64, 70, 4));
-        CountDownLatch finishLoad = new CountDownLatch(1);
-        tracker.repository.beforeFind(() -> awaitQuietly(finishLoad));
 
         // Act
         listener.onPistonExtend(event);
-        finishLoad.countDown();
 
         // Assert
         verify(event).setCancelled(true);
@@ -76,9 +71,9 @@ class PistonMoveListenerTest {
     @Test
     void onPistonRetract_ShouldMovePlacedBlocksAcrossAChunkBoundary() {
         // Arrange
-        tracker.service.initializeEmptyChunk(WORLD, 0, 0);
-        tracker.service.initializeEmptyChunk(WORLD, 1, 0);
-        tracker.service.addBlock(WORLD, 0, 0, 15, 70, 0);
+        tracking.chunkLoaded(WORLD, 0, 0, true);
+        tracking.chunkLoaded(WORLD, 1, 0, true);
+        tracking.placed(new BlockPosition(WORLD, 15, 70, 0));
         var event = retractEvent(BlockFace.EAST, block(15, 70, 0));
 
         // Act
@@ -93,9 +88,9 @@ class PistonMoveListenerTest {
     @Test
     void onPistonExtend_ShouldKeepAMarkerThatIsAlsoTheDestinationOfAnotherBlockInAChain() {
         // Arrange
-        tracker.service.initializeEmptyChunk(WORLD, 0, 0);
-        tracker.service.addBlock(WORLD, 0, 0, 0, 70, 0);
-        tracker.service.addBlock(WORLD, 0, 0, 1, 70, 0);
+        tracking.chunkLoaded(WORLD, 0, 0, true);
+        tracking.placed(new BlockPosition(WORLD, 0, 70, 0));
+        tracking.placed(new BlockPosition(WORLD, 1, 70, 0));
         var event = extendEvent(BlockFace.EAST, block(0, 70, 0), block(1, 70, 0));
 
         // Act
@@ -107,16 +102,8 @@ class PistonMoveListenerTest {
         assertThat(status(2, 70, 0)).isEqualTo(PLACED);
     }
 
-    private static void awaitQuietly(CountDownLatch latch) {
-        try {
-            assertThat(latch.await(10, TimeUnit.SECONDS)).isTrue();
-        } catch (InterruptedException exception) {
-            Thread.currentThread().interrupt();
-        }
-    }
-
     private BlockPlacementStatus status(int x, int y, int z) {
-        return tracker.service.getPlacementStatus(WORLD, x >> 4, z >> 4, x, y, z);
+        return tracking.statusAt(new BlockPosition(WORLD, x, y, z));
     }
 
     private BlockPistonExtendEvent extendEvent(BlockFace direction, Block... blocks) {
@@ -135,12 +122,8 @@ class PistonMoveListenerTest {
 
     private Block block(int x, int y, int z) {
         Block block = mock(Block.class);
-        Chunk chunk = mock(Chunk.class);
-        when(chunk.getX()).thenReturn(x >> 4);
-        when(chunk.getZ()).thenReturn(z >> 4);
         when(world.getUID()).thenReturn(WORLD);
         when(block.getWorld()).thenReturn(world);
-        when(block.getChunk()).thenReturn(chunk);
         when(block.getX()).thenReturn(x);
         when(block.getY()).thenReturn(y);
         when(block.getZ()).thenReturn(z);

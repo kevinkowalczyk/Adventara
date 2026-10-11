@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.blocktracker.infrastructure.persistence;
 
+import de.htwsaar.stl.adventara.blocktracker.application.port.PlacedBlockSync;
 import de.htwsaar.stl.adventara.blocktracker.infrastructure.cache.PlacedBlockCache;
 import de.htwsaar.stl.adventara.blocktracker.infrastructure.cache.PlacedBlockCache.ChunkAddress;
 import de.htwsaar.stl.adventara.blocktracker.infrastructure.cache.PlacedBlockCache.ChunkLoad;
@@ -14,7 +15,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -27,7 +27,7 @@ import java.util.concurrent.TimeUnit;
  */
 @Slf4j
 @Component
-public class BlockPersistenceCoordinator {
+public class BlockPersistenceCoordinator implements PlacedBlockSync {
 
     private static final int SAVE_BATCH_SIZE = 128;
     private static final int RETRY_DELAY_SECONDS = 5;
@@ -52,23 +52,8 @@ public class BlockPersistenceCoordinator {
         this.executor = executor;
     }
 
-    public void loadChunk(UUID world, long chunkKey) {
-        // Complete chunks need only their partition lock, not the shared queue lock.
-        if (cache.activateChunk(world, chunkKey)) {
-            saveAll();
-        }
-    }
-
-    public void unloadChunk(UUID world, long chunkKey) {
-        synchronized (lifecycleLock) {
-            if (shutdownCompletion == null) {
-                cache.unloadChunk(world, chunkKey);
-                queueWork();
-            }
-        }
-    }
-
-    public void saveAll() {
+    @Override
+    public void requestSync() {
         synchronized (lifecycleLock) {
             if (shutdownCompletion == null) {
                 queueWork();
@@ -78,7 +63,7 @@ public class BlockPersistenceCoordinator {
 
     /**
      * Waits behind all earlier I/O and reports any chunks this pass could not save.
-     * Meant for tests and shutdown diagnostics; production code only requests {@link #saveAll()}.
+     * Meant for tests and shutdown diagnostics; production code only calls {@link #requestSync()}.
      */
     public void saveAllBlocking() {
         CompletableFuture<Void> completion;

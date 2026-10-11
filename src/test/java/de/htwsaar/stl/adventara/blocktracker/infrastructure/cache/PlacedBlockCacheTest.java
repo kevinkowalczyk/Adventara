@@ -15,6 +15,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static de.htwsaar.stl.adventara.blocktracker.domain.BlockPlacementStatus.*;
+import static de.htwsaar.stl.adventara.testsupport.BlockPositions.at;
 import static de.htwsaar.stl.adventara.testsupport.ConcurrentTestActions.runConcurrently;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -23,7 +24,9 @@ class PlacedBlockCacheTest {
 
     private static final UUID WORLD_ID = UUID.fromString("0f0f5c7e-3b0b-4a34-8c1d-9d0b7d4f1a01");
     private static final UUID OTHER_WORLD_ID = UUID.fromString("7a3c1e55-52f1-4d7b-b6f4-0b6f2d5c9e02");
-    private static final long CHUNK_KEY = ChunkKeys.of(-12, 8);
+    private static final int CHUNK_X = -12;
+    private static final int CHUNK_Z = 8;
+    private static final long CHUNK_KEY = ChunkKeys.of(CHUNK_X, CHUNK_Z);
     private final PlacedBlockCache cache = new PlacedBlockCache();
 
     @Test
@@ -31,11 +34,11 @@ class PlacedBlockCacheTest {
         // Arrange
         var load = beginLoad();
         IntSet loaded = new IntOpenHashSet(new int[]{10, 20, 30});
-        cache.removeBlock(WORLD_ID, CHUNK_KEY, 10);
-        cache.addBlock(WORLD_ID, CHUNK_KEY, 10);
-        cache.addBlock(WORLD_ID, CHUNK_KEY, 20);
-        cache.removeBlock(WORLD_ID, CHUNK_KEY, 20);
-        cache.addBlock(WORLD_ID, CHUNK_KEY, 42);
+        cache.remove(at(WORLD_ID, CHUNK_X, CHUNK_Z, 10));
+        cache.add(at(WORLD_ID, CHUNK_X, CHUNK_Z, 10));
+        cache.add(at(WORLD_ID, CHUNK_X, CHUNK_Z, 20));
+        cache.remove(at(WORLD_ID, CHUNK_X, CHUNK_Z, 20));
+        cache.add(at(WORLD_ID, CHUNK_X, CHUNK_Z, 42));
 
         // Act
         cache.completeLoad(load, loaded);
@@ -51,7 +54,7 @@ class PlacedBlockCacheTest {
     void snapshotDirtyChunks_ShouldNotSaveAnIncompleteLoad() {
         // Arrange
         var load = beginLoad();
-        cache.addBlock(WORLD_ID, CHUNK_KEY, 99);
+        cache.add(at(WORLD_ID, CHUNK_X, CHUNK_Z, 99));
 
         // Act
         List<ChunkSnapshot> duringLoad = dirtySnapshots();
@@ -66,7 +69,7 @@ class PlacedBlockCacheTest {
     void completeLoad_ShouldRejectAnUnloadedGenerationAfterReload() {
         // Arrange
         var oldLoad = beginLoad();
-        cache.unloadChunk(WORLD_ID, CHUNK_KEY);
+        cache.unload(WORLD_ID, CHUNK_X, CHUNK_Z);
         var newLoad = beginLoad();
 
         // Act
@@ -76,19 +79,19 @@ class PlacedBlockCacheTest {
 
         // Assert
         assertThat(accepted).as("old load callbacks must not affect a reloaded chunk").isFalse();
-        assertThat(cache.getPlacementStatus(WORLD_ID, CHUNK_KEY, 42)).isEqualTo(NATURAL);
-        assertThat(cache.getPlacementStatus(WORLD_ID, CHUNK_KEY, 43)).isEqualTo(PLACED);
+        assertThat(cache.status(at(WORLD_ID, CHUNK_X, CHUNK_Z, 42))).isEqualTo(NATURAL);
+        assertThat(cache.status(at(WORLD_ID, CHUNK_X, CHUNK_Z, 43))).isEqualTo(PLACED);
     }
 
     @Test
     void unloadChunk_ShouldKeepAnIncompleteOverlayUntilItsSaveIsAcknowledged() {
         // Arrange
         var load = beginLoad();
-        cache.addBlock(WORLD_ID, CHUNK_KEY, 42);
-        cache.removeBlock(WORLD_ID, CHUNK_KEY, 43);
+        cache.add(at(WORLD_ID, CHUNK_X, CHUNK_Z, 42));
+        cache.remove(at(WORLD_ID, CHUNK_X, CHUNK_Z, 43));
 
         // Act
-        cache.unloadChunk(WORLD_ID, CHUNK_KEY);
+        cache.unload(WORLD_ID, CHUNK_X, CHUNK_Z);
         boolean oldLoadAccepted = cache.completeLoad(load, new IntOpenHashSet(new int[]{43}));
         var recoveryLoad = cache.beginPendingLoads().getFirst();
         cache.completeLoad(recoveryLoad, new IntOpenHashSet(new int[]{43, 44}));
@@ -99,32 +102,32 @@ class PlacedBlockCacheTest {
         assertThat(oldLoadAccepted).isFalse();
         assertThat(snapshot.blocks()).containsExactlyInAnyOrder(42, 44);
         assertThat(dirtySnapshots()).as("confirmed unloaded data can be discarded").isEmpty();
-        assertThat(cache.getPlacementStatus(WORLD_ID, CHUNK_KEY, 42)).isEqualTo(UNKNOWN);
+        assertThat(cache.status(at(WORLD_ID, CHUNK_X, CHUNK_Z, 42))).isEqualTo(UNKNOWN);
     }
 
     @Test
     void activateChunk_ShouldReuseUnconfirmedUnloadedData() {
         // Arrange
-        cache.initializeEmptyChunk(WORLD_ID, CHUNK_KEY);
-        cache.addBlock(WORLD_ID, CHUNK_KEY, 42);
-        cache.unloadChunk(WORLD_ID, CHUNK_KEY);
+        cache.initializeEmpty(WORLD_ID, CHUNK_X, CHUNK_Z);
+        cache.add(at(WORLD_ID, CHUNK_X, CHUNK_Z, 42));
+        cache.unload(WORLD_ID, CHUNK_X, CHUNK_Z);
 
         // Act
-        boolean needsLoad = cache.activateChunk(WORLD_ID, CHUNK_KEY);
+        boolean needsLoad = cache.activate(WORLD_ID, CHUNK_X, CHUNK_Z);
 
         // Assert
         assertThat(needsLoad).as("reload must use the newer cache rather than stale database data").isFalse();
-        assertThat(cache.getPlacementStatus(WORLD_ID, CHUNK_KEY, 42)).isEqualTo(PLACED);
+        assertThat(cache.status(at(WORLD_ID, CHUNK_X, CHUNK_Z, 42))).isEqualTo(PLACED);
         assertThat(dirtySnapshot().blocks()).containsExactly(42);
     }
 
     @Test
     void acknowledgeSave_ShouldLeaveLaterChangesDirty() {
         // Arrange
-        cache.initializeEmptyChunk(WORLD_ID, CHUNK_KEY);
-        cache.addBlock(WORLD_ID, CHUNK_KEY, 42);
+        cache.initializeEmpty(WORLD_ID, CHUNK_X, CHUNK_Z);
+        cache.add(at(WORLD_ID, CHUNK_X, CHUNK_Z, 42));
         ChunkSnapshot first = dirtySnapshot();
-        cache.addBlock(WORLD_ID, CHUNK_KEY, 43);
+        cache.add(at(WORLD_ID, CHUNK_X, CHUNK_Z, 43));
 
         // Act
         cache.acknowledgeSave(first);
@@ -141,8 +144,8 @@ class PlacedBlockCacheTest {
     @Test
     void snapshotDirtyChunks_ShouldRetainDirtyDataUntilAcknowledgement() {
         // Arrange
-        cache.initializeEmptyChunk(WORLD_ID, CHUNK_KEY);
-        cache.addBlock(WORLD_ID, CHUNK_KEY, 42);
+        cache.initializeEmpty(WORLD_ID, CHUNK_X, CHUNK_Z);
+        cache.add(at(WORLD_ID, CHUNK_X, CHUNK_Z, 42));
 
         // Act
         ChunkSnapshot first = dirtySnapshot();
@@ -155,13 +158,13 @@ class PlacedBlockCacheTest {
     @Test
     void acknowledgeSave_ShouldIgnoreAnOlderChunkGeneration() {
         // Arrange
-        cache.initializeEmptyChunk(WORLD_ID, CHUNK_KEY);
-        cache.addBlock(WORLD_ID, CHUNK_KEY, 42);
+        cache.initializeEmpty(WORLD_ID, CHUNK_X, CHUNK_Z);
+        cache.add(at(WORLD_ID, CHUNK_X, CHUNK_Z, 42));
         ChunkSnapshot oldSnapshot = dirtySnapshot();
         cache.acknowledgeSave(oldSnapshot);
-        cache.unloadChunk(WORLD_ID, CHUNK_KEY);
-        cache.initializeEmptyChunk(WORLD_ID, CHUNK_KEY);
-        cache.addBlock(WORLD_ID, CHUNK_KEY, 43);
+        cache.unload(WORLD_ID, CHUNK_X, CHUNK_Z);
+        cache.initializeEmpty(WORLD_ID, CHUNK_X, CHUNK_Z);
+        cache.add(at(WORLD_ID, CHUNK_X, CHUNK_Z, 43));
 
         // Act
         cache.acknowledgeSave(oldSnapshot);
@@ -173,12 +176,12 @@ class PlacedBlockCacheTest {
     @Test
     void removeBlock_ShouldPersistADeletionAfterTheLastMarker() {
         // Arrange
-        cache.initializeEmptyChunk(WORLD_ID, CHUNK_KEY);
-        cache.addBlock(WORLD_ID, CHUNK_KEY, 42);
+        cache.initializeEmpty(WORLD_ID, CHUNK_X, CHUNK_Z);
+        cache.add(at(WORLD_ID, CHUNK_X, CHUNK_Z, 42));
         cache.acknowledgeSave(dirtySnapshot());
 
         // Act
-        var previous = cache.removeBlock(WORLD_ID, CHUNK_KEY, 42);
+        var previous = cache.remove(at(WORLD_ID, CHUNK_X, CHUNK_Z, 42));
 
         // Assert
         assertThat(previous).isEqualTo(PLACED);
@@ -188,13 +191,13 @@ class PlacedBlockCacheTest {
     @Test
     void addBlock_ShouldNotLoseConcurrentWritesToTheSameChunk() throws Exception {
         // Arrange
-        cache.initializeEmptyChunk(WORLD_ID, CHUNK_KEY);
+        cache.initializeEmpty(WORLD_ID, CHUNK_X, CHUNK_Z);
         Runnable[] placements = new Runnable[8];
         for (int worker = 0; worker < placements.length; worker++) {
             int firstBlock = worker * 1_000;
             placements[worker] = () -> {
                 for (int index = firstBlock; index < firstBlock + 1_000; index++) {
-                    cache.addBlock(WORLD_ID, CHUNK_KEY, index);
+                    cache.add(at(WORLD_ID, CHUNK_X, CHUNK_Z, index));
                 }
             };
         }
@@ -211,7 +214,7 @@ class PlacedBlockCacheTest {
         // Arrange
         AtomicInteger winners = new AtomicInteger();
         Runnable attempt = () -> {
-            cache.activateChunk(WORLD_ID, CHUNK_KEY);
+            cache.activate(WORLD_ID, CHUNK_X, CHUNK_Z);
             winners.addAndGet(cache.beginPendingLoads().size());
         };
 
@@ -225,16 +228,16 @@ class PlacedBlockCacheTest {
     @Test
     void unloadAndAcknowledgement_ShouldDiscardOnlySuccessfullySavedData() throws Exception {
         // Arrange
-        cache.initializeEmptyChunk(WORLD_ID, CHUNK_KEY);
-        cache.addBlock(WORLD_ID, CHUNK_KEY, 42);
+        cache.initializeEmpty(WORLD_ID, CHUNK_X, CHUNK_Z);
+        cache.add(at(WORLD_ID, CHUNK_X, CHUNK_Z, 42));
         ChunkSnapshot snapshot = dirtySnapshot();
 
         // Act
-        runConcurrently(() -> cache.unloadChunk(WORLD_ID, CHUNK_KEY), () -> cache.acknowledgeSave(snapshot));
+        runConcurrently(() -> cache.unload(WORLD_ID, CHUNK_X, CHUNK_Z), () -> cache.acknowledgeSave(snapshot));
 
         // Assert
         assertThat(dirtySnapshots()).isEmpty();
-        assertThat(cache.getPlacementStatus(WORLD_ID, CHUNK_KEY, 42)).isEqualTo(UNKNOWN);
+        assertThat(cache.status(at(WORLD_ID, CHUNK_X, CHUNK_Z, 42))).isEqualTo(UNKNOWN);
         assertThat(cache.beginPendingLoads()).isEmpty();
     }
 
@@ -247,7 +250,7 @@ class PlacedBlockCacheTest {
         // Act
         runConcurrently(
                 () -> cache.completeLoad(load, new IntOpenHashSet(new int[]{42})),
-                () -> previous.set(cache.removeBlock(WORLD_ID, CHUNK_KEY, 42)));
+                () -> previous.set(cache.remove(at(WORLD_ID, CHUNK_X, CHUNK_Z, 42))));
 
         // Assert
         assertThat(previous.get()).isIn(PLACED, UNKNOWN);
@@ -258,12 +261,12 @@ class PlacedBlockCacheTest {
     void snapshotDirtyChunks_ShouldRespectTheBatchLimitAndKeepWorldsIndependent() {
         // Arrange
         long otherChunk = ChunkKeys.of(8, -12);
-        cache.initializeEmptyChunk(WORLD_ID, CHUNK_KEY);
-        cache.initializeEmptyChunk(WORLD_ID, otherChunk);
-        cache.initializeEmptyChunk(OTHER_WORLD_ID, CHUNK_KEY);
-        cache.addBlock(WORLD_ID, CHUNK_KEY, 42);
-        cache.addBlock(WORLD_ID, otherChunk, 43);
-        cache.addBlock(OTHER_WORLD_ID, CHUNK_KEY, 44);
+        cache.initializeEmpty(WORLD_ID, CHUNK_X, CHUNK_Z);
+        cache.initializeEmpty(WORLD_ID, 8, -12);
+        cache.initializeEmpty(OTHER_WORLD_ID, CHUNK_X, CHUNK_Z);
+        cache.add(at(WORLD_ID, CHUNK_X, CHUNK_Z, 42));
+        cache.add(at(WORLD_ID, 8, -12, 43));
+        cache.add(at(OTHER_WORLD_ID, CHUNK_X, CHUNK_Z, 44));
 
         // Act
         List<ChunkSnapshot> batch = cache.snapshotDirtyChunks(1,
@@ -281,7 +284,7 @@ class PlacedBlockCacheTest {
     void stopTracking_ShouldInvalidateLoadsAndKeepChangesForTheFinalFlush() {
         // Arrange
         var load = beginLoad();
-        cache.addBlock(WORLD_ID, CHUNK_KEY, 42);
+        cache.add(at(WORLD_ID, CHUNK_X, CHUNK_Z, 42));
 
         // Act
         cache.stopTracking();
@@ -291,14 +294,14 @@ class PlacedBlockCacheTest {
 
         // Assert
         assertThat(accepted).isFalse();
-        assertThat(cache.activateChunk(WORLD_ID, CHUNK_KEY)).isFalse();
-        assertThatThrownBy(() -> cache.addBlock(WORLD_ID, CHUNK_KEY, 99)).isInstanceOf(IllegalStateException.class);
+        assertThat(cache.activate(WORLD_ID, CHUNK_X, CHUNK_Z)).isFalse();
+        assertThatThrownBy(() -> cache.add(at(WORLD_ID, CHUNK_X, CHUNK_Z, 99))).isInstanceOf(IllegalStateException.class);
         assertThat(dirtySnapshot().blocks()).containsExactlyInAnyOrder(42, 43);
     }
 
     /** Activates the chunk and reserves its initial database load. */
     private ChunkLoad beginLoad() {
-        cache.activateChunk(WORLD_ID, CHUNK_KEY);
+        cache.activate(WORLD_ID, CHUNK_X, CHUNK_Z);
         return cache.beginPendingLoads().getFirst();
     }
 

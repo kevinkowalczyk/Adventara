@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.bukkit.listener;
 
-import de.htwsaar.stl.adventara.blocktracker.bukkit.BlockTrackerService;
-import org.bukkit.Chunk;
+import de.htwsaar.stl.adventara.blocktracker.application.port.inbound.PlacedBlockRecorder;
+import de.htwsaar.stl.adventara.blocktracker.domain.BlockPosition;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -17,6 +17,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mockingDetails;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -25,7 +27,7 @@ class BlockPlaceListenerTest {
     private static final UUID WORLD_ID = UUID.fromString("034e11d3-26a4-4ef2-b3b1-92cc70ab1891");
 
     @Mock
-    private BlockTrackerService trackerService;
+    private PlacedBlockRecorder placedBlocks;
 
     @Mock
     private BlockPlaceEvent event;
@@ -34,16 +36,13 @@ class BlockPlaceListenerTest {
     private Block block;
 
     @Mock
-    private Chunk chunk;
-
-    @Mock
     private World world;
 
     private BlockPlaceListener listener;
 
     @BeforeEach
     void setUp() {
-        listener = new BlockPlaceListener(trackerService);
+        listener = new BlockPlaceListener(placedBlocks);
         when(event.getBlock()).thenReturn(block);
     }
 
@@ -57,7 +56,7 @@ class BlockPlaceListenerTest {
         listener.onBlockPlaced(event);
 
         // Assert
-        assertThat(mockingDetails(trackerService).getInvocations())
+        assertThat(mockingDetails(placedBlocks).getInvocations())
                 .as("placing a crop should not add it to the player-placed block tracker")
                 .isEmpty();
     }
@@ -67,16 +66,17 @@ class BlockPlaceListenerTest {
     void onBlockPlaced_ShouldContinueTrackingOrdinaryBlocks(Material material) {
         // Arrange
         when(block.getType()).thenReturn(material);
-        when(block.getChunk()).thenReturn(chunk);
         when(block.getWorld()).thenReturn(world);
         when(world.getUID()).thenReturn(WORLD_ID);
+        when(block.getX()).thenReturn(-17);
+        when(block.getY()).thenReturn(64);
+        when(block.getZ()).thenReturn(31);
 
         // Act
         listener.onBlockPlaced(event);
 
         // Assert
-        assertThat(mockingDetails(trackerService).getInvocations())
-                .as("placing an ordinary block should add exactly one tracker entry")
-                .hasSize(1);
+        verify(placedBlocks).placed(new BlockPosition(WORLD_ID, -17, 64, 31));
+        verifyNoMoreInteractions(placedBlocks);
     }
 }

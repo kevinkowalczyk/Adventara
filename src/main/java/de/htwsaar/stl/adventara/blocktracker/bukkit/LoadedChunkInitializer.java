@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.blocktracker.bukkit;
 
+import de.htwsaar.stl.adventara.blocktracker.application.port.inbound.ChunkTracking;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -15,13 +16,13 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class LoadedChunkInitializer {
 
-    private final BlockTrackerService blockTrackerService;
+    private final ChunkTracking chunkTracking;
 
     /** Has to be invoked from {@code onEnable} after Flyway migrated, on the main thread. */
     public void initialize() {
         for (World world : Bukkit.getWorlds()) {
             for (Chunk chunk : world.getLoadedChunks()) {
-                blockTrackerService.loadChunk(world.getUID(), chunk.getX(), chunk.getZ());
+                chunkTracking.chunkLoaded(world.getUID(), chunk.getX(), chunk.getZ(), false);
             }
         }
     }

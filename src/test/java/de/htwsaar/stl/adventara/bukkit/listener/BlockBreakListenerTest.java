@@ -1,7 +1,8 @@
 package de.htwsaar.stl.adventara.bukkit.listener;
 
-import de.htwsaar.stl.adventara.blocktracker.bukkit.BlockTrackerService;
+import de.htwsaar.stl.adventara.blocktracker.application.port.inbound.PlacedBlockRecorder;
 import de.htwsaar.stl.adventara.blocktracker.domain.BlockPlacementStatus;
+import de.htwsaar.stl.adventara.blocktracker.domain.BlockPosition;
 import de.htwsaar.stl.adventara.gameplay.bukkit.adapter.BukkitBlockSourceFactory;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
@@ -9,7 +10,6 @@ import de.htwsaar.stl.adventara.skills.application.port.inbound.BlockSkillReward
 import de.htwsaar.stl.adventara.skills.domain.model.SkillExperienceReward;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.skills.bukkit.registries.block.BlockBreakHandlerRegistry;
-import org.bukkit.Chunk;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -42,7 +42,7 @@ class BlockBreakListenerTest {
     private BlockBreakEventPublisher eventPublisher;
 
     @Mock
-    private BlockTrackerService trackerService;
+    private PlacedBlockRecorder placedBlocks;
 
     @Mock
     private BlockBreakHandlerRegistry handlerRegistry;
@@ -63,9 +63,6 @@ class BlockBreakListenerTest {
     private Ageable ageable;
 
     @Mock
-    private Chunk chunk;
-
-    @Mock
     private World world;
 
     @Mock
@@ -75,7 +72,7 @@ class BlockBreakListenerTest {
 
     @BeforeEach
     void setUp() {
-        listener = new BlockBreakListener(eventPublisher, trackerService, handlerRegistry, sourceFactory, skillRewards);
+        listener = new BlockBreakListener(eventPublisher, placedBlocks, handlerRegistry, sourceFactory, skillRewards);
         when(event.getBlock()).thenReturn(block);
     }
 
@@ -157,10 +154,12 @@ class BlockBreakListenerTest {
 
     private void configureMappedBlock(Material material) {
         var source = new BlockSource(BlockKey.minecraft(material.name().toLowerCase(java.util.Locale.ROOT)), false, false);
-        when(block.getChunk()).thenReturn(chunk);
-        when(chunk.getWorld()).thenReturn(world);
+        when(block.getWorld()).thenReturn(world);
         when(world.getUID()).thenReturn(WORLD_ID);
-        when(trackerService.removeBlock(eq(WORLD_ID), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
+        when(block.getX()).thenReturn(-17);
+        when(block.getY()).thenReturn(64);
+        when(block.getZ()).thenReturn(31);
+        when(placedBlocks.broken(new BlockPosition(WORLD_ID, -17, 64, 31)))
                 .thenReturn(BlockPlacementStatus.NATURAL);
         when(event.getPlayer()).thenReturn(player);
         when(sourceFactory.capture(material)).thenReturn(source);

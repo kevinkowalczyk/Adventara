@@ -1,7 +1,10 @@
 package de.htwsaar.stl.adventara.blocktracker.infrastructure.cache;
 
+import de.htwsaar.stl.adventara.blocktracker.application.port.PlacedBlockStore;
 import de.htwsaar.stl.adventara.blocktracker.domain.BlockPlacementStatus;
+import de.htwsaar.stl.adventara.blocktracker.domain.BlockPosition;
 import de.htwsaar.stl.adventara.blocktracker.domain.TrackedChunk;
+import de.htwsaar.stl.adventara.shared.domain.ChunkKeys;
 import it.unimi.dsi.fastutil.HashCommon;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
@@ -26,7 +29,7 @@ import java.util.function.LongSupplier;
  * persistence acknowledges them.
  */
 @Component
-public class PlacedBlockCache {
+public class PlacedBlockCache implements PlacedBlockStore {
 
     private static final int STRIPE_COUNT = 64;
 
@@ -51,8 +54,9 @@ public class PlacedBlockCache {
         }
     }
 
-    /** Reactivates retained data; returns whether a database load is needed. */
-    public boolean activateChunk(UUID world, long chunkKey) {
+    @Override
+    public boolean activate(UUID world, int chunkX, int chunkZ) {
+        long chunkKey = ChunkKeys.of(chunkX, chunkZ);
         ChunkStripe stripe = getOrCreateStripe(world, chunkKey);
         synchronized (stripe) {
             if (trackingStopped) {
@@ -62,8 +66,9 @@ public class PlacedBlockCache {
         }
     }
 
-    /** New Minecraft chunks have a known empty base and need no database query. */
-    public void initializeEmptyChunk(UUID world, long chunkKey) {
+    @Override
+    public void initializeEmpty(UUID world, int chunkX, int chunkZ) {
+        long chunkKey = ChunkKeys.of(chunkX, chunkZ);
         ChunkStripe stripe = getOrCreateStripe(world, chunkKey);
         synchronized (stripe) {
             requireTracking();
@@ -130,36 +135,40 @@ public class PlacedBlockCache {
         return List.copyOf(loads);
     }
 
-    public boolean addBlock(UUID world, long chunkKey, int blockIndex) {
-        ChunkStripe stripe = getOrCreateStripe(world, chunkKey);
+    @Override
+    public void add(BlockPosition position) {
+        ChunkStripe stripe = getOrCreateStripe(position.world(), position.chunkKey());
         synchronized (stripe) {
             requireTracking();
-            return chunk(stripe, chunkKey).add(blockIndex);
+            chunk(stripe, position.chunkKey()).add(position.localIndex());
         }
     }
 
-    /** Returns the classification before removal, including UNKNOWN during a load. */
-    public BlockPlacementStatus removeBlock(UUID world, long chunkKey, int blockIndex) {
-        ChunkStripe stripe = getOrCreateStripe(world, chunkKey);
+    @Override
+    public BlockPlacementStatus remove(BlockPosition position) {
+        ChunkStripe stripe = getOrCreateStripe(position.world(), position.chunkKey());
         synchronized (stripe) {
             requireTracking();
-            return chunk(stripe, chunkKey).remove(blockIndex);
+            return chunk(stripe, position.chunkKey()).remove(position.localIndex());
         }
     }
 
-    public BlockPlacementStatus getPlacementStatus(UUID world, long chunkKey, int blockIndex) {
-        ChunkStripe stripe = findStripe(world, chunkKey);
+    @Override
+    public BlockPlacementStatus status(BlockPosition position) {
+        ChunkStripe stripe = findStripe(position.world(), position.chunkKey());
         if (stripe == null) {
             return BlockPlacementStatus.UNKNOWN;
         }
         synchronized (stripe) {
-            TrackedChunk chunk = stripe.chunks.get(chunkKey);
-            return chunk == null ? BlockPlacementStatus.UNKNOWN : chunk.statusOf(blockIndex);
+            TrackedChunk chunk = stripe.chunks.get(position.chunkKey());
+            return chunk == null ? BlockPlacementStatus.UNKNOWN : chunk.statusOf(position.localIndex());
         }
     }
 
     /** Invalidates an outstanding load; dirty data stays available for retry/reload. */
-    public void unloadChunk(UUID world, long chunkKey) {
+    @Override
+    public void unload(UUID world, int chunkX, int chunkZ) {
+        long chunkKey = ChunkKeys.of(chunkX, chunkZ);
         ChunkStripe stripe = findStripe(world, chunkKey);
         if (stripe != null) {
             synchronized (stripe) {
