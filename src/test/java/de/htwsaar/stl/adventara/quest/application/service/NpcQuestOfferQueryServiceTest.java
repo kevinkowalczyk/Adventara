@@ -6,7 +6,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerQuestScopeQuery;
-import de.htwsaar.stl.adventara.dialogue.application.port.DialogueRepository;
+import de.htwsaar.stl.adventara.dialogue.application.port.DialogueDefinitionSource;
 import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.QuestCondition;
 import de.htwsaar.stl.adventara.dialogue.domain.service.DialogueService;
@@ -53,7 +53,7 @@ class NpcQuestOfferQueryServiceTest {
     @Mock private QuestCatalogQuery questCatalog;
     @Mock private NpcQuestDirectory npcQuests;
     @Mock private PlayerQuestScopeQuery questScopeService;
-    @Mock private DialogueRepository dialogueRepository;
+    @Mock private DialogueDefinitionSource dialogueRepository;
     @Mock private SkillSnapshotQuery skillService;
     @Mock private QuestStatusQuery statusService;
     @Mock private EncounterStatusQuery encounterStatusService;

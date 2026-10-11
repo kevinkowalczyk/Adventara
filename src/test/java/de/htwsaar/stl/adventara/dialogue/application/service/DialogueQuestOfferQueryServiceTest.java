@@ -6,7 +6,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import de.htwsaar.stl.adventara.dialogue.application.model.DialogueQuestOffer;
-import de.htwsaar.stl.adventara.dialogue.application.port.DialogueRepository;
+import de.htwsaar.stl.adventara.dialogue.application.port.DialogueDefinitionSource;
 import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueAction;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueChoice;
@@ -39,7 +39,7 @@ class DialogueQuestOfferQueryServiceTest {
     private static final UUID PLAYER_ID = UUID.fromString("20c5d22b-2f4c-42fa-97db-e8dd2eb22152");
     private static final String NPC_ID = "farmer";
 
-    @Mock private DialogueRepository dialogueRepository;
+    @Mock private DialogueDefinitionSource dialogueRepository;
     @Mock private SkillSnapshotQuery skillService;
     @Mock private QuestStatusQuery statusService;
     @Mock private EncounterStatusQuery encounterStatusService;

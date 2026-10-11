@@ -9,7 +9,7 @@ import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueChoice;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueNode;
 import de.htwsaar.stl.adventara.dialogue.domain.service.DialogueService;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueAction;
-import de.htwsaar.stl.adventara.dialogue.application.port.DialogueRepository;
+import de.htwsaar.stl.adventara.dialogue.application.port.DialogueDefinitionSource;
 import de.htwsaar.stl.adventara.encounters.application.port.EncounterStartFeedback;
 import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterService;
 import de.htwsaar.stl.adventara.encounters.domain.events.EncounterStartRequestedEvent;
@@ -45,7 +45,7 @@ class DialogueSessionServiceTest {
     private static final String NPC_ID = "miner";
     private static final UUID PLAYER_ID = UUID.randomUUID();
 
-    @Mock private DialogueRepository dialogueRepository;
+    @Mock private DialogueDefinitionSource dialogueRepository;
     @Mock private NpcRepository npcRepository;
     @Mock private PlayerDialogue display;
     @Mock private DialogueFreezeManager freezeManager;

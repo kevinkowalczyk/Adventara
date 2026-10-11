@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.quest.application.service;
 
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerQuestScopeQuery;
-import de.htwsaar.stl.adventara.dialogue.application.port.DialogueRepository;
+import de.htwsaar.stl.adventara.dialogue.application.port.DialogueDefinitionSource;
 import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.ConditionContext;
 import de.htwsaar.stl.adventara.dialogue.domain.service.DialogueService;
@@ -33,7 +33,7 @@ public class NpcQuestOfferQueryService implements NpcQuestOfferQuery {
     private final NpcQuestDirectory npcQuests;
     private final PlayerQuestScopeQuery questScopeService;
     private final DialogueService dialogueService;
-    private final DialogueRepository dialogueRepository;
+    private final DialogueDefinitionSource dialogueRepository;
     private final QuestRequirementEvaluator requirementEvaluator =
             new QuestRequirementEvaluator();
 
@@ -51,7 +51,7 @@ public class NpcQuestOfferQueryService implements NpcQuestOfferQuery {
             NpcQuestDirectory npcQuests,
             PlayerQuestScopeQuery questScopeService,
             DialogueService dialogueService,
-            DialogueRepository dialogueRepository
+            DialogueDefinitionSource dialogueRepository
     ) {
         this.questCatalog = Objects.requireNonNull(questCatalog);
         this.npcQuests = Objects.requireNonNull(npcQuests);

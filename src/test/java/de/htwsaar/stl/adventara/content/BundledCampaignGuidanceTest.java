@@ -18,11 +18,11 @@ import de.htwsaar.stl.adventara.campaign.infrastructure.cache.CampaignCacheImpl;
 import de.htwsaar.stl.adventara.campaign.infrastructure.parser.YamlCampaignParserImpl;
 import de.htwsaar.stl.adventara.campaign.application.service.CampaignStateQueryService;
 import de.htwsaar.stl.adventara.campaign.application.service.PlayerQuestScopeService;
-import de.htwsaar.stl.adventara.dialogue.application.port.DialogueRepository;
+import de.htwsaar.stl.adventara.dialogue.application.port.DialogueDefinitionSource;
 import de.htwsaar.stl.adventara.dialogue.application.service.DialogueQuestOfferQueryService;
 import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
-import de.htwsaar.stl.adventara.dialogue.infrastructure.mapper.DialogueMapper;
-import de.htwsaar.stl.adventara.dialogue.infrastructure.parser.DialogueParserYamlImpl;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.definition.mapper.DialogueMapper;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.definition.parser.DialogueParserYamlImpl;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.service.DialogueServiceImpl;
 import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterStatusQuery;
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
@@ -135,7 +135,7 @@ class BundledCampaignGuidanceTest {
         var scope = new PlayerQuestScopeService(
                 statuses, campaignState, campaigns, questCatalog);
         NpcRepository npcs = mock(NpcRepository.class);
-        DialogueRepository dialogues = mock(DialogueRepository.class);
+        DialogueDefinitionSource dialogues = mock(DialogueDefinitionSource.class);
         List<NpcDefinition> npcDefinitions;
         try (InputStream input = resource("npcs.yml")) {
             npcDefinitions = npcParser.parse(input);

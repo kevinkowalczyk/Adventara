@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.dialogue.bukkit;
 
-import de.htwsaar.stl.adventara.dialogue.application.port.DialogueRepository;
+import de.htwsaar.stl.adventara.dialogue.application.port.DialogueDefinitionSource;
 import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueChoice;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueNode;
@@ -26,7 +26,7 @@ import org.bukkit.entity.Player;
 public class DialogueSessionService {
 
     private final QuestInteractionUseCase questInteractions;
-    private final DialogueRepository dialogueRepository;
+    private final DialogueDefinitionSource dialogueRepository;
     private final NpcRepository npcRepository;
     private final PlayerDialogue display;
     private final DialogueFreezeManager freezeManager;
@@ -37,7 +37,7 @@ public class DialogueSessionService {
 
     public DialogueSessionService(
             QuestInteractionUseCase questInteractions,
-            DialogueRepository dialogueRepository,
+            DialogueDefinitionSource dialogueRepository,
             NpcRepository npcRepository,
             PlayerDialogue display,
             DialogueFreezeManager freezeManager,

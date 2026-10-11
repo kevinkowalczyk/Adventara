@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.dialogue.application.service;
 
 import de.htwsaar.stl.adventara.dialogue.application.model.DialogueQuestOffer;
-import de.htwsaar.stl.adventara.dialogue.application.port.DialogueRepository;
+import de.htwsaar.stl.adventara.dialogue.application.port.DialogueDefinitionSource;
 import de.htwsaar.stl.adventara.dialogue.application.port.inbound.DialogueQuestOfferQuery;
 import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueAction;
@@ -22,7 +22,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class DialogueQuestOfferQueryService implements DialogueQuestOfferQuery {
 
-    private final DialogueRepository dialogueRepository;
+    private final DialogueDefinitionSource dialogueRepository;
     private final DialogueService dialogueService;
 
     /**
@@ -32,7 +32,7 @@ public class DialogueQuestOfferQueryService implements DialogueQuestOfferQuery {
      * @param dialogueService shared conversation selection and condition evaluation rules
      */
     public DialogueQuestOfferQueryService(
-            DialogueRepository dialogueRepository,
+            DialogueDefinitionSource dialogueRepository,
             DialogueService dialogueService
     ) {
         this.dialogueRepository = Objects.requireNonNull(dialogueRepository);
