@@ -24,7 +24,7 @@ import de.htwsaar.stl.adventara.quest.domain.model.objective.BlockTagObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.EntityKillObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.QuestArea;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.QuestProgressCacheImpl;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.database.QuestProgressDao;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.listener.QuestProgressListener;
@@ -55,7 +55,7 @@ public class QuestSourceProgressIntegrationTest {
             eventBus::post,
             new VanillaBlockSkillRewards()::resolve, new VanillaEnemySkillRewards()::resolve, skills);
     private final PlayerDataCache playerDataCache = mock(PlayerDataCache.class);
-    private final QuestService questService = mock(QuestService.class);
+    private final QuestCatalogQuery questService = mock(QuestCatalogQuery.class);
     private final QuestProgressCacheImpl cache = new QuestProgressCacheImpl(playerDataCache);
     private final QuestProgressServiceImpl progressService = new QuestProgressServiceImpl(
             cache, mock(QuestProgressDao.class), questService,
@@ -161,7 +161,7 @@ public class QuestSourceProgressIntegrationTest {
         Quest quest = new Quest();
         quest.setId(QUEST_ID);
         quest.setObjectives(objectives);
-        when(questService.getQuest(QUEST_ID)).thenReturn(quest);
+        when(questService.getQuest(QUEST_ID)).thenReturn(Optional.of(quest));
         progressService.createProgress(player, QUEST_ID);
         clearInvocations(playerDataCache);
     }

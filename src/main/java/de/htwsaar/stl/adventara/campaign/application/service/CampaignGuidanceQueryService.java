@@ -24,7 +24,7 @@ import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
 import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import java.util.ArrayList;
@@ -47,7 +47,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
     private final PlayerDataReadinessQuery readinessQuery;
     private final PlayerCampaignStateReader campaignStateReader;
     private final CampaignRepository campaignRepository;
-    private final QuestService questService;
+    private final QuestCatalogQuery questCatalog;
     private final QuestStatusService questStatusService;
     private final QuestProgressService questProgressService;
     private final NpcRepository npcRepository;
@@ -60,7 +60,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
      * @param readinessQuery source of the current player-data generation and readiness
      * @param campaignStateReader source of the player's tracked campaign and cached campaign status
      * @param campaignRepository source of configured campaign definitions and quest order
-     * @param questService source of loaded quest definitions
+     * @param questCatalog source of loaded quest definitions
      * @param questStatusService source of cached quest statuses
      * @param questProgressService source of cached objective progress
      * @param npcRepository source of loaded NPC definitions
@@ -71,7 +71,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
             PlayerDataReadinessQuery readinessQuery,
             PlayerCampaignStateReader campaignStateReader,
             CampaignRepository campaignRepository,
-            QuestService questService,
+            QuestCatalogQuery questCatalog,
             QuestStatusService questStatusService,
             QuestProgressService questProgressService,
             NpcRepository npcRepository,
@@ -81,7 +81,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
         this.readinessQuery = Objects.requireNonNull(readinessQuery);
         this.campaignStateReader = Objects.requireNonNull(campaignStateReader);
         this.campaignRepository = Objects.requireNonNull(campaignRepository);
-        this.questService = Objects.requireNonNull(questService);
+        this.questCatalog = Objects.requireNonNull(questCatalog);
         this.questStatusService = Objects.requireNonNull(questStatusService);
         this.questProgressService = Objects.requireNonNull(questProgressService);
         this.npcRepository = Objects.requireNonNull(npcRepository);
@@ -176,10 +176,9 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
     private Map<String, Quest> loadCampaignQuests(List<String> questIds) {
         Map<String, Quest> quests = new HashMap<>();
         for (String questId : questIds) {
-            Quest quest = questService.getQuest(questId);
-            if (quest != null && quest.getId() != null && quest.getId().equals(questId)) {
-                quests.put(questId, quest);
-            }
+            questCatalog.getQuest(questId)
+                    .filter(quest -> questId.equals(quest.getId()))
+                    .ifPresent(quest -> quests.put(questId, quest));
         }
         return quests;
     }

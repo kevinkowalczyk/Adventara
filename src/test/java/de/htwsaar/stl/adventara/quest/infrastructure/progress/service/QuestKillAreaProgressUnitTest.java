@@ -12,7 +12,7 @@ import de.htwsaar.stl.adventara.quest.domain.model.objective.EntityKillObjective
 import de.htwsaar.stl.adventara.quest.domain.model.objective.QuestArea;
 import de.htwsaar.stl.adventara.quest.domain.progress.milestone.ProgressMileStoneChecker;
 import de.htwsaar.stl.adventara.quest.domain.progress.model.QuestProgress;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.database.QuestProgressDao;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.listener.QuestProgressListener;
@@ -34,7 +34,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 class QuestKillAreaProgressUnitTest {
     private final EventBus bus = new EventBus();
     private final QuestProgressCache cache = mock(QuestProgressCache.class);
-    private final QuestService quests = mock(QuestService.class);
+    private final QuestCatalogQuery quests = mock(QuestCatalogQuery.class);
     private final QuestProgressServiceImpl service = new QuestProgressServiceImpl(
             cache, mock(QuestProgressDao.class), quests,
             new GreenrobotDomainEventPublisher(bus), mock(ProgressMileStoneChecker.class));
@@ -91,8 +91,8 @@ class QuestKillAreaProgressUnitTest {
 
         var secondProgress = new QuestProgress(new HashMap<>(), new HashMap<>());
         when(cache.getAll(player)).thenReturn(Map.of("first", progress, "second", secondProgress));
-        when(quests.getQuest("first")).thenReturn(quest);
-        when(quests.getQuest("second")).thenReturn(secondQuest);
+        when(quests.getQuest("first")).thenReturn(Optional.of(quest));
+        when(quests.getQuest("second")).thenReturn(Optional.of(secondQuest));
 
         // Act
         bus.post(new EntityKillEvent(player, EnemyKey.minecraft("zombie"),

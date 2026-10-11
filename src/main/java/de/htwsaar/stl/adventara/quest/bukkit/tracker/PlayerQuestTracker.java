@@ -2,7 +2,7 @@ package de.htwsaar.stl.adventara.quest.bukkit.tracker;
 
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -45,8 +45,8 @@ public final class PlayerQuestTracker {
         return pinnedQuests.remove(questId) != null;
     }
 
-    public void refreshSidebar(QuestService questService) {
-        refreshQuestDefinitions(questService);
+    public void refreshSidebar(QuestCatalogQuery questCatalog) {
+        refreshQuestDefinitions(questCatalog);
 
         if (pinnedQuests.isEmpty()) {
             sidebar.hide();
@@ -56,9 +56,10 @@ public final class PlayerQuestTracker {
         sidebar.show(buildSidebarLines());
     }
 
-    private void refreshQuestDefinitions(QuestService questService) {
+    private void refreshQuestDefinitions(QuestCatalogQuery questCatalog) {
         // Resolve definitions by stable ID, including definitions changed by reload.
-        pinnedQuests.replaceAll((questId, previousDefinition) -> questService.getQuest(questId));
+        pinnedQuests.replaceAll((questId, previousDefinition) ->
+                questCatalog.getQuest(questId).orElse(null));
         pinnedQuests.values().removeIf(Objects::isNull);
     }
 

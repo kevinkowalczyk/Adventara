@@ -28,7 +28,7 @@ import de.htwsaar.stl.adventara.playerdata.cache.PlayerDataCacheImpl;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
@@ -98,7 +98,7 @@ class AchievementLoadReconciliationTest {
         var statuses = mock(QuestStatusService.class);
         when(statuses.getQuestsWithStatus(player, QuestStatus.COMPLETED)).thenReturn(Set.of());
         var sources = new AchievementRequirementService(List.of(new SkillLevelProvider(skills),
-                new CompletedQuestCategoriesProvider(statuses, mock(QuestService.class))));
+                new CompletedQuestCategoriesProvider(statuses, mock(QuestCatalogQuery.class))));
         var bus = new EventBus();
         var service = new AchievementServiceImpl(cache, registry, sources, Clock.systemUTC(),
                 new PlayerDataCacheImpl(), new GreenrobotDomainEventPublisher(bus),

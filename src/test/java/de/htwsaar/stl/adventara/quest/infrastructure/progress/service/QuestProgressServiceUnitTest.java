@@ -21,7 +21,7 @@ import de.htwsaar.stl.adventara.quest.domain.model.objective.QuestArea;
 import de.htwsaar.stl.adventara.quest.domain.progress.milestone.ProgressMileStoneChecker;
 import de.htwsaar.stl.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
 import de.htwsaar.stl.adventara.quest.domain.progress.model.QuestProgress;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.database.QuestProgressDao;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
@@ -62,7 +62,7 @@ class QuestProgressServiceUnitTest {
     private QuestProgressDao questProgressDao;
 
     @Mock
-    private QuestService questService;
+    private QuestCatalogQuery questService;
 
     @Mock
     private ProgressMileStoneChecker milestoneChecker;
@@ -72,7 +72,7 @@ class QuestProgressServiceUnitTest {
         // Arrange
         UUID playerId = UUID.randomUUID();
         Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, EnemyKey.minecraft("zombie"));
-        when(questService.getQuest(QUEST_KEY)).thenReturn(quest);
+        when(questService.getQuest(QUEST_KEY)).thenReturn(Optional.of(quest));
 
         // Act
         questProgressService.createProgress(playerId, QUEST_KEY);
@@ -213,7 +213,7 @@ class QuestProgressServiceUnitTest {
         UUID playerId = UUID.randomUUID();
         QuestProgress orphanedProgress = org.mockito.Mockito.mock(QuestProgress.class);
         when(questProgressCache.getAll(playerId)).thenReturn(Map.of(QUEST_KEY, orphanedProgress));
-        when(questService.getQuest(QUEST_KEY)).thenReturn(null);
+        when(questService.getQuest(QUEST_KEY)).thenReturn(Optional.empty());
 
         // Act
         handleProgress(playerId, EnemyKey.minecraft("zombie"), entityKill);
@@ -228,7 +228,7 @@ class QuestProgressServiceUnitTest {
         UUID playerId = UUID.randomUUID();
         Quest quest = questWithDeliveryObjective();
         QuestProgress progress = progressWith(OBJECTIVE_KEY, INITIAL_PROGRESS);
-        when(questService.getQuest(QUEST_KEY)).thenReturn(quest);
+        when(questService.getQuest(QUEST_KEY)).thenReturn(Optional.of(quest));
         when(questProgressCache.get(playerId, QUEST_KEY)).thenReturn(Optional.of(progress));
         when(milestoneChecker.check(any(Integer.class), eq(REQUIRED_PROGRESS)))
                 .thenReturn(Optional.empty());
@@ -249,7 +249,7 @@ class QuestProgressServiceUnitTest {
     @Test
     void addObjectiveProgress_ShouldIgnoreUnknownObjectiveWithoutCreatingProgress() {
         UUID playerId = UUID.randomUUID();
-        when(questService.getQuest(QUEST_KEY)).thenReturn(questWithDeliveryObjective());
+        when(questService.getQuest(QUEST_KEY)).thenReturn(Optional.of(questWithDeliveryObjective()));
 
         questProgressService.addObjectiveProgress(playerId, QUEST_KEY, "missing_objective", HALF_PROGRESS);
 
@@ -316,7 +316,7 @@ class QuestProgressServiceUnitTest {
         // Arrange
         UUID playerId = UUID.randomUUID();
         QuestProgress progress = progressWith(OBJECTIVE_KEY, INITIAL_PROGRESS);
-        when(questService.getQuest(QUEST_KEY)).thenReturn(questWithDeliveryObjective());
+        when(questService.getQuest(QUEST_KEY)).thenReturn(Optional.of(questWithDeliveryObjective()));
         when(questProgressCache.get(playerId, QUEST_KEY)).thenReturn(Optional.of(progress));
         when(milestoneChecker.check(INITIAL_PROGRESS, REQUIRED_PROGRESS)).thenReturn(Optional.empty());
 
@@ -439,14 +439,14 @@ class QuestProgressServiceUnitTest {
 
     private void givenActiveProgress(UUID playerId, Quest quest, QuestProgress progress) {
         when(questProgressCache.getAll(playerId)).thenReturn(Map.of(QUEST_KEY, progress));
-        when(questService.getQuest(QUEST_KEY)).thenReturn(quest);
+        when(questService.getQuest(QUEST_KEY)).thenReturn(Optional.of(quest));
     }
 
     /** Adds a delivery tracker and definition with the requested current amount. */
     private void givenDeliveryProgress(UUID playerId, int amount) {
         when(questProgressCache.getAll(playerId))
                 .thenReturn(Map.of(QUEST_KEY, progressWith(OBJECTIVE_KEY, amount)));
-        when(questService.getQuest(QUEST_KEY)).thenReturn(questWithDeliveryObjective());
+        when(questService.getQuest(QUEST_KEY)).thenReturn(Optional.of(questWithDeliveryObjective()));
     }
 
     /** Provides two delivery objectives so tests can detect selection of the wrong objective. */
@@ -456,7 +456,7 @@ class QuestProgressServiceUnitTest {
                 quest.getObjectives().getFirst(),
                 new DeliveryObjective(otherObjectiveKey, "Other delivery", "test_npc", "stone", REQUIRED_PROGRESS)
         ));
-        when(questService.getQuest(QUEST_KEY)).thenReturn(quest);
+        when(questService.getQuest(QUEST_KEY)).thenReturn(Optional.of(quest));
         when(questProgressCache.get(playerId, QUEST_KEY)).thenReturn(Optional.of(progress));
     }
 

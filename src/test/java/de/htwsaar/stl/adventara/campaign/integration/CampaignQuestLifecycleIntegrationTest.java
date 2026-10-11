@@ -22,7 +22,7 @@ import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import de.htwsaar.stl.adventara.quest.infrastructure.lifecycle.QuestLifecycleServiceImpl;
@@ -58,7 +58,7 @@ class CampaignQuestLifecycleIntegrationTest {
     private static final String STANDALONE_QUEST = "Standalone Quest";
 
     private CampaignRepository campaignRepository;
-    private QuestService questService;
+    private QuestCatalogQuery questService;
     private CampaignCache campaignCache;
     private QuestStatusCache questStatusCache;
     private CampaignService campaignService;
@@ -73,7 +73,7 @@ class CampaignQuestLifecycleIntegrationTest {
         eventBus = new EventBus();
         PlayerDataCache playerDataCache = new PlayerDataCacheImpl();
         campaignRepository = mock(CampaignRepository.class);
-        questService = mock(QuestService.class);
+        questService = mock(QuestCatalogQuery.class);
         campaignCache = new CampaignCacheImpl(playerDataCache);
         questStatusCache = new QuestStatusCacheImpl(playerDataCache);
 
@@ -137,7 +137,7 @@ class CampaignQuestLifecycleIntegrationTest {
         stubCampaigns(activeCampaign, inactiveCampaign);
         when(campaignRepository.getStandaloneQuestNames()).thenReturn(Set.of());
         when(questService.getQuest(ACTIVE_CAMPAIGN_QUEST))
-                .thenReturn(quest(ACTIVE_CAMPAIGN_QUEST));
+                .thenReturn(Optional.of(quest(ACTIVE_CAMPAIGN_QUEST)));
         campaignCache.putAll(PLAYER_ID, Map.of(
                 ACTIVE_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS,
                 INACTIVE_CAMPAIGN_ID, CampaignStatus.AVAILABLE
@@ -202,7 +202,7 @@ class CampaignQuestLifecycleIntegrationTest {
     void completeQuest_ShouldAllowStandaloneQuest() {
         // Arrange
         when(campaignRepository.getStandaloneQuestNames()).thenReturn(Set.of(STANDALONE_QUEST));
-        when(questService.getQuest(STANDALONE_QUEST)).thenReturn(quest(STANDALONE_QUEST));
+        when(questService.getQuest(STANDALONE_QUEST)).thenReturn(Optional.of(quest(STANDALONE_QUEST)));
         questStatusCache.putAll(PLAYER_ID, Map.of(STANDALONE_QUEST, QuestStatus.READY));
 
         // Act
@@ -227,7 +227,6 @@ class CampaignQuestLifecycleIntegrationTest {
         stubCampaigns(activeCampaign, inactiveCampaign, completedCampaign);
         stubQuestDefinitions(ACTIVE_CAMPAIGN_QUEST, STANDALONE_QUEST);
         when(campaignRepository.getStandaloneQuestNames()).thenReturn(Set.of(STANDALONE_QUEST));
-        when(questService.getRequirements(anyString())).thenReturn(List.of());
         campaignCache.putAll(PLAYER_ID, Map.of(
                 ACTIVE_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS,
                 INACTIVE_CAMPAIGN_ID, CampaignStatus.AVAILABLE,
@@ -256,8 +255,8 @@ class CampaignQuestLifecycleIntegrationTest {
         assertThat(questStatusService.getQuestStatus(PLAYER_ID, COMPLETED_CAMPAIGN_QUEST))
                 .as("quest in a completed campaign")
                 .isEqualTo(QuestStatus.LOCKED);
-        verify(questService, never()).getRequirements(INACTIVE_CAMPAIGN_QUEST);
-        verify(questService, never()).getRequirements(COMPLETED_CAMPAIGN_QUEST);
+        verify(questService, never()).getQuest(INACTIVE_CAMPAIGN_QUEST);
+        verify(questService, never()).getQuest(COMPLETED_CAMPAIGN_QUEST);
     }
 
     @Test
@@ -267,7 +266,6 @@ class CampaignQuestLifecycleIntegrationTest {
         Campaign otherCampaign = campaign(INACTIVE_CAMPAIGN_ID, INACTIVE_CAMPAIGN_QUEST, null);
         stubCampaigns(selectedCampaign, otherCampaign);
         stubQuestDefinitions(ACTIVE_CAMPAIGN_QUEST);
-        when(questService.getRequirements(ACTIVE_CAMPAIGN_QUEST)).thenReturn(List.of());
         campaignCache.putAll(PLAYER_ID, Map.of(
                 ACTIVE_CAMPAIGN_ID, CampaignStatus.AVAILABLE,
                 INACTIVE_CAMPAIGN_ID, CampaignStatus.AVAILABLE
@@ -293,7 +291,7 @@ class CampaignQuestLifecycleIntegrationTest {
         assertThat(questStatusService.getQuestStatus(PLAYER_ID, INACTIVE_CAMPAIGN_QUEST))
                 .as("quest of the unrelated campaign")
                 .isEqualTo(QuestStatus.LOCKED);
-        verify(questService, never()).getRequirements(INACTIVE_CAMPAIGN_QUEST);
+        verify(questService, never()).getQuest(INACTIVE_CAMPAIGN_QUEST);
     }
 
     private void stubCampaigns(Campaign... campaigns) {
@@ -312,7 +310,7 @@ class CampaignQuestLifecycleIntegrationTest {
     /** Supplies real definitions for candidates the automatic unlock path is allowed to inspect. */
     private void stubQuestDefinitions(String... questKeys) {
         for (String questKey : questKeys) {
-            doReturn(quest(questKey)).when(questService).getQuest(questKey);
+            doReturn(Optional.of(quest(questKey))).when(questService).getQuest(questKey);
         }
     }
 

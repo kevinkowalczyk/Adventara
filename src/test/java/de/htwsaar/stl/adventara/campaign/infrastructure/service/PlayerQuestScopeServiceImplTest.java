@@ -3,7 +3,7 @@ package de.htwsaar.stl.adventara.campaign.infrastructure.service;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,7 +28,7 @@ class PlayerQuestScopeServiceImplTest {
     private CampaignService campaignService;
     private CampaignRepository campaignRepository;
     private QuestStatusService statusService;
-    private QuestService questService;
+    private QuestCatalogQuery questService;
     private PlayerQuestScopeServiceImpl scopeService;
 
     @BeforeEach
@@ -36,7 +36,7 @@ class PlayerQuestScopeServiceImplTest {
         campaignService = mock(CampaignService.class);
         campaignRepository = mock(CampaignRepository.class);
         statusService = mock(QuestStatusService.class);
-        questService = mock(QuestService.class);
+        questService = mock(QuestCatalogQuery.class);
         scopeService = new PlayerQuestScopeServiceImpl(
                 statusService, campaignService, campaignRepository, questService);
     }
@@ -114,6 +114,6 @@ class PlayerQuestScopeServiceImplTest {
         Quest quest = new Quest();
         quest.setId(questId);
         quest.setMethod(availability);
-        when(questService.getQuest(questId)).thenReturn(quest);
+        when(questService.getQuest(questId)).thenReturn(Optional.of(quest));
     }
 }

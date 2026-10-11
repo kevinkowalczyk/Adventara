@@ -7,12 +7,13 @@ import de.htwsaar.stl.adventara.quest.domain.definition.registry.QuestRegistry;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.Requirement;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.QuestDefinitionCleanupMode;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.QuestDefinitionSynchronizer;
 import de.htwsaar.stl.adventara.quest.infrastructure.persistence.QuestDefinitionRecord;
 import de.htwsaar.stl.adventara.quest.infrastructure.persistence.QuestDefinitionRepository;
 import de.htwsaar.stl.testconfig.DaoIntegrationQuestTestConfig;
+import java.util.Optional;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
@@ -38,7 +39,7 @@ class QuestDefinitionSynchronizerTest {
     private static final QuestType UPDATED_GATHER_TIMBER_QUEST_TYPE = QuestType.FIGHTING;
     private static final String MISSING_QUEST_KEY = "missing_quest";
 
-    private final MutableQuestService service = new MutableQuestService();
+    private final MutableQuestCatalog service = new MutableQuestCatalog();
 
     @Autowired
     private QuestDefinitionRepository repository;
@@ -232,7 +233,7 @@ class QuestDefinitionSynchronizerTest {
         );
     }
 
-    private static final class MutableQuestService implements QuestService {
+    private static final class MutableQuestCatalog implements QuestCatalogQuery {
 
         private Map<String, Quest> quests = Map.of();
 
@@ -242,38 +243,20 @@ class QuestDefinitionSynchronizerTest {
         }
 
         @Override
-        public Map<String, Quest> getAllQuests() {
-            return Map.copyOf(quests);
+        public Map<String, Quest> allQuests() {
+            return quests;
         }
 
         @Override
-        public Map<String, Quest> getPlayableQuests() {
-            return Map.copyOf(quests.entrySet().stream()
-                    .filter(x -> !x.getValue().isDeprecated())
-                    .collect(Collectors.toUnmodifiableMap(
-                            Map.Entry::getKey, Map.Entry::getValue)
-                    ));
+        public Map<String, Quest> playableQuests() {
+            return quests.entrySet().stream()
+                    .filter(entry -> !entry.getValue().isDeprecated())
+                    .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
         }
 
         @Override
-        public Quest getQuest(String key) {
-            return quests.get(key);
-        }
-
-        @Override
-        public Collection<Requirement> getRequirements(String key) {
-            Quest quest = quests.get(key);
-            return quest == null ? List.of() : List.copyOf(quest.getRequirements());
-        }
-
-        @Override
-        public List<Quest> getEligibleOffers(String npcId) {
-            return List.of();
-        }
-
-        @Override
-        public List<Quest> getDeliveryQuests(String npcId) {
-            return List.of();
+        public Optional<Quest> getQuest(String key) {
+            return Optional.ofNullable(quests.get(key));
         }
     }
 }

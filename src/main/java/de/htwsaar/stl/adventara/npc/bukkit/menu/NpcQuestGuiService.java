@@ -6,7 +6,7 @@ import de.htwsaar.stl.adventara.quest.bukkit.menu.view.QuestViewAssembler;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.DeliveryObjective;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.NpcQuestDirectory;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.QuestStatusCache;
 import lombok.RequiredArgsConstructor;
@@ -20,7 +20,7 @@ public class NpcQuestGuiService {
 
     private final QuestViewAssembler viewAssembler;
     private final QuestStatusCache statusCache;
-    private final QuestService questService;
+    private final NpcQuestDirectory npcQuestDirectory;
     private final PlayerQuestScopeService questScopeService;
 
     public void renderMenu(NpcQuestGuiMenu menu, UUID player) {
@@ -33,10 +33,10 @@ public class NpcQuestGuiService {
 
         Map<String, Quest> npcQuests = new LinkedHashMap<>();
 
-        questService.getEligibleOffers(npcId)
+        npcQuestDirectory.offersFor(npcId)
                 .forEach(quest -> npcQuests.put(quest.getId(), quest));
 
-        questService.getDeliveryQuests(npcId).stream()
+        npcQuestDirectory.deliveriesFor(npcId).stream()
                 .filter(quest -> {
                     QuestStatus status = statuses.getOrDefault(quest.getId(), QuestStatus.LOCKED);
                     return status == QuestStatus.ACTIVE || status == QuestStatus.READY;

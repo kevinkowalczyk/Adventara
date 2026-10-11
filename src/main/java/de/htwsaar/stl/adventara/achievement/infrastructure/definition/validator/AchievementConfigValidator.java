@@ -14,7 +14,7 @@ import de.htwsaar.stl.adventara.gameplay.domain.model.BlockTagKey;
 import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import de.htwsaar.stl.adventara.quest.application.port.QuestSourceCatalog;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -28,11 +28,11 @@ import org.springframework.stereotype.Component;
 @Component
 public class AchievementConfigValidator {
     private final QuestSourceCatalog sourceCatalog;
-    private final QuestService quests;
+    private final QuestCatalogQuery quests;
     private final CampaignRepository campaigns;
     private final Set<AchievementRequirementType> supportedTypes;
 
-    public AchievementConfigValidator(QuestService quests, CampaignRepository campaigns,
+    public AchievementConfigValidator(QuestCatalogQuery quests, CampaignRepository campaigns,
             List<AchievementRequirementProvider> providers, QuestSourceCatalog sourceCatalog) {
         this.sourceCatalog = sourceCatalog;
         this.quests = quests;
@@ -136,7 +136,7 @@ public class AchievementConfigValidator {
             errors.add(path + ".amount: a specific ID requires amount 1");
         }
         boolean exists = type == AchievementRequirementType.QUEST_COMPLETED
-                ? quests.getQuest(target) != null : campaigns.findById(target).isPresent();
+                ? quests.getQuest(target).isPresent() : campaigns.findById(target).isPresent();
         if (!exists) {
             errors.add(path + ".target: unknown "
                     + (type == AchievementRequirementType.QUEST_COMPLETED ? "quest" : "campaign")

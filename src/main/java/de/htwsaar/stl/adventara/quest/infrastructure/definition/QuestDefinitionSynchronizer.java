@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.quest.infrastructure.definition;
 
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.infrastructure.persistence.QuestDefinitionRecord;
 import de.htwsaar.stl.adventara.quest.infrastructure.persistence.QuestDefinitionRepository;
 import lombok.RequiredArgsConstructor;
@@ -24,7 +24,7 @@ import java.util.Set;
 @Slf4j
 public class QuestDefinitionSynchronizer {
 
-    private final QuestService questService;
+    private final QuestCatalogQuery questCatalog;
     private final QuestDefinitionRepository definitionRepository;
 
     /** Inserts new definitions and updates the metadata of existing ones without deleting data. */
@@ -37,7 +37,7 @@ public class QuestDefinitionSynchronizer {
      * removing definitions according to {@code cleanupMode}.
      */
     public void synchronize(QuestDefinitionCleanupMode cleanupMode) {
-        Map<String, Quest> loadedQuests = questService.getAllQuests();
+        Map<String, Quest> loadedQuests = questCatalog.allQuests();
         loadedQuests.values().forEach(this::upsert);
 
         applyCleanup(cleanupMode, loadedQuests.keySet());

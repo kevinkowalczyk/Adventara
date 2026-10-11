@@ -22,13 +22,15 @@ import de.htwsaar.stl.adventara.quest.domain.model.requirement.CompletedQuestReq
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.Requirement;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.SkillLevelRequirement;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.TalkToNpcRequirement;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.NpcQuestDirectory;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillSnapshot;
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
+import java.util.Optional;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -48,7 +50,8 @@ class NpcQuestOfferQueryServiceTest {
     private static final String NPC_ID = "watch_captain";
     private static final String QUEST_ID = "routes_for_the_watch";
 
-    @Mock private QuestService questService;
+    @Mock private QuestCatalogQuery questCatalog;
+    @Mock private NpcQuestDirectory npcQuests;
     @Mock private PlayerQuestScopeService questScopeService;
     @Mock private DialogueRepository dialogueRepository;
     @Mock private SkillProgressionService skillService;
@@ -62,7 +65,7 @@ class NpcQuestOfferQueryServiceTest {
         DialogueService dialogueService = new DialogueServiceImpl(
                 skillService, statusService, encounterStatusService);
         offerQuery = new NpcQuestOfferQueryService(
-                questService, questScopeService, dialogueService, dialogueRepository);
+                questCatalog, npcQuests, questScopeService, dialogueService, dialogueRepository);
     }
 
     @Test
@@ -287,9 +290,9 @@ class NpcQuestOfferQueryServiceTest {
             Set<String> visibleQuestIds,
             List<Dialogue> dialogues
     ) {
-        when(questService.getEligibleOffers(NPC_ID)).thenReturn(candidateQuests);
+        when(npcQuests.offersFor(NPC_ID)).thenReturn(candidateQuests);
         candidateQuests.stream().distinct().forEach(quest ->
-                lenient().when(questService.getQuest(quest.getId())).thenReturn(quest));
+                lenient().when(questCatalog.getQuest(quest.getId())).thenReturn(Optional.of(quest)));
         when(questScopeService.getCurrentQuestNames(PLAYER_ID)).thenReturn(visibleQuestIds);
         when(dialogueRepository.findByNpcId(NPC_ID)).thenReturn(dialogues);
         when(statusService.getAllFor(PLAYER_ID)).thenReturn(questStatuses);

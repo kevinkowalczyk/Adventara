@@ -18,13 +18,14 @@ import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.QuestDefinitionSource;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.QuestDefinitionSynchronizer;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.database.QuestStatusDao;
 import de.htwsaar.stl.adventara.testsupport.InMemoryCampaignRepository;
-import de.htwsaar.stl.adventara.testsupport.InMemoryQuestService;
+import de.htwsaar.stl.adventara.testsupport.InMemoryQuestDefinitions;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -71,7 +72,7 @@ class CampaignLifecycleIntegrationTest {
     @Autowired
     private CampaignRepository campaignRepository;
     @Autowired
-    private QuestService questService;
+    private QuestCatalogQuery questService;
     @Autowired
     private PlayerDataPersistenceService playerDataPersistenceService;
     @Autowired
@@ -100,7 +101,7 @@ class CampaignLifecycleIntegrationTest {
         playerDataPersistenceService.load(playerId).join();
         questStatusService.addMissingQuests(
                 playerId,
-                questService.getPlayableQuests().values()
+                questService.playableQuests().values()
         );
         campaignService.addMissingCampaigns(playerId, campaignRepository.findAll());
 
@@ -401,8 +402,8 @@ class CampaignLifecycleIntegrationTest {
 
         @Bean
         @Primary
-        QuestService questService() {
-            return new InMemoryQuestService(List.of(
+        QuestDefinitionSource questDefinitions() {
+            return new InMemoryQuestDefinitions(List.of(
                     quest(START_QUEST),
                     quest(SECOND_QUEST),
                     quest(FOLLOW_UP_QUEST),

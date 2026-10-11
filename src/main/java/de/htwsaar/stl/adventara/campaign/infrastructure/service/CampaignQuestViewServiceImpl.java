@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.campaign.infrastructure.service;
 
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -16,7 +16,7 @@ public class CampaignQuestViewServiceImpl implements CampaignQuestViewService {
 
     private final CampaignService campaignService;
     private final CampaignRepository campaignRepository;
-    private final QuestService questService;
+    private final QuestCatalogQuery questCatalog;
     private final QuestStatusService questStatusService;
 
     @Override
@@ -26,7 +26,7 @@ public class CampaignQuestViewServiceImpl implements CampaignQuestViewService {
                 .orElseGet(List::of)
                 .stream()
                 .map(questKey -> new CampaignQuestView(
-                        questService.getQuest(questKey),
+                        questCatalog.getQuest(questKey).orElse(null),
                         questStatusService.getQuestStatus(playerId, questKey)
                 ))
                 .toList();

@@ -14,7 +14,7 @@ import de.htwsaar.stl.adventara.quest.bukkit.menu.view.QuestViewAssembler;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.QuestStatusCache;
 import de.htwsaar.stl.adventara.npc.domain.repository.NpcRepository;
@@ -51,7 +51,7 @@ class QuestGuiServiceTest {
     @Mock
     private QuestStatusCache statusCache;
     @Mock
-    private QuestService questService;
+    private QuestCatalogQuery questService;
     @Mock
     private QuestProgressService progressService;
     @Mock
@@ -234,7 +234,7 @@ class QuestGuiServiceTest {
         Quest quest = new Quest();
         quest.setId(questKey);
         quest.setName("Display name for " + questKey);
-        when(questService.getQuest(questKey)).thenReturn(quest);
+        when(questService.getQuest(questKey)).thenReturn(Optional.of(quest));
     }
 
     private void givenDialogueQuest(String questKey) {
@@ -242,7 +242,7 @@ class QuestGuiServiceTest {
         quest.setId(questKey);
         quest.setName("Display name for " + questKey);
         quest.setMethod(Availability.DIALOGUE);
-        when(questService.getQuest(questKey)).thenReturn(quest);
+        when(questService.getQuest(questKey)).thenReturn(Optional.of(quest));
     }
 
     private CampaignGuidance trackedGuidance() {

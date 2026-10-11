@@ -13,7 +13,7 @@ import de.htwsaar.stl.adventara.quest.domain.progress.milestone.ProgressMileSton
 import de.htwsaar.stl.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
 import de.htwsaar.stl.adventara.quest.domain.progress.model.QuestProgress;
 import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.database.QuestProgressDao;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
@@ -35,7 +35,7 @@ public class QuestProgressServiceImpl implements QuestProgressService {
 
     private final QuestProgressCache cache;
     private final QuestProgressDao questProgressDao;
-    private final QuestService questService;
+    private final QuestCatalogQuery questCatalog;
     private final DomainEventPublisher eventPublisher;
     private final ProgressMileStoneChecker milestoneChecker;
 
@@ -53,7 +53,7 @@ public class QuestProgressServiceImpl implements QuestProgressService {
             String objectiveKey,
             int amount
     ) {
-        Quest quest = questService.getQuest(questKey);
+        Quest quest = questCatalog.getQuest(questKey).orElse(null);
 
         if (quest == null) {
             return;
@@ -86,7 +86,7 @@ public class QuestProgressServiceImpl implements QuestProgressService {
 
     @Override
     public void createProgress(final UUID player, final String questKey) {
-        Quest quest = questService.getQuest(questKey);
+        Quest quest = questCatalog.getQuest(questKey).orElse(null);
 
         Map<String, Integer> progress = new HashMap<>();
         Map<String, QuestProgressMileStone> milestones = new HashMap<>();
@@ -126,7 +126,7 @@ public class QuestProgressServiceImpl implements QuestProgressService {
             return false;
         }
 
-        Quest quest = questService.getQuest(questKey);
+        Quest quest = questCatalog.getQuest(questKey).orElse(null);
 
         if (quest == null) {
             return false;
@@ -169,7 +169,7 @@ public class QuestProgressServiceImpl implements QuestProgressService {
     /** Updates one tracked quest and preserves its shared dirty, milestone and readiness rules. */
     private void updateQuestProgress(UUID player, String questKey, QuestProgress progress,
                                     BiPredicate<Quest, QuestProgress> update) {
-        Quest quest = questService.getQuest(questKey);
+        Quest quest = questCatalog.getQuest(questKey).orElse(null);
 
         if (quest == null) {
             log.warn(

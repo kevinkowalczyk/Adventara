@@ -13,7 +13,7 @@ import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.RequirementContext;
 import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.service.QuestRequirementEvaluator;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
@@ -42,7 +42,7 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
     private final SkillProgressionService skillService;
     private final QuestStatusService statusService;
     private final QuestProgressService progressService;
-    private final QuestService questService;
+    private final QuestCatalogQuery questCatalog;
     private final CampaignService campaignService;
     private final DomainEventPublisher eventPublisher;
     private final QuestRequirementEvaluator requirementEvaluator =
@@ -177,7 +177,7 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
 
         eventPublisher.publish(
                 new QuestCompletedEvent(
-                        player, questService.getQuest(questKey)
+                        player, questCatalog.getQuest(questKey).orElse(null)
         ));
 
         unlockQuests(player);
@@ -207,13 +207,10 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
         questKeys.stream()
                 .distinct()
                 .filter(lockedQuests::contains)
-                .filter(questKey -> {
-                    Quest quest = questService.getQuest(questKey);
-                    return quest != null && quest.getMethod() != Availability.DIALOGUE;
-                })
-                .filter(q ->
-                        requirementEvaluator.areMet(questService.getRequirements(q), context)
-                )
+                .filter(questKey -> questCatalog.getQuest(questKey)
+                        .filter(quest -> quest.getMethod() != Availability.DIALOGUE)
+                        .filter(quest -> requirementEvaluator.areMet(quest.getRequirements(), context))
+                        .isPresent())
                 .forEach(q -> {
                     statusService.updateStatus(
                             player,
@@ -281,13 +278,9 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
                 Optional.of(npcId)
         );
 
-        Quest quest = questService.getQuest(questKey);
-
-        if (quest == null) {
-            return; // status exists, but the definition is no longer loaded
-        }
-
-        boolean met = requirementEvaluator.areMet(quest.getRequirements(), context);
+        boolean met = questCatalog.getQuest(questKey)
+                .map(quest -> requirementEvaluator.areMet(quest.getRequirements(), context))
+                .orElse(false); // status exists, but the definition is no longer loaded
 
         if (!met) {
             return;

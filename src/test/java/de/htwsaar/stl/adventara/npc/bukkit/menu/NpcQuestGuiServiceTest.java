@@ -10,7 +10,7 @@ import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.Requirement;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.TalkToNpcRequirement;
 import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.NpcQuestDirectory;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.QuestStatusCache;
 import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
@@ -51,7 +51,7 @@ class NpcQuestGuiServiceTest {
     @Mock
     private QuestStatusCache statusCache;
     @Mock
-    private QuestService questService;
+    private NpcQuestDirectory npcQuests;
     @Mock
     private PlayerQuestScopeService questScopeService;
     @Mock
@@ -66,7 +66,7 @@ class NpcQuestGuiServiceTest {
         guiService = new NpcQuestGuiService(
                 new QuestViewAssembler(progressService, skillService, npcRepository),
                 statusCache,
-                questService,
+                npcQuests,
                 questScopeService
         );
     }
@@ -84,7 +84,7 @@ class NpcQuestGuiServiceTest {
         when(skillService.getSkills(PLAYER_ID)).thenReturn(List.of());
         when(progressService.getQuestProgress(PLAYER_ID)).thenReturn(Map.of());
         when(questScopeService.getCurrentQuestNames(PLAYER_ID)).thenReturn(Set.of(VISIBLE_QUEST));
-        when(questService.getEligibleOffers(NPC_ID))
+        when(npcQuests.offersFor(NPC_ID))
                 .thenReturn(List.of(visibleQuest, otherCampaignQuest));
 
         // Act
@@ -115,8 +115,8 @@ class NpcQuestGuiServiceTest {
         when(skillService.getSkills(PLAYER_ID)).thenReturn(List.of());
         when(progressService.getQuestProgress(PLAYER_ID)).thenReturn(Map.of());
         when(questScopeService.getCurrentQuestNames(PLAYER_ID)).thenReturn(Set.of(DELIVERY_QUEST));
-        when(questService.getEligibleOffers(NPC_ID)).thenReturn(List.of());
-        when(questService.getDeliveryQuests(NPC_ID)).thenReturn(List.of(deliveryQuest));
+        when(npcQuests.offersFor(NPC_ID)).thenReturn(List.of());
+        when(npcQuests.deliveriesFor(NPC_ID)).thenReturn(List.of(deliveryQuest));
 
         // Act
         guiService.renderMenu(menu, PLAYER_ID);
@@ -162,8 +162,8 @@ class NpcQuestGuiServiceTest {
                 .thenReturn(Set.of("hidden_dialogue", DELIVERY_QUEST));
         when(questScopeService.getDialogueQuestNames(PLAYER_ID))
                 .thenReturn(Set.of(DELIVERY_QUEST));
-        when(questService.getEligibleOffers(NPC_ID)).thenReturn(List.of(dialogueOffer));
-        when(questService.getDeliveryQuests(NPC_ID)).thenReturn(List.of(acceptedDelivery));
+        when(npcQuests.offersFor(NPC_ID)).thenReturn(List.of(dialogueOffer));
+        when(npcQuests.deliveriesFor(NPC_ID)).thenReturn(List.of(acceptedDelivery));
 
         // Act
         guiService.renderMenu(menu, PLAYER_ID);

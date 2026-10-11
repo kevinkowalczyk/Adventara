@@ -2,7 +2,7 @@ package de.htwsaar.stl.adventara.campaign.infrastructure.service;
 
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,7 +26,7 @@ class CampaignQuestViewServiceTest {
 
     private CampaignService campaignService;
     private CampaignRepository campaignRepository;
-    private QuestService questService;
+    private QuestCatalogQuery questService;
     private QuestStatusService questStatusService;
     private CampaignQuestViewService viewService;
 
@@ -34,7 +34,7 @@ class CampaignQuestViewServiceTest {
     void setUp() {
         campaignService = mock(CampaignService.class);
         campaignRepository = mock(CampaignRepository.class);
-        questService = mock(QuestService.class);
+        questService = mock(QuestCatalogQuery.class);
         questStatusService = mock(QuestStatusService.class);
         viewService = new CampaignQuestViewServiceImpl(
                 campaignService,
@@ -52,8 +52,8 @@ class CampaignQuestViewServiceTest {
         when(campaignService.getTrackedCampaign(PLAYER_ID)).thenReturn(Optional.of(CAMPAIGN_ID));
         when(campaignRepository.getQuestKeys(CAMPAIGN_ID))
                 .thenReturn(List.of(FIRST_QUEST_NAME, SECOND_QUEST_NAME));
-        when(questService.getQuest(FIRST_QUEST_NAME)).thenReturn(firstQuest);
-        when(questService.getQuest(SECOND_QUEST_NAME)).thenReturn(secondQuest);
+        when(questService.getQuest(FIRST_QUEST_NAME)).thenReturn(Optional.of(firstQuest));
+        when(questService.getQuest(SECOND_QUEST_NAME)).thenReturn(Optional.of(secondQuest));
         when(questStatusService.getQuestStatus(PLAYER_ID, FIRST_QUEST_NAME))
                 .thenReturn(QuestStatus.ACTIVE);
         when(questStatusService.getQuestStatus(PLAYER_ID, SECOND_QUEST_NAME))
@@ -116,8 +116,8 @@ class CampaignQuestViewServiceTest {
                 .thenReturn(Optional.of(CAMPAIGN_ID), Optional.of(OTHER_CAMPAIGN_ID));
         when(campaignRepository.getQuestKeys(CAMPAIGN_ID)).thenReturn(List.of(FIRST_QUEST_NAME));
         when(campaignRepository.getQuestKeys(OTHER_CAMPAIGN_ID)).thenReturn(List.of(SECOND_QUEST_NAME));
-        when(questService.getQuest(FIRST_QUEST_NAME)).thenReturn(firstQuest);
-        when(questService.getQuest(SECOND_QUEST_NAME)).thenReturn(secondQuest);
+        when(questService.getQuest(FIRST_QUEST_NAME)).thenReturn(Optional.of(firstQuest));
+        when(questService.getQuest(SECOND_QUEST_NAME)).thenReturn(Optional.of(secondQuest));
         when(questStatusService.getQuestStatus(PLAYER_ID, FIRST_QUEST_NAME))
                 .thenReturn(QuestStatus.COMPLETED);
         when(questStatusService.getQuestStatus(PLAYER_ID, SECOND_QUEST_NAME))

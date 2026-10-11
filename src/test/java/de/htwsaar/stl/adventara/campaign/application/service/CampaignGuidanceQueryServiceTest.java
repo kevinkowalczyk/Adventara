@@ -33,7 +33,7 @@ import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.Requirement;
 import de.htwsaar.stl.adventara.quest.domain.progress.model.QuestProgress;
 import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import java.util.ArrayList;
@@ -622,42 +622,27 @@ class CampaignGuidanceQueryServiceTest {
         }
     }
 
-    private static final class FakeQuestService implements QuestService {
+    private static final class FakeQuestService implements QuestCatalogQuery {
 
         private final Map<String, Quest> definitions = new LinkedHashMap<>();
         private final List<String> requestedIds = new ArrayList<>();
         private int reads;
 
         @Override
-        public Map<String, Quest> getAllQuests() {
+        public Map<String, Quest> allQuests() {
             throw new AssertionError("guidance must not load all quests");
         }
 
         @Override
-        public Map<String, Quest> getPlayableQuests() {
+        public Map<String, Quest> playableQuests() {
             throw new AssertionError("guidance must not load playable quests");
         }
 
         @Override
-        public Quest getQuest(String key) {
+        public Optional<Quest> getQuest(String key) {
             reads++;
             requestedIds.add(key);
-            return definitions.get(key);
-        }
-
-        @Override
-        public Collection<Requirement> getRequirements(String key) {
-            throw new AssertionError("guidance does not evaluate requirements directly");
-        }
-
-        @Override
-        public List<Quest> getEligibleOffers(String npcId) {
-            throw new AssertionError("guidance must use the read-only offer query");
-        }
-
-        @Override
-        public List<Quest> getDeliveryQuests(String npcId) {
-            throw new AssertionError("guidance must not query delivery quests");
+            return Optional.ofNullable(definitions.get(key));
         }
     }
 

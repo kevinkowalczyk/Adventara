@@ -7,18 +7,17 @@ import de.htwsaar.stl.adventara.quest.domain.model.requirement.CompletedQuestReq
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.Requirement;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.SkillLevelRequirement;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.TalkToNpcRequirement;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.Optional;
 
 /** Resolves domain quest values into player-facing menu text. */
 @Component
 @RequiredArgsConstructor
 public class QuestDisplayNameResolver {
 
-    private final QuestService questService;
+    private final QuestCatalogQuery questCatalog;
 
     public String resolveRequirement(Requirement requirement) {
         return switch (requirement) {
@@ -30,9 +29,8 @@ public class QuestDisplayNameResolver {
     }
 
     public String resolveObjective(String questKey, String objectiveKey) {
-        return questService.getQuest(questKey)
-                .getObjectives()
-                .stream()
+        return questCatalog.getQuest(questKey).stream()
+                .flatMap(quest -> quest.getObjectives().stream())
                 .filter(o -> o.getKey().equals(objectiveKey))
                 .findFirst()
                 .map(Objective::getTitle)
@@ -40,7 +38,7 @@ public class QuestDisplayNameResolver {
     }
 
     public String resolveKey(String questKey) {
-        return Optional.ofNullable(questService.getQuest(questKey))
+        return questCatalog.getQuest(questKey)
                 .map(Quest::getName)
                 .orElse(questKey);
     }

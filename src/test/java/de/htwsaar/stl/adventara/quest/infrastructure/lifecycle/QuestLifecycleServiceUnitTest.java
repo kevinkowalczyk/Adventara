@@ -16,7 +16,7 @@ import de.htwsaar.stl.adventara.quest.domain.model.requirement.Requirement;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.SkillLevelRequirement;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.TalkToNpcRequirement;
 import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
@@ -47,7 +47,7 @@ class QuestLifecycleServiceUnitTest {
     QuestProgressService progressService;
 
     @Mock
-    QuestService questService;
+    QuestCatalogQuery questService;
 
     @Mock
     SkillProgressionService skillProgressionService;
@@ -120,10 +120,8 @@ class QuestLifecycleServiceUnitTest {
                 .thenReturn(Set.of("LockedQuest1"));
         when(statusService.getQuestsWithStatus(player, QuestStatus.COMPLETED))
                 .thenReturn(Set.of());
-        when(questService.getRequirements("LockedQuest1"))
-                .thenReturn(List.of());
+        givenRequirements("LockedQuest1", List.of());
         givenQuest(questName, Availability.DEFAULT);
-        givenQuest("LockedQuest1", Availability.DEFAULT);
 
         // Act
         questLifecycleService.completeQuest(player, questName);
@@ -176,10 +174,8 @@ class QuestLifecycleServiceUnitTest {
         Set<String> completedQuests = new HashSet<>(List.of("LockedQuest1"));
         when(statusService.getQuestsWithStatus(player, QuestStatus.COMPLETED)).thenReturn(completedQuests);
 
-        when(questService.getRequirements(lockedQuest1)).thenReturn(List.of(requirement));
-        when(questService.getRequirements(lockedQuest2)).thenReturn(Arrays.asList(requirement, requirement2));
-        givenQuest(lockedQuest1, Availability.DEFAULT);
-        givenQuest(lockedQuest2, Availability.DEFAULT);
+        givenRequirements(lockedQuest1, List.of(requirement));
+        givenRequirements(lockedQuest2, Arrays.asList(requirement, requirement2));
 
         // Act
         questLifecycleService.unlockQuests(player, lockedQuests);
@@ -201,14 +197,12 @@ class QuestLifecycleServiceUnitTest {
                 .thenReturn(Set.of(lockedQuest));
         when(statusService.getQuestsWithStatus(player, QuestStatus.COMPLETED))
                 .thenReturn(Set.of());
-        when(questService.getRequirements(lockedQuest))
-                .thenReturn(List.of(skillRequirement));
+        givenRequirements(lockedQuest, List.of(skillRequirement));
 
         Skill combatSkill = new Skill(3, 0, SkillType.COMBAT);
 
         when(skillProgressionService.getSkills(player))
                 .thenReturn(List.of(combatSkill));
-        givenQuest(lockedQuest, Availability.DEFAULT);
 
         // Act
         questLifecycleService.unlockQuests(player, Set.of(lockedQuest));
@@ -229,14 +223,12 @@ class QuestLifecycleServiceUnitTest {
                 .thenReturn(Set.of(lockedQuest));
         when(statusService.getQuestsWithStatus(player, QuestStatus.COMPLETED))
                 .thenReturn(Set.of());
-        when(questService.getRequirements(lockedQuest))
-                .thenReturn(List.of(skillRequirement));
+        givenRequirements(lockedQuest, List.of(skillRequirement));
 
         Skill combatSkill = new Skill(2, 0, SkillType.COMBAT);
 
         when(skillProgressionService.getSkills(player))
                 .thenReturn(List.of(combatSkill));
-        givenQuest(lockedQuest, Availability.DEFAULT);
 
         // Act
         questLifecycleService.unlockQuests(player, Set.of(lockedQuest));
@@ -257,14 +249,12 @@ class QuestLifecycleServiceUnitTest {
                 .thenReturn(Set.of(lockedQuest));
         when(statusService.getQuestsWithStatus(player, QuestStatus.COMPLETED))
                 .thenReturn(Set.of());
-        when(questService.getRequirements(lockedQuest))
-                .thenReturn(List.of(skillRequirement));
+        givenRequirements(lockedQuest, List.of(skillRequirement));
 
         Skill combatSkill = new Skill(5, 0, SkillType.COMBAT);
 
         when(skillProgressionService.getSkills(player))
                 .thenReturn(List.of(combatSkill));
-        givenQuest(lockedQuest, Availability.DEFAULT);
 
         // Act
         questLifecycleService.unlockQuests(player, Set.of(lockedQuest));
@@ -285,14 +275,12 @@ class QuestLifecycleServiceUnitTest {
                 .thenReturn(Set.of(lockedQuest));
         when(statusService.getQuestsWithStatus(player, QuestStatus.COMPLETED))
                 .thenReturn(Set.of());
-        when(questService.getRequirements(lockedQuest))
-                .thenReturn(List.of(skillRequirement));
+        givenRequirements(lockedQuest, List.of(skillRequirement));
 
         Skill miningSkill = new Skill(10, 0, SkillType.MINING);
 
         when(skillProgressionService.getSkills(player))
                 .thenReturn(List.of(miningSkill));
-        givenQuest(lockedQuest, Availability.DEFAULT);
 
         // Act
         questLifecycleService.unlockQuests(player, Set.of(lockedQuest));
@@ -311,8 +299,7 @@ class QuestLifecycleServiceUnitTest {
                 .thenReturn(Set.of(activeCampaignQuest, otherCampaignQuest));
         when(statusService.getQuestsWithStatus(player, QuestStatus.COMPLETED))
                 .thenReturn(Set.of());
-        when(questService.getRequirements(activeCampaignQuest)).thenReturn(List.of());
-        givenQuest(activeCampaignQuest, Availability.DEFAULT);
+        givenRequirements(activeCampaignQuest, List.of());
 
         // Act
         questLifecycleService.unlockQuests(player, Set.of(activeCampaignQuest));
@@ -324,7 +311,7 @@ class QuestLifecycleServiceUnitTest {
                 otherCampaignQuest,
                 QuestStatus.UNLOCKED
         );
-        verify(questService, never()).getRequirements(otherCampaignQuest);
+        verify(questService, never()).getQuest(otherCampaignQuest);
     }
 
     @Test
@@ -336,15 +323,14 @@ class QuestLifecycleServiceUnitTest {
                 .thenReturn(Set.of(questName));
         when(statusService.getQuestsWithStatus(player, QuestStatus.COMPLETED))
                 .thenReturn(Set.of());
-        when(questService.getRequirements(questName)).thenReturn(List.of());
-        givenQuest(questName, Availability.DEFAULT);
+        givenRequirements(questName, List.of());
 
         // Act
         questLifecycleService.unlockQuests(player, List.of(questName, questName));
 
         // Assert
         verify(statusService).updateStatus(player, questName, QuestStatus.UNLOCKED);
-        verify(questService).getRequirements(questName);
+        verify(questService).getQuest(questName);
 
     }
 
@@ -360,9 +346,8 @@ class QuestLifecycleServiceUnitTest {
                 .thenReturn(Set.of(dialogueQuest, defaultQuest));
         when(statusService.getQuestsWithStatus(player, QuestStatus.COMPLETED))
                 .thenReturn(Set.of());
-        when(questService.getRequirements(defaultQuest)).thenReturn(List.of());
+        givenRequirements(defaultQuest, List.of());
         givenQuest(dialogueQuest, Availability.DIALOGUE);
-        givenQuest(defaultQuest, Availability.DEFAULT);
 
         // Act
         questLifecycleService.unlockQuests(player);
@@ -370,8 +355,7 @@ class QuestLifecycleServiceUnitTest {
         // Assert
         verify(statusService).updateStatus(player, defaultQuest, QuestStatus.UNLOCKED);
         verify(statusService, never()).updateStatus(player, dialogueQuest, QuestStatus.UNLOCKED);
-        verify(questService, never()).getRequirements(dialogueQuest);
-    }
+            }
 
     @Test
     void annotatedRegistration_ShouldDispatchUntilItsHandleIsClosed() {
@@ -456,7 +440,7 @@ class QuestLifecycleServiceUnitTest {
         assertThat(eventCaptor.getValue().getPlayer()).as("completion event should identify the player")
                 .isEqualTo(playerId);
         assertThat(eventCaptor.getValue().getQuest()).as("completion event should contain the completed quest")
-                .isSameAs(questService.getQuest(questKey));
+                .isSameAs(questService.getQuest(questKey).orElseThrow());
     }
 
     @ParameterizedTest
@@ -504,8 +488,7 @@ class QuestLifecycleServiceUnitTest {
         String questKey = "eligible_quest";
         when(statusService.getQuestsWithStatus(playerId, QuestStatus.COMPLETED)).thenReturn(Set.of());
         when(statusService.getQuestsWithStatus(playerId, QuestStatus.LOCKED)).thenReturn(Set.of(questKey));
-        when(questService.getRequirements(questKey)).thenReturn(List.of());
-        givenQuest(questKey, Availability.DEFAULT);
+        givenRequirements(questKey, List.of());
 
         // Act
         questLifecycleService.unlockQuests(playerId, List.of(questKey));
@@ -605,7 +588,7 @@ class QuestLifecycleServiceUnitTest {
         quest.setRequirements(List.of(
                 new CompletedQuestRequirement("prerequisite_quest"),
                 new TalkToNpcRequirement("miner")));
-        when(questService.getQuest(questKey)).thenReturn(quest);
+        when(questService.getQuest(questKey)).thenReturn(Optional.of(quest));
         when(statusService.getQuestStatus(playerId, questKey)).thenReturn(
                 QuestStatus.LOCKED, QuestStatus.UNLOCKED, QuestStatus.UNLOCKED);
         when(statusService.getQuestsWithStatus(playerId, QuestStatus.COMPLETED))
@@ -633,18 +616,27 @@ class QuestLifecycleServiceUnitTest {
         eventOrder.verify(eventPublisher).publish(isA(QuestActivatedEvent.class));
     }
 
+    /** Provides a default quest whose requirements decide automatic unlocking. */
+    private void givenRequirements(String questKey, List<? extends Requirement> requirements) {
+        Quest quest = new Quest();
+        quest.setId(questKey);
+        quest.setMethod(Availability.DEFAULT);
+        quest.setRequirements(List.copyOf(requirements));
+        lenient().doReturn(Optional.of(quest)).when(questService).getQuest(questKey);
+    }
+
     private void givenQuest(String questKey, Availability availability) {
         Quest quest = new Quest();
         quest.setId(questKey);
         quest.setMethod(availability);
-        doReturn(quest).when(questService).getQuest(questKey);
+        doReturn(Optional.of(quest)).when(questService).getQuest(questKey);
     }
 
     /** Provides a locked quest whose NPC requirement controls the unlock decision. */
     private void givenLockedNpcQuest(UUID playerId, String questKey, Set<String> completedQuests) {
         Quest quest = new Quest();
         quest.setRequirements(List.of(new CompletedQuestRequirement("prerequisite_quest")));
-        when(questService.getQuest(questKey)).thenReturn(quest);
+        when(questService.getQuest(questKey)).thenReturn(Optional.of(quest));
         when(statusService.getQuestStatus(playerId, questKey)).thenReturn(QuestStatus.LOCKED);
         when(statusService.getQuestsWithStatus(playerId, QuestStatus.COMPLETED)).thenReturn(completedQuests);
     }

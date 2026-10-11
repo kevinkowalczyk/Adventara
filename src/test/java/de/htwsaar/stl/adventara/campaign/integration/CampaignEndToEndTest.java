@@ -26,11 +26,12 @@ import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.BlockObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.QuestDefinitionSource;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import de.htwsaar.stl.adventara.testsupport.InMemoryCampaignRepository;
-import de.htwsaar.stl.adventara.testsupport.InMemoryQuestService;
+import de.htwsaar.stl.adventara.testsupport.InMemoryQuestDefinitions;
 import java.util.*;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
@@ -84,7 +85,7 @@ public class CampaignEndToEndTest {
     @Autowired
     private CampaignRepository campaignRepository;
     @Autowired
-    private QuestService questService;
+    private QuestCatalogQuery questService;
 
     private UUID playerId;
     private CampaignEventRecorder eventRecorder;
@@ -214,7 +215,7 @@ public class CampaignEndToEndTest {
     /** Initializes persisted/cached player state and evaluates initial campaign and quest unlocks. */
     private void initializePlayerData() {
         playerDataPersistenceService.load(playerId).join();
-        questStatusService.addMissingQuests(playerId, questService.getPlayableQuests().values());
+        questStatusService.addMissingQuests(playerId, questService.playableQuests().values());
         campaignService.addMissingCampaigns(playerId, campaignRepository.findAll());
         campaignLifecycleService.unlockEligibleCampaigns(playerId);
         questLifecycleService.unlockQuests(playerId);
@@ -248,8 +249,8 @@ public class CampaignEndToEndTest {
 
         @Bean
         @Primary
-        QuestService questService() {
-            return new InMemoryQuestService(List.of(
+        QuestDefinitionSource questDefinitions() {
+            return new InMemoryQuestDefinitions(List.of(
                     quest(FOREST_QUEST, FOREST_OBJECTIVE, BlockKey.minecraft("oak_log")),
                     quest(BUILDER_QUEST, BUILDER_OBJECTIVE, BlockKey.minecraft("oak_log")),
                     quest(FOLLOW_UP_QUEST, FOLLOW_UP_OBJECTIVE, BlockKey.minecraft("stone")),

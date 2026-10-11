@@ -7,7 +7,7 @@ import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.DeliveryObjective;
 import de.htwsaar.stl.adventara.quest.domain.progress.model.QuestProgress;
 import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -37,7 +37,7 @@ class QuestDeliveryServiceImplTest {
 
     @Mock private QuestProgressService progressService;
     @Mock private QuestStatusService statusService;
-    @Mock private QuestService questService;
+    @Mock private QuestCatalogQuery questService;
     @Mock private PlayerItemGateway itemGateway;
     @Mock private QuestProgress tracker;
     @InjectMocks private QuestDeliveryServiceImpl deliveryService;
@@ -76,7 +76,7 @@ class QuestDeliveryServiceImplTest {
     void deliver_ShouldNotRemoveItemsWithoutProgressTracker() {
         UUID player = UUID.randomUUID();
         when(statusService.isActive(player, QUEST)).thenReturn(true);
-        when(questService.getQuest(QUEST)).thenReturn(quest());
+        when(questService.getQuest(QUEST)).thenReturn(Optional.of(quest()));
         when(progressService.getTracker(player, QUEST)).thenReturn(Optional.empty());
 
         assertThat(deliveryService.deliver(player, NPC, QUEST, OBJECTIVE)).isEqualTo(QUEST_NOT_ACTIVE);
@@ -130,7 +130,7 @@ class QuestDeliveryServiceImplTest {
                 new DeliveryObjective(secondObjective, "Deliver stone", NPC, "stone", REQUIRED)
         ));
         when(statusService.isActive(playerId, QUEST)).thenReturn(true);
-        when(questService.getQuest(QUEST)).thenReturn(quest);
+        when(questService.getQuest(QUEST)).thenReturn(Optional.of(quest));
         when(progressService.getTracker(playerId, QUEST)).thenReturn(Optional.of(tracker));
         when(tracker.asMap()).thenReturn(Map.of(OBJECTIVE, 0, secondObjective, 0));
         when(itemGateway.count(playerId, stone)).thenReturn(FIRST_DELIVERY);
@@ -225,7 +225,7 @@ class QuestDeliveryServiceImplTest {
 
     private void givenActiveQuest(UUID playerId) {
         when(statusService.isActive(playerId, QUEST)).thenReturn(true);
-        when(questService.getQuest(QUEST)).thenReturn(quest());
+        when(questService.getQuest(QUEST)).thenReturn(Optional.of(quest()));
     }
 
     private void givenActiveDelivery(UUID player) {
@@ -234,7 +234,7 @@ class QuestDeliveryServiceImplTest {
 
     private void givenActiveDelivery(UUID player, Map<String, Integer> progress) {
         when(statusService.isActive(player, QUEST)).thenReturn(true);
-        when(questService.getQuest(QUEST)).thenReturn(quest());
+        when(questService.getQuest(QUEST)).thenReturn(Optional.of(quest()));
         when(progressService.getTracker(player, QUEST)).thenReturn(Optional.of(tracker));
         when(tracker.asMap()).thenReturn(progress);
     }

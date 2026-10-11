@@ -11,7 +11,7 @@ import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.Reward;
 import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import de.htwsaar.stl.adventara.quest.infrastructure.lifecycle.QuestLifecycleServiceImpl;
@@ -23,6 +23,7 @@ import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
+import java.util.Optional;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -41,7 +42,7 @@ class QuestRewardCompletionTest {
     private final List<String> effects = new ArrayList<>();
     private final EventBus eventBus = new EventBus();
     private final QuestStatusService statuses = mock(QuestStatusService.class);
-    private final QuestService quests = mock(QuestService.class);
+    private final QuestCatalogQuery quests = mock(QuestCatalogQuery.class);
     private final CampaignService campaigns = mock(CampaignService.class);
     private final SkillProgressionService skills = mock(SkillProgressionService.class);
     private final QuestProgressService progress = mock(QuestProgressService.class);
@@ -70,7 +71,7 @@ class QuestRewardCompletionTest {
         money.setAmount(5);
         quest.setRewards(List.of(bread, money));
         when(campaigns.getPlayableQuestNames(player)).thenReturn(Set.of(questId));
-        when(quests.getQuest(questId)).thenReturn(quest);
+        when(quests.getQuest(questId)).thenReturn(Optional.of(quest));
         when(statuses.getQuestStatus(player, questId)).thenAnswer(ignored -> currentStatus);
         doAnswer(invocation -> {
             currentStatus = invocation.getArgument(2);

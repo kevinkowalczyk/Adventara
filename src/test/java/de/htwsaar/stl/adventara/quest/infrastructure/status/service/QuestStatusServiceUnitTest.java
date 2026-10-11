@@ -5,7 +5,7 @@ import static org.mockito.Mockito.*;
 
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestStatusUpdatedEvent;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.QuestStatusCache;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.database.QuestStatusDao;
@@ -29,7 +29,7 @@ public class QuestStatusServiceUnitTest {
     QuestStatusServiceImpl questStatusService;
 
     @Mock
-    QuestService questService;
+    QuestCatalogQuery questService;
 
     @Mock
     QuestStatusDao questStatusDao;
@@ -191,7 +191,7 @@ public class QuestStatusServiceUnitTest {
         missingQuest.setId("missing_quest");
         when(questStatusCache.getAll(playerId))
                 .thenReturn(Map.of(existingQuest.getId(), QuestStatus.ACTIVE));
-        when(questService.getPlayableQuests())
+        when(questService.playableQuests())
                 .thenReturn(Map.of(existingQuest.getId(), existingQuest, missingQuest.getId(), missingQuest));
 
         // Act

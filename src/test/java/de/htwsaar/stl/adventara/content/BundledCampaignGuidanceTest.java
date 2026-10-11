@@ -37,7 +37,7 @@ import de.htwsaar.stl.adventara.playerdata.domain.model.PlayerDataReadinessState
 import de.htwsaar.stl.adventara.quest.application.service.NpcQuestOfferQueryService;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.parser.ObjectiveFactory;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.parser.QuestMapper;
@@ -45,7 +45,6 @@ import de.htwsaar.stl.adventara.quest.infrastructure.definition.parser.Requireme
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.parser.YamlQuestParserImpl;
 import de.htwsaar.stl.adventara.quest.infrastructure.lifecycle.QuestLifecycleServiceImpl;
 import de.htwsaar.stl.adventara.quest.application.service.QuestCatalogService;
-import de.htwsaar.stl.adventara.quest.infrastructure.service.QuestServiceImpl;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.QuestStatusCacheImpl;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.database.QuestStatusDao;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.service.QuestStatusServiceImpl;
@@ -121,8 +120,7 @@ class BundledCampaignGuidanceTest {
                 quests.put(quest.getId(), quest);
             }
         }
-        var catalog = new QuestCatalogService(() -> quests);
-        QuestService questService = new QuestServiceImpl(catalog, catalog);
+        var questCatalog = new QuestCatalogService(() -> quests);
         List<Campaign> campaignDefinitions = loadCampaigns();
         when(campaigns.findAll()).thenReturn(campaignDefinitions);
         campaignDefinitions.forEach(campaign -> {
@@ -134,9 +132,9 @@ class BundledCampaignGuidanceTest {
         campaignService = new CampaignServiceImpl(
                 mock(CampaignDao.class), campaignCache, campaigns);
         var statuses = new QuestStatusServiceImpl(
-                questService, mock(QuestStatusDao.class), questStatuses, publisher);
+                questCatalog, mock(QuestStatusDao.class), questStatuses, publisher);
         var scope = new PlayerQuestScopeServiceImpl(
-                statuses, campaignService, campaigns, questService);
+                statuses, campaignService, campaigns, questCatalog);
         NpcRepository npcs = mock(NpcRepository.class);
         DialogueRepository dialogues = mock(DialogueRepository.class);
         List<NpcDefinition> npcDefinitions;
@@ -153,21 +151,21 @@ class BundledCampaignGuidanceTest {
         when(encounterStatuses.getAllFor(PLAYER)).thenReturn(Map.of());
         questLifecycle = new QuestLifecycleServiceImpl(
                 subscriptions, skills, statuses,
-                mock(QuestProgressService.class), questService, campaignService, publisher);
+                mock(QuestProgressService.class), questCatalog, campaignService, publisher);
         subscriptions.register(questLifecycle);
         campaignLifecycle = new CampaignLifecycleServiceImpl(
                 campaignService, campaigns, questLifecycle, publisher);
         var dialogueService = new DialogueServiceImpl(skills, statuses, encounterStatuses);
         guidanceQuery = new CampaignGuidanceQueryService(
-                readiness, campaignService, campaigns, questService, statuses,
+                readiness, campaignService, campaigns, questCatalog, statuses,
                 mock(QuestProgressService.class), npcs,
-                new NpcQuestOfferQueryService(questService, scope, dialogueService, dialogues),
+                new NpcQuestOfferQueryService(questCatalog, questCatalog, scope, dialogueService, dialogues),
                 new DialogueQuestOfferQueryService(dialogues, dialogueService));
         menuService = new CampaignGuiService(campaignService, campaigns, guidanceQuery);
         campaignListener = new CampaignListener(
                 subscriptions, campaignLifecycle, campaignService, campaigns);
         var coordinator = new CampaignTransitionNotificationCoordinator(
-                campaignNotificationScheduler, readiness, guidanceQuery, campaigns, questService,
+                campaignNotificationScheduler, readiness, guidanceQuery, campaigns, questCatalog,
                 new NotificationFactory(), (player, notification) -> notifications.add(notification));
         transitionListener = new CampaignTransitionNotificationListener(subscriptions, coordinator);
         when(readiness.getReadiness(PLAYER)).thenReturn(

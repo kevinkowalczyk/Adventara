@@ -9,7 +9,7 @@ import de.htwsaar.stl.adventara.quest.bukkit.menu.view.QuestView;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.view.QuestViewAssembler;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.QuestStatusCache;
 import lombok.RequiredArgsConstructor;
@@ -32,7 +32,7 @@ public class QuestGuiService {
 
     private final PlayerQuestScopeService questScopeService;
     private final QuestStatusCache statusCache;
-    private final QuestService questService;
+    private final QuestCatalogQuery questCatalog;
     private final QuestViewAssembler viewAssembler;
     private final CampaignGuidanceQuery guidanceQuery;
     private final CampaignGuidancePresenter guidancePresenter = new CampaignGuidancePresenter();
@@ -87,8 +87,7 @@ public class QuestGuiService {
     /** Resolves ids in their supplied order and ignores missing definitions. */
     private Map<String, Quest> getQuests(Collection<String> questKeys) {
         return questKeys.stream()
-                .map(questService::getQuest)
-                .filter(Objects::nonNull)
+                .flatMap(questKey -> questCatalog.getQuest(questKey).stream())
                 .collect(Collectors.toMap(
                         Quest::getId,
                         Function.identity(),

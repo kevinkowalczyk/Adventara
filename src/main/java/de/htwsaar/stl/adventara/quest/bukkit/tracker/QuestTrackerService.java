@@ -2,7 +2,7 @@ package de.htwsaar.stl.adventara.quest.bukkit.tracker;
 
 import de.htwsaar.stl.adventara.bukkit.coalescing.PlayerTaskCoalescer;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.QuestStatusCache;
@@ -15,6 +15,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
@@ -26,7 +27,7 @@ public class QuestTrackerService {
     private final Map<UUID, PlayerQuestTracker> playerTrackers = new ConcurrentHashMap<>();
     private final QuestProgressCache progressCache;
     private final QuestStatusCache questStatusCache;
-    private final QuestService questService;
+    private final QuestCatalogQuery questCatalog;
     private final PlayerTaskCoalescer coalescer;
     private final JavaPlugin plugin;
 
@@ -44,12 +45,12 @@ public class QuestTrackerService {
                 return;
             }
 
-            Quest quest = questService.getQuest(questId);
-            if (quest == null || !isActiveQuest(playerId, questId)) {
+            Optional<Quest> quest = questCatalog.getQuest(questId);
+            if (quest.isEmpty() || !isActiveQuest(playerId, questId)) {
                 return;
             }
 
-            pinQuest(player, quest);
+            pinQuest(player, quest.get());
             queueSidebarRefresh(player);
         });
     }
@@ -105,7 +106,7 @@ public class QuestTrackerService {
                 () -> {
                     // Rebuild from current state rather than an individual progress event.
                     if (isCurrentPlayer(player) && playerTrackers.get(playerId) == tracker) {
-                        tracker.refreshSidebar(questService);
+                        tracker.refreshSidebar(questCatalog);
                     }
                 });
     }

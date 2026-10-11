@@ -9,8 +9,9 @@ import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.DeliveryObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
 import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -21,7 +22,7 @@ public class QuestDeliveryServiceImpl implements QuestDeliveryService {
 
     private final QuestProgressService progressService;
     private final QuestStatusService statusService;
-    private final QuestService questService;
+    private final QuestCatalogQuery questCatalog;
     private final PlayerItemGateway itemGateway;
 
     @Override
@@ -36,11 +37,13 @@ public class QuestDeliveryServiceImpl implements QuestDeliveryService {
             return DeliveryResult.QUEST_NOT_ACTIVE;
         }
 
-        Quest quest = questService.getQuest(questKey);
+        Optional<Quest> definition = questCatalog.getQuest(questKey);
 
-        if (quest == null) {
+        if (definition.isEmpty()) {
             return DeliveryResult.QUEST_NOT_FOUND;
         }
+
+        Quest quest = definition.get();
 
         Objective objective = quest.getObjectives()
                 .stream()

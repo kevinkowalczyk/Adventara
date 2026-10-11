@@ -2,7 +2,7 @@ package de.htwsaar.stl.adventara.quest.infrastructure.status.service;
 
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestStatusUpdatedEvent;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.QuestStatusCache;
@@ -22,7 +22,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class QuestStatusServiceImpl implements QuestStatusService {
 
-    private final QuestService questService;
+    private final QuestCatalogQuery questCatalog;
     private final QuestStatusDao questStatusDao;
     private final QuestStatusCache questStatusCache;
     private final DomainEventPublisher eventPublisher;
@@ -97,7 +97,7 @@ public class QuestStatusServiceImpl implements QuestStatusService {
     public Collection<Quest> findMissingQuests(UUID player) {
         Set<String> existing = questStatusCache.getAll(player).keySet();
 
-        return questService.getPlayableQuests()
+        return questCatalog.playableQuests()
                 .values()
                 .stream()
                 .filter(q -> !existing.contains(q.getId()))

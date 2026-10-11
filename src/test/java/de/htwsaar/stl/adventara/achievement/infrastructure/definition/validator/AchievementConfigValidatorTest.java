@@ -13,9 +13,10 @@ import de.htwsaar.stl.adventara.achievement.infrastructure.definition.exception.
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.parser.YamlAchievementParserImpl;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Optional;
 import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -23,7 +24,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 class AchievementConfigValidatorTest {
-    private final QuestService quests = mock(QuestService.class);
+    private final QuestCatalogQuery quests = mock(QuestCatalogQuery.class);
     private final CampaignRepository campaigns = mock(CampaignRepository.class);
     private final List<AchievementRequirementProvider> providers = Arrays.stream(
                     AchievementRequirementType.values())
@@ -112,7 +113,7 @@ class AchievementConfigValidatorTest {
 
     @Test
     void validate_ShouldAcceptAnExistingQuestReferenceWithOneCompletion() {
-        when(quests.getQuest("questOne")).thenReturn(mock(Quest.class));
+        when(quests.getQuest("questOne")).thenReturn(Optional.of(mock(Quest.class)));
         validator.validate(parse("""
                 achievements:
                   first:

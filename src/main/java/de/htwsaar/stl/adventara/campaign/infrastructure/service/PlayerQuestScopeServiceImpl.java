@@ -4,7 +4,7 @@ import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.application.port.PlayerQuestScopeService;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
-import de.htwsaar.stl.adventara.quest.domain.service.QuestService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.domain.status.service.QuestStatusService;
 import lombok.RequiredArgsConstructor;
@@ -23,7 +23,7 @@ public class PlayerQuestScopeServiceImpl implements PlayerQuestScopeService {
     private final QuestStatusService statusService;
     private final CampaignService campaignService;
     private final CampaignRepository campaignRepository;
-    private final QuestService questService;
+    private final QuestCatalogQuery questCatalog;
 
     @Override
     public Set<String> getCurrentQuestNames(UUID playerId) {
@@ -58,8 +58,8 @@ public class PlayerQuestScopeServiceImpl implements PlayerQuestScopeService {
         startedQuests.addAll(statusService.getQuestsWithStatus(playerId, QuestStatus.COMPLETED));
 
         return startedQuests.stream()
-                .map(questService::getQuest)
-                .filter(quest -> quest != null && quest.getMethod() == Availability.DIALOGUE)
+                .flatMap(questKey -> questCatalog.getQuest(questKey).stream())
+                .filter(quest -> quest.getMethod() == Availability.DIALOGUE)
                 .map(Quest::getId)
                 .collect(Collectors.toUnmodifiableSet());
     }
