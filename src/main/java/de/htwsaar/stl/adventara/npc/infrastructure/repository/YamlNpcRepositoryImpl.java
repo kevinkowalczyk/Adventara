@@ -67,8 +67,4 @@ public class YamlNpcRepositoryImpl implements NpcRepository {
         return npcsById.values().stream().toList();
     }
 
-    @Override
-    public boolean exists(String npcId) {
-        return npcsById.containsKey(npcId);
-    }
 }

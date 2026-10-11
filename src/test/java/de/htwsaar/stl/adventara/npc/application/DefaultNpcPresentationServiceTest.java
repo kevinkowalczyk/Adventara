@@ -417,10 +417,6 @@ class DefaultNpcPresentationServiceTest {
             return definitions;
         }
 
-        @Override
-        public boolean exists(String npcId) {
-            return find(npcId).isPresent();
-        }
     }
 
     private static final class FakePresentationPort implements NpcPresentationPort {

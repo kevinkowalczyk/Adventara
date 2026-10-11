@@ -13,6 +13,4 @@ public interface NpcRepository {
 
     List<NpcDefinition> findAll();
 
-    boolean exists(String npcId);
-
 }

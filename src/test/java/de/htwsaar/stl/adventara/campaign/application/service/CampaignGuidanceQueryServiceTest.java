@@ -725,10 +725,6 @@ class CampaignGuidanceQueryServiceTest {
             return definitions;
         }
 
-        @Override
-        public boolean exists(String npcId) {
-            throw new AssertionError("guidance should use loaded NPC definitions");
-        }
     }
 
     private static final class FakeNpcQuestOfferQuery implements NpcQuestOfferQuery {
