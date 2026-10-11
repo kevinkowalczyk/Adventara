@@ -1,13 +1,12 @@
 package de.htwsaar.stl.adventara.bukkit.coalescing;
 
+import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+import java.util.Optional;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.springframework.stereotype.Service;
-
-import java.util.Set;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 @RequiredArgsConstructor
@@ -15,8 +14,7 @@ public class PlayerTaskCoalescer {
 
     private final JavaPlugin plugin;
 
-    private final Set<TaskKey> scheduled =
-            ConcurrentHashMap.newKeySet();
+    private final TaskTicketRegistry<TaskKey> tickets = new TaskTicketRegistry<>();
 
     public void scheduleNextTick(
             Player player,
@@ -24,32 +22,37 @@ public class PlayerTaskCoalescer {
             Runnable task
     ) {
         TaskKey key = new TaskKey(player.getUniqueId(), channel);
-
-        if (!scheduled.add(key)) {
+        Optional<TaskTicketRegistry.Ticket> acquired = tickets.acquire(key);
+        if (acquired.isEmpty()) {
             return;
         }
+        TaskTicketRegistry.Ticket ticket = acquired.get();
 
-        player.getScheduler().runDelayed(
-                plugin,
-                ignored -> {
-                    try {
-                        task.run();
-                    } finally {
-                        scheduled.remove(key);
-                    }
-                },
-                null,
-                2L
-        );
+        ScheduledTask scheduledTask;
+        try {
+            scheduledTask = player.getScheduler().runDelayed(
+                    plugin,
+                    ignored -> {
+                        try {
+                            task.run();
+                        } finally {
+                            tickets.release(key, ticket);
+                        }
+                    },
+                    () -> tickets.release(key, ticket),
+                    2L);
+        } catch (RuntimeException exception) {
+            tickets.release(key, ticket);
+            throw exception;
+        }
+        tickets.releaseUnlessScheduled(key, ticket, scheduledTask != null);
     }
 
     public void cancel(
             UUID playerId,
             Channel channel
     ) {
-        scheduled.remove(
-                new TaskKey(playerId, channel)
-        );
+        tickets.cancel(new TaskKey(playerId, channel));
     }
 
     private record TaskKey(
