@@ -9,10 +9,10 @@ The system distinguishes an explicit request from a committed reservation:
 | Event | Producer | Meaning |
 | --- | --- | --- |
 | `EncounterStartRequestedEvent` | `DialogueConversationService` | The player selected a `START_ENCOUNTER` action |
-| `EncounterSessionLifecycleEvent` with `RESERVED` | `EncounterServiceImpl` | This run has acquired the encounter ID |
-| `EncounterFinishedEvent` | `EncounterServiceImpl` through `EncounterOutcomePublisher` | One terminal result for a started attempt and its originating login |
-| `EncounterStatusUpdatedEvent` | `EncounterStatusServiceImpl` | A committed change to cached player progress |
-| `EncounterSessionLifecycleEvent` with `RELEASED` | `EncounterServiceImpl` | No owned entities remain and this run released the encounter ID |
+| `EncounterSessionLifecycleEvent` with `RESERVED` | `EncounterSessionService` | This run has acquired the encounter ID |
+| `EncounterFinishedEvent` | `EncounterSessionService` through `EncounterOutcomePublisher` | One terminal result for a started attempt and its originating login |
+| `EncounterStatusUpdatedEvent` | `EncounterOutcomeService` | A committed change to cached player progress |
+| `EncounterSessionLifecycleEvent` with `RELEASED` | `EncounterSessionService` | No owned entities remain and this run released the encounter ID |
 
 A request does not prove that a definition exists, that the area is free or that
 spawning will succeed. A reservation does not prove the first wave has spawned.
@@ -53,9 +53,9 @@ closes the conversation and releases its movement restriction. For a
 player UUID, originating NPC ID and configured encounter ID.
 
 `EncounterStartListener` declares a `@Subscribe` method and calls
-`EncounterService.start`. It attaches a completion handler instead of joining the
-stage. A normal result is sent through `EncounterStartFeedback`; synchronous
-service errors and exceptional completions are logged and reported as `FAILED`.
+`EncounterStartUseCase.requestStart`. The service attaches a completion handler instead
+of joining the stage. A normal result is sent through `EncounterStartFeedback`;
+synchronous errors and exceptional completions are logged and reported as `FAILED`.
 
 A `CLOSE` choice emits no encounter request and creates no attackers. Repeated
 confirmations still pass through the service's exclusive reservation check.
@@ -100,7 +100,7 @@ independent of that acknowledgement. See [Outcome lifecycle](outcome-lifecycle.m
 
 ## Start feedback
 
-`BukkitEncounterStartFeedback` maps results to English chat components:
+`EventEncounterStartFeedback` publishes an `EncounterStartAnsweredEvent`; the notification feature's `EncounterNotificationListener` maps it to a notification, so the encounter feature does not depend on notifications:
 
 | Result | Presentation |
 | --- | --- |

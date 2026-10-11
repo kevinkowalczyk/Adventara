@@ -29,29 +29,24 @@ encounters/
 ├── domain/
 │   ├── model/          Immutable definitions, spawn area and enemy groups
 │   │   └── session/    Detached session snapshots, states and wave progress
-│   ├── database/       Definition and player-status persistence contracts
-│   ├── service/        Outcome transition/query contracts and start result
-│   ├── events/         Dialogue requests and reservation lifecycle events
+│   ├── events/         Dialogue requests, reservation lifecycle and status events
 │   └── exception/      Definition failures and retained partial spawns
 ├── application/
-│   ├── port/           Definition, spawn, feedback and outcome capabilities
-│   │   └── inbound/    Encounter session use-case contract
-│   └── service/        Session bookkeeping, state transitions and wave workflow
+│   ├── model/          Start result and the start-answered event
+│   ├── port/           Definition source, status store, spawn, feedback and outcome capabilities
+│   │   └── inbound/    Start, control, query, termination, outcome and read-only queries
+│   └── service/        Session service, outcome service, query services
 ├── infrastructure/
-│   ├── config/         Mutable raw SnakeYAML beans
-│   ├── parser/         YAML binding and structural checks
-│   ├── loader/         File loading from the plugin data directory
-│   ├── validator/      Semantic rules and contextual errors
-│   ├── mapper/         Validated config-to-domain conversion
-│   ├── registry/       Immutable startup catalogue
-│   ├── database/       jOOQ definition repository and player-status DAO
+│   ├── definition/     config, parser, loader, validator, mapper, registry (+ registrar)
+│   ├── database/       DAO and definition repository contracts with their jOOQ implementations
 │   ├── cache/          Thread-safe per-player outcome snapshots and dirty tracking
 │   │   └── persistence/ Prepared loads, saves and player lifecycle integration
-│   ├── lifecycle/      Explicit result actions (success and failure)
-│   ├── status/service/ Cached outcome queries and conditional updates
-│   └── listener/       Dialogue request-to-service bridge
-└── bukkit/             Incoming listeners and progress presentation
-    └── adapter/        Region/entity scheduling, spawning and start feedback
+│   ├── adapter/        Start feedback published as an event
+│   └── listener/       Dialogue request and outcome bridges
+└── bukkit/
+    ├── adapter/        Region/entity scheduling and spawning
+    ├── listener/       Enemy death/removal, player death and targeting
+    └── bossbar/        Boss bar presentation
 ```
 
 ## Main flow
@@ -65,7 +60,7 @@ raw beans → validation → domain definitions → EncounterRegistry
 NPC choice: START_ENCOUNTER                          │
        │                                            │
        ▼                                            ▼
-EncounterStartRequestedEvent → listener → EncounterService.start
+EncounterStartRequestedEvent → listener → EncounterStartUseCase.requestStart
                                                     │
                            reserve → delay → spawn first wave
                                                     │
@@ -79,7 +74,7 @@ actual reservations and releases, so it does not depend on the dialogue trigger.
 
 ## Design boundaries
 
-`EncounterServiceImpl` coordinates Java futures, UUIDs and domain records. It does
+`EncounterSessionService` coordinates Java futures, UUIDs and domain records. It does
 not access Minecraft worlds, locations or entities. The `EncounterEntitySpawner`
 port owns platform scheduling and entity operations. Terrain suitability is a
 separate `EncounterSpawnLocationStrategy`, currently implemented for surface mobs.
@@ -113,7 +108,7 @@ Related guides describe [NPC dialogues](../dialogue/index.md),
 
 ## Persistent outcomes
 
-`EncounterDefinitionRepository` stores stable YAML keys and resolves their numeric
+`EncounterDefinitionRepository` (infrastructure) stores stable YAML keys and resolves their numeric
 database IDs. Repeated upserts preserve the existing ID and player statuses.
 `EncounterDao` stores one `INCOMPLETE`, `FAILED` or `COMPLETED` outcome per player
 and definition. Migration `V10__encounters.sql` enforces that identity, valid status
@@ -176,15 +171,16 @@ logged. Pending player leave saves remain tracked by the existing
 `PlayerDataUnloader`. No new join/leave listeners, Bukkit dependencies or region
 scheduler calls are introduced for outcome persistence.
 
-## Outcome lifecycle services
+## Outcome use case
 
-`EncounterStatusService` supplies cached single outcomes, immutable player snapshots
-and immutable filtered definition-key sets. `EncounterLifecycleService` exposes
-explicit success and failure actions, checking the rules defined by `EncounterStatus`
-before requesting a single conditional update through the status service. A stale
-expected value returns `false` without retrying; successful changes mark the player
-dirty and publish `EncounterStatusUpdatedEvent`. These result services are distinct
-from the temporary session coordinator.
+`EncounterStatusStore` (implemented by the cache) supplies cached single outcomes and
+immutable player snapshots; `EncounterStatusQuery` exposes them to other features.
+`EncounterOutcomeService` (`EncounterOutcomeRecorder`) exposes explicit success and
+failure actions, checking the rules defined by `EncounterStatus` before requesting a
+single conditional update on the store. A stale expected value returns `false` without
+retrying; successful changes mark the player dirty and the service publishes
+`EncounterStatusUpdatedEvent` after the store accepted the change. This use case is
+distinct from the temporary session coordinator.
 
 See [Outcome lifecycle](outcome-lifecycle.md) for the transition matrix, concurrency
 contract, persistence flow and boundaries of future session/dialogue integration.

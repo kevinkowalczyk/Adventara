@@ -4,7 +4,7 @@
 
 ## Reservation and initial start
 
-`EncounterServiceImpl.start` validates the player UUID and nonblank NPC/encounter
+`EncounterSessionService.start` validates the player UUID and nonblank NPC/encounter
 identifiers before looking up the immutable definition. An unknown definition
 returns `UNKNOWN_ENCOUNTER` without invoking the spawn adapter.
 

@@ -7,7 +7,7 @@ previous failure, and a later failure does not erase an earlier completion.
 
 ## Transition rules
 
-`EncounterLifecycleServiceImpl` checks the domain rules defined by
+`EncounterOutcomeService` checks the domain rules defined by
 `EncounterStatus.canTransitionTo` before requesting a status update:
 
 | Current outcome | INCOMPLETE | FAILED | COMPLETED |
@@ -23,19 +23,17 @@ The services never create outcomes for such entries.
 
 ## Service responsibilities
 
-`EncounterStatusService` lives in the domain service package. It provides:
+`EncounterStatusStore` (application port, implemented by `EncounterCache`) provides:
 
-- `getEncounterStatus(player, encounterId)`: an optional cached result;
-- `getAllFor(player)`: an immutable snapshot of cached outcomes;
-- `getEncountersWithStatus(player, status)`: immutable matching definition keys;
-- `compareAndSetStatus(player, encounterId, expected, status)`: one atomic update
-  matching the expected cached outcome, without checking lifecycle rules.
+- `get(player, encounterId)`: an optional cached result;
+- `getAll(player)`: an immutable snapshot of cached outcomes;
+- `compareAndSet(player, encounterId, expected, status)`: one atomic update matching
+  the expected cached outcome, without checking lifecycle rules and without events.
 
-`EncounterStatusServiceImpl` reads the existing cache and does no database or
-Minecraft work. `EncounterLifecycleServiceImpl` handles explicit success through
-`completeEncounter` and failure through `failEncounter`. It reads the current
-outcome, checks the transition rules and requests a conditional update from the
-status service.
+The store does no database or Minecraft work. `EncounterOutcomeService` handles explicit
+success through `completeEncounter` and failure through `failEncounter`. It reads the
+current outcome, checks the transition rules, makes one conditional update on the store
+and publishes `EncounterStatusUpdatedEvent` only when the store accepted it.
 Both actions report whether a change actually occurred. Interfaces describe inputs
 and return values with Javadoc.
 
@@ -137,7 +135,7 @@ data. No database work runs under the cache-generation guard.
 
 ## Shutdown and definition registration
 
-`PluginShutdown` explicitly calls `EncounterService.shutdownSessions` and waits
+`PluginShutdown` explicitly calls `EncounterSessionTermination.shutdownSessions` and waits
 for result application before persistence snapshots. It does not wait for entity
 removal. The session coordinator depends on the result listener, which therefore
 remains registered while results are emitted. The coordinator's own `@PreDestroy`
