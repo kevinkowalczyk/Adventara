@@ -15,8 +15,7 @@ import de.htwsaar.stl.adventara.dialogue.domain.model.condition.Condition;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.EncounterCondition;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.QuestCondition;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.SkillCondition;
-import de.htwsaar.stl.adventara.dialogue.domain.service.DialogueService;
-import de.htwsaar.stl.adventara.dialogue.infrastructure.service.DialogueServiceImpl;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.adapter.PlayerProgressConditionSource;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
 import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterStatusQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
@@ -44,14 +43,12 @@ class DialogueQuestOfferQueryServiceTest {
     @Mock private QuestStatusQuery statusService;
     @Mock private EncounterStatusQuery encounterStatusService;
 
-    private DialogueService dialogueService;
     private DialogueQuestOfferQueryService offerQuery;
 
     @BeforeEach
     void setUp() {
-        dialogueService = new DialogueServiceImpl(
-                new de.htwsaar.stl.adventara.dialogue.infrastructure.adapter.PlayerProgressConditionSource(skillService, statusService, encounterStatusService));
-        offerQuery = new DialogueQuestOfferQueryService(dialogueRepository, dialogueService);
+        offerQuery = new DialogueQuestOfferQueryService(dialogueRepository,
+                new PlayerProgressConditionSource(skillService, statusService, encounterStatusService));
     }
 
     @Test

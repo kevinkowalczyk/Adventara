@@ -9,8 +9,8 @@ import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerQuestSco
 import de.htwsaar.stl.adventara.dialogue.application.port.DialogueDefinitionSource;
 import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.QuestCondition;
-import de.htwsaar.stl.adventara.dialogue.domain.service.DialogueService;
-import de.htwsaar.stl.adventara.dialogue.infrastructure.service.DialogueServiceImpl;
+import de.htwsaar.stl.adventara.dialogue.application.service.DialogueSelectionQueryService;
+import de.htwsaar.stl.adventara.dialogue.infrastructure.adapter.PlayerProgressConditionSource;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
 import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterStatusQuery;
 import de.htwsaar.stl.adventara.quest.application.model.NpcQuestOffer;
@@ -62,11 +62,11 @@ class NpcQuestOfferQueryServiceTest {
 
     @BeforeEach
     void setUp() {
-        DialogueService dialogueService = new DialogueServiceImpl(
-                new de.htwsaar.stl.adventara.dialogue.infrastructure.adapter.PlayerProgressConditionSource(
-                skillService, statusService, encounterStatusService));
+        DialogueSelectionQueryService dialogues = new DialogueSelectionQueryService(
+                new PlayerProgressConditionSource(skillService, statusService, encounterStatusService),
+                dialogueRepository);
         offerQuery = new NpcQuestOfferQueryService(
-                questCatalog, npcQuests, questScopeService, dialogueService, dialogueRepository);
+                questCatalog, npcQuests, questScopeService, dialogues);
     }
 
     @Test
