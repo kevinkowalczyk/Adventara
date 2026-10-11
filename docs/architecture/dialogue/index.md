@@ -19,23 +19,23 @@ It delegates quest transitions to the quest lifecycle, reads quest status, skill
 ```text
 dialogue/
 ├── domain/
-│   ├── model/condition/  Condition interface and evaluators
-│   ├── model/            Dialogue, node, and choice records
-│   └── service/          Dialogue selection and choice-filtering contract
+│   ├── model/            Dialogue, node, choice and condition records
+│   ├── selection/        DialogueSelector: priority and choice filtering
+│   └── session/          DialogueSession, DialogueInput, InputTransition
+├── application/
+│   ├── model/            DialogueView, LockResult, DialogueQuestOffer
+│   ├── port/inbound/     Conversation, session, selection and quest-offer queries
+│   ├── port/             DialogueDefinitionSource, DialogueConditionSource,
+│   │                     DialoguePresenter, DialogueMovementLock, NpcQuestMenuPort
+│   └── service/          Conversation, selection and quest-offer services
 ├── infrastructure/
-│   ├── config/           SnakeYAML input beans
-│   ├── parser/           YAML binding
-│   ├── loader/           File loading
-│   ├── validator/        Structural and reference rules
-│   ├── mapper/           Config-to-domain conversion
-│   ├── registry/         Startup catalogue construction
-│   ├── repository/       Dialogue and NPC lookup indexes
-│   └── service/          Player-specific condition evaluation
+│   ├── adapter/          PlayerProgressConditionSource (quest, skill, encounter queries)
+│   └── definition/       config, parser, loader, validator, mapper, registry
+│                         (+ InMemoryDialogueDefinitionSource)
 └── bukkit/
-    ├── DialogueSessionService    Conversation orchestration
-    ├── PlayerDialogue           Presentation boundary
-    ├── DialogueFreezeManager   Temporary movement restriction
-    └── listener/               Input, protection, and exit events
+    ├── adapter/          ChatDialoguePresenter, BukkitDialogueMovementLock,
+    │                     NpcQuestMenuAdapter
+    └── listener/         Input, protection, and exit events
 ```
 
 ## Main flow
@@ -45,7 +45,7 @@ dialogues/*.yml ─► SnakeYAML configs ─► validation ─► domain dialogu
                                                        │
 npcs.yml ─► NPC dialogue IDs ───────────────────────────┤
                                                        ▼
-                                             repository indexes
+                                             definition source indexes
                                                        │
 NPC click ─► select by conditions and priority ─► player session
                                                        │
@@ -58,13 +58,13 @@ Definitions are loaded once at startup. Player-specific conditions are evaluated
 
 ## Design boundaries
 
-The YAML model is an input format, not the runtime model. Validation can therefore report malformed fields before the mapper creates typed conditions and actions. The domain records hold the validated conversation graph, while `DialogueSessionService` holds only the player's current position and input state.
+The YAML model is an input format, not the runtime model. Validation can therefore report malformed fields before the mapper creates typed conditions and actions. The domain records hold the validated conversation graph, while `DialogueConversationService` holds only the player's current `DialogueSession`.
 
-`PlayerDialogue` isolates rendering from conversation decisions. The current implementation writes to Minecraft chat and action bar, but the session service calls only the presentation interface. Bukkit input and movement handling remain in the Bukkit layer.
+`DialoguePresenter`, `DialogueMovementLock` and `NpcQuestMenuPort` isolate the conversation from the platform. The conversation service works on UUIDs and `DialogueView` values; `ChatDialoguePresenter` writes to chat and action bar. Bukkit input is captured by the listeners and passed as `DialogueInput`. `DialogueBoundaryRulesTest` guards these boundaries.
 
 ## Documentation map
 
-- [Definitions, validation, and repository](definitions.md)
+- [Definitions, validation, and definition source](definitions.md)
 - [Selection, conditions, and quest integration](selection-and-conditions.md)
 - [Minecraft session and presentation](minecraft-integration.md)
 

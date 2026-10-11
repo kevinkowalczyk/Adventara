@@ -8,7 +8,7 @@ The system distinguishes an explicit request from a committed reservation:
 
 | Event | Producer | Meaning |
 | --- | --- | --- |
-| `EncounterStartRequestedEvent` | `DialogueSessionService` | The player selected a `START_ENCOUNTER` action |
+| `EncounterStartRequestedEvent` | `DialogueConversationService` | The player selected a `START_ENCOUNTER` action |
 | `EncounterSessionLifecycleEvent` with `RESERVED` | `EncounterServiceImpl` | This run has acquired the encounter ID |
 | `EncounterFinishedEvent` | `EncounterServiceImpl` through `EncounterOutcomePublisher` | One terminal result for a started attempt and its originating login |
 | `EncounterStatusUpdatedEvent` | `EncounterStatusServiceImpl` | A committed change to cached player progress |
@@ -47,7 +47,7 @@ to `DialogueAction.START_ENCOUNTER`. A quest reference is not needed.
 
 ## Confirmation flow
 
-After validating the currently selected visible choice, `DialogueSessionService`
+After validating the currently selected visible choice, `DialogueConversationService`
 closes the conversation and releases its movement restriction. For a
 `START_ENCOUNTER` action it then posts `EncounterStartRequestedEvent` carrying the
 player UUID, originating NPC ID and configured encounter ID.

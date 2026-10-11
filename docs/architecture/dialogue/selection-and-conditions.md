@@ -11,8 +11,8 @@ The same condition model is used at two levels:
 - dialogue conditions decide which conversation may start for a player;
 - choice conditions decide which answers are visible inside the selected conversation.
 
-`DialogueServiceImpl` reads quest statuses from `QuestStatusQuery`, skills from
-`SkillProgressionService`, and cached encounter outcomes from `EncounterStatusService`
+`PlayerProgressConditionSource` (behind the `DialogueConditionSource` port) reads quest statuses from `QuestStatusQuery`, skills from
+`SkillSnapshotQuery`, and cached encounter outcomes from `EncounterStatusQuery`
 into a `ConditionContext` for each evaluation. Skills are captured as immutable
 `SkillSnapshot` records so later level changes do not alter an ongoing evaluation. This keeps player-owned progress out of shared dialogue definitions.
 
@@ -55,17 +55,24 @@ data or write to the database. See the encounter
 
 ## Choosing a dialogue
 
-`DialogueService.getPlayerDialogue` filters an NPC's candidates by their top-level conditions and selects the eligible dialogue with the highest integer priority. An omitted priority is `0`. An unconditional dialogue can act as a fallback; a later story dialogue can have a higher priority once its prerequisites are met.
+`DialogueSelector.select` filters an NPC's candidates by their top-level conditions and selects the eligible dialogue with the highest integer priority. An omitted priority is `0`. An unconditional dialogue can act as a fallback; a later story dialogue can have a higher priority once its prerequisites are met.
 
-If no dialogue is eligible, `DialogueSessionService.start` returns `false` and `NpcListener` opens the NPC quest menu. Equal priorities are not rejected during validation, so configurations whose conditions overlap should use distinct priorities instead of relying on tie behavior.
+If no dialogue is eligible, `DialogueConversationUseCase.start` returns `false` and `NpcListener` opens the NPC quest menu. Equal priorities are not rejected during validation, so configurations whose conditions overlap should use distinct priorities instead of relying on tie behavior.
 
-`getPlayerChoices` filters a node's choices in their configured order. The session stores a visible node built from those choices. On a selection, it evaluates the original node again and refuses to apply a choice that has since become unavailable. A node transition also rebuilds the visible choices for the destination node. The top-level dialogue is selected once per conversation, not again after each node.
+`availableChoices` filters a node's choices in their configured order. The session stores a visible node built from those choices. On a selection, it evaluates the original node again and refuses to apply a choice that has since become unavailable. A node transition also rebuilds the visible choices for the destination node. The top-level dialogue is selected once per conversation, not again after each node.
+
+## Selection for other features
+
+`DialogueSelectionQuery` lets the quest feature capture one `ConditionContext` and ask
+`hasSelectedDialogue(context, npcId)`. `NpcQuestOfferQueryService` uses the same snapshot
+for dialogue selection and for its own requirement evaluation, so both agree on one
+player state.
 
 ## Quest lifecycle and menus
 
 `ACCEPT_QUEST` delegates to `QuestInteractionUseCase.acceptFromDialogue`. For a `LOCKED` quest, that service unlocks and activates it; an `UNLOCKED` quest is activated. Active, ready and completed quests return an `AcceptanceResult` without repeating the transition. The session closes and releases the player before invoking the action. It currently does not display the result of the acceptance call.
 
-`OPEN_QUESTS` delegates to `NpcQuestGuiController` after closing the session. This keeps item delivery and other NPC quest-menu actions in the existing quest and delivery subsystems rather than duplicating them in dialogue code.
+`OPEN_QUESTS` delegates to `NpcQuestMenuPort` (implemented by `NpcQuestMenuAdapter` over the NPC menu controller) after closing the session. This keeps item delivery and other NPC quest-menu actions in the existing quest and delivery subsystems rather than duplicating them in dialogue code.
 
 Quest definitions use `method: DEFAULT` when the field is omitted. `method: DIALOGUE` removes a locked dialogue quest from the ordinary global unlock path. The quest GUI and NPC quest GUI hide dialogue quests until their status is `ACTIVE`, `READY`, or `COMPLETED`; `PlayerQuestScopeQuery` provides that started-quest set. This lets a conversation introduce a quest while the existing menus continue to show its progress and delivery actions afterward.
 
@@ -76,12 +83,12 @@ Dialogue conditions and quest requirements are distinct. A dialogue condition co
 
 `dialogue.application.port.inbound.DialogueQuestOfferQuery.findReachableOffers`
 returns immutable `(npcId, questId)` offers without opening a dialogue session or
-performing an action. The existing `DialogueRepository` contract lives in
-`dialogue.application.port`; its YAML implementation stays in infrastructure.
+performing an action. The `DialogueDefinitionSource` contract lives in
+`dialogue.application.port`; its in-memory implementation stays in infrastructure.
 
 The query captures one `ConditionContext`, selects the same highest-priority eligible
 conversation as an actual interaction, and filters every visited choice using the same
-`DialogueService` rules. It starts at the selected start node and follows only available
+`DialogueSelector` rules. It starts at the selected start node and follows only available
 `next` links without an action. Terminal `ACCEPT_QUEST` choices produce offers; other
 actions and action-bearing transitions are not crossed. This conservative traversal
 does not predict effects of accepting a quest or starting an encounter.
