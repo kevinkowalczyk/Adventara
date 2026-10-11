@@ -9,7 +9,7 @@ import de.htwsaar.stl.adventara.quest.domain.model.requirement.Requirement;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.TalkToNpcRequirement;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillSnapshotQuery;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -39,7 +39,7 @@ class QuestViewAssemblerTest {
     @Mock
     private QuestProgressQuery progressQuery;
     @Mock
-    private SkillProgressionService skillService;
+    private SkillSnapshotQuery skillService;
     @Mock
     private NpcRepository npcRepository;
 
@@ -49,7 +49,7 @@ class QuestViewAssemblerTest {
         NpcDefinition npc = new NpcDefinition();
         npc.setDisplayName(NPC_NAME);
         when(npcRepository.find(NPC_ID)).thenReturn(Optional.of(npc));
-        when(skillService.getSkills(PLAYER_ID)).thenReturn(List.of());
+        when(skillService.snapshotsOf(PLAYER_ID)).thenReturn(List.of());
         when(progressQuery.allProgressOf(PLAYER_ID)).thenReturn(Map.of(
                 QUEST_KEY,
                 Map.of(OBJECTIVE_KEY, DELIVERED_LOGS)
@@ -70,7 +70,7 @@ class QuestViewAssemblerTest {
         assertThat(view.requirementContext().activatedViaNpc()).contains(NPC_ID);
         assertThat(view.npcDisplayNames()).containsEntry(NPC_ID, NPC_NAME);
         verify(progressQuery, times(1)).allProgressOf(PLAYER_ID);
-        verify(skillService, times(1)).getSkills(PLAYER_ID);
+        verify(skillService, times(1)).snapshotsOf(PLAYER_ID);
         verify(npcRepository, times(1)).find(NPC_ID);
     }
 
@@ -78,7 +78,7 @@ class QuestViewAssemblerTest {
     void assemble_ShouldUseLockedStatusAndNpcIdWhenPlayerAndNpcDataAreMissing() {
         Quest quest = deliveryQuest();
         when(npcRepository.find(NPC_ID)).thenReturn(Optional.empty());
-        when(skillService.getSkills(PLAYER_ID)).thenReturn(List.of());
+        when(skillService.snapshotsOf(PLAYER_ID)).thenReturn(List.of());
         when(progressQuery.allProgressOf(PLAYER_ID)).thenReturn(Map.of());
 
         QuestView view = new QuestViewAssembler(progressQuery, skillService, npcRepository)
@@ -96,7 +96,7 @@ class QuestViewAssemblerTest {
         // Arrange
         Quest quest = deliveryQuest();
         when(npcRepository.find(NPC_ID)).thenReturn(Optional.empty());
-        when(skillService.getSkills(PLAYER_ID)).thenReturn(List.of());
+        when(skillService.snapshotsOf(PLAYER_ID)).thenReturn(List.of());
         when(progressQuery.allProgressOf(PLAYER_ID)).thenReturn(Map.of());
         QuestViewAssembler assembler =
                 new QuestViewAssembler(progressQuery, skillService, npcRepository);

@@ -20,7 +20,7 @@ import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillSnapshot;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
-import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillSnapshotQuery;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -40,7 +40,7 @@ class DialogueServiceTest {
     private static final String MATERIALS_QUEST = "miners_materials";
     private static final String TOOLS_QUEST = "the_miners_spare_tools";
 
-    @Mock private SkillProgressionService skillService;
+    @Mock private SkillSnapshotQuery skillService;
     @Mock private QuestStatusQuery statusService;
     @Mock private EncounterStatusService encounterStatusService;
 
@@ -325,13 +325,14 @@ class DialogueServiceTest {
         assertThat(context.encounterStatuses())
                 .containsEntry("farmer_rescue", EncounterStatus.FAILED);
         verify(statusService).allFor(PLAYER_ID);
-        verify(skillService).getSkills(PLAYER_ID);
+        verify(skillService).snapshotsOf(PLAYER_ID);
         verify(encounterStatusService).getAllFor(PLAYER_ID);
     }
 
     private void givenPlayerProgress(Map<String, QuestStatus> questStatuses, Skill... skills) {
         when(statusService.allFor(PLAYER_ID)).thenReturn(questStatuses);
-        when(skillService.getSkills(PLAYER_ID)).thenReturn(List.of(skills));
+        when(skillService.snapshotsOf(PLAYER_ID)).thenAnswer(call ->
+                java.util.Arrays.stream(skills).map(Skill::snapshot).toList());
     }
 
     private static Dialogue dialogue(String id, int priority, Condition... conditions) {

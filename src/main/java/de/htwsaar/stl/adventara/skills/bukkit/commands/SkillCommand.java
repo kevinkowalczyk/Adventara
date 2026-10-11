@@ -11,9 +11,9 @@ import de.htwsaar.stl.adventara.bukkit.BukkitPlatformTaskScheduler;
 import de.htwsaar.stl.adventara.bukkit.VaultHook;
 import de.htwsaar.stl.adventara.bukkit.commands.CommandHolder;
 import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillAdministration;
-import de.htwsaar.stl.adventara.skills.domain.model.Skill;
+import de.htwsaar.stl.adventara.skills.application.model.SkillProgress;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillProgressQuery;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
-import de.htwsaar.stl.adventara.skills.domain.progression.experience.ExperienceCurve;
 import de.htwsaar.stl.adventara.skills.domain.experience.Experience;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
@@ -37,9 +37,8 @@ import java.util.concurrent.Executor;
 @RequiredArgsConstructor
 public class SkillCommand implements CommandHolder {
 
-    private final ExperienceCurve experienceCurve;
     private final BukkitPlatformTaskScheduler taskScheduler;
-    private final AdminSkillService adminSkillService;
+    private final SkillProgressQuery skillProgress;
     private final SkillAdministration skillAdministration;
     private final VaultHook vaultHook;
 
@@ -194,30 +193,21 @@ public class SkillCommand implements CommandHolder {
 
         sender.sendRichMessage("");
 
-        adminSkillService.getSkills(player.getUniqueId())
-                .thenAccept(skills ->
-                        replyExecutor.execute(() ->
-                                skills.forEach(skill -> printSkill(sender, skill))
-                        )
-                );
-
+        List<SkillProgress> skills = skillProgress.loadedProgressOf(player.getUniqueId());
+        replyExecutor.execute(() -> skills.forEach(skill -> printSkill(sender, skill)));
         return Command.SINGLE_SUCCESS;
     }
 
-    private void printSkill(CommandSender sender, Skill skill) {
-        long currentXp = skill.getCurrentExperience();
-        long requiredXp = experienceCurve.xpRequiredForLevel(
-                skill.getAbilityLevel()
-        );
-
+    private void printSkill(CommandSender sender, SkillProgress skill) {
+        long currentXp = skill.experience();
+        long requiredXp = skill.experienceToNextLevel();
         int percentage = requiredXp > 0
                 ? (int) ((currentXp * 100.0) / requiredXp)
                 : 100;
-
         sender.sendRichMessage(
-                "<gray>•</gray> <gold><bold>" + skill.getSkillType() + "</bold></gold>"
+                "<gray>•</gray> <gold><bold>" + skill.skillType() + "</bold></gold>"
                         + " <dark_gray>│</dark_gray> "
-                        + "<gray>Level:</gray> <white>" + skill.getAbilityLevel() + "</white>"
+                        + "<gray>Level:</gray> <white>" + skill.level() + "</white>"
                         + " <dark_gray>│</dark_gray> "
                         + "<gray>XP:</gray> <white>"
                         + Experience.format(currentXp) + " / " + Experience.format(requiredXp)

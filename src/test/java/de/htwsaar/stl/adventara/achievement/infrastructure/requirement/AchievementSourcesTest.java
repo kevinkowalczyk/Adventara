@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.achievement.infrastructure.requirement;
 
 import de.htwsaar.stl.adventara.exploration.application.service.DiscoveredStructureQueryService;
-import de.htwsaar.stl.adventara.skills.application.service.SkillLevelQueryService;
+import de.htwsaar.stl.adventara.skills.application.service.SkillQueryService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -31,7 +31,7 @@ class AchievementSourcesTest {
         SkillCache skills = mock(SkillCache.class);
         when(skills.getSkill(player, SkillType.MINING)).thenReturn(Optional.of(new Skill(12, 0,
                 SkillType.MINING)));
-        var provider = new SkillLevelProvider(new SkillLevelQueryService(skills));
+        var provider = new SkillLevelProvider(new SkillQueryService(skills, level -> 0L));
         assertThat(provider.getProgress(player,
                 new SkillRequirements.Level(SkillType.MINING, 10).progressKey())).isEqualTo(12);
     }

@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import de.htwsaar.stl.adventara.TestConfig;
 import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillExperienceRecorder;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillSnapshotQuery;
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
+import de.htwsaar.stl.adventara.skills.domain.model.SkillSnapshot;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.skills.domain.model.XpSource;
 import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
@@ -27,6 +29,9 @@ public class SkillServiceIntegrationTest {
 
     @Autowired
     SkillExperienceRecorder experienceRecorder;
+
+    @Autowired
+    SkillSnapshotQuery skillSnapshots;
 
     @Autowired
     SkillCache skillCache;
@@ -77,10 +82,10 @@ public class SkillServiceIntegrationTest {
         skillCache.saveSkill(player, mining);
         skillCache.saveSkill(player, combat);
 
-        assertThat(skillProgressionService.getSkills(player))
+        assertThat(skillSnapshots.snapshotsOf(player))
                 .containsExactlyInAnyOrder(
-                        mining,
-                        combat
+                        mining.snapshot(),
+                        combat.snapshot()
                 );
     }
 
@@ -93,8 +98,8 @@ public class SkillServiceIntegrationTest {
                 new Skill(10, 500, SkillType.MINING)
         );
 
-        assertThat(skillProgressionService.getSkills(player))
-                .extracting(Skill::getSkillType)
+        assertThat(skillSnapshots.snapshotsOf(player))
+                .extracting(SkillSnapshot::skillType)
                 .containsExactly(SkillType.MINING);
     }
 
@@ -116,12 +121,12 @@ public class SkillServiceIntegrationTest {
                 .as("the earned skill should be created")
                 .isPresent();
 
-        assertThat(skillProgressionService.getSkills(player))
+        assertThat(skillSnapshots.snapshotsOf(player))
                 .anySatisfy(ability -> {
-                    assertThat(ability.getSkillType())
+                    assertThat(ability.skillType())
                             .as("the newly created skill should be mining")
                             .isEqualTo(SkillType.MINING);
-                    assertThat(ability.getCurrentExperience())
+                    assertThat(ability.currentExperience())
                             .as("50 XP should be stored in hundredths")
                             .isEqualTo(5_000L);
                 });

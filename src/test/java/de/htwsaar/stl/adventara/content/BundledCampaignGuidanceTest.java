@@ -47,7 +47,7 @@ import de.htwsaar.stl.adventara.quest.application.service.QuestCatalogService;
 import de.htwsaar.stl.adventara.quest.infrastructure.status.cache.QuestStatusCacheImpl;
 import de.htwsaar.stl.adventara.quest.application.service.QuestStatusQueryService;
 import de.htwsaar.stl.adventara.quest.application.service.QuestStatusWriter;
-import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillSnapshotQuery;
 import de.htwsaar.stl.adventara.campaign.infrastructure.listener.CampaignListener;
 import de.htwsaar.stl.adventara.notification.application.model.Notification;
 import de.htwsaar.stl.adventara.notification.application.port.CampaignNotificationScheduler;
@@ -144,8 +144,8 @@ class BundledCampaignGuidanceTest {
         Map<String, Dialogue> dialogueDefinitions = loadDialogues();
         npcDefinitions.forEach(npc -> when(dialogues.findByNpcId(npc.getId())).thenReturn(
                 npc.getDialogues().stream().map(dialogueDefinitions::get).toList()));
-        SkillProgressionService skills = mock(SkillProgressionService.class);
-        when(skills.getSkills(PLAYER)).thenReturn(List.of());
+        SkillSnapshotQuery skills = mock(SkillSnapshotQuery.class);
+        when(skills.snapshotsOf(PLAYER)).thenReturn(List.of());
         EncounterStatusService encounterStatuses = mock(EncounterStatusService.class);
         when(encounterStatuses.getAllFor(PLAYER)).thenReturn(Map.of());
         questLifecycle = new QuestLifecycleService(

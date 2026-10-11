@@ -2,12 +2,10 @@ package de.htwsaar.stl.adventara.skills.bukkit.menu;
 
 import de.htwsaar.stl.adventara.skills.bukkit.menu.view.AbilityLevelView;
 import de.htwsaar.stl.adventara.skills.bukkit.menu.view.AbilityView;
-import de.htwsaar.stl.adventara.skills.bukkit.menu.view.SkillView;
+import de.htwsaar.stl.adventara.skills.application.model.SkillProgress;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityValue;
-import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
-import de.htwsaar.stl.adventara.skills.domain.progression.experience.ExperienceCurve;
 import lombok.Getter;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -36,7 +34,6 @@ public class SkillGuiMenu implements InventoryHolder {
     private Inventory inventory;
     private final SkillItemFactory skillItemFactory;
     private final AbilityItemFactory abilityItemFactory;
-    private final ExperienceCurve experienceCurve;
 
     private final Map<Integer, SkillType> slotToSkill = new HashMap<>();
     private final Map<Integer, AbilityType> slotToAbility = new HashMap<>();
@@ -56,40 +53,25 @@ public class SkillGuiMenu implements InventoryHolder {
 
     public SkillGuiMenu(
             SkillItemFactory skillItemFactory,
-            AbilityItemFactory abilityItemFactory,
-            ExperienceCurve experienceCurve
+            AbilityItemFactory abilityItemFactory
     ) {
         this.abilityItemFactory = abilityItemFactory;
-        this.experienceCurve = experienceCurve;
         this.inventory = Bukkit.createInventory(this,
                 SkillSelectionLayout.inventorySize(SkillType.values().length),
                 Component.text("Skill Menu"));
         this.skillItemFactory = skillItemFactory;
     }
 
-    public void renderSkills(Map<SkillType, Skill> skills) {
+    public void renderSkills(List<SkillProgress> skills) {
         resetInventory(SkillSelectionLayout.inventorySize(skills.size()));
         renderBackground();
 
-        List<SkillView> skillViews = skills
-                .values()
-                .stream()
-                .map(skill -> {
-                    SkillType skillType = skill.getSkillType();
-                    int level = skill.getAbilityLevel();
-                    long xp = skill.getCurrentExperience();
-
-                    long requiredXp = experienceCurve.xpRequiredForLevel(
-                            skill.getAbilityLevel()
-                    );
-
-                    return new SkillView(skillType, level, xp, requiredXp);
-                })
+        List<SkillProgress> skillViews = skills.stream()
                 .sorted(Comparator.comparing(skillView -> skillView.skillType().name()))
                 .toList();
 
         for (int index = 0; index < skillViews.size(); index++) {
-            SkillView view = skillViews.get(index);
+            SkillProgress view = skillViews.get(index);
             int slot = SkillSelectionLayout.slotForItem(index, skillViews.size());
             inventory.setItem(slot, skillItemFactory.createSkillItem(view));
             slotToSkill.put(slot, view.skillType());

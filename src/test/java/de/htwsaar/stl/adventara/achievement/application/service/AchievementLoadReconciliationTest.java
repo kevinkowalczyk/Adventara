@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.achievement.application.service;
 
-import de.htwsaar.stl.adventara.skills.application.service.SkillLevelQueryService;
+import de.htwsaar.stl.adventara.skills.application.service.SkillQueryService;
 import de.htwsaar.stl.adventara.achievement.infrastructure.listener.AchievementProgressListener;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -95,7 +95,7 @@ class AchievementLoadReconciliationTest {
                 .thenReturn(Optional.of(new Skill(4, 0, SkillType.MINING)));
         var statuses = mock(QuestStatusQuery.class);
         when(statuses.keysWithStatus(player, QuestStatus.COMPLETED)).thenReturn(Set.of());
-        var sources = new AchievementSourceProgress(List.of(new SkillLevelProvider(new SkillLevelQueryService(skills)),
+        var sources = new AchievementSourceProgress(List.of(new SkillLevelProvider(new SkillQueryService(skills, level -> 0L)),
                 new CompletedQuestCategoriesProvider(statuses, mock(QuestCatalogQuery.class))));
         var bus = new EventBus();
         var service = new AchievementProgressService(cache, registry, sources, Clock.systemUTC(),

@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.skills.bukkit.menu;
 
 import de.htwsaar.stl.adventara.GuiTextFormat;
-import de.htwsaar.stl.adventara.skills.bukkit.menu.view.SkillView;
+import de.htwsaar.stl.adventara.skills.application.model.SkillProgress;
 import de.htwsaar.stl.adventara.skills.domain.experience.Experience;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import net.kyori.adventure.text.Component;
@@ -18,7 +18,7 @@ import java.util.List;
 @org.springframework.stereotype.Component
 public class SkillItemFactory {
 
-    public ItemStack createSkillItem(SkillView skillView) {
+    public ItemStack createSkillItem(SkillProgress skillView) {
         SkillType skillType = skillView.skillType();
 
         ItemStack stack = new ItemStack(materialFor(skillType));
@@ -47,7 +47,7 @@ public class SkillItemFactory {
         return item;
     }
 
-    private List<Component> buildLore(SkillView skillView) {
+    private List<Component> buildLore(SkillProgress skillView) {
         List<Component> lore = new ArrayList<>();
 
         lore.add(Component.empty());
@@ -64,7 +64,7 @@ public class SkillItemFactory {
         lore.add(experienceProgress(skillView));
 
         lore.add(Component.text(Experience.format(skillView.experience()) + " / "
-                        + Experience.format(skillView.experienceForNextLevel()), NamedTextColor.AQUA)
+                        + Experience.format(skillView.experienceToNextLevel()), NamedTextColor.AQUA)
                 .decoration(TextDecoration.ITALIC, false));
 
         List<Component> experienceSource = getExperienceSource(skillView.skillType());
@@ -114,9 +114,9 @@ public class SkillItemFactory {
         };
     }
 
-    private Component experienceProgress(SkillView view) {
+    private Component experienceProgress(SkillProgress view) {
         double progress = (double) view.experience()
-                / view.experienceForNextLevel();
+                / view.experienceToNextLevel();
 
         int totalBars = 8;
         int filled = (int) (progress * totalBars);

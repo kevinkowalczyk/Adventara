@@ -13,7 +13,7 @@ import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressQuer
 import de.htwsaar.stl.adventara.quest.application.port.inbound.NpcQuestDirectory;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
-import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillSnapshotQuery;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -55,7 +55,7 @@ class NpcQuestGuiServiceTest {
     @Mock
     private PlayerQuestScopeQuery questScopeService;
     @Mock
-    private SkillProgressionService skillService;
+    private SkillSnapshotQuery skillService;
     @Mock
     private NpcQuestGuiMenu menu;
 
@@ -81,7 +81,7 @@ class NpcQuestGuiServiceTest {
                 VISIBLE_QUEST, QuestStatus.UNLOCKED,
                 OTHER_CAMPAIGN_QUEST, QuestStatus.LOCKED
         ));
-        when(skillService.getSkills(PLAYER_ID)).thenReturn(List.of());
+        when(skillService.snapshotsOf(PLAYER_ID)).thenReturn(List.of());
         when(progressQuery.allProgressOf(PLAYER_ID)).thenReturn(Map.of());
         when(questScopeService.getCurrentQuestNames(PLAYER_ID)).thenReturn(Set.of(VISIBLE_QUEST));
         when(npcQuests.offersFor(NPC_ID))
@@ -112,7 +112,7 @@ class NpcQuestGuiServiceTest {
         when(statusQuery.allFor(PLAYER_ID)).thenReturn(Map.of(
                 DELIVERY_QUEST, QuestStatus.ACTIVE
         ));
-        when(skillService.getSkills(PLAYER_ID)).thenReturn(List.of());
+        when(skillService.snapshotsOf(PLAYER_ID)).thenReturn(List.of());
         when(progressQuery.allProgressOf(PLAYER_ID)).thenReturn(Map.of());
         when(questScopeService.getCurrentQuestNames(PLAYER_ID)).thenReturn(Set.of(DELIVERY_QUEST));
         when(npcQuests.offersFor(NPC_ID)).thenReturn(List.of());
@@ -158,7 +158,7 @@ class NpcQuestGuiServiceTest {
         when(statusQuery.allFor(PLAYER_ID)).thenReturn(Map.of(
                 "hidden_dialogue", QuestStatus.UNLOCKED,
                 DELIVERY_QUEST, QuestStatus.ACTIVE));
-        when(skillService.getSkills(PLAYER_ID)).thenReturn(List.of());
+        when(skillService.snapshotsOf(PLAYER_ID)).thenReturn(List.of());
         when(progressQuery.allProgressOf(PLAYER_ID)).thenReturn(Map.of());
         when(questScopeService.getCurrentQuestNames(PLAYER_ID))
                 .thenReturn(Set.of("hidden_dialogue", DELIVERY_QUEST));

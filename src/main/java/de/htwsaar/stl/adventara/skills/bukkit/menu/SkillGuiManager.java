@@ -1,6 +1,5 @@
 package de.htwsaar.stl.adventara.skills.bukkit.menu;
 
-import de.htwsaar.stl.adventara.skills.domain.progression.experience.ExperienceCurve;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -16,11 +15,10 @@ public class SkillGuiManager {
     private final Map<UUID, SkillGuiMenu> abilityGuiMenu = new ConcurrentHashMap<>();
     private final SkillItemFactory skillItemFactory;
     private final AbilityItemFactory abilityItemFactory;
-    private final ExperienceCurve experienceCurve;
 
     /** Creates a fresh inventory holder for each opening, replacing only this player's previous menu. */
     public SkillGuiMenu open(UUID player) {
-        SkillGuiMenu menu = new SkillGuiMenu(skillItemFactory, abilityItemFactory, experienceCurve);
+        SkillGuiMenu menu = new SkillGuiMenu(skillItemFactory, abilityItemFactory);
         abilityGuiMenu.put(player, menu);
         return menu;
     }
