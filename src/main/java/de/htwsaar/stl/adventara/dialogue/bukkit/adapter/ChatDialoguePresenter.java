@@ -1,5 +1,7 @@
 package de.htwsaar.stl.adventara.dialogue.bukkit.adapter;
 
+import de.htwsaar.stl.adventara.bukkit.gui.ActionbarArbiter;
+import de.htwsaar.stl.adventara.bukkit.gui.ActionbarPriority;
 import de.htwsaar.stl.adventara.dialogue.application.model.DialogueView;
 import de.htwsaar.stl.adventara.dialogue.application.port.DialoguePresenter;
 import java.util.UUID;
@@ -14,6 +16,11 @@ public class ChatDialoguePresenter implements DialoguePresenter {
     private static final int CHAT_PADDING_LINES = 20;
     private static final int CHAT_TITLE_WIDTH = 32;
     private static final Component CHAT_PADDING = Component.text(" \n".repeat(CHAT_PADDING_LINES));
+    private final ActionbarArbiter actionbarArbiter;
+
+    public ChatDialoguePresenter(ActionbarArbiter actionbarArbiter) {
+        this.actionbarArbiter = actionbarArbiter;
+    }
 
     @Override
     public void show(UUID playerId, DialogueView view) {
@@ -36,13 +43,18 @@ public class ChatDialoguePresenter implements DialoguePresenter {
         }
 
         if (view.choiceTexts().isEmpty()) {
-            player.sendActionBar(Component.empty());
+            if (actionbarArbiter.tryDisplay(playerId, ActionbarPriority.DIALOG)) {
+                player.sendActionBar(Component.empty());
+            }
             player.sendMessage(Component.text("Jump: leave conversation", NamedTextColor.GRAY));
         } else {
             player.sendMessage(Component.text("W/S: move  |  Jump: choose  |  Sneak: leave",
                     NamedTextColor.GRAY));
-            player.sendActionBar(Component.text(
-                    "➤ " + view.choiceTexts().get(view.selectedIndex()), NamedTextColor.YELLOW));
+            if (actionbarArbiter.tryDisplay(playerId, ActionbarPriority.DIALOG)) {
+                player.sendActionBar(Component.text(
+                        "➤ " + view.choiceTexts().get(view.selectedIndex()),
+                        NamedTextColor.YELLOW));
+            }
         }
     }
 
