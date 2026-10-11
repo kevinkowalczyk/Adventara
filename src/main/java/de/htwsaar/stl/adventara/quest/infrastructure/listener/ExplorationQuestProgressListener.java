@@ -1,7 +1,7 @@
-package de.htwsaar.stl.adventara.quest.infrastructure.progress.listener;
+package de.htwsaar.stl.adventara.quest.infrastructure.listener;
 
 import de.htwsaar.stl.adventara.exploration.infrastructure.events.StructureDiscoveredEvent;
-import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressRecorder;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
@@ -16,7 +16,7 @@ public class ExplorationQuestProgressListener {
 
     private final DomainEventSubscriptions eventSubscriptions;
 
-    private final QuestProgressService progressService;
+    private final QuestProgressRecorder progressRecorder;
 
     /** Forwards the already platform-independent discovery type directly. */
 
@@ -27,7 +27,7 @@ public class ExplorationQuestProgressListener {
 
     @Subscribe
     public void onStructureDiscovery(StructureDiscoveredEvent event) {
-        progressService.handleStructureDiscovery(event.getPlayer(), event.getType());
+        progressRecorder.onStructureDiscovery(event.getPlayer(), event.getType());
     }
 
     @PreDestroy

@@ -12,7 +12,7 @@ import de.htwsaar.stl.adventara.quest.domain.lifecycle.QuestLifecycleService;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.RequirementContext;
-import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
+import de.htwsaar.stl.adventara.quest.application.service.QuestProgressService;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.service.QuestRequirementEvaluator;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
@@ -102,7 +102,7 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
                 QuestStatus.ACTIVE
         );
 
-        progressService.createProgress(
+        progressService.startTracking(
                 player, questKey
         );
 
@@ -156,7 +156,7 @@ public class QuestLifecycleServiceImpl implements QuestLifecycleService {
         }
 
         statusWriter.write(player, questKey, QuestStatus.READY);
-        progressService.deleteProgress(player, questKey);
+        progressService.stopTracking(player, questKey);
     }
 
     @Override

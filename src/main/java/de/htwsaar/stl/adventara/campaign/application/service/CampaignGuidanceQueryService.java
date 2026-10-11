@@ -23,7 +23,7 @@ import de.htwsaar.stl.adventara.quest.application.port.inbound.NpcQuestOfferQuer
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
-import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressQuery;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
@@ -49,7 +49,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
     private final CampaignRepository campaignRepository;
     private final QuestCatalogQuery questCatalog;
     private final QuestStatusQuery questStatuses;
-    private final QuestProgressService questProgressService;
+    private final QuestProgressQuery questProgress;
     private final NpcRepository npcRepository;
     private final NpcQuestOfferQuery npcQuestOfferQuery;
     private final DialogueQuestOfferQuery dialogueQuestOfferQuery;
@@ -73,7 +73,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
             CampaignRepository campaignRepository,
             QuestCatalogQuery questCatalog,
             QuestStatusQuery questStatuses,
-            QuestProgressService questProgressService,
+            QuestProgressQuery questProgress,
             NpcRepository npcRepository,
             NpcQuestOfferQuery npcQuestOfferQuery,
             DialogueQuestOfferQuery dialogueQuestOfferQuery
@@ -83,7 +83,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
         this.campaignRepository = Objects.requireNonNull(campaignRepository);
         this.questCatalog = Objects.requireNonNull(questCatalog);
         this.questStatuses = Objects.requireNonNull(questStatuses);
-        this.questProgressService = Objects.requireNonNull(questProgressService);
+        this.questProgress = Objects.requireNonNull(questProgress);
         this.npcRepository = Objects.requireNonNull(npcRepository);
         this.npcQuestOfferQuery = Objects.requireNonNull(npcQuestOfferQuery);
         this.dialogueQuestOfferQuery = Objects.requireNonNull(dialogueQuestOfferQuery);
@@ -293,7 +293,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
     /** Copies existing objective text and progress for one active quest. */
     private List<CampaignGuidanceObjective> objectiveProgress(UUID playerId, Quest quest) {
         Map<String, Integer> progress = Map.copyOf(
-                questProgressService.getProgress(playerId, quest.getId())
+                questProgress.progressOf(playerId, quest.getId())
         );
         return quest.getObjectives().stream()
                 .map(objective -> objectiveSnapshot(objective, progress))

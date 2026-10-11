@@ -1,11 +1,11 @@
-package de.htwsaar.stl.adventara.quest.infrastructure.progress.listener;
+package de.htwsaar.stl.adventara.quest.infrastructure.listener;
 
 import static org.mockito.Mockito.*;
 import static org.mockito.Mockito.mock;
 
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
 import de.htwsaar.stl.adventara.exploration.infrastructure.events.StructureDiscoveredEvent;
-import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressRecorder;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import java.util.UUID;
@@ -20,14 +20,14 @@ class ExplorationQuestProgressListenerTest {
     private static final long STRUCTURE_KEY = 42L;
 
     private EventBus eventBus;
-    private QuestProgressService progressService;
+    private QuestProgressRecorder progressRecorder;
     private ExplorationQuestProgressListener listener;
 
     @BeforeEach
     void setUp() {
         eventBus = new EventBus();
-        progressService = mock(QuestProgressService.class);
-        listener = new ExplorationQuestProgressListener(mock(DomainEventSubscriptions.class), progressService);
+        progressRecorder = mock(QuestProgressRecorder.class);
+        listener = new ExplorationQuestProgressListener(mock(DomainEventSubscriptions.class), progressRecorder);
         eventBus.register(listener);
     }
 
@@ -42,7 +42,7 @@ class ExplorationQuestProgressListenerTest {
         ));
 
         // Assert
-        verify(progressService).handleStructureDiscovery(PLAYER_ID, StructureType.ANCIENT_CITY);
+        verify(progressRecorder).onStructureDiscovery(PLAYER_ID, StructureType.ANCIENT_CITY);
     }
 
     @Test
@@ -59,6 +59,6 @@ class ExplorationQuestProgressListenerTest {
         ));
 
         // Assert
-        verifyNoMoreInteractions(progressService);
+        verifyNoMoreInteractions(progressRecorder);
     }
 }

@@ -32,7 +32,7 @@ import de.htwsaar.stl.adventara.quest.domain.model.objective.BlockObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.Requirement;
 import de.htwsaar.stl.adventara.quest.domain.progress.model.QuestProgress;
-import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressQuery;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
@@ -673,7 +673,7 @@ class CampaignGuidanceQueryServiceTest {
         }
     }
 
-    private static final class FakeQuestProgressService implements QuestProgressService {
+    private static final class FakeQuestProgressService implements QuestProgressQuery {
 
         private final Map<String, Map<String, Integer>> values = new HashMap<>();
         private int reads;
@@ -684,60 +684,14 @@ class CampaignGuidanceQueryServiceTest {
         }
 
         @Override
-        public void addObjectiveProgress(
-                UUID player, String questKey, String objectiveKey, int amount
-        ) {
-            throw new AssertionError("guidance is read-only");
-        }
-
-        @Override
-        public void deleteProgress(UUID player, String questKey) {
-            throw new AssertionError("guidance is read-only");
-        }
-
-        @Override
-        public void createProgress(UUID player, String questKey) {
-            throw new AssertionError("guidance is read-only");
-        }
-
-        @Override
-        public Optional<QuestProgress> getTracker(UUID player, String questKey) {
-            throw new AssertionError("guidance should copy objective progress");
-        }
-
-        @Override
-        public Map<String, Integer> getProgress(UUID player, String questKey) {
+        public Map<String, Integer> progressOf(UUID player, String questKey) {
             reads++;
             return values.getOrDefault(questKey, Map.of());
         }
 
         @Override
-        public Map<String, QuestProgress> getQuestProgress(UUID player) {
-            throw new AssertionError("guidance should only read active quest progress");
-        }
-
-        @Override
-        public boolean isCompleted(UUID player, String questKey, String objectiveKey) {
-            throw new AssertionError("guidance should not evaluate progress transitions");
-        }
-
-        @Override
-        public void handleBlockBreak(UUID player,
-                de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource source) {
-            throw new AssertionError("guidance is read-only");
-        }
-
-        @Override
-        public void handleEntityKill(UUID player,
-                de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey source,
-                de.htwsaar.stl.adventara.quest.domain.model.WorldPosition deathPosition) {
-            throw new AssertionError("guidance is read-only");
-        }
-
-        @Override
-        public void handleStructureDiscovery(UUID player,
-                de.htwsaar.stl.adventara.exploration.domain.model.StructureType structure) {
-            throw new AssertionError("guidance is read-only");
+        public Map<String, Map<String, Integer>> allProgressOf(UUID player) {
+            throw new AssertionError("guidance reads progress of selected quests only");
         }
     }
 

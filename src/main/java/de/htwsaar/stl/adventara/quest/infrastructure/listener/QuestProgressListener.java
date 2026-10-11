@@ -1,8 +1,8 @@
-package de.htwsaar.stl.adventara.quest.infrastructure.progress.listener;
+package de.htwsaar.stl.adventara.quest.infrastructure.listener;
 
 import de.htwsaar.stl.adventara.quest.domain.events.progress.BlockBrokenEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.EntityKillEvent;
-import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressRecorder;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
@@ -16,7 +16,7 @@ public class QuestProgressListener {
 
     private final DomainEventSubscriptions eventSubscriptions;
 
-    private final QuestProgressService progressService;
+    private final QuestProgressRecorder progressRecorder;
 
     /** Uses the immutable death snapshot to check identity and area in one update. */
 
@@ -27,13 +27,13 @@ public class QuestProgressListener {
 
     @Subscribe
     public void onEntityKillEvent(EntityKillEvent event) {
-        progressService.handleEntityKill(event.getPlayer(), event.getSource(), event.getPosition());
+        progressRecorder.onEntityKill(event.getPlayer(), event.getSource(), event.getPosition());
     }
 
     /** Sends a single block update covering exact identity and tag objectives together. */
     @Subscribe
     public void onBlockBrokeEvent(BlockBrokenEvent event) {
-        progressService.handleBlockBreak(event.getPlayer(), event.getSource());
+        progressRecorder.onBlockBreak(event.getPlayer(), event.getSource());
     }
 
     @PreDestroy

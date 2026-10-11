@@ -36,7 +36,7 @@ import de.htwsaar.stl.adventara.playerdata.domain.model.PlayerDataReadiness;
 import de.htwsaar.stl.adventara.playerdata.domain.model.PlayerDataReadinessState;
 import de.htwsaar.stl.adventara.quest.application.service.NpcQuestOfferQueryService;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
-import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
+import de.htwsaar.stl.adventara.quest.application.service.QuestProgressService;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.parser.ObjectiveFactory;

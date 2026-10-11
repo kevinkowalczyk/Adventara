@@ -13,7 +13,7 @@ import de.htwsaar.stl.adventara.quest.bukkit.menu.view.QuestView;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.view.QuestViewAssembler;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
-import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressQuery;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
@@ -53,7 +53,7 @@ class QuestGuiServiceTest {
     @Mock
     private QuestCatalogQuery questService;
     @Mock
-    private QuestProgressService progressService;
+    private QuestProgressQuery progressQuery;
     @Mock
     private SkillProgressionService skillService;
     @Mock
@@ -69,11 +69,11 @@ class QuestGuiServiceTest {
                 questScopeService,
                 statusQuery,
                 questService,
-                new QuestViewAssembler(progressService, skillService, npcRepository),
+                new QuestViewAssembler(progressQuery, skillService, npcRepository),
                 guidanceQuery
         );
         lenient().when(statusQuery.allFor(PLAYER_ID)).thenReturn(Map.of());
-        when(progressService.getQuestProgress(PLAYER_ID)).thenReturn(Map.of());
+        when(progressQuery.allProgressOf(PLAYER_ID)).thenReturn(Map.of());
         when(skillService.getSkills(PLAYER_ID)).thenReturn(List.of());
         lenient().when(questScopeService.getDialogueQuestNames(PLAYER_ID)).thenReturn(Set.of());
         lenient().when(guidanceQuery.getGuidance(PLAYER_ID)).thenReturn(trackedGuidance());

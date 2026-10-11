@@ -8,7 +8,8 @@ import de.htwsaar.stl.adventara.delivery.domain.RemovalResult;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.DeliveryObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
-import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressQuery;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressRecorder;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import java.util.Optional;
@@ -20,7 +21,8 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class QuestDeliveryServiceImpl implements QuestDeliveryService {
 
-    private final QuestProgressService progressService;
+    private final QuestProgressQuery progressQuery;
+    private final QuestProgressRecorder progressRecorder;
     private final QuestStatusQuery statusQuery;
     private final QuestCatalogQuery questCatalog;
     private final PlayerItemGateway itemGateway;
@@ -59,13 +61,11 @@ public class QuestDeliveryServiceImpl implements QuestDeliveryService {
             return DeliveryResult.WRONG_NPC;
         }
 
-        if (progressService.getTracker(playerId, questKey)
-                .filter(tracker -> tracker.asMap().containsKey(objectiveKey))
-                .isEmpty()) {
+        if (!progressQuery.progressOf(playerId, questKey).containsKey(objectiveKey)) {
             return DeliveryResult.QUEST_NOT_ACTIVE;
         }
 
-        int current = progressService.currentProgress(playerId, questKey, objectiveKey);
+        int current = progressQuery.currentProgress(playerId, questKey, objectiveKey);
         int remaining = delivery.amount() - current;
 
         if (remaining <= 0) {
@@ -91,7 +91,7 @@ public class QuestDeliveryServiceImpl implements QuestDeliveryService {
             return mapRemovalFailure(removal);
         }
 
-        progressService.addObjectiveProgress(playerId, questKey, objectiveKey, toDeliver);
+        progressRecorder.addDeliveryProgress(playerId, questKey, objectiveKey, toDeliver);
 
         return DeliveryResult.SUCCESS;
     }

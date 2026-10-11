@@ -58,20 +58,6 @@ class QuestProgressTest {
     }
 
     @Test
-    void asMapOrEmpty_ShouldExposeExistingProgressAndHandleMissingTrackers() {
-        // Arrange
-        var progress = tracker(2);
-
-        // Act
-        var existing = QuestProgress.asMapOrEmpty(progress);
-        var missing = QuestProgress.asMapOrEmpty(null);
-
-        // Assert
-        assertThat(existing).containsExactlyEntriesOf(Map.of("kill", 2));
-        assertThat(missing).isEmpty();
-    }
-
-    @Test
     void updateMilestone_ShouldNotStoreAnUnreachedMilestone() {
         // Arrange
         var progress = tracker(0);

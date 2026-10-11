@@ -3,7 +3,7 @@ package de.htwsaar.stl.adventara.quest.bukkit.tracker;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
-import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressQuery;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.entity.Player;
@@ -14,13 +14,13 @@ import java.util.*;
 public final class PlayerQuestTracker {
 
     private final UUID playerId;
-    private final QuestProgressCache progressCache;
+    private final QuestProgressQuery progressQuery;
     private final QuestSidebar sidebar;
     private final Map<String, Quest> pinnedQuests = new LinkedHashMap<>();
 
-    public PlayerQuestTracker(Player player, QuestProgressCache progressCache) {
+    public PlayerQuestTracker(Player player, QuestProgressQuery progressQuery) {
         this.playerId = player.getUniqueId();
-        this.progressCache = progressCache;
+        this.progressQuery = progressQuery;
         this.sidebar = new QuestSidebar(player);
     }
 
@@ -85,12 +85,10 @@ public final class PlayerQuestTracker {
     }
 
     private void appendObjectiveLines(List<Component> lines, Quest quest) {
-        var questProgress = progressCache.get(playerId, quest.getId());
+        Map<String, Integer> questProgress = progressQuery.progressOf(playerId, quest.getId());
 
         for (Objective objective : quest.getObjectives()) {
-            int currentAmount = questProgress
-                    .map(progress -> progress.getProgress(objective.getKey()))
-                    .orElse(0);
+            int currentAmount = questProgress.getOrDefault(objective.getKey(), 0);
 
             lines.add(objectiveLine(objective, currentAmount));
         }

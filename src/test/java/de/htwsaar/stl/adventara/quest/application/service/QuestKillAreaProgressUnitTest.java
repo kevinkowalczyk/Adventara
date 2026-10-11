@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.quest.infrastructure.progress.service;
+package de.htwsaar.stl.adventara.quest.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -13,8 +13,7 @@ import de.htwsaar.stl.adventara.quest.domain.model.objective.QuestArea;
 import de.htwsaar.stl.adventara.quest.domain.progress.model.QuestProgress;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
-import de.htwsaar.stl.adventara.quest.infrastructure.progress.database.QuestProgressDao;
-import de.htwsaar.stl.adventara.quest.infrastructure.progress.listener.QuestProgressListener;
+import de.htwsaar.stl.adventara.quest.infrastructure.listener.QuestProgressListener;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
@@ -23,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import org.greenrobot.eventbus.EventBus;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,8 +34,8 @@ class QuestKillAreaProgressUnitTest {
     private final EventBus bus = new EventBus();
     private final QuestProgressCache cache = mock(QuestProgressCache.class);
     private final QuestCatalogQuery quests = mock(QuestCatalogQuery.class);
-    private final QuestProgressServiceImpl service = new QuestProgressServiceImpl(
-            cache, mock(QuestProgressDao.class), quests,
+    private final QuestProgressService service = new QuestProgressService(
+            cache, (player, questKey) -> CompletableFuture.completedFuture(null), quests,
             new GreenrobotDomainEventPublisher(bus));
     private final QuestProgressListener listener = new QuestProgressListener(mock(DomainEventSubscriptions.class), service);
 

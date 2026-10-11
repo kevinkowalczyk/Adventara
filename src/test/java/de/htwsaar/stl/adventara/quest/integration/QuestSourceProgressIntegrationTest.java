@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.quest.infrastructure.progress.service;
+package de.htwsaar.stl.adventara.quest.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.clearInvocations;
@@ -26,8 +26,8 @@ import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.QuestArea;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.infrastructure.progress.cache.QuestProgressCacheImpl;
-import de.htwsaar.stl.adventara.quest.infrastructure.progress.database.QuestProgressDao;
-import de.htwsaar.stl.adventara.quest.infrastructure.progress.listener.QuestProgressListener;
+import de.htwsaar.stl.adventara.quest.application.service.QuestProgressService;
+import de.htwsaar.stl.adventara.quest.infrastructure.listener.QuestProgressListener;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
@@ -38,6 +38,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 import org.junit.jupiter.api.AfterEach;
@@ -56,8 +57,8 @@ public class QuestSourceProgressIntegrationTest {
     private final PlayerDataCache playerDataCache = mock(PlayerDataCache.class);
     private final QuestCatalogQuery questService = mock(QuestCatalogQuery.class);
     private final QuestProgressCacheImpl cache = new QuestProgressCacheImpl(playerDataCache);
-    private final QuestProgressServiceImpl progressService = new QuestProgressServiceImpl(
-            cache, mock(QuestProgressDao.class), questService,
+    private final QuestProgressService progressService = new QuestProgressService(
+            cache, (player, questKey) -> CompletableFuture.completedFuture(null), questService,
             new GreenrobotDomainEventPublisher(eventBus));
     private final QuestProgressListener progressListener =
             new QuestProgressListener(mock(DomainEventSubscriptions.class), progressService);
@@ -89,7 +90,7 @@ public class QuestSourceProgressIntegrationTest {
         eventBus.post(event);
 
         // Assert
-        assertThat(progressService.getProgress(player, QUEST_ID))
+        assertThat(progressService.progressOf(player, QUEST_ID))
                 .containsEntry("exact", 1).containsEntry("group", 1);
         assertThat(events.updates).hasSize(1);
         assertThat(events.ready).hasSize(1);
@@ -110,7 +111,7 @@ public class QuestSourceProgressIntegrationTest {
         gameplay.recordEntityKill(player, bat, new WorldPosition("world", 1, 2));
 
         // Assert
-        assertThat(progressService.getProgress(player, QUEST_ID))
+        assertThat(progressService.progressOf(player, QUEST_ID))
                 .containsEntry("glass", 1).containsEntry("bat", 1);
         assertThat(events.updates).hasSize(2);
         assertThat(events.ready).isEmpty();
@@ -150,7 +151,7 @@ public class QuestSourceProgressIntegrationTest {
                 new WorldPosition("world", 0, 0)));
 
         // Assert
-        assertThat(progressService.getProgress(player, QUEST_ID))
+        assertThat(progressService.progressOf(player, QUEST_ID))
                 .containsEntry("exact", 1).containsEntry("wood", 1).containsEntry("goblin", 1);
         assertThat(events.updates).hasSize(2);
     }
@@ -161,7 +162,7 @@ public class QuestSourceProgressIntegrationTest {
         quest.setId(QUEST_ID);
         quest.setObjectives(objectives);
         when(questService.getQuest(QUEST_ID)).thenReturn(Optional.of(quest));
-        progressService.createProgress(player, QUEST_ID);
+        progressService.startTracking(player, QUEST_ID);
         clearInvocations(playerDataCache);
     }
 

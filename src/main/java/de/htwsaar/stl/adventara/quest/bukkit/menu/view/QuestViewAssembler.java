@@ -6,8 +6,7 @@ import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.DeliveryObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.RequirementContext;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.TalkToNpcRequirement;
-import de.htwsaar.stl.adventara.quest.domain.progress.model.QuestProgress;
-import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
@@ -30,7 +29,7 @@ import java.util.stream.Stream;
 @RequiredArgsConstructor
 public final class QuestViewAssembler {
 
-    private final QuestProgressService progressService;
+    private final QuestProgressQuery progressQuery;
     private final SkillProgressionService skillService;
     private final NpcRepository npcRepository;
 
@@ -52,14 +51,14 @@ public final class QuestViewAssembler {
                         .toList(),
                 activatedViaNpc
         );
-        Map<String, QuestProgress> progress = progressService.getQuestProgress(player);
+        Map<String, Map<String, Integer>> progress = progressQuery.allProgressOf(player);
         Map<String, String> npcNames = new HashMap<>();
 
         return quests.stream()
                 .map(quest -> new QuestView(
                         quest,
                         statuses.getOrDefault(quest.getId(), QuestStatus.LOCKED),
-                        QuestProgress.asMapOrEmpty(progress.get(quest.getId())),
+                        progress.getOrDefault(quest.getId(), Map.of()),
                         context,
                         npcDisplayNames(quest, npcNames),
                         Optional.empty()

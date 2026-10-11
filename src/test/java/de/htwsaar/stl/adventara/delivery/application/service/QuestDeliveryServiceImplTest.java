@@ -5,8 +5,8 @@ import de.htwsaar.stl.adventara.delivery.domain.RemovalResult;
 import de.htwsaar.stl.adventara.delivery.application.port.PlayerItemGateway;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.DeliveryObjective;
-import de.htwsaar.stl.adventara.quest.domain.progress.model.QuestProgress;
-import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressQuery;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressRecorder;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import org.junit.jupiter.api.Test;
@@ -35,18 +35,18 @@ class QuestDeliveryServiceImplTest {
     private static final int FIRST_DELIVERY = 4;
     private static final int REMAINING = REQUIRED - FIRST_DELIVERY;
 
-    @Mock private QuestProgressService progressService;
+    @Mock private QuestProgressQuery progressQuery;
+    @Mock private QuestProgressRecorder progressRecorder;
     @Mock private QuestStatusQuery statusService;
     @Mock private QuestCatalogQuery questService;
     @Mock private PlayerItemGateway itemGateway;
-    @Mock private QuestProgress tracker;
     @InjectMocks private QuestDeliveryServiceImpl deliveryService;
 
     @Test
     void deliver_ShouldAcceptPartialDeliveryAndOnlyTakeRemainingOnNextVisit() {
         UUID player = UUID.randomUUID();
         givenActiveDelivery(player);
-        when(progressService.currentProgress(player, QUEST, OBJECTIVE)).thenReturn(0, FIRST_DELIVERY);
+        when(progressQuery.currentProgress(player, QUEST, OBJECTIVE)).thenReturn(0, FIRST_DELIVERY);
         when(itemGateway.count(player, ITEM)).thenReturn(FIRST_DELIVERY, REQUIRED);
         when(itemGateway.remove(player, ITEM, FIRST_DELIVERY)).thenReturn(RemovalResult.REMOVED);
         when(itemGateway.remove(player, ITEM, REMAINING)).thenReturn(RemovalResult.REMOVED);
@@ -56,8 +56,8 @@ class QuestDeliveryServiceImplTest {
 
         verify(itemGateway).remove(player, ITEM, FIRST_DELIVERY);
         verify(itemGateway).remove(player, ITEM, REMAINING);
-        verify(progressService).addObjectiveProgress(player, QUEST, OBJECTIVE, FIRST_DELIVERY);
-        verify(progressService).addObjectiveProgress(player, QUEST, OBJECTIVE, REMAINING);
+        verify(progressRecorder).addDeliveryProgress(player, QUEST, OBJECTIVE, FIRST_DELIVERY);
+        verify(progressRecorder).addDeliveryProgress(player, QUEST, OBJECTIVE, REMAINING);
     }
 
     @Test
@@ -69,7 +69,7 @@ class QuestDeliveryServiceImplTest {
         assertThat(deliveryService.deliver(player, NPC, QUEST, OBJECTIVE)).isEqualTo(NOT_ENOUGH_ITEMS);
 
         verify(itemGateway, never()).remove(any(), any(), anyInt());
-        verify(progressService, never()).addObjectiveProgress(any(), any(), any(), anyInt());
+        verify(progressRecorder, never()).addDeliveryProgress(any(), any(), any(), anyInt());
     }
 
     @Test
@@ -77,7 +77,7 @@ class QuestDeliveryServiceImplTest {
         UUID player = UUID.randomUUID();
         when(statusService.isActive(player, QUEST)).thenReturn(true);
         when(questService.getQuest(QUEST)).thenReturn(Optional.of(quest()));
-        when(progressService.getTracker(player, QUEST)).thenReturn(Optional.empty());
+        when(progressQuery.progressOf(player, QUEST)).thenReturn(Map.of());
 
         assertThat(deliveryService.deliver(player, NPC, QUEST, OBJECTIVE)).isEqualTo(QUEST_NOT_ACTIVE);
 
@@ -104,14 +104,14 @@ class QuestDeliveryServiceImplTest {
 
         assertThat(deliveryService.deliver(player, NPC, QUEST, OBJECTIVE)).isEqualTo(NOT_ENOUGH_ITEMS);
 
-        verify(progressService, never()).addObjectiveProgress(any(), any(), any(), anyInt());
+        verify(progressRecorder, never()).addDeliveryProgress(any(), any(), any(), anyInt());
     }
 
     @Test
     void deliver_ShouldNotRemoveItemsForCompletedObjective() {
         UUID player = UUID.randomUUID();
         givenActiveDelivery(player);
-        when(progressService.currentProgress(player, QUEST, OBJECTIVE)).thenReturn(REQUIRED);
+        when(progressQuery.currentProgress(player, QUEST, OBJECTIVE)).thenReturn(REQUIRED);
 
         assertThat(deliveryService.deliver(player, NPC, QUEST, OBJECTIVE)).isEqualTo(ALREADY_COMPLETED);
 
@@ -131,8 +131,7 @@ class QuestDeliveryServiceImplTest {
         ));
         when(statusService.isActive(playerId, QUEST)).thenReturn(true);
         when(questService.getQuest(QUEST)).thenReturn(Optional.of(quest));
-        when(progressService.getTracker(playerId, QUEST)).thenReturn(Optional.of(tracker));
-        when(tracker.asMap()).thenReturn(Map.of(OBJECTIVE, 0, secondObjective, 0));
+        when(progressQuery.progressOf(playerId, QUEST)).thenReturn(Map.of(OBJECTIVE, 0, secondObjective, 0));
         when(itemGateway.count(playerId, stone)).thenReturn(FIRST_DELIVERY);
         when(itemGateway.remove(playerId, stone, FIRST_DELIVERY)).thenReturn(RemovalResult.REMOVED);
 
@@ -143,7 +142,7 @@ class QuestDeliveryServiceImplTest {
         assertThat(result).as("the requested delivery objective should succeed").isEqualTo(SUCCESS);
         verify(itemGateway).remove(playerId, stone, FIRST_DELIVERY);
         verify(itemGateway, never()).remove(eq(playerId), eq(ITEM), anyInt());
-        verify(progressService).addObjectiveProgress(playerId, QUEST, secondObjective, FIRST_DELIVERY);
+        verify(progressRecorder).addDeliveryProgress(playerId, QUEST, secondObjective, FIRST_DELIVERY);
     }
 
     @Test
@@ -157,7 +156,7 @@ class QuestDeliveryServiceImplTest {
         // Assert
         assertThat(result).as("delivery requires an active quest")
                 .isEqualTo(QUEST_NOT_ACTIVE);
-        verifyNoInteractions(questService, progressService, itemGateway);
+        verifyNoInteractions(questService, progressQuery, progressRecorder, itemGateway);
     }
 
     @Test
@@ -172,7 +171,7 @@ class QuestDeliveryServiceImplTest {
         // Assert
         assertThat(result).as("delivery cannot continue without a quest definition")
                 .isEqualTo(QUEST_NOT_FOUND);
-        verifyNoInteractions(progressService, itemGateway);
+        verifyNoInteractions(progressQuery, progressRecorder, itemGateway);
     }
 
     @Test
@@ -187,7 +186,7 @@ class QuestDeliveryServiceImplTest {
         // Assert
         assertThat(result).as("an unknown objective cannot receive deliveries")
                 .isEqualTo(OBJECTIVE_NOT_FOUND);
-        verifyNoInteractions(progressService, itemGateway);
+        verifyNoInteractions(progressQuery, progressRecorder, itemGateway);
     }
 
     @Test
@@ -202,7 +201,7 @@ class QuestDeliveryServiceImplTest {
         // Assert
         assertThat(result).as("items must be delivered to the objective's NPC")
                 .isEqualTo(WRONG_NPC);
-        verifyNoInteractions(progressService, itemGateway);
+        verifyNoInteractions(progressQuery, progressRecorder, itemGateway);
     }
 
     @Test
@@ -220,7 +219,7 @@ class QuestDeliveryServiceImplTest {
         // Assert
         assertThat(result).as("an unavailable player should be reported to the caller")
                 .isEqualTo(PLAYER_NOT_AVAILABLE);
-        verify(progressService, never()).addObjectiveProgress(any(), any(), any(), anyInt());
+        verify(progressRecorder, never()).addDeliveryProgress(any(), any(), any(), anyInt());
     }
 
     private void givenActiveQuest(UUID playerId) {
@@ -235,8 +234,7 @@ class QuestDeliveryServiceImplTest {
     private void givenActiveDelivery(UUID player, Map<String, Integer> progress) {
         when(statusService.isActive(player, QUEST)).thenReturn(true);
         when(questService.getQuest(QUEST)).thenReturn(Optional.of(quest()));
-        when(progressService.getTracker(player, QUEST)).thenReturn(Optional.of(tracker));
-        when(tracker.asMap()).thenReturn(progress);
+        when(progressQuery.progressOf(player, QUEST)).thenReturn(progress);
     }
 
     private Quest quest() {

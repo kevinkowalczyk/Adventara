@@ -15,7 +15,7 @@ import de.htwsaar.stl.adventara.quest.domain.model.requirement.CompletedQuestReq
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.Requirement;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.SkillLevelRequirement;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.TalkToNpcRequirement;
-import de.htwsaar.stl.adventara.quest.domain.progress.service.QuestProgressService;
+import de.htwsaar.stl.adventara.quest.application.service.QuestProgressService;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
@@ -72,7 +72,7 @@ class QuestLifecycleServiceUnitTest {
         questLifecycleService.activateQuest(player, questName);
 
         verify(statusWriter).write(player, questName, QuestStatus.ACTIVE);
-        verify(progressService).createProgress(player, questName);
+        verify(progressService).startTracking(player, questName);
     }
 
     @Test
@@ -84,7 +84,7 @@ class QuestLifecycleServiceUnitTest {
         questLifecycleService.activateQuest(player, questName);
 
         verify(statusWriter, never()).write(any(), any(), any());
-        verify(progressService, never()).createProgress(any(), any());
+        verify(progressService, never()).startTracking(any(), any());
     }
 
     @Test
@@ -377,7 +377,7 @@ class QuestLifecycleServiceUnitTest {
 
         // Assert
         verify(statusWriter).write(player, questKey, QuestStatus.READY);
-        verify(progressService).deleteProgress(player, questKey);
+        verify(progressService).stopTracking(player, questKey);
     }
 
     @Test
@@ -392,7 +392,7 @@ class QuestLifecycleServiceUnitTest {
 
         // Assert
         verify(statusWriter).write(playerId, questKey, QuestStatus.ACTIVE);
-        verify(progressService).createProgress(playerId, questKey);
+        verify(progressService).startTracking(playerId, questKey);
         var eventCaptor = org.mockito.ArgumentCaptor.forClass(QuestActivatedEvent.class);
         verify(eventPublisher).publish(eventCaptor.capture());
         assertThat(eventCaptor.getValue().getPlayer()).as("activation event should identify the player")
@@ -418,7 +418,7 @@ class QuestLifecycleServiceUnitTest {
         var order = inOrder(statusWriter);
         order.verify(statusWriter).write(playerId, questKey, QuestStatus.UNLOCKED);
         order.verify(statusWriter).write(playerId, questKey, QuestStatus.ACTIVE);
-        verify(progressService).createProgress(playerId, questKey);
+        verify(progressService).startTracking(playerId, questKey);
         verify(eventPublisher).publish(isA(QuestUnlockedEvent.class));
         verify(eventPublisher).publish(isA(QuestActivatedEvent.class));
     }
@@ -574,7 +574,7 @@ class QuestLifecycleServiceUnitTest {
 
         // Assert
         verify(statusWriter).write(playerId, questKey, QuestStatus.ACTIVE);
-        verify(progressService).createProgress(playerId, questKey);
+        verify(progressService).startTracking(playerId, questKey);
         var eventCaptor = org.mockito.ArgumentCaptor.forClass(QuestActivatedEvent.class);
         verify(eventPublisher).publish(eventCaptor.capture());
         assertThat(eventCaptor.getValue().getQuestKey())
@@ -604,7 +604,7 @@ class QuestLifecycleServiceUnitTest {
 
         // Assert
         verify(statusWriter).write(playerId, questKey, QuestStatus.UNLOCKED);
-        verify(progressService, never()).createProgress(any(), any());
+        verify(progressService, never()).startTracking(any(), any());
         verify(eventPublisher).publish(isA(QuestUnlockedEvent.class));
 
         // Act
@@ -614,7 +614,7 @@ class QuestLifecycleServiceUnitTest {
         var statusOrder = inOrder(statusWriter);
         statusOrder.verify(statusWriter).write(playerId, questKey, QuestStatus.UNLOCKED);
         statusOrder.verify(statusWriter).write(playerId, questKey, QuestStatus.ACTIVE);
-        verify(progressService).createProgress(playerId, questKey);
+        verify(progressService).startTracking(playerId, questKey);
         var eventOrder = inOrder(eventPublisher);
         eventOrder.verify(eventPublisher).publish(isA(QuestUnlockedEvent.class));
         eventOrder.verify(eventPublisher).publish(isA(QuestActivatedEvent.class));
@@ -682,7 +682,7 @@ class QuestLifecycleServiceUnitTest {
         assertThat(result).as("accepting an unlocked quest through dialogue should start it")
                 .isEqualTo(AcceptanceResult.UNLOCKED);
         verify(statusWriter).write(playerId, questKey, QuestStatus.ACTIVE);
-        verify(progressService).createProgress(playerId, questKey);
+        verify(progressService).startTracking(playerId, questKey);
         verify(eventPublisher).publish(isA(QuestActivatedEvent.class));
     }
 }
