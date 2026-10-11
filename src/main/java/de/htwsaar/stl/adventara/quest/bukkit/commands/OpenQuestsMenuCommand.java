@@ -4,7 +4,10 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import de.htwsaar.stl.adventara.bukkit.commands.CommandHolder;
-import de.htwsaar.stl.adventara.quest.bukkit.menu.QuestGuiController;
+import de.htwsaar.stl.adventara.PlatformTaskScheduler;
+import de.htwsaar.stl.adventara.bukkit.gui.MenuNavigator;
+import de.htwsaar.stl.adventara.bukkit.gui.MenuTarget;
+import java.util.UUID;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import lombok.RequiredArgsConstructor;
@@ -16,7 +19,8 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class OpenQuestsMenuCommand implements CommandHolder {
 
-    private final QuestGuiController controller;
+    private final MenuNavigator navigator;
+    private final PlatformTaskScheduler taskScheduler;
 
     @Override
     public LiteralCommandNode<CommandSourceStack> createCommand() {
@@ -32,7 +36,8 @@ public class OpenQuestsMenuCommand implements CommandHolder {
             return 0;
         }
 
-        controller.openMenu(player.getUniqueId());
+        UUID playerId = player.getUniqueId();
+        taskScheduler.executeForPlayer(playerId, () -> navigator.open(playerId, MenuTarget.JOURNAL));
 
         return Command.SINGLE_SUCCESS;
     }

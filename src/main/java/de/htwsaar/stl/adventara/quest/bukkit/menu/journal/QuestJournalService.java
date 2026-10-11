@@ -1,0 +1,116 @@
+package de.htwsaar.stl.adventara.quest.bukkit.menu.journal;
+
+import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidancePresentation;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignCatalogQuery;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignGuidanceQuery;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerQuestScopeQuery;
+import de.htwsaar.stl.adventara.campaign.application.service.CampaignGuidancePresenter;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
+import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestCard;
+import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestCardModel;
+import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestCardOrdering;
+import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestDetail;
+import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestDetailModel;
+import de.htwsaar.stl.adventara.quest.bukkit.menu.view.QuestView;
+import de.htwsaar.stl.adventara.quest.bukkit.menu.view.QuestViewAssembler;
+import de.htwsaar.stl.adventara.quest.domain.model.Availability;
+import de.htwsaar.stl.adventara.quest.domain.model.Quest;
+import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+/**
+ * Prepares journal cards, quest details and guidance from inbound queries, without platform
+ * objects. Reads cached state only and may run on any thread.
+ */
+@Component
+@RequiredArgsConstructor
+public class QuestJournalService {
+
+    private final PlayerQuestScopeQuery questScope;
+    private final PlayerCampaignStateReader campaignState;
+    private final CampaignCatalogQuery campaignCatalog;
+    private final CampaignGuidanceQuery guidanceQuery;
+    private final QuestStatusQuery statusQuery;
+    private final QuestCatalogQuery questCatalog;
+    private final QuestViewAssembler viewAssembler;
+    private final CampaignGuidancePresenter guidancePresenter = new CampaignGuidancePresenter();
+
+    /**
+     * @param tracked ids of the quests pinned to the player's sidebar
+     * @return the cards of the tab within the scope, sorted for the journal
+     */
+    public List<QuestCard> cards(UUID player, QuestJournalScope scope, QuestJournalTab tab, Set<String> tracked) {
+        Objects.requireNonNull(player, "player");
+        Map<String, QuestStatus> statuses = statusQuery.allFor(player);
+        List<Quest> quests = visibleQuests(player, scope).stream()
+                .filter(quest -> tab.shows(statuses.getOrDefault(quest.id(), QuestStatus.LOCKED)))
+                .toList();
+        Optional<String> trackedCampaign = campaignState.getTrackedCampaign(player);
+
+        return viewAssembler.assemble(player, quests, statuses, Optional.empty()).stream()
+                .map(view -> new QuestCardOrdering.Entry(view, campaignCatalog.campaignOfQuest(view.quest().id())))
+                .sorted(QuestCardOrdering.comparator(trackedCampaign))
+                .map(entry -> QuestCardModel.journalCard(entry.view(), entry.campaign(),
+                        tracked.contains(entry.view().quest().id()), this::questName))
+                .toList();
+    }
+
+    /**
+     * @param npcId the NPC whose menu shows the quest, so its talk requirement counts as met
+     * @return the quest's details, or empty if the quest has no definition (anymore)
+     */
+    public Optional<QuestDetail> detail(UUID player, String questId, Set<String> tracked, Optional<String> npcId) {
+        return questCatalog.getQuest(questId).map(quest -> {
+            QuestView view = viewAssembler.assemble(player, List.of(quest), statusQuery.allFor(player), npcId)
+                    .getFirst();
+            return QuestDetailModel.of(view, campaignCatalog.campaignOfQuest(questId),
+                    tracked.contains(questId), this::questName, npcId);
+        });
+    }
+
+    /** @return the tracked campaign's guidance formatted as text */
+    public CampaignGuidancePresentation guidance(UUID player) {
+        return guidancePresenter.present(guidanceQuery.getGuidance(player));
+    }
+
+    public Optional<QuestStatus> status(UUID player, String questId) {
+        return statusQuery.statusOf(player, questId);
+    }
+
+    public String questName(String questId) {
+        return questCatalog.getQuest(questId).map(Quest::name).orElse(questId);
+    }
+
+    /** Resolves the scope's ids in order; unaccepted dialogue quests stay hidden. */
+    private List<Quest> visibleQuests(UUID player, QuestJournalScope scope) {
+        Set<String> dialogueQuests = questScope.getDialogueQuestNames(player);
+        return scopeIds(player, scope).stream()
+                .flatMap(questId -> questCatalog.getQuest(questId).stream())
+                .filter(quest -> quest.method() != Availability.DIALOGUE || dialogueQuests.contains(quest.id()))
+                .toList();
+    }
+
+    private Collection<String> scopeIds(UUID player, QuestJournalScope scope) {
+        return switch (scope) {
+            case EVERYTHING -> questScope.getAllActiveQuestNames(player);
+            case STORY -> questScope.getTrackedCampaignQuestNames(player);
+            case SIDE_QUESTS -> questScope.getStandaloneQuestNames();
+            case ALL_CAMPAIGNS -> {
+                Set<String> campaignQuests = new LinkedHashSet<>(questScope.getAllActiveQuestNames(player));
+                campaignQuests.removeAll(questScope.getStandaloneQuestNames());
+                yield campaignQuests;
+            }
+        };
+    }
+}

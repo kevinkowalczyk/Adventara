@@ -89,7 +89,7 @@ class QuestViewAssemblerTest {
     }
 
     @Test
-    void assembleForJournal_ShouldExplainRewardClaimWithoutChangingNpcCards() {
+    void assemble_ShouldOnlyCountTheNpcRequirementForTheNpcMenu() {
         // Arrange
         Quest quest = deliveryQuest();
         when(npcRepository.displayNameOf(NPC_ID)).thenReturn(NPC_ID);
@@ -100,15 +100,13 @@ class QuestViewAssemblerTest {
         Map<String, QuestStatus> statuses = Map.of(QUEST_KEY, QuestStatus.READY);
 
         // Act
-        QuestView journal = assembler.assembleForJournal(
+        QuestView journal = assembler.assemble(
                 PLAYER_ID, List.of(quest), statuses, Optional.empty()).getFirst();
         QuestView npc = assembler.assemble(
                 PLAYER_ID, List.of(quest), statuses, Optional.of(NPC_ID)).getFirst();
 
         // Assert
-        assertThat(journal.journalActionText()).contains(
-                "Left click to complete this quest and claim its rewards.");
-        assertThat(npc.journalActionText()).isEmpty();
+        assertThat(journal.requirementContext().activatedViaNpc()).isEmpty();
         assertThat(npc.requirementContext().activatedViaNpc()).contains(NPC_ID);
     }
 
