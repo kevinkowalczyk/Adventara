@@ -164,16 +164,12 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
     @Override
     public CompletableFuture<Void> saveAndRemove(UUID player) {
         CompletableFuture<Void> encounterOutcomesApplied = new CompletableFuture<>();
-        PlayerLoadCoordinator.Session session;
-        CompletableFuture<Void> saved;
-        // Install the leave barrier before a concurrent rejoin can enqueue its load.
-        synchronized (loadCoordinator) {
-            session = loadCoordinator.endCurrentSession(player);
-            saved = loadCoordinator.enqueue(player, () -> encounterOutcomesApplied.thenCompose(ignored ->
-                    CompletableFuture.runAsync(() -> saveAndUnload(session), dbExecutor)));
-        }
-        stopEncounters(session, encounterOutcomesApplied);
-        return saved;
+        // A rejoin either happened before this logout or queues its load behind the save.
+        PlayerLoadCoordinator.EndedSession<Void> logout = loadCoordinator.endSessionAndEnqueue(player,
+                session -> encounterOutcomesApplied.thenCompose(ignored ->
+                        CompletableFuture.runAsync(() -> saveAndUnload(session), dbExecutor)));
+        stopEncounters(logout.session(), encounterOutcomesApplied);
+        return logout.completion();
     }
 
     /** Lets running encounters record their results before the final save captures the data. */

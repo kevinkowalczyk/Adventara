@@ -236,4 +236,40 @@ class PlayerLoadCoordinatorTest {
         assertThat(coordinator.getReadiness(player).state())
                 .isEqualTo(PlayerDataReadinessState.FAILED);
     }
+
+    @Test
+    void endSessionAndEnqueue_ShouldQueueARejoinLoadBehindTheLogoutWork() {
+        // Arrange
+        UUID player = UUID.randomUUID();
+        var login = coordinator.beginSession(player);
+        CompletableFuture<Void> logoutWork = new CompletableFuture<>();
+        var logout = coordinator.endSessionAndEnqueue(player, ended -> logoutWork);
+
+        // Act
+        var rejoin = coordinator.beginSession(player);
+        var load = coordinator.enqueue(player, () -> CompletableFuture.completedFuture("loaded"));
+
+        // Assert
+        assertThat(logout.session()).isEqualTo(login);
+        assertThat(load).as("the rejoin load waits for the logout work").isNotDone();
+        logoutWork.complete(null);
+        assertThat(load.join()).isEqualTo("loaded");
+        assertThat(coordinator.isStillCurrent(player, rejoin.generation())).isTrue();
+    }
+
+    @Test
+    void enqueue_ShouldStartTheNextOperationAfterAFailure() {
+        // Arrange
+        UUID player = UUID.randomUUID();
+        var failed = coordinator.enqueue(player, () -> {
+            throw new IllegalStateException("database unavailable");
+        });
+
+        // Act
+        var next = coordinator.enqueue(player, () -> CompletableFuture.completedFuture("saved"));
+
+        // Assert
+        assertThat(failed).isCompletedExceptionally();
+        assertThat(next.join()).isEqualTo("saved");
+    }
 }

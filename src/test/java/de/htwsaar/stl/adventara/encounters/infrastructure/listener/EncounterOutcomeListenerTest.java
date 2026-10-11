@@ -128,7 +128,7 @@ public class EncounterOutcomeListenerTest {
     void unloadedPlayer_ShouldAcknowledgeWithoutRecreatingCacheData() {
         // Arrange
         coordinator.endCurrentSession(player);
-        coordinator.applyIfInactive(login, () -> cache.remove(player));
+        coordinator.applyIfInactive(login, () -> true, () -> cache.remove(player));
         // Act
         var applied = listener.publish(result(EncounterOutcome.FAILED)).toCompletableFuture();
         // Assert
