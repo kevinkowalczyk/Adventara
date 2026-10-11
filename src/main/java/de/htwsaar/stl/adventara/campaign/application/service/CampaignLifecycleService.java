@@ -1,7 +1,9 @@
 package de.htwsaar.stl.adventara.campaign.application.service;
 
 import de.htwsaar.stl.adventara.campaign.application.port.CampaignStateStore;
-import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignLifecycleService;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignCompletionUseCase;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignInteractionUseCase;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignUnlockUseCase;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
 import de.htwsaar.stl.adventara.campaign.domain.events.CampaignActivatedEvent;
@@ -26,7 +28,8 @@ import org.springframework.stereotype.Service;
  */
 @Service
 @RequiredArgsConstructor
-public class CampaignLifecycleServiceImpl implements CampaignLifecycleService {
+public class CampaignLifecycleService implements CampaignInteractionUseCase, CampaignCompletionUseCase,
+        CampaignUnlockUseCase {
 
     private final CampaignStateStore store;
     private final CampaignRepository campaignRepository;
@@ -44,8 +47,8 @@ public class CampaignLifecycleServiceImpl implements CampaignLifecycleService {
         });
     }
 
-    @Override
-    public void selectCampaign(UUID playerId, String campaignId) {
+    /** Tracks an in-progress campaign without changing campaign states. */
+    private void selectCampaign(UUID playerId, String campaignId) {
         if (!hasStatus(playerId, campaignId, CampaignStatus.IN_PROGRESS)) {
             return;
         }
@@ -62,8 +65,8 @@ public class CampaignLifecycleServiceImpl implements CampaignLifecycleService {
         }
     }
 
-    @Override
-    public void activateCampaign(UUID playerId, String campaignId) {
+    /** AVAILABLE -> IN_PROGRESS; tracks it and publishes before unlocking its quests. */
+    private void activateCampaign(UUID playerId, String campaignId) {
         if (!hasStatus(playerId, campaignId, CampaignStatus.AVAILABLE)) {
             return;
         }
@@ -74,8 +77,8 @@ public class CampaignLifecycleServiceImpl implements CampaignLifecycleService {
         questUnlocks.unlockEligible(playerId, campaignRepository.getQuestKeys(campaignId));
     }
 
-    @Override
-    public void completeCampaign(UUID playerId, String campaignId) {
+    /** IN_PROGRESS -> COMPLETED; clears own tracking, publishes, then unlocks dependents. */
+    private void completeCampaign(UUID playerId, String campaignId) {
         if (!hasStatus(playerId, campaignId, CampaignStatus.IN_PROGRESS)) {
             return;
         }

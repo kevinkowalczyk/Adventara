@@ -13,7 +13,7 @@ import static org.mockito.Mockito.when;
 
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
 import de.htwsaar.stl.adventara.achievement.domain.service.AchievementService;
-import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignLifecycleService;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignUnlockUseCase;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignStatusInitializer;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerJoinedEvent;
 import de.htwsaar.stl.adventara.playerdata.domain.model.PlayerDataReadiness;
@@ -235,7 +235,7 @@ class PlayerDataLoaderReadinessTest {
                 mock(QuestStatusInitializer.class),
                 mock(QuestUnlockUseCase.class),
                 mock(CampaignStatusInitializer.class),
-                mock(CampaignLifecycleService.class),
+                mock(CampaignUnlockUseCase.class),
                 mock(PlayerDataPersistenceService.class),
                 mock(AchievementService.class));
     }
@@ -288,7 +288,7 @@ class PlayerDataLoaderReadinessTest {
             QuestStatusInitializer statusInitializer,
             QuestUnlockUseCase questLifecycle,
             CampaignStatusInitializer campaignStatusInitializer,
-            CampaignLifecycleService campaignLifecycle,
+            CampaignUnlockUseCase campaignLifecycle,
             PlayerDataPersistenceService persistence,
             AchievementService achievementService
     ) {

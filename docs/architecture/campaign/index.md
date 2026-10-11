@@ -32,7 +32,7 @@ campaign/
 │   ├── model/          Immutable guidance results
 │   ├── port/           Outbound: CampaignStateStore, CampaignStatusRepository
 │   │   └── inbound/    State reader, quest scopes, lifecycle, initializer, guidance
-│   └── service/        Implementations of the inbound ports, guidance presenter
+│   └── service/        Implementations of the inbound ports (e.g. CampaignLifecycleService), guidance presenter
 ├── domain/
 │   ├── model/          Static campaign definitions
 │   ├── events/         Campaign domain events
@@ -56,7 +56,9 @@ The campaign feature follows the [ports and adapters conventions](../ports-and-a
 | --- | --- | --- |
 | `PlayerCampaignStateReader` | read-only status, status snapshots and tracked campaign | guidance, menu, achievements, quest scope |
 | `PlayerQuestScopeService` | visible and playable quest sets | quest/NPC menus, NPC offers, quest playability adapter |
-| `CampaignLifecycleService` | interaction, activation, selection, completion, unlocking | `CampaignListener`, `PlayerDataLoader` |
+| `CampaignInteractionUseCase` | start an available or track an in-progress campaign | `CampaignListener` (menu interaction) |
+| `CampaignCompletionUseCase` | complete the campaign of a completed final quest | `CampaignListener` (`QuestCompletedEvent`) |
+| `CampaignUnlockUseCase` | make campaigns with met requirements available | `PlayerDataLoader` |
 | `CampaignStatusInitializer` | `LOCKED` rows for newly configured campaigns | `PlayerDataLoader` |
 | `CampaignGuidanceQuery` | next steps of the tracked campaign | campaign and quest menus, notifications |
 

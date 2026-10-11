@@ -7,7 +7,7 @@ import static org.mockito.Mockito.mock;
 import de.htwsaar.stl.adventara.testsupport.TestPlatformTaskScheduler;
 import de.htwsaar.stl.adventara.achievement.domain.service.AchievementService;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
-import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignLifecycleService;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignUnlockUseCase;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignStatusInitializer;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerJoinedEvent;
 import de.htwsaar.stl.adventara.playerdata.domain.model.PlayerDataReadiness;
@@ -38,7 +38,7 @@ class PlayerDataLoaderTest {
         QuestStatusInitializer statusInitializer = mock(QuestStatusInitializer.class);
         QuestUnlockUseCase lifecycleService = mock(QuestUnlockUseCase.class);
         CampaignStatusInitializer campaignStatusInitializer = mock(CampaignStatusInitializer.class);
-        CampaignLifecycleService campaignLifecycleService = mock(CampaignLifecycleService.class);
+        CampaignUnlockUseCase campaignLifecycleService = mock(CampaignUnlockUseCase.class);
         PlayerDataPersistenceService persistenceService = mock(PlayerDataPersistenceService.class);
         AchievementService achievementService = mock(AchievementService.class);
         PlayerDataLoadResult result = new PlayerDataLoadResult(player, session.generation(), true);
@@ -85,7 +85,7 @@ class PlayerDataLoaderTest {
         QuestStatusInitializer statusInitializer = mock(QuestStatusInitializer.class);
         QuestUnlockUseCase lifecycleService = mock(QuestUnlockUseCase.class);
         CampaignStatusInitializer campaignStatusInitializer = mock(CampaignStatusInitializer.class);
-        CampaignLifecycleService campaignLifecycleService = mock(CampaignLifecycleService.class);
+        CampaignUnlockUseCase campaignLifecycleService = mock(CampaignUnlockUseCase.class);
         PlayerDataPersistenceService persistenceService = mock(PlayerDataPersistenceService.class);
         AchievementService achievementService = mock(AchievementService.class);
         PlayerDataLoadResult staleResult = new PlayerDataLoadResult(player, 1, false);
@@ -127,7 +127,7 @@ class PlayerDataLoaderTest {
         QuestStatusInitializer statusInitializer = mock(QuestStatusInitializer.class);
         QuestUnlockUseCase lifecycleService = mock(QuestUnlockUseCase.class);
         CampaignStatusInitializer campaignStatusInitializer = mock(CampaignStatusInitializer.class);
-        CampaignLifecycleService campaignLifecycleService = mock(CampaignLifecycleService.class);
+        CampaignUnlockUseCase campaignLifecycleService = mock(CampaignUnlockUseCase.class);
         PlayerDataPersistenceService persistenceService = mock(PlayerDataPersistenceService.class);
         AchievementService achievementService = mock(AchievementService.class);
         PlayerDataLoadResult result = new PlayerDataLoadResult(player, oldSession.generation(), true);

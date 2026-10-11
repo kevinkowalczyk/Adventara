@@ -8,8 +8,8 @@ import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
 import de.htwsaar.stl.adventara.campaign.domain.model.Completion;
-import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignLifecycleService;
-import de.htwsaar.stl.adventara.campaign.application.service.CampaignLifecycleServiceImpl;
+import de.htwsaar.stl.adventara.campaign.application.service.CampaignLifecycleService;
+import de.htwsaar.stl.adventara.campaign.application.service.CampaignLifecycleService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.CampaignCache;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.CampaignCacheImpl;
 import de.htwsaar.stl.adventara.campaign.infrastructure.listener.CampaignListener;
@@ -98,15 +98,14 @@ class CampaignQuestLifecycleIntegrationTest {
         );
         questLifecycleEvents = new QuestLifecycleEventListener(
                 mock(DomainEventSubscriptions.class), questLifecycleService, questLifecycleService);
-        campaignLifecycleService = new CampaignLifecycleServiceImpl(
+        campaignLifecycleService = new CampaignLifecycleService(
                 campaignCache,
                 campaignRepository,
                 questLifecycleService,
                 new GreenrobotDomainEventPublisher(eventBus)
         );
         campaignListener = new CampaignListener(mock(DomainEventSubscriptions.class),
-                campaignLifecycleService
-        );
+                campaignLifecycleService, campaignLifecycleService);
         var subscriptions = new GreenrobotDomainEventSubscriptions(eventBus);
         subscriptions.register(campaignListener);
         subscriptions.register(questLifecycleEvents);
@@ -273,7 +272,7 @@ class CampaignQuestLifecycleIntegrationTest {
         ));
 
         // Act
-        campaignLifecycleService.activateCampaign(PLAYER_ID, ACTIVE_CAMPAIGN_ID);
+        campaignLifecycleService.interact(PLAYER_ID, ACTIVE_CAMPAIGN_ID);
 
         // Assert
         assertThat(campaignState.getCampaignStatus(PLAYER_ID, ACTIVE_CAMPAIGN_ID))

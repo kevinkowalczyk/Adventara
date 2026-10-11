@@ -7,7 +7,7 @@ import static org.mockito.Mockito.when;
 
 import de.htwsaar.stl.adventara.achievement.domain.service.AchievementService;
 import de.htwsaar.stl.adventara.achievement.infrastructure.cache.persistence.AchievementPersistenceService;
-import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignLifecycleService;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignUnlockUseCase;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.persistence.CampaignPersistenceService;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignStatusInitializer;
 import de.htwsaar.stl.adventara.encounters.application.port.EncounterEntitySpawner;
@@ -440,8 +440,8 @@ public class EncounterE2ETest extends DatabaseIntegrationTest {
         }
 
         @Bean
-        CampaignLifecycleService campaignLifecycleService() {
-            return mock(CampaignLifecycleService.class);
+        CampaignUnlockUseCase campaignLifecycleService() {
+            return mock(CampaignUnlockUseCase.class);
         }
 
         @Bean

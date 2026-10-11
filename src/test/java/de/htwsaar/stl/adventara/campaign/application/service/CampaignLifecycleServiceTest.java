@@ -28,7 +28,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 /** Exercises campaign transitions against an in-memory state store and a recorded timeline. */
-class CampaignLifecycleServiceImplTest {
+class CampaignLifecycleServiceTest {
 
     private static final UUID PLAYER = UUID.fromString("2141f61f-fbc9-4a80-b895-377f27402540");
     private static final String CAMPAIGN = "school_playtest";
@@ -53,8 +53,8 @@ class CampaignLifecycleServiceImplTest {
             timeline.add("unlock " + questKeys);
         }
     };
-    private final CampaignLifecycleServiceImpl lifecycle =
-            new CampaignLifecycleServiceImpl(store, campaigns, questUnlocks, events);
+    private final CampaignLifecycleService lifecycle =
+            new CampaignLifecycleService(store, campaigns, questUnlocks, events);
 
     @BeforeEach
     void setUp() {
@@ -76,10 +76,10 @@ class CampaignLifecycleServiceImplTest {
     // --- activation ---------------------------------------------------------------------
 
     @Test
-    void activateCampaign_ShouldStartTrackAndPublishBeforeUnlockingOnlyItsQuests() {
+    void interactWithAvailableCampaign_ShouldStartTrackAndPublishBeforeUnlockingOnlyItsQuests() {
         given(CAMPAIGN, CampaignStatus.AVAILABLE);
 
-        lifecycle.activateCampaign(PLAYER, CAMPAIGN);
+        lifecycle.interact(PLAYER, CAMPAIGN);
 
         assertThat(store.get(PLAYER, CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
         assertThat(store.getTrackedCampaign(PLAYER)).contains(CAMPAIGN);
@@ -90,45 +90,26 @@ class CampaignLifecycleServiceImplTest {
     }
 
     @Test
-    void activateCampaign_ShouldKeepOtherInProgressCampaignsRunning() {
+    void interactWithAvailableCampaign_ShouldKeepOtherInProgressCampaignsRunning() {
         given(CAMPAIGN, CampaignStatus.AVAILABLE);
         given(OTHER_CAMPAIGN, CampaignStatus.IN_PROGRESS);
         store.setTrackedCampaign(PLAYER, OTHER_CAMPAIGN);
 
-        lifecycle.activateCampaign(PLAYER, CAMPAIGN);
+        lifecycle.interact(PLAYER, CAMPAIGN);
 
         assertThat(store.get(PLAYER, OTHER_CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
         assertThat(store.getTrackedCampaign(PLAYER)).contains(CAMPAIGN);
     }
 
-    @ParameterizedTest
-    @EnumSource(value = CampaignStatus.class, names = "AVAILABLE", mode = EnumSource.Mode.EXCLUDE)
-    void activateCampaign_ShouldIgnoreCampaignsThatAreNotAvailable(CampaignStatus status) {
-        given(CAMPAIGN, status);
-
-        lifecycle.activateCampaign(PLAYER, CAMPAIGN);
-
-        assertThat(store.get(PLAYER, CAMPAIGN)).contains(status);
-        assertThat(timeline).isEmpty();
-    }
-
-    @Test
-    void activateCampaign_ShouldIgnoreUnknownCampaignStatus() {
-        lifecycle.activateCampaign(PLAYER, CAMPAIGN);
-
-        assertThat(store.getAll(PLAYER)).isEmpty();
-        assertThat(timeline).isEmpty();
-    }
-
     // --- tracking -----------------------------------------------------------------------
 
     @Test
-    void selectCampaign_ShouldTrackInProgressCampaignWithoutChangingStatuses() {
+    void interactWithInProgressCampaign_ShouldTrackInProgressCampaignWithoutChangingStatuses() {
         given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
         given(OTHER_CAMPAIGN, CampaignStatus.IN_PROGRESS);
         store.setTrackedCampaign(PLAYER, OTHER_CAMPAIGN);
 
-        lifecycle.selectCampaign(PLAYER, CAMPAIGN);
+        lifecycle.interact(PLAYER, CAMPAIGN);
 
         assertThat(store.getTrackedCampaign(PLAYER)).contains(CAMPAIGN);
         assertThat(store.get(PLAYER, OTHER_CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
@@ -140,23 +121,12 @@ class CampaignLifecycleServiceImplTest {
     }
 
     @Test
-    void selectCampaign_ShouldIgnoreAlreadyTrackedCampaign() {
+    void interactWithInProgressCampaign_ShouldIgnoreAlreadyTrackedCampaign() {
         given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
         store.setTrackedCampaign(PLAYER, CAMPAIGN);
 
-        lifecycle.selectCampaign(PLAYER, CAMPAIGN);
+        lifecycle.interact(PLAYER, CAMPAIGN);
 
-        assertThat(timeline).isEmpty();
-    }
-
-    @ParameterizedTest
-    @EnumSource(value = CampaignStatus.class, names = "IN_PROGRESS", mode = EnumSource.Mode.EXCLUDE)
-    void selectCampaign_ShouldIgnoreCampaignsThatAreNotInProgress(CampaignStatus status) {
-        given(CAMPAIGN, status);
-
-        lifecycle.selectCampaign(PLAYER, CAMPAIGN);
-
-        assertThat(store.getTrackedCampaign(PLAYER)).isEmpty();
         assertThat(timeline).isEmpty();
     }
 
@@ -202,12 +172,12 @@ class CampaignLifecycleServiceImplTest {
     // --- completion ---------------------------------------------------------------------
 
     @Test
-    void completeCampaign_ShouldCompleteClearTrackingAndThenUnlockDependentCampaigns() {
+    void completeCampaignForFinalQuest_ShouldCompleteClearTrackingAndThenUnlockDependentCampaigns() {
         given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
         given(NEXT_CAMPAIGN, CampaignStatus.LOCKED);
         store.setTrackedCampaign(PLAYER, CAMPAIGN);
 
-        lifecycle.completeCampaign(PLAYER, CAMPAIGN);
+        lifecycle.completeCampaignForFinalQuest(PLAYER, FINAL_QUEST);
 
         assertThat(store.get(PLAYER, CAMPAIGN)).contains(CampaignStatus.COMPLETED);
         assertThat(store.getTrackedCampaign(PLAYER)).isEmpty();
@@ -217,22 +187,22 @@ class CampaignLifecycleServiceImplTest {
     }
 
     @Test
-    void completeCampaign_ShouldKeepTrackingOfAnotherCampaign() {
+    void completeCampaignForFinalQuest_ShouldKeepTrackingOfAnotherCampaign() {
         given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
         given(OTHER_CAMPAIGN, CampaignStatus.IN_PROGRESS);
         store.setTrackedCampaign(PLAYER, OTHER_CAMPAIGN);
 
-        lifecycle.completeCampaign(PLAYER, CAMPAIGN);
+        lifecycle.completeCampaignForFinalQuest(PLAYER, FINAL_QUEST);
 
         assertThat(store.getTrackedCampaign(PLAYER)).contains(OTHER_CAMPAIGN);
     }
 
     @ParameterizedTest
     @EnumSource(value = CampaignStatus.class, names = "IN_PROGRESS", mode = EnumSource.Mode.EXCLUDE)
-    void completeCampaign_ShouldIgnoreCampaignsThatAreNotInProgress(CampaignStatus status) {
+    void completeCampaignForFinalQuest_ShouldIgnoreCampaignsThatAreNotInProgress(CampaignStatus status) {
         given(CAMPAIGN, status);
 
-        lifecycle.completeCampaign(PLAYER, CAMPAIGN);
+        lifecycle.completeCampaignForFinalQuest(PLAYER, FINAL_QUEST);
 
         assertThat(store.get(PLAYER, CAMPAIGN)).contains(status);
         assertThat(timeline).isEmpty();

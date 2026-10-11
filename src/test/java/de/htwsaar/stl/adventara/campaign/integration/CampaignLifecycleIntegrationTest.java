@@ -2,7 +2,7 @@ package de.htwsaar.stl.adventara.campaign.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignLifecycleService;
+import de.htwsaar.stl.adventara.campaign.application.service.CampaignLifecycleService;
 import de.htwsaar.stl.adventara.TestConfig;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
@@ -121,8 +121,8 @@ class CampaignLifecycleIntegrationTest {
         initializePlayerData();
 
         // Act
-        campaignLifecycleService.activateCampaign(playerId, START_CAMPAIGN_ID);
-        campaignLifecycleService.activateCampaign(playerId, SECOND_CAMPAIGN_ID);
+        campaignLifecycleService.interact(playerId, START_CAMPAIGN_ID);
+        campaignLifecycleService.interact(playerId, SECOND_CAMPAIGN_ID);
 
         // Assert
         assertThat(campaignState.getCampaignStatus(playerId, SECOND_CAMPAIGN_ID))
@@ -140,8 +140,8 @@ class CampaignLifecycleIntegrationTest {
     void selectCampaign_ShouldTrackAnotherInProgressCampaignWithoutChangingStates() {
         // Arrange
         initializePlayerData();
-        campaignLifecycleService.activateCampaign(playerId, START_CAMPAIGN_ID);
-        campaignLifecycleService.activateCampaign(playerId, SECOND_CAMPAIGN_ID);
+        campaignLifecycleService.interact(playerId, START_CAMPAIGN_ID);
+        campaignLifecycleService.interact(playerId, SECOND_CAMPAIGN_ID);
         QuestStatus startQuestStatusBeforeSelection = questStatuses.statusOf(
                 playerId,
                 START_QUEST
@@ -152,7 +152,7 @@ class CampaignLifecycleIntegrationTest {
         ).orElseThrow();
 
         // Act
-        campaignLifecycleService.selectCampaign(playerId, START_CAMPAIGN_ID);
+        campaignLifecycleService.interact(playerId, START_CAMPAIGN_ID);
 
         // Assert
         assertThat(campaignState.getTrackedCampaign(playerId))
@@ -176,10 +176,10 @@ class CampaignLifecycleIntegrationTest {
     void selectCampaign_ShouldRejectCampaignThatIsNotInProgress() {
         // Arrange
         initializePlayerData();
-        campaignLifecycleService.activateCampaign(playerId, START_CAMPAIGN_ID);
+        campaignLifecycleService.interact(playerId, START_CAMPAIGN_ID);
 
         // Act
-        campaignLifecycleService.selectCampaign(playerId, FOLLOW_UP_CAMPAIGN_ID);
+        campaignLifecycleService.interact(playerId, FOLLOW_UP_CAMPAIGN_ID);
 
         // Assert
         assertThat(campaignState.getTrackedCampaign(playerId))
@@ -198,7 +198,7 @@ class CampaignLifecycleIntegrationTest {
     void trackedCampaign_ShouldSurviveSaveUnloadAndReload() {
         // Arrange
         initializePlayerData();
-        campaignLifecycleService.activateCampaign(playerId, START_CAMPAIGN_ID);
+        campaignLifecycleService.interact(playerId, START_CAMPAIGN_ID);
 
         // Act
         playerDataPersistenceService.saveAndRemove(playerId).join();
@@ -253,7 +253,7 @@ class CampaignLifecycleIntegrationTest {
         initializePlayerData();
 
         // Act
-        campaignLifecycleService.activateCampaign(playerId, START_CAMPAIGN_ID);
+        campaignLifecycleService.interact(playerId, START_CAMPAIGN_ID);
 
         // Assert
         assertThat(campaignState.getCampaignStatus(playerId, START_CAMPAIGN_ID))
@@ -346,7 +346,7 @@ class CampaignLifecycleIntegrationTest {
      * so a test can jump straight to exercising quest completion.
      */
     private void progressQuestToReady(String campaignId, String questName) {
-        campaignLifecycleService.activateCampaign(playerId, campaignId);
+        campaignLifecycleService.interact(playerId, campaignId);
         questLifecycleService.interact(playerId, questName);
         questLifecycleService.markReady(playerId, questName);
     }

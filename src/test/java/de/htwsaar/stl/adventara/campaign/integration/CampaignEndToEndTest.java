@@ -9,7 +9,7 @@ import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
 import de.htwsaar.stl.adventara.campaign.domain.model.CampaignRequirement;
 import de.htwsaar.stl.adventara.campaign.domain.model.CampaignType;
 import de.htwsaar.stl.adventara.campaign.domain.model.Completion;
-import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignLifecycleService;
+import de.htwsaar.stl.adventara.campaign.application.service.CampaignLifecycleService;
 import de.htwsaar.stl.adventara.campaign.domain.events.CampaignAvailableEvent;
 import de.htwsaar.stl.adventara.campaign.domain.events.CampaignCompletedEvent;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
@@ -113,7 +113,7 @@ public class CampaignEndToEndTest {
         // Arrange
         initializePlayerData();
         activateCampaignQuest(FOREST_CAMPAIGN_ID, FOREST_QUEST);
-        campaignLifecycleService.activateCampaign(playerId, BUILDER_CAMPAIGN_ID);
+        campaignLifecycleService.interact(playerId, BUILDER_CAMPAIGN_ID);
         eventRecorder.clear();
 
         // Act
@@ -229,7 +229,7 @@ public class CampaignEndToEndTest {
 
     /** Starts a campaign and activates its unlocked quest through the real interaction event. */
     private void activateCampaignQuest(String campaignId, String questName) {
-        campaignLifecycleService.activateCampaign(playerId, campaignId);
+        campaignLifecycleService.interact(playerId, campaignId);
         eventBus.post(new QuestInteractionEvent(playerId, questName));
     }
 

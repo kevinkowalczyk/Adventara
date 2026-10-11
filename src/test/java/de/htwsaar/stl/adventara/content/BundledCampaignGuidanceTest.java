@@ -12,8 +12,8 @@ import de.htwsaar.stl.adventara.campaign.bukkit.menu.CampaignGuiService;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
-import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignLifecycleService;
-import de.htwsaar.stl.adventara.campaign.application.service.CampaignLifecycleServiceImpl;
+import de.htwsaar.stl.adventara.campaign.application.service.CampaignLifecycleService;
+import de.htwsaar.stl.adventara.campaign.application.service.CampaignLifecycleService;
 import de.htwsaar.stl.adventara.campaign.infrastructure.cache.CampaignCacheImpl;
 import de.htwsaar.stl.adventara.campaign.infrastructure.parser.YamlCampaignParserImpl;
 import de.htwsaar.stl.adventara.campaign.application.service.CampaignStateQueryService;
@@ -153,7 +153,7 @@ class BundledCampaignGuidanceTest {
                 new SkillRequirementContextSource(skills),
                 new CampaignQuestPlayabilityAdapter(scope), publisher);
         subscriptions.register(new QuestLifecycleEventListener(subscriptions, questLifecycle, questLifecycle));
-        campaignLifecycle = new CampaignLifecycleServiceImpl(
+        campaignLifecycle = new CampaignLifecycleService(
                 campaignCache, campaigns, questLifecycle, publisher);
         var dialogueService = new DialogueServiceImpl(skills, statuses, encounterStatuses);
         guidanceQuery = new CampaignGuidanceQueryService(
@@ -162,7 +162,7 @@ class BundledCampaignGuidanceTest {
                 new NpcQuestOfferQueryService(questCatalog, questCatalog, scope, dialogueService, dialogues),
                 new DialogueQuestOfferQueryService(dialogues, dialogueService));
         menuService = new CampaignGuiService(campaignState, campaigns, guidanceQuery);
-        campaignListener = new CampaignListener(subscriptions, campaignLifecycle);
+        campaignListener = new CampaignListener(subscriptions, campaignLifecycle, campaignLifecycle);
         var coordinator = new CampaignTransitionNotificationCoordinator(
                 campaignNotificationScheduler, readiness, guidanceQuery, campaigns, questCatalog,
                 new NotificationFactory(), (player, notification) -> notifications.add(notification));
@@ -183,7 +183,7 @@ class BundledCampaignGuidanceTest {
         campaignCache.put(PLAYER, campaignId, CampaignStatus.AVAILABLE);
 
         // Act
-        campaignLifecycle.activateCampaign(PLAYER, campaignId);
+        campaignLifecycle.interact(PLAYER, campaignId);
         var guidance = guidanceQuery.getGuidance(PLAYER);
         var view = menuService.createView(PLAYER);
 
@@ -268,7 +268,7 @@ class BundledCampaignGuidanceTest {
         campaignCache.put(PLAYER, "ashwood_alarm", CampaignStatus.AVAILABLE);
 
         // Act
-        campaignLifecycle.activateCampaign(PLAYER, "ashwood_alarm");
+        campaignLifecycle.interact(PLAYER, "ashwood_alarm");
         assertThat(notifications).isEmpty();
         scheduler.advanceTimeBy(Duration.ofMillis(50));
 

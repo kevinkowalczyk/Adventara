@@ -3,7 +3,8 @@ package de.htwsaar.stl.adventara.campaign.infrastructure.listener;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
-import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignLifecycleService;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignCompletionUseCase;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignInteractionUseCase;
 import de.htwsaar.stl.adventara.campaign.domain.events.CampaignInteractionEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
@@ -21,8 +22,9 @@ class CampaignListenerTest {
     private static final String QUEST = "VillageTrial";
 
     private final DomainEventSubscriptions subscriptions = mock(DomainEventSubscriptions.class);
-    private final CampaignLifecycleService lifecycleService = mock(CampaignLifecycleService.class);
-    private final CampaignListener listener = new CampaignListener(subscriptions, lifecycleService);
+    private final CampaignInteractionUseCase interactions = mock(CampaignInteractionUseCase.class);
+    private final CampaignCompletionUseCase completions = mock(CampaignCompletionUseCase.class);
+    private final CampaignListener listener = new CampaignListener(subscriptions, interactions, completions);
     private EventBus eventBus;
 
     @BeforeEach
@@ -40,14 +42,14 @@ class CampaignListenerTest {
     void campaignInteraction_ShouldDelegateToTheLifecycle() {
         eventBus.post(new CampaignInteractionEvent(PLAYER_ID, CAMPAIGN_ID));
 
-        verify(lifecycleService).interact(PLAYER_ID, CAMPAIGN_ID);
+        verify(interactions).interact(PLAYER_ID, CAMPAIGN_ID);
     }
 
     @Test
     void completedQuest_ShouldLetTheLifecycleCheckForAFinalCampaignQuest() {
         eventBus.post(new QuestCompletedEvent(PLAYER_ID, QUEST));
 
-        verify(lifecycleService).completeCampaignForFinalQuest(PLAYER_ID, QUEST);
+        verify(completions).completeCampaignForFinalQuest(PLAYER_ID, QUEST);
     }
 
     @Test
