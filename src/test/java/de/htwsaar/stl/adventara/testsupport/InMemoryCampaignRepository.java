@@ -17,11 +17,14 @@ public final class InMemoryCampaignRepository implements CampaignRepository {
             Collection<Campaign> campaigns,
             Set<String> standaloneQuests
     ) {
-        this.campaigns = campaigns.stream()
-                .collect(Collectors.toUnmodifiableMap(
+        // Keeps the configured order like the YAML repository.
+        this.campaigns = Collections.unmodifiableMap(campaigns.stream()
+                .collect(Collectors.toMap(
                         Campaign::getId,
-                        Function.identity()
-                ));
+                        Function.identity(),
+                        (first, second) -> first,
+                        LinkedHashMap::new
+                )));
 
         this.campaignByQuest = campaigns.stream()
                 .flatMap(campaign -> campaign.getQuests().stream()

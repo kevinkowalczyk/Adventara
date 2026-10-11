@@ -1,0 +1,20 @@
+package de.htwsaar.stl.adventara.campaign.application.port.inbound;
+
+import de.htwsaar.stl.adventara.campaign.application.model.CampaignSummary;
+import java.util.Optional;
+
+/** Reads configured campaign definitions for other features. Synchronous and safe from any thread. */
+public interface CampaignCatalogQuery {
+
+    /**
+     * @param questId stable quest identifier
+     * @return the campaign the quest belongs to, or empty for standalone or unknown quests
+     */
+    Optional<CampaignSummary> campaignOfQuest(String questId);
+
+    /**
+     * @param campaignId stable campaign identifier
+     * @return the configured campaign, or empty when it is unknown
+     */
+    Optional<CampaignSummary> campaign(String campaignId);
+}
