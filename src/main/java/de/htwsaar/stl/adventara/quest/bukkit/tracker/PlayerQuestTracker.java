@@ -29,7 +29,7 @@ public final class PlayerQuestTracker {
     }
 
     public boolean tryPinQuest(Quest quest) {
-        if (isPinned(quest.getId())) {
+        if (isPinned(quest.id())) {
             return true;
         }
 
@@ -37,7 +37,7 @@ public final class PlayerQuestTracker {
             return false;
         }
 
-        pinnedQuests.put(quest.getId(), quest);
+        pinnedQuests.put(quest.id(), quest);
         return true;
     }
 
@@ -81,13 +81,13 @@ public final class PlayerQuestTracker {
 
     private Component questHeading(Quest quest) {
         return Component.text("▶ ", NamedTextColor.GOLD)
-                .append(Component.text(quest.getName(), NamedTextColor.YELLOW));
+                .append(Component.text(quest.name(), NamedTextColor.YELLOW));
     }
 
     private void appendObjectiveLines(List<Component> lines, Quest quest) {
-        Map<String, Integer> questProgress = progressQuery.progressOf(playerId, quest.getId());
+        Map<String, Integer> questProgress = progressQuery.progressOf(playerId, quest.id());
 
-        for (Objective objective : quest.getObjectives()) {
+        for (Objective objective : quest.objectives()) {
             int currentAmount = questProgress.getOrDefault(objective.getKey(), 0);
 
             lines.add(objectiveLine(objective, currentAmount));
@@ -121,6 +121,6 @@ public final class PlayerQuestTracker {
     }
 
     private int requiredLinesForQuest(Quest quest) {
-        return 1 + quest.getObjectives().size();
+        return 1 + quest.objectives().size();
     }
 }

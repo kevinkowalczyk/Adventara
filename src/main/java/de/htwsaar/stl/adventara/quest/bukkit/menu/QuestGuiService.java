@@ -60,8 +60,8 @@ public class QuestGuiService {
         Set<String> visibleDialogueQuests = questScopeService.getDialogueQuestNames(player);
 
         List<Quest> visibleQuests = quests.values().stream()
-                .filter(quest -> quest.getMethod() != Availability.DIALOGUE
-                        || visibleDialogueQuests.contains(quest.getId()))
+                .filter(quest -> quest.method() != Availability.DIALOGUE
+                        || visibleDialogueQuests.contains(quest.id()))
                 .toList();
         List<QuestView> questViews = viewAssembler.assembleForJournal(
                 player, visibleQuests, statuses, Optional.empty());
@@ -89,7 +89,7 @@ public class QuestGuiService {
         return questKeys.stream()
                 .flatMap(questKey -> questCatalog.getQuest(questKey).stream())
                 .collect(Collectors.toMap(
-                        Quest::getId,
+                        Quest::id,
                         Function.identity(),
                         (first, second) -> first,
                         LinkedHashMap::new

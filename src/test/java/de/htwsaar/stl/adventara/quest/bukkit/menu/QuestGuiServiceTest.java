@@ -219,13 +219,13 @@ class QuestGuiServiceTest {
     }
 
     private Set<String> questIds(QuestJournalView view) {
-        return view.quests().stream().map(questView -> questView.quest().getId())
+        return view.quests().stream().map(questView -> questView.quest().id())
                 .collect(Collectors.toSet());
     }
 
     private QuestView viewFor(QuestJournalView view, String questId) {
         return view.quests().stream()
-                .filter(questView -> questView.quest().getId().equals(questId))
+                .filter(questView -> questView.quest().id().equals(questId))
                 .findFirst()
                 .orElseThrow();
     }

@@ -66,10 +66,10 @@ public class QuestDefinitionSynchronizer {
 
     private void upsert(Quest quest) {
         definitionRepository.upsert(new QuestDefinitionRecord(
-                quest.getId(),
-                quest.getName(),
-                quest.getQuestType(),
-                quest.isDeprecated()
+                quest.id(),
+                quest.name(),
+                quest.questType(),
+                quest.deprecated()
         ));
     }
 

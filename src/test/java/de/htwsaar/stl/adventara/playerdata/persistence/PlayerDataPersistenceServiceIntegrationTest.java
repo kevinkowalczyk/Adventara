@@ -109,12 +109,12 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
         Skill cleanSkill = new Skill(3, 80, SkillType.MINING);
         Quest quest = quest("autosave-quest");
         QuestProgress dirtyProgress = progress(6);
-        statusDao.insertInitial(dirtyPlayer, List.of(quest.getId()));
+        statusDao.insertInitial(dirtyPlayer, List.of(quest.id()));
         campaignDao.insertCampaignStatuses(dirtyPlayer, List.of(CAMPAIGN_ID));
 
         skillCache.saveSkill(dirtyPlayer, dirtySkill);
-        progressCache.put(dirtyPlayer, quest.getId(), dirtyProgress);
-        statusCache.put(dirtyPlayer, quest.getId(), QuestStatus.ACTIVE);
+        progressCache.put(dirtyPlayer, quest.id(), dirtyProgress);
+        statusCache.put(dirtyPlayer, quest.id(), QuestStatus.ACTIVE);
         campaignCache.put(dirtyPlayer, CAMPAIGN_ID, CampaignStatus.IN_PROGRESS);
         skillCache.putAll(cleanPlayer, Map.of(SkillType.MINING, cleanSkill));
 
@@ -124,11 +124,11 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
                 .hasValueSatisfying(skill -> assertThat(skill.snapshot())
                         .isEqualTo(dirtySkill.snapshot()));
         assertThat(skillsDao.getSkills(cleanPlayer)).isEmpty();
-        assertThat(progressDao.getQuestProgress(dirtyPlayer, quest.getId()))
+        assertThat(progressDao.getQuestProgress(dirtyPlayer, quest.id()))
                 .hasValueSatisfying(saved ->
                         assertThat(saved.snapshot()).isEqualTo(dirtyProgress.snapshot()));
         assertThat(statusDao.getQuestStatus(dirtyPlayer,
-                quest.getId())).isEqualTo(QuestStatus.ACTIVE);
+                quest.id())).isEqualTo(QuestStatus.ACTIVE);
         assertThat(campaignDao.getCampaignStatus(dirtyPlayer, CAMPAIGN_ID))
                 .contains(CampaignStatus.IN_PROGRESS);
         assertThat(playerDataCache.isDirty(dirtyPlayer)).isFalse();
@@ -142,9 +142,9 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
         Quest quest = quest("load-quest");
         QuestProgress persistedProgress = progress(11);
         skillsDao.saveSkills(player, List.of(persistedSkill));
-        statusDao.insertInitial(player, List.of(quest.getId()));
-        statusDao.savePlayer(player, Map.of(quest.getId(), QuestStatus.READY));
-        progressDao.saveQuestProgress(player, quest.getId(), persistedProgress.snapshot());
+        statusDao.insertInitial(player, List.of(quest.id()));
+        statusDao.savePlayer(player, Map.of(quest.id(), QuestStatus.READY));
+        progressDao.saveQuestProgress(player, quest.id(), persistedProgress.snapshot());
         campaignDao.insertCampaignStatuses(player, List.of(CAMPAIGN_ID));
         campaignDao.setCampaignStatus(player, CAMPAIGN_ID, CampaignStatus.AVAILABLE);
 
@@ -153,10 +153,10 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
         assertThat(skillCache.getSkill(player, SkillType.MINING))
                 .hasValueSatisfying(skill -> assertThat(skill.snapshot())
                         .isEqualTo(persistedSkill));
-        assertThat(progressCache.get(player, quest.getId()))
+        assertThat(progressCache.get(player, quest.id()))
                 .hasValueSatisfying(progress ->
                         assertThat(progress.snapshot()).isEqualTo(persistedProgress.snapshot()));
-        assertThat(statusCache.get(player, quest.getId())).contains(QuestStatus.READY);
+        assertThat(statusCache.get(player, quest.id())).contains(QuestStatus.READY);
         assertThat(campaignCache.get(player, CAMPAIGN_ID)).contains(CampaignStatus.AVAILABLE);
         assertThat(playerDataCache.isDirty(player)).isFalse();
     }
@@ -227,9 +227,9 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
                 .questType(QuestType.FARMING)
                 .build();
         questDefinitionRepository.upsert(new QuestDefinitionRecord(
-                quest.getId(),
-                quest.getName(),
-                quest.getQuestType(),
+                quest.id(),
+                quest.name(),
+                quest.questType(),
                 false
         ));
         return quest;

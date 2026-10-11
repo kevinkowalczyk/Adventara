@@ -368,7 +368,7 @@ class QuestProgressServiceUnitTest {
         Quest deliveryQuest = questWithDeliveryObjective();
         Quest quest = deliveryQuest.toBuilder()
                 .objectives(List.of(
-                        deliveryQuest.getObjectives().getFirst(),
+                        deliveryQuest.objectives().getFirst(),
                         new DeliveryObjective(otherObjectiveKey, "Other delivery", "test_npc", "stone",
                                 REQUIRED_PROGRESS)))
                 .build();
@@ -454,13 +454,13 @@ class QuestProgressServiceUnitTest {
             boolean entityKill
     ) {
         QuestProgress progress = org.mockito.Mockito.mock(QuestProgress.class);
-        when(progress.isCompleted(quest.getObjectives()))
+        when(progress.isCompleted(quest.objectives()))
                 .thenReturn(completedBeforeUpdate, completedAfterUpdate);
         if (entityKill) {
-            when(progress.registerEntityKill(any(EnemyKey.class), eq(quest.getObjectives()),
+            when(progress.registerEntityKill(any(EnemyKey.class), eq(quest.objectives()),
                     eq(DEATH_POSITION))).thenReturn(progressChanged);
         } else {
-            when(progress.registerBlockBreak(any(BlockSource.class), eq(quest.getObjectives())))
+            when(progress.registerBlockBreak(any(BlockSource.class), eq(quest.objectives())))
                     .thenReturn(progressChanged);
         }
         return progress;

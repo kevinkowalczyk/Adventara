@@ -136,7 +136,7 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
                 .distinct()
                 .filter(lockedQuests::contains)
                 .filter(questKey -> catalog.getQuest(questKey)
-                        .filter(quest -> quest.getMethod() != Availability.DIALOGUE)
+                        .filter(quest -> quest.method() != Availability.DIALOGUE)
                         .filter(quest -> requirementsMet(quest, context))
                         .isPresent())
                 .forEach(questKey -> unlock(player, questKey));
@@ -189,7 +189,7 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
     }
 
     private boolean requirementsMet(Quest quest, RequirementContext context) {
-        return requirementEvaluator.areMet(quest.getRequirements(), context);
+        return requirementEvaluator.areMet(quest.requirements(), context);
     }
 
     private boolean hasStatus(UUID player, String questKey, QuestStatus status) {

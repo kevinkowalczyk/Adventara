@@ -32,8 +32,8 @@ public class QuestCatalogService implements QuestCatalogQuery, NpcQuestDirectory
     public QuestCatalogService(QuestDefinitionSource definitions) {
         quests = Map.copyOf(definitions.getAll());
         playableQuests = quests.values().stream()
-                .filter(quest -> !quest.isDeprecated())
-                .collect(Collectors.toUnmodifiableMap(Quest::getId, Function.identity()));
+                .filter(quest -> !quest.deprecated())
+                .collect(Collectors.toUnmodifiableMap(Quest::id, Function.identity()));
         offersByNpc = indexByNpc(playableQuests.values(), this::offerNpcIds);
         deliveriesByNpc = indexByNpc(playableQuests.values(), this::deliveryNpcIds);
 
@@ -87,14 +87,14 @@ public class QuestCatalogService implements QuestCatalogQuery, NpcQuestDirectory
     }
 
     private Stream<String> offerNpcIds(Quest quest) {
-        return quest.getRequirements().stream()
+        return quest.requirements().stream()
                 .filter(TalkToNpcRequirement.class::isInstance)
                 .map(TalkToNpcRequirement.class::cast)
                 .map(TalkToNpcRequirement::npc);
     }
 
     private Stream<String> deliveryNpcIds(Quest quest) {
-        return quest.getObjectives().stream()
+        return quest.objectives().stream()
                 .filter(DeliveryObjective.class::isInstance)
                 .map(DeliveryObjective.class::cast)
                 .map(DeliveryObjective::npc);

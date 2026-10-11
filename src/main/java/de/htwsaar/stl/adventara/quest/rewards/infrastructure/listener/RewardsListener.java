@@ -46,7 +46,7 @@ public class RewardsListener {
         }
 
         try {
-            List<RewardGrantRequest> rewards = quest.get().getRewards().stream()
+            List<RewardGrantRequest> rewards = quest.get().rewards().stream()
                     .map(reward -> new RewardGrantRequest(reward.getName(), reward.getAmount()))
                     .toList();
             RewardGrantReport report = rewardService.grantRewards(event.getPlayer(), rewards);

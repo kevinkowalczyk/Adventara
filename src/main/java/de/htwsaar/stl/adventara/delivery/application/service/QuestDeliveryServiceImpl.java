@@ -47,7 +47,7 @@ public class QuestDeliveryServiceImpl implements QuestDeliveryService {
 
         Quest quest = definition.get();
 
-        Objective objective = quest.getObjectives()
+        Objective objective = quest.objectives()
                 .stream()
                 .filter(obj -> obj.getKey().equals(objectiveKey))
                 .findFirst()

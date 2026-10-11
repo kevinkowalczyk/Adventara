@@ -95,7 +95,7 @@ class NpcQuestGuiServiceTest {
         verify(menu).render(offersCaptor.capture());
         assertThat(offersCaptor.getValue())
                 .as("NPC menu should intersect NPC assignments with the current campaign scope")
-                .extracting(entry -> entry.view().quest().getName())
+                .extracting(entry -> entry.view().quest().name())
                 .containsExactly(VISIBLE_QUEST_NAME);
         assertThat(offersCaptor.getValue().getFirst().view().status())
                 .as("status should be resolved by the stable quest key")
@@ -128,7 +128,7 @@ class NpcQuestGuiServiceTest {
                 .as("an active delivery quest should be available in its NPC menu")
                 .singleElement()
                 .satisfies(entry -> {
-                    assertThat(entry.view().quest().getId())
+                    assertThat(entry.view().quest().id())
                             .as("delivery entry should reference the active quest")
                             .isEqualTo(DELIVERY_QUEST);
                     assertThat(entry.view().status())
@@ -175,7 +175,7 @@ class NpcQuestGuiServiceTest {
         verify(menu).render(offersCaptor.capture());
         assertThat(offersCaptor.getValue())
                 .as("NPC menu should hide dialogue offers until accepted while retaining deliveries")
-                .extracting(entry -> entry.view().quest().getId())
+                .extracting(entry -> entry.view().quest().id())
                 .containsExactly(DELIVERY_QUEST);
     }
 

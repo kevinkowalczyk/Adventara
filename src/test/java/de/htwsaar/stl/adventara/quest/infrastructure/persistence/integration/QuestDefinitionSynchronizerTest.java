@@ -6,7 +6,6 @@ import de.htwsaar.stl.adventara.TestConfig;
 import de.htwsaar.stl.adventara.quest.domain.definition.registry.QuestRegistry;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
-import de.htwsaar.stl.adventara.quest.domain.model.requirement.Requirement;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.QuestDefinitionCleanupMode;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.QuestDefinitionSynchronizer;
@@ -15,8 +14,6 @@ import de.htwsaar.stl.adventara.quest.infrastructure.persistence.QuestDefinition
 import de.htwsaar.stl.testconfig.DaoIntegrationQuestTestConfig;
 import java.util.Optional;
 import java.util.Arrays;
-import java.util.Collection;
-import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -158,10 +155,10 @@ class QuestDefinitionSynchronizerTest {
         synchronizer.synchronize(QuestDefinitionCleanupMode.DELETE_DEPRECATED);
 
         // Assert
-        assertThat(repository.findByKey(playableQuest.getId()))
+        assertThat(repository.findByKey(playableQuest.id()))
                 .as("playable definitions should still be synchronized before cleanup")
                 .isPresent();
-        assertThat(repository.findByKey(deprecatedQuest.getId()))
+        assertThat(repository.findByKey(deprecatedQuest.id()))
                 .as("deprecated definitions should be removed after synchronization")
                 .isEmpty();
     }
@@ -182,7 +179,7 @@ class QuestDefinitionSynchronizerTest {
         synchronizer.synchronize(QuestDefinitionCleanupMode.DELETE_MISSING);
 
         // Assert
-        assertThat(repository.findByKey(loadedQuest.getId()))
+        assertThat(repository.findByKey(loadedQuest.id()))
                 .as("definitions present in YAML should remain")
                 .isPresent();
         assertThat(repository.findByKey(MISSING_QUEST_KEY))
@@ -221,17 +218,17 @@ class QuestDefinitionSynchronizerTest {
 
     private Quest getQuest(String key) {
         return registry.loadValidatedQuests().stream()
-                .filter(quest -> quest.getId().equals(key))
+                .filter(quest -> quest.id().equals(key))
                 .findFirst()
                 .orElseThrow();
     }
 
     private QuestDefinitionRecord definitionOf(Quest quest) {
         return new QuestDefinitionRecord(
-                quest.getId(),
-                quest.getName(),
-                quest.getQuestType(),
-                quest.isDeprecated()
+                quest.id(),
+                quest.name(),
+                quest.questType(),
+                quest.deprecated()
         );
     }
 
@@ -241,7 +238,7 @@ class QuestDefinitionSynchronizerTest {
 
         void setQuests(Quest... quests) {
             this.quests = Arrays.stream(quests)
-                    .collect(Collectors.toUnmodifiableMap(Quest::getId, Function.identity()));
+                    .collect(Collectors.toUnmodifiableMap(Quest::id, Function.identity()));
         }
 
         @Override
@@ -252,7 +249,7 @@ class QuestDefinitionSynchronizerTest {
         @Override
         public Map<String, Quest> playableQuests() {
             return quests.entrySet().stream()
-                    .filter(entry -> !entry.getValue().isDeprecated())
+                    .filter(entry -> !entry.getValue().deprecated())
                     .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
         }
 

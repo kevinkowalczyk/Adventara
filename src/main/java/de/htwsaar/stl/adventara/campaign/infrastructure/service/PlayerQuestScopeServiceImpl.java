@@ -59,8 +59,8 @@ public class PlayerQuestScopeServiceImpl implements PlayerQuestScopeService {
 
         return startedQuests.stream()
                 .flatMap(questKey -> questCatalog.getQuest(questKey).stream())
-                .filter(quest -> quest.getMethod() == Availability.DIALOGUE)
-                .map(Quest::getId)
+                .filter(quest -> quest.method() == Availability.DIALOGUE)
+                .map(Quest::id)
                 .collect(Collectors.toUnmodifiableSet());
     }
 }

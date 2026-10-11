@@ -70,7 +70,7 @@ public class QuestProgressService implements QuestProgressQuery, QuestProgressRe
             return;
         }
 
-        Optional<Objective> objective = quest.get().getObjectives().stream()
+        Optional<Objective> objective = quest.get().objectives().stream()
                 .filter(candidate -> candidate.getKey().equals(objectiveKey))
                 .findFirst();
 
@@ -94,7 +94,7 @@ public class QuestProgressService implements QuestProgressQuery, QuestProgressRe
         Objects.requireNonNull(source, "source");
         store.getAll(player).forEach((questKey, progress) ->
                 updateQuestProgress(player, questKey, progress,
-                        (quest, tracker) -> tracker.registerBlockBreak(source, quest.getObjectives())));
+                        (quest, tracker) -> tracker.registerBlockBreak(source, quest.objectives())));
     }
 
     @Override
@@ -104,7 +104,7 @@ public class QuestProgressService implements QuestProgressQuery, QuestProgressRe
         store.getAll(player).forEach((questKey, progress) ->
                 updateQuestProgress(player, questKey, progress,
                         (quest, tracker) -> tracker.registerEntityKill(
-                                source, quest.getObjectives(), deathPosition)));
+                                source, quest.objectives(), deathPosition)));
     }
 
     @Override
@@ -113,7 +113,7 @@ public class QuestProgressService implements QuestProgressQuery, QuestProgressRe
         store.getAll(player).forEach((questKey, progress) ->
                 updateQuestProgress(player, questKey, progress,
                         (quest, tracker) -> tracker.registerStructureDiscovery(
-                                structure, quest.getObjectives())));
+                                structure, quest.objectives())));
     }
 
     /**
@@ -125,7 +125,7 @@ public class QuestProgressService implements QuestProgressQuery, QuestProgressRe
             Map<String, Integer> progress = new HashMap<>();
             Map<String, QuestProgressMileStone> milestones = new HashMap<>();
 
-            for (Objective objective : quest.getObjectives()) {
+            for (Objective objective : quest.objectives()) {
                 progress.put(objective.getKey(), 0);
                 milestones.put(objective.getKey(), QuestProgressMileStone.NONE);
             }
@@ -173,9 +173,9 @@ public class QuestProgressService implements QuestProgressQuery, QuestProgressRe
             QuestProgress progress,
             BooleanSupplier update
     ) {
-        boolean wasCompleted = progress.isCompleted(quest.getObjectives());
+        boolean wasCompleted = progress.isCompleted(quest.objectives());
         boolean changed = update.getAsBoolean();
-        boolean isCompleted = progress.isCompleted(quest.getObjectives());
+        boolean isCompleted = progress.isCompleted(quest.objectives());
 
         boolean milestoneChanged = checkMilestones(player, quest, progress);
 
@@ -196,7 +196,7 @@ public class QuestProgressService implements QuestProgressQuery, QuestProgressRe
     private boolean checkMilestones(UUID player, Quest quest, QuestProgress progress) {
         boolean changed = false;
 
-        for (Objective objective : quest.getObjectives()) {
+        for (Objective objective : quest.objectives()) {
             int currentProgress = progress.getProgress(objective.getKey());
             int requiredProgress = objective.getAmount();
 
@@ -211,7 +211,7 @@ public class QuestProgressService implements QuestProgressQuery, QuestProgressRe
             changed = true;
 
             eventPublisher.publish(new ObjectiveProgressMilestoneEvent(
-                    player, quest.getId(), objective.getKey(),
+                    player, quest.id(), objective.getKey(),
                     currentProgress, requiredProgress, milestone.get()
             ));
         }

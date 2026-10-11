@@ -127,7 +127,7 @@ class QuestDeliveryServiceImplTest {
         Quest singleDelivery = quest();
         Quest quest = singleDelivery.toBuilder()
                 .objectives(List.of(
-                        singleDelivery.getObjectives().getFirst(),
+                        singleDelivery.objectives().getFirst(),
                         new DeliveryObjective(secondObjective, "Deliver stone", NPC, "stone", REQUIRED)))
                 .build();
         when(statusService.isActive(playerId, QUEST)).thenReturn(true);

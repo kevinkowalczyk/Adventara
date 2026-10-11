@@ -34,7 +34,7 @@ class QuestCatalogServiceTest {
                                 List.of(new DeliveryObjective("logs", "Deliver logs", NPC_ID, "oak_log", 3)),
                                 List.of(), false),
                         quest(RETIRED_QUEST_ID, List.of(), List.of(new TalkToNpcRequirement(NPC_ID)), true))
-                .collect(Collectors.toMap(Quest::getId, Function.identity()));
+                .collect(Collectors.toMap(Quest::id, Function.identity()));
         catalog = new QuestCatalogService(() -> quests);
     }
 
@@ -59,7 +59,7 @@ class QuestCatalogServiceTest {
     @Test
     void offersFor_ShouldIndexPlayableTalkToNpcQuestsOnly() {
         assertThat(catalog.offersFor(NPC_ID))
-                .extracting(Quest::getId)
+                .extracting(Quest::id)
                 .containsExactly(OFFERED_QUEST_ID);
         assertThat(catalog.offersFor("unknown_npc")).isEmpty();
         assertThat(catalog.offersFor(null)).isEmpty();
@@ -68,7 +68,7 @@ class QuestCatalogServiceTest {
     @Test
     void deliveriesFor_ShouldIndexQuestsByDeliveryNpc() {
         assertThat(catalog.deliveriesFor(NPC_ID))
-                .extracting(Quest::getId)
+                .extracting(Quest::id)
                 .containsExactly(DELIVERY_QUEST_ID);
         assertThat(catalog.deliveriesFor(null)).isEmpty();
     }

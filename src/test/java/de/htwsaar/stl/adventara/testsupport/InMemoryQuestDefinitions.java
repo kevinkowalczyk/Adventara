@@ -17,7 +17,7 @@ public final class InMemoryQuestDefinitions implements QuestDefinitionSource {
 
     public InMemoryQuestDefinitions(Collection<Quest> quests) {
         this.quests = quests.stream()
-                .collect(Collectors.toUnmodifiableMap(Quest::getId, Function.identity()));
+                .collect(Collectors.toUnmodifiableMap(Quest::id, Function.identity()));
     }
 
     /** Builds the production catalogue over the supplied definitions. */

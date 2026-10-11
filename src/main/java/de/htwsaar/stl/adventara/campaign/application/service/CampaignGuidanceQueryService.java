@@ -157,7 +157,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
                 steps.add(step(quest, CampaignGuidanceAction.TRACK_OBJECTIVES, Optional.empty(),
                         objectiveProgress(playerId, quest)));
             } else if (status == QuestStatus.UNLOCKED
-                    && quest.getMethod() == Availability.DEFAULT) {
+                    && quest.method() == Availability.DEFAULT) {
                 steps.add(step(quest, CampaignGuidanceAction.ACCEPT_FROM_JOURNAL, Optional.empty(),
                         List.of()));
             }
@@ -177,7 +177,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
         Map<String, Quest> quests = new HashMap<>();
         for (String questId : questIds) {
             questCatalog.getQuest(questId)
-                    .filter(quest -> questId.equals(quest.getId()))
+                    .filter(quest -> questId.equals(quest.id()))
                     .ifPresent(quest -> quests.put(questId, quest));
         }
         return quests;
@@ -236,7 +236,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
         Quest quest = questsById.get(offer.questId());
         QuestStatus status = statuses.get(offer.questId());
         if (!offer.npcId().equals(contact.npcId()) || quest == null
-                || quest.getMethod() != Availability.DEFAULT || status == null) {
+                || quest.method() != Availability.DEFAULT || status == null) {
             return;
         }
 
@@ -293,9 +293,9 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
     /** Copies existing objective text and progress for one active quest. */
     private List<CampaignGuidanceObjective> objectiveProgress(UUID playerId, Quest quest) {
         Map<String, Integer> progress = Map.copyOf(
-                questProgress.progressOf(playerId, quest.getId())
+                questProgress.progressOf(playerId, quest.id())
         );
-        return quest.getObjectives().stream()
+        return quest.objectives().stream()
                 .map(objective -> objectiveSnapshot(objective, progress))
                 .toList();
     }
@@ -321,7 +321,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
             List<CampaignGuidanceObjective> objectives
     ) {
         return new CampaignGuidanceStep(
-                quest.getId(), quest.getName(), action, contact, objectives
+                quest.id(), quest.name(), action, contact, objectives
         );
     }
 

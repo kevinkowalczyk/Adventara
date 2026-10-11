@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -33,7 +32,6 @@ import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
-import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import de.htwsaar.stl.adventara.skills.domain.events.LevelUpEvent;
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
@@ -108,9 +106,9 @@ class AchievementLoadReconciliationTest {
         bus.post(new LevelUpEvent(player, SkillType.MINING, 9, 10));
         for (String id : List.of("first", "second")) {
             var quest = mock(Quest.class);
-            when(quest.getId()).thenReturn(id);
-            when(quest.getQuestType()).thenReturn(QuestType.FIGHTING);
-            when(quest.getObjectives()).thenReturn(List.of());
+            when(quest.id()).thenReturn(id);
+            when(quest.questType()).thenReturn(QuestType.FIGHTING);
+            when(quest.objectives()).thenReturn(List.of());
             when(catalog.getQuest(id)).thenReturn(Optional.of(quest));
             bus.post(new QuestCompletedEvent(player, id));
         }

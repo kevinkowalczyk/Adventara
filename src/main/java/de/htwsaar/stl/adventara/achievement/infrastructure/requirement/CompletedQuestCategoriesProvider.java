@@ -47,7 +47,7 @@ public class CompletedQuestCategoriesProvider implements AchievementRequirementP
         Set<String> completedQuestIds = statuses.keysWithStatus(
                 playerId, QuestStatus.COMPLETED).stream()
                 .filter(questId -> quests.getQuest(questId)
-                        .filter(quest -> quest.getQuestType() == category.value())
+                        .filter(quest -> quest.questType() == category.value())
                         .isPresent())
                 .collect(Collectors.toSet());
         return Optional.of(completedQuestIds);

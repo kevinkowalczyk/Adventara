@@ -30,14 +30,11 @@ import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.BlockObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
-import de.htwsaar.stl.adventara.quest.domain.model.requirement.Requirement;
-import de.htwsaar.stl.adventara.quest.domain.progress.model.QuestProgress;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressQuery;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -157,15 +154,15 @@ class CampaignGuidanceQueryServiceTest {
         Quest npcUnlock = quest("npc_unlock", "Unlock quest", Availability.DEFAULT);
         Quest completed = quest("completed", "Completed quest", Availability.DEFAULT);
         Quest missingStatus = quest("missing_status", "Missing status", Availability.DEFAULT);
-        fixture.quests.definitions.put(unlocked.getId(), unlocked);
-        fixture.quests.definitions.put(readyZ.getId(), readyZ);
-        fixture.quests.definitions.put(readyA.getId(), readyA);
-        fixture.quests.definitions.put(activeZ.getId(), activeZ);
-        fixture.quests.definitions.put(activeA.getId(), activeA);
-        fixture.quests.definitions.put(dialogueOnly.getId(), dialogueOnly);
-        fixture.quests.definitions.put(npcUnlock.getId(), npcUnlock);
-        fixture.quests.definitions.put(completed.getId(), completed);
-        fixture.quests.definitions.put(missingStatus.getId(), missingStatus);
+        fixture.quests.definitions.put(unlocked.id(), unlocked);
+        fixture.quests.definitions.put(readyZ.id(), readyZ);
+        fixture.quests.definitions.put(readyA.id(), readyA);
+        fixture.quests.definitions.put(activeZ.id(), activeZ);
+        fixture.quests.definitions.put(activeA.id(), activeA);
+        fixture.quests.definitions.put(dialogueOnly.id(), dialogueOnly);
+        fixture.quests.definitions.put(npcUnlock.id(), npcUnlock);
+        fixture.quests.definitions.put(completed.id(), completed);
+        fixture.quests.definitions.put(missingStatus.id(), missingStatus);
         fixture.statuses.values.putAll(Map.of(
                 "unlocked", QuestStatus.UNLOCKED,
                 "ready_z", QuestStatus.READY,
@@ -318,7 +315,7 @@ class CampaignGuidanceQueryServiceTest {
         Quest active = quest("active", "Active quest", Availability.DEFAULT).toBuilder()
                 .objectives(activeObjectives)
                 .build();
-        fixture.quests.definitions.put(active.getId(), active);
+        fixture.quests.definitions.put(active.id(), active);
         fixture.statuses.values.put("active", QuestStatus.ACTIVE);
         fixture.progress.values.put("active", new HashMap<>(Map.of("logs", 3)));
 
@@ -349,7 +346,7 @@ class CampaignGuidanceQueryServiceTest {
         Fixture fixture = new Fixture();
         fixture.campaigns.questIds = List.of("completed", "missing_status", "missing_definition");
         Quest completed = quest("completed", "Already complete", Availability.DEFAULT);
-        fixture.quests.definitions.put(completed.getId(), completed);
+        fixture.quests.definitions.put(completed.id(), completed);
         fixture.statuses.values.put("completed", QuestStatus.COMPLETED);
         fixture.statuses.values.put("missing_definition", QuestStatus.LOCKED);
 
@@ -391,7 +388,7 @@ class CampaignGuidanceQueryServiceTest {
         Fixture fixture = new Fixture();
         fixture.campaigns.questIds = List.of("dialogue_only");
         Quest dialogueOnly = quest("dialogue_only", "Dialogue quest", Availability.DIALOGUE);
-        fixture.quests.definitions.put(dialogueOnly.getId(), dialogueOnly);
+        fixture.quests.definitions.put(dialogueOnly.id(), dialogueOnly);
         fixture.statuses.values.put("dialogue_only", QuestStatus.UNLOCKED);
         fixture.dialogueOffers.byNpc.put("alpha", List.of(
                 new DialogueQuestOffer("alpha", "dialogue_only")));
@@ -442,7 +439,7 @@ class CampaignGuidanceQueryServiceTest {
                 new PlayerDataReadiness(2, PlayerDataReadinessState.READY));
         fixture.campaigns.questIds = List.of("ready");
         Quest ready = quest("ready", "Ready quest", Availability.DEFAULT);
-        fixture.quests.definitions.put(ready.getId(), ready);
+        fixture.quests.definitions.put(ready.id(), ready);
         fixture.statuses.values.put("ready", QuestStatus.READY);
 
         // Act
@@ -466,7 +463,7 @@ class CampaignGuidanceQueryServiceTest {
                 new PlayerDataReadiness(1, state));
         fixture.campaigns.questIds = List.of("ready");
         Quest ready = quest("ready", "Ready quest", Availability.DEFAULT);
-        fixture.quests.definitions.put(ready.getId(), ready);
+        fixture.quests.definitions.put(ready.id(), ready);
         fixture.statuses.values.put("ready", QuestStatus.READY);
 
         // Act

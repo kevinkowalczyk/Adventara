@@ -292,7 +292,7 @@ class NpcQuestOfferQueryServiceTest {
     ) {
         when(npcQuests.offersFor(NPC_ID)).thenReturn(candidateQuests);
         candidateQuests.stream().distinct().forEach(quest ->
-                lenient().when(questCatalog.getQuest(quest.getId())).thenReturn(Optional.of(quest)));
+                lenient().when(questCatalog.getQuest(quest.id())).thenReturn(Optional.of(quest)));
         when(questScopeService.getCurrentQuestNames(PLAYER_ID)).thenReturn(visibleQuestIds);
         when(dialogueRepository.findByNpcId(NPC_ID)).thenReturn(dialogues);
         when(statusService.allFor(PLAYER_ID)).thenReturn(questStatuses);

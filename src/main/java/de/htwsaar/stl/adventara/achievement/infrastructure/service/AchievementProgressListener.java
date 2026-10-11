@@ -50,18 +50,18 @@ public class AchievementProgressListener {
 
     /** Category, fighting and wood achievements depend on the completed quest's definition. */
     private void observeQuestTraits(UUID player, Quest quest) {
-        String questId = quest.getId();
-        if (quest.getQuestType() != null) {
+        String questId = quest.id();
+        if (quest.questType() != null) {
             achievements.observeSource(player,
                     new AchievementProgressKey(AchievementRequirementType.QUEST_CATEGORY_COMPLETED,
-                            new AchievementTarget.QuestCategory(quest.getQuestType())), questId, 1);
+                            new AchievementTarget.QuestCategory(quest.questType())), questId, 1);
         }
-        if (quest.getQuestType() == QuestType.FIGHTING) {
+        if (quest.questType() == QuestType.FIGHTING) {
             achievements.observeSource(player,
                     new AchievementProgressKey(AchievementRequirementType.FIGHTING_QUEST_COMPLETED,
                             AchievementTarget.All.INSTANCE), questId, 1);
         }
-        boolean requiresWood = quest.getObjectives().stream().anyMatch(objective ->
+        boolean requiresWood = quest.objectives().stream().anyMatch(objective ->
                 objective instanceof BlockTagObjective blocks
                         && blocks.tag().equals(new BlockTagKey("minecraft:logs")));
         if (requiresWood) {

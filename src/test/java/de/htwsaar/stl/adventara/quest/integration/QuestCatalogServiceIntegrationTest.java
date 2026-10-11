@@ -46,7 +46,7 @@ class QuestCatalogServiceIntegrationTest {
     void getQuest_ShouldResolveKnownQuestIncludingDeprecatedAndRejectUnknownQuest() {
         assertThat(catalog.getQuest(DEFEND_WATCH_QUEST_ID))
                 .get()
-                .extracting(Quest::getName)
+                .extracting(Quest::name)
                 .isEqualTo("Defend the Village Watch");
         assertThat(catalog.getQuest(RETIRED_ERRAND_QUEST_ID)).isPresent();
 
@@ -55,7 +55,7 @@ class QuestCatalogServiceIntegrationTest {
 
     @Test
     void getQuest_ShouldExposeRequirementsFromYamlDefinitions() {
-        assertThat(catalog.getQuest(DEFEND_WATCH_QUEST_ID).orElseThrow().getRequirements())
+        assertThat(catalog.getQuest(DEFEND_WATCH_QUEST_ID).orElseThrow().requirements())
                 .extracting(Object::getClass)
                 .containsExactly(CompletedQuestRequirement.class, TalkToNpcRequirement.class);
     }
@@ -63,11 +63,11 @@ class QuestCatalogServiceIntegrationTest {
     @Test
     void offersFor_ShouldReturnQuestsForNpcAndRejectUnknownNpc() {
         assertThat(npcQuests.offersFor(MINER_NPC_ID))
-                .extracting(Quest::getId)
+                .extracting(Quest::id)
                 .containsExactly(GATHER_TIMBER_QUEST_ID);
 
         assertThat(npcQuests.offersFor(FARMER_NPC_ID))
-                .extracting(Quest::getId)
+                .extracting(Quest::id)
                 .containsExactly(DEFEND_WATCH_QUEST_ID);
 
         assertThat(npcQuests.offersFor(UNKNOWN_NPC_ID)).isEmpty();
@@ -77,7 +77,7 @@ class QuestCatalogServiceIntegrationTest {
     @Test
     void deliveriesFor_ShouldReturnQuestsWithDeliveryObjectivesForNpc() {
         assertThat(npcQuests.deliveriesFor(MINER_NPC_ID))
-                .extracting(Quest::getId)
+                .extracting(Quest::id)
                 .containsExactly(DELIVERY_QUEST_ID);
 
         assertThat(npcQuests.deliveriesFor(FARMER_NPC_ID)).isEmpty();

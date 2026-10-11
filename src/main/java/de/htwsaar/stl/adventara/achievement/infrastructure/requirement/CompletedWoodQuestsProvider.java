@@ -53,7 +53,7 @@ public class CompletedWoodQuestsProvider implements AchievementRequirementProvid
     /** Wood quests explicitly require the shared logs tag; exact blocks remain distinct targets. */
     private boolean requiresWood(String questId) {
         return questCatalog.getQuest(questId)
-                .filter(quest -> quest.getObjectives().stream().anyMatch(objective ->
+                .filter(quest -> quest.objectives().stream().anyMatch(objective ->
                         objective instanceof BlockTagObjective blocks
                                 && blocks.tag().equals(new BlockTagKey("minecraft:logs"))))
                 .isPresent();

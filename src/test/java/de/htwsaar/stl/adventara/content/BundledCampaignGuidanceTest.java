@@ -37,7 +37,6 @@ import de.htwsaar.stl.adventara.playerdata.domain.model.PlayerDataReadinessState
 import de.htwsaar.stl.adventara.quest.application.service.NpcQuestOfferQueryService;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.application.service.QuestProgressService;
-import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.parser.ObjectiveFactory;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.parser.QuestMapper;
@@ -120,7 +119,7 @@ class BundledCampaignGuidanceTest {
         for (String file : DefaultDefinitionConfig.QUEST_FILES) {
             try (InputStream input = resource("quests/" + file)) {
                 Quest quest = questMapper.map(questParser.parse(input));
-                quests.put(quest.getId(), quest);
+                quests.put(quest.id(), quest);
             }
         }
         var questCatalog = new QuestCatalogService(() -> quests);

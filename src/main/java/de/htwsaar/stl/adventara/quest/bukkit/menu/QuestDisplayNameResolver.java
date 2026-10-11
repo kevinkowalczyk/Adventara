@@ -30,7 +30,7 @@ public class QuestDisplayNameResolver {
 
     public String resolveObjective(String questKey, String objectiveKey) {
         return questCatalog.getQuest(questKey).stream()
-                .flatMap(quest -> quest.getObjectives().stream())
+                .flatMap(quest -> quest.objectives().stream())
                 .filter(o -> o.getKey().equals(objectiveKey))
                 .findFirst()
                 .map(Objective::getTitle)
@@ -39,7 +39,7 @@ public class QuestDisplayNameResolver {
 
     public String resolveKey(String questKey) {
         return questCatalog.getQuest(questKey)
-                .map(Quest::getName)
+                .map(Quest::name)
                 .orElse(questKey);
     }
 }

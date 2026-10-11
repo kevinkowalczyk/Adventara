@@ -86,7 +86,7 @@ public class QuestGuiMenu implements InventoryHolder, PaginatedMenu {
 
         List<QuestView> filtered = views.stream()
                 .filter(view -> predicate.test(view.status()))
-                .sorted(Comparator.comparing(view -> view.quest().getName()))
+                .sorted(Comparator.comparing(view -> view.quest().name()))
                 .toList();
 
         Page<QuestView> page = pagination.page(
@@ -107,7 +107,7 @@ public class QuestGuiMenu implements InventoryHolder, PaginatedMenu {
 
             slotToQuest.put(
                     index,
-                    view.quest().getId()
+                    view.quest().id()
             );
         }
 

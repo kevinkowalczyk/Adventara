@@ -46,7 +46,7 @@ class QuestCatalogIntegrationTest {
                         DaoIntegrationQuestTestConfig.DELIVER_BARRICADE_SUPPLIES_QUEST_ID
                 )
                 .extractingByKey(DaoIntegrationQuestTestConfig.DEFEND_WATCH_QUEST_ID)
-                .extracting(Quest::getName)
+                .extracting(Quest::name)
                 .isEqualTo("Defend the Village Watch");
     }
 
@@ -66,7 +66,7 @@ class QuestCatalogIntegrationTest {
     void getQuest_ShouldExposeDeliveryMetadataFromYamlDefinitions() {
         assertThat(catalog.getQuest(DaoIntegrationQuestTestConfig.DELIVER_BARRICADE_SUPPLIES_QUEST_ID))
                 .get()
-                .extracting(Quest::getObjectives)
+                .extracting(Quest::objectives)
                 .asInstanceOf(list(Objective.class))
                 .filteredOn(objective -> DELIVERY_OBJECTIVE_KEY.equals(objective.getKey()))
                 .singleElement()

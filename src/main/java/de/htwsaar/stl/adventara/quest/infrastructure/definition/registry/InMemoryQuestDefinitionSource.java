@@ -16,7 +16,7 @@ public class InMemoryQuestDefinitionSource implements QuestDefinitionSource {
 
     public InMemoryQuestDefinitionSource(QuestRegistry registry) {
         quests = registry.loadValidatedQuests().stream()
-                .collect(Collectors.toUnmodifiableMap(Quest::getId, Function.identity()));
+                .collect(Collectors.toUnmodifiableMap(Quest::id, Function.identity()));
     }
 
     @Override

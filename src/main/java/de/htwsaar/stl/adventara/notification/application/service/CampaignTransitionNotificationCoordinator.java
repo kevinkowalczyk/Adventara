@@ -27,7 +27,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -379,7 +378,7 @@ public class CampaignTransitionNotificationCoordinator implements CampaignTransi
     /** Resolves a display name, retaining the identifier if the definition disappeared. */
     private String questName(String questId) {
         return questCatalog.getQuest(questId)
-                .map(quest -> quest.getName())
+                .map(quest -> quest.name())
                 .orElse(questId);
     }
 

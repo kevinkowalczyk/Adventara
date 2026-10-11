@@ -224,7 +224,7 @@ class CampaignLifecycleIntegrationTest {
         // Assert
         assertThat(secondCampaignView)
                 .as("quest view of the most recently tracked campaign")
-                .extracting(view -> view.quest().getName(), CampaignQuestView::status)
+                .extracting(view -> view.quest().name(), CampaignQuestView::status)
                 .containsExactly(org.assertj.core.groups.Tuple.tuple(
                         SECOND_QUEST,
                         QuestStatus.UNLOCKED
@@ -238,14 +238,14 @@ class CampaignLifecycleIntegrationTest {
         // Assert
         assertThat(startCampaignView)
                 .as("quest view after selecting another in-progress campaign")
-                .extracting(view -> view.quest().getName(), CampaignQuestView::status)
+                .extracting(view -> view.quest().name(), CampaignQuestView::status)
                 .containsExactly(org.assertj.core.groups.Tuple.tuple(
                         START_QUEST,
                         QuestStatus.UNLOCKED
                 ));
         assertThat(startCampaignView)
                 .as("campaign view should exclude standalone and other campaign quests")
-                .extracting(view -> view.quest().getName())
+                .extracting(view -> view.quest().name())
                 .doesNotContain(STANDALONE_QUEST, SECOND_QUEST, FOLLOW_UP_QUEST);
     }
 

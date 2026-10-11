@@ -80,7 +80,7 @@ public class NpcQuestOfferQueryService implements NpcQuestOfferQuery {
                 continue;
             }
 
-            String questId = quest.getId();
+            String questId = quest.id();
             QuestStatus status = playerState.questStatuses().get(questId);
             if (status == null) {
                 continue;
@@ -94,7 +94,7 @@ public class NpcQuestOfferQueryService implements NpcQuestOfferQuery {
 
             if (status == QuestStatus.LOCKED) {
                 if (npcMenuFallbackReachable && requirementEvaluator.areMet(
-                        currentQuest.getRequirements(), requirementContext)) {
+                        currentQuest.requirements(), requirementContext)) {
                     distinctOffers.add(new NpcQuestOffer(
                             npcId,
                             questId,
@@ -140,8 +140,8 @@ public class NpcQuestOfferQueryService implements NpcQuestOfferQuery {
     /** Limits ordinary NPC offers to configured default quests in the current player scope. */
     private boolean isVisibleDefaultQuest(Quest quest, Set<String> visibleQuestIds) {
         return quest != null
-                && quest.getId() != null
-                && visibleQuestIds.contains(quest.getId())
-                && quest.getMethod() == Availability.DEFAULT;
+                && quest.id() != null
+                && visibleQuestIds.contains(quest.id())
+                && quest.method() == Availability.DEFAULT;
     }
 }

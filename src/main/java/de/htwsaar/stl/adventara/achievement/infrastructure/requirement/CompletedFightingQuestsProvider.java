@@ -44,7 +44,7 @@ public class CompletedFightingQuestsProvider implements AchievementRequirementPr
         Set<String> completedQuestIds = questStatuses.keysWithStatus(
                 playerId, QuestStatus.COMPLETED).stream()
                 .filter(questId -> questCatalog.getQuest(questId)
-                        .filter(quest -> quest.getQuestType() == QuestType.FIGHTING)
+                        .filter(quest -> quest.questType() == QuestType.FIGHTING)
                         .isPresent())
                 .collect(Collectors.toSet());
         return Optional.of(completedQuestIds);

@@ -110,12 +110,12 @@ class PlayerSchemaIntegrationTest extends DatabaseIntegrationTest {
                 .name("shared-player-id")
                 .questType(QuestType.FARMING)
                 .build();
-        createQuestDefinition(quest.getId());
+        createQuestDefinition(quest.id());
 
-        statusDao.insertInitial(player, Set.of(quest.getId()));
+        statusDao.insertInitial(player, Set.of(quest.id()));
         progressDao.saveQuestProgress(
                 player,
-                quest.getId(),
+                quest.id(),
                 new ProgressSnapshot(
                         java.util.Map.of("objective", 3),
                         java.util.Map.of("objective", QuestProgressMileStone.NONE)

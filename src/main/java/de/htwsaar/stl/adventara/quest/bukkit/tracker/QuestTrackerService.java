@@ -84,7 +84,7 @@ public class QuestTrackerService {
                             "Your quest tracker is full. Unpin another quest before adding ",
                             NamedTextColor.RED)
                     .append(Component.text(
-                            quest.getName(), NamedTextColor.YELLOW))
+                            quest.name(), NamedTextColor.YELLOW))
                     .append(Component.text(".", NamedTextColor.RED)));
         }
     }

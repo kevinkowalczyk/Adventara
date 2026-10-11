@@ -57,8 +57,8 @@ public final class QuestViewAssembler {
         return quests.stream()
                 .map(quest -> new QuestView(
                         quest,
-                        statuses.getOrDefault(quest.getId(), QuestStatus.LOCKED),
-                        progress.getOrDefault(quest.getId(), Map.of()),
+                        statuses.getOrDefault(quest.id(), QuestStatus.LOCKED),
+                        progress.getOrDefault(quest.id(), Map.of()),
                         context,
                         npcDisplayNames(quest, npcNames),
                         Optional.empty()
@@ -89,11 +89,11 @@ public final class QuestViewAssembler {
     }
 
     private Map<String, String> npcDisplayNames(Quest quest, Map<String, String> resolvedNames) {
-        Stream<String> requirements = quest.getRequirements().stream()
+        Stream<String> requirements = quest.requirements().stream()
                 .filter(TalkToNpcRequirement.class::isInstance)
                 .map(TalkToNpcRequirement.class::cast)
                 .map(TalkToNpcRequirement::npc);
-        Stream<String> deliveries = quest.getObjectives().stream()
+        Stream<String> deliveries = quest.objectives().stream()
                 .filter(DeliveryObjective.class::isInstance)
                 .map(DeliveryObjective.class::cast)
                 .map(DeliveryObjective::npc);
