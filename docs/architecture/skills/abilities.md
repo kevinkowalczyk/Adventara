@@ -6,8 +6,7 @@
 
 `AbilityConfigLoader` parses a hierarchy of skill, ability, and level values. It validates enum names, numeric values, levels of at least one, non-empty level maps, and a level-one baseline.
 
-`AbilityRegistry` delegates to the framework-independent `AbilityDefinitionIndex`,
-also used by the passive application service. The index snapshots definitions as:
+The application services build the framework-independent `AbilityDefinitionIndex` from the `List<AbilityDefinition>` bean; there is no registry bean. The index snapshots definitions as:
 
 ```text
 SkillType -> AbilityType -> sorted level -> AbilityValue
@@ -34,20 +33,19 @@ For scheduled player attributes, see [Passive effect selection and application](
 
 ## Gameplay value resolution
 
-`AbilityService` provides domain-level queries:
+`AbilityQueryService` implements `AbilityCatalogQuery` (configured abilities and levels) and `AbilityCheckQuery` (per player):
 
-- percentage chance rolls;
-- XP multiplier;
-- critical chance and multiplier;
-- lifesteal roll;
-- raw applicable value;
-- upgrade comparison.
+- `rollChance(player, skill, ability)` for every `CHANCE_PERCENT` ability, including double drops, lifesteal and critical chance;
+- `valueOf(player, skill, ability)`, such as the critical damage multiplier;
+- `isActive(player, ability)` for timed effects.
 
-Chance rolls compare `Random.nextDouble()` with the configured decimal probability. `rollChance` rejects ability types whose format is not `CHANCE_PERCENT`.
+The skill level is read internally; a skill that is not cached counts as level one. Rolls compare a `RandomGenerator` with the configured decimal probability (injectable for tests). `rollChance` rejects ability types whose format is not `CHANCE_PERCENT`.
+
+The XP multiplier and upgrade comparison belong to progression: `SkillProgressionService` reads the multiplier and `AbilityUpgradePolicy` decides improvements.
 
 ## Active abilities
 
-`SkillAbility` describes an executable ability's skill, type, unlock rule, active duration, cooldown, and activation behavior.
+`ActivatableAbility` (domain record) describes an on-demand ability's skill, type and active duration, and derives unlock state and cooldown from the configured value at the player's level. The list `ActivatableAbility.ALL` replaces the former per-ability beans.
 
 The current active abilities are:
 
@@ -60,7 +58,7 @@ An ability is unlocked when its applicable configured value is greater than zero
 
 ## Activation pipeline
 
-`AbilityActivationService` returns an explicit result:
+`AbilityActivationService` (`AbilityActivationUseCase`) returns an `ActivationOutcome` carrying the result and, for `ON_COOLDOWN`, the remaining cooldown:
 
 ```text
 find ability
@@ -74,11 +72,11 @@ trigger cooldown
   └─ ACTIVATED
 ```
 
-Registration uses one implementation per `AbilityType`; duplicate active ability beans fail map construction rather than choosing arbitrarily.
+`AbilityActivationUseCase.activatableAbilities()` lists the triggerable abilities for command suggestions.
 
 ## Temporary state
 
-`InMemoryActiveEffectServiceImpl` and `InMemoryCooldownServiceImpl` store timestamps and durations per player and ability in concurrent maps. Expiration is calculated lazily from `Instant.now()`.
+`InMemoryActiveAbilityEffectStore` (`ActiveAbilityEffectStore`) and `InMemoryAbilityCooldownStore` (`AbilityCooldownStore`) store timestamps and durations per player and ability in concurrent maps. Expiration is calculated lazily from `Instant.now()`.
 
 This design is simple and avoids scheduler-per-effect overhead. Its trade-offs are:
 
@@ -86,4 +84,4 @@ This design is simple and avoids scheduler-per-effect overhead. Its trade-offs a
 - expired entries are not currently removed periodically;
 - wall-clock time is consulted on every query.
 
-That is appropriate for short gameplay effects, but long-lived or restart-persistent abilities would need another implementation behind the same interfaces.
+That is appropriate for short gameplay effects, but long-lived or restart-persistent abilities would need another implementation behind the same ports.

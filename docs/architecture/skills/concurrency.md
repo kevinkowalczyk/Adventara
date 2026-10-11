@@ -34,6 +34,8 @@ Database work happens after snapshot creation and does not hold the entity lock.
 
 The cache's concurrent maps protect map structure; entity synchronization protects related mutable fields. Both are necessary because a concurrent collection alone does not make its values immutable.
 
+`SkillStore.getOrCreate` creates a missing skill atomically in the player's map, so two simultaneous first XP awards share one `Skill` instead of the later one replacing the earlier gain. Only the call that created the skill marks the player dirty.
+
 ## Dirty versions
 
 The shared `PlayerDataCache` uses monotonically increasing versions rather than a boolean dirty flag. A save marks only its captured version clean. XP awarded during that save creates a newer version that remains scheduled.
@@ -57,7 +59,7 @@ The previous independent skill loader/unloader model is no longer part of the ar
 
 Cooldown and active-effect stores use nested concurrent maps. Entries are immutable timestamp/duration records, so availability checks do not observe partially mutated timing state.
 
-Expired entries currently remain in their maps until overwritten; there is no periodic cleanup or player-leave cleanup. This is a bounded concern only when the active player/ability population is bounded. A long-running server with many unique players may benefit from explicit cleanup later.
+Expired entries remain in their maps until overwritten or until the player's state is dropped. `AbilityStateCleanupListener` schedules that removal when the player leaves, after the longest remaining cooldown or active effect (`AbilityStateRetention.longestRemaining`). A rejoin cancels the pending removal; a callback that was already queued cannot remove state of a newer session. Each store is removed with isolated error handling (`AbilityStateRetention.forget`), and shutdown cancels all pending removals.
 
 ## Remaining operational constraints
 

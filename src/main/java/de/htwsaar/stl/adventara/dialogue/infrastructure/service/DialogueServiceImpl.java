@@ -8,9 +8,8 @@ import de.htwsaar.stl.adventara.dialogue.domain.service.DialogueService;
 import de.htwsaar.stl.adventara.encounters.domain.service.EncounterStatusService;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
-import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillSnapshot;
-import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillSnapshotQuery;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -23,7 +22,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class DialogueServiceImpl implements DialogueService {
 
-    private final SkillProgressionService skillService;
+    private final SkillSnapshotQuery skillSnapshots;
     private final QuestStatusQuery statusQuery;
     private final EncounterStatusService encounterStatusService;
 
@@ -62,9 +61,7 @@ public class DialogueServiceImpl implements DialogueService {
     /** Captures cached player progress once for consistent filtering within this evaluation. */
     private ConditionContext contextFor(UUID playerId) {
         Map<String, QuestStatus> statuses = statusQuery.allFor(playerId);
-        List<SkillSnapshot> skills = skillService.getSkills(playerId).stream()
-                .map(Skill::snapshot)
-                .toList();
+        List<SkillSnapshot> skills = skillSnapshots.snapshotsOf(playerId);
         return new ConditionContext(statuses, skills, encounterStatusService.getAllFor(playerId));
     }
 }

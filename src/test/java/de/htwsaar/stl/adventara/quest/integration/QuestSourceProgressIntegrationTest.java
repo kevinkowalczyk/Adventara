@@ -31,9 +31,9 @@ import de.htwsaar.stl.adventara.quest.infrastructure.listener.QuestProgressListe
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
-import de.htwsaar.stl.adventara.skills.application.reward.VanillaBlockSkillRewards;
-import de.htwsaar.stl.adventara.skills.application.reward.VanillaEnemySkillRewards;
-import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
+import de.htwsaar.stl.adventara.skills.domain.reward.VanillaBlockSkillRewards;
+import de.htwsaar.stl.adventara.skills.domain.reward.VanillaEnemySkillRewards;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillExperienceRecorder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -49,7 +49,7 @@ public class QuestSourceProgressIntegrationTest {
     private static final String QUEST_ID = "source_targets";
     private final UUID player = UUID.randomUUID();
     private final EventBus eventBus = new EventBus();
-    private final SkillProgressionService skills = mock(SkillProgressionService.class);
+    private final SkillExperienceRecorder skills = mock(SkillExperienceRecorder.class);
     private final GameplayProgressService gameplay = new GameplayProgressService(
             eventBus::post,
             new VanillaBlockSkillRewards()::resolve, new VanillaEnemySkillRewards()::resolve, skills);

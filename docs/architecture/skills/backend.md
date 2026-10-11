@@ -22,7 +22,7 @@ Mutation and `snapshot()` are synchronized. This makes the pair of persistent fi
 
 ## Progression service
 
-`SkillProgressionServiceImpl.addExperience` performs the complete domain use case:
+`SkillProgressionService.addExperience` (`SkillExperienceRecorder`) performs the complete use case on the `SkillStore` port:
 
 1. read the current skill level;
 2. resolve the configured XP multiplier;
@@ -33,9 +33,11 @@ Mutation and `snapshot()` are synchronized. This makes the pair of persistent fi
 7. mark aggregate player data dirty;
 8. publish progression events.
 
-Missing skills are created lazily. Read-only `getLevel` returns the default level 1 without inserting a cache entry, while the first XP award creates and caches the entity.
+Missing skills are created lazily and atomically by `SkillStore.getOrCreate`. Reads never insert cache entries: `SkillQueryService.levelOf` reports 0 for a skill that is not cached, while progress views and the internal multiplier and ability checks treat it as a new level-one skill.
 
-`getSkills` returns only skills currently represented in the cache; it does not synthesize all enum values.
+`SkillSnapshotQuery` returns only the skills currently represented in the cache, in `SkillType` order, as immutable snapshots. `SkillProgressQuery.progressOf` synthesizes all enum values with defaults for the menu, `loadedProgressOf` lists only cached skills for `/skill <player>`.
+
+`SkillAdministration.setLevel` keeps XP unchanged, publishes `LevelUpEvent` only when the level rises and publishes no ability upgrade events. Passive effects follow through the level-up listener.
 
 ## Experience sources
 
@@ -63,7 +65,7 @@ required XP = base + increment × (level - 1)
 required XP = round(base × increment^(level - 1))
 ```
 
-`ExperienceCurveConfigLoader` selects the implementation from YAML. It requires a positive base and a non-negative increment and rejects unknown curve types.
+`ExperienceCurveConfigLoader` (`skills.infrastructure.definition`) selects the implementation from YAML. It requires a positive base and a non-negative increment and rejects unknown curve types.
 
 Curve configuration remains in whole XP; each curve returns its threshold in stored units. For the exponential curve, the threshold is rounded to a whole XP before scaling, preserving its existing balancing rule.
 
@@ -71,7 +73,7 @@ Keeping the curve behind an interface lets progression and tests use the same le
 
 ## Ability upgrade detection
 
-After a level-up, the service inspects every ability configured for that skill. `AbilityService.getUpgrade` compares the applicable value before and after the level change.
+After a level-up, `AbilityUpgradePolicy` (domain) inspects every ability configured for that skill and compares the applicable value before and after the level change.
 
 Direction is ability-specific:
 

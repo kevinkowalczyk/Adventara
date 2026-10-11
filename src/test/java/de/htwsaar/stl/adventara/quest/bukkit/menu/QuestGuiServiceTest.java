@@ -18,7 +18,7 @@ import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import de.htwsaar.stl.adventara.npc.domain.repository.NpcRepository;
-import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillSnapshotQuery;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -55,7 +55,7 @@ class QuestGuiServiceTest {
     @Mock
     private QuestProgressQuery progressQuery;
     @Mock
-    private SkillProgressionService skillService;
+    private SkillSnapshotQuery skillService;
     @Mock
     private NpcRepository npcRepository;
     @Mock
@@ -74,7 +74,7 @@ class QuestGuiServiceTest {
         );
         lenient().when(statusQuery.allFor(PLAYER_ID)).thenReturn(Map.of());
         when(progressQuery.allProgressOf(PLAYER_ID)).thenReturn(Map.of());
-        when(skillService.getSkills(PLAYER_ID)).thenReturn(List.of());
+        when(skillService.snapshotsOf(PLAYER_ID)).thenReturn(List.of());
         lenient().when(questScopeService.getDialogueQuestNames(PLAYER_ID)).thenReturn(Set.of());
         lenient().when(guidanceQuery.getGuidance(PLAYER_ID)).thenReturn(trackedGuidance());
     }

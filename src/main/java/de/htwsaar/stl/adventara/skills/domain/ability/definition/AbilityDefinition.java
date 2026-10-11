@@ -6,7 +6,9 @@ import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 
 import java.util.NavigableMap;
 
-public record AbilityDefinition(SkillType skill,
-                                AbilityType ability,
-                                NavigableMap<Integer, AbilityValue> levels) {
+public record AbilityDefinition(
+        SkillType skill,
+        AbilityType ability,
+        NavigableMap<Integer, AbilityValue> levels
+) {
 }

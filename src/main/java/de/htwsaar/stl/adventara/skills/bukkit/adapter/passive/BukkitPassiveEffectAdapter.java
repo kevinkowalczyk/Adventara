@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.skills.bukkit.adapter.passive;
 
-import de.htwsaar.stl.adventara.skills.application.passive.PassiveEffectResult;
+import de.htwsaar.stl.adventara.skills.application.model.PassiveEffectResult;
 import de.htwsaar.stl.adventara.skills.application.port.PassiveEffectPort;
 import de.htwsaar.stl.adventara.skills.bukkit.passive.AbilityEffectRegistry;
 import de.htwsaar.stl.adventara.skills.bukkit.passive.effects.AbilityEffect;

@@ -5,7 +5,7 @@ import de.htwsaar.stl.adventara.blocktracker.domain.BlockPlacementStatus;
 import de.htwsaar.stl.adventara.gameplay.bukkit.adapter.BukkitBlockSourceFactory;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockSource;
-import de.htwsaar.stl.adventara.skills.application.port.BlockSkillRewardResolver;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.BlockSkillRewardQuery;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillExperienceReward;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.skills.bukkit.registries.block.BlockBreakHandlerRegistry;
@@ -48,7 +48,7 @@ class BlockBreakListenerTest {
     private BlockBreakHandlerRegistry handlerRegistry;
 
     @Mock
-    private BlockSkillRewardResolver skillRewards;
+    private BlockSkillRewardQuery skillRewards;
 
     @Mock
     private BukkitBlockSourceFactory sourceFactory;

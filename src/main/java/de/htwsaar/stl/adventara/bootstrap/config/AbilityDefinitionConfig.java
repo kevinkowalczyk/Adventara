@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.bootstrap.config;
 
 import de.htwsaar.stl.adventara.skills.domain.ability.definition.AbilityDefinition;
-import de.htwsaar.stl.adventara.skills.infrastructure.ability.definition.AbilityConfigLoader;
+import de.htwsaar.stl.adventara.skills.infrastructure.definition.AbilityConfigLoader;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

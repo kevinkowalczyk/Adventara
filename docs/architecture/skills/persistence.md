@@ -27,7 +27,7 @@ The shared player-data lifecycle uses `SkillPersistenceServiceImpl` directly wit
 
 ## Cache and snapshots
 
-`SkillCacheImpl` stores:
+`SkillCacheImpl` (implementing the `SkillStore` port used by the use cases) stores:
 
 ```text
 UUID -> SkillType -> mutable Skill

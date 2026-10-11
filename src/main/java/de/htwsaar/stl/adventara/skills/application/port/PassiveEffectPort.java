@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.skills.application.port;
 
-import de.htwsaar.stl.adventara.skills.application.passive.PassiveEffectResult;
+import de.htwsaar.stl.adventara.skills.application.model.PassiveEffectResult;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityValue;
 import java.util.UUID;

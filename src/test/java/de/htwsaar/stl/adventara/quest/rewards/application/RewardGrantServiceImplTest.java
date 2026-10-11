@@ -14,10 +14,9 @@ import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardGrantStatu
 import de.htwsaar.stl.adventara.quest.rewards.application.port.EconomyRewardPort;
 import de.htwsaar.stl.adventara.quest.rewards.application.port.InventoryRewardPort;
 import de.htwsaar.stl.adventara.quest.rewards.application.service.RewardGrantServiceImpl;
-import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.skills.domain.model.XpSource;
-import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillExperienceRecorder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -442,7 +441,7 @@ class RewardGrantServiceImplTest {
         }
     }
 
-    private static final class RecordingSkills implements SkillProgressionService {
+    private static final class RecordingSkills implements SkillExperienceRecorder {
         private final List<Award> awards = new ArrayList<>();
         private final List<String> calls;
         private RuntimeException failure;
@@ -466,14 +465,6 @@ class RewardGrantServiceImplTest {
             awards.add(new Award(player, amount, skillType, source));
         }
 
-        @Override
-        public int getLevel(UUID player, SkillType skillType) {
-            throw new UnsupportedOperationException("Not used by reward processing");
-        }
 
-        @Override
-        public List<Skill> getSkills(UUID player) {
-            throw new UnsupportedOperationException("Not used by reward processing");
-        }
     }
 }

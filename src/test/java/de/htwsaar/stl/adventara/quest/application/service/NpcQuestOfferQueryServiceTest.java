@@ -29,7 +29,7 @@ import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillSnapshot;
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
-import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillSnapshotQuery;
 import java.util.Optional;
 import java.util.List;
 import java.util.Map;
@@ -54,7 +54,7 @@ class NpcQuestOfferQueryServiceTest {
     @Mock private NpcQuestDirectory npcQuests;
     @Mock private PlayerQuestScopeQuery questScopeService;
     @Mock private DialogueRepository dialogueRepository;
-    @Mock private SkillProgressionService skillService;
+    @Mock private SkillSnapshotQuery skillService;
     @Mock private QuestStatusQuery statusService;
     @Mock private EncounterStatusService encounterStatusService;
 
@@ -91,7 +91,7 @@ class NpcQuestOfferQueryServiceTest {
         assertThat(offers).containsExactly(new NpcQuestOffer(
                 NPC_ID, QUEST_ID, NpcQuestOfferAction.UNLOCK_AT_NPC));
         verify(statusService).allFor(PLAYER_ID);
-        verify(skillService).getSkills(PLAYER_ID);
+        verify(skillService).snapshotsOf(PLAYER_ID);
         verify(encounterStatusService).getAllFor(PLAYER_ID);
     }
 
@@ -296,9 +296,7 @@ class NpcQuestOfferQueryServiceTest {
         when(questScopeService.getCurrentQuestNames(PLAYER_ID)).thenReturn(visibleQuestIds);
         when(dialogueRepository.findByNpcId(NPC_ID)).thenReturn(dialogues);
         when(statusService.allFor(PLAYER_ID)).thenReturn(questStatuses);
-        when(skillService.getSkills(PLAYER_ID)).thenReturn(
-                skills.stream().map(skill -> new Skill(
-                        skill.abilityLevel(), skill.currentExperience(), skill.skillType())).toList());
+        when(skillService.snapshotsOf(PLAYER_ID)).thenReturn(List.copyOf(skills));
         when(encounterStatusService.getAllFor(PLAYER_ID)).thenReturn(Map.<String, EncounterStatus>of());
     }
 

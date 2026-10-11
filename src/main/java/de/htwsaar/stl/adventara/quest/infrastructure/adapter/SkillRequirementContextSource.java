@@ -2,8 +2,7 @@ package de.htwsaar.stl.adventara.quest.infrastructure.adapter;
 
 import de.htwsaar.stl.adventara.quest.application.port.RequirementContextSource;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.RequirementContext;
-import de.htwsaar.stl.adventara.skills.domain.model.Skill;
-import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillSnapshotQuery;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -15,13 +14,13 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class SkillRequirementContextSource implements RequirementContextSource {
 
-    private final SkillProgressionService skillService;
+    private final SkillSnapshotQuery skills;
 
     @Override
     public RequirementContext contextFor(UUID player, Set<String> completedQuests, Optional<String> npcId) {
         return new RequirementContext(
                 completedQuests,
-                skillService.getSkills(player).stream().map(Skill::snapshot).toList(),
+                skills.snapshotsOf(player),
                 npcId
         );
     }

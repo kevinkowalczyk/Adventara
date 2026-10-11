@@ -4,10 +4,10 @@
 
 ## Boundaries and selection
 
-`PassiveAbilityService` owns selection and submission. Its immutable
+`PassiveAbilityService` (inbound `PassiveAbilityUseCase.applyEffects`) owns selection and submission; selection itself is private. Its immutable
 `AbilityDefinitionIndex` chooses the greatest configured level threshold no
 higher than the current player level, independently for each ability and skill.
-This same lookup is used by the existing `AbilityRegistry` facade, avoiding a
+The same index is built by the ability query and progression services, avoiding a
 second threshold algorithm. Sparse levels inherit the previous threshold; a
 missing definition or below-baseline level produces no assignment. Duplicate
 skill/ability definitions still use the last entire definition, without merging
@@ -49,7 +49,7 @@ introduce clearing on configuration reload, respec or skill removal.
 
 ## Events and restoration boundary
 
-The existing trigger remains `LevelUpEvent`; `AbilityApplier` now only binds that
+The existing trigger remains `LevelUpEvent`; `PassiveAbilityListener` (`skills.infrastructure.listener`) only binds that
 event to the application service and observes outcomes. The listener registers its native
 `@Subscribe` handlers in `@PostConstruct` and unregisters them in `@PreDestroy`.
 The new level determines the selected state; existing XP/level-up/ability-upgrade

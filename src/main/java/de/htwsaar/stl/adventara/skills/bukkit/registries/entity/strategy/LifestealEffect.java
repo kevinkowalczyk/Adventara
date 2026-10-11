@@ -1,10 +1,10 @@
 package de.htwsaar.stl.adventara.skills.bukkit.registries.entity.strategy;
 
+import de.htwsaar.stl.adventara.skills.application.port.inbound.AbilityCheckQuery;
+import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
 import de.htwsaar.stl.adventara.skills.bukkit.registries.entity.DamageFeedbackService;
 import de.htwsaar.stl.adventara.skills.bukkit.registries.entity.model.DamageContext;
-import de.htwsaar.stl.adventara.skills.domain.ability.AbilityService;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
-import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Player;
@@ -14,8 +14,8 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class LifestealEffect implements DamageEffect {
 
-    private final SkillProgressionService skillProgressionService;
-    private final AbilityService abilityService;
+    private final AbilityCheckQuery abilities;
+
     private final DamageFeedbackService feedbackService;
 
     @Override
@@ -25,9 +25,7 @@ public class LifestealEffect implements DamageEffect {
 
     @Override
     public void apply(Player player, DamageContext context) {
-        int level = skillProgressionService.getLevel(player.getUniqueId(), SkillType.COMBAT);
-
-        if (!abilityService.rollLifesteal(SkillType.COMBAT, level)) {
+        if (!abilities.rollChance(player.getUniqueId(), SkillType.COMBAT, AbilityType.LIFE_STEAL)) {
             return;
         }
 

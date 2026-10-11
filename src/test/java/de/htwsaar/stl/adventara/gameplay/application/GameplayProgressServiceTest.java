@@ -12,11 +12,10 @@ import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.BlockBrokenEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.EntityKillEvent;
 import de.htwsaar.stl.adventara.quest.domain.model.WorldPosition;
-import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillExperienceReward;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.skills.domain.model.XpSource;
-import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillExperienceRecorder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -164,7 +163,7 @@ class GameplayProgressServiceTest {
     private record Award(UUID player, long amount, SkillType skill, XpSource source) {
     }
 
-    private static final class RecordingSkills implements SkillProgressionService {
+    private static final class RecordingSkills implements SkillExperienceRecorder {
         private final List<Award> awards = new ArrayList<>();
         private RuntimeException failure;
         private int attempts;
@@ -178,14 +177,6 @@ class GameplayProgressServiceTest {
             awards.add(new Award(player, amount, skillType, source));
         }
 
-        @Override
-        public int getLevel(UUID player, SkillType skillType) {
-            throw new UnsupportedOperationException("Not used by action processing");
-        }
 
-        @Override
-        public List<Skill> getSkills(UUID player) {
-            throw new UnsupportedOperationException("Not used by action processing");
-        }
     }
 }

@@ -23,7 +23,7 @@ import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
-import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillSnapshotQuery;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -40,7 +40,7 @@ class DialogueQuestOfferQueryServiceTest {
     private static final String NPC_ID = "farmer";
 
     @Mock private DialogueRepository dialogueRepository;
-    @Mock private SkillProgressionService skillService;
+    @Mock private SkillSnapshotQuery skillService;
     @Mock private QuestStatusQuery statusService;
     @Mock private EncounterStatusService encounterStatusService;
 
@@ -89,7 +89,7 @@ class DialogueQuestOfferQueryServiceTest {
                         new DialogueQuestOffer(NPC_ID, "branch_offer"),
                         new DialogueQuestOffer(NPC_ID, "final_offer"));
         verify(statusService).allFor(PLAYER_ID);
-        verify(skillService).getSkills(PLAYER_ID);
+        verify(skillService).snapshotsOf(PLAYER_ID);
         verify(encounterStatusService).getAllFor(PLAYER_ID);
     }
 
@@ -217,7 +217,7 @@ class DialogueQuestOfferQueryServiceTest {
         // Assert
         assertThat(offers).isEmpty();
         verify(statusService, org.mockito.Mockito.never()).allFor(PLAYER_ID);
-        verify(skillService, org.mockito.Mockito.never()).getSkills(PLAYER_ID);
+        verify(skillService, org.mockito.Mockito.never()).snapshotsOf(PLAYER_ID);
         verify(encounterStatusService, org.mockito.Mockito.never()).getAllFor(PLAYER_ID);
     }
 
@@ -244,7 +244,8 @@ class DialogueQuestOfferQueryServiceTest {
             Map<String, EncounterStatus> encounterStatuses
     ) {
         when(statusService.allFor(PLAYER_ID)).thenReturn(questStatuses);
-        when(skillService.getSkills(PLAYER_ID)).thenReturn(skills);
+        when(skillService.snapshotsOf(PLAYER_ID)).thenAnswer(call ->
+                skills.stream().map(Skill::snapshot).toList());
         when(encounterStatusService.getAllFor(PLAYER_ID)).thenReturn(encounterStatuses);
     }
 

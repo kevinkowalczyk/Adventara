@@ -6,11 +6,11 @@ import de.htwsaar.stl.adventara.quest.domain.events.progress.BlockBrokenEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.EntityKillEvent;
 import de.htwsaar.stl.adventara.quest.domain.model.WorldPosition;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
-import de.htwsaar.stl.adventara.skills.application.port.BlockSkillRewardResolver;
-import de.htwsaar.stl.adventara.skills.application.port.EnemySkillRewardResolver;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.BlockSkillRewardQuery;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.EnemySkillRewardQuery;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillExperienceReward;
 import de.htwsaar.stl.adventara.skills.domain.model.XpSource;
-import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillExperienceRecorder;
 import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -24,9 +24,9 @@ import org.springframework.stereotype.Service;
 public class GameplayProgressService {
 
     private final DomainEventPublisher events;
-    private final BlockSkillRewardResolver blockRewards;
-    private final EnemySkillRewardResolver enemyRewards;
-    private final SkillProgressionService skills;
+    private final BlockSkillRewardQuery blockRewards;
+    private final EnemySkillRewardQuery enemyRewards;
+    private final SkillExperienceRecorder skills;
 
     /**
      * Records one eligible block action; eligibility is decided by the incoming adapter.

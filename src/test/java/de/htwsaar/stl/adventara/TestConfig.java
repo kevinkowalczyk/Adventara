@@ -22,16 +22,12 @@ import de.htwsaar.stl.adventara.quest.infrastructure.definition.QuestDefinitionS
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardDeliveryResult;
 import de.htwsaar.stl.adventara.quest.rewards.application.port.EconomyRewardPort;
 import de.htwsaar.stl.adventara.quest.rewards.application.port.InventoryRewardPort;
-import de.htwsaar.stl.adventara.skills.application.passive.PassiveEffectResult;
-import de.htwsaar.stl.adventara.skills.application.port.BlockSkillRewardResolver;
-import de.htwsaar.stl.adventara.skills.application.port.EnemySkillRewardResolver;
+import de.htwsaar.stl.adventara.skills.application.model.PassiveEffectResult;
 import de.htwsaar.stl.adventara.skills.application.port.PassiveEffectPort;
-import de.htwsaar.stl.adventara.skills.application.reward.VanillaBlockSkillRewards;
-import de.htwsaar.stl.adventara.skills.application.reward.VanillaEnemySkillRewards;
 import de.htwsaar.stl.adventara.skills.domain.ability.definition.AbilityDefinition;
 import de.htwsaar.stl.adventara.skills.domain.progression.experience.ExperienceCurve;
-import de.htwsaar.stl.adventara.skills.infrastructure.ability.definition.AbilityConfigLoader;
-import de.htwsaar.stl.adventara.skills.infrastructure.progression.experience.ExperienceCurveConfigLoader;
+import de.htwsaar.stl.adventara.skills.infrastructure.definition.AbilityConfigLoader;
+import de.htwsaar.stl.adventara.skills.infrastructure.definition.ExperienceCurveConfigLoader;
 import de.htwsaar.stl.adventara.testsupport.TestEncounterEntitySpawner;
 import de.htwsaar.stl.adventara.testsupport.TestEncounterStartFeedback;
 import de.htwsaar.stl.adventara.testsupport.TestInventoryRewardPort;
@@ -117,16 +113,6 @@ public class TestConfig {
     @Bean
     public QuestSourceCatalog questSourceCatalog() {
         return TestQuestSourceCatalog.vanilla();
-    }
-
-    @Bean
-    public BlockSkillRewardResolver blockSkillRewardResolver() {
-        return new VanillaBlockSkillRewards()::resolve;
-    }
-
-    @Bean
-    public EnemySkillRewardResolver enemySkillRewardResolver() {
-        return new VanillaEnemySkillRewards()::resolve;
     }
 
     @Bean

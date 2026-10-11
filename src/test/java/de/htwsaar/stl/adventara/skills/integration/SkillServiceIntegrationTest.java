@@ -3,10 +3,13 @@ package de.htwsaar.stl.adventara.skills.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import de.htwsaar.stl.adventara.TestConfig;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillExperienceRecorder;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillSnapshotQuery;
 import de.htwsaar.stl.adventara.skills.domain.model.Skill;
+import de.htwsaar.stl.adventara.skills.domain.model.SkillSnapshot;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.skills.domain.model.XpSource;
-import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillProgressQuery;
 import de.htwsaar.stl.adventara.skills.infrastructure.cache.SkillCache;
 import de.htwsaar.stl.adventara.skills.infrastructure.database.SkillsDao;
 import java.util.UUID;
@@ -22,7 +25,13 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 public class SkillServiceIntegrationTest {
 
     @Autowired
-    SkillProgressionService skillProgressionService;
+    SkillProgressQuery skillProgress;
+
+    @Autowired
+    SkillExperienceRecorder experienceRecorder;
+
+    @Autowired
+    SkillSnapshotQuery skillSnapshots;
 
     @Autowired
     SkillCache skillCache;
@@ -34,15 +43,15 @@ public class SkillServiceIntegrationTest {
     EventBus eventBus;
 
     @Test
-    void getLevel_ShouldReturnDefaultLevel_WhenAbilityDoesNotExist() {
+    void progressOf_ShouldReturnDefaultLevel_WhenAbilityDoesNotExist() {
         UUID player = UUID.randomUUID();
 
-        assertThat(skillProgressionService.getLevel(player, SkillType.MINING))
+        assertThat(skillProgress.progressOf(player, SkillType.MINING).level())
                 .isEqualTo(1);
     }
 
     @Test
-    void getLevel_ShouldReturnCachedLevel_WhenAbilityExists() {
+    void progressOf_ShouldReturnCachedLevel_WhenAbilityExists() {
         UUID player = UUID.randomUUID();
 
         skillCache.saveSkill(
@@ -50,7 +59,7 @@ public class SkillServiceIntegrationTest {
                 new Skill(10, 500, SkillType.MINING)
         );
 
-        assertThat(skillProgressionService.getLevel(player, SkillType.MINING))
+        assertThat(skillProgress.progressOf(player, SkillType.MINING).level())
                 .isEqualTo(10);
     }
 
@@ -73,10 +82,10 @@ public class SkillServiceIntegrationTest {
         skillCache.saveSkill(player, mining);
         skillCache.saveSkill(player, combat);
 
-        assertThat(skillProgressionService.getSkills(player))
+        assertThat(skillSnapshots.snapshotsOf(player))
                 .containsExactlyInAnyOrder(
-                        mining,
-                        combat
+                        mining.snapshot(),
+                        combat.snapshot()
                 );
     }
 
@@ -89,8 +98,8 @@ public class SkillServiceIntegrationTest {
                 new Skill(10, 500, SkillType.MINING)
         );
 
-        assertThat(skillProgressionService.getSkills(player))
-                .extracting(Skill::getSkillType)
+        assertThat(skillSnapshots.snapshotsOf(player))
+                .extracting(SkillSnapshot::skillType)
                 .containsExactly(SkillType.MINING);
     }
 
@@ -100,7 +109,7 @@ public class SkillServiceIntegrationTest {
         UUID player = UUID.randomUUID();
 
         // Act
-        skillProgressionService.addExperience(
+        experienceRecorder.addExperience(
                 player,
                 50,
                 SkillType.MINING,
@@ -112,12 +121,12 @@ public class SkillServiceIntegrationTest {
                 .as("the earned skill should be created")
                 .isPresent();
 
-        assertThat(skillProgressionService.getSkills(player))
+        assertThat(skillSnapshots.snapshotsOf(player))
                 .anySatisfy(ability -> {
-                    assertThat(ability.getSkillType())
+                    assertThat(ability.skillType())
                             .as("the newly created skill should be mining")
                             .isEqualTo(SkillType.MINING);
-                    assertThat(ability.getCurrentExperience())
+                    assertThat(ability.currentExperience())
                             .as("50 XP should be stored in hundredths")
                             .isEqualTo(5_000L);
                 });
@@ -134,7 +143,7 @@ public class SkillServiceIntegrationTest {
         );
 
         // Act
-        skillProgressionService.addExperience(
+        experienceRecorder.addExperience(
                 player,
                 50,
                 SkillType.MINING,
@@ -162,7 +171,7 @@ public class SkillServiceIntegrationTest {
         );
 
         // Act
-        skillProgressionService.addExperience(
+        experienceRecorder.addExperience(
                 player,
                 50,
                 SkillType.MINING,

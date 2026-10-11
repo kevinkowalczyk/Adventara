@@ -8,8 +8,7 @@ import de.htwsaar.stl.adventara.quest.domain.model.requirement.RequirementContex
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.TalkToNpcRequirement;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
-import de.htwsaar.stl.adventara.skills.domain.model.Skill;
-import de.htwsaar.stl.adventara.skills.domain.progression.SkillProgressionService;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillSnapshotQuery;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -30,7 +29,7 @@ import java.util.stream.Stream;
 public final class QuestViewAssembler {
 
     private final QuestProgressQuery progressQuery;
-    private final SkillProgressionService skillService;
+    private final SkillSnapshotQuery skills;
     private final NpcRepository npcRepository;
 
     public List<QuestView> assemble(
@@ -46,9 +45,7 @@ public final class QuestViewAssembler {
 
         RequirementContext context = new RequirementContext(
                 completedQuests,
-                skillService.getSkills(player).stream()
-                        .map(Skill::snapshot)
-                        .toList(),
+                skills.snapshotsOf(player),
                 activatedViaNpc
         );
         Map<String, Map<String, Integer>> progress = progressQuery.allProgressOf(player);
