@@ -55,10 +55,10 @@ class DialogueBoundaryRulesTest {
                     + "values, never services, outbound ports or adapters");
 
     @ArchTest
-    static final ArchRule dialogueShouldNotReadForeignInfrastructureOrServices = noClasses()
+    static final ArchRule dialogueShouldNotReadEncounterInfrastructureOrServices = noClasses()
             .that().resideInAPackage(DIALOGUE + "..")
             .should().dependOnClassesThat().resideInAnyPackage(
-                    BASE + ".encounters.infrastructure..", BASE + ".encounters.domain.service..")
+                    BASE + ".encounters.infrastructure..", BASE + ".encounters.application.service..")
             .because("encounter state and ids are read through the encounter query ports");
 
     @ArchTest
