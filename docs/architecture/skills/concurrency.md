@@ -34,6 +34,8 @@ Database work happens after snapshot creation and does not hold the entity lock.
 
 The cache's concurrent maps protect map structure; entity synchronization protects related mutable fields. Both are necessary because a concurrent collection alone does not make its values immutable.
 
+`SkillStore.getOrCreate` creates a missing skill atomically in the player's map, so two simultaneous first XP awards share one `Skill` instead of the later one replacing the earlier gain. Only the call that created the skill marks the player dirty.
+
 ## Dirty versions
 
 The shared `PlayerDataCache` uses monotonically increasing versions rather than a boolean dirty flag. A save marks only its captured version clean. XP awarded during that save creates a newer version that remains scheduled.

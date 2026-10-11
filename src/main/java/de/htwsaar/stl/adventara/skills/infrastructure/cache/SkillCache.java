@@ -80,5 +80,4 @@ public interface SkillCache extends SkillStore {
      */
     Map<SkillType, Skill> remove(UUID player);
 
-    void markDirty(UUID player);
 }

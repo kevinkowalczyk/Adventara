@@ -51,6 +51,17 @@ public class SkillCacheImpl implements SkillCache {
     }
 
     @Override
+    public Skill getOrCreate(UUID player, SkillType skillType) {
+        Skill[] created = new Skill[1];
+        Skill skill = cache.computeIfAbsent(player, ignored -> new ConcurrentHashMap<>())
+                .computeIfAbsent(skillType, type -> created[0] = new Skill(type));
+        if (created[0] != null) {
+            playerDataCache.markDirty(player);
+        }
+        return skill;
+    }
+
+    @Override
     public Map<UUID, Map<SkillType, Skill>> getAllCached() {
         Map<UUID, Map<SkillType, Skill>> snapshot = new HashMap<>();
         cache.forEach((player, skills) -> snapshot.put(player, Map.copyOf(skills)));
