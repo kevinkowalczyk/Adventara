@@ -1,6 +1,5 @@
 package de.htwsaar.stl.adventara.quest.bukkit.tracker;
 
-import de.htwsaar.stl.adventara.bukkit.gui.guidance.GuidanceDisplayStatusChanged;
 import de.htwsaar.stl.adventara.campaign.domain.events.CampaignActivatedEvent;
 import de.htwsaar.stl.adventara.campaign.domain.events.CampaignAvailableEvent;
 import de.htwsaar.stl.adventara.campaign.domain.events.CampaignCompletedEvent;
@@ -8,12 +7,13 @@ import de.htwsaar.stl.adventara.campaign.domain.events.CampaignTrackingChangedEv
 import de.htwsaar.stl.adventara.campaign.domain.events.CampaignUntrackedEvent;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLeftEvent;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLoadedEvent;
-import de.htwsaar.stl.adventara.quest.bukkit.tracker.sidebar.GuidanceSidebarPreferenceChangedEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.ProgressUpdatedEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestReadyEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestStatusUpdatedEvent;
+import de.htwsaar.stl.adventara.quest.domain.events.tracking.GuidanceSidebarPreferenceChangedEvent;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
+import de.htwsaar.stl.adventara.shared.domain.events.GuidanceDisplayStatusChangedEvent;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
@@ -94,7 +94,7 @@ public class QuestSidebarListener {
     }
 
     @Subscribe
-    public void onGuidanceDisplayStatusChanged(GuidanceDisplayStatusChanged event) {
+    public void onGuidanceDisplayStatusChanged(GuidanceDisplayStatusChangedEvent event) {
         trackerService.requestSidebarRefresh(event.playerId());
     }
 

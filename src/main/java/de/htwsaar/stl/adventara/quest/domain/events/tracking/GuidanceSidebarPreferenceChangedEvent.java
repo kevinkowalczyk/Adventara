@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.quest.bukkit.tracker.sidebar;
+package de.htwsaar.stl.adventara.quest.domain.events.tracking;
 
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerEvent;
 import java.util.Objects;
