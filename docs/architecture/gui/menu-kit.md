@@ -1,8 +1,8 @@
 # Menu kit
 
-All rebuilt menus (hub, quest journal, quest details, NPC quests, campaign overview and story
-details) share one small kit in `de.htwsaar.stl.adventara.bukkit.gui`. Skill and achievement menus
-remain reachable through their existing controllers until their migration.
+The hub, quest journal/details, NPC quests, campaign overview/story details, skills and
+achievements share one kit in `de.htwsaar.stl.adventara.bukkit.gui`. Their old inventory-specific
+click and close listeners have been removed; `MenuClickListener` dispatches all kit actions.
 
 ## Packages
 
@@ -49,4 +49,26 @@ registry. Sub-menus (e.g. quest details) keep a reference to their parent for th
 ## Texts
 
 Player-facing texts are English and kept together per menu (`QuestMenuTexts`, constants in
-`HubMenu`, `CampaignMenuTexts`, the openers and `MenuFeedback`), so they can move into a message file later.
+`HubMenu`, `CampaignMenuTexts`, `SkillMenuTexts`, `AchievementMenuTexts`, the openers and
+`MenuFeedback`), so they can move into a message file later.
+
+## Skills and achievements
+
+`SkillOverviewMenu` and `SkillDetailMenu` consume Bukkit-free models from
+`skills.bukkit.menu.card`. The overview centers Combat, Mining, Woodcutting and Farming in
+row 2; its total-level item occupies row 1. Details put abilities in row 1 and a skill-wide
+`SnakeLayout` in rows 2–4, columns 1–7. This leaves 15 level nodes per page rather than the
+legacy 29-node layout, which occupied the new header and ability row. The initial page contains
+the player's current level. Slot 46 returns to All skills; slot 51 cycles ability pages when
+more than seven are configured. Slot 45 returns to the hub in both views.
+
+`AchievementMenu` has category windows of four sub-tabs in header slots 1–4. Category-window
+arrows use toolbar slots 47 and 51, so they never overwrite global section tabs; content paging
+still uses 48–50. Slot 46 cycles All, In progress, Blocked and Unlocked (left forward, right
+backward). The unlock/rank summary occupies row 1, leaving 21 cards in rows 2–4. Its counts refer
+to the full catalogue. Cards preserve category icons; stored unlocks add rank color and glint.
+
+`MenuKitBoundaryRulesTest` keeps all quest, campaign, skill and achievement card packages free
+of Bukkit, Paper and Adventure types. Card icons are string keys, resolved by thin menu code.
+`AchievementPresentationRulesTest` requires the new `AdventaraMenu` contract and forbids query,
+store and scheduler dependencies in its renderer. Event/load refreshes remain in the controller.

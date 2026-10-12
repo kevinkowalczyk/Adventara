@@ -152,28 +152,34 @@ with existing rows; this refactor requires no schema migration.
 
 ## Player presentation
 
-AchievementGui is a per-opening InventoryHolder and PaginatedMenu. It renders
-immutable AchievementOverview data and owns only its inventory, item factory and
-navigation state. It has no service, EventBus or scheduler dependency. Filtering
-and page selection use the shared Pagination implementation.
+`AchievementMenu` extends `AdventaraMenu`. It renders immutable `AchievementOverview` data,
+Bukkit-free `AchievementCardModel` values and navigation state. `AchievementMenuController`
+reads `AchievementOverviewQuery` and keeps event/load refresh coordination in the existing
+`AchievementMenuCoordinator`, using `PlatformTaskScheduler.executeForPlayer`. The kit's single
+listener cancels item movement and dispatches supported actions. Close operations compare the
+exact holder; pending updates cannot mutate replacement menus.
 
-AchievementMenuController obtains display snapshots from AchievementOverviewQuery and
-coordinates opening, updates and loading refreshes through AchievementMenuCoordinator,
-which dispatches with PlatformTaskScheduler.executeForPlayer.
-Click cancellation is immediate; navigation executes on a subsequent player tick.
-Close operations compare the exact holder identity, and pending updates cannot
-mutate replacement menus. Progress and unlock signals coalesce into one scheduled
-refresh per holder.
+The shared header keeps hub/section navigation and four category sub-tabs. Categories include
+All; extra categories are paged independently through toolbar buttons 47/51. The status switch
+at 46 cycles All, In progress (prerequisites met), Blocked and Unlocked in both directions.
+In progress sorts by progress ratio descending, with definition order, title and ID tie-breaks.
+Category choices remain available regardless of active status. Filters reset content paging.
 
-The menu reserves 45 content slots and nine navigation slots, with category and
-status filters, prerequisite states, bounded pages and clamped progress bars.
-Filter items list all available options and highlight the current selection.
-Left clicks cycle forward and right clicks backward, including the ALL option;
-category choices remain available regardless of the current filter. The toolbar
-shows total unlocks, matching entries and page size; achievement dye icons match their rank colors. Status remains visible in the
-item lore alongside progress percentages.
-Rendering uses in-memory snapshots and cannot unlock an achievement or query the
-database. Loading, failed loads and empty results have distinct displays.
+An unlock/rank summary fills content row 1 and counts the whole catalogue; rows 2–4 contain 21
+cards per page. Each category maps to a vanilla item key (book, map, pickaxe, compass, sword,
+or paper fallback). Locked/blocked cards keep their category icon with a gray title. Only a
+stored unlock grants rank color and glint, even if the measured threshold was already reached.
+
+`AchievementEntry.prerequisiteTitles` is an immutable list resolved by `AchievementOverviewService`
+from definitions in stable prerequisite-ID order. Missing historical definitions fall back to
+the actual ID. Descriptions and prerequisite names wrap through `LoreBuilder`; cards show clamped progress,
+prerequisite names and persisted unlock dates as `12 Oct 2026`, with English months and the
+server's local `ZoneId`. UTC instants in persistence stay unchanged.
+
+Rendering cannot unlock an achievement or query the database. Loading, failed loads,
+unavailability and empty results have separate displays, with global navigation still available.
+`AchievementPresentationRulesTest` requires the new kit base and rejects port/store/scheduler
+access from the renderer. `MenuKitBoundaryRulesTest` enforces Bukkit-free card packages.
 
 New unlock events enter the existing notification manager at HIGH priority.
 Configured display names and ranks use safe MiniMessage placeholders; sound and

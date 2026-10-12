@@ -7,13 +7,17 @@
 | `/adventara` (`/menu`, `/journal`) | Hauptmenü mit Story-Banner und allen Menüs öffnen      |
 | `/adventara sidebar on\|off`     | Story-Block der Sidebar dauerhaft an- oder ausschalten |
 | `/quests`                         | Quest-Journal öffnen                                   |
-| `/campaigns`                      | Kampagnenauswahl öffnen                                |
-| `/skills`                         | Skillmenü öffnen                                       |
-| `/achievements`                   | Achievement-Menü öffnen                                |
+| `/campaigns`                      | Kampagnenauswahl öffnen |
+| `/skills`                         | Skillübersicht mit Fähigkeiten und Level-Straße öffnen |
+| `/achievements`                   | Achievements mit Kategorie-Reitern und Statusfilter öffnen |
 | `/ability activate <abilityType>` | eine aktive Fähigkeit auslösen                         |
 | `/targets <targetType>`           | zugeordnete Minecraft-Ziele eines Target-Typs anzeigen |
 
 Menübefehle können nur von Spielern ausgeführt werden, nicht von der Konsole.
+
+Tree Feller und Super Breaker kannst du nach Freischaltung auch im Skills-Detail
+mit **Shift + Linksklick** aktivieren. Cooldowns und Spielregeln gelten genauso
+wie beim Befehl; das Menü zeigt die Restzeit und das Ergebnis über der Hotbar.
 
 ## Administration und Entwicklung
 

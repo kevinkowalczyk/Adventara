@@ -47,8 +47,8 @@ skills/
 
 skills/bukkit/
 ├── adapter/passive/    Player-scheduled attribute application
-├── commands/           /skill and /ability
-├── menu/               Skill menu rendering SkillProgress
+├── commands/           /skills, /skill and /ability
+├── menu/               Kit overview/detail + Bukkit-free card models
 ├── passive/            Bukkit attribute effects
 ├── progressbar/        XP feedback
 └── registries/         Block, mining, woodcutting, and combat behavior
@@ -64,7 +64,10 @@ skills/bukkit/
 | `SkillSnapshotQuery` | quest requirements, dialogue conditions, quest journal |
 | `SkillProgressQuery` | skill menu, `/skill <player>` |
 | `AbilityCatalogQuery`, `AbilityCheckQuery` | skill menu, block/combat handlers |
-| `AbilityActivationUseCase` | `/ability activate` |
+| `AbilityActivationUseCase` | `/ability activate`, skill detail Shift + Left-click |
+| `AbilityCooldownQuery` | remaining cooldown in skill detail |
+| `SkillMilestoneQuery` | merged configured thresholds for cards and level road |
+| `SkillRewardCatalogQuery` | best unscaled vanilla XP sources in the skill overview |
 | `AbilityStateRetention` | `AbilityStateCleanupListener` |
 | `PassiveAbilityUseCase` | `PassiveAbilityListener` |
 | `BlockSkillRewardQuery`, `EnemySkillRewardQuery` | gameplay, block listeners |
@@ -122,3 +125,4 @@ Skills and quest progress independently consume normalized block and entity even
 - [Persistence and player-data lifecycle](persistence.md)
 - [Concurrency and runtime state](concurrency.md)
 - [Minecraft integration](minecraft-integration.md)
+- [Skill menu verification](menu-verification.md)
