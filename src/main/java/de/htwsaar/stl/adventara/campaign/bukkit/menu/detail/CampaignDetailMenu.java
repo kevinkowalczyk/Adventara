@@ -4,6 +4,7 @@ import de.htwsaar.stl.adventara.bukkit.gui.AdventaraMenu;
 import de.htwsaar.stl.adventara.bukkit.gui.MenuAction;
 import de.htwsaar.stl.adventara.bukkit.gui.MenuLayout;
 import de.htwsaar.stl.adventara.bukkit.gui.guidance.GuidanceSidebarControl;
+import de.htwsaar.stl.adventara.bukkit.gui.guidance.SidebarPresence;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.LoreBuilder;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.LoreRenderer;
 import de.htwsaar.stl.adventara.bukkit.gui.navigation.MenuNavigator;
@@ -171,10 +172,14 @@ public final class CampaignDetailMenu extends AdventaraMenu {
             );
 
             case TRACK_OBJECTIVES -> {
-                action.left(controller.isQuestTracked(viewer, step.questId())
-                                ? CampaignMenuTexts.UNTRACK : CampaignMenuTexts.TRACK,
-                        () -> controller.performStep(viewer, step, this)
-                );
+                // Story quests are on the sidebar automatically; only manual pins toggle.
+                SidebarPresence sidebar = controller.sidebarPresence(viewer, step.questId());
+                if (sidebar != SidebarPresence.STORY) {
+                    action.left(sidebar == SidebarPresence.PINNED
+                                    ? CampaignMenuTexts.UNTRACK : CampaignMenuTexts.TRACK,
+                            () -> controller.performStep(viewer, step, this)
+                    );
+                }
 
                 step.location().ifPresent(ignored -> action.shiftLeft(
                                 CampaignMenuTexts.WAYFIND_OBJECTIVE_HINT,
@@ -197,9 +202,13 @@ public final class CampaignDetailMenu extends AdventaraMenu {
                     .progress(objective.current(), objective.required());
         }
         locationText(step).ifPresent(text -> lore.blank().text(text, MenuColor.SECONDARY));
+        SidebarPresence sidebar = step.action() == CampaignGuidanceAction.TRACK_OBJECTIVES
+                ? controller.sidebarPresence(viewer, step.questId()) : SidebarPresence.HIDDEN;
+        CampaignMenuTexts.sidebarLine(sidebar).ifPresent(line -> lore.blank().text(line, MenuColor.READY));
         lore.hints(action.hints());
         return MenuItems.icon(material(step.iconKey()),
-                LoreRenderer.title(step.title(), actionColor(step.action())), lore.build(), step.glint());
+                LoreRenderer.title(step.title(), actionColor(step.action())), lore.build(),
+                step.glint() || sidebar.shown());
     }
 
     private void drawCampaignAction() {

@@ -14,6 +14,7 @@ import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestCardModel;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestCardOrdering;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.view.QuestView;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.view.QuestViewAssembler;
+import de.htwsaar.stl.adventara.quest.bukkit.tracker.TrackedQuests;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.DeliveryObjective;
@@ -48,15 +49,15 @@ public class NpcQuestMenuService {
     private final QuestDeliveryUseCase deliveries;
 
     /**
-     * @param tracked ids of the quests pinned to the player's sidebar
+     * @param tracked quests on the player's sidebar, pinned or through the story
      * @return the NPC's offers and open deliveries inside the player's current scope, sorted
      */
-    public List<QuestCard> cards(UUID player, String npcId, Set<String> tracked) {
+    public List<QuestCard> cards(UUID player, String npcId, TrackedQuests tracked) {
         return views(player, npcId).stream()
                 .map(view -> new QuestCardOrdering.Entry(view, campaignCatalog.campaignOfQuest(view.quest().id())))
                 .sorted(QuestCardOrdering.comparator(campaignState.getTrackedCampaign(player)))
                 .map(entry -> QuestCardModel.npcCard(entry.view(), entry.campaign(),
-                        tracked.contains(entry.view().quest().id()), this::questName, npcId,
+                        tracked.of(entry.view().quest().id()), this::questName, npcId,
                         carried(player, entry.view(), npcId)))
                 .toList();
     }

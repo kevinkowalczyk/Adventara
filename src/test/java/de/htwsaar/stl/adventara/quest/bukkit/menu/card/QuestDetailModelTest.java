@@ -7,6 +7,7 @@ import static de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestCardModelTest
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
+import de.htwsaar.stl.adventara.bukkit.gui.guidance.SidebarPresence;
 import de.htwsaar.stl.adventara.exploration.domain.model.StructureType;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockTagKey;
@@ -42,7 +43,7 @@ class QuestDetailModelTest {
     @Test
     void of_ShouldDescribeStoryCampaignAndObjectiveProgress() {
         QuestDetail detail = QuestDetailModel.of(view(defend(), QuestStatus.ACTIVE, Map.of("zombies", 3)),
-                Optional.of(ALARM), false, NAMES, Optional.empty());
+                Optional.of(ALARM), SidebarPresence.HIDDEN, NAMES, Optional.empty());
 
         assertThat(detail.name()).isEqualTo("Defend Ashwood");
         assertThat(detail.statusLabel()).isEqualTo("In progress");
@@ -55,20 +56,27 @@ class QuestDetailModelTest {
 
     @ParameterizedTest
     @CsvSource({
-            "UNLOCKED, false, ACCEPT",
-            "READY, false, CLAIM",
-            "ACTIVE, false, TRACK",
-            "ACTIVE, true, UNTRACK"
+            "UNLOCKED, HIDDEN, ACCEPT",
+            "READY, HIDDEN, CLAIM",
+            "ACTIVE, HIDDEN, TRACK",
+            "ACTIVE, PINNED, UNTRACK"
     })
-    void primaryAction_ShouldMatchTheStatus(QuestStatus status, boolean tracked, QuestCardAction expected) {
-        assertThat(QuestDetailModel.primaryAction(status, tracked, false)).contains(expected);
+    void primaryAction_ShouldMatchTheStatus(QuestStatus status, SidebarPresence sidebar, QuestCardAction expected) {
+        assertThat(QuestDetailModel.primaryAction(status, sidebar, false)).contains(expected);
+    }
+
+    @Test
+    void primaryAction_ShouldOfferNoTrackingToggleForStoryQuests() {
+        assertThat(QuestDetailModel.primaryAction(QuestStatus.ACTIVE, SidebarPresence.STORY, false)).isEmpty();
+        assertThat(QuestDetailModel.primaryAction(QuestStatus.READY, SidebarPresence.STORY, false))
+                .contains(QuestCardAction.CLAIM);
     }
 
     @Test
     void primaryAction_ShouldOnlyAcceptLockedQuestsAtTheUnlockingNpc() {
-        assertThat(QuestDetailModel.primaryAction(QuestStatus.LOCKED, false, false)).isEmpty();
-        assertThat(QuestDetailModel.primaryAction(QuestStatus.LOCKED, false, true)).contains(QuestCardAction.ACCEPT);
-        assertThat(QuestDetailModel.primaryAction(QuestStatus.COMPLETED, false, true)).isEmpty();
+        assertThat(QuestDetailModel.primaryAction(QuestStatus.LOCKED, SidebarPresence.HIDDEN, false)).isEmpty();
+        assertThat(QuestDetailModel.primaryAction(QuestStatus.LOCKED, SidebarPresence.HIDDEN, true)).contains(QuestCardAction.ACCEPT);
+        assertThat(QuestDetailModel.primaryAction(QuestStatus.COMPLETED, SidebarPresence.HIDDEN, true)).isEmpty();
     }
 
     @Test
@@ -77,7 +85,7 @@ class QuestDetailModelTest {
         QuestView atNpc = new QuestView(quest, QuestStatus.LOCKED, Map.of(),
                 new RequirementContext(Set.of(), List.of(), Optional.of("farmer")), Map.of("farmer", "Farmer Elin"));
 
-        QuestDetail detail = QuestDetailModel.of(atNpc, Optional.empty(), false, NAMES, Optional.of("farmer"));
+        QuestDetail detail = QuestDetailModel.of(atNpc, Optional.empty(), SidebarPresence.HIDDEN, NAMES, Optional.of("farmer"));
 
         assertThat(detail.primaryAction()).contains(QuestCardAction.ACCEPT);
         assertThat(detail.requirements()).containsExactly(new RequirementEntry("Talk to Farmer Elin", true));
@@ -91,7 +99,7 @@ class QuestDetailModelTest {
         QuestView inJournal = new QuestView(quest, status, Map.of(),
                 new RequirementContext(Set.of(), List.of(), Optional.empty()), Map.of("farmer", "Farmer Elin"));
 
-        QuestDetail detail = QuestDetailModel.of(inJournal, Optional.empty(), false, NAMES, Optional.empty());
+        QuestDetail detail = QuestDetailModel.of(inJournal, Optional.empty(), SidebarPresence.HIDDEN, NAMES, Optional.empty());
 
         assertThat(detail.requirements()).containsExactly(new RequirementEntry("Talk to Farmer Elin", true));
     }
@@ -103,7 +111,7 @@ class QuestDetailModelTest {
         QuestView view = new QuestView(quest, QuestStatus.LOCKED, Map.of(),
                 new RequirementContext(Set.of("timber"), List.of(), Optional.empty()), Map.of());
 
-        QuestDetail detail = QuestDetailModel.of(view, Optional.empty(), false, NAMES, Optional.empty());
+        QuestDetail detail = QuestDetailModel.of(view, Optional.empty(), SidebarPresence.HIDDEN, NAMES, Optional.empty());
 
         assertThat(detail.requirements()).containsExactly(
                 new RequirementEntry("Complete Name of timber", true),

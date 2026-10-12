@@ -97,9 +97,7 @@ public final class QuestDetailMenu extends AdventaraMenu {
                 false));
 
         LoreBuilder status = new LoreBuilder();
-        if (detail.tracked()) {
-            status.text(QuestMenuTexts.TRACKED, MenuColor.READY);
-        }
+        QuestMenuTexts.sidebarLine(detail.sidebar()).ifPresent(line -> status.text(line, MenuColor.READY));
         set(STATUS_SLOT, MenuItems.icon(statusIcon(detail.style()),
                 LoreRenderer.title(detail.statusLabel(), detail.style().color()), status.build(),
                 detail.style() == StatusStyle.READY));

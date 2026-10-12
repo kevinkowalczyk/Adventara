@@ -6,6 +6,7 @@ import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestMenuTexts;
 import de.htwsaar.stl.adventara.quest.bukkit.tracker.QuestTrackerService;
+import de.htwsaar.stl.adventara.quest.bukkit.tracker.TrackedQuests;
 import de.htwsaar.stl.adventara.quest.bukkit.tracker.TrackingFeedback;
 import de.htwsaar.stl.adventara.quest.domain.events.status.NpcInteractionEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestInteractionEvent;
@@ -90,7 +91,7 @@ public class QuestMenuActions {
     }
 
     /** Must be called in the player's context. */
-    public Set<String> trackedQuests(Player player) {
+    public TrackedQuests trackedQuests(Player player) {
         return trackerService.trackedQuests(player.getUniqueId());
     }
 

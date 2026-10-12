@@ -3,6 +3,7 @@ package de.htwsaar.stl.adventara.campaign.bukkit.menu;
 import de.htwsaar.stl.adventara.bukkit.gui.AdventaraMenu;
 import de.htwsaar.stl.adventara.bukkit.gui.guidance.GuidanceSidebarControl;
 import de.htwsaar.stl.adventara.bukkit.gui.guidance.QuestGuidanceActions;
+import de.htwsaar.stl.adventara.bukkit.gui.guidance.SidebarPresence;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.Lore;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.LoreBuilder;
 import de.htwsaar.stl.adventara.bukkit.gui.navigation.MenuNavigator;
@@ -163,9 +164,10 @@ public class CampaignMenuController {
         feedback.info(player, message);
     }
 
-    public boolean isQuestTracked(Player player, String questId) {
+    public SidebarPresence sidebarPresence(Player player, String questId) {
         return Optional.ofNullable(questActions.getIfAvailable())
-                .map(actions -> actions.trackedQuests(player).contains(questId)).orElse(false);
+                .map(actions -> actions.sidebarPresence(player, questId))
+                .orElse(SidebarPresence.HIDDEN);
     }
 
     public void refreshOverview(CampaignOverviewMenu menu) {

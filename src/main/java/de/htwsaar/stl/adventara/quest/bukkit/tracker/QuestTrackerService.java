@@ -60,6 +60,11 @@ public class QuestTrackerService {
         schedulePlayerAction(playerId, player -> {
             PlayerQuestTracker tracker = playerTrackers.computeIfAbsent(
                     playerId, ignored -> new PlayerQuestTracker(player, progressQuery));
+            if (storyQuestIds(player).contains(questId)) {
+                // The story block already shows it; a hidden extra pin would change nothing.
+                onResult.accept(TrackingResult.SHOWN_BY_STORY);
+                return;
+            }
             TrackingResult result = tracker.toggle(
                     questId, questCatalog.getQuest(questId), isTrackableQuest(playerId, questId));
 
@@ -73,11 +78,28 @@ public class QuestTrackerService {
     /**
      * Must be called in the player's context.
      *
-     * @return the ids of the quests the player currently tracks
+     * @return the player's pinned quests and the story quests the sidebar shows automatically
      */
-    public Set<String> trackedQuests(UUID playerId) {
+    public TrackedQuests trackedQuests(UUID playerId) {
+        Player player = Bukkit.getPlayer(playerId);
+        if (player == null) {
+            return TrackedQuests.NONE;
+        }
         PlayerQuestTracker tracker = playerTrackers.get(playerId);
-        return tracker == null ? Set.of() : tracker.pinnedQuestIds();
+        return new TrackedQuests(tracker == null ? Set.of() : tracker.pinnedQuestIds(), storyQuestIds(player));
+    }
+
+    /** The tracked story's active and ready quests, if the player shows story guidance. */
+    private Set<String> storyQuestIds(Player player) {
+        if (!sidebarControl.enabled(player)) {
+            return Set.of();
+        }
+        return trackedCampaignPath(player.getUniqueId())
+                .map(path -> path.nodes().stream()
+                        .filter(node -> isTrackableStatus(node.status()))
+                        .map(CampaignPathNode::questId)
+                        .collect(Collectors.toUnmodifiableSet()))
+                .orElse(Set.of());
     }
 
     public void untrackQuest(UUID playerId, String questId) {

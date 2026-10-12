@@ -2,6 +2,7 @@ package de.htwsaar.stl.adventara.quest.bukkit.menu.card;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import de.htwsaar.stl.adventara.bukkit.gui.guidance.SidebarPresence;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.LoreBuilder;
 import de.htwsaar.stl.adventara.bukkit.gui.style.StatusStyle;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignSummary;
@@ -36,7 +37,7 @@ class QuestCardModelTest {
     void journalCard_ShouldShowCampaignTypeProgressAndObjectives() {
         QuestView view = view(defend(), QuestStatus.ACTIVE, Map.of("zombies", 8, "skeletons", 1));
 
-        QuestCard card = QuestCardModel.journalCard(view, Optional.of(ALARM), false, NAMES);
+        QuestCard card = QuestCardModel.journalCard(view, Optional.of(ALARM), SidebarPresence.HIDDEN, NAMES);
 
         assertThat(card.title()).isEqualTo("➜ Defend Ashwood");
         assertThat(card.style()).isEqualTo(StatusStyle.ACTIVE);
@@ -58,7 +59,7 @@ class QuestCardModelTest {
     @Test
     void journalCard_ShouldOfferClaimAndGlintForReadyQuests() {
         QuestCard card = QuestCardModel.journalCard(
-                view(defend(), QuestStatus.READY, Map.of()), Optional.empty(), false, NAMES);
+                view(defend(), QuestStatus.READY, Map.of()), Optional.empty(), SidebarPresence.HIDDEN, NAMES);
 
         assertThat(card.glint()).isTrue();
         assertThat(card.actions()).containsExactly(QuestCardAction.OPEN_DETAILS, QuestCardAction.CLAIM);
@@ -71,7 +72,7 @@ class QuestCardModelTest {
     @Test
     void journalCard_ShouldOfferAcceptForAvailableQuestsWithoutTracking() {
         QuestCard card = QuestCardModel.journalCard(
-                view(defend(), QuestStatus.UNLOCKED, Map.of()), Optional.empty(), false, NAMES);
+                view(defend(), QuestStatus.UNLOCKED, Map.of()), Optional.empty(), SidebarPresence.HIDDEN, NAMES);
 
         assertThat(card.actions()).containsExactly(QuestCardAction.OPEN_DETAILS, QuestCardAction.ACCEPT);
         assertThat(card.lore().plainLines()).doesNotContain("▰▰▰▰▰▰▰▰▰▰ 12 / 12");
@@ -80,17 +81,28 @@ class QuestCardModelTest {
     @Test
     void journalCard_ShouldMarkTrackedQuestsAndOfferUntrack() {
         QuestCard card = QuestCardModel.journalCard(
-                view(defend(), QuestStatus.ACTIVE, Map.of()), Optional.empty(), true, NAMES);
+                view(defend(), QuestStatus.ACTIVE, Map.of()), Optional.empty(), SidebarPresence.PINNED, NAMES);
 
         assertThat(card.glint()).isTrue();
         assertThat(card.lore().plainLines()).contains(QuestMenuTexts.TRACKED, "▸ Right-click · Untrack");
         assertThat(card.actions()).containsExactly(QuestCardAction.OPEN_DETAILS, QuestCardAction.UNTRACK);
     }
 
+    @Test
+    void journalCard_ShouldShowStoryTrackedQuestsAsTrackedWithoutAToggle() {
+        QuestCard card = QuestCardModel.journalCard(
+                view(defend(), QuestStatus.ACTIVE, Map.of()), Optional.of(ALARM), SidebarPresence.STORY, NAMES);
+
+        assertThat(card.glint()).isTrue();
+        assertThat(card.lore().plainLines()).contains(QuestMenuTexts.SHOWN_BY_STORY)
+                .doesNotContain("▸ Right-click · Track", "▸ Right-click · Untrack");
+        assertThat(card.actions()).containsExactly(QuestCardAction.OPEN_DETAILS);
+    }
+
     @ParameterizedTest
     @EnumSource(value = QuestStatus.class, names = {"LOCKED", "COMPLETED"})
     void journalCard_ShouldOnlyOpenDetailsForLockedAndCompletedQuests(QuestStatus status) {
-        QuestCard card = QuestCardModel.journalCard(view(defend(), status, Map.of()), Optional.empty(), false, NAMES);
+        QuestCard card = QuestCardModel.journalCard(view(defend(), status, Map.of()), Optional.empty(), SidebarPresence.HIDDEN, NAMES);
 
         assertThat(card.actions()).containsExactly(QuestCardAction.OPEN_DETAILS);
     }
@@ -102,7 +114,7 @@ class QuestCardModelTest {
                 .build();
 
         QuestCard card = QuestCardModel.journalCard(
-                view(quest, QuestStatus.LOCKED, Map.of()), Optional.empty(), false, NAMES);
+                view(quest, QuestStatus.LOCKED, Map.of()), Optional.empty(), SidebarPresence.HIDDEN, NAMES);
 
         assertThat(card.lore().plainLines()).contains("✖ Complete Name of timber", "✖ Talk to Farmer Elin");
     }
@@ -116,7 +128,7 @@ class QuestCardModelTest {
         Quest quest = defend().toBuilder().objectives(objectives).build();
 
         QuestCard card = QuestCardModel.journalCard(view(quest, QuestStatus.UNLOCKED, Map.of()),
-                Optional.empty(), false, NAMES);
+                Optional.empty(), SidebarPresence.HIDDEN, NAMES);
 
         assertThat(card.lore().plainLines())
                 .contains("➜ Objective 3  0/1", "+2 more")
@@ -130,7 +142,7 @@ class QuestCardModelTest {
                 .build();
 
         QuestCard card = QuestCardModel.journalCard(view(quest, QuestStatus.ACTIVE, Map.of("long", 3)),
-                Optional.empty(), false, NAMES);
+                Optional.empty(), SidebarPresence.HIDDEN, NAMES);
 
         assertThat(card.lore().plainLines()).contains("➜ Defeat every single rai…  3/10");
     }
@@ -141,7 +153,7 @@ class QuestCardModelTest {
         QuestView atNpc = new QuestView(quest, QuestStatus.LOCKED, Map.of(),
                 new RequirementContext(Set.of(), List.of(), Optional.of("farmer")), Map.of("farmer", "Farmer Elin"));
 
-        QuestCard card = QuestCardModel.npcCard(atNpc, Optional.empty(), false, NAMES, "farmer", Map.of());
+        QuestCard card = QuestCardModel.npcCard(atNpc, Optional.empty(), SidebarPresence.HIDDEN, NAMES, "farmer", Map.of());
 
         assertThat(card.actions()).containsExactly(QuestCardAction.OPEN_DETAILS, QuestCardAction.ACCEPT);
         assertThat(card.lore().plainLines()).doesNotContain("✖ Talk to Farmer Elin");
@@ -154,7 +166,7 @@ class QuestCardModelTest {
         QuestView atNpc = new QuestView(quest, QuestStatus.LOCKED, Map.of(),
                 new RequirementContext(Set.of(), List.of(), Optional.of("farmer")), Map.of());
 
-        QuestCard card = QuestCardModel.npcCard(atNpc, Optional.empty(), false, NAMES, "farmer", Map.of());
+        QuestCard card = QuestCardModel.npcCard(atNpc, Optional.empty(), SidebarPresence.HIDDEN, NAMES, "farmer", Map.of());
 
         assertThat(card.actions()).containsExactly(QuestCardAction.OPEN_DETAILS);
         assertThat(card.lore().plainLines()).contains("✖ Complete Name of timber");
@@ -167,8 +179,8 @@ class QuestCardModelTest {
                 .build();
         QuestView view = view(quest, QuestStatus.ACTIVE, Map.of("logs", 4));
 
-        QuestCard carrying = QuestCardModel.npcCard(view, Optional.empty(), false, NAMES, "farmer", Map.of("logs", 20));
-        QuestCard empty = QuestCardModel.npcCard(view, Optional.empty(), false, NAMES, "farmer", Map.of());
+        QuestCard carrying = QuestCardModel.npcCard(view, Optional.empty(), SidebarPresence.HIDDEN, NAMES, "farmer", Map.of("logs", 20));
+        QuestCard empty = QuestCardModel.npcCard(view, Optional.empty(), SidebarPresence.HIDDEN, NAMES, "farmer", Map.of());
 
         assertThat(carrying.lore().plainLines()).contains("You carry 8 / 8 Oak Log", "▸ Shift + Left-click · Deliver");
         assertThat(carrying.actions()).contains(QuestCardAction.DELIVER);
@@ -183,7 +195,7 @@ class QuestCardModelTest {
                 .build();
 
         QuestCard card = QuestCardModel.npcCard(view(quest, QuestStatus.ACTIVE, Map.of()),
-                Optional.empty(), false, NAMES, "farmer", Map.of("stone", 64));
+                Optional.empty(), SidebarPresence.HIDDEN, NAMES, "farmer", Map.of("stone", 64));
 
         assertThat(card.actions()).doesNotContain(QuestCardAction.DELIVER);
         assertThat(card.lore().plainLines()).noneMatch(line -> line.startsWith("You carry"));

@@ -10,6 +10,8 @@ public enum TrackingResult {
     NOT_ACTIVE,
     /** The sidebar has no room for the quest's lines. */
     NO_ROOM,
+    /** The quest is already shown automatically with the tracked story. */
+    SHOWN_BY_STORY,
     /** The quest has no definition (anymore). */
     UNKNOWN_QUEST
 }

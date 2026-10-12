@@ -18,6 +18,7 @@ import de.htwsaar.stl.adventara.quest.application.service.QuestStatusQueryServic
 import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestCard;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestCardAction;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.view.QuestViewAssembler;
+import de.htwsaar.stl.adventara.quest.bukkit.tracker.TrackedQuests;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.DeliveryObjective;
@@ -95,7 +96,7 @@ class NpcQuestMenuServiceTest {
         statuses.put(player, "foreign", QuestStatus.LOCKED);
         when(scope.getCurrentQuestNames(player)).thenReturn(Set.of("offer"));
 
-        List<QuestCard> cards = service.cards(player, NPC, Set.of());
+        List<QuestCard> cards = service.cards(player, NPC, TrackedQuests.NONE);
 
         assertThat(cards).extracting(QuestCard::questId).containsExactly("offer");
         assertThat(cards.getFirst().actions())
@@ -110,7 +111,7 @@ class NpcQuestMenuServiceTest {
         when(scope.getCurrentQuestNames(player)).thenReturn(Set.of("firewood"));
         carried.put("oak_log", 5);
 
-        QuestCard card = service.cards(player, NPC, Set.of()).getFirst();
+        QuestCard card = service.cards(player, NPC, TrackedQuests.NONE).getFirst();
 
         assertThat(card.actions()).contains(QuestCardAction.DELIVER);
         assertThat(card.lore().plainLines()).contains("You carry 5 / 12 Oak Log", "You carry 0 / 4 Stone")
@@ -126,7 +127,7 @@ class NpcQuestMenuServiceTest {
         when(scope.getCurrentQuestNames(player)).thenReturn(Set.of("secret", "firewood"));
         when(scope.getDialogueQuestNames(player)).thenReturn(Set.of("firewood"));
 
-        assertThat(service.cards(player, NPC, Set.of())).extracting(QuestCard::questId).containsExactly("firewood");
+        assertThat(service.cards(player, NPC, TrackedQuests.NONE)).extracting(QuestCard::questId).containsExactly("firewood");
     }
 
     @Test

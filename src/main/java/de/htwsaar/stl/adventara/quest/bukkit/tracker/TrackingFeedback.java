@@ -16,6 +16,7 @@ public final class TrackingFeedback {
             case UNPINNED -> questName + " is no longer tracked.";
             case NOT_ACTIVE -> "Only active or ready quests can be tracked.";
             case NO_ROOM -> MenuFeedback.SIDEBAR_FULL;
+            case SHOWN_BY_STORY -> questName + " is already on your sidebar with your story.";
             case UNKNOWN_QUEST -> "This quest is no longer available.";
         };
     }
@@ -25,7 +26,7 @@ public final class TrackingFeedback {
         String message = message(result, questName);
         switch (result) {
             case PINNED -> feedback.success(player, message);
-            case UNPINNED -> feedback.info(player, message);
+            case UNPINNED, SHOWN_BY_STORY -> feedback.info(player, message);
             default -> feedback.error(player, message);
         }
     }
