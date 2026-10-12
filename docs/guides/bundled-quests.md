@@ -1,167 +1,105 @@
-# Mitgelieferte Quests testen
+# The Ember Banner spielen und testen
 
-Die Beispiele enthalten neun Standalone-Quests, zwei aufeinander aufbauende
-Kampagnen und die beiden NPCs **Farmer Elin** und **Miner Bram**. Drei Aufgaben
-werden erst bei einem NPC freigeschaltet. Damit kannst du die Hinweise der
-Kampagnenführung, die Questannahme beim NPC und Gebietsziele ausprobieren.
+Die Standardinhalte erzählen **The Ember Banner**: Du kommst als Fremder nach
+Ashwood, hilfst im Dorf und stellst dich schließlich Morwen. Fünf Kampagnen
+verbinden 18 Hauptquests; vier Nebenquests bleiben unabhängig davon. Elin,
+Bram, Rowan, Mira und Odo begleiten dich mit wechselnden Gesprächen.
 
-Öffne `/adventara` für das Hauptmenü, `/campaigns` für Kampagnen und `/quests`
-für das Quest-Journal. Nimm eine Aufgabe **vor** dem Sammeln oder Kämpfen an
-(Shift-Klick auf die Karte). Nach erfüllten Zielen holst du die Belohnung mit
-einem Shift-Klick im Journal ab.
+Die Richtwerte ergeben 129 Minuten Hauptstory und 25 Minuten Nebenquests.
+Das ist eine Schätzung für eine vorbereitete Welt. Reale Reisezeiten, Ausrüstung
+und die Lage der Dörfer und Ancient City müssen im Spiel geprüft werden.
 
-## Bei der Rückkehr
+## Vor dem ersten Durchlauf
 
-Nach dem vollständigen Laden der Spielerdaten meldet Adventara im Chat, wie viele
-Quests zur Abholung bereitstehen. Klicke auf den Journal-Link, um ihre Belohnungen
-abzuholen. Wenn keine Quest bereit ist, erscheint keine zusätzliche Begrüßungsmeldung.
+Die YAML-Dateien bauen keine Welt. Der Betreiber muss Dorf, Felder, Bäume,
+Erzvorkommen, Kampfgebiete und echte Erkundungsstrukturen vorbereiten und die
+Platzhalterkoordinaten anpassen. Die vollständige Ortsliste und Hinweise für
+bestehende Server stehen unter [Story einrichten](../guide/story-setup.md).
 
-## Zwei Kampagnen mit klarer Reihenfolge
+**Ein neues JAR ersetzt vorhandene Inhaltsdateien nicht.** Aktualisiere NPCs,
+Quests, Kampagnen, Dialoge, Encounter und Achievements gemeinsam. Teste den
+vollständigen Ablauf mit einem frischen Spieler; gespeicherte Abschlüsse bleiben
+nach einem Update erhalten.
 
-| Kampagne | Reihenfolge | Abschlussquest |
-| --- | --- | --- |
-| `ashwood_alarm` – The Ashwood Alarm | `timber_for_the_barricades` → `defend_ashwood` | `defend_ashwood` |
-| `broken_banner` – The Broken Banner | `rebuild_the_arsenal` → `last_stand_at_dawn` | `last_stand_at_dawn` |
+## Einstieg und Bedienung
 
-**The Ashwood Alarm** ist zuerst verfügbar. Starte sie und lies **Next steps**:
-Der Hinweis führt zu Farmer Elin. Öffne ihr Questmenü und klicke auf
-„Timber for the Barricades“, um die Aufgabe freizuschalten. Dieser erste Klick
-nimmt die Quest noch nicht an. Nimm sie anschließend im Journal oder durch
-einen weiteren Klick im NPC-Menü ausdrücklich an. Baue frische Stämme ab und
-hole die Belohnung im Journal ab.
+Öffne `/adventara` für den Hub und `/campaigns` für die Geschichte. Vor dem Start
+findest du **Arrival in Ashwood** unter **Available**, nicht unter **In progress**.
+Rechtsklick auf die Karte startet die Kampagne und verfolgt sie. Linksklick öffnet
+den Pfad und die nächsten Schritte.
 
-Erst der Status `COMPLETED` der Holzquest schaltet „Defend Ashwood“ frei.
-`READY` allein reicht noch nicht. Nimm die Verteidigungsquest im Journal an,
-besiege acht Zombies und vier Skelette und schließe sie im Journal ab.
+Im Journal (`/quests`) nimmt ein **Shift-Linksklick** verfügbare Journalquests an
+und holt bei abholbereiten Quests die Belohnung ab. Bei einem NPC schaltet derselbe
+Klick eine angebotene `TALK_TO_NPC`-Quest frei und nimmt sie sofort an. Hat der
+NPC einen Dialog, führt **Show me what needs doing.** in sein Questmenü.
+Dialogquests nimmst du mit der ausdrücklich angebotenen Antwort an.
 
-Dadurch wird **The Broken Banner** verfügbar. Starte diese Kampagne und verfolge
-sie, um ihre eigenen Hinweise zu sehen. Bei Miner Bram schaltest du zunächst
-„Rebuild the Arsenal“ frei und nimmst sie anschließend ausdrücklich an. Baue
-Kohle- und Eisenerz ab und schließe die Aufgabe im Journal ab. Danach kannst du
-„Last Stand at Dawn“ im Journal annehmen. Der Abschluss dieser Kampfquest
-beendet die zweite Kampagne.
+Nimm jede Quest vor ihrem Sammeln, Kämpfen oder Erkunden an. Bereits entdeckte
+Strukturen zählen beim Wiederbesuch nicht erneut; suche die beiden Nachbardörfer
+und die Ancient City deshalb erst mit ihrer aktiven Quest auf. `READY` heißt, dass
+noch die Belohnungsabholung fehlt; erst `COMPLETED` öffnet die Folgeaufgabe.
+Nach dem Laden meldet Adventara abholbereite Quests mit einem Journal-Link im Chat.
 
-Keine Kampagnenquest hat eine feste Welt, einen Mittelpunkt oder einen Radius.
-Ihre Kampfziele zählen an jedem Ort. Du brauchst dafür keine vorbereitete Karte;
-für passende Gegner und abbaubare Ressourcen musst du natürlich sorgen.
+## Vom Prolog bis zum Finale
 
-## Neun Standalone-Aufgaben
+| Kampagne | Ablauf |
+| --- | --- |
+| Arrival in Ashwood | Elins Erntehilfe im Dialog annehmen → 10 Weizen und 6 Kartoffeln ernten → 12 Eichenstämme an Elin liefern → 6 Zombies im Southfield besiegen |
+| The Ashwood Alarm | Holzauftrag bei Elin annehmen, 20 Stämme schlagen → 32 Bruchstein an Rowan liefern → Verteidigungsquest annehmen und Elins Wellenkampf starten: 8 Zombies, 4 Skelette |
+| The Broken Banner | Brams Arsenalauftrag: 12 Kohle- und 8 Eisenerz → 16 Kohle an Bram liefern → Rowans Banner Scouts im Dialog annehmen, 4 Plünderer auf der North Road → Last Stand at Dawn annehmen und Rowans Encounter mit 10 Plünderern, 3 Dienern und einem Verwüster starten |
+| Roads Beyond Ashwood | Rowans Straßenpatrouille: 6 Zombies und 4 Skelette → 2 verschiedene Dörfer entdecken → 6 Zombies und 4 Spinnen im North Treeline → Storm the Raider Camp im Dialog annehmen und 8 Plünderer sowie 3 Diener im Old Quarry Camp besiegen |
+| The Hollow Below | Odos Archivauftrag im Dialog annehmen und 3 Bücher liefern → bei Mining 5 Brams Deep Ore annehmen: 24 Tiefenschiefer und 6 Tiefenschiefer-Eisenerz → eine Ancient City entdecken → Morwen's End bei Rowan annehmen und den Ruined Courtyard gegen 8 Zombies, 6 Skelette, 2 Diener und Morwen als Magierin verteidigen |
 
-Die Nebenquests sind unabhängig von den Kampagnen, bauen aber teilweise aufeinander auf.
-Drei Einstiege sind sofort verfügbar: die Holzarbeit, die Ernte und die Straßenpatrouille.
-Eine Folgequest wird erst nach dem Abschluss der vorherigen Aufgabe angeboten;
-alle Ziele zu erfüllen (`READY`) genügt noch nicht.
+Nach dem Abschluss einer Kampagne wird die nächste verfügbar. Starte sie, damit
+Guidance und Sidebar ihrem Pfad folgen. Brams Pflichtbelohnungen und der nötige
+Erzabbau reichen mit der Standard-XP-Kurve für Mining 5; Nebenquests sind dafür
+nicht erforderlich.
 
-| Quest-ID                    | Voraussetzung                             | Aufgabe / Zugang                                                        |
-|-----------------------------|-------------------------------------------|-------------------------------------------------------------------------|
-| `a_lumberjacks_day`         | Keine                                     | Im Journal annehmen; frische Stämme abbauen und Laub entfernen.         |
-| `the_old_farmers_request`   | Keine                                     | Im Journal annehmen; reifen Weizen und reife Kartoffeln ernten.         |
-| `scouts_on_the_road`        | Keine                                     | Im Journal annehmen; Zombies und Skelette an beliebigen Orten besiegen. |
-| `miners_materials`          | `a_lumberjacks_day` abgeschlossen         | Zwölf Eichenstämme und sechzehn Stein bei Bram abgeben.                 |
-| `supplies_for_the_watch`    | `a_lumberjacks_day` abgeschlossen         | Acht Eichenstämme bei Bram abgeben.                                     |
-| `the_miners_spare_tools`    | `miners_materials` abgeschlossen          | Bei Bram mit einem Klick annehmen; Kohle- und Eisenerz abbauen.         |
-| `routes_for_the_watch`      | `scouts_on_the_road` abgeschlossen        | Zwei Dörfer entdecken.                                                  |
-| `creatures_at_the_treeline` | `routes_for_the_watch` abgeschlossen      | Zombies und Spinnen im **North Treeline** besiegen.                     |
-| `storm_the_raider_camp`     | `creatures_at_the_treeline` abgeschlossen | Plünderer und Diener im **Old Quarry Camp** besiegen.                   |
+## Abgaben und Nebenquests
 
-Nach der Holzarbeit kannst du zwischen zwei Lieferaufgaben wählen oder beide angehen.
-Die Minenreparatur führt anschließend zu Brams Werkzeugauftrag. Der zweite Strang
-führt von einer Straßenpatrouille über die Suche nach Nachbardörfern zu den beiden
-Gebietskämpfen. Die Erntequest bleibt eine eigenständige Aufgabe.
+Aktive Lieferquests zeigen im passenden NPC-Menü, wie viele Gegenstände du
+trägst. **Shift-Linksklick** liefert verfügbare Mengen ab; Teilabgaben zählen.
+Bei Elin, Bram, Rowan und Odo bleibt das Menü auch über ihre wechselnden Gespräche
+erreichbar. Eine fertige Abgabe ersetzt die Belohnungsabholung nicht.
 
-Nur **Creatures at the Treeline** und **Storm the Raider Camp** demonstrieren
-feste Gebiete. Ihre Karten zeigen den Gebietsnamen. Passe Welt, Mittelpunkt und
-Radius in ihren Dateien an deine Karte an. Gegner außerhalb zählen bei diesen
-beiden Aufgaben nicht. Die anderen Standalone-Aufgaben benötigen kein festes
-Questgebiet. Die Erkundungsquest benötigt zwei entdeckbare Dörfer.
+- Mira: **A Lumberjack's Day**, 16 Stämme und 10 Laubblöcke. Danach **Supplies for the Watch**, 8 Eichenstämme an Rowan.
+- Bram: **Materials for the Old Mine**, 12 Eichenstämme und 16 Stein. Danach **The Miner's Spare Tools**, 10 Kohle- und 6 Eisenerz.
 
-## Die beiden NPCs
+Diese vier Aufgaben gehören keiner Kampagne an. Du kannst sie unabhängig vom
+Hauptpfad verfolgen; sie sind für dessen Abschluss nicht nötig.
 
-**Miner Bram** hat weiterhin keinen Dialog, der sein Questmenü verdeckt. Dort
-kannst du „The Miner's Spare Tools“ nach Abschluss von „Materials for the Old Mine“
-freischalten. Dafür ist keine Kampagne erforderlich.
-Nach dem Start der zweiten Kampagne bietet er auch „Rebuild the Arsenal“ an.
-Für beide gilt das Requirement `TALK_TO_NPC`. Bram nimmt außerdem die
-Gegenstände der beiden Abgabequests an; auch Teilabgaben zählen.
+## Kämpfe und Gebiete
 
-**Farmer Elin** bietet zunächst das normale Questmenü an. „Timber for the
-Barricades“ gehört zur ersten Kampagne und hat ebenfalls `TALK_TO_NPC`.
-Nach dem Abschluss dieser Holzquest erscheint ihr Hilfe-Dialog für den optionalen
-Encounter `farmer_rescue`. So verdeckt das Gespräch nicht die erste Freischaltung.
+Die vier Wellenkämpfe heißen `farmer_rescue`, `last_stand`, `raider_camp` und
+`morwens_end`. Eine bestätigte Dialogantwort startet den Kampf erst bei aktiver
+zugehöriger Quest. Das Gespräch allein oder eine Ablehnung spawnt keine Gegner.
 
-Nimm „Defend Ashwood“ an, bevor du Elins Angriff ausdrücklich startest. Zuerst
-erscheinen acht Zombies, danach vier Skelette; die Pause beträgt fünf Sekunden.
-Der Encounter hat weiterhin sein eigenes Spawngebiet. Die Quest zählt diese
-Gegner aber unabhängig von ihrem Todesort. Du kannst sie auch mit gewöhnlichen
-Gegnern erfüllen, ohne den Encounter zu starten.
+Fehlschläge lassen sich wiederholen. Ein gespeicherter Encounter-Sieg erlaubt
+ebenfalls einen neuen Versuch, solange der Quest noch Kills fehlen. Bei `READY`
+oder `COMPLETED` gibt es keinen Startknopf. Ein zweiter gleichzeitiger Versuch
+desselben Encounters wird abgewiesen. Logout, Tod oder Timeout beenden den Versuch;
+ein erfolgreicher Encounter schließt die Quest nicht automatisch ab.
 
-Eine Ablehnung startet keinen Angriff. Nach einem Fehlschlag bietet Elin einen
-neuen Versuch an. Nach einem erfolgreichen Encounter bedankt sie sich und bietet
-keinen weiteren Start an. Ein Encounter-Erfolg ersetzt nicht den ausdrücklichen
-Questabschluss im Journal.
+Alle Story-Killziele haben benannte Gebiete. Passende Gegner zählen nur, wenn
+sie beim Tod in der richtigen Welt und im horizontalen Kreis liegen; die Höhe
+ist unerheblich. Auch gewöhnliche passende Gegner im Gebiet können zählen.
+Spawngebiet und Zählgebiet sind eigene Definitionen. Kämpfe in der Arena,
+statt die Gegner zum NPC zurückzuführen.
 
-## Orte vorbereiten
+## Orientierung und Erfolge
 
-Die NPCs und ihre bisherigen Koordinaten bleiben erhalten. Passe sie bei Bedarf an:
+Der verfolgte Pfad zeigt erledigte Knoten und den nächsten Schritt. Im Hub führt
+das Story-Banner dorthin, im Journal **Next steps**. Ansprechpartner starten einen
+Wegweiser; bei aktiven Gebietszielen geht das mit Shift-Linksklick auf die Zielkarte.
+Schließe das Menü, um Zielname, relative Richtung und Entfernung über der Hotbar
+zu sehen. Sammel- und Erkundungsziele besitzen keinen festen Wegweiserpunkt.
 
-- Elin braucht für den optionalen Encounter ein geeignetes Spawngebiet in
-  `encounters/farmer_rescue.yml`. Keine Kampagnenquest muss dort liegen.
-- Bram sollte für Freischaltungen und Abgaben gut erreichbar sein.
-- Nur North Treeline und Old Quarry Camp benötigen markierte Questgebiete.
-  Wege oder Schilder helfen Spielern, diese beiden Beispiele zu finden.
-- Stelle Bäume, reife Felder und Erzvorkommen sowie passende Gegner bereit.
+Die Sidebar zeigt aktive Storyquests automatisch. `/adventara sidebar on|off`
+ändert diesen Block; manuelle Pins bleiben erhalten. Fehlt ein nächster Schritt,
+prüfe die verfolgte Kampagne, die Abholung der vorherigen Quest und den gemeinsam
+aktualisierten Katalog im Plugin-Datenordner.
 
-## Vorhandenen Testserver aktualisieren
-
-Adventara überschreibt vorhandene Inhaltsdateien nicht. Ein neues Plugin-JAR
-allein ersetzt daher deine bisherigen Beispiele nicht.
-
-Stoppe den Server und sichere deine Definitionen. Übernimm die angepassten
-Dateien aus `src/main/resources/quests/`, `campaigns/` und `dialogues/` in den
-Plugin-Datenordner. Behalte deine NPC- und Encounter-Koordinaten bei. Die zweite
-Kampagne benötigt jetzt den Abschluss der ersten; bereits gespeicherte Zustände
-werden durch geänderte YAML-Dateien nicht zurückgesetzt. Verwende für den
-vollständigen Freischaltungstest am besten einen frischen Testspieler.
-
-## Kampagnenführung gezielt testen
-
-1. Vor dem Start ist `broken_banner` gesperrt und nennt die erste Kampagne als Voraussetzung.
-2. Starte Ashwood. Beide Menüs führen zu **Farmer Elin**, ohne ihren Namen umzuschreiben.
-3. Nimm die Holzquest bei Elin mit einem Shift-Linksklick an; Freischalten und Annehmen erfolgen zusammen.
-4. Die Hinweise wechseln zu ihren Zielen; die Quest erscheint automatisch im Story-Block der Sidebar. Bringe sie auf `READY` und prüfe den Hinweis zur Belohnungsabholung.
-5. Schließe sie ab. Erst jetzt wird „Defend Ashwood“ angeboten; Elins Encounter-Dialog ist erreichbar.
-6. Lehne den Encounter ab, starte ihn später und teste Fehlschlag, Wiederholung sowie Logout/Rejoin.
-7. Schließe die Verteidigungsquest ab. Prüfe die Freischaltung von Broken Banner und deren Hinweis auf **Miner Bram** nach dem Start.
-8. Nimm Brams Arsenalquest mit einem Klick an und schließe sie ab. Prüfe anschließend die letzte Kampfquest.
-9. Schließe „A Lumberjack's Day“ ab: Beide Lieferquests werden verfügbar. Teste Teilabgaben, schließe „Materials for the Old Mine“ ab und schalte danach Brams Werkzeugauftrag bei ihm frei.
-10. Schließe „Scouts on the Road“ und anschließend „Routes for the Watch“ ab. Prüfe bei den danach freigeschalteten Gebietsquests Gegner innerhalb, außerhalb und auf der Grenze. Erst der Abschluss der Waldrandquest öffnet das Raider-Lager. Bei Kampagnen-Kampfquests darf der Ort keine Rolle spielen.
-
-Das sind vorgesehene Serverprüfungen. Die YAML- und Referenzprüfung ersetzt
-keinen tatsächlichen Durchlauf im Spiel.
-
-## Wenn die nächsten Schritte fehlen
-
-Öffne die verfolgte Geschichte im Kampagnenmenü mit Linksklick auf ihre Karte.
-Die Detailansicht zeigt oben den Story-Pfad und darunter die klickbaren nächsten
-Schritte. Starte eine verfügbare Kampagne oder verfolge eine laufende Kampagne
-per Rechtsklick bzw. mit dem Knopf in der Detailansicht. Im Quest-Journal öffnet
-**Next steps** dieselbe Ansicht; auch das Story-Banner in `/adventara` führt dorthin.
-NPC-Schritte starten einen Wegweiser, während Annahme und Abholung bei
-Journalangeboten direkt möglich sind. Die Story-Sidebar lässt sich mit
-`/adventara sidebar on|off` umschalten; manuelle Pins bleiben unabhängig davon.
-
-Mit den aktuellen Beispielen sollte nach dem Start von `ashwood_alarm` ein
-Hinweis auf Farmer Elin erscheinen. In ihrem Menü nimmst du
-`timber_for_the_barricades` mit einem Klick an. Nach dem
-Start von `broken_banner` führt es zu Miner Bram und `rebuild_the_arsenal`.
-
-Falls Elin stattdessen sofort ihren Encounter-Dialog öffnet, vergleiche deine
-Datei `dialogues/farmer_help.yml` mit dem aktuellen Beispiel: Ihr Hilfe-Dialog
-wird erst nach Abschluss der Holzquest verfügbar. Ein früher erreichbarer
-Dialog kann das normale Questmenü verdecken. Prüfe auch die Kampagnen- und
-Questdateien im Plugin-Datenordner; ein neues JAR ersetzt diese Dateien nicht.
-
-Ein abgeschlossener Spielstand wird durch das Austauschen der Beispiele nicht
-zurückgesetzt. Für den ganzen Ablauf eignet sich ein frischer Testspieler.
-Die Anleitung beschreibt erwartetes Verhalten; einen tatsächlichen Durchlauf
-auf deinem Server musst du weiterhin selbst prüfen.
+Die Kapitel zeichnen **Ashwood Defender**, **Banner Breaker**, **Pathfinder** und
+**Light in the Hollow** aus. Der Prolog vergibt **A Place at the Table**.
+**Saga of Ashwood** verlangt alle fünf Storykampagnen, **Helping Hands** alle vier
+Nebenquests. Die bestehenden Achievements bleiben zusätzlich verfügbar.

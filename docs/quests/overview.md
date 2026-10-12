@@ -51,25 +51,22 @@ im Dialog sichtbar wird.
 Jede Questkarte nennt ihre Klicks am Ende des Tooltips: **Linksklick** öffnet
 die Detailansicht mit Zielen, Belohnungen als Items und Voraussetzungen,
 **Rechtsklick** verfolgt eine aktive Quest in der Sidebar (oder beendet das
-Verfolgen), **Shift-Klick** nimmt eine verfügbare Quest an bzw. holt die
-Belohnung einer abgeschlossenen Quest ab. Du musst dafür nicht zu einem NPC
+Verfolgen), **Shift-Linksklick** nimmt eine verfügbare Quest an bzw. holt die
+Belohnung einer abholbereiten Quest ab. Du musst dafür nicht zu einem NPC
 zurückkehren. Jede Aktion antwortet mit einer kurzen Meldung über der Hotbar.
 
 Eine Quest, die ein NPC freischaltet, nimmst du in dessen Menü mit einem
-Shift-Klick direkt an; Freischalten und Annehmen sind ein Schritt. Der Hinweis
+Shift-Linksklick direkt an; Freischalten und Annehmen sind ein Schritt. Der Hinweis
 erklärt, ob du dafür das Journal, das NPC-Menü oder eine ausdrückliche
 Dialogauswahl verwenden sollst. Filter und Questseiten ändern
 nur die angezeigten Karten; sie nehmen keine Aufgaben an.
 
 ## Mitgelieferte Beispiele
 
-Die Standardinhalte enthalten neun Standalone-Quests und zwei kleine Kampagnen
-mit jeweils zwei Quests. Die zweite Kampagne setzt den Abschluss der ersten
-voraus. Drei Aufgaben werden zuerst bei Farmer Elin oder Miner Bram freigeschaltet;
-Freischalten und Annehmen erfolgen im NPC-Menü mit einem Klick. Nur zwei Standalone-Kampfquests
-verwenden feste Gebiete, die Kampagnenquests zählen Gegner überall. Die Abgaben bei Miner Bram und der
-optionale Angriff bei Farmer Elin sind in der
-[Testanleitung für die mitgelieferten Quests](../guides/bundled-quests.md) beschrieben.
+Die Standardinhalte erzählen **The Ember Banner** mit fünf aufeinander aufbauenden
+Kampagnen, 18 Hauptquests und vier unabhängigen Nebenquests. Eine
+[Spielanleitung](../guides/bundled-quests.md) erklärt den Ablauf; Betreiber passen
+[Orte, Strukturen und Inhaltsdateien](../guide/story-setup.md) an ihre Welt an.
 
 ## Weiterführende Seiten
 

@@ -88,3 +88,15 @@ einer zustimmenden Antwort und einen NPC, der diesen Dialog anbietet.
 Ein Encounter vergibt von sich aus keine konfigurierbaren Questbelohnungen. Für den
 Anfang kannst du den Erfolg durch ein verändertes Gespräch sichtbar machen. Eine
 Questannahme und ein Encounter-Start sind zwei getrennte Aktionen.
+
+## Wellenkämpfe in The Ember Banner
+
+Die Vorlage enthält vier verpflichtende Storykämpfe. Ihre Dialogantworten
+verlangen eine aktive Quest; die zugehörigen Killziele zählen nur innerhalb ihres
+benannten Gebiets. Nach einem Fehlschlag oder einem Encounter-Sieg mit noch
+offenen Questzielen bleibt ein neuer Versuch möglich. Bei abholbereiten oder
+abgeschlossenen Quests ist der Start ausgeblendet.
+
+Spawns liegen auf der Oberfläche. Vor allem Verwüster und Magierinnen benötigen
+freie Flächen; Spawnkreis und Questgebiet müssen zusammenpassen. Alle Orte,
+Wellen und Update-Hinweise stehen in der [Story-Einrichtung](../guide/story-setup.md).
