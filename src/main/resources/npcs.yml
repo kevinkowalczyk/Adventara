@@ -8,7 +8,6 @@ npcs:
     yaw: 90.0
     dialogues:
       - "elin_welcome"
-      - "elin_welcome_unlocked"
       - "elin_everyday"
       - "farmer_help"
       - "elin_after"

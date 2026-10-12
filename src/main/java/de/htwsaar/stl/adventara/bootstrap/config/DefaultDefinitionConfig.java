@@ -58,7 +58,6 @@ public class DefaultDefinitionConfig {
             "miner_spare_tools.yml",
             "miner_supplies_for_the_watch.yml",
             "elin_welcome.yml",
-            "elin_welcome_unlocked.yml",
             "elin_everyday.yml",
             "elin_after.yml",
             "rowan_borderwatch.yml",

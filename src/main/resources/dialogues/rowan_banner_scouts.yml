@@ -11,14 +11,7 @@ nodes:
         condition:
           quests:
             - id: "c2_banner_scouts"
-              status: "LOCKED"
-      - text: "I'll drive their scouts from the road."
-        action: "ACCEPT_QUEST"
-        quest: "c2_banner_scouts"
-        condition:
-          quests:
-            - id: "c2_banner_scouts"
-              status: "UNLOCKED"
+              statuses: ["LOCKED", "UNLOCKED"]
       - text: "Show me where they ride."
         action: "START_ENCOUNTER"
         encounter: "banner_scouts"

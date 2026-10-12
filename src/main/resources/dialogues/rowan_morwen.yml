@@ -11,14 +11,7 @@ nodes:
         condition:
           quests:
             - id: "c4_morwens_end"
-              status: "LOCKED"
-      - text: "I'll face Morwen with you."
-        action: "ACCEPT_QUEST"
-        quest: "c4_morwens_end"
-        condition:
-          quests:
-            - id: "c4_morwens_end"
-              status: "UNLOCKED"
+              statuses: ["LOCKED", "UNLOCKED"]
       - text: "We're ready. Hold the line with me."
         action: "START_ENCOUNTER"
         encounter: "morwens_end"

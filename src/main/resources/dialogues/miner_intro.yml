@@ -13,16 +13,7 @@ nodes:
             - id: "creatures_at_the_treeline"
               status: "COMPLETED"
             - id: "storm_the_raider_camp"
-              status: "LOCKED"
-      - text: "I'll join the strike on the quarry."
-        action: "ACCEPT_QUEST"
-        quest: "storm_the_raider_camp"
-        condition:
-          quests:
-            - id: "creatures_at_the_treeline"
-              status: "COMPLETED"
-            - id: "storm_the_raider_camp"
-              status: "UNLOCKED"
+              statuses: ["LOCKED", "UNLOCKED"]
       - text: "We're ready. Hold the line with me."
         action: "START_ENCOUNTER"
         encounter: "raider_camp"

@@ -11,14 +11,7 @@ nodes:
         condition:
           quests:
             - id: "the_old_farmers_request"
-              status: "LOCKED"
-      - text: "I'll lend a hand with the harvest."
-        action: "ACCEPT_QUEST"
-        quest: "the_old_farmers_request"
-        condition:
-          quests:
-            - id: "the_old_farmers_request"
-              status: "UNLOCKED"
+              statuses: ["LOCKED", "UNLOCKED"]
       - text: "Show me what needs doing."
         action: "OPEN_QUESTS"
       - text: "Until we meet again."
@@ -26,4 +19,4 @@ nodes:
 condition:
   quests:
     - id: "the_old_farmers_request"
-      status: "LOCKED"
+      statuses: ["LOCKED", "UNLOCKED"]

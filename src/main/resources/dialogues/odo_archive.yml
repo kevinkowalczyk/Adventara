@@ -11,14 +11,7 @@ nodes:
         condition:
           quests:
             - id: "c4_whispers_in_the_archive"
-              status: "LOCKED"
-      - text: "I'll bring the books you need."
-        action: "ACCEPT_QUEST"
-        quest: "c4_whispers_in_the_archive"
-        condition:
-          quests:
-            - id: "c4_whispers_in_the_archive"
-              status: "UNLOCKED"
+              statuses: ["LOCKED", "UNLOCKED"]
       - text: "Show me what needs doing."
         action: "OPEN_QUESTS"
       - text: "Until we meet again."
