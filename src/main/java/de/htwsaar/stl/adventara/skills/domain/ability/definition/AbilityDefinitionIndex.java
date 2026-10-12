@@ -75,4 +75,11 @@ public final class AbilityDefinitionIndex {
         return Optional.ofNullable(levelsFor(skill, ability).floorEntry(playerLevel))
                 .map(Map.Entry::getValue);
     }
+
+    /** @return the XP multiplier at the level; never below 1 so it cannot reduce experience */
+    public double xpMultiplier(SkillType skill, int playerLevel) {
+        return Math.max(1.0, highestApplicableAbility(skill, AbilityType.XP_MULTIPLIER, playerLevel)
+                .map(AbilityValue::value)
+                .orElse(1.0));
+    }
 }

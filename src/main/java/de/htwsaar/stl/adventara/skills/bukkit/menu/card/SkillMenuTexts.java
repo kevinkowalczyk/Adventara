@@ -9,7 +9,9 @@ import de.htwsaar.stl.adventara.skills.application.model.AbilityUpgradeView;
 import de.htwsaar.stl.adventara.skills.application.model.SkillProgress;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityValue;
+import de.htwsaar.stl.adventara.skills.domain.experience.Experience;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.text.NumberFormat;
 import java.time.Duration;
 import java.util.Locale;
@@ -52,7 +54,10 @@ public final class SkillMenuTexts {
         return "+" + count + " more upgrades";
     }
 
-    public static String source(String name, int xp) {
+    /** @param experienceUnits fixed-point experience, shown rounded to one decimal */
+    public static String source(String name, long experienceUnits) {
+        String xp = new BigDecimal(Experience.format(experienceUnits))
+                .setScale(1, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
         return name + " · " + xp + " XP";
     }
 

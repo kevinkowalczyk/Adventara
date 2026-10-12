@@ -117,12 +117,12 @@ final class StoryReachability {
 
     private boolean trainMissingSkills() {
         boolean trained = false;
-        var sources = new SkillRewardCatalogQueryService();
+        var sources = new SkillRewardCatalogQueryService(java.util.List.of());
         for (Quest quest : content.quests.values()) {
             if (completed.contains(quest.id()) || !inScope(quest)) { continue; }
             for (var requirement : quest.requirements()) {
                 if (requirement instanceof SkillLevelRequirement level && skills.get(level.skill()) < level.level()
-                        && !sources.topSources(level.skill(), 1).isEmpty()) {
+                        && !sources.topSources(level.skill(), skills.get(level.skill()), 1).isEmpty()) {
                     skills.put(level.skill(), level.level());
                     trained = true;
                 }
