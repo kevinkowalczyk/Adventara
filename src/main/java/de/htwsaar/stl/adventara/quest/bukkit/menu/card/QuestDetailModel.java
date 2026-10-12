@@ -64,7 +64,10 @@ public final class QuestDetailModel {
                 view.quest().requirements().stream()
                         .map(requirement -> new RequirementEntry(
                                 QuestObjectives.requirementLabel(requirement, view, questNames),
-                                requirement.isMet(view.requirementContext())))
+                                // Requirements only gate unlocking; afterwards a talk requirement
+                                // would look unmet outside the NPC's menu.
+                                view.status() != QuestStatus.LOCKED
+                                        || requirement.isMet(view.requirementContext())))
                         .toList(),
                 primaryAction(view.status(), tracked, unlockableHere),
                 tracked);

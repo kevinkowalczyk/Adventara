@@ -35,6 +35,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 
 class QuestDetailModelTest {
 
@@ -79,6 +80,19 @@ class QuestDetailModelTest {
         QuestDetail detail = QuestDetailModel.of(atNpc, Optional.empty(), false, NAMES, Optional.of("farmer"));
 
         assertThat(detail.primaryAction()).contains(QuestCardAction.ACCEPT);
+        assertThat(detail.requirements()).containsExactly(new RequirementEntry("Talk to Farmer Elin", true));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = QuestStatus.class, names = "LOCKED",
+            mode = EnumSource.Mode.EXCLUDE)
+    void of_ShouldShowRequirementsAsMetOnceTheQuestWasUnlocked(QuestStatus status) {
+        Quest quest = defend().toBuilder().requirements(List.of(new TalkToNpcRequirement("farmer"))).build();
+        QuestView inJournal = new QuestView(quest, status, Map.of(),
+                new RequirementContext(Set.of(), List.of(), Optional.empty()), Map.of("farmer", "Farmer Elin"));
+
+        QuestDetail detail = QuestDetailModel.of(inJournal, Optional.empty(), false, NAMES, Optional.empty());
+
         assertThat(detail.requirements()).containsExactly(new RequirementEntry("Talk to Farmer Elin", true));
     }
 
