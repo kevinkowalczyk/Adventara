@@ -54,21 +54,24 @@ optional route, story quest summaries and then manual pins. Objective overflow i
 hidden pins are retained. Quest progress/status, campaign state/tracking, preference changes,
 wayfinding updates and `PlayerLoadedEvent` request coalesced refreshes on the player scheduler.
 
-`WayfinderService` owns one entity-scheduled route per player, refreshed every second. Repeating
+`bukkit.wayfinding.WayfinderService` owns one entity-scheduled route per player, refreshed every second. Repeating
 the target toggles it off; another target replaces it. It stops at horizontal distance ≤4,
 after 120 seconds, world change or logout. An initial target in another world shows that world's
 name rather than a false distance. `Bearing` calculates horizontal distance and eight arrows
-relative to Bukkit yaw without accessing a server.
+relative to Bukkit yaw without accessing a server (yaw 0 faces south and grows while turning
+right, so a positive relative angle points right). Callers pass a feature-neutral
+`WayfindingTarget`; campaign and quest menus map their `GuidanceLocation`s onto it.
 
-`ActionbarArbiter` gives dialog output precedence over abilities and abilities precedence over
-the wayfinder. `DialogueSessionQuery` checks an open session; recent ability output suppresses
-a wayfinder tick. Pausing output does not extend the route's lifetime.
+`bukkit.actionbar.ActionbarArbiter` gives dialog output precedence over abilities and abilities
+precedence over the wayfinder; recent ability output suppresses a wayfinder tick. While a
+conversation is open, `DialogueActionbarBlocker` (an `ActionbarBlocker` in the dialogue adapter)
+keeps abilities and the wayfinder off the action bar. Pausing output does not extend the route's
+lifetime.
 
 See [menu kit](../gui/menu-kit.md), [guidance](guidance.md) and
 [manual verification](menu-verification.md).
 
-Dialog session queries in `WayfinderService` and the ability actionbar tracker are resolved lazily
-through `ObjectProvider`. This avoids the constructor cycle through dialogue → NPC quest menu →
-quest details → wayfinder → dialogue. `PlayerTaskCoalescer` uses identity tickets: an old session's
+The arbiter resolves its blockers lazily through `ObjectProvider`, which avoids a constructor
+cycle through dialogue → NPC quest menu → quest details → wayfinder → arbiter → dialogue. `PlayerTaskCoalescer` uses identity tickets: an old session's
 completion/retirement cannot release a newer session's refresh marker, and rejected scheduling
 releases its ticket so refresh can retry.
