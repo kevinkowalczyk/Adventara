@@ -43,6 +43,7 @@ public class QuestTrackerService {
     private final GuidanceDisplayStatusQuery guidanceDisplayStatus;
     private final GuidanceSidebarControl sidebarControl;
     private final PlayerTaskCoalescer coalescer;
+    private final QuestPinStorage pinStorage;
     private final JavaPlugin plugin;
 
     public void removePlayer(UUID playerId) {
@@ -69,6 +70,7 @@ public class QuestTrackerService {
                     questId, questCatalog.getQuest(questId), isTrackableQuest(playerId, questId));
 
             if (result == TrackingResult.PINNED || result == TrackingResult.UNPINNED) {
+                savePins(player, tracker);
                 queueSidebarRefresh(player);
             }
             onResult.accept(result);
@@ -107,16 +109,35 @@ public class QuestTrackerService {
             PlayerQuestTracker tracker = playerTrackers.get(playerId);
 
             if (tracker != null && tracker.unpinQuest(questId)) {
+                savePins(player, tracker);
                 queueSidebarRefresh(player);
             }
         });
     }
 
     /**
-     * Ensures an initial tracker exists after player data is ready, even before any quest is pinned.
+     * Ensures a tracker exists after player data is ready and restores the stored pins that are
+     * still active or ready.
      */
     public void playerLoaded(UUID playerId) {
-        requestSidebarRefresh(playerId);
+        schedulePlayerAction(playerId, player -> {
+            PlayerQuestTracker tracker = playerTrackers.computeIfAbsent(
+                    playerId, ignored -> new PlayerQuestTracker(player, progressQuery));
+            List<String> stored = pinStorage.load(player);
+            tracker.restorePins(stored, questCatalog::getQuest,
+                    questId -> isTrackableQuest(playerId, questId));
+            if (!tracker.pinOrder().equals(stored)) {
+                savePins(player, tracker);
+            }
+            queueSidebarRefresh(player);
+        });
+    }
+
+    /** Pins are only written after they were restored, so an early toggle cannot erase them. */
+    private void savePins(Player player, PlayerQuestTracker tracker) {
+        if (tracker.pinsRestored()) {
+            pinStorage.save(player, tracker.pinOrder());
+        }
     }
 
     /** Requests a coalesced sidebar refresh and initializes the tracker when needed. */

@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import org.bukkit.entity.Player;
@@ -21,6 +22,9 @@ public final class PlayerQuestTracker {
     private final QuestProgressQuery progressQuery;
     private final QuestSidebar sidebar;
     private final QuestPins pins = new QuestPins(QuestSidebar.MAX_LINES);
+
+    /** Whether the stored pins were restored; until then nothing is written back. */
+    private boolean pinsRestored;
 
     /** Content of the last full refresh; empty when quests, pins or the story changed since. */
     private Optional<SidebarContent> content = Optional.empty();
@@ -47,6 +51,24 @@ public final class PlayerQuestTracker {
 
     public boolean unpinQuest(String questId) {
         return pins.unpin(questId);
+    }
+
+    /** Restores the stored pins once, after the player's quest data has loaded. */
+    void restorePins(List<String> storedQuestIds, Function<String, Optional<Quest>> definitions,
+            Predicate<String> trackable) {
+        if (!pinsRestored) {
+            pins.restore(storedQuestIds, definitions, trackable);
+            pinsRestored = true;
+        }
+    }
+
+    boolean pinsRestored() {
+        return pinsRestored;
+    }
+
+    /** @return the pinned quest ids in pin order, as they are stored */
+    List<String> pinOrder() {
+        return pins.orderedQuestIds();
     }
 
     /** Forces the next refresh to recompute the sidebar content. */
