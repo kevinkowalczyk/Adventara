@@ -1,0 +1,15 @@
+id: "bram_arsenal"
+priority: 20
+start: "greeting"
+nodes:
+  greeting:
+    text: "Elin tells me the barricades held. The watch's blades won't survive another night like that. Come down to the seams with me; I'll teach you what the mountain gives and what it keeps."
+    choices:
+      - text: "Show me what needs doing."
+        action: "OPEN_QUESTS"
+      - text: "Until we meet again."
+        action: "CLOSE"
+condition:
+  quests:
+    - id: "defend_ashwood"
+      status: "COMPLETED"

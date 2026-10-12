@@ -1,11 +1,63 @@
-id: watch_scout_briefing
-start: greeting
-
+id: "watch_scout_briefing"
+priority: 30
+start: "greeting"
 nodes:
   greeting:
-    text: "The North Treeline, North Road and Old Quarry Camp need a patrol. Each job stands on its own and can be accepted from your Quest Journal."
+    text: "The north road leads to villages that may still be fighting alone. Find their hearths, clear the treeline, and we can strike the Banner's camp in the old quarry."
     choices:
-      - text: "Show me my quests."
-        action: OPEN_QUESTS
-      - text: "I'll take a look later."
-        action: CLOSE
+      - text: "I'll join the strike on the quarry."
+        action: "ACCEPT_QUEST"
+        quest: "storm_the_raider_camp"
+        condition:
+          quests:
+            - id: "creatures_at_the_treeline"
+              status: "COMPLETED"
+            - id: "storm_the_raider_camp"
+              status: "LOCKED"
+      - text: "I'll join the strike on the quarry."
+        action: "ACCEPT_QUEST"
+        quest: "storm_the_raider_camp"
+        condition:
+          quests:
+            - id: "creatures_at_the_treeline"
+              status: "COMPLETED"
+            - id: "storm_the_raider_camp"
+              status: "UNLOCKED"
+      - text: "We're ready. Hold the line with me."
+        action: "START_ENCOUNTER"
+        encounter: "raider_camp"
+        condition:
+          quests:
+            - id: "storm_the_raider_camp"
+              status: "ACTIVE"
+          encounters:
+            - id: "raider_camp"
+              status: "INCOMPLETE"
+      - text: "We'll face them again, together."
+        action: "START_ENCOUNTER"
+        encounter: "raider_camp"
+        condition:
+          quests:
+            - id: "storm_the_raider_camp"
+              status: "ACTIVE"
+          encounters:
+            - id: "raider_camp"
+              status: "FAILED"
+      - text: "The Banner hasn't yielded. I'll stand again."
+        action: "START_ENCOUNTER"
+        encounter: "raider_camp"
+        condition:
+          quests:
+            - id: "storm_the_raider_camp"
+              status: "ACTIVE"
+          encounters:
+            - id: "raider_camp"
+              status: "COMPLETED"
+      - text: "Show me what needs doing."
+        action: "OPEN_QUESTS"
+      - text: "Until we meet again."
+        action: "CLOSE"
+condition:
+  quests:
+    - id: "last_stand_at_dawn"
+      status: "COMPLETED"

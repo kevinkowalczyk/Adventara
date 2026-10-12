@@ -1,0 +1,45 @@
+id: "rowan_last_stand"
+priority: 20
+start: "greeting"
+nodes:
+  greeting:
+    text: "Their war beast is coming to the dawn gate. No one behind that wall can run far enough. When we stand, we stand together."
+    choices:
+      - text: "We're ready. Hold the line with me."
+        action: "START_ENCOUNTER"
+        encounter: "last_stand"
+        condition:
+          quests:
+            - id: "last_stand_at_dawn"
+              status: "ACTIVE"
+          encounters:
+            - id: "last_stand"
+              status: "INCOMPLETE"
+      - text: "We'll face them again, together."
+        action: "START_ENCOUNTER"
+        encounter: "last_stand"
+        condition:
+          quests:
+            - id: "last_stand_at_dawn"
+              status: "ACTIVE"
+          encounters:
+            - id: "last_stand"
+              status: "FAILED"
+      - text: "The Banner hasn't yielded. I'll stand again."
+        action: "START_ENCOUNTER"
+        encounter: "last_stand"
+        condition:
+          quests:
+            - id: "last_stand_at_dawn"
+              status: "ACTIVE"
+          encounters:
+            - id: "last_stand"
+              status: "COMPLETED"
+      - text: "Show me what needs doing."
+        action: "OPEN_QUESTS"
+      - text: "Until we meet again."
+        action: "CLOSE"
+condition:
+  quests:
+    - id: "c2_banner_scouts"
+      status: "COMPLETED"

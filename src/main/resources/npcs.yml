@@ -7,7 +7,11 @@ npcs:
     z: -340.5
     yaw: 90.0
     dialogues:
-      - farmer_help
+      - "elin_welcome"
+      - "elin_welcome_unlocked"
+      - "elin_everyday"
+      - "farmer_help"
+      - "elin_after"
 
   - id: miner
     displayName: "Miner Bram"
@@ -17,8 +21,11 @@ npcs:
     z: -350.5
     yaw: 90.0
     dialogues:
-      - miner_spare_tools
-      - miner_supplies_for_the_watch
+      - "miner_supplies_for_the_watch"
+      - "miner_spare_tools"
+      - "bram_arsenal"
+      - "bram_deep"
+      - "bram_after"
 
   - id: captain
     displayName: "Captain Rowan"
@@ -28,7 +35,12 @@ npcs:
     z: -345.5
     yaw: 180.0
     dialogues:
-      - watch_scout_briefing
+      - "rowan_borderwatch"
+      - "rowan_banner_scouts"
+      - "rowan_last_stand"
+      - "watch_scout_briefing"
+      - "rowan_morwen"
+      - "rowan_after"
 
   - id: sawmill
     displayName: "Mira of the Sawmill"
@@ -37,7 +49,8 @@ npcs:
     y: 64.0
     z: -335.5
     yaw: 0.0
-    dialogues: []
+    dialogues:
+      - "mira_sawmill"
 
   - id: scholar
     displayName: "Archivist Odo"
@@ -46,4 +59,7 @@ npcs:
     y: 64.0
     z: -332.5
     yaw: 270.0
-    dialogues: []
+    dialogues:
+      - "odo_everyday"
+      - "odo_archive"
+      - "odo_after"

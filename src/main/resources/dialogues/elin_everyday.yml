@@ -1,0 +1,11 @@
+id: "elin_everyday"
+priority: 0
+start: "greeting"
+nodes:
+  greeting:
+    text: "A warm hearth and a full storehouse are how a village survives. The fields, the ovens and the watch all need willing hands."
+    choices:
+      - text: "Show me what needs doing."
+        action: "OPEN_QUESTS"
+      - text: "Until we meet again."
+        action: "CLOSE"

@@ -1,0 +1,15 @@
+id: "rowan_after"
+priority: 50
+start: "greeting"
+nodes:
+  greeting:
+    text: "The red pennants are down. The valley will need time to mend, but tonight every road leads to a living hearth. You have earned a place among us."
+    choices:
+      - text: "Show me what needs doing."
+        action: "OPEN_QUESTS"
+      - text: "Until we meet again."
+        action: "CLOSE"
+condition:
+  quests:
+    - id: "c4_morwens_end"
+      status: "COMPLETED"

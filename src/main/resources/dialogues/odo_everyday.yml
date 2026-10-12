@@ -1,0 +1,11 @@
+id: "odo_everyday"
+priority: 0
+start: "greeting"
+nodes:
+  greeting:
+    text: "Stories are kept in books, but they begin with people. Ashwood's hearths remember more than these shelves; listen to them, and bring their words back to me."
+    choices:
+      - text: "Show me what needs doing."
+        action: "OPEN_QUESTS"
+      - text: "Until we meet again."
+        action: "CLOSE"

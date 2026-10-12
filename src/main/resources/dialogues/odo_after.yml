@@ -1,0 +1,15 @@
+id: "odo_after"
+priority: 20
+start: "greeting"
+nodes:
+  greeting:
+    text: "The buried city remembers Morwen. She has left its depths for the ruined courtyard, as if daylight could wash that name clean. Rowan must know what you found."
+    choices:
+      - text: "Show me what needs doing."
+        action: "OPEN_QUESTS"
+      - text: "Until we meet again."
+        action: "CLOSE"
+condition:
+  quests:
+    - id: "c4_the_ancient_city"
+      status: "COMPLETED"

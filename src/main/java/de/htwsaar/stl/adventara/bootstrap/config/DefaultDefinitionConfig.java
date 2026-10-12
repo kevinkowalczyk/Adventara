@@ -56,7 +56,23 @@ public class DefaultDefinitionConfig {
             "farmer_help.yml",
             "miner_intro.yml",
             "miner_spare_tools.yml",
-            "miner_supplies_for_the_watch.yml"
+            "miner_supplies_for_the_watch.yml",
+            "elin_welcome.yml",
+            "elin_welcome_unlocked.yml",
+            "elin_everyday.yml",
+            "elin_after.yml",
+            "rowan_borderwatch.yml",
+            "rowan_banner_scouts.yml",
+            "rowan_last_stand.yml",
+            "rowan_morwen.yml",
+            "rowan_after.yml",
+            "bram_arsenal.yml",
+            "bram_deep.yml",
+            "bram_after.yml",
+            "mira_sawmill.yml",
+            "odo_archive.yml",
+            "odo_after.yml",
+            "odo_everyday.yml"
     );
 
     public static final List<String> ENCOUNTER_FILES = List.of(

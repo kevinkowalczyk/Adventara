@@ -1,11 +1,11 @@
-id: miner_supplies_for_the_watch
-start: greeting
-
+id: "miner_supplies_for_the_watch"
+priority: 0
+start: "greeting"
 nodes:
   greeting:
-    text: "The watch posts need oak logs. Accept Supplies for the Watch in your Quest Journal, then bring your delivery to Miner Bram and use his NPC menu."
+    text: "The old mine needs sound supports, and the forge needs honest ore. There's work here for anyone who listens before they swing a pickaxe."
     choices:
-      - text: "Show me my quests."
-        action: OPEN_QUESTS
-      - text: "I'll take a look later."
-        action: CLOSE
+      - text: "Show me what needs doing."
+        action: "OPEN_QUESTS"
+      - text: "Until we meet again."
+        action: "CLOSE"

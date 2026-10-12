@@ -1,7 +1,7 @@
 id: "c4_whispers_in_the_archive"
 name: "Whispers in the Archive"
 description: "Odo recognizes the ash on the Hollowed's bones. Three bound books will let him preserve the brittle records that name the hand behind the Banner."
-method: "DEFAULT"
+method: "DIALOGUE"
 questType: "FARMING"
 deprecated: false
 objectives:
@@ -16,6 +16,4 @@ rewards:
     amount: 30
   - name: "SKILL_XP_FARMING"
     amount: 40
-requirements:
-  - type: "TALK_TO_NPC"
-    npc: "scholar"
+requirements: []

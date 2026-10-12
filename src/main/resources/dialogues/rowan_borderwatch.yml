@@ -1,0 +1,11 @@
+id: "rowan_borderwatch"
+priority: 0
+start: "greeting"
+nodes:
+  greeting:
+    text: "Every family in Ashwood is trusting this watch. A wall is only as strong as the hands that finish it, and mine are too few."
+    choices:
+      - text: "Show me what needs doing."
+        action: "OPEN_QUESTS"
+      - text: "Until we meet again."
+        action: "CLOSE"

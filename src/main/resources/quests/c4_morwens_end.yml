@@ -1,7 +1,7 @@
 id: "c4_morwens_end"
 name: "Morwen's End"
 description: "Morwen has climbed from the depths to the ruined courtyard, her Hollowed gathering beneath a scorched sky. Stand with Rowan and tear the last thread from the Ember Banner."
-method: "DEFAULT"
+method: "DIALOGUE"
 questType: "FIGHTING"
 deprecated: false
 objectives:
@@ -67,5 +67,3 @@ requirements:
     quest: "c4_deep_ore"
   - type: "QUEST"
     quest: "c4_the_ancient_city"
-  - type: "TALK_TO_NPC"
-    npc: "captain"

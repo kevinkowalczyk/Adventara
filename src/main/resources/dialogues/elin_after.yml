@@ -1,0 +1,15 @@
+id: "elin_after"
+priority: 40
+start: "greeting"
+nodes:
+  greeting:
+    text: "The children slept through the night for the first time in weeks. Whatever waits beyond the valley, remember that you gave us this morning."
+    choices:
+      - text: "Show me what needs doing."
+        action: "OPEN_QUESTS"
+      - text: "Until we meet again."
+        action: "CLOSE"
+condition:
+  quests:
+    - id: "defend_ashwood"
+      status: "COMPLETED"

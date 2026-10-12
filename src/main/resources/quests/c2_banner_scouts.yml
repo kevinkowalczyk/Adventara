@@ -1,7 +1,7 @@
 id: "c2_banner_scouts"
 name: "Banner Scouts"
 description: "Red pennants have been seen among the trees. Rowan needs the Banner's scouts driven back before they can count Ashwood's defenders."
-method: "DEFAULT"
+method: "DIALOGUE"
 questType: "FIGHTING"
 deprecated: false
 objectives:
@@ -25,5 +25,3 @@ rewards:
 requirements:
   - type: "QUEST"
     quest: "c2_fuel_for_the_forge"
-  - type: "TALK_TO_NPC"
-    npc: "captain"

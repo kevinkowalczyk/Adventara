@@ -1,7 +1,7 @@
 id: "storm_the_raider_camp"
 name: "Storm the Raider Camp"
 description: "The mercenaries have raised their red pennant over the old quarry. Rowan plans one sharp strike before the camp can call for reinforcements."
-method: "DEFAULT"
+method: "DIALOGUE"
 questType: "FIGHTING"
 deprecated: false
 objectives:
@@ -37,5 +37,3 @@ rewards:
 requirements:
   - type: "QUEST"
     quest: "creatures_at_the_treeline"
-  - type: "TALK_TO_NPC"
-    npc: "captain"

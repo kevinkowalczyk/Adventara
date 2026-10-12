@@ -1,7 +1,7 @@
 id: "the_old_farmers_request"
 name: "Hands for the Harvest"
 description: "Elin has a place at her table for anyone willing to work. The ripe wheat and potatoes will feed the families who have fled the Ember Banner."
-method: "DEFAULT"
+method: "DIALOGUE"
 questType: "FARMING"
 deprecated: false
 objectives:
@@ -22,6 +22,4 @@ rewards:
     amount: 40
   - name: "MONEY"
     amount: 10
-requirements:
-  - type: "TALK_TO_NPC"
-    npc: "farmer"
+requirements: []
