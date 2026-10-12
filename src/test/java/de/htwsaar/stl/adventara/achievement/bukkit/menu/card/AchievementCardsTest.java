@@ -22,7 +22,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 class AchievementCardsTest {
     @ParameterizedTest
     @CsvSource({"Quests,book", "Campaigns,filled_map", "Skills,diamond_pickaxe",
-            "Exploration,compass", "Combat,diamond_sword", "Custom,paper"})
+            "Exploration,compass", "Gathering,iron_axe", "Combat,diamond_sword", "Custom,paper"})
     void icons_ShouldUseCategoryMappingAndFallback(String category, String icon) {
         assertThat(AchievementIcons.forCategory(category)).isEqualTo("minecraft:" + icon);
     }

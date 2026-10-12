@@ -64,22 +64,14 @@ class AchievementPagesTest {
     }
 
     @Test
-    void categoryFilter_ShouldCycleBothDirectionsThroughAllAndResetThePage() {
+    void selectCategory_ShouldResetThePage() {
         var state = new AchievementPageState();
-        var categories = List.of("Exploration", "Quests");
         state.next(3);
 
-        state.cycleCategory(categories, true);
+        state.selectCategory("Quests");
+
         assertThat(state.category()).isEqualTo("Quests");
         assertThat(state.pageIndex()).isZero();
-        state.cycleCategory(categories, false);
-        assertThat(state.category()).isNull();
-        state.cycleCategory(categories, false);
-        assertThat(state.category()).isEqualTo("Exploration");
-        state.cycleCategory(categories, true);
-        assertThat(state.category()).isNull();
-        state.cycleCategory(List.of(), true);
-        assertThat(state.category()).isNull();
     }
 
     @Test

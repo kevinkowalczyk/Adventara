@@ -71,7 +71,13 @@ public class SkillMenuController {
                 running.cancel();
                 return;
             }
-            refresh(menu, menu.view().road().currentPage());
+            // Only cooldowns and active states change every second; skip identical redraws.
+            SkillDetailView updated = detail(player.getUniqueId(), menu.view().skill(),
+                    menu.view().road().currentPage());
+            if (!updated.equals(menu.view())) {
+                menu.update(updated);
+                menu.render();
+            }
         }, null, 20L, 20L);
         if (task != null) {
             menu.cancelRefresh(task::cancel);

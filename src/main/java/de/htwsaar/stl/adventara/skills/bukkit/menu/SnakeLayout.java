@@ -4,10 +4,6 @@ package de.htwsaar.stl.adventara.skills.bukkit.menu;
 public final class SnakeLayout {
     private SnakeLayout() { }
 
-    public static int slotForLevel(int level) {
-        return slotForLevel(level, 5, 9);
-    }
-
     /** Returns a relative inventory slot; callers add their row and column offset. */
     public static int slotForLevel(int level, int rows, int columns) {
         if (rows < 1 || columns < 1 || columns > 9 || columns % 2 == 0) {

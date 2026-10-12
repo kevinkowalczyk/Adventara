@@ -84,6 +84,24 @@ class SkillCardsTest {
         assertThat(text(active.lore())).contains("Active", "60s remaining");
     }
 
+    @Test
+    void detailView_ShouldBeEqualWhenNothingChangedSoTheMenuSkipsRedraws() {
+        var levels = new TreeMap<Integer, AbilityValue>(Map.of(1, new AbilityValue(0), 25, new AbilityValue(120)));
+        var progress = new SkillProgress(SkillType.MINING, 30, 100, 200);
+        SkillDetailView first = new SkillDetailView(SkillType.MINING,
+                List.of(AbilityCardModel.from(AbilityType.SUPER_BREAKER, 30, levels, Duration.ofSeconds(5), true, false)),
+                SkillLevelRoad.from(progress, new TreeMap<>(), 1));
+        SkillDetailView same = new SkillDetailView(SkillType.MINING,
+                List.of(AbilityCardModel.from(AbilityType.SUPER_BREAKER, 30, levels, Duration.ofSeconds(5), true, false)),
+                SkillLevelRoad.from(progress, new TreeMap<>(), 1));
+        SkillDetailView laterCooldown = new SkillDetailView(SkillType.MINING,
+                List.of(AbilityCardModel.from(AbilityType.SUPER_BREAKER, 30, levels, Duration.ofSeconds(4), true, false)),
+                SkillLevelRoad.from(progress, new TreeMap<>(), 1));
+
+        assertThat(same).isEqualTo(first);
+        assertThat(laterCooldown).isNotEqualTo(first);
+    }
+
     @ParameterizedTest
     @CsvSource({"1,0", "15,0", "16,1", "30,1", "31,2", "100,6"})
     void road_ShouldStartOnCurrentPageAndRespectToolbarAndAbilityRow(int level, int page) {

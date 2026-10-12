@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.skills.bukkit.menu;
 
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuSounds;
 import de.htwsaar.stl.adventara.bukkit.gui.AdventaraMenu;
 import de.htwsaar.stl.adventara.bukkit.gui.MenuAction;
 import de.htwsaar.stl.adventara.bukkit.gui.MenuLayout;
@@ -81,7 +82,10 @@ public final class SkillDetailMenu extends AdventaraMenu {
                     : SkillMenuItems.card(tile.iconKey(), SkillMenuTexts.level(tile.level()),
                             tile.lore(), tile.glint() ? MenuColor.READY : MenuColor.SECONDARY, tile.glint()));
         }
-        pager(view.road().currentPage(), view.road().maxPage(), page -> controller.refresh(this, page));
+        pager(view.road().currentPage(), view.road().maxPage(), page -> {
+            MenuSounds.page(viewer);
+            controller.refresh(this, page);
+        });
         set(MenuLayout.BACK, MenuItems.back(),
                 MenuAction.onLeft(() -> navigator.open(viewer, MenuTarget.HUB)));
         set(MenuLayout.TOOL_LEFT, MenuItems.icon(Material.BOOK, SkillMenuTexts.ALL_SKILLS,

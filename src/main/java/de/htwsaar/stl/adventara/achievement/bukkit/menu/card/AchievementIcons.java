@@ -12,6 +12,7 @@ public final class AchievementIcons {
             case "campaigns" -> "minecraft:filled_map";
             case "skills" -> "minecraft:diamond_pickaxe";
             case "exploration" -> "minecraft:compass";
+            case "gathering" -> "minecraft:iron_axe";
             case "combat" -> "minecraft:diamond_sword";
             default -> "minecraft:paper";
         };
