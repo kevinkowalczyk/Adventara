@@ -3,12 +3,12 @@ package de.htwsaar.stl.adventara.quest.bukkit.tracker;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressQuery;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
-import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 
@@ -53,27 +53,32 @@ public final class PlayerQuestTracker {
         sidebar.show(lines);
     }
 
-    List<QuestSidebarLayout.SidebarQuest> pinnedSidebarQuests(QuestCatalogQuery questCatalog) {
+    /**
+     * @param completed whether a quest's objectives are all done (ready or completed); its
+     *                  progress is no longer stored then
+     */
+    List<QuestSidebarLayout.SidebarQuest> pinnedSidebarQuests(
+            QuestCatalogQuery questCatalog, Predicate<String> completed) {
         // Resolve definitions by stable ID, including definitions changed by reload.
         pins.refreshDefinitions(questCatalog::getQuest);
-        return pins.quests().stream().map(this::sidebarQuest).toList();
+        return pins.quests().stream()
+                .map(quest -> sidebarQuest(quest, completed.test(quest.id())))
+                .toList();
     }
 
-    QuestSidebarLayout.SidebarQuest sidebarQuest(Quest quest) {
-        Map<String, Integer> questProgress = progressQuery.progressOf(playerId, quest.id());
+    QuestSidebarLayout.SidebarQuest sidebarQuest(Quest quest, boolean completed) {
+        return sidebarQuest(quest, progressQuery.progressOf(playerId, quest.id()), completed);
+    }
+
+    /** Ready quests have no stored progress anymore, so their objectives count as done. */
+    static QuestSidebarLayout.SidebarQuest sidebarQuest(
+            Quest quest, Map<String, Integer> progress, boolean completed) {
         List<QuestSidebarLayout.SidebarObjective> objectives = quest.objectives().stream()
-                .map(objective -> sidebarObjective(objective, questProgress))
+                .map(objective -> new QuestSidebarLayout.SidebarObjective(
+                        objective.getTitle(),
+                        completed ? objective.getAmount() : progress.getOrDefault(objective.getKey(), 0),
+                        objective.getAmount()))
                 .toList();
         return new QuestSidebarLayout.SidebarQuest(quest.id(), quest.name(), objectives);
-    }
-
-    private static QuestSidebarLayout.SidebarObjective sidebarObjective(
-            Objective objective,
-            Map<String, Integer> questProgress
-    ) {
-        return new QuestSidebarLayout.SidebarObjective(
-                objective.getTitle(),
-                questProgress.getOrDefault(objective.getKey(), 0),
-                objective.getAmount());
     }
 }

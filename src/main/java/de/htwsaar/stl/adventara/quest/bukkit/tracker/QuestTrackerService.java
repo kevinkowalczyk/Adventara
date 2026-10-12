@@ -112,6 +112,10 @@ public class QuestTrackerService {
                 .orElse(false);
     }
 
+    private boolean isReady(UUID playerId, String questId) {
+        return statusQuery.statusOf(playerId, questId).filter(QuestStatus.READY::equals).isPresent();
+    }
+
     static boolean isTrackableStatus(QuestStatus status) {
         return status == QuestStatus.ACTIVE || status == QuestStatus.READY;
     }
@@ -136,7 +140,7 @@ public class QuestTrackerService {
 
     private void renderSidebar(Player player, PlayerQuestTracker tracker) {
         List<QuestSidebarLayout.SidebarQuest> pinnedQuests =
-                tracker.pinnedSidebarQuests(questCatalog);
+                tracker.pinnedSidebarQuests(questCatalog, questId -> isReady(player.getUniqueId(), questId));
         boolean guidanceEnabled = sidebarControl.enabled(player);
         Optional<CampaignPath> path = guidanceEnabled ? trackedCampaignPath(player.getUniqueId())
                 : Optional.empty();
@@ -197,7 +201,7 @@ public class QuestTrackerService {
             PlayerQuestTracker tracker
     ) {
         return questCatalog.getQuest(node.questId())
-                .map(tracker::sidebarQuest)
+                .map(quest -> tracker.sidebarQuest(quest, node.status() == QuestStatus.READY))
                 .orElseGet(() -> new QuestSidebarLayout.SidebarQuest(
                         node.questId(), node.questName(), List.of()));
     }
