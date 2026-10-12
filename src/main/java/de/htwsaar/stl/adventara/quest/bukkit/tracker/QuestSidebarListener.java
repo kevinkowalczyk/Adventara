@@ -8,6 +8,7 @@ import de.htwsaar.stl.adventara.campaign.domain.events.CampaignTrackingChangedEv
 import de.htwsaar.stl.adventara.campaign.domain.events.CampaignUntrackedEvent;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLeftEvent;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLoadedEvent;
+import de.htwsaar.stl.adventara.quest.bukkit.tracker.sidebar.GuidanceSidebarPreferenceChangedEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.ProgressUpdatedEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestReadyEvent;

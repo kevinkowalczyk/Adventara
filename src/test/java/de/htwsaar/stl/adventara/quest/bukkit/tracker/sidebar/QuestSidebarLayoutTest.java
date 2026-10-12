@@ -1,10 +1,7 @@
-package de.htwsaar.stl.adventara.quest.bukkit.tracker;
+package de.htwsaar.stl.adventara.quest.bukkit.tracker.sidebar;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
-import de.htwsaar.stl.adventara.quest.domain.model.Quest;
-import de.htwsaar.stl.adventara.quest.domain.model.objective.BlockObjective;
 import java.util.List;
 import java.util.Optional;
 import net.kyori.adventure.text.Component;
@@ -58,12 +55,7 @@ class QuestSidebarLayoutTest {
     }
 
     @Test
-    void admittedPinSurvivesStoryOverflowAndReturnsWhenStoryOutputIsDisabled() {
-        Quest definition = Quest.builder().id("side").name("Side quest")
-                .objectives(List.of(new BlockObjective("logs", "Gather logs",
-                        BlockKey.minecraft("oak_log"), 8))).build();
-        QuestPins pins = new QuestPins(QuestSidebar.MAX_LINES);
-        assertThat(pins.toggle("side", Optional.of(definition), true)).isEqualTo(TrackingResult.PINNED);
+    void hiddenPinReturnsWhenStoryOutputIsDisabled() {
         List<QuestSidebarLayout.SidebarQuest> pinned = List.of(quest("side", "Side quest", 1));
         var header = new QuestSidebarLayout.Header(Optional.of("Story"), Optional.of("Next"),
                 Optional.of("⬈ 42 m"));
@@ -72,7 +64,6 @@ class QuestSidebarLayoutTest {
                 List.of(quest("main", "Main quest", 20)), pinned, 15));
 
         assertThat(crowded).contains("… 1 pinned quest hidden").doesNotContain("▶ Side quest");
-        assertThat(pins.isPinned("side")).isTrue();
         assertThat(textLines(QuestSidebarLayout.build(Optional.empty(), List.of(), pinned, 15)))
                 .contains("▶ Side quest");
     }

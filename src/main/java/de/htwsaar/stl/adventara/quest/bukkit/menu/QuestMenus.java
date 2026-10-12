@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.quest.bukkit.menu.journal;
+package de.htwsaar.stl.adventara.quest.bukkit.menu;
 
 import de.htwsaar.stl.adventara.bukkit.gui.AdventaraMenu;
 import de.htwsaar.stl.adventara.bukkit.gui.navigation.MenuNavigator;
@@ -6,6 +6,9 @@ import de.htwsaar.stl.adventara.bukkit.gui.navigation.MenuTarget;
 import de.htwsaar.stl.adventara.bukkit.gui.navigation.StoryMenuOpener;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.QuestMenuActions;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.QuestWayfindingActions;
+import de.htwsaar.stl.adventara.quest.bukkit.menu.detail.QuestDetailMenu;
+import de.htwsaar.stl.adventara.quest.bukkit.menu.journal.QuestJournalMenu;
+import de.htwsaar.stl.adventara.quest.bukkit.menu.journal.QuestJournalService;
 import java.util.Optional;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;

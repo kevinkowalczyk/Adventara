@@ -2,6 +2,8 @@ package de.htwsaar.stl.adventara.quest.bukkit.tracker;
 
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressQuery;
+import de.htwsaar.stl.adventara.quest.bukkit.tracker.sidebar.QuestSidebar;
+import de.htwsaar.stl.adventara.quest.bukkit.tracker.sidebar.QuestSidebarLayout;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import java.util.List;
 import java.util.Map;

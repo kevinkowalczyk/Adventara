@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.quest.bukkit.tracker;
+package de.htwsaar.stl.adventara.quest.bukkit.tracker.sidebar;
 
 import de.htwsaar.stl.adventara.bukkit.gui.guidance.GuidanceSidebarControl;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;

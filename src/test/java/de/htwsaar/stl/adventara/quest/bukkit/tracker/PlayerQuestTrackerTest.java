@@ -3,6 +3,7 @@ package de.htwsaar.stl.adventara.quest.bukkit.tracker;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
+import de.htwsaar.stl.adventara.quest.bukkit.tracker.sidebar.QuestSidebarLayout;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.EntityKillObjective;
 import java.util.List;

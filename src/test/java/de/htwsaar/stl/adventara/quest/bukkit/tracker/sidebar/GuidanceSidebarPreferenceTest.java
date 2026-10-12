@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.quest.bukkit.tracker;
+package de.htwsaar.stl.adventara.quest.bukkit.tracker.sidebar;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

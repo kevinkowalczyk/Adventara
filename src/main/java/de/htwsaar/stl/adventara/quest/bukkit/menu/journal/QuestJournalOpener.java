@@ -4,6 +4,7 @@ import de.htwsaar.stl.adventara.bukkit.gui.lore.Lore;
 import de.htwsaar.stl.adventara.bukkit.gui.navigation.MenuOpener;
 import de.htwsaar.stl.adventara.bukkit.gui.navigation.MenuTarget;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
+import de.htwsaar.stl.adventara.quest.bukkit.menu.QuestMenus;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.entity.Player;

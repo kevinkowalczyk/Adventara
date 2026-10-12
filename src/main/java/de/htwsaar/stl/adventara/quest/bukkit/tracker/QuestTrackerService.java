@@ -12,6 +12,8 @@ import de.htwsaar.stl.adventara.campaign.application.service.CampaignGuidancePre
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressQuery;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
+import de.htwsaar.stl.adventara.quest.bukkit.tracker.sidebar.QuestSidebar;
+import de.htwsaar.stl.adventara.quest.bukkit.tracker.sidebar.QuestSidebarLayout;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import java.util.List;
 import java.util.Map;

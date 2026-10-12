@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.quest.bukkit.tracker;
+package de.htwsaar.stl.adventara.quest.bukkit.tracker.sidebar;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -8,7 +8,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 
 /** Builds the ordered sidebar view within its fixed line budget. */
-final class QuestSidebarLayout {
+public final class QuestSidebarLayout {
 
     private static final Component SEPARATOR = Component.text("────────────", NamedTextColor.DARK_GRAY);
     private static final int GUIDANCE_LIMIT = 32;
@@ -16,7 +16,7 @@ final class QuestSidebarLayout {
     private QuestSidebarLayout() {
     }
 
-    static List<Component> build(
+    public static List<Component> build(
             Optional<Header> header,
             List<SidebarQuest> automaticQuests,
             List<SidebarQuest> pinnedQuests,
@@ -286,20 +286,20 @@ final class QuestSidebarLayout {
         return "… " + count + " pinned quest" + (count == 1 ? "" : "s") + " hidden";
     }
 
-    record Header(
+    public record Header(
             Optional<String> campaignName,
             Optional<String> guidanceStep,
             Optional<String> wayfindingLine
     ) {
-        Header {
+        public Header {
             Objects.requireNonNull(campaignName, "campaignName");
             Objects.requireNonNull(guidanceStep, "guidanceStep");
             Objects.requireNonNull(wayfindingLine, "wayfindingLine");
         }
     }
 
-    record SidebarQuest(String id, String name, List<SidebarObjective> objectives) {
-        SidebarQuest {
+    public record SidebarQuest(String id, String name, List<SidebarObjective> objectives) {
+        public SidebarQuest {
             Objects.requireNonNull(id, "id");
             Objects.requireNonNull(name, "name");
             Objects.requireNonNull(objectives, "objectives");
@@ -307,8 +307,8 @@ final class QuestSidebarLayout {
         }
     }
 
-    record SidebarObjective(String title, int current, int required) {
-        SidebarObjective {
+    public record SidebarObjective(String title, int current, int required) {
+        public SidebarObjective {
             Objects.requireNonNull(title, "title");
         }
     }

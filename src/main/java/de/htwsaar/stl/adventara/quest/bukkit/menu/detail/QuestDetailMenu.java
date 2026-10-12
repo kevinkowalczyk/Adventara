@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.quest.bukkit.menu.journal;
+package de.htwsaar.stl.adventara.quest.bukkit.menu.detail;
 
 import de.htwsaar.stl.adventara.bukkit.gui.AdventaraMenu;
 import de.htwsaar.stl.adventara.bukkit.gui.MenuAction;
@@ -12,6 +12,7 @@ import de.htwsaar.stl.adventara.bukkit.gui.style.MenuItems;
 import de.htwsaar.stl.adventara.bukkit.gui.style.StatusStyle;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignSummary;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.QuestMenuItems;
+import de.htwsaar.stl.adventara.quest.bukkit.menu.QuestMenus;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestCardAction;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestDetail.ObjectiveEntry;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestDetail.RequirementEntry;
@@ -29,7 +30,7 @@ import org.bukkit.inventory.ItemStack;
  * One quest in full: story, status and campaign on top, then objectives, rewards as real items and
  * requirements, one row each, with the main action in the toolbar.
  */
-final class QuestDetailMenu extends AdventaraMenu {
+public final class QuestDetailMenu extends AdventaraMenu {
 
     static final String UNAVAILABLE = "This quest is no longer available.";
 
@@ -46,7 +47,7 @@ final class QuestDetailMenu extends AdventaraMenu {
     private final AdventaraMenu parent;
     private final QuestMenus menus;
 
-    QuestDetailMenu(Player viewer, String questId, Optional<String> npcId, AdventaraMenu parent, QuestMenus menus) {
+    public QuestDetailMenu(Player viewer, String questId, Optional<String> npcId, AdventaraMenu parent, QuestMenus menus) {
         super(Component.text(menus.getJournal().questName(questId)));
         this.viewer = viewer;
         this.questId = questId;

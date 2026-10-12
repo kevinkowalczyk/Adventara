@@ -27,6 +27,8 @@ import de.htwsaar.stl.adventara.campaign.bukkit.menu.card.CampaignGuidanceStateC
 import de.htwsaar.stl.adventara.campaign.bukkit.menu.card.CampaignGuidanceStepCard;
 import de.htwsaar.stl.adventara.campaign.bukkit.menu.card.CampaignMenuTexts;
 import de.htwsaar.stl.adventara.campaign.bukkit.menu.card.CampaignPathNodeCard;
+import de.htwsaar.stl.adventara.campaign.bukkit.menu.detail.CampaignDetailMenu;
+import de.htwsaar.stl.adventara.campaign.bukkit.menu.overview.CampaignOverviewMenu;
 import de.htwsaar.stl.adventara.campaign.bukkit.menu.view.CampaignDetailView;
 import de.htwsaar.stl.adventara.campaign.bukkit.menu.view.CampaignOverviewView;
 import de.htwsaar.stl.adventara.campaign.bukkit.menu.view.CampaignPathView;
@@ -170,11 +172,11 @@ public class CampaignMenuController {
         menu.render();
     }
 
-    void prepareOverview(CampaignOverviewMenu menu) {
+    public void prepareOverview(CampaignOverviewMenu menu) {
         menu.updateView(overviewView(menu.viewer().getUniqueId()));
     }
 
-    void prepareDetail(CampaignDetailMenu menu) {
+    public void prepareDetail(CampaignDetailMenu menu) {
         UUID playerId = menu.viewer().getUniqueId();
         Optional<String> campaignId = menu.view().campaignId()
                 .or(() -> campaignState.getTrackedCampaign(playerId));

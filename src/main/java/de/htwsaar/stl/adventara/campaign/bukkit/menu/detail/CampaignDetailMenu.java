@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.campaign.bukkit.menu;
+package de.htwsaar.stl.adventara.campaign.bukkit.menu.detail;
 
 import de.htwsaar.stl.adventara.bukkit.gui.AdventaraMenu;
 import de.htwsaar.stl.adventara.bukkit.gui.MenuAction;
@@ -14,6 +14,7 @@ import de.htwsaar.stl.adventara.bukkit.gui.style.MenuFeedback;
 import de.htwsaar.stl.adventara.bukkit.gui.style.MenuItems;
 import de.htwsaar.stl.adventara.bukkit.wayfinding.Bearing;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceAction;
+import de.htwsaar.stl.adventara.campaign.bukkit.menu.CampaignMenuController;
 import de.htwsaar.stl.adventara.campaign.bukkit.menu.card.CampaignGuidanceObjectiveCard;
 import de.htwsaar.stl.adventara.campaign.bukkit.menu.card.CampaignGuidanceStateCard;
 import de.htwsaar.stl.adventara.campaign.bukkit.menu.card.CampaignGuidanceStepCard;
@@ -33,7 +34,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 /** Renders a campaign's path and structured next steps from a prepared, immutable view. */
-final class CampaignDetailMenu extends AdventaraMenu {
+public final class CampaignDetailMenu extends AdventaraMenu {
 
     private static final int PATH_PAGE_SIZE = 4;
     private static final int GUIDANCE_PAGE_SIZE = 7;
@@ -48,7 +49,7 @@ final class CampaignDetailMenu extends AdventaraMenu {
     private int pathPage;
     private int guidancePage;
 
-    CampaignDetailMenu(
+    public CampaignDetailMenu(
             Player viewer,
             AdventaraMenu parent,
             MenuNavigator navigator,
@@ -318,15 +319,15 @@ final class CampaignDetailMenu extends AdventaraMenu {
         return material == null || !material.isItem() ? Material.FILLED_MAP : material;
     }
 
-    Player viewer() {
+    public Player viewer() {
         return viewer;
     }
 
-    CampaignDetailView view() {
+    public CampaignDetailView view() {
         return view;
     }
 
-    void updateView(CampaignDetailView view) {
+    public void updateView(CampaignDetailView view) {
         this.view = Objects.requireNonNull(view, "view");
     }
 }

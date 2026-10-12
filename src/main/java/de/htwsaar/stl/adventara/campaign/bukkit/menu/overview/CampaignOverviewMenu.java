@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.campaign.bukkit.menu;
+package de.htwsaar.stl.adventara.campaign.bukkit.menu.overview;
 
 import de.htwsaar.stl.adventara.bukkit.gui.AdventaraMenu;
 import de.htwsaar.stl.adventara.bukkit.gui.MenuAction;
@@ -10,6 +10,7 @@ import de.htwsaar.stl.adventara.bukkit.gui.navigation.MenuTabs;
 import de.htwsaar.stl.adventara.bukkit.gui.navigation.MenuTarget;
 import de.htwsaar.stl.adventara.bukkit.gui.style.MenuColor;
 import de.htwsaar.stl.adventara.bukkit.gui.style.MenuItems;
+import de.htwsaar.stl.adventara.campaign.bukkit.menu.CampaignMenuController;
 import de.htwsaar.stl.adventara.campaign.bukkit.menu.card.CampaignCardModel;
 import de.htwsaar.stl.adventara.campaign.bukkit.menu.card.CampaignMenuTexts;
 import de.htwsaar.stl.adventara.campaign.bukkit.menu.view.CampaignOverviewView;
@@ -22,7 +23,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 /** Campaign storybook overview with status tabs, teasers, progress and start/track actions. */
-final class CampaignOverviewMenu extends AdventaraMenu {
+public final class CampaignOverviewMenu extends AdventaraMenu {
 
     private static final List<CampaignStatus> STATUS_TABS = List.of(
             CampaignStatus.IN_PROGRESS,
@@ -38,7 +39,7 @@ final class CampaignOverviewMenu extends AdventaraMenu {
     private CampaignStatus selectedStatus = CampaignStatus.IN_PROGRESS;
     private int page;
 
-    CampaignOverviewMenu(
+    public CampaignOverviewMenu(
             Player viewer,
             AdventaraMenu parent,
             MenuNavigator navigator,
@@ -151,11 +152,11 @@ final class CampaignOverviewMenu extends AdventaraMenu {
         }
     }
 
-    Player viewer() {
+    public Player viewer() {
         return viewer;
     }
 
-    void updateView(CampaignOverviewView view) {
+    public void updateView(CampaignOverviewView view) {
         this.view = Objects.requireNonNull(view, "view");
     }
 

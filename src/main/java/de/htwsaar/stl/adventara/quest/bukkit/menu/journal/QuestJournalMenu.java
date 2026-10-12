@@ -16,6 +16,7 @@ import de.htwsaar.stl.adventara.bukkit.gui.style.MenuItems;
 import de.htwsaar.stl.adventara.bukkit.gui.style.MenuSounds;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidancePresentation;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.QuestMenuItems;
+import de.htwsaar.stl.adventara.quest.bukkit.menu.QuestMenus;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestCard;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestCardAction;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestMenuTexts;
@@ -30,7 +31,7 @@ import org.bukkit.entity.Player;
  * The quest journal: status tabs in the header, quest cards in the content area, scope, pages and
  * guidance in the toolbar. Created and used only in the viewer's context.
  */
-final class QuestJournalMenu extends AdventaraMenu {
+public final class QuestJournalMenu extends AdventaraMenu {
 
     private static final Map<QuestJournalTab, Material> TAB_ICONS = Map.of(
             QuestJournalTab.READY_AND_ACTIVE, Material.YELLOW_DYE,
@@ -46,7 +47,7 @@ final class QuestJournalMenu extends AdventaraMenu {
     private QuestJournalScope scope = QuestJournalScope.EVERYTHING;
     private int page;
 
-    QuestJournalMenu(Player viewer, QuestMenus menus) {
+    public QuestJournalMenu(Player viewer, QuestMenus menus) {
         super(Component.text(QuestMenuTexts.JOURNAL_TITLE));
         this.viewer = viewer;
         this.menus = menus;

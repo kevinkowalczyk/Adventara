@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.quest.bukkit.menu.npc;
 
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
-import de.htwsaar.stl.adventara.quest.bukkit.menu.journal.QuestMenus;
+import de.htwsaar.stl.adventara.quest.bukkit.menu.QuestMenus;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;

@@ -111,13 +111,13 @@ class PortsAndAdaptersRulesTest {
     @ArchTest
     static final ArchRule campaignAndJournalRenderersOnlyConsumeViewData = noClasses()
             .that().haveFullyQualifiedName(LayerDependencyRulesTest.BASE_PACKAGE
-                    + ".campaign.bukkit.menu.CampaignOverviewMenu")
+                    + ".campaign.bukkit.menu.overview.CampaignOverviewMenu")
             .or().haveFullyQualifiedName(LayerDependencyRulesTest.BASE_PACKAGE
-                    + ".campaign.bukkit.menu.CampaignDetailMenu")
+                    + ".campaign.bukkit.menu.detail.CampaignDetailMenu")
             .or().haveFullyQualifiedName(LayerDependencyRulesTest.BASE_PACKAGE
                     + ".quest.bukkit.menu.journal.QuestJournalMenu")
             .or().haveFullyQualifiedName(LayerDependencyRulesTest.BASE_PACKAGE
-                    + ".quest.bukkit.menu.journal.QuestDetailMenu")
+                    + ".quest.bukkit.menu.detail.QuestDetailMenu")
             .should().dependOnClassesThat().resideInAnyPackage(
                     "..application.port..", "..application.service..", "..domain.service..",
                     "..infrastructure..", "org.greenrobot.eventbus..")

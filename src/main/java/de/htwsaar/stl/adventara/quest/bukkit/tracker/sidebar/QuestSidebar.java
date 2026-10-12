@@ -1,6 +1,7 @@
-package de.htwsaar.stl.adventara.quest.bukkit.tracker;
+package de.htwsaar.stl.adventara.quest.bukkit.tracker.sidebar;
 
 import io.papermc.paper.scoreboard.numbers.NumberFormat;
+import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -12,12 +13,10 @@ import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.Score;
 import org.bukkit.scoreboard.Scoreboard;
 
-import java.util.List;
-
 /** Applies component lines to a private scoreboard on the owning player's scheduler. */
-final class QuestSidebar {
+public final class QuestSidebar {
 
-    static final int MAX_LINES = 15;
+    public static final int MAX_LINES = 15;
 
     private static final Component TITLE =
             Component.text("✦ Quests ✦", NamedTextColor.GOLD, TextDecoration.BOLD);
@@ -29,7 +28,7 @@ final class QuestSidebar {
     private Scoreboard previousScoreboard;
     private List<Component> displayedLines = List.of();
 
-    QuestSidebar(Player player) {
+    public QuestSidebar(Player player) {
         this.player = player;
         this.scoreboard = Bukkit.getScoreboardManager().getNewScoreboard();
         this.sidebarObjective = scoreboard.registerNewObjective(
@@ -38,7 +37,7 @@ final class QuestSidebar {
         this.sidebarObjective.numberFormat(NumberFormat.blank());
     }
 
-    void show(List<Component> lines) {
+    public void show(List<Component> lines) {
         updateChangedLines(lines);
         removeUnusedLines(lines.size());
         displayedLines = List.copyOf(lines);
@@ -49,7 +48,7 @@ final class QuestSidebar {
         }
     }
 
-    void hide() {
+    public void hide() {
         // Respect a scoreboard installed by another feature while ours was visible.
         if (player.getScoreboard() == scoreboard && previousScoreboard != null) {
             player.setScoreboard(previousScoreboard);
