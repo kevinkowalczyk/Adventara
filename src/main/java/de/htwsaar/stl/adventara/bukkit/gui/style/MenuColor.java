@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.bukkit.gui;
+package de.htwsaar.stl.adventara.bukkit.gui.style;
 
 /**
  * Platform-free color tokens shared by every menu. {@link MenuTheme} maps them to concrete colors,

@@ -7,7 +7,7 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 
-/** Keeps the shared menu kit independent of the features that plug into it. */
+/** Keeps the shared menu kit, action-bar arbitration and wayfinder independent of all features. */
 @AnalyzeClasses(
         packages = LayerDependencyRulesTest.BASE_PACKAGE,
         importOptions = ImportOption.DoNotIncludeTests.class
@@ -26,8 +26,15 @@ class MenuKitBoundaryRulesTest {
     static final ArchRule menuKitShouldNotKnowAnyFeature = noClasses()
             .that().resideInAPackage(BASE + ".bukkit.gui..")
             .should().dependOnClassesThat().resideInAnyPackage(FEATURES)
-            .because("features plug their menus into the kit through MenuOpener and "
-                    + "HubBannerProvider; the hub and tabs only know menu targets");
+            .because("features plug their menus into the kit through the navigation and guidance "
+                    + "contracts; the hub and tabs only know menu targets");
+
+    @ArchTest
+    static final ArchRule sharedActionbarAndWayfindingShouldNotKnowAnyFeature = noClasses()
+            .that().resideInAnyPackage(BASE + ".bukkit.actionbar..", BASE + ".bukkit.wayfinding..")
+            .should().dependOnClassesThat().resideInAnyPackage(FEATURES)
+            .because("features map their locations onto WayfindingTarget and hold the action bar "
+                    + "through ActionbarBlocker");
 
     @ArchTest
     static final ArchRule loreModelShouldBePlatformFree = noClasses()

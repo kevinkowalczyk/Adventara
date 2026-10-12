@@ -1,5 +1,6 @@
-package de.htwsaar.stl.adventara.bukkit.gui;
+package de.htwsaar.stl.adventara.bukkit.gui.navigation;
 
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuFeedback;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;

@@ -3,7 +3,7 @@ package de.htwsaar.stl.adventara.bukkit.gui.lore;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import de.htwsaar.stl.adventara.bukkit.gui.ClickKind;
-import de.htwsaar.stl.adventara.bukkit.gui.MenuColor;
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuColor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;

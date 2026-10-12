@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.bukkit.gui.lore;
 
-import de.htwsaar.stl.adventara.bukkit.gui.MenuColor;
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuColor;
 import java.util.List;
 import java.util.stream.Collectors;
 

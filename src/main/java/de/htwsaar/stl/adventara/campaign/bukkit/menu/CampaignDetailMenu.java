@@ -1,17 +1,18 @@
 package de.htwsaar.stl.adventara.campaign.bukkit.menu;
 
 import de.htwsaar.stl.adventara.bukkit.gui.AdventaraMenu;
-import de.htwsaar.stl.adventara.bukkit.gui.GuidanceSidebarControl;
 import de.htwsaar.stl.adventara.bukkit.gui.MenuAction;
-import de.htwsaar.stl.adventara.bukkit.gui.MenuColor;
-import de.htwsaar.stl.adventara.bukkit.gui.MenuFeedback;
-import de.htwsaar.stl.adventara.bukkit.gui.MenuItems;
 import de.htwsaar.stl.adventara.bukkit.gui.MenuLayout;
-import de.htwsaar.stl.adventara.bukkit.gui.MenuNavigator;
-import de.htwsaar.stl.adventara.bukkit.gui.MenuTarget;
-import de.htwsaar.stl.adventara.bukkit.gui.MenuTabs;
+import de.htwsaar.stl.adventara.bukkit.gui.guidance.GuidanceSidebarControl;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.LoreBuilder;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.LoreRenderer;
+import de.htwsaar.stl.adventara.bukkit.gui.navigation.MenuNavigator;
+import de.htwsaar.stl.adventara.bukkit.gui.navigation.MenuTabs;
+import de.htwsaar.stl.adventara.bukkit.gui.navigation.MenuTarget;
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuColor;
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuFeedback;
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuItems;
+import de.htwsaar.stl.adventara.bukkit.wayfinding.Bearing;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceAction;
 import de.htwsaar.stl.adventara.campaign.bukkit.menu.card.CampaignGuidanceObjectiveCard;
 import de.htwsaar.stl.adventara.campaign.bukkit.menu.card.CampaignGuidanceStateCard;
@@ -21,16 +22,15 @@ import de.htwsaar.stl.adventara.campaign.bukkit.menu.card.CampaignPathNodeCard;
 import de.htwsaar.stl.adventara.campaign.bukkit.menu.view.CampaignDetailView;
 import de.htwsaar.stl.adventara.campaign.bukkit.menu.view.CampaignPathView;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
-import de.htwsaar.stl.adventara.quest.bukkit.wayfinding.Bearing;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import net.kyori.adventure.text.Component;
 
 /** Renders a campaign's path and structured next steps from a prepared, immutable view. */
 final class CampaignDetailMenu extends AdventaraMenu {

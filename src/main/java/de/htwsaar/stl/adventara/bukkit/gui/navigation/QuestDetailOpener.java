@@ -1,5 +1,6 @@
-package de.htwsaar.stl.adventara.bukkit.gui;
+package de.htwsaar.stl.adventara.bukkit.gui.navigation;
 
+import de.htwsaar.stl.adventara.bukkit.gui.AdventaraMenu;
 import org.bukkit.entity.Player;
 
 /** Opens one quest's detail view from another menu without exposing the quest menu implementation. */

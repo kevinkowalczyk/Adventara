@@ -2,8 +2,8 @@ package de.htwsaar.stl.adventara.quest.bukkit.menu.card;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import de.htwsaar.stl.adventara.bukkit.gui.StatusStyle;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.LoreBuilder;
+import de.htwsaar.stl.adventara.bukkit.gui.style.StatusStyle;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignSummary;
 import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.view.QuestView;

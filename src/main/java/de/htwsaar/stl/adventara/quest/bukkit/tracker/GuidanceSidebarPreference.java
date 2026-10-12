@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.quest.bukkit.tracker;
 
-import de.htwsaar.stl.adventara.bukkit.gui.GuidanceSidebarControl;
+import de.htwsaar.stl.adventara.bukkit.gui.guidance.GuidanceSidebarControl;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import java.util.Objects;
 import org.bukkit.NamespacedKey;

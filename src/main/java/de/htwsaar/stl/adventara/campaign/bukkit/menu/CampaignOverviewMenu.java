@@ -2,24 +2,24 @@ package de.htwsaar.stl.adventara.campaign.bukkit.menu;
 
 import de.htwsaar.stl.adventara.bukkit.gui.AdventaraMenu;
 import de.htwsaar.stl.adventara.bukkit.gui.MenuAction;
-import de.htwsaar.stl.adventara.bukkit.gui.MenuColor;
-import de.htwsaar.stl.adventara.bukkit.gui.MenuItems;
 import de.htwsaar.stl.adventara.bukkit.gui.MenuLayout;
-import de.htwsaar.stl.adventara.bukkit.gui.MenuNavigator;
-import de.htwsaar.stl.adventara.bukkit.gui.MenuTarget;
-import de.htwsaar.stl.adventara.bukkit.gui.MenuTabs;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.LoreBuilder;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.LoreRenderer;
+import de.htwsaar.stl.adventara.bukkit.gui.navigation.MenuNavigator;
+import de.htwsaar.stl.adventara.bukkit.gui.navigation.MenuTabs;
+import de.htwsaar.stl.adventara.bukkit.gui.navigation.MenuTarget;
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuColor;
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuItems;
 import de.htwsaar.stl.adventara.campaign.bukkit.menu.card.CampaignCardModel;
 import de.htwsaar.stl.adventara.campaign.bukkit.menu.card.CampaignMenuTexts;
 import de.htwsaar.stl.adventara.campaign.bukkit.menu.view.CampaignOverviewView;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
 import java.util.List;
 import java.util.Objects;
-import org.bukkit.entity.Player;
-import org.bukkit.inventory.ItemStack;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 
 /** Campaign storybook overview with status tabs, teasers, progress and start/track actions. */
 final class CampaignOverviewMenu extends AdventaraMenu {

@@ -1,8 +1,8 @@
 package de.htwsaar.stl.adventara.quest.bukkit.menu;
 
 import de.htwsaar.stl.adventara.bukkit.gui.AdventaraMenu;
-import de.htwsaar.stl.adventara.bukkit.gui.QuestDetailOpener;
-import de.htwsaar.stl.adventara.bukkit.gui.QuestGuidanceActions;
+import de.htwsaar.stl.adventara.bukkit.gui.guidance.QuestGuidanceActions;
+import de.htwsaar.stl.adventara.bukkit.gui.navigation.QuestDetailOpener;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.journal.QuestMenus;
 import java.util.Optional;
 import java.util.Set;

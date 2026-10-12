@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.bukkit.gui;
+package de.htwsaar.stl.adventara.bukkit.gui.style;
 
 import de.htwsaar.stl.adventara.bukkit.gui.lore.LoreRenderer;
 import org.bukkit.entity.Player;

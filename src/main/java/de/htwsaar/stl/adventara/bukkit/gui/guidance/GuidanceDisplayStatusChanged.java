@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.bukkit.gui;
+package de.htwsaar.stl.adventara.bukkit.gui.guidance;
 
 import de.htwsaar.stl.adventara.shared.domain.DomainEvent;
 import java.util.Objects;

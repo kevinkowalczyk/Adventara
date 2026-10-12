@@ -1,8 +1,8 @@
 package de.htwsaar.stl.adventara.quest.bukkit.menu.journal;
 
-import de.htwsaar.stl.adventara.bukkit.gui.MenuColor;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.Lore;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.LoreBuilder;
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuColor;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import java.util.Collection;
 

@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.bukkit.gui;
+package de.htwsaar.stl.adventara.bukkit.gui.style;
 
 /**
  * The shared status palette: the same meaning always uses the same color and symbol. Features map

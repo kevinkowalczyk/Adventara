@@ -1,8 +1,8 @@
 package de.htwsaar.stl.adventara.quest.bukkit.tracker;
 
 import de.htwsaar.stl.adventara.bukkit.coalescing.PlayerTaskCoalescer;
-import de.htwsaar.stl.adventara.bukkit.gui.GuidanceDisplayStatusQuery;
-import de.htwsaar.stl.adventara.bukkit.gui.GuidanceSidebarControl;
+import de.htwsaar.stl.adventara.bukkit.gui.guidance.GuidanceDisplayStatusQuery;
+import de.htwsaar.stl.adventara.bukkit.gui.guidance.GuidanceSidebarControl;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignPath;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignPathNode;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignGuidanceQuery;

@@ -1,15 +1,15 @@
 package de.htwsaar.stl.adventara.quest.bukkit.menu;
 
 import de.htwsaar.stl.adventara.bukkit.gui.AdventaraMenu;
-import de.htwsaar.stl.adventara.bukkit.gui.MenuFeedback;
-import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestMenuTexts;
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuFeedback;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
-import de.htwsaar.stl.adventara.quest.domain.model.Quest;
+import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestMenuTexts;
 import de.htwsaar.stl.adventara.quest.bukkit.tracker.QuestTrackerService;
 import de.htwsaar.stl.adventara.quest.bukkit.tracker.TrackingFeedback;
 import de.htwsaar.stl.adventara.quest.domain.events.status.NpcInteractionEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestInteractionEvent;
+import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import java.util.Optional;

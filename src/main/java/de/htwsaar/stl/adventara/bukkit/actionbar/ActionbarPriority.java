@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.bukkit.gui;
+package de.htwsaar.stl.adventara.bukkit.actionbar;
 
 /** Relative priority for features that share a player's action bar. */
 public enum ActionbarPriority {

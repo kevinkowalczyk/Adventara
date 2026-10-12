@@ -1,12 +1,13 @@
 package de.htwsaar.stl.adventara.quest.bukkit.menu;
 
+import de.htwsaar.stl.adventara.bukkit.wayfinding.WayfinderService;
+import de.htwsaar.stl.adventara.bukkit.wayfinding.WayfindingTarget;
 import de.htwsaar.stl.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressQuery;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
-import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestWaypointModel;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestWaypointModel.Waypoint;
-import de.htwsaar.stl.adventara.quest.bukkit.wayfinding.WayfinderService;
+import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestWaypointModel;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import java.util.Optional;
 import java.util.UUID;
@@ -33,6 +34,7 @@ public class QuestWayfindingActions {
 
     public void showWay(Player player, String questId) {
         target(player.getUniqueId(), questId).ifPresent(target ->
-                wayfinder.startWayfinding(player, target.location(), target.label()));
+                wayfinder.startWayfinding(player, new WayfindingTarget(target.location().world(),
+                        target.location().x(), target.location().z()), target.label()));
     }
 }

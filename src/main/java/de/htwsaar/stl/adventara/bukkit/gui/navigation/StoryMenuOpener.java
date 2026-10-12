@@ -1,5 +1,6 @@
-package de.htwsaar.stl.adventara.bukkit.gui;
+package de.htwsaar.stl.adventara.bukkit.gui.navigation;
 
+import de.htwsaar.stl.adventara.bukkit.gui.AdventaraMenu;
 import org.bukkit.entity.Player;
 
 /** Navigation to story details without a dependency on the campaign feature. */

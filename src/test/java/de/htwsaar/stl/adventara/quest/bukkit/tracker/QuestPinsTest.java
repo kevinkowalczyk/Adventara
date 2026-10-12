@@ -2,10 +2,10 @@ package de.htwsaar.stl.adventara.quest.bukkit.tracker;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import de.htwsaar.stl.adventara.bukkit.gui.MenuFeedback;
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuFeedback;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
-import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.DeliveryObjective;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.IntStream;

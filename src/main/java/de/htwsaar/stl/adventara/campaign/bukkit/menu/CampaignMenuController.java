@@ -1,18 +1,21 @@
 package de.htwsaar.stl.adventara.campaign.bukkit.menu;
 
 import de.htwsaar.stl.adventara.bukkit.gui.AdventaraMenu;
-import de.htwsaar.stl.adventara.bukkit.gui.GuidanceSidebarControl;
-import de.htwsaar.stl.adventara.bukkit.gui.MenuColor;
-import de.htwsaar.stl.adventara.bukkit.gui.MenuFeedback;
-import de.htwsaar.stl.adventara.bukkit.gui.MenuNavigator;
-import de.htwsaar.stl.adventara.bukkit.gui.QuestDetailOpener;
-import de.htwsaar.stl.adventara.bukkit.gui.QuestGuidanceActions;
+import de.htwsaar.stl.adventara.bukkit.gui.guidance.GuidanceSidebarControl;
+import de.htwsaar.stl.adventara.bukkit.gui.guidance.QuestGuidanceActions;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.Lore;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.LoreBuilder;
+import de.htwsaar.stl.adventara.bukkit.gui.navigation.MenuNavigator;
+import de.htwsaar.stl.adventara.bukkit.gui.navigation.QuestDetailOpener;
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuColor;
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuFeedback;
+import de.htwsaar.stl.adventara.bukkit.wayfinding.WayfinderService;
+import de.htwsaar.stl.adventara.bukkit.wayfinding.WayfindingTarget;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidance;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceState;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignOverviewEntry;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignPath;
+import de.htwsaar.stl.adventara.campaign.application.model.GuidanceLocation;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignGuidanceQuery;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignInteractionUseCase;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignOverviewQuery;
@@ -28,7 +31,7 @@ import de.htwsaar.stl.adventara.campaign.bukkit.menu.view.CampaignDetailView;
 import de.htwsaar.stl.adventara.campaign.bukkit.menu.view.CampaignOverviewView;
 import de.htwsaar.stl.adventara.campaign.bukkit.menu.view.CampaignPathView;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
-import de.htwsaar.stl.adventara.quest.bukkit.wayfinding.WayfinderService;
+import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -135,7 +138,7 @@ public class CampaignMenuController {
                             () -> MenuFeedback.error(player, MenuFeedback.UNAVAILABLE));
             case UNLOCK_AT_NPC, ACCEPT_AT_NPC, ACCEPT_IN_DIALOGUE -> step.location()
                     .ifPresentOrElse(
-                            location -> wayfinder.startWayfinding(player, location,
+                            location -> wayfinder.startWayfinding(player, target(location),
                                     step.locationLabel().orElse(step.title())),
                             () -> MenuFeedback.info(player, CampaignMenuTexts.NO_CONTACT_LOCATION));
         }
@@ -143,9 +146,13 @@ public class CampaignMenuController {
 
     public void waypointTo(Player player, CampaignGuidanceStepCard step) {
         step.location().ifPresentOrElse(
-                location -> wayfinder.startWayfinding(player, location,
+                location -> wayfinder.startWayfinding(player, target(location),
                         step.locationLabel().orElse(step.title())),
                 () -> MenuFeedback.info(player, CampaignMenuTexts.NO_AREA_LOCATION));
+    }
+
+    private static WayfindingTarget target(GuidanceLocation location) {
+        return new WayfindingTarget(location.world(), location.x(), location.z());
     }
 
     public boolean isQuestTracked(Player player, String questId) {
@@ -247,8 +254,8 @@ public class CampaignMenuController {
         int currentIndex = -1;
         for (int index = 0; index < path.nodes().size(); index++) {
             var status = path.nodes().get(index).status();
-            if (status != de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus.COMPLETED
-                    && status != de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus.LOCKED) {
+            if (status != QuestStatus.COMPLETED
+                    && status != QuestStatus.LOCKED) {
                 currentIndex = index;
                 break;
             }

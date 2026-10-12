@@ -1,16 +1,16 @@
 package de.htwsaar.stl.adventara.bukkit.gui.hub;
 
 import de.htwsaar.stl.adventara.bukkit.gui.AdventaraMenu;
-import de.htwsaar.stl.adventara.bukkit.gui.GuidanceSidebarControl;
-import de.htwsaar.stl.adventara.bukkit.gui.GuidanceSidebarTexts;
 import de.htwsaar.stl.adventara.bukkit.gui.MenuAction;
-import de.htwsaar.stl.adventara.bukkit.gui.MenuColor;
-import de.htwsaar.stl.adventara.bukkit.gui.MenuItems;
 import de.htwsaar.stl.adventara.bukkit.gui.MenuLayout;
-import de.htwsaar.stl.adventara.bukkit.gui.MenuNavigator;
-import de.htwsaar.stl.adventara.bukkit.gui.MenuOpener;
+import de.htwsaar.stl.adventara.bukkit.gui.guidance.GuidanceSidebarControl;
+import de.htwsaar.stl.adventara.bukkit.gui.guidance.GuidanceSidebarTexts;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.LoreBuilder;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.LoreRenderer;
+import de.htwsaar.stl.adventara.bukkit.gui.navigation.MenuNavigator;
+import de.htwsaar.stl.adventara.bukkit.gui.navigation.MenuOpener;
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuColor;
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuItems;
 import java.util.List;
 import java.util.Optional;
 import net.kyori.adventure.text.Component;

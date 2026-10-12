@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.quest.bukkit.tracker;
 
-import de.htwsaar.stl.adventara.bukkit.gui.MenuFeedback;
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuFeedback;
 import org.bukkit.entity.Player;
 
 /** Answers a tracking toggle on the action bar, so it never fails silently. */

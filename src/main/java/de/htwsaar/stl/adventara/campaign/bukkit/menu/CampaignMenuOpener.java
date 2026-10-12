@@ -1,10 +1,10 @@
 package de.htwsaar.stl.adventara.campaign.bukkit.menu;
 
 import de.htwsaar.stl.adventara.bukkit.gui.AdventaraMenu;
-import de.htwsaar.stl.adventara.bukkit.gui.MenuOpener;
-import de.htwsaar.stl.adventara.bukkit.gui.MenuTarget;
-import de.htwsaar.stl.adventara.bukkit.gui.StoryMenuOpener;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.Lore;
+import de.htwsaar.stl.adventara.bukkit.gui.navigation.MenuOpener;
+import de.htwsaar.stl.adventara.bukkit.gui.navigation.MenuTarget;
+import de.htwsaar.stl.adventara.bukkit.gui.navigation.StoryMenuOpener;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.entity.Player;

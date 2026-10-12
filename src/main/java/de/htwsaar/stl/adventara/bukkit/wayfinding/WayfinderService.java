@@ -1,12 +1,10 @@
-package de.htwsaar.stl.adventara.quest.bukkit.wayfinding;
+package de.htwsaar.stl.adventara.bukkit.wayfinding;
 
-import de.htwsaar.stl.adventara.bukkit.gui.ActionbarArbiter;
-import de.htwsaar.stl.adventara.bukkit.gui.ActionbarPriority;
-import de.htwsaar.stl.adventara.bukkit.gui.GuidanceDisplaySnapshot;
-import de.htwsaar.stl.adventara.bukkit.gui.GuidanceDisplayStatusChanged;
-import de.htwsaar.stl.adventara.bukkit.gui.GuidanceDisplayStatusQuery;
-import de.htwsaar.stl.adventara.campaign.application.model.GuidanceLocation;
-import de.htwsaar.stl.adventara.dialogue.application.port.inbound.DialogueSessionQuery;
+import de.htwsaar.stl.adventara.bukkit.actionbar.ActionbarArbiter;
+import de.htwsaar.stl.adventara.bukkit.actionbar.ActionbarPriority;
+import de.htwsaar.stl.adventara.bukkit.gui.guidance.GuidanceDisplaySnapshot;
+import de.htwsaar.stl.adventara.bukkit.gui.guidance.GuidanceDisplayStatusChanged;
+import de.htwsaar.stl.adventara.bukkit.gui.guidance.GuidanceDisplayStatusQuery;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import io.papermc.paper.threadedregions.scheduler.EntityScheduler;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
@@ -28,7 +26,6 @@ import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.springframework.stereotype.Service;
-import org.springframework.beans.factory.ObjectProvider;
 
 /** Shows and tracks one short-lived destination for each player. */
 @Service
@@ -39,7 +36,6 @@ public class WayfinderService implements GuidanceDisplayStatusQuery, Listener {
     private static final Duration WAYFINDING_TIMEOUT = Duration.ofSeconds(120);
 
     private final JavaPlugin plugin;
-    private final ObjectProvider<DialogueSessionQuery> dialogueSessions;
     private final ActionbarArbiter actionbarArbiter;
     private final DomainEventPublisher eventPublisher;
     private final ConcurrentMap<UUID, ActiveWayfinding> activeRoutes = new ConcurrentHashMap<>();
@@ -48,12 +44,10 @@ public class WayfinderService implements GuidanceDisplayStatusQuery, Listener {
 
     public WayfinderService(
             JavaPlugin plugin,
-            ObjectProvider<DialogueSessionQuery> dialogueSessions,
             ActionbarArbiter actionbarArbiter,
             DomainEventPublisher eventPublisher
     ) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
-        this.dialogueSessions = Objects.requireNonNull(dialogueSessions, "dialogueSessions");
         this.actionbarArbiter = Objects.requireNonNull(actionbarArbiter, "actionbarArbiter");
         this.eventPublisher = Objects.requireNonNull(eventPublisher, "eventPublisher");
     }
@@ -66,7 +60,7 @@ public class WayfinderService implements GuidanceDisplayStatusQuery, Listener {
      * @param target destination coordinates and world name
      * @param label short name shown beside the bearing
      */
-    public void startWayfinding(Player player, GuidanceLocation target, String label) {
+    public void startWayfinding(Player player, WayfindingTarget target, String label) {
         Objects.requireNonNull(player, "player");
         Objects.requireNonNull(target, "target");
         String checkedLabel = Objects.requireNonNull(label, "label").strip();
@@ -109,7 +103,7 @@ public class WayfinderService implements GuidanceDisplayStatusQuery, Listener {
         displaySnapshots.clear();
     }
 
-    private void startOnPlayer(Player player, GuidanceLocation target, String label) {
+    private void startOnPlayer(Player player, WayfindingTarget target, String label) {
         if (!isCurrentPlayer(player)) {
             return;
         }
@@ -193,8 +187,7 @@ public class WayfinderService implements GuidanceDisplayStatusQuery, Listener {
     }
 
     private void displayIfAllowed(Player player, UUID playerId, Component message) {
-        if (dialogueSessions.getObject().isActive(playerId)
-                || !actionbarArbiter.tryDisplay(playerId, ActionbarPriority.WAYFINDER)) {
+        if (!actionbarArbiter.tryDisplay(playerId, ActionbarPriority.WAYFINDER)) {
             return;
         }
         if (player.isOnline()) {
@@ -269,7 +262,7 @@ public class WayfinderService implements GuidanceDisplayStatusQuery, Listener {
 
     private static final class ActiveWayfinding {
         private final Player player;
-        private final GuidanceLocation target;
+        private final WayfindingTarget target;
         private final String label;
         private final String startWorld;
         private final long startedAtNanos;
@@ -277,7 +270,7 @@ public class WayfinderService implements GuidanceDisplayStatusQuery, Listener {
 
         private ActiveWayfinding(
                 Player player,
-                GuidanceLocation target,
+                WayfindingTarget target,
                 String label,
                 String startWorld,
                 long startedAtNanos

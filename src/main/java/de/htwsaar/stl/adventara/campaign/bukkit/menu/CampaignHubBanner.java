@@ -1,12 +1,12 @@
 package de.htwsaar.stl.adventara.campaign.bukkit.menu;
 
-import de.htwsaar.stl.adventara.bukkit.gui.MenuColor;
-import de.htwsaar.stl.adventara.bukkit.gui.MenuFeedback;
-import de.htwsaar.stl.adventara.bukkit.gui.StoryMenuOpener;
 import de.htwsaar.stl.adventara.bukkit.gui.AdventaraMenu;
 import de.htwsaar.stl.adventara.bukkit.gui.hub.HubBanner;
 import de.htwsaar.stl.adventara.bukkit.gui.hub.HubBannerProvider;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.LoreBuilder;
+import de.htwsaar.stl.adventara.bukkit.gui.navigation.StoryMenuOpener;
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuColor;
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuFeedback;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidance;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidancePresentation;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignGuidanceQuery;
@@ -22,8 +22,8 @@ import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.entity.Player;
-import org.springframework.stereotype.Component;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.stereotype.Component;
 
 /**
  * Fills the hub banner with the tracked campaign, its quest progress and the highlighted guidance

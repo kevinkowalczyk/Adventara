@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.bukkit.gui;
+package de.htwsaar.stl.adventara.bukkit.gui.guidance;
 
 /** Shared labels and feedback for the story-sidebar preference. */
 public final class GuidanceSidebarTexts {

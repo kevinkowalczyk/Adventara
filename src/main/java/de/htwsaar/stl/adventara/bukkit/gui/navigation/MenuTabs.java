@@ -1,7 +1,11 @@
-package de.htwsaar.stl.adventara.bukkit.gui;
+package de.htwsaar.stl.adventara.bukkit.gui.navigation;
 
+import de.htwsaar.stl.adventara.bukkit.gui.AdventaraMenu;
+import de.htwsaar.stl.adventara.bukkit.gui.MenuAction;
+import de.htwsaar.stl.adventara.bukkit.gui.MenuLayout;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.Lore;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.LoreBuilder;
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuItems;
 import java.util.List;
 import org.bukkit.entity.Player;
 

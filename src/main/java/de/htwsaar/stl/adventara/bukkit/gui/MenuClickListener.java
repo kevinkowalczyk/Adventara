@@ -1,6 +1,7 @@
 package de.htwsaar.stl.adventara.bukkit.gui;
 
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuSounds;
 import de.htwsaar.stl.adventara.debug.CorrelationContext;
 import de.htwsaar.stl.adventara.debug.CorrelationScope;
 import java.util.Optional;

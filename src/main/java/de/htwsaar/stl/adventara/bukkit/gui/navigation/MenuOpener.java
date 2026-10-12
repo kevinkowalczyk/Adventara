@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.bukkit.gui;
+package de.htwsaar.stl.adventara.bukkit.gui.navigation;
 
 import de.htwsaar.stl.adventara.bukkit.gui.lore.Lore;
 import java.util.UUID;

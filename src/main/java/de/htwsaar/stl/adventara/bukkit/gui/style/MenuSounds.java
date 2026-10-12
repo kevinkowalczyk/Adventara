@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.bukkit.gui;
+package de.htwsaar.stl.adventara.bukkit.gui.style;
 
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.sound.Sound;

@@ -1,4 +1,4 @@
-package de.htwsaar.stl.adventara.quest.bukkit.wayfinding;
+package de.htwsaar.stl.adventara.bukkit.wayfinding;
 
 import java.util.Objects;
 

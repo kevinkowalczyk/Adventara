@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.dialogue.bukkit.adapter;
 
-import de.htwsaar.stl.adventara.bukkit.gui.ActionbarArbiter;
-import de.htwsaar.stl.adventara.bukkit.gui.ActionbarPriority;
+import de.htwsaar.stl.adventara.bukkit.actionbar.ActionbarArbiter;
+import de.htwsaar.stl.adventara.bukkit.actionbar.ActionbarPriority;
 import de.htwsaar.stl.adventara.dialogue.application.model.DialogueView;
 import de.htwsaar.stl.adventara.dialogue.application.port.DialoguePresenter;
 import java.util.UUID;

@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.quest.bukkit.menu.card;
 
-import de.htwsaar.stl.adventara.bukkit.gui.StatusStyle;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.Lore;
+import de.htwsaar.stl.adventara.bukkit.gui.style.StatusStyle;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignSummary;
 import java.util.List;
 import java.util.Objects;
