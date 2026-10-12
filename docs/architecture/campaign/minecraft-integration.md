@@ -56,7 +56,10 @@ optional route, the story's active and ready quests and then the manual pins, se
 lines. Ready quests take one "Ready to claim" line. `QuestSidebarLayout` keeps the 15-line budget
 by capping goals evenly per quest ("+N more goals") and, for very small budgets, summarizing
 quests ("+N more quests"); hidden pins stay pinned. Quest progress/status, campaign state/tracking, preference changes,
-wayfinding updates and `PlayerLoadedEvent` request coalesced refreshes on the player scheduler.
+skill level-ups, encounter results and `PlayerLoadedEvent` request coalesced full refreshes on the player
+scheduler. The tracker caches the computed `SidebarContent` (story, next step, quests, pins); a
+wayfinding update only swaps the route line and reuses that cache, so walking does not recompute the
+campaign path and guidance every second.
 
 `bukkit.wayfinding.WayfinderService` owns one entity-scheduled route per player, refreshed every second. Repeating
 the target toggles it off; another target replaces it. It stops at horizontal distance ≤4,

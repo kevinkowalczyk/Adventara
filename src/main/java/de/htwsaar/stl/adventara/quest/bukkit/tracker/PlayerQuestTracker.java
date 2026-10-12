@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import org.bukkit.entity.Player;
 
 /** Owns one player's pinned quests; accessed only on that player's entity scheduler. */
@@ -20,6 +21,9 @@ public final class PlayerQuestTracker {
     private final QuestProgressQuery progressQuery;
     private final QuestSidebar sidebar;
     private final QuestPins pins = new QuestPins(QuestSidebar.MAX_LINES);
+
+    /** Content of the last full refresh; empty when quests, pins or the story changed since. */
+    private Optional<SidebarContent> content = Optional.empty();
 
     public PlayerQuestTracker(Player player, QuestProgressQuery progressQuery) {
         this.playerId = player.getUniqueId();
@@ -43,6 +47,19 @@ public final class PlayerQuestTracker {
 
     public boolean unpinQuest(String questId) {
         return pins.unpin(questId);
+    }
+
+    /** Forces the next refresh to recompute the sidebar content. */
+    void invalidateContent() {
+        content = Optional.empty();
+    }
+
+    /** @return the cached content, or the computed one, which is then cached */
+    SidebarContent content(Supplier<SidebarContent> compute) {
+        if (content.isEmpty()) {
+            content = Optional.of(compute.get());
+        }
+        return content.get();
     }
 
     public void refreshSidebar(QuestSidebarLayout.SidebarView view) {
