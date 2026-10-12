@@ -417,7 +417,7 @@ class CampaignGuidanceQueryServiceTest {
     }
 
     @Test
-    void getGuidance_ShouldNotInventJournalAcceptanceForUnlockedDialogueQuest() {
+    void getGuidance_ShouldShowReachableDialogueAcceptanceForUnlockedQuest() {
         // Arrange
         Fixture fixture = new Fixture();
         fixture.campaigns.questIds = List.of("dialogue_only");
@@ -432,8 +432,10 @@ class CampaignGuidanceQueryServiceTest {
         CampaignGuidance guidance = fixture.query.getGuidance(PLAYER_ID);
 
         // Assert
-        assertThat(guidance.state()).isEqualTo(CampaignGuidanceState.NO_STEPS);
-        assertThat(guidance.steps()).isEmpty();
+        assertThat(guidance.state()).isEqualTo(CampaignGuidanceState.AVAILABLE);
+        assertThat(guidance.steps()).containsExactly(contactStep(
+                "dialogue_only", "Dialogue quest", CampaignGuidanceAction.ACCEPT_IN_DIALOGUE,
+                "alpha", "Farmer Elin"));
     }
 
     @Test

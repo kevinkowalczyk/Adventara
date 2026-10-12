@@ -58,15 +58,14 @@ be used as a fallback.
 | `UNLOCKED` and `DEFAULT` | Accept through the journal, including quests without an NPC. |
 | Actual normal NPC unlock offer | Talk to that NPC to unlock and accept in one menu click. |
 | Actual normal NPC acceptance offer | Accept at that NPC as an alternative to the journal. |
-| Actual dialogue acceptance offer for a locked quest | Follow the NPC dialogue and explicitly accept its offer. |
+| Actual dialogue acceptance offer for a locked or unlocked quest | Follow the NPC dialogue and explicitly accept its offer. |
 | `COMPLETED` | No further step for this quest. |
 
-An unlocked dialogue-only quest does not acquire journal access. Guidance only
-recommends dialogue acceptance for locked quests, even when a reachable choice for an
-`UNLOCKED` quest contains `ACCEPT_QUEST`. This rule dates from a lifecycle limitation:
-dialogue acceptance used to return without activating `UNLOCKED` quests.
-`QuestInteractionUseCase.acceptFromDialogue` now activates them, so guidance could
-offer that route as well; the guidance query has not been changed yet.
+A dialogue-only quest keeps its dialogue acceptance route in both `LOCKED` and
+`UNLOCKED` states. Guidance follows reachable `ACCEPT_QUEST` choices in the selected
+conversation, matching `QuestInteractionUseCase.acceptFromDialogue`. This also
+keeps previously unlocked quests reachable when a content update changes their
+acceptance method. It does not grant journal access to dialogue-only quests.
 
 Normal NPC-menu offers are reachable when no dialogue is selected, or when the
 selected dialogue explicitly offers a reachable `OPEN_QUESTS` choice.
