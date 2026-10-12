@@ -1,6 +1,10 @@
 package de.htwsaar.stl.adventara.content;
 
 import de.htwsaar.stl.adventara.bootstrap.config.DefaultDefinitionConfig;
+import de.htwsaar.stl.adventara.testsupport.InMemoryCampaignRepository;
+import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
+import de.htwsaar.stl.adventara.testsupport.InMemoryQuestDefinitions;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
 import de.htwsaar.stl.adventara.campaign.infrastructure.parser.YamlCampaignParserImpl;
 import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
@@ -22,11 +26,12 @@ import de.htwsaar.stl.adventara.testsupport.InMemoryDialogueDefinitions;
 import java.io.InputStream;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.function.Function;
 
 /** Loads shipped resources directly; test resources cannot shadow the production catalogue. */
-final class BundledContent {
+public final class BundledContent {
     final List<QuestConfig> questConfigs = DefaultDefinitionConfig.QUEST_FILES.stream()
             .map(file -> read("quests/" + file, input -> new YamlQuestParserImpl().parse(input))).toList();
     final List<Campaign> campaigns = DefaultDefinitionConfig.CAMPAIGN_FILES.stream()
@@ -40,7 +45,7 @@ final class BundledContent {
     final Map<String, Quest> quests = new LinkedHashMap<>();
     final Map<String, Dialogue> dialogues = new LinkedHashMap<>();
 
-    BundledContent() {
+    public BundledContent() {
         QuestMapper mapper = new QuestMapper(new ObjectiveFactory(), new RequirementFactory());
         questConfigs.forEach(config -> {
             Quest quest = mapper.map(config);
@@ -54,6 +59,18 @@ final class BundledContent {
                 throw new IllegalArgumentException("Duplicate dialogue " + dialogue.id());
             }
         });
+    }
+
+    /** Exposes shipped quests through an in-memory query for cross-feature definition tests. */
+    public QuestCatalogQuery questCatalog() {
+        return InMemoryQuestDefinitions.catalogOf(quests.values());
+    }
+
+    /** Exposes shipped campaigns without an infrastructure mock or a fixed list of IDs. */
+    public CampaignRepository campaignRepository() {
+        var standalone = new HashSet<>(quests.keySet());
+        campaigns.forEach(campaign -> standalone.removeAll(campaign.getQuests()));
+        return new InMemoryCampaignRepository(campaigns, standalone);
     }
 
     InMemoryDialogueDefinitions npcDialogues() {

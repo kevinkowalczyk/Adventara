@@ -93,11 +93,132 @@ achievements:
       amount: 1000
 
   GOBLIN_HUNTER:
-    title: Goblin Hunter
-    description: Defeat 25 goblins
+    title: Hollowed Hunter
+    description: Defeat 25 Hollowed zombies
     category: Combat
     rank: SILVER
     requirement:
       type: ENTITY_KILLED
       target: minecraft:zombie
       amount: 25
+
+  ASHWOOD_NEIGHBOUR:
+    title: "A Place at the Table"
+    description: "Find a home among the hearths of Ashwood."
+    category: "Campaigns"
+    rank: "BEGINNER"
+    requirement:
+      type: "CAMPAIGN_COMPLETED"
+      target: "prologue_arrival"
+      amount: 1
+
+  ASHWOOD_DEFENDER:
+    title: "Ashwood Defender"
+    description: "Hold the Southfield and protect the village."
+    category: "Campaigns"
+    rank: "BRONZE"
+    requirement:
+      type: "CAMPAIGN_COMPLETED"
+      target: "ashwood_alarm"
+      amount: 1
+
+  BANNER_BREAKER:
+    title: "Banner Breaker"
+    description: "Break the Ember Banner at the dawn gate."
+    category: "Campaigns"
+    rank: "SILVER"
+    requirement:
+      type: "CAMPAIGN_COMPLETED"
+      target: "broken_banner"
+      amount: 1
+
+  PATHFINDER:
+    title: "Pathfinder"
+    description: "Reconnect the valley and end the quarry occupation."
+    category: "Campaigns"
+    rank: "GOLD"
+    requirement:
+      type: "CAMPAIGN_COMPLETED"
+      target: "roads_beyond"
+      amount: 1
+
+  LIGHT_IN_THE_HOLLOW:
+    title: "Light in the Hollow"
+    description: "Find the buried city and bring an end to Morwen."
+    category: "Campaigns"
+    rank: "DIAMOND"
+    requirement:
+      type: "CAMPAIGN_COMPLETED"
+      target: "hollow_below"
+      amount: 1
+
+  SAGA_OF_ASHWOOD:
+    title: "Saga of Ashwood"
+    description: "Carry Ashwood from a cold welcome to a dawn without the Banner."
+    category: "Campaigns"
+    rank: "DIAMOND"
+    requirement:
+      type: "CAMPAIGN_COMPLETED"
+      target: "*"
+      amount: 5
+    prerequisites:
+      - "ASHWOOD_NEIGHBOUR"
+      - "ASHWOOD_DEFENDER"
+      - "BANNER_BREAKER"
+      - "PATHFINDER"
+      - "LIGHT_IN_THE_HOLLOW"
+
+  SAWMILL_FRIEND:
+    title: "Friend of the Sawmill"
+    description: "Lend your hands to the everyday work that keeps Ashwood standing."
+    category: "Side quests"
+    rank: "BRONZE"
+    requirement:
+      type: "QUEST_COMPLETED"
+      target: "a_lumberjacks_day"
+      amount: 1
+
+  WATCH_SUPPLIER:
+    title: "Shelter for the Watch"
+    description: "Lend your hands to the everyday work that keeps Ashwood standing."
+    category: "Side quests"
+    rank: "BRONZE"
+    requirement:
+      type: "QUEST_COMPLETED"
+      target: "supplies_for_the_watch"
+      amount: 1
+
+  MINE_SUPPORTER:
+    title: "Sound Beams"
+    description: "Lend your hands to the everyday work that keeps Ashwood standing."
+    category: "Side quests"
+    rank: "BRONZE"
+    requirement:
+      type: "QUEST_COMPLETED"
+      target: "miners_materials"
+      amount: 1
+
+  BRAMS_APPRENTICE:
+    title: "Bram's Apprentice"
+    description: "Lend your hands to the everyday work that keeps Ashwood standing."
+    category: "Side quests"
+    rank: "BRONZE"
+    requirement:
+      type: "QUEST_COMPLETED"
+      target: "the_miners_spare_tools"
+      amount: 1
+
+  HELPING_HANDS:
+    title: "Helping Hands"
+    description: "Help Mira, Rowan and Bram with every side job in Ashwood."
+    category: "Side quests"
+    rank: "SILVER"
+    requirement:
+      type: "QUEST_COMPLETED"
+      target: "*"
+      amount: 4
+    prerequisites:
+      - "SAWMILL_FRIEND"
+      - "WATCH_SUPPLIER"
+      - "MINE_SUPPORTER"
+      - "BRAMS_APPRENTICE"
