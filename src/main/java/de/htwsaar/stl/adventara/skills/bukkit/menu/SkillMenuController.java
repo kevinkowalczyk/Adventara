@@ -1,0 +1,108 @@
+package de.htwsaar.stl.adventara.skills.bukkit.menu;
+
+import de.htwsaar.stl.adventara.PlatformTaskScheduler;
+import de.htwsaar.stl.adventara.bukkit.gui.navigation.MenuNavigator;
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuFeedback;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.AbilityActivationUseCase;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.AbilityCatalogQuery;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.AbilityCheckQuery;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.AbilityCooldownQuery;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillMilestoneQuery;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillProgressQuery;
+import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillRewardCatalogQuery;
+import de.htwsaar.stl.adventara.skills.bukkit.menu.card.AbilityCardModel;
+import de.htwsaar.stl.adventara.skills.bukkit.menu.card.SkillCardModel;
+import de.htwsaar.stl.adventara.skills.bukkit.menu.card.SkillDetailView;
+import de.htwsaar.stl.adventara.skills.bukkit.menu.card.SkillLevelRoad;
+import de.htwsaar.stl.adventara.skills.bukkit.menu.card.SkillMenuTexts;
+import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
+import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
+import java.util.List;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.springframework.stereotype.Component;
+
+/** Reads menu snapshots and applies existing ability actions in the viewer's context. */
+@Component
+@RequiredArgsConstructor
+public class SkillMenuController {
+    private final PlatformTaskScheduler scheduler;
+    private final JavaPlugin plugin;
+    private final MenuNavigator navigator;
+    private final SkillProgressQuery progress;
+    private final SkillRewardCatalogQuery rewards;
+    private final SkillMilestoneQuery milestones;
+    private final AbilityCatalogQuery abilities;
+    private final AbilityCheckQuery checks;
+    private final AbilityCooldownQuery cooldowns;
+    private final AbilityActivationUseCase activation;
+    private final MenuFeedback feedback;
+
+    /** Command entry point; inventory creation is deferred to the player context. */
+    public void open(UUID playerId) {
+        scheduler.executeForPlayer(playerId, () -> {
+            Player player = Bukkit.getPlayer(playerId);
+            if (player != null) {
+                openOverview(player);
+            }
+        });
+    }
+
+    public void openOverview(Player player) {
+        UUID id = player.getUniqueId();
+        List<SkillCardModel> cards = SkillCardModel.ORDER.stream()
+                .map(skill -> SkillCardModel.from(progress.progressOf(id, skill),
+                        milestones.milestonesOf(skill), rewards.topSources(skill, 3))).toList();
+        int total = progress.progressOf(id).stream().mapToInt(value -> value.level()).sum();
+        new SkillOverviewMenu(player, navigator, cards, total, this).open(player);
+    }
+
+    public void openDetail(Player player, SkillType skill) {
+        int page = SkillLevelRoad.pageAt(progress.progressOf(player.getUniqueId(), skill).level());
+        SkillDetailMenu menu = new SkillDetailMenu(player, navigator,
+                detail(player.getUniqueId(), skill, page), this);
+        menu.open(player);
+        var task = player.getScheduler().runAtFixedRate(plugin, running -> {
+            if (!player.isOnline() || Bukkit.getPlayer(player.getUniqueId()) != player
+                    || player.getOpenInventory().getTopInventory().getHolder() != menu) {
+                running.cancel();
+                return;
+            }
+            refresh(menu, menu.view().road().currentPage());
+        }, null, 20L, 20L);
+        if (task != null) {
+            menu.cancelRefresh(task::cancel);
+        }
+    }
+
+    public void refresh(SkillDetailMenu menu, int page) {
+        menu.update(detail(menu.viewer().getUniqueId(), menu.view().skill(), page));
+        menu.render();
+    }
+
+    public void activate(SkillDetailMenu menu, AbilityType ability) {
+        Player player = menu.viewer();
+        var outcome = activation.activate(player.getUniqueId(), ability);
+        switch (outcome.result()) {
+            case ACTIVATED -> feedback.success(player, SkillMenuTexts.ACTIVATED);
+            case LOCKED -> feedback.error(player, SkillMenuTexts.NOT_UNLOCKED);
+            case ON_COOLDOWN -> feedback.error(player, SkillMenuTexts.cooldown(outcome.remainingCooldown()));
+            case ABILITY_NOT_FOUND -> feedback.error(player, SkillMenuTexts.CANNOT_ACTIVATE);
+        }
+        refresh(menu, menu.view().road().currentPage());
+    }
+
+    private SkillDetailView detail(UUID player, SkillType skill, int page) {
+        var current = progress.progressOf(player, skill);
+        var activatable = activation.activatableAbilities();
+        List<AbilityCardModel> cards = abilities.abilityTypesFor(skill).stream().sorted()
+                .map(type -> AbilityCardModel.from(type, current.level(), abilities.levelsFor(skill, type),
+                        cooldowns.remaining(player, type), activatable.contains(type),
+                        checks.isActive(player, type))).toList();
+        return new SkillDetailView(skill, cards,
+                SkillLevelRoad.from(current, milestones.milestonesOf(skill), page));
+    }
+}

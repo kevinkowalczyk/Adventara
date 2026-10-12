@@ -23,7 +23,7 @@ public class SkillsMenuOpener implements MenuOpener {
     static final String TOTAL_LEVEL = "Total level ";
     static final String BEST = "Best: ";
 
-    private final SkillGuiController controller;
+    private final SkillMenuController controller;
     private final SkillProgressQuery progressQuery;
 
     @Override
@@ -33,7 +33,7 @@ public class SkillsMenuOpener implements MenuOpener {
 
     @Override
     public void open(Player player) {
-        controller.openMenu(player.getUniqueId());
+        controller.openOverview(player);
     }
 
     @Override

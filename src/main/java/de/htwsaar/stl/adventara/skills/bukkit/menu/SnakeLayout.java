@@ -1,53 +1,34 @@
 package de.htwsaar.stl.adventara.skills.bukkit.menu;
 
+/** A vertical snake with a single connector between neighboring columns. */
 public final class SnakeLayout {
-
-    private static final int ROWS = 5;
-    private static final int WIDTH = 9;
-
-    private SnakeLayout() {
-    }
-
-    /*
-    Index:
-     0   1   2   3   4   5   6   7   8
-     9  10  11  12  13  14  15  16  17
-    18  19  20  21  22  23  24  25  26
-    27  28  29  30  31  32  33  34  35
-    36  37  38  39  40  41  42  43  44
-    45  46  47  48  49  50  51  52  53
-
-    Level   | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
-    Slot    | 0 | 9 | 18| 27| 36| 37| 38| 29| 20|
-
-     */
+    private SnakeLayout() { }
 
     public static int slotForLevel(int level) {
+        return slotForLevel(level, 5, 9);
+    }
+
+    /** Returns a relative inventory slot; callers add their row and column offset. */
+    public static int slotForLevel(int level, int rows, int columns) {
+        if (rows < 1 || columns < 1 || columns > 9 || columns % 2 == 0) {
+            throw new IllegalArgumentException("Snake requires positive rows and odd columns up to nine");
+        }
+        int size = rows + (rows + 1) * ((columns - 1) / 2);
+        if (level < 1 || level > size) {
+            throw new IllegalArgumentException("Level outside the snake page");
+        }
         int index = level - 1;
-
-        if (index < ROWS) {
-            return index * WIDTH;
+        if (index < rows) {
+            return index * 9;
         }
-
-        int remaining = index - ROWS;
-
-        int group = remaining / (ROWS + 1);
-        int pos = remaining % (ROWS + 1);
-
+        int remaining = index - rows;
+        int group = remaining / (rows + 1);
+        int position = remaining % (rows + 1);
         int column = group * 2 + 1;
-
-        if (group % 2 == 0) {
-            if (pos == 0) {
-                return (ROWS - 1) * WIDTH + column;
-            }
-
-            return (ROWS - pos) * WIDTH + (column + 1);
-        } else {
-            if (pos == 0) {
-                return column;
-            }
-
-            return (pos - 1) * WIDTH + (column + 1);
+        if (position == 0) {
+            return (group % 2 == 0 ? rows - 1 : 0) * 9 + column;
         }
+        int row = group % 2 == 0 ? rows - position : position - 1;
+        return row * 9 + column + 1;
     }
 }

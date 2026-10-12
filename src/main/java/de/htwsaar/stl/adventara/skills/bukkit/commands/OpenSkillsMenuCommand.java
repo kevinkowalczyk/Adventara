@@ -4,7 +4,7 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import de.htwsaar.stl.adventara.bukkit.commands.CommandHolder;
-import de.htwsaar.stl.adventara.skills.bukkit.menu.SkillGuiController;
+import de.htwsaar.stl.adventara.skills.bukkit.menu.SkillMenuController;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import lombok.RequiredArgsConstructor;
@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class OpenSkillsMenuCommand implements CommandHolder {
 
-    private final SkillGuiController controller;
+    private final SkillMenuController controller;
 
     @Override
     public LiteralCommandNode<CommandSourceStack> createCommand() {
@@ -32,7 +32,7 @@ public class OpenSkillsMenuCommand implements CommandHolder {
             return 0;
         }
 
-        controller.openMenu(player.getUniqueId());
+        controller.open(player.getUniqueId());
 
         return Command.SINGLE_SUCCESS;
     }
