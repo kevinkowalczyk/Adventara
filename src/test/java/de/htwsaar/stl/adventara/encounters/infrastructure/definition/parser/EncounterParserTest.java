@@ -15,9 +15,9 @@ class EncounterParserTest {
     private final EncounterParserYamlImpl parser = new EncounterParserYamlImpl();
 
     @Test
-    void parse_ShouldReadTheBundledWavesAndHyphenatedFields() throws Exception {
+    void parse_ShouldReadWavesAndHyphenatedFields() throws Exception {
         // Arrange
-        try (var input = getClass().getResourceAsStream("/encounters/farmer_rescue.yml")) {
+        try (var input = getClass().getResourceAsStream("/encounter-parser-example.yml")) {
             // Act
             EncounterConfig config = parser.parse(input);
 

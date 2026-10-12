@@ -1,0 +1,22 @@
+id: "morwens_end"
+spawn:
+  world: "world"
+  center:
+    x: 180
+    z: -510
+  radius: 22
+waves:
+  - enemies:
+      - target: "minecraft:zombie"
+        amount: 8
+  - delay-seconds: 5
+    enemies:
+      - target: "minecraft:skeleton"
+        amount: 6
+  - delay-seconds: 5
+    enemies:
+      - target: "minecraft:evoker"
+        amount: 1
+      - target: "minecraft:vindicator"
+        amount: 2
+timeout-seconds: 420

@@ -1,0 +1,22 @@
+id: "last_stand"
+spawn:
+  world: "world"
+  center:
+    x: 150
+    z: -355
+  radius: 22
+waves:
+  - enemies:
+      - target: "minecraft:pillager"
+        amount: 6
+  - delay-seconds: 5
+    enemies:
+      - target: "minecraft:vindicator"
+        amount: 3
+      - target: "minecraft:pillager"
+        amount: 4
+  - delay-seconds: 5
+    enemies:
+      - target: "minecraft:ravager"
+        amount: 1
+timeout-seconds: 360

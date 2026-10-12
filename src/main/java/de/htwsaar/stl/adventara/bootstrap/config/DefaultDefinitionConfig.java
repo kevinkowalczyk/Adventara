@@ -59,7 +59,12 @@ public class DefaultDefinitionConfig {
             "miner_supplies_for_the_watch.yml"
     );
 
-    public static final List<String> ENCOUNTER_FILES = List.of("farmer_rescue.yml");
+    public static final List<String> ENCOUNTER_FILES = List.of(
+            "farmer_rescue.yml",
+            "last_stand.yml",
+            "raider_camp.yml",
+            "morwens_end.yml"
+    );
 
     private final JavaPlugin plugin;
 

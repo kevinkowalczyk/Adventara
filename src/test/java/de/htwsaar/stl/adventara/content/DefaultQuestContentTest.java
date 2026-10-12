@@ -135,17 +135,24 @@ class DefaultQuestContentTest {
     }
 
     @Test
-    void encounterWaves_ShouldSupplyAtLeastOneCompleteCombatQuest() {
+    void encounterWaves_ShouldMatchACompleteCombatQuestAndSpawnInsideItsAreas() {
         for (EncounterConfig encounter : content.encounters) {
             Map<String, Integer> enemies = new java.util.HashMap<>();
             encounter.getWaves().forEach(wave -> wave.getEnemies().forEach(enemy ->
                     enemies.merge(enemy.getTarget(), enemy.getAmount(), Integer::sum)));
-            assertThat(content.questConfigs).anySatisfy(quest -> {
-                assertThat(quest.getObjectives()).isNotEmpty().allSatisfy(objective -> {
-                    assertThat(objective.getType()).isEqualTo(ObjectiveType.ENTITY_KILL);
-                    assertThat(enemies.getOrDefault(objective.getTarget(), 0)).isGreaterThanOrEqualTo(objective.getAmount());
-                });
-            });
+            assertThat(content.questConfigs).filteredOn(quest -> !quest.getObjectives().isEmpty()
+                    && quest.getObjectives().stream().allMatch(objective -> objective.getType() == ObjectiveType.ENTITY_KILL)
+                    && quest.getObjectives().stream().collect(Collectors.toMap(objective -> objective.getTarget(),
+                            objective -> objective.getAmount(), Integer::sum)).equals(enemies))
+                    .singleElement().satisfies(quest -> quest.getObjectives().forEach(objective -> {
+                        var area = objective.getArea();
+                        assertThat(area).as("area of %s in %s", objective.getKey(), quest.getId()).isNotNull();
+                        assertThat(area.getDisplayName()).isNotBlank();
+                        assertThat(area.getWorld()).isEqualTo(encounter.getSpawn().getWorld());
+                        double distance = Math.hypot(area.getCenter().getX() - encounter.getSpawn().getCenter().getX(),
+                                area.getCenter().getZ() - encounter.getSpawn().getCenter().getZ());
+                        assertThat(distance + encounter.getSpawn().getRadius()).isLessThanOrEqualTo(area.getRadius());
+                    }));
         }
     }
 }

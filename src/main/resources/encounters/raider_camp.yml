@@ -1,0 +1,18 @@
+id: "raider_camp"
+spawn:
+  world: "world"
+  center:
+    x: 235
+    z: -450
+  radius: 20
+waves:
+  - enemies:
+      - target: "minecraft:pillager"
+        amount: 5
+  - delay-seconds: 5
+    enemies:
+      - target: "minecraft:vindicator"
+        amount: 3
+      - target: "minecraft:pillager"
+        amount: 3
+timeout-seconds: 360
