@@ -49,7 +49,8 @@ class MenuKitBoundaryRulesTest {
     static final ArchRule featureCardsShouldBePlatformFree = noClasses()
             .that().resideInAnyPackage(
                     BASE + ".quest.bukkit.menu.card..", BASE + ".campaign.bukkit.menu.card..",
-                    BASE + ".skills.bukkit.menu.card..")
+                    BASE + ".skills.bukkit.menu.card..",
+                    BASE + ".achievement.bukkit.menu.card..")
             .should().dependOnClassesThat().resideInAnyPackage(
                     "org.bukkit..", "io.papermc..", "net.kyori..")
             .because("cards use plain data and string icon keys; only menus resolve platform items");

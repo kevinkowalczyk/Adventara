@@ -17,7 +17,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class AchievementPagesTest {
     @ParameterizedTest
-    @CsvSource({"0,1,0", "1,1,1", "45,1,45", "46,2,45", "90,2,45"})
+    @CsvSource({"0,1,0", "1,1,1", "21,1,21", "22,2,21", "42,2,21"})
     void create_ShouldReserveNavigationSlots(int count, int pages, int visible) {
         var state = new AchievementPageState();
         var page = AchievementPages.create(new AchievementOverview(true, entries(count)), state);
@@ -25,7 +25,7 @@ class AchievementPagesTest {
         assertThat(page.entries()).hasSize(visible);
         state.next(page.pageCount());
         var last = AchievementPages.create(new AchievementOverview(true, entries(count)), state);
-        assertThat(last.entries()).hasSizeLessThanOrEqualTo(45);
+        assertThat(last.entries()).hasSizeLessThanOrEqualTo(21);
         assertThat(last.pageIndex()).isLessThan(pages);
         state.next(last.pageCount());
         assertThat(state.pageIndex()).isEqualTo(last.pageIndex());
@@ -34,7 +34,7 @@ class AchievementPagesTest {
     @Test
     void filter_ShouldResetAndClampThePageAndUseActualUnlocks() {
         var state = new AchievementPageState();
-        var entries = entries(46);
+        var entries = entries(22);
         state.next(2);
         state.selectStatus(AchievementStatusFilter.UNLOCKED);
         assertThat(state.pageIndex()).isZero();
@@ -92,6 +92,20 @@ class AchievementPagesTest {
             assertThat(filter.next().previous()).isEqualTo(filter);
             assertThat(filter.previous().next()).isEqualTo(filter);
         }
+    }
+
+    @Test
+    void inProgress_ShouldExcludeBlockedAndSortHighestProgressFirst() {
+        var first = new AchievementEntry("low", definition(), 1, true, null);
+        var second = new AchievementEntry("high", definition(), 4, true, null);
+        var blocked = new AchievementEntry("blocked", definition(), 5, false, null);
+        var overview = new AchievementOverview(true, List.of(first, blocked, second));
+        var state = new AchievementPageState();
+        state.selectStatus(AchievementStatusFilter.LOCKED);
+        assertThat(AchievementPages.create(overview, state).entries())
+                .extracting(AchievementEntry::achievementId).containsExactly("high", "low");
+        state.selectStatus(AchievementStatusFilter.BLOCKED);
+        assertThat(AchievementPages.create(overview, state).entries()).containsExactly(blocked);
     }
 
     private List<AchievementEntry> entries(int count) {

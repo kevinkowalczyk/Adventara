@@ -56,7 +56,10 @@ public class AchievementOverviewService implements AchievementOverviewQuery {
                         definition,
                         currentProgress,
                         evaluator.prerequisitesMet(definition, state.unlocks().keySet()),
-                        state.unlocks().get(achievementId)));
+                        state.unlocks().get(achievementId),
+                        definition.prerequisites().stream().sorted()
+                                .map(id -> definitions.getAchievement(id)
+                                        .map(Achievement::title).orElse(id)).toList()));
             }
             return new AchievementOverview(true, entries);
         });
