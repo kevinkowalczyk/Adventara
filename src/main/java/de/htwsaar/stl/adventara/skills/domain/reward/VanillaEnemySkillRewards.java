@@ -65,6 +65,14 @@ public final class VanillaEnemySkillRewards {
             Map.entry(EnemyKey.minecraft("mooshroom"), Optional.empty())
     );
 
+    /** Lists explicit positive rewards; fallback rules are listed separately. */
+    public Map<EnemyKey, SkillExperienceReward> entries() {
+        return rewards.entrySet().stream()
+                .filter(entry -> entry.getValue().isPresent())
+                .collect(java.util.stream.Collectors.toUnmodifiableMap(
+                        Map.Entry::getKey, entry -> entry.getValue().orElseThrow()));
+    }
+
     /**
      * Resolves a captured source without assigning experience or accessing the game world.
      *
