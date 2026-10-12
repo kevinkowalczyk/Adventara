@@ -17,6 +17,8 @@ public class DefaultDefinitionConfig {
 
     private static final String DEFAULT_CONTENT_ENABLED_PATH = "default-content.enabled";
 
+    public static final String NPC_FILE = "npcs.yml";
+
     public static final List<String> QUEST_FILES = List.of(
             "A_Lumberjacks_Day.yml",
             "Creatures_at_the_Treeline.yml",

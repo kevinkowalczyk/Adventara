@@ -16,10 +16,10 @@ public class NpcDefinitionConfig {
     @Bean
     @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
     public List<NpcDefinition> getNpcs(Path dataFolderPath, JavaPlugin plugin, NpcLoader loader) {
-        Path npcPath = dataFolderPath.resolve("npcs.yml");
+        Path npcPath = dataFolderPath.resolve(DefaultDefinitionConfig.NPC_FILE);
 
         if (!Files.exists(npcPath)) {
-            plugin.saveResource("npcs.yml", false);
+            plugin.saveResource(DefaultDefinitionConfig.NPC_FILE, false);
         }
 
         return loader.loadAllNpcs();

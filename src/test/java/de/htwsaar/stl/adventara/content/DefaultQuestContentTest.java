@@ -94,6 +94,12 @@ class DefaultQuestContentTest {
     }
 
     @Test
+    void allDialogues_ShouldBelongToAnNpc() {
+        assertThat(content.npcs.stream().flatMap(npc -> npc.dialogues().stream()).collect(Collectors.toSet()))
+                .containsExactlyInAnyOrderElementsOf(content.dialogues.keySet());
+    }
+
+    @Test
     void freshPlayer_ShouldReachEveryQuestThroughProductionRules() {
         var simulation = new StoryReachability(content);
         assertThat(simulation.completeReachable()).containsExactlyInAnyOrderElementsOf(content.quests.keySet());

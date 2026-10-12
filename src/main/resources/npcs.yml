@@ -16,4 +16,34 @@ npcs:
     y: 64.0
     z: -350.5
     yaw: 90.0
+    dialogues:
+      - miner_spare_tools
+      - miner_supplies_for_the_watch
+
+  - id: captain
+    displayName: "Captain Rowan"
+    world: world
+    x: 105.5
+    y: 64.0
+    z: -345.5
+    yaw: 180.0
+    dialogues:
+      - watch_scout_briefing
+
+  - id: sawmill
+    displayName: "Mira of the Sawmill"
+    world: world
+    x: 88.5
+    y: 64.0
+    z: -335.5
+    yaw: 0.0
+    dialogues: []
+
+  - id: scholar
+    displayName: "Archivist Odo"
+    world: world
+    x: 112.5
+    y: 64.0
+    z: -332.5
+    yaw: 270.0
     dialogues: []
