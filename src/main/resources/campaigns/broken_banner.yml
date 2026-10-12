@@ -11,4 +11,5 @@ quests:
   - "last_stand_at_dawn"
 completion:
   final-quest: "last_stand_at_dawn"
-next-campaigns: []
+next-campaigns:
+  - "roads_beyond"

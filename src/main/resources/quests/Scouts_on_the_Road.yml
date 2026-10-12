@@ -1,22 +1,39 @@
-id: scouts_on_the_road
+id: "scouts_on_the_road"
 name: "Scouts on the Road"
-description: "Goblin scouts and skeleton archers are making the roads unsafe for merchants and messengers. Cut down these raiding parties before Ashwood loses its last connection to the outside world."
-questType: FIGHTING
+description: "The Banner has withdrawn, but the north road is littered with restless dead. Rowan sends you beyond Ashwood to reopen the valley's oldest route."
+method: "DEFAULT"
+questType: "FIGHTING"
 deprecated: false
 objectives:
-  - key: goblin_kills
-    title: "Defeat Goblin Scouts"
-    type: ENTITY_KILL
-    target: minecraft:zombie
+  - key: "goblin_kills"
+    title: "Clear Zombies from the North Road"
+    type: "ENTITY_KILL"
+    target: "minecraft:zombie"
+    area:
+      displayName: "North Road"
+      world: "world"
+      center:
+        x: 145
+        z: -405
+      radius: 48
     amount: 6
-  - key: archer_kills
-    title: "Silence Skeleton Archers"
-    type: ENTITY_KILL
-    target: minecraft:skeleton
+  - key: "archer_kills"
+    title: "Clear Skeletons from the North Road"
+    type: "ENTITY_KILL"
+    target: "minecraft:skeleton"
+    area:
+      displayName: "North Road"
+      world: "world"
+      center:
+        x: 145
+        z: -405
+      radius: 48
     amount: 4
 rewards:
-  - name: EMERALD
+  - name: "EMERALD"
     amount: 3
-  - name: SKILL_XP_COMBAT
+  - name: "SKILL_XP_COMBAT"
     amount: 70
-requirements: []
+requirements:
+  - type: "TALK_TO_NPC"
+    npc: "captain"

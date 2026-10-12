@@ -43,7 +43,8 @@ public class DefaultDefinitionConfig {
     public static final List<String> CAMPAIGN_FILES = List.of(
             "ashwood_alarm.yml",
             "broken_banner.yml",
-            "prologue_arrival.yml"
+            "prologue_arrival.yml",
+            "roads_beyond.yml"
     );
 
     public static final List<String> DIALOGUE_FILES = List.of(

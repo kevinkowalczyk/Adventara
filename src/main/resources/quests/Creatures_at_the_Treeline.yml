@@ -1,38 +1,39 @@
-id: creatures_at_the_treeline
+id: "creatures_at_the_treeline"
 name: "Creatures at the Treeline"
-description: "The search for neighbouring villages has brought the North Treeline into view, but spiders and restless goblins still haunt its branches. Clear this stretch of woodland before another traveller vanishes."
-questType: FIGHTING
+description: "The North Treeline once sheltered every traveler. Now the Hollowed and their web-spinning companions make it a place of silence."
+method: "DEFAULT"
+questType: "FIGHTING"
 deprecated: false
 objectives:
-  - key: goblin_kills
-    title: "Defeat Goblins at the North Treeline"
-    type: ENTITY_KILL
-    target: minecraft:zombie
+  - key: "goblin_kills"
+    title: "Drive Zombies from the Treeline"
+    type: "ENTITY_KILL"
+    target: "minecraft:zombie"
+    area:
+      displayName: "North Treeline"
+      world: "world"
+      center:
+        x: 110
+        z: -430
+      radius: 40
     amount: 6
+  - key: "spider_kills"
+    title: "Clear Spiders from the Treeline"
+    type: "ENTITY_KILL"
+    target: "minecraft:spider"
     area:
       displayName: "North Treeline"
-      world: world
+      world: "world"
       center:
-        x: 160
-        z: -300
-      radius: 28
-  - key: spider_kills
-    title: "Clear Spiders from the North Treeline"
-    type: ENTITY_KILL
-    target: minecraft:spider
+        x: 110
+        z: -430
+      radius: 40
     amount: 4
-    area:
-      displayName: "North Treeline"
-      world: world
-      center:
-        x: 160
-        z: -300
-      radius: 28
 rewards:
-  - name: MONEY
-    amount: 18
-  - name: SKILL_XP_COMBAT
-    amount: 55
+  - name: "MONEY"
+    amount: 20
+  - name: "SKILL_XP_COMBAT"
+    amount: 60
 requirements:
-  - type: QUEST
-    quest: routes_for_the_watch
+  - type: "QUEST"
+    quest: "routes_for_the_watch"

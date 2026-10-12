@@ -1,38 +1,41 @@
-id: storm_the_raider_camp
+id: "storm_the_raider_camp"
 name: "Storm the Raider Camp"
-description: "The North Treeline is safer, yet raiders still threaten the valley from the Old Quarry Camp. Break their ranks and defeat the enforcers who keep the camp under their command."
-questType: FIGHTING
+description: "The mercenaries have raised their red pennant over the old quarry. Rowan plans one sharp strike before the camp can call for reinforcements."
+method: "DEFAULT"
+questType: "FIGHTING"
 deprecated: false
 objectives:
-  - key: pillager_kills
-    title: "Defeat Raiders at the Old Quarry"
-    type: ENTITY_KILL
-    target: minecraft:pillager
-    amount: 6
+  - key: "pillager_kills"
+    title: "Drive Out the Quarry Raiders"
+    type: "ENTITY_KILL"
+    target: "minecraft:pillager"
     area:
       displayName: "Old Quarry Camp"
-      world: world
+      world: "world"
       center:
-        x: 260
-        z: -210
-      radius: 24
-  - key: enforcer_kills
-    title: "Defeat Enforcers at the Old Quarry"
-    type: ENTITY_KILL
-    target: minecraft:vindicator
-    amount: 2
+        x: 235
+        z: -450
+      radius: 48
+    amount: 8
+  - key: "enforcer_kills"
+    title: "Defeat the Quarry Enforcers"
+    type: "ENTITY_KILL"
+    target: "minecraft:vindicator"
     area:
       displayName: "Old Quarry Camp"
-      world: world
+      world: "world"
       center:
-        x: 260
-        z: -210
-      radius: 24
+        x: 235
+        z: -450
+      radius: 48
+    amount: 3
 rewards:
-  - name: DIAMOND
+  - name: "DIAMOND"
     amount: 2
-  - name: SKILL_XP_COMBAT
-    amount: 95
+  - name: "SKILL_XP_COMBAT"
+    amount: 100
 requirements:
-  - type: QUEST
-    quest: creatures_at_the_treeline
+  - type: "QUEST"
+    quest: "creatures_at_the_treeline"
+  - type: "TALK_TO_NPC"
+    npc: "captain"
