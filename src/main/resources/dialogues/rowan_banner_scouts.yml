@@ -19,6 +19,36 @@ nodes:
           quests:
             - id: "c2_banner_scouts"
               status: "UNLOCKED"
+      - text: "Show me where they ride."
+        action: "START_ENCOUNTER"
+        encounter: "banner_scouts"
+        condition:
+          quests:
+            - id: "c2_banner_scouts"
+              status: "ACTIVE"
+          encounters:
+            - id: "banner_scouts"
+              status: "INCOMPLETE"
+      - text: "Their riders slipped away. Again."
+        action: "START_ENCOUNTER"
+        encounter: "banner_scouts"
+        condition:
+          quests:
+            - id: "c2_banner_scouts"
+              status: "ACTIVE"
+          encounters:
+            - id: "banner_scouts"
+              status: "FAILED"
+      - text: "Some scouts are still on the road."
+        action: "START_ENCOUNTER"
+        encounter: "banner_scouts"
+        condition:
+          quests:
+            - id: "c2_banner_scouts"
+              status: "ACTIVE"
+          encounters:
+            - id: "banner_scouts"
+              status: "COMPLETED"
       - text: "Show me what needs doing."
         action: "OPEN_QUESTS"
       - text: "Until we meet again."

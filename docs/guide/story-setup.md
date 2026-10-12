@@ -2,10 +2,10 @@
 
 Die mitgelieferte Geschichte führt einen frischen Spieler vom Neuankömmling zum
 Verteidiger Ashwoods. Sie enthält fünf Kampagnen, 18 Hauptquests, vier optionale
-Nebenquests, fünf NPCs und vier Wellenkämpfe. Die Texte erzählen die Geschichte;
+Nebenquests, fünf NPCs und fünf Wellenkämpfe. Die Texte erzählen die Geschichte;
 Journal, Guidance und Sidebar erklären die Bedienung.
 
-Das Testmodell veranschlagt etwa **129 Minuten Hauptstory** und **25 Minuten
+Das Testmodell veranschlagt etwa **127 Minuten Hauptstory** und **25 Minuten
 Nebenquests**. Es verwendet vier Minuten je Sammelziel, sechs je gewöhnlichem
 Kampfziel, drei je Lieferziel und 15 je Erkundungsziel. Wellenkämpfe werden einmal
 mit fünf bis sechs Minuten angesetzt. Das ist eine Planung, keine gemessene
@@ -106,6 +106,7 @@ natürliche Bäume, reife Felder, Kohle-/Eisenerz und später Deepslate bereit.
 | Datei / ID | Mittelpunkt x/z | Spawnradius | Wellen | Timeout |
 | --- | --- | ---: | --- | ---: |
 | `farmer_rescue.yml` / `farmer_rescue` | 120 / -310 | 18 | 8 Zombies → 4 Skeletons | 300 s |
+| `banner_scouts.yml` / `banner_scouts` | 145 / -405 | 18 | 4 Pillagers | 240 s |
 | `last_stand.yml` / `last_stand` | 150 / -355 | 22 | 6 Pillagers → 3 Vindicators + 4 Pillagers → 1 Ravager | 360 s |
 | `raider_camp.yml` / `raider_camp` | 235 / -450 | 20 | 5 Pillagers → 3 Vindicators + 3 Pillagers | 360 s |
 | `morwens_end.yml` / `morwens_end` | 180 / -510 | 22 | 8 Zombies → 6 Skeletons → 1 Evoker + 2 Vindicators | 420 s |

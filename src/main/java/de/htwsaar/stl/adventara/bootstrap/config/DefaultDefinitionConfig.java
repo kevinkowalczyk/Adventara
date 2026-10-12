@@ -77,6 +77,7 @@ public class DefaultDefinitionConfig {
 
     public static final List<String> ENCOUNTER_FILES = List.of(
             "farmer_rescue.yml",
+            "banner_scouts.yml",
             "last_stand.yml",
             "raider_camp.yml",
             "morwens_end.yml"

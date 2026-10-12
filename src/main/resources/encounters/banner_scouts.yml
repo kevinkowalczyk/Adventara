@@ -1,0 +1,12 @@
+id: "banner_scouts"
+spawn:
+  world: "world"
+  center:
+    x: 145
+    z: -405
+  radius: 18
+waves:
+  - enemies:
+      - target: "minecraft:pillager"
+        amount: 4
+timeout-seconds: 240

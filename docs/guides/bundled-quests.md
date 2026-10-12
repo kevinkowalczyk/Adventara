@@ -5,7 +5,7 @@ Ashwood, hilfst im Dorf und stellst dich schließlich Morwen. Fünf Kampagnen
 verbinden 18 Hauptquests; vier Nebenquests bleiben unabhängig davon. Elin,
 Bram, Rowan, Mira und Odo begleiten dich mit wechselnden Gesprächen.
 
-Die Richtwerte ergeben 129 Minuten Hauptstory und 25 Minuten Nebenquests.
+Die Richtwerte ergeben 127 Minuten Hauptstory und 25 Minuten Nebenquests.
 Das ist eine Schätzung für eine vorbereitete Welt. Reale Reisezeiten, Ausrüstung
 und die Lage der Dörfer und Ancient City müssen im Spiel geprüft werden.
 
@@ -46,7 +46,7 @@ Nach dem Laden meldet Adventara abholbereite Quests mit einem Journal-Link im Ch
 | --- | --- |
 | Arrival in Ashwood | Elins Erntehilfe im Dialog annehmen → 10 Weizen und 6 Kartoffeln ernten → 12 Eichenstämme an Elin liefern → 6 Zombies im Southfield besiegen |
 | The Ashwood Alarm | Holzauftrag bei Elin annehmen, 20 Stämme schlagen → 32 Bruchstein an Rowan liefern → Verteidigungsquest annehmen und Elins Wellenkampf starten: 8 Zombies, 4 Skelette |
-| The Broken Banner | Brams Arsenalauftrag: 12 Kohle- und 8 Eisenerz → 16 Kohle an Bram liefern → Rowans Banner Scouts im Dialog annehmen, 4 Plünderer auf der North Road → Last Stand at Dawn annehmen und Rowans Encounter mit 10 Plünderern, 3 Dienern und einem Verwüster starten |
+| The Broken Banner | Brams Arsenalauftrag: 12 Kohle- und 8 Eisenerz → 16 Kohle an Bram liefern → Rowans Banner Scouts im Dialog annehmen und ihren Kampf starten: 4 Plünderer auf der North Road → Last Stand at Dawn annehmen und Rowans Encounter mit 10 Plünderern, 3 Dienern und einem Verwüster starten |
 | Roads Beyond Ashwood | Rowans Straßenpatrouille: 6 Zombies und 4 Skelette → 2 verschiedene Dörfer entdecken → 6 Zombies und 4 Spinnen im North Treeline → Storm the Raider Camp im Dialog annehmen und 8 Plünderer sowie 3 Diener im Old Quarry Camp besiegen |
 | The Hollow Below | Odos Archivauftrag im Dialog annehmen und 3 Bücher liefern → bei Mining 5 Brams Deep Ore annehmen: 24 Tiefenschiefer und 6 Tiefenschiefer-Eisenerz → eine Ancient City entdecken → Morwen's End bei Rowan annehmen und den Ruined Courtyard gegen 8 Zombies, 6 Skelette, 2 Diener und Morwen als Magierin verteidigen |
 
@@ -70,7 +70,7 @@ Hauptpfad verfolgen; sie sind für dessen Abschluss nicht nötig.
 
 ## Kämpfe und Gebiete
 
-Die vier Wellenkämpfe heißen `farmer_rescue`, `last_stand`, `raider_camp` und
+Die fünf Wellenkämpfe heißen `farmer_rescue`, `banner_scouts`, `last_stand`, `raider_camp` und
 `morwens_end`. Eine bestätigte Dialogantwort startet den Kampf erst bei aktiver
 zugehöriger Quest. Das Gespräch allein oder eine Ablehnung spawnt keine Gegner.
 
