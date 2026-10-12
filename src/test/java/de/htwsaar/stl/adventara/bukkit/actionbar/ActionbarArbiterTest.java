@@ -51,6 +51,25 @@ class ActionbarArbiterTest {
     }
 
     @Test
+    void menuFeedbackStaysReadableForThreeSecondsBeforeTheWayfinderReturns() {
+        AtomicLong clock = new AtomicLong(1L);
+        ActionbarArbiter arbiter = new ActionbarArbiter(clock::get, blockers());
+        UUID player = UUID.randomUUID();
+
+        assertThat(arbiter.tryDisplay(player, ActionbarPriority.WAYFINDER)).isTrue();
+        assertThat(arbiter.tryDisplay(player, ActionbarPriority.FEEDBACK)).isTrue();
+        clock.addAndGet(2_000_000_000L);
+        assertThat(arbiter.tryDisplay(player, ActionbarPriority.WAYFINDER)).isFalse();
+        assertThat(arbiter.tryDisplay(player, ActionbarPriority.ABILITY)).isFalse();
+        assertThat(arbiter.tryDisplay(player, ActionbarPriority.DIALOG)).isTrue();
+
+        clock.addAndGet(1_000_000_000L);
+        assertThat(arbiter.tryDisplay(player, ActionbarPriority.FEEDBACK)).isTrue();
+        clock.addAndGet(3_000_000_000L);
+        assertThat(arbiter.tryDisplay(player, ActionbarPriority.WAYFINDER)).isTrue();
+    }
+
+    @Test
     void blockersCanHoldTheActionBarForLowerPriorities() {
         UUID talking = UUID.randomUUID();
         ActionbarBlocker conversation = (playerId, priority) ->

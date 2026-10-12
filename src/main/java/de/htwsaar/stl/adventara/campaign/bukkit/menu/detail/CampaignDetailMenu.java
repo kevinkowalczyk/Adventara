@@ -233,7 +233,7 @@ public final class CampaignDetailMenu extends AdventaraMenu {
                 : CampaignMenuTexts.SHOW_GUIDANCE_SIDEBAR;
         MenuAction action = MenuAction.builder().left(hint, () -> {
             boolean nowEnabled = sidebarControl.toggle(viewer);
-            MenuFeedback.info(viewer, nowEnabled
+            controller.info(viewer, nowEnabled
                     ? CampaignMenuTexts.SIDEBAR_ON : CampaignMenuTexts.SIDEBAR_OFF);
             render();
         }).build();

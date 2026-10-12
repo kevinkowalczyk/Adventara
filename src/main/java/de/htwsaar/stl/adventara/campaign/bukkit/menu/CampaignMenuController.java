@@ -58,6 +58,7 @@ public class CampaignMenuController {
     private final ObjectProvider<QuestDetailOpener> questDetailOpeners;
     private final ObjectProvider<QuestGuidanceActions> questActions;
     private final WayfinderService wayfinder;
+    private final MenuFeedback feedback;
     private final GuidanceSidebarControl sidebarControl;
 
     public void openOverview(Player player, AdventaraMenu parent) {
@@ -79,7 +80,7 @@ public class CampaignMenuController {
     public void openQuest(Player player, String questId, AdventaraMenu parent) {
         Optional.ofNullable(questDetailOpeners.getIfAvailable()).ifPresentOrElse(
                 opener -> opener.openDetail(player, questId, parent),
-                () -> MenuFeedback.error(player, MenuFeedback.UNAVAILABLE));
+                () -> feedback.error(player, MenuFeedback.UNAVAILABLE));
     }
 
     public void startOrTrack(Player player, CampaignCardModel card, CampaignOverviewMenu menu) {
@@ -91,7 +92,7 @@ public class CampaignMenuController {
         CampaignDetailView view = menu.view();
         view.campaignId().ifPresentOrElse(
                 id -> changeTracking(player, id, view.tracked()),
-                () -> MenuFeedback.error(player, MenuFeedback.UNAVAILABLE));
+                () -> feedback.error(player, MenuFeedback.UNAVAILABLE));
         refreshDetail(menu);
     }
 
@@ -101,25 +102,25 @@ public class CampaignMenuController {
                 .filter(campaignId::equals).isPresent();
         if (untrack) {
             if (!currentlyTracked) {
-                MenuFeedback.error(player, MenuFeedback.UNAVAILABLE);
+                feedback.error(player, MenuFeedback.UNAVAILABLE);
                 return;
             }
             untracking.untrack(playerId, campaignId);
-            MenuFeedback.info(player, CampaignMenuTexts.UNTRACKED);
+            feedback.info(player, CampaignMenuTexts.UNTRACKED);
             return;
         }
         Optional<CampaignStatus> status = campaignState.getCampaignStatus(playerId, campaignId);
         if (status.filter(value -> value == CampaignStatus.AVAILABLE
                 || value == CampaignStatus.IN_PROGRESS).isEmpty()) {
-            MenuFeedback.error(player, MenuFeedback.UNAVAILABLE);
+            feedback.error(player, MenuFeedback.UNAVAILABLE);
             return;
         }
         interactions.interact(playerId, campaignId);
         if (campaignState.getTrackedCampaign(playerId).filter(campaignId::equals).isPresent()) {
-            MenuFeedback.success(player, status.orElseThrow() == CampaignStatus.AVAILABLE
+            feedback.success(player, status.orElseThrow() == CampaignStatus.AVAILABLE
                     ? CampaignMenuTexts.STARTED : CampaignMenuTexts.TRACKED);
         } else {
-            MenuFeedback.error(player, MenuFeedback.UNAVAILABLE);
+            feedback.error(player, MenuFeedback.UNAVAILABLE);
         }
     }
 
@@ -133,16 +134,16 @@ public class CampaignMenuController {
             case CLAIM_REWARD, ACCEPT_FROM_JOURNAL -> Optional.ofNullable(questActions.getIfAvailable())
                     .ifPresentOrElse(
                             actions -> actions.interact(player, step.questId(), refresh),
-                            () -> MenuFeedback.error(player, MenuFeedback.UNAVAILABLE));
+                            () -> feedback.error(player, MenuFeedback.UNAVAILABLE));
             case TRACK_OBJECTIVES -> Optional.ofNullable(questActions.getIfAvailable())
                     .ifPresentOrElse(
                             actions -> actions.toggleTracking(player, step.questId(), refresh),
-                            () -> MenuFeedback.error(player, MenuFeedback.UNAVAILABLE));
+                            () -> feedback.error(player, MenuFeedback.UNAVAILABLE));
             case UNLOCK_AT_NPC, ACCEPT_AT_NPC, ACCEPT_IN_DIALOGUE -> step.location()
                     .ifPresentOrElse(
                             location -> wayfinder.startWayfinding(player, target(location),
                                     step.locationLabel().orElse(step.title())),
-                            () -> MenuFeedback.info(player, CampaignMenuTexts.NO_CONTACT_LOCATION));
+                            () -> feedback.info(player, CampaignMenuTexts.NO_CONTACT_LOCATION));
         }
     }
 
@@ -150,11 +151,16 @@ public class CampaignMenuController {
         step.location().ifPresentOrElse(
                 location -> wayfinder.startWayfinding(player, target(location),
                         step.locationLabel().orElse(step.title())),
-                () -> MenuFeedback.info(player, CampaignMenuTexts.NO_AREA_LOCATION));
+                () -> feedback.info(player, CampaignMenuTexts.NO_AREA_LOCATION));
     }
 
     private static WayfindingTarget target(GuidanceLocation location) {
         return new WayfindingTarget(location.world(), location.x(), location.z());
+    }
+
+    /** Answers a detail-menu action on the action bar. */
+    public void info(Player player, String message) {
+        feedback.info(player, message);
     }
 
     public boolean isQuestTracked(Player player, String questId) {

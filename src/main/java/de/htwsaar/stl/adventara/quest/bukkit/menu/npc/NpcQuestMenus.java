@@ -1,6 +1,7 @@
 package de.htwsaar.stl.adventara.quest.bukkit.menu.npc;
 
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuFeedback;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.QuestMenus;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -19,6 +20,8 @@ public class NpcQuestMenus {
     private final NpcQuestMenuService service;
     @Getter(AccessLevel.PACKAGE)
     private final QuestMenus questMenus;
+    @Getter(AccessLevel.PACKAGE)
+    private final MenuFeedback feedback;
     private final PlatformTaskScheduler taskScheduler;
 
     /**

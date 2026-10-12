@@ -21,12 +21,12 @@ public final class TrackingFeedback {
     }
 
     /** Must be called in the player's context. */
-    public static void show(Player player, TrackingResult result, String questName) {
+    public static void show(MenuFeedback feedback, Player player, TrackingResult result, String questName) {
         String message = message(result, questName);
         switch (result) {
-            case PINNED -> MenuFeedback.success(player, message);
-            case UNPINNED -> MenuFeedback.info(player, message);
-            default -> MenuFeedback.error(player, message);
+            case PINNED -> feedback.success(player, message);
+            case UNPINNED -> feedback.info(player, message);
+            default -> feedback.error(player, message);
         }
     }
 }

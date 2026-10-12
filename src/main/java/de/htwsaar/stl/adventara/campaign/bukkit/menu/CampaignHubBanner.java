@@ -42,6 +42,7 @@ public class CampaignHubBanner implements HubBannerProvider {
     private final CampaignGuidanceQuery guidanceQuery;
     private final QuestStatusQuery questStatuses;
     private final ObjectProvider<StoryMenuOpener> storyOpeners;
+    private final MenuFeedback feedback;
     private final CampaignGuidancePresenter presenter = new CampaignGuidancePresenter();
 
     @Override
@@ -78,7 +79,7 @@ public class CampaignHubBanner implements HubBannerProvider {
     public void open(Player player, AdventaraMenu parent) {
         Optional.ofNullable(storyOpeners.getIfAvailable()).ifPresentOrElse(
                 opener -> opener.openTracked(player, parent),
-                () -> MenuFeedback.error(player, MenuFeedback.UNAVAILABLE));
+                () -> feedback.error(player, MenuFeedback.UNAVAILABLE));
     }
 
     private static String displayName(Campaign campaign) {

@@ -1,6 +1,5 @@
 package de.htwsaar.stl.adventara.bukkit.actionbar;
 
-import java.time.Duration;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -14,7 +13,6 @@ import org.springframework.stereotype.Component;
 /** Applies a short priority window to action-bar updates shared by multiple features. */
 @Component
 public final class ActionbarArbiter {
-    private static final long PRIORITY_WINDOW_NANOS = Duration.ofSeconds(1).toNanos();
 
     private final ConcurrentMap<UUID, ArbitrationWindow> windows = new ConcurrentHashMap<>();
     private final LongSupplier nanoTime;
@@ -31,7 +29,7 @@ public final class ActionbarArbiter {
     }
 
     /**
-     * Claims the action bar for a priority during the current one-second window.
+     * Claims the action bar for a priority until that priority's hold time has passed.
      * Higher-priority messages can replace lower-priority messages immediately; a registered
      * {@link ActionbarBlocker} can hold the action bar for longer, e.g. during a conversation.
      *
@@ -50,7 +48,7 @@ public final class ActionbarArbiter {
         AtomicBoolean allowed = new AtomicBoolean();
         windows.compute(playerId, (ignored, current) -> {
             if (current == null
-                    || now - current.lastDisplayNanos() >= PRIORITY_WINDOW_NANOS
+                    || now - current.lastDisplayNanos() >= current.priority().holdNanos()
                     || priority.rank() >= current.priority().rank()) {
                 allowed.set(true);
                 return new ArbitrationWindow(priority, now);
