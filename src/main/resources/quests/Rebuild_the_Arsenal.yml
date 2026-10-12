@@ -1,24 +1,25 @@
-id: rebuild_the_arsenal
+id: "rebuild_the_arsenal"
 name: "Rebuild the Arsenal"
-description: "The first attack left the watch with broken blades and barely enough fuel for the forge. Miner Bram needs fresh coal and iron to arm the defenders before the raiders return."
-questType: FARMING
+description: "The watch has survived, but its blades are chipped and its forge is cold. Bram works beside you, teaching the seams of coal and iron that will arm Ashwood against the Ember Banner."
+method: "DEFAULT"
+questType: "FARMING"
 deprecated: false
 objectives:
-  - key: mine_fuel
-    title: "Gather Coal for the Forge"
-    type: BLOCK_BREAK
-    tag: minecraft:coal_ores
+  - key: "mine_fuel"
+    title: "Mine Coal for the Forge"
+    type: "BLOCK_BREAK"
+    tag: "minecraft:coal_ores"
     amount: 12
-  - key: mine_iron
+  - key: "mine_iron"
     title: "Mine Iron for New Blades"
-    type: BLOCK_BREAK
-    tag: minecraft:iron_ores
+    type: "BLOCK_BREAK"
+    tag: "minecraft:iron_ores"
     amount: 8
 rewards:
-  - name: IRON_INGOT
+  - name: "IRON_INGOT"
     amount: 6
-  - name: SKILL_XP_MINING
-    amount: 65
+  - name: "SKILL_XP_MINING"
+    amount: 560
 requirements:
-  - type: TALK_TO_NPC
-    npc: miner
+  - type: "TALK_TO_NPC"
+    npc: "miner"

@@ -1,0 +1,21 @@
+id: "c2_fuel_for_the_forge"
+name: "Fuel for the Forge"
+description: "Bram's new blades need a long, steady heat. Bring coal to the forge before its last embers fade."
+method: "DEFAULT"
+questType: "FARMING"
+deprecated: false
+objectives:
+  - key: "forge_fuel"
+    title: "Bring Coal to Bram"
+    type: "DELIVERY"
+    npc: "miner"
+    item: "coal"
+    amount: 16
+rewards:
+  - name: "MONEY"
+    amount: 20
+  - name: "SKILL_XP_MINING"
+    amount: 40
+requirements:
+  - type: "QUEST"
+    quest: "rebuild_the_arsenal"

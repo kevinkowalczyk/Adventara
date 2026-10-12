@@ -1,16 +1,14 @@
-id: broken_banner
+id: "broken_banner"
 name: "The Broken Banner"
-description: "After The Ashwood Alarm, visit Miner Bram to unlock the forge job. Complete it to unlock the final battle. Accept and complete each quest in your journal; combat targets count anywhere."
-
+description: "Ashwood's defenders need more than courage against the mercenaries. Bram rebuilds the arsenal while Rowan follows the red pennants toward a battle at dawn."
 requirements:
-  - type: CAMPAIGN_COMPLETED
-    campaign: ashwood_alarm
-
+  - type: "CAMPAIGN_COMPLETED"
+    campaign: "ashwood_alarm"
 quests:
-  - rebuild_the_arsenal
-  - last_stand_at_dawn
-
+  - "rebuild_the_arsenal"
+  - "c2_fuel_for_the_forge"
+  - "c2_banner_scouts"
+  - "last_stand_at_dawn"
 completion:
-  final-quest: last_stand_at_dawn
-
+  final-quest: "last_stand_at_dawn"
 next-campaigns: []
