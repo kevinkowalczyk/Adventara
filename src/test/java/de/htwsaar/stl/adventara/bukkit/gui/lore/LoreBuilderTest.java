@@ -91,7 +91,7 @@ class LoreBuilderTest {
                 "",
                 "▸ Left-click · Open details",
                 "▸ Right-click · Track",
-                "▸ Shift-click · Claim rewards");
+                "▸ Shift + Left-click · Claim rewards");
     }
 
     @Test
