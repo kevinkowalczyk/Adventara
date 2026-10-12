@@ -16,6 +16,7 @@ import de.htwsaar.stl.adventara.bukkit.gui.lore.LoreSegment;
 import java.util.stream.Collectors;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import org.junit.jupiter.api.Test;
@@ -31,6 +32,21 @@ class SkillCardsTest {
     }
 
     @Test
+    void valueFormats_ShouldRemainEnglishWithGermanNumberLocale() {
+        Locale previous = Locale.getDefault(Locale.Category.FORMAT);
+        try {
+            Locale.setDefault(Locale.Category.FORMAT, Locale.GERMANY);
+            assertThat(SkillMenuTexts.value(AbilityType.XP_MULTIPLIER, new AbilityValue(1.2)))
+                    .isEqualTo("x1.20");
+            assertThat(text(SkillMenuTexts.experience(
+                    new SkillProgress(SkillType.MINING, 10, 124000, 196000))))
+                    .contains("63%", "1,240 / 1,960 XP");
+        } finally {
+            Locale.setDefault(Locale.Category.FORMAT, previous);
+        }
+    }
+
+    @Test
     void summary_ShouldUseFixedOrderDisplayXpAndNextChangedMilestone() {
         var progress = new SkillProgress(SkillType.WOODCUTTING, 14, 124000, 196000);
         var milestones = new TreeMap<Integer, List<AbilityUpgradeView>>();
@@ -43,7 +59,7 @@ class SkillCardsTest {
         assertThat(card.title()).isEqualTo("Woodcutting · Level 14");
         assertThat(card.iconKey()).isEqualTo("minecraft:diamond_axe");
         String lore = text(card.lore());
-        assertThat(lore).contains("1,240 / 1,960 XP", "Next at Lv 15", "120s → 100s", "Crimson Stem");
+        assertThat(lore).contains("63%", "1,240 / 1,960 XP", "Next at Lv 15", "120s → 100s", "Crimson Stem");
         assertThat(lore).doesNotContain("124000");
     }
 
@@ -65,7 +81,7 @@ class SkillCardsTest {
         var active = AbilityCardModel.from(AbilityType.SUPER_BREAKER, 50, levels,
                 Duration.ofSeconds(60), true, true);
         assertThat(active.active()).isTrue();
-        assertThat(text(active.lore())).contains("Active");
+        assertThat(text(active.lore())).contains("Active", "60s remaining");
     }
 
     @ParameterizedTest

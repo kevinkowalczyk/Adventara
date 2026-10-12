@@ -28,9 +28,12 @@ public record AbilityCardModel(AbilityType ability, String title, String iconKey
                                 + SkillMenuTexts.value(ability, entry.getValue()))),
                 () -> lore.text(SkillMenuTexts.MAX_ABILITY));
         if (activatable) {
-            lore.blank().text(!unlocked ? SkillMenuTexts.LOCKED
-                    : active ? SkillMenuTexts.ACTIVE
-                    : cooldown.isZero() ? SkillMenuTexts.READY : SkillMenuTexts.cooldown(cooldown));
+            lore.blank();
+            if (active) {
+                lore.text(SkillMenuTexts.ACTIVE, MenuColor.ACTIVE);
+            }
+            lore.text(!unlocked ? SkillMenuTexts.LOCKED : cooldown.isZero()
+                    ? SkillMenuTexts.READY : SkillMenuTexts.cooldown(cooldown));
             if (unlocked) {
                 lore.text(SkillMenuTexts.command(ability));
             }

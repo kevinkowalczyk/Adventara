@@ -76,7 +76,7 @@ public final class SkillDetailMenu extends AdventaraMenu {
         }
         for (int index = 0; index < view.road().tiles().size(); index++) {
             var tile = view.road().tiles().get(index);
-            int slot = 19 + SnakeLayout.slotForLevel(index + 1, SkillLevelRoad.ROWS, SkillLevelRoad.COLUMNS);
+            int slot = MenuLayout.slot(2, 1) + SnakeLayout.slotForLevel(index + 1, SkillLevelRoad.ROWS, SkillLevelRoad.COLUMNS);
             set(slot, tile.hidden() ? MenuItems.hidden(SkillMenuItems.material(tile.iconKey()))
                     : SkillMenuItems.card(tile.iconKey(), SkillMenuTexts.level(tile.level()),
                             tile.lore(), tile.glint() ? MenuColor.READY : MenuColor.SECONDARY, tile.glint()));

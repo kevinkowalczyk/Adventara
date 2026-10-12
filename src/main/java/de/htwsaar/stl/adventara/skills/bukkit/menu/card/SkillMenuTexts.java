@@ -3,6 +3,8 @@ package de.htwsaar.stl.adventara.skills.bukkit.menu.card;
 import de.htwsaar.stl.adventara.GuiTextFormat;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.Lore;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.LoreBuilder;
+import de.htwsaar.stl.adventara.bukkit.gui.lore.LoreSegment;
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuColor;
 import de.htwsaar.stl.adventara.skills.application.model.AbilityUpgradeView;
 import de.htwsaar.stl.adventara.skills.application.model.SkillProgress;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
@@ -75,7 +77,9 @@ public final class SkillMenuTexts {
         long required = Math.max(0, progress.experienceToNextLevel());
         long current = Math.clamp(progress.experience(), 0, required);
         int percent = required == 0 ? 100 : (int) (current * 100.0 / required);
-        return new LoreBuilder().progress(percent, 100)
+        var bar = LoreBuilder.progressLine(percent, 100);
+        return new LoreBuilder().line(bar.segments().get(0), bar.segments().get(1),
+                        LoreSegment.of(" " + percent + "%", MenuColor.TEXT))
                 .text(xp(current) + " / " + xp(required) + " XP").build();
     }
 
