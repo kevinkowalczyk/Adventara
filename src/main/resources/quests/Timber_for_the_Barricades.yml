@@ -1,19 +1,20 @@
-id: timber_for_the_barricades
+id: "timber_for_the_barricades"
 name: "Timber for the Barricades"
-description: "Farmer Elin has seen shapes moving beyond the fields, and the watch fears an attack. Help her gather fresh timber for the barricades before the threat reaches Ashwood."
-questType: FARMING
+description: "Elin has seen the dead gathering beyond the fields. Fresh timber will give the watch a line to hold when the night comes."
+method: "DEFAULT"
+questType: "FARMING"
 deprecated: false
 objectives:
-  - key: gather_timber
-    title: "Chop Wood for the Watch"
-    type: BLOCK_BREAK
-    tag: minecraft:logs
-    amount: 12
+  - key: "gather_timber"
+    title: "Cut Timber for the Barricades"
+    type: "BLOCK_BREAK"
+    tag: "minecraft:logs"
+    amount: 20
 rewards:
-  - name: BREAD
+  - name: "BREAD"
     amount: 6
-  - name: SKILL_XP_WOODCUTTING
-    amount: 40
+  - name: "SKILL_XP_WOODCUTTING"
+    amount: 60
 requirements:
-  - type: TALK_TO_NPC
-    npc: farmer
+  - type: "TALK_TO_NPC"
+    npc: "farmer"

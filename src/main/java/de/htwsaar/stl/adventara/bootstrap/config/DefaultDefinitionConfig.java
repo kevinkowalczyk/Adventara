@@ -34,7 +34,8 @@ public class DefaultDefinitionConfig {
             "Timber_for_the_Barricades.yml",
             "miners_materials.yml",
             "p2_firewood_for_elin.yml",
-            "p3_shapes_beyond_the_fields.yml"
+            "p3_shapes_beyond_the_fields.yml",
+            "c1_stones_for_the_wall.yml"
     );
 
     public static final List<String> CAMPAIGN_FILES = List.of(

@@ -1,0 +1,23 @@
+id: "c1_stones_for_the_wall"
+name: "Stones for the Wall"
+description: "Rowan measures the gaps beneath the new wooden barricades. Bring her cobblestone to keep the dead from crawling through."
+method: "DEFAULT"
+questType: "FARMING"
+deprecated: false
+objectives:
+  - key: "wall_stone"
+    title: "Bring Cobblestone to Rowan"
+    type: "DELIVERY"
+    npc: "captain"
+    item: "cobblestone"
+    amount: 32
+rewards:
+  - name: "MONEY"
+    amount: 20
+  - name: "SKILL_XP_MINING"
+    amount: 50
+requirements:
+  - type: "QUEST"
+    quest: "timber_for_the_barricades"
+  - type: "TALK_TO_NPC"
+    npc: "captain"
