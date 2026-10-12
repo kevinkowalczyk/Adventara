@@ -1,26 +1,27 @@
-id: the_miners_spare_tools
+id: "the_miners_spare_tools"
 name: "The Miner's Spare Tools"
-description: "The mine supports are sound again, but Miner Bram has worn his last good pickaxe down to the handle. Help him replenish his coal and iron reserves so the next shift can return to work."
-questType: FARMING
+description: "The supports are sound again, but Bram has worn his last good pickaxe down to the handle. Fresh coal and iron will keep the next shift from waiting in the cold."
+method: "DEFAULT"
+questType: "FARMING"
 deprecated: false
 objectives:
-  - key: mine_coal
-    title: "Mine Coal for the Forge"
-    type: BLOCK_BREAK
-    tag: minecraft:coal_ores
+  - key: "mine_coal"
+    title: "Mine Coal for Bram's Tools"
+    type: "BLOCK_BREAK"
+    tag: "minecraft:coal_ores"
     amount: 10
-  - key: mine_iron
-    title: "Mine Iron for Spare Tools"
-    type: BLOCK_BREAK
-    tag: minecraft:iron_ores
+  - key: "mine_iron"
+    title: "Mine Iron for Bram's Tools"
+    type: "BLOCK_BREAK"
+    tag: "minecraft:iron_ores"
     amount: 6
 rewards:
-  - name: IRON_INGOT
+  - name: "IRON_INGOT"
     amount: 4
-  - name: SKILL_XP_MINING
+  - name: "SKILL_XP_MINING"
     amount: 45
 requirements:
-  - type: QUEST
-    quest: miners_materials
-  - type: TALK_TO_NPC
-    npc: miner
+  - type: "QUEST"
+    quest: "miners_materials"
+  - type: "TALK_TO_NPC"
+    npc: "miner"

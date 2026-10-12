@@ -1,20 +1,21 @@
-id: supplies_for_the_watch
+id: "supplies_for_the_watch"
 name: "Supplies for the Watch"
-description: "Fresh timber is leaving the sawmill again, but the watch still needs supplies for its repairs. Bring oak logs to Miner Bram so he can prepare them for the defenders."
-questType: FARMING
+description: "Mira has timber to spare, and Rowan's watch posts need repairs. Carry oak logs to the captain so the patrol can shelter from the valley weather."
+method: "DEFAULT"
+questType: "FARMING"
 deprecated: false
 objectives:
-  - key: deliver_oak_logs
-    title: "Deliver Oak Logs to the Miner"
-    type: DELIVERY
-    npc: miner
-    item: oak_log
+  - key: "deliver_oak_logs"
+    title: "Bring Oak Logs to Rowan"
+    type: "DELIVERY"
+    npc: "captain"
+    item: "oak_log"
     amount: 8
 rewards:
-  - name: BREAD
+  - name: "BREAD"
     amount: 4
-  - name: MONEY
+  - name: "MONEY"
     amount: 12
 requirements:
-  - type: QUEST
-    quest: a_lumberjacks_day
+  - type: "QUEST"
+    quest: "a_lumberjacks_day"
