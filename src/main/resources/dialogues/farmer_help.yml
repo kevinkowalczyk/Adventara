@@ -25,7 +25,7 @@ nodes:
           encounters:
             - id: "farmer_rescue"
               status: "FAILED"
-      - text: "The Banner hasn't yielded. I'll stand again."
+      - text: "The dead keep coming. I'll stand again."
         action: "START_ENCOUNTER"
         encounter: "farmer_rescue"
         condition:
