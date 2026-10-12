@@ -1,24 +1,27 @@
-id: the_old_farmers_request
-name: "The Old Farmer's Request"
-description: "The wheat is golden and the potatoes are ready, but there are too few hands for the harvest. Gather the ripe crops before the weather turns and the village loses its winter stores."
-questType: FARMING
+id: "the_old_farmers_request"
+name: "Hands for the Harvest"
+description: "Elin has a place at her table for anyone willing to work. The ripe wheat and potatoes will feed the families who have fled the Ember Banner."
+method: "DEFAULT"
+questType: "FARMING"
 deprecated: false
 objectives:
-  - key: wheat_harvest
-    title: "Harvest Mature Wheat"
-    type: BLOCK_BREAK
-    target: minecraft:wheat
-    amount: 8
-  - key: potato_harvest
-    title: "Harvest Mature Potatoes"
-    type: BLOCK_BREAK
-    target: minecraft:potatoes
+  - key: "wheat_harvest"
+    title: "Harvest Ripe Wheat"
+    type: "BLOCK_BREAK"
+    target: "minecraft:wheat"
+    amount: 10
+  - key: "potato_harvest"
+    title: "Lift Ripe Potatoes"
+    type: "BLOCK_BREAK"
+    target: "minecraft:potatoes"
     amount: 6
 rewards:
-  - name: BREAD
+  - name: "BREAD"
     amount: 8
-  - name: MONEY
+  - name: "SKILL_XP_FARMING"
+    amount: 40
+  - name: "MONEY"
     amount: 10
-  - name: SKILL_XP_FARMING
-    amount: 55
-requirements: []
+requirements:
+  - type: "TALK_TO_NPC"
+    npc: "farmer"

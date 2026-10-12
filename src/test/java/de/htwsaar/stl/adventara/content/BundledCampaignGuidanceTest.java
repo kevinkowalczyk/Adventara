@@ -291,7 +291,8 @@ class BundledCampaignGuidanceTest {
 
     private void reset(Campaign campaign) {
         quests.keySet().forEach(id -> questStatuses.put(PLAYER, id, QuestStatus.LOCKED));
-        campaignDefinitions.forEach(value -> campaignCache.put(PLAYER, value.getId(), CampaignStatus.LOCKED));
+        campaignDefinitions.forEach(value -> campaignCache.put(PLAYER, value.getId(),
+                value.getRequirements().isEmpty() ? CampaignStatus.AVAILABLE : CampaignStatus.LOCKED));
         completeParents(campaign);
         campaignCache.put(PLAYER, campaign.getId(), CampaignStatus.AVAILABLE);
     }

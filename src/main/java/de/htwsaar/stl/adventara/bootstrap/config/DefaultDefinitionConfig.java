@@ -32,12 +32,15 @@ public class DefaultDefinitionConfig {
             "The_Old_Farmers_Request.yml",
             "The_Miners_Spare_Tools.yml",
             "Timber_for_the_Barricades.yml",
-            "miners_materials.yml"
+            "miners_materials.yml",
+            "p2_firewood_for_elin.yml",
+            "p3_shapes_beyond_the_fields.yml"
     );
 
     public static final List<String> CAMPAIGN_FILES = List.of(
             "ashwood_alarm.yml",
-            "broken_banner.yml"
+            "broken_banner.yml",
+            "prologue_arrival.yml"
     );
 
     public static final List<String> DIALOGUE_FILES = List.of(
