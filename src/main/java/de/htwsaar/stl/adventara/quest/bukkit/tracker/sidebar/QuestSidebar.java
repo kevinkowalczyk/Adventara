@@ -4,7 +4,6 @@ import io.papermc.paper.scoreboard.numbers.NumberFormat;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.scoreboard.Criteria;
@@ -18,8 +17,7 @@ public final class QuestSidebar {
 
     public static final int MAX_LINES = 15;
 
-    private static final Component TITLE =
-            Component.text("✦ Quests ✦", NamedTextColor.GOLD, TextDecoration.BOLD);
+    private static final Component INITIAL_TITLE = Component.text("✦", NamedTextColor.GOLD);
 
     private final Player player;
     private final Scoreboard scoreboard;
@@ -32,12 +30,15 @@ public final class QuestSidebar {
         this.player = player;
         this.scoreboard = Bukkit.getScoreboardManager().getNewScoreboard();
         this.sidebarObjective = scoreboard.registerNewObjective(
-                "quest_sidebar", Criteria.DUMMY, TITLE);
+                "quest_sidebar", Criteria.DUMMY, INITIAL_TITLE);
         this.sidebarObjective.setDisplaySlot(DisplaySlot.SIDEBAR);
         this.sidebarObjective.numberFormat(NumberFormat.blank());
     }
 
-    public void show(List<Component> lines) {
+    public void show(Component title, List<Component> lines) {
+        if (!title.equals(sidebarObjective.displayName())) {
+            sidebarObjective.displayName(title);
+        }
         updateChangedLines(lines);
         removeUnusedLines(lines.size());
         displayedLines = List.copyOf(lines);

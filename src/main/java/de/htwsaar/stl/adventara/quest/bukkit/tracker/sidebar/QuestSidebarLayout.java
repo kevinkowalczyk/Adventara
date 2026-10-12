@@ -6,303 +6,190 @@ import java.util.Objects;
 import java.util.Optional;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 
-/** Builds the ordered sidebar view within its fixed line budget. */
+/**
+ * Builds the sidebar: the tracked story as title, an optional short next step and route, then the
+ * story's active quests and the manually pinned quests, separated by blank lines.
+ *
+ * <p>When everything does not fit, each quest shows the same maximum number of goals followed by
+ * "+N more goals", so as many quests as possible stay visible. If not even one goal per quest
+ * fits, the budget is filled in order and the remaining quests are summarized as
+ * "+N more quests". Ready quests take a single "Ready to claim" line instead of their goals.</p>
+ */
 public final class QuestSidebarLayout {
 
-    private static final Component SEPARATOR = Component.text("────────────", NamedTextColor.DARK_GRAY);
-    private static final int GUIDANCE_LIMIT = 32;
+    static final String NO_STORY_TITLE = "Tracked quests";
+    static final String READY = "Ready to claim";
+    static final int NAME_WIDTH = 26;
+    static final int GOAL_WIDTH = 22;
 
     private QuestSidebarLayout() {
     }
 
-    public static List<Component> build(
+    /**
+     * @param header story title, next step and route; empty when story guidance is switched off
+     * @param storyQuests active and ready quests of the tracked story, in story order
+     * @param pinnedQuests manually pinned quests outside the story block
+     * @param maxLines line budget of the scoreboard
+     * @return title and lines; no lines means the sidebar is hidden
+     */
+    public static SidebarView build(
             Optional<Header> header,
-            List<SidebarQuest> automaticQuests,
+            List<SidebarQuest> storyQuests,
             List<SidebarQuest> pinnedQuests,
             int maxLines
     ) {
         Objects.requireNonNull(header, "header");
-        Objects.requireNonNull(automaticQuests, "automaticQuests");
+        Objects.requireNonNull(storyQuests, "storyQuests");
         Objects.requireNonNull(pinnedQuests, "pinnedQuests");
-        if (maxLines <= 0) {
-            return List.of();
-        }
 
         List<Component> lines = new ArrayList<>();
-        int priorityLimit = Math.max(0, maxLines - manualReserve(header, automaticQuests, pinnedQuests));
-        appendHeader(header, lines, priorityLimit);
-        appendAutomaticQuests(automaticQuests, lines, priorityLimit);
-        appendPinnedQuests(pinnedQuests, lines, maxLines);
-        return List.copyOf(lines);
+        header.flatMap(Header::nextStep).ifPresent(step -> addIfRoom(lines, maxLines,
+                Component.text("★ ", NamedTextColor.GOLD)
+                        .append(Component.text(step, NamedTextColor.WHITE))));
+        header.flatMap(Header::wayfindingLine).ifPresent(route -> addIfRoom(lines, maxLines,
+                Component.text("  " + route, NamedTextColor.GRAY)));
+
+        List<SidebarQuest> quests = new ArrayList<>(storyQuests);
+        quests.addAll(pinnedQuests);
+        appendQuests(quests, lines, maxLines);
+
+        Component title = Component.text("✦ " + header.flatMap(Header::campaignName).orElse(NO_STORY_TITLE),
+                NamedTextColor.GOLD, TextDecoration.BOLD);
+        return new SidebarView(title, lines);
     }
 
-    private static int manualReserve(
-            Optional<Header> header,
-            List<SidebarQuest> automaticQuests,
-            List<SidebarQuest> pinnedQuests
-    ) {
-        if (pinnedQuests.isEmpty()) {
-            return 0;
-        }
-        // Keep space for the manual section divider and a hint when one or more pins are hidden.
-        return headerHasContent(header) || !automaticQuests.isEmpty() ? 2 : 1;
-    }
-
-    private static void appendHeader(
-            Optional<Header> header,
-            List<Component> lines,
-            int lineLimit
-    ) {
-        if (header.isEmpty()) {
-            return;
-        }
-        Header value = header.get();
-        value.campaignName().ifPresent(name -> addIfRoom(
-                lines, lineLimit, Component.text("✦ " + name, NamedTextColor.GOLD)));
-        value.guidanceStep().ifPresent(step -> addIfRoom(lines, lineLimit,
-                Component.text("★ " + truncate(step, GUIDANCE_LIMIT), NamedTextColor.AQUA)));
-        value.wayfindingLine().ifPresent(line -> addIfRoom(lines, lineLimit,
-                Component.text(line, NamedTextColor.GRAY)));
-    }
-
-    private static void appendAutomaticQuests(
-            List<SidebarQuest> quests,
-            List<Component> lines,
-            int lineLimit
-    ) {
-        if (quests.isEmpty()) {
-            return;
-        }
-        int remaining = lineLimit - lines.size();
-        if (remaining <= 0) {
-            return;
-        }
-        if (remaining == 1) {
-            if (quests.size() == 1) {
-                lines.add(questHeading(quests.getFirst(), true));
-            } else {
-                lines.add(Component.text(quests.size() + " active campaign quests",
-                        NamedTextColor.GRAY));
+    private static void appendQuests(List<SidebarQuest> quests, List<Component> lines, int maxLines) {
+        int longest = quests.stream().mapToInt(quest -> body(quest).size()).max().orElse(0);
+        for (int cap = longest; cap >= 1; cap--) {
+            List<Component> capped = capped(quests, cap, !lines.isEmpty());
+            if (lines.size() + capped.size() <= maxLines) {
+                lines.addAll(capped);
+                return;
             }
-            return;
         }
-        lines.add(SEPARATOR);
-
-        int available = lineLimit - lines.size();
-        int headingCount = Math.min(quests.size(), available);
-        boolean hasMoreQuests = headingCount < quests.size();
-        if (hasMoreQuests) {
-            headingCount = Math.max(0, available - 1);
-        }
-        for (int index = 0; index < headingCount; index++) {
-            lines.add(questHeading(quests.get(index), true));
-        }
-        if (hasMoreQuests) {
-            lines.add(Component.text("+" + (quests.size() - headingCount) + " more quests",
-                    NamedTextColor.GRAY));
-            return;
-        }
-
-        appendAutomaticObjectives(quests, lines, lineLimit);
+        appendInOrder(quests, lines, maxLines);
     }
 
-    private static void appendAutomaticObjectives(
-            List<SidebarQuest> quests,
-            List<Component> lines,
-            int lineLimit
-    ) {
-        int totalObjectives = quests.stream().mapToInt(quest -> quest.objectives().size()).sum();
-        int available = lineLimit - lines.size();
-        if (totalObjectives <= available) {
-            appendObjectivesByQuestOrder(quests, lines, totalObjectives);
-            return;
-        }
-
-        int visibleObjectives = Math.max(0, available - 1);
-        appendObjectivesRoundRobin(quests, lines, visibleObjectives);
-        int hiddenObjectives = totalObjectives - visibleObjectives;
-        if (lines.size() < lineLimit) {
-            lines.add(Component.text("+" + hiddenObjectives + " more goals", NamedTextColor.GRAY));
-        }
-    }
-
-    private static void appendObjectivesByQuestOrder(
-            List<SidebarQuest> quests,
-            List<Component> lines,
-            int count
-    ) {
-        int remaining = count;
+    /** Renders every quest with at most {@code cap} goals each. */
+    private static List<Component> capped(List<SidebarQuest> quests, int cap, boolean afterHeader) {
+        List<Component> lines = new ArrayList<>();
         for (SidebarQuest quest : quests) {
-            for (SidebarObjective objective : quest.objectives()) {
-                if (remaining == 0) {
-                    return;
-                }
-                lines.add(objectiveLine(objective));
-                remaining--;
-            }
-        }
-    }
-
-    private static void appendObjectivesRoundRobin(
-            List<SidebarQuest> quests,
-            List<Component> lines,
-            int count
-    ) {
-        int remaining = count;
-        int objectiveIndex = 0;
-        while (remaining > 0) {
-            for (SidebarQuest quest : quests) {
-                if (objectiveIndex < quest.objectives().size()) {
-                    lines.add(objectiveLine(quest.objectives().get(objectiveIndex)));
-                    remaining--;
-                    if (remaining == 0) {
-                        return;
-                    }
-                }
-            }
-            objectiveIndex++;
-        }
-    }
-
-    private static void appendPinnedQuests(
-            List<SidebarQuest> quests,
-            List<Component> lines,
-            int maxLines
-    ) {
-        if (quests.isEmpty()) {
-            return;
-        }
-
-        int dividerLines = lines.isEmpty() ? 0 : 1;
-        int requiredLines = dividerLines + pinnedLines(quests);
-        if (lines.size() + requiredLines <= maxLines) {
-            if (dividerLines == 1) {
-                lines.add(SEPARATOR);
-            }
-            appendPinnedQuestGroups(quests, lines, maxLines);
-            return;
-        }
-
-        int manualLimit = maxLines - 1;
-        if (!lines.isEmpty() && lines.size() < manualLimit) {
-            lines.add(SEPARATOR);
-        }
-        int hiddenQuests = appendPinnedQuestGroups(quests, lines, manualLimit);
-        if (hiddenQuests == 0) {
-            return;
-        }
-
-        lines.add(Component.text(hiddenPinHint(hiddenQuests), NamedTextColor.GRAY));
-    }
-
-    /** @return the number of quests which did not receive a heading line */
-    private static int appendPinnedQuestGroups(
-            List<SidebarQuest> quests,
-            List<Component> lines,
-            int lineLimit
-    ) {
-        for (int index = 0; index < quests.size(); index++) {
-            SidebarQuest quest = quests.get(index);
-            int minimumQuestLines = quest.objectives().isEmpty() ? 1 : 2;
-            int requiredLines = minimumQuestLines + (index == 0 ? 0 : 1);
-            if (lineLimit - lines.size() < requiredLines) {
-                return quests.size() - index;
-            }
-            if (index > 0) {
+            if (afterHeader || !lines.isEmpty()) {
                 lines.add(Component.empty());
             }
-            int available = lineLimit - lines.size();
-
-            lines.add(questHeading(quest, false));
-            int availableObjectives = lineLimit - lines.size();
-            int objectiveCount = quest.objectives().size();
-            if (objectiveCount <= availableObjectives) {
-                quest.objectives().forEach(objective -> lines.add(objectiveLine(objective)));
-                continue;
+            lines.add(heading(quest));
+            List<Component> body = body(quest);
+            lines.addAll(body.subList(0, Math.min(cap, body.size())));
+            if (body.size() > cap) {
+                lines.add(moreGoals(body.size() - cap));
             }
-
-            if (availableObjectives > 0) {
-                int visibleObjectives = Math.max(0, availableObjectives - 1);
-                for (int objectiveIndex = 0; objectiveIndex < visibleObjectives; objectiveIndex++) {
-                    lines.add(objectiveLine(quest.objectives().get(objectiveIndex)));
-                }
-                lines.add(Component.text("+" + (objectiveCount - visibleObjectives) + " more",
-                        NamedTextColor.GRAY));
-            }
-            return quests.size() - index - 1;
         }
-        return 0;
+        return lines;
     }
 
-    private static Component questHeading(SidebarQuest quest, boolean automatic) {
-        NamedTextColor color = automatic ? NamedTextColor.AQUA : NamedTextColor.GOLD;
-        return Component.text("▶ ", color).append(Component.text(quest.name(), NamedTextColor.YELLOW));
+    /** Fallback for very small budgets: fills lines in order and summarizes the rest. */
+    private static void appendInOrder(List<SidebarQuest> quests, List<Component> lines, int maxLines) {
+        for (int index = 0; index < quests.size(); index++) {
+            SidebarQuest quest = quests.get(index);
+            boolean last = index == quests.size() - 1;
+            // Keep one line for "+N more quests" unless this is the last quest.
+            int limit = last ? maxLines : maxLines - 1;
+            int separator = lines.isEmpty() ? 0 : 1;
+            if (lines.size() + separator + 1 > limit) {
+                if (lines.size() < maxLines) {
+                    lines.add(moreQuests(quests.size() - index));
+                }
+                return;
+            }
+            addSeparator(lines, separator);
+            lines.add(heading(quest));
+            if (!body(quest).isEmpty() && lines.size() < limit) {
+                lines.add(moreGoals(body(quest).size()));
+            }
+        }
     }
 
-    private static Component objectiveLine(SidebarObjective objective) {
-        boolean complete = objective.current() >= objective.required();
-        return Component.text(complete ? "✔ " : "▸ ",
-                        complete ? NamedTextColor.GREEN : NamedTextColor.GRAY)
-                .append(Component.text(objective.title(), NamedTextColor.WHITE))
-                .append(Component.text(" (", NamedTextColor.DARK_GRAY))
-                .append(Component.text(objective.current(),
-                        complete ? NamedTextColor.GREEN : NamedTextColor.YELLOW))
-                .append(Component.text("/", NamedTextColor.GRAY))
-                .append(Component.text(objective.required(),
-                        complete ? NamedTextColor.GREEN : NamedTextColor.WHITE))
-                .append(Component.text(")", NamedTextColor.DARK_GRAY));
+    private static void addSeparator(List<Component> lines, int separator) {
+        if (separator == 1) {
+            lines.add(Component.empty());
+        }
     }
 
-    private static int pinnedLines(List<SidebarQuest> quests) {
-        int questLines = quests.stream().mapToInt(QuestSidebarLayout::lineCount).sum();
-        return questLines + Math.max(0, quests.size() - 1);
+    private static Component moreGoals(int count) {
+        return Component.text(" +" + count + " more goal" + (count == 1 ? "" : "s"), NamedTextColor.GRAY);
     }
 
-    private static int lineCount(SidebarQuest quest) {
-        return 1 + quest.objectives().size();
+    private static Component moreQuests(int count) {
+        return Component.text("+" + count + " more quest" + (count == 1 ? "" : "s"), NamedTextColor.GRAY);
     }
 
-    private static boolean headerHasContent(Optional<Header> header) {
-        return header.map(value -> value.campaignName().isPresent()
-                || value.guidanceStep().isPresent()
-                || value.wayfindingLine().isPresent()).orElse(false);
+    private static Component heading(SidebarQuest quest) {
+        String name = fit(quest.name(), NAME_WIDTH);
+        return quest.ready()
+                ? Component.text("★ " + name, NamedTextColor.GOLD)
+                : Component.text(name, NamedTextColor.AQUA);
     }
 
-    private static void addIfRoom(List<Component> lines, int lineLimit, Component line) {
-        if (lines.size() < lineLimit) {
+    private static List<Component> body(SidebarQuest quest) {
+        if (quest.ready()) {
+            return List.of(Component.text(" ✔ " + READY, NamedTextColor.GREEN));
+        }
+        return quest.objectives().stream().map(QuestSidebarLayout::goal).toList();
+    }
+
+    private static Component goal(SidebarObjective objective) {
+        boolean done = objective.current() >= objective.required();
+        int current = Math.min(objective.current(), objective.required());
+        return Component.text(done ? " ✔ " : " ▸ ", done ? NamedTextColor.GREEN : NamedTextColor.GRAY)
+                .append(Component.text(fit(objective.title(), GOAL_WIDTH),
+                        done ? NamedTextColor.GRAY : NamedTextColor.WHITE))
+                .append(Component.text(" " + current + "/" + objective.required(),
+                        done ? NamedTextColor.GREEN : NamedTextColor.YELLOW));
+    }
+
+    private static void addIfRoom(List<Component> lines, int maxLines, Component line) {
+        if (lines.size() < maxLines) {
             lines.add(line);
         }
     }
 
-    private static String truncate(String value, int maxLength) {
-        if (value.length() <= maxLength) {
-            return value;
+    static String fit(String value, int width) {
+        return value.length() <= width ? value : value.substring(0, width - 1).stripTrailing() + "…";
+    }
+
+    /** What the sidebar shows; empty lines hide it. */
+    public record SidebarView(Component title, List<Component> lines) {
+        public SidebarView {
+            Objects.requireNonNull(title, "title");
+            lines = List.copyOf(lines);
         }
-        return value.substring(0, maxLength - 1) + "…";
     }
 
-    private static String hiddenPinHint(int count) {
-        return "… " + count + " pinned quest" + (count == 1 ? "" : "s") + " hidden";
-    }
-
+    /**
+     * @param campaignName tracked story, shown as the sidebar title
+     * @param nextStep short next action, e.g. "Talk to Farmer Elin"; empty when the quests below
+     *                 already say what to do
+     * @param wayfindingLine active route, e.g. "⬈ 42 m"
+     */
     public record Header(
             Optional<String> campaignName,
-            Optional<String> guidanceStep,
+            Optional<String> nextStep,
             Optional<String> wayfindingLine
     ) {
         public Header {
             Objects.requireNonNull(campaignName, "campaignName");
-            Objects.requireNonNull(guidanceStep, "guidanceStep");
+            Objects.requireNonNull(nextStep, "nextStep");
             Objects.requireNonNull(wayfindingLine, "wayfindingLine");
         }
     }
 
-    public record SidebarQuest(String id, String name, List<SidebarObjective> objectives) {
+    /** @param ready whether the quest waits for its rewards to be claimed */
+    public record SidebarQuest(String id, String name, boolean ready, List<SidebarObjective> objectives) {
         public SidebarQuest {
             Objects.requireNonNull(id, "id");
             Objects.requireNonNull(name, "name");
-            Objects.requireNonNull(objectives, "objectives");
             objectives = List.copyOf(objectives);
         }
     }

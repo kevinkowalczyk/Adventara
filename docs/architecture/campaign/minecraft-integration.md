@@ -49,9 +49,13 @@ no-step states use dedicated cards rather than paginated text.
 shared `GuidanceSidebarControl` in player context. It changes only automatic story output;
 manual quest pins are independent.
 
-The pure sidebar budget limits output to 15 lines, prioritizing story title, next step,
-optional route, story quest summaries and then manual pins. Objective overflow is summarized;
-hidden pins are retained. Quest progress/status, campaign state/tracking, preference changes,
+The sidebar title is the tracked story (otherwise "Tracked quests"). Below it come a short next
+step built from the structured guidance step (`SidebarStepText`: "Talk to Farmer Elin",
+"Claim: …", "New quest: …"; nothing when the step only says to continue an active quest), the
+optional route, the story's active and ready quests and then the manual pins, separated by blank
+lines. Ready quests take one "Ready to claim" line. `QuestSidebarLayout` keeps the 15-line budget
+by capping goals evenly per quest ("+N more goals") and, for very small budgets, summarizing
+quests ("+N more quests"); hidden pins stay pinned. Quest progress/status, campaign state/tracking, preference changes,
 wayfinding updates and `PlayerLoadedEvent` request coalesced refreshes on the player scheduler.
 
 `bukkit.wayfinding.WayfinderService` owns one entity-scheduled route per player, refreshed every second. Repeating

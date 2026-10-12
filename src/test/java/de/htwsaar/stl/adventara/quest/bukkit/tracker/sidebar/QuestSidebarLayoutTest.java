@@ -2,94 +2,137 @@ package de.htwsaar.stl.adventara.quest.bukkit.tracker.sidebar;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import de.htwsaar.stl.adventara.quest.bukkit.tracker.sidebar.QuestSidebarLayout.Header;
+import de.htwsaar.stl.adventara.quest.bukkit.tracker.sidebar.QuestSidebarLayout.SidebarObjective;
+import de.htwsaar.stl.adventara.quest.bukkit.tracker.sidebar.QuestSidebarLayout.SidebarQuest;
+import de.htwsaar.stl.adventara.quest.bukkit.tracker.sidebar.QuestSidebarLayout.SidebarView;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.junit.jupiter.api.Test;
 
 class QuestSidebarLayoutTest {
 
-    private static final PlainTextComponentSerializer PLAIN_TEXT =
-            PlainTextComponentSerializer.plainText();
+    private static final PlainTextComponentSerializer PLAIN = PlainTextComponentSerializer.plainText();
+    private static final Header STORY = new Header(
+            Optional.of("The Ashwood Alarm"), Optional.of("Talk to Farmer Elin"), Optional.of("⬈ 42 m"));
 
     @Test
-    void build_PrioritizesStoryAndCampaignQuestsWithinTheLineBudget() {
-        QuestSidebarLayout.Header header = new QuestSidebarLayout.Header(
-                Optional.of("The Ashwood Alarm"),
-                Optional.of("0123456789012345678901234567890123456789"),
-                Optional.of("⬈ 42 m"));
-        List<QuestSidebarLayout.SidebarQuest> automatic = List.of(
-                quest("defend", "Defend Ashwood", 8),
-                quest("scouts", "Scouts on the Road", 8));
-        List<QuestSidebarLayout.SidebarQuest> pinned = List.of(
-                quest("side", "A Lumberjack's Day", 2));
+    void build_ShouldTitleTheSidebarWithTheStoryAndListStepRouteAndQuests() {
+        SidebarView view = QuestSidebarLayout.build(Optional.of(STORY),
+                List.of(quest("defend", "Defend Ashwood", false, goal("Repel zombies", 8, 8),
+                        goal("Defeat archers", 2, 4))),
+                List.of(quest("side", "A Lumberjack's Day", false, goal("Gather logs", 3, 16))), 15);
 
-        List<String> lines = textLines(QuestSidebarLayout.build(
-                Optional.of(header), automatic, pinned, 15));
-
-        assertThat(lines).hasSize(15);
-        assertThat(lines).containsSubsequence("✦ The Ashwood Alarm", "⬈ 42 m");
-        assertThat(lines.get(1)).startsWith("★ ").hasSize(34).endsWith("…");
-        assertThat(lines.indexOf("▶ Defend Ashwood"))
-                .isLessThan(lines.indexOf("▶ Scouts on the Road"));
-        assertThat(lines).contains("+10 more goals", "… 1 pinned quest hidden");
-        assertThat(lines).doesNotContain("▶ A Lumberjack's Day");
+        assertThat(PLAIN.serialize(view.title())).isEqualTo("✦ The Ashwood Alarm");
+        assertThat(text(view.lines())).containsExactly(
+                "★ Talk to Farmer Elin",
+                "  ⬈ 42 m",
+                "",
+                "Defend Ashwood",
+                " ✔ Repel zombies 8/8",
+                " ▸ Defeat archers 2/4",
+                "",
+                "A Lumberjack's Day",
+                " ▸ Gather logs 3/16");
     }
 
     @Test
-    void build_WhenGuidanceIsDisabledShowsManualPinsWithoutAStoryBlock() {
-        List<QuestSidebarLayout.SidebarQuest> pinned = List.of(
-                quest("first", "First side quest", 1),
-                quest("second", "Second side quest", 1));
+    void build_ShouldCollapseReadyQuestsIntoOneClaimLine() {
+        SidebarView view = QuestSidebarLayout.build(Optional.empty(), List.of(),
+                List.of(quest("timber", "Timber for the Barricades", true, goal("Logs", 20, 20))), 15);
 
-        List<String> lines = textLines(QuestSidebarLayout.build(
-                Optional.empty(), List.of(), pinned, QuestSidebar.MAX_LINES));
-
-        assertThat(lines).containsSubsequence(
-                "▶ First side quest",
-                "▸ Goal 1 (0/1)",
-                "▶ Second side quest",
-                "▸ Goal 1 (0/1)");
-        assertThat(lines).doesNotContain("✦ The Ashwood Alarm");
+        assertThat(text(view.lines())).containsExactly("★ Timber for the Barricades", " ✔ Ready to claim");
     }
 
     @Test
-    void hiddenPinReturnsWhenStoryOutputIsDisabled() {
-        List<QuestSidebarLayout.SidebarQuest> pinned = List.of(quest("side", "Side quest", 1));
-        var header = new QuestSidebarLayout.Header(Optional.of("Story"), Optional.of("Next"),
-                Optional.of("⬈ 42 m"));
+    void build_ShouldUseANeutralTitleWithoutStory() {
+        SidebarView view = QuestSidebarLayout.build(Optional.empty(), List.of(),
+                List.of(quest("side", "Side", false, goal("Goal", 0, 1))), 15);
 
-        List<String> crowded = textLines(QuestSidebarLayout.build(Optional.of(header),
-                List.of(quest("main", "Main quest", 20)), pinned, 15));
-
-        assertThat(crowded).contains("… 1 pinned quest hidden").doesNotContain("▶ Side quest");
-        assertThat(textLines(QuestSidebarLayout.build(Optional.empty(), List.of(), pinned, 15)))
-                .contains("▶ Side quest");
+        assertThat(PLAIN.serialize(view.title())).isEqualTo("✦ Tracked quests");
+        assertThat(text(view.lines())).doesNotContain("★ Talk to Farmer Elin");
     }
 
     @Test
-    void mixedInputsRespectEveryBudgetAndSummarizeHiddenStoryQuests() {
-        var header = new QuestSidebarLayout.Header(Optional.of("Story"), Optional.of("Next"),
-                Optional.of("⬈ 42 m"));
-        List<QuestSidebarLayout.SidebarQuest> automatic = java.util.stream.IntStream.range(0, 20)
-                .mapToObj(index -> quest("main" + index, "Main " + index, index % 4)).toList();
-        for (int budget = 1; budget <= 15; budget++) {
-            assertThat(QuestSidebarLayout.build(Optional.of(header), automatic,
-                    List.of(quest("side", "Side quest", 3)), budget)).hasSizeLessThanOrEqualTo(budget);
-        }
-        assertThat(textLines(QuestSidebarLayout.build(Optional.of(header), automatic,
-                List.of(), 15))).anyMatch(line -> line.matches("\\+\\d+ more quests"));
+    void build_ShouldHideTheSidebarWhenNothingIsShown() {
+        assertThat(QuestSidebarLayout.build(Optional.empty(), List.of(), List.of(), 15).lines()).isEmpty();
     }
 
-    private static QuestSidebarLayout.SidebarQuest quest(String id, String name, int objectives) {
-        List<QuestSidebarLayout.SidebarObjective> values = java.util.stream.IntStream.range(0, objectives)
-                .mapToObj(index -> new QuestSidebarLayout.SidebarObjective("Goal " + (index + 1), 0, 1))
+    @Test
+    void build_ShouldCapGoalsEvenlySoEveryQuestStaysVisible() {
+        SidebarView view = QuestSidebarLayout.build(Optional.of(STORY),
+                List.of(quest("defend", "Defend Ashwood", false, goals(8)),
+                        quest("scouts", "Scouts on the Road", false, goals(8))),
+                List.of(quest("side", "A Lumberjack's Day", false, goals(2))), 15);
+
+        assertThat(text(view.lines())).containsExactly(
+                "★ Talk to Farmer Elin",
+                "  ⬈ 42 m",
+                "",
+                "Defend Ashwood",
+                " ▸ Goal 1 0/1",
+                " +7 more goals",
+                "",
+                "Scouts on the Road",
+                " ▸ Goal 1 0/1",
+                " +7 more goals",
+                "",
+                "A Lumberjack's Day",
+                " ▸ Goal 1 0/1",
+                " +1 more goal");
+    }
+
+    @Test
+    void build_ShouldSummarizeQuestsWithoutRoomForASingleGoal() {
+        List<SidebarQuest> story = IntStream.range(0, 8)
+                .mapToObj(index -> quest("q" + index, "Quest " + index, false, goals(2)))
                 .toList();
-        return new QuestSidebarLayout.SidebarQuest(id, name, values);
+
+        List<String> lines = text(QuestSidebarLayout.build(Optional.of(STORY), story, List.of(), 15).lines());
+
+        assertThat(lines).hasSizeLessThanOrEqualTo(15).contains("Quest 0", " +2 more goals")
+                .anyMatch(line -> line.matches("\\+\\d+ more quests"));
     }
 
-    private static List<String> textLines(List<Component> components) {
-        return components.stream().map(PLAIN_TEXT::serialize).toList();
+    @Test
+    void build_ShouldNeverExceedTheBudget() {
+        List<SidebarQuest> story = IntStream.range(0, 20)
+                .mapToObj(index -> quest("main" + index, "Main " + index, index % 5 == 0, goals(index % 4)))
+                .toList();
+        for (int budget = 1; budget <= 15; budget++) {
+            assertThat(QuestSidebarLayout.build(Optional.of(STORY), story,
+                    List.of(quest("side", "Side", false, goals(3))), budget).lines())
+                    .hasSizeLessThanOrEqualTo(budget);
+        }
+    }
+
+    @Test
+    void build_ShouldShortenLongNamesAndGoals() {
+        SidebarView view = QuestSidebarLayout.build(Optional.empty(), List.of(), List.of(quest("long",
+                "The Extremely Long Quest Name of Ashwood", false,
+                goal("Defeat every single raider of the banner", 1, 10))), 15);
+
+        assertThat(text(view.lines())).containsExactly(
+                "The Extremely Long Quest…", " ▸ Defeat every single r… 1/10");
+    }
+
+    private static SidebarQuest quest(String id, String name, boolean ready, SidebarObjective... goals) {
+        return new SidebarQuest(id, name, ready, List.of(goals));
+    }
+
+    private static SidebarObjective[] goals(int count) {
+        return IntStream.range(0, count).mapToObj(index -> goal("Goal " + (index + 1), 0, 1))
+                .toArray(SidebarObjective[]::new);
+    }
+
+    private static SidebarObjective goal(String title, int current, int required) {
+        return new SidebarObjective(title, current, required);
+    }
+
+    private static List<String> text(List<Component> components) {
+        return components.stream().map(PLAIN::serialize).toList();
     }
 }

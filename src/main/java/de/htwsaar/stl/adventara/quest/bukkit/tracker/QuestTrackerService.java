@@ -8,12 +8,12 @@ import de.htwsaar.stl.adventara.campaign.application.model.CampaignPathNode;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignGuidanceQuery;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignPathQuery;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
-import de.htwsaar.stl.adventara.campaign.application.service.CampaignGuidancePresenter;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressQuery;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import de.htwsaar.stl.adventara.quest.bukkit.tracker.sidebar.QuestSidebar;
 import de.htwsaar.stl.adventara.quest.bukkit.tracker.sidebar.QuestSidebarLayout;
+import de.htwsaar.stl.adventara.quest.bukkit.tracker.sidebar.SidebarStepText;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import java.util.List;
 import java.util.Map;
@@ -24,7 +24,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -41,7 +40,6 @@ public class QuestTrackerService {
     private final PlayerCampaignStateReader campaignState;
     private final CampaignPathQuery campaignPathQuery;
     private final CampaignGuidanceQuery campaignGuidanceQuery;
-    private final CampaignGuidancePresenter guidancePresenter = new CampaignGuidancePresenter();
     private final GuidanceDisplayStatusQuery guidanceDisplayStatus;
     private final GuidanceSidebarControl sidebarControl;
     private final PlayerTaskCoalescer coalescer;
@@ -156,12 +154,12 @@ public class QuestTrackerService {
                 ? pinnedQuests.stream().filter(quest -> !automaticQuestIds.contains(quest.id())).toList()
                 : pinnedQuests;
 
-        List<Component> lines = QuestSidebarLayout.build(
+        QuestSidebarLayout.SidebarView view = QuestSidebarLayout.build(
                 guidanceEnabled ? guidanceHeader(player.getUniqueId(), path) : Optional.empty(),
                 automaticQuests,
                 visiblePins,
                 QuestSidebar.MAX_LINES);
-        tracker.refreshSidebar(lines);
+        tracker.refreshSidebar(view);
     }
 
     private Optional<CampaignPath> trackedCampaignPath(UUID playerId) {
@@ -174,18 +172,17 @@ public class QuestTrackerService {
             Optional<CampaignPath> path
     ) {
         Optional<String> campaignName = path.map(CampaignPath::name);
-        Optional<String> guidanceStep = guidancePresenter.present(
-                        campaignGuidanceQuery.getGuidance(playerId))
+        Optional<String> nextStep = campaignGuidanceQuery.getGuidance(playerId)
                 .highlightedStep()
-                .map(QuestTrackerService::firstLine);
+                .flatMap(SidebarStepText::of);
         Optional<String> wayfindingLine = guidanceDisplayStatus.status(playerId)
                 .map(status -> status.sidebarLine());
 
-        if (campaignName.isEmpty() && guidanceStep.isEmpty() && wayfindingLine.isEmpty()) {
+        if (campaignName.isEmpty() && nextStep.isEmpty() && wayfindingLine.isEmpty()) {
             return Optional.empty();
         }
         return Optional.of(new QuestSidebarLayout.Header(
-                campaignName, guidanceStep, wayfindingLine));
+                campaignName, nextStep, wayfindingLine));
     }
 
     private List<QuestSidebarLayout.SidebarQuest> activeCampaignQuests(
@@ -205,12 +202,7 @@ public class QuestTrackerService {
         return questCatalog.getQuest(node.questId())
                 .map(quest -> tracker.sidebarQuest(quest, node.status() == QuestStatus.READY))
                 .orElseGet(() -> new QuestSidebarLayout.SidebarQuest(
-                        node.questId(), node.questName(), List.of()));
-    }
-
-    private static String firstLine(String text) {
-        int lineBreak = text.indexOf('\n');
-        return lineBreak < 0 ? text : text.substring(0, lineBreak);
+                        node.questId(), node.questName(), node.status() == QuestStatus.READY, List.of()));
     }
 
     private void schedulePlayerAction(UUID playerId, Consumer<Player> action) {
