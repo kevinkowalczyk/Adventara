@@ -6,7 +6,7 @@ import java.util.Objects;
 public record Bearing(double horizontalDistance, String arrow) {
     private static final double SECTOR_BOUNDARY_EPSILON = 1.0e-10;
     private static final String[] ARROWS_BY_YAW_SECTOR = {
-            "⬆", "⬉", "⬅", "⬋", "⬇", "⬊", "➡", "⬈"
+            "⬆", "⬈", "➡", "⬊", "⬇", "⬋", "⬅", "⬉"
     };
 
     public Bearing {
@@ -18,8 +18,9 @@ public record Bearing(double horizontalDistance, String arrow) {
     }
 
     /**
-     * Calculates a horizontal bearing using Minecraft's yaw convention.
-     * Positive relative yaw points to the player's left.
+     * Calculates a horizontal bearing using Minecraft's yaw convention: yaw 0 faces south (+Z),
+     * 90 faces west (-X) and yaw grows while turning right, so a positive relative yaw lies to the
+     * player's right.
      *
      * @param playerX current player X coordinate
      * @param playerZ current player Z coordinate
