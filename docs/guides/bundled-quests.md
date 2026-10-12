@@ -48,11 +48,11 @@ Nach dem Laden meldet Adventara abholbereite Quests mit einem Journal-Link im Ch
 | The Ashwood Alarm | Holzauftrag bei Elin annehmen, 20 Stämme schlagen → 32 Bruchstein an Rowan liefern → Verteidigungsquest annehmen und Elins Wellenkampf starten: 8 Zombies, 4 Skelette |
 | The Broken Banner | Brams Arsenalauftrag: 12 Kohle- und 8 Eisenerz → 16 Kohle an Bram liefern → Rowans Banner Scouts im Dialog annehmen und ihren Kampf starten: 4 Plünderer auf der North Road → Last Stand at Dawn annehmen und Rowans Encounter mit 10 Plünderern, 3 Dienern und einem Verwüster starten |
 | Roads Beyond Ashwood | Rowans Straßenpatrouille: 6 Zombies und 4 Skelette → 2 verschiedene Dörfer entdecken → 6 Zombies und 4 Spinnen im North Treeline → Storm the Raider Camp im Dialog annehmen und 8 Plünderer sowie 3 Diener im Old Quarry Camp besiegen |
-| The Hollow Below | Odos Archivauftrag im Dialog annehmen und 3 Bücher liefern → bei Mining 5 Brams Deep Ore annehmen: 24 Tiefenschiefer und 6 Tiefenschiefer-Eisenerz → eine Ancient City entdecken → Morwen's End bei Rowan annehmen und den Ruined Courtyard gegen 8 Zombies, 6 Skelette, 2 Diener und Morwen als Magierin verteidigen |
+| The Hollow Below | Odos Archivauftrag im Dialog annehmen und 3 Bücher liefern → bei Mining 3 Brams Deep Ore annehmen: 24 Tiefenschiefer und 6 Tiefenschiefer-Eisenerz → eine Ancient City entdecken → Morwen's End bei Rowan annehmen und den Ruined Courtyard gegen 8 Zombies, 6 Skelette, 2 Diener und Morwen als Magierin verteidigen |
 
 Nach dem Abschluss einer Kampagne wird die nächste verfügbar. Starte sie, damit
 Guidance und Sidebar ihrem Pfad folgen. Brams Pflichtbelohnungen und der nötige
-Erzabbau reichen mit der Standard-XP-Kurve für Mining 5; Nebenquests sind dafür
+Erzabbau reichen mit der Standard-XP-Kurve für Mining 3; Nebenquests sind dafür
 nicht erforderlich.
 
 ## Abgaben und Nebenquests

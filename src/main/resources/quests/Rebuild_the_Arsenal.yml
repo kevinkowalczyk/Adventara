@@ -19,7 +19,7 @@ rewards:
   - name: "IRON_INGOT"
     amount: 6
   - name: "SKILL_XP_MINING"
-    amount: 560
+    amount: 70
 requirements:
   - type: "TALK_TO_NPC"
     npc: "miner"

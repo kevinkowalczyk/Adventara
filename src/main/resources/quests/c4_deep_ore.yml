@@ -27,4 +27,4 @@ requirements:
     npc: "miner"
   - type: "SKILL"
     skill: "MINING"
-    level: 5
+    level: 3

@@ -186,9 +186,10 @@ danach folgt die Lieferung `supplies_for_the_watch` an Rowan. Bram bietet
 `miners_materials` unabhängig davon und anschließend `the_miners_spare_tools`.
 Die Hauptstory verlangt keinen dieser Jobs.
 
-Bram vergibt für Rebuild the Arsenal 560 Mining XP statt des ursprünglichen
-Planwerts 70. Zusammen mit Pflicht-Erzabbau und den anderen Storybelohnungen
-reicht das bei der mitgelieferten XP-Kurve für Mining 5 vor Deep Ore. Eigene
+Deep Ore verlangt Mining 3 statt des ursprünglichen Planwerts 5. Pflicht-Erzabbau
+und die Storybelohnungen (u. a. 70 Mining XP für Rebuild the Arsenal) erreichen
+bei der mitgelieferten XP-Kurve Mining 3, für Mining 5 müsste man grinden; ein
+Test prüft das. Eigene
 XP-Kurven und Ability-Multiplikatoren können diese Balance verändern.
 
 ## Story-Achievements und unterstützte Felder
