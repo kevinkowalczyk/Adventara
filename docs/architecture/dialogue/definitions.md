@@ -55,7 +55,7 @@ from `EncounterRegistry`, then validates all loaded configs before invoking `Dia
 |--------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `DialogueIdentityRule`   | Nonblank and unique dialogue ID, start node, and nonempty node map.                                                                                  |
 | `DialogueNodesRule`      | Node and choice text, valid `next` targets, exactly one choice outcome, known action and quest references.                                           |
-| `DialogueConditionsRule` | Nonempty condition blocks, known quest and encounter IDs, valid status and skill names, positive levels, and no duplicate quest, skill or encounter entries within one block. |
+| `DialogueConditionsRule` | Nonempty condition blocks, known quest and encounter IDs, valid status and skill names, exactly one of a quest's `status` and a nonempty `statuses` list, positive levels, and no duplicate quest, skill or encounter entries within one block. |
 | `DialogueEncountersRule` | Known encounter action references and association with `START_ENCOUNTER`. |
 
 Validation covers both dialogue-level and choice-level conditions. The registry aggregates semantic errors and throws `DialogueException` instead of publishing partially mapped definitions. It does not validate whether two eligible dialogues for the same NPC share a priority.

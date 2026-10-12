@@ -292,6 +292,33 @@ class DialogueParserTest {
     }
 
     @Test
+    void parse_ShouldReadAListOfAcceptedQuestStatuses() {
+        // Arrange
+        InputStream dialogueYaml = yaml("""
+                id: welcome
+                start: greeting
+                condition:
+                  quests:
+                    - id: harvest
+                      statuses: ["LOCKED", "UNLOCKED"]
+                nodes:
+                  greeting:
+                    text: "Hello."
+                    choices:
+                      - text: "Bye"
+                        action: CLOSE
+                """);
+
+        // Act
+        DialogueConfig config = parser.parse(dialogueYaml);
+
+        // Assert
+        var quest = config.getCondition().getQuests().getFirst();
+        assertThat(quest.getStatus()).isNull();
+        assertThat(quest.acceptedStatuses()).containsExactly("LOCKED", "UNLOCKED");
+    }
+
+    @Test
     void parse_ShouldRejectDuplicateNodeKeysBeforeValidation() {
         // Arrange
         InputStream dialogueYaml = yaml("""

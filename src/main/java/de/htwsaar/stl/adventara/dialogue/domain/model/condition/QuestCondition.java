@@ -2,17 +2,26 @@ package de.htwsaar.stl.adventara.dialogue.domain.model.condition;
 
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import java.util.Objects;
+import java.util.Set;
 
-public record QuestCondition(String quest, QuestStatus status) implements Condition {
+/** Met while the quest has one of the given statuses; a missing quest counts as locked. */
+public record QuestCondition(String quest, Set<QuestStatus> statuses) implements Condition {
 
     public QuestCondition {
         Objects.requireNonNull(quest);
-        Objects.requireNonNull(status);
+        statuses = Set.copyOf(statuses);
+        if (statuses.isEmpty()) {
+            throw new IllegalArgumentException("statuses must not be empty");
+        }
+    }
+
+    public QuestCondition(String quest, QuestStatus status) {
+        this(quest, Set.of(Objects.requireNonNull(status)));
     }
 
     @Override
     public boolean isMet(ConditionContext context) {
-        return context.questStatuses().getOrDefault(quest, QuestStatus.LOCKED) == this.status;
+        return statuses.contains(context.questStatuses().getOrDefault(quest, QuestStatus.LOCKED));
     }
 
 }
