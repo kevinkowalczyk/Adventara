@@ -18,6 +18,9 @@ campaigns are small and their combat objectives have no configured areas.
   never borrows the tracked story's steps; start/track remains an explicit action.
 - Claim once, accept journal offers, toggle pins and navigate to NPCs/areas. Navigation must not
   remotely accept NPC/dialogue offers. The NPC menu unlocks and accepts in one click.
+- With Timber locked and Ashwood tracked, use an unconditional Farmer Elin dialogue
+  with a visible `OPEN_QUESTS` choice. Verify the contact card appears, starts navigation
+  to her configured location, and leaves the quest locked until accepted at her menu.
 - Check loading, failed, no-tracked-story and no-step cards using controlled player-data states.
 - Toggle sidebar through both menus and `/adventara sidebar on|off`; relog must retain it. Verify
   automatic story quests without manual pins and independent pins when story output is disabled.

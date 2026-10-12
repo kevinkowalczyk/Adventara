@@ -66,10 +66,16 @@ recommends dialogue acceptance for locked quests, even when a reachable choice f
 `UNLOCKED` quest contains `ACCEPT_QUEST`. This rule dates from a lifecycle limitation:
 dialogue acceptance used to return without activating `UNLOCKED` quests.
 `QuestInteractionUseCase.acceptFromDialogue` now activates them, so guidance could
-offer that route as well; the guidance query has not been changed yet. Likewise, guidance never invents a normal
-NPC-menu route when a selected dialogue prevents the existing menu fallback.
-Explicit `OPEN_QUESTS` dialogue navigation remains outside the first offer-query
-implementation; it is not inferred as an automatic fallback.
+offer that route as well; the guidance query has not been changed yet.
+
+Normal NPC-menu offers are reachable when no dialogue is selected, or when the
+selected dialogue explicitly offers a reachable `OPEN_QUESTS` choice.
+`NpcQuestOfferQueryService` asks `DialogueQuestMenuQuery` using the same captured
+player state as requirement evaluation. Only visible, action-free navigation is
+followed; hidden choices, unselected dialogues and state-changing actions do not
+create menu access. Quest scope, availability and requirements still apply.
+This also supports existing server dialogue definitions that open the NPC menu
+instead of exposing direct `ACCEPT_QUEST` choices.
 
 The NPC catalogue is visited once per query in stable ID order. Offers are
 restricted to the tracked campaign and their real NPC. Each configured NPC name

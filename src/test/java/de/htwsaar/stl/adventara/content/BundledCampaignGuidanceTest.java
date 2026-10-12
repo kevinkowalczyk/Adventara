@@ -6,6 +6,8 @@ import static org.mockito.Mockito.when;
 
 import de.htwsaar.stl.adventara.bootstrap.config.DefaultDefinitionConfig;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceAction;
+import de.htwsaar.stl.adventara.campaign.application.model.GuidanceLocation;
+import de.htwsaar.stl.adventara.campaign.bukkit.menu.card.CampaignGuidanceStepCard;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignGuidanceQuery;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignOverviewQuery;
 import de.htwsaar.stl.adventara.campaign.application.service.CampaignGuidanceQueryService;
@@ -25,6 +27,7 @@ import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.definition.mapper.DialogueMapper;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.definition.parser.DialogueParserYamlImpl;
 import de.htwsaar.stl.adventara.dialogue.application.service.DialogueSelectionQueryService;
+import de.htwsaar.stl.adventara.dialogue.application.service.DialogueQuestMenuQueryService;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.adapter.PlayerProgressConditionSource;
 import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterStatusQuery;
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
@@ -68,6 +71,8 @@ import java.time.Duration;
 import org.greenrobot.eventbus.EventBus;
 import org.junit.jupiter.params.provider.ValueSource;
 import java.io.InputStream;
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -100,6 +105,7 @@ class BundledCampaignGuidanceTest {
     private CampaignLifecycleService campaignLifecycle;
     private CampaignGuidanceQuery guidanceQuery;
     private CampaignOverviewQuery overviewQuery;
+    private final DialogueDefinitionSource dialogues = mock(DialogueDefinitionSource.class);
     private final EventBus events = new EventBus();
     private final GreenrobotDomainEventPublisher publisher =
             new GreenrobotDomainEventPublisher(events);
@@ -140,7 +146,6 @@ class BundledCampaignGuidanceTest {
         var scope = new PlayerQuestScopeService(
                 statuses, campaignState, campaigns, questCatalog);
         NpcCatalogQuery npcs;
-        DialogueDefinitionSource dialogues = mock(DialogueDefinitionSource.class);
         List<NpcDefinition> npcDefinitions;
         try (InputStream input = resource("npcs.yml")) {
             npcDefinitions = new NpcDefinitionMapper().map("npcs.yml", npcParser.parse(input));
@@ -165,7 +170,8 @@ class BundledCampaignGuidanceTest {
         guidanceQuery = new CampaignGuidanceQueryService(
                 readiness, campaignState, campaigns, questCatalog, statuses,
                 mock(QuestProgressQuery.class), npcs,
-                new NpcQuestOfferQueryService(questCatalog, questCatalog, scope, dialogueSelection),
+                new NpcQuestOfferQueryService(questCatalog, questCatalog, scope, dialogueSelection,
+                        new DialogueQuestMenuQueryService(dialogues)),
                 new DialogueQuestOfferQueryService(dialogues, conditions));
         overviewQuery = new CampaignOverviewQueryService(
                 campaignState, campaigns, guidanceQuery, statuses);
@@ -204,6 +210,48 @@ class BundledCampaignGuidanceTest {
         });
         assertThat(card.nextGuidanceStep()).hasValueSatisfying(hint ->
                 assertThat(hint).contains("Talk to", npcName, "accept"));
+    }
+
+    @Test
+    void legacyFarmerDialogue_ShouldExposeNpcWaypointThroughOpenQuests() throws Exception {
+        String yaml = """
+                id: farmer_help
+                start: greeting
+                nodes:
+                  greeting:
+                    text: "Accept Defend Ashwood in your Quest Journal before we face them."
+                    choices:
+                      - text: "Show me my quests first."
+                        action: OPEN_QUESTS
+                      - text: "I'm ready. Let's defend the Southfield."
+                        action: START_ENCOUNTER
+                        encounter: farmer_rescue
+                        condition:
+                          encounters:
+                            - id: farmer_rescue
+                              status: INCOMPLETE
+                      - text: "Not yet. I need to prepare."
+                        action: CLOSE
+                """;
+        Dialogue legacy = dialogueMapper.apply(dialogueParser.parse(
+                new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8))));
+        when(dialogues.findByNpcId("farmer")).thenReturn(List.of(legacy));
+        campaignCache.put(PLAYER, "ashwood_alarm", CampaignStatus.IN_PROGRESS);
+        campaignCache.setTrackedCampaign(PLAYER, "ashwood_alarm");
+
+        var guidance = guidanceQuery.getGuidance(PLAYER);
+
+        assertThat(questStatuses.get(PLAYER, "timber_for_the_barricades"))
+                .contains(QuestStatus.LOCKED);
+        assertThat(guidance.steps()).singleElement().satisfies(step -> {
+            assertThat(step.questId()).isEqualTo("timber_for_the_barricades");
+            assertThat(step.action()).isEqualTo(CampaignGuidanceAction.UNLOCK_AT_NPC);
+            var waypoint = CampaignGuidanceStepCard.from(step);
+            assertThat(waypoint.iconKey()).isEqualTo("minecraft:villager_spawn_egg");
+            assertThat(waypoint.locationLabel()).contains("Farmer Elin");
+            assertThat(waypoint.location())
+                    .contains(new GuidanceLocation("world", 95, 64, -340.5));
+        });
     }
 
     @Test

@@ -10,6 +10,7 @@ import de.htwsaar.stl.adventara.dialogue.application.port.DialogueDefinitionSour
 import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.QuestCondition;
 import de.htwsaar.stl.adventara.dialogue.application.service.DialogueSelectionQueryService;
+import de.htwsaar.stl.adventara.dialogue.application.service.DialogueQuestMenuQueryService;
 import de.htwsaar.stl.adventara.dialogue.infrastructure.adapter.PlayerProgressConditionSource;
 import de.htwsaar.stl.adventara.encounters.domain.model.EncounterStatus;
 import de.htwsaar.stl.adventara.encounters.application.port.inbound.EncounterStatusQuery;
@@ -66,7 +67,8 @@ class NpcQuestOfferQueryServiceTest {
                 new PlayerProgressConditionSource(skillService, statusService, encounterStatusService),
                 dialogueRepository);
         offerQuery = new NpcQuestOfferQueryService(
-                questCatalog, npcQuests, questScopeService, dialogues);
+                questCatalog, npcQuests, questScopeService, dialogues,
+                new DialogueQuestMenuQueryService(dialogueRepository));
     }
 
     @Test

@@ -68,6 +68,12 @@ If no dialogue is eligible, `DialogueConversationUseCase.start` returns `false` 
 for dialogue selection and for its own requirement evaluation, so both agree on one
 player state.
 
+`DialogueQuestMenuQuery.isReachable(context, npcId)` reads explicit `OPEN_QUESTS`
+routes from that selected conversation without taking another player snapshot.
+The quest feature uses this route alongside the no-dialogue fallback to determine
+whether its NPC menu is accessible. Opening the menu still uses the existing
+dialogue action at runtime; the query does not open it or bypass quest requirements.
+
 ## Quest lifecycle and menus
 
 `ACCEPT_QUEST` delegates to `QuestInteractionUseCase.acceptFromDialogue`. For a `LOCKED` quest, that service unlocks and activates it; an `UNLOCKED` quest is activated. Active, ready and completed quests return an `AcceptanceResult` without repeating the transition. The session closes and releases the player before invoking the action. It currently does not display the result of the acceptance call.
@@ -99,3 +105,8 @@ The same definition used by two NPCs retains both actual NPC identities across c
 This is a synchronous cache-only query that may run from any thread. Callers must ensure
 player data is ready before interpreting it as campaign guidance; the actual interaction
 always rechecks current conditions. No database access, state changes or events occur.
+
+`DialogueReachability` owns the shared traversal for both the quest-offer and
+quest-menu queries. It returns visible terminal choices, preserving breadth-first
+order and bounding cycles. A choice with both `next` and an action is excluded:
+it is not a terminal action and does not form an action-free navigation edge.
