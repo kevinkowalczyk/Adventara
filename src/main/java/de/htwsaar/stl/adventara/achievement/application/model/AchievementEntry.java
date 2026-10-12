@@ -11,17 +11,19 @@ public record AchievementEntry(
         int progress,
         boolean prerequisitesMet,
         Instant unlockedAt,
-        List<String> prerequisiteTitles
+        List<AchievementPrerequisite> prerequisites
 ) {
 
     public AchievementEntry {
-        prerequisiteTitles = List.copyOf(prerequisiteTitles);
+        prerequisites = List.copyOf(prerequisites);
     }
 
+    /** Uses the prerequisite ids as titles, each met exactly when all of them are. */
     public AchievementEntry(String achievementId, Achievement achievement, int progress,
             boolean prerequisitesMet, Instant unlockedAt) {
         this(achievementId, achievement, progress, prerequisitesMet, unlockedAt,
-                achievement.prerequisites().stream().sorted().toList());
+                achievement.prerequisites().stream().sorted()
+                        .map(id -> new AchievementPrerequisite(id, prerequisitesMet)).toList());
     }
 
     public AchievementDisplayStatus status() {

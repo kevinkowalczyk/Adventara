@@ -2,6 +2,7 @@ package de.htwsaar.stl.adventara.achievement.bukkit.menu.card;
 
 import de.htwsaar.stl.adventara.GuiTextFormat;
 import de.htwsaar.stl.adventara.achievement.application.model.AchievementDisplayStatus;
+import de.htwsaar.stl.adventara.achievement.application.model.AchievementPrerequisite;
 import de.htwsaar.stl.adventara.achievement.bukkit.menu.AchievementStatusFilter;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -44,6 +45,10 @@ public final class AchievementMenuTexts {
             case BLOCKED -> "◇ Complete prerequisites first";
             case LOCKED -> "➜ In progress";
         };
+    }
+
+    public static String prerequisite(AchievementPrerequisite prerequisite) {
+        return (prerequisite.met() ? "✔ " : "✖ ") + prerequisite.title();
     }
 
     public static String filter(AchievementStatusFilter status) {

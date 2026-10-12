@@ -41,8 +41,10 @@ Voraussetzungen gesperrten Einträge. Filterwechsel beginnen auf Kartenseite 1.
 
 Die Zählung **Unlocked N / M** und die Rangzahlen beziehen sich immer auf alle
 Achievements. Darunter stehen bis zu 21 Karten pro Seite. Icons unterscheiden
-Kategorien; gesperrte Titel sind grau, freigeschaltete Titel haben Rangfarbe und
-Glanz. Tooltips nennen Voraussetzungen mit ihren Titeln. Das Freischaltdatum,
+Kategorien; Einträge mit fehlenden Voraussetzungen zeigen stattdessen grauen
+Farbstoff. Noch nicht freigeschaltete Titel sind grau, freigeschaltete Titel haben
+Rangfarbe und Glanz. Tooltips nennen Voraussetzungen mit ihren Titeln, erfüllte
+mit grünem ✔, fehlende mit rotem ✖. Das Freischaltdatum,
 z. B. **12 Oct 2026**, folgt der lokalen Zeitzone des Servers.
 
 Das Menü aktualisiert Fortschritt und neue Freischaltungen automatisch. Öffnen,

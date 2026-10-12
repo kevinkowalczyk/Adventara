@@ -3,6 +3,7 @@ package de.htwsaar.stl.adventara.achievement.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import de.htwsaar.stl.adventara.achievement.application.model.AchievementPrerequisite;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.AchievementRank;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.QuestRequirements;
@@ -27,13 +28,15 @@ class AchievementOverviewTitlesTest {
         var query = new AchievementOverviewService(store, definitions,
                 new AchievementSourceProgress(sources.providers()));
         var entry = query.overview(player).entries().getLast();
-        assertThat(entry.prerequisiteTitles()).containsExactly("First Chapter");
+        assertThat(entry.prerequisites()).containsExactly(new AchievementPrerequisite("First Chapter", false));
         assertThat(entry.prerequisitesMet()).isFalse();
-        assertThatThrownBy(() -> entry.prerequisiteTitles().clear())
+        assertThatThrownBy(() -> entry.prerequisites().clear())
                 .isInstanceOf(UnsupportedOperationException.class);
         assertThat(store.dirtyMarks(player)).isZero();
         store.withPlayer(player, state -> { state.unlocks().put("intro", Instant.EPOCH); return null; });
-        assertThat(query.overview(player).entries().getLast().prerequisitesMet()).isTrue();
+        var unlocked = query.overview(player).entries().getLast();
+        assertThat(unlocked.prerequisitesMet()).isTrue();
+        assertThat(unlocked.prerequisites()).containsExactly(new AchievementPrerequisite("First Chapter", true));
         assertThat(store.dirtyMarks(player)).isZero();
     }
 
