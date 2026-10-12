@@ -29,8 +29,10 @@ public final class ActionbarArbiter {
     }
 
     /**
-     * Claims the action bar for a priority until that priority's hold time has passed.
-     * Higher-priority messages can replace lower-priority messages immediately; a registered
+     * Claims the action bar for a priority until that priority's hold time has passed; a lower
+     * priority waits at most its own maximum wait, so e.g. an ability countdown returns after one
+     * second of menu feedback. Higher-priority messages can replace lower-priority messages
+     * immediately; a registered
      * {@link ActionbarBlocker} can hold the action bar for longer, e.g. during a conversation.
      *
      * @param playerId player whose action bar will be updated
@@ -48,7 +50,7 @@ public final class ActionbarArbiter {
         AtomicBoolean allowed = new AtomicBoolean();
         windows.compute(playerId, (ignored, current) -> {
             if (current == null
-                    || now - current.lastDisplayNanos() >= current.priority().holdNanos()
+                    || now - current.lastDisplayNanos() >= priority.waitNanosBehind(current.priority())
                     || priority.rank() >= current.priority().rank()) {
                 allowed.set(true);
                 return new ArbitrationWindow(priority, now);
