@@ -37,14 +37,19 @@ public class DefaultDefinitionConfig {
             "p3_shapes_beyond_the_fields.yml",
             "c1_stones_for_the_wall.yml",
             "c2_fuel_for_the_forge.yml",
-            "c2_banner_scouts.yml"
+            "c2_banner_scouts.yml",
+            "c4_whispers_in_the_archive.yml",
+            "c4_deep_ore.yml",
+            "c4_the_ancient_city.yml",
+            "c4_morwens_end.yml"
     );
 
     public static final List<String> CAMPAIGN_FILES = List.of(
             "ashwood_alarm.yml",
             "broken_banner.yml",
             "prologue_arrival.yml",
-            "roads_beyond.yml"
+            "roads_beyond.yml",
+            "hollow_below.yml"
     );
 
     public static final List<String> DIALOGUE_FILES = List.of(

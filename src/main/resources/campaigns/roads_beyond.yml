@@ -11,4 +11,5 @@ quests:
   - "storm_the_raider_camp"
 completion:
   final-quest: "storm_the_raider_camp"
-next-campaigns: []
+next-campaigns:
+  - "hollow_below"

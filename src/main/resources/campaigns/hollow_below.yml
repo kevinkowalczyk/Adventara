@@ -1,0 +1,14 @@
+id: "hollow_below"
+name: "The Hollow Below"
+description: "The Banner's violence hides an older wound beneath the mountain. Odo's records and Bram's craft lead to Morwen, who has awakened the dead in the buried city."
+requirements:
+  - type: "CAMPAIGN_COMPLETED"
+    campaign: "roads_beyond"
+quests:
+  - "c4_whispers_in_the_archive"
+  - "c4_deep_ore"
+  - "c4_the_ancient_city"
+  - "c4_morwens_end"
+completion:
+  final-quest: "c4_morwens_end"
+next-campaigns: []
