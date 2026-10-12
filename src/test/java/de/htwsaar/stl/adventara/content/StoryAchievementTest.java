@@ -3,9 +3,8 @@ package de.htwsaar.stl.adventara.content;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
-import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementProgressKey;
-import java.util.function.ToIntFunction;
+import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
 import de.htwsaar.stl.adventara.achievement.domain.service.AchievementEvaluator;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.mapper.AchievementConfigMapper;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.parser.YamlAchievementParserImpl;
@@ -15,6 +14,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 

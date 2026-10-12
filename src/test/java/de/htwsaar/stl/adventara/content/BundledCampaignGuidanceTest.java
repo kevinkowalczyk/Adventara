@@ -212,6 +212,49 @@ class BundledCampaignGuidanceTest {
     }
 
     @Test
+    void everyQuestStage_ShouldExposeAcceptanceObjectivesAndRewardClaiming() {
+        for (Campaign campaign : campaignDefinitions) {
+            reset(campaign);
+            campaignLifecycle.interact(PLAYER, campaign.getId());
+            for (String id : campaign.getQuests()) {
+                // Apply production lifecycle rules after prior rewards have been claimed.
+                questLifecycle.unlockEligible(PLAYER);
+                assertThat(guidanceQuery.getGuidance(PLAYER).steps())
+                        .as("acceptance route for %s", id)
+                        .anySatisfy(step -> {
+                            assertThat(step.questId()).isEqualTo(id);
+                            assertThat(step.action()).isIn(CampaignGuidanceAction.ACCEPT_FROM_JOURNAL,
+                                    CampaignGuidanceAction.ACCEPT_AT_NPC,
+                                    CampaignGuidanceAction.UNLOCK_AT_NPC,
+                                    CampaignGuidanceAction.ACCEPT_IN_DIALOGUE);
+                        });
+                var acceptance = guidanceQuery.getGuidance(PLAYER).steps().stream()
+                        .filter(step -> step.questId().equals(id)).findFirst().orElseThrow();
+                switch (acceptance.action()) {
+                    case ACCEPT_IN_DIALOGUE -> questLifecycle.acceptFromDialogue(PLAYER, id);
+                    case UNLOCK_AT_NPC, ACCEPT_AT_NPC -> questLifecycle.interactAtNpc(PLAYER, id,
+                            acceptance.contact().orElseThrow().npcId());
+                    case ACCEPT_FROM_JOURNAL -> questLifecycle.interact(PLAYER, id);
+                    default -> throw new AssertionError("Expected an acceptance step: " + acceptance);
+                }
+                assertThat(questStatuses.get(PLAYER, id)).contains(QuestStatus.ACTIVE);
+                assertThat(guidanceQuery.getGuidance(PLAYER).steps()).anySatisfy(step -> {
+                    assertThat(step.questId()).isEqualTo(id);
+                    assertThat(step.action()).isEqualTo(CampaignGuidanceAction.TRACK_OBJECTIVES);
+                    assertThat(step.objectives()).hasSize(quests.get(id).objectives().size());
+                });
+                questLifecycle.markReady(PLAYER, id);
+                assertThat(guidanceQuery.getGuidance(PLAYER).steps()).anySatisfy(step -> {
+                    assertThat(step.questId()).isEqualTo(id);
+                    assertThat(step.action()).isEqualTo(CampaignGuidanceAction.CLAIM_REWARD);
+                });
+                questLifecycle.interact(PLAYER, id);
+                assertThat(questStatuses.get(PLAYER, id)).contains(QuestStatus.COMPLETED);
+            }
+        }
+    }
+
+    @Test
     void explicitQuestMenuDialogue_ShouldPreserveLockedNpcOffersAndWaypointLocations() {
         Quest quest = quests.values().stream().filter(value -> value.method() == Availability.DEFAULT)
                 .filter(value -> value.requirements().stream().anyMatch(req -> req instanceof

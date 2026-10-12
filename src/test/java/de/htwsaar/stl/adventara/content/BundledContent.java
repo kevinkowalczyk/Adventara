@@ -1,10 +1,7 @@
 package de.htwsaar.stl.adventara.content;
 
 import de.htwsaar.stl.adventara.bootstrap.config.DefaultDefinitionConfig;
-import de.htwsaar.stl.adventara.testsupport.InMemoryCampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
-import de.htwsaar.stl.adventara.testsupport.InMemoryQuestDefinitions;
-import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
 import de.htwsaar.stl.adventara.campaign.infrastructure.parser.YamlCampaignParserImpl;
 import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
@@ -16,17 +13,20 @@ import de.htwsaar.stl.adventara.encounters.infrastructure.definition.parser.Enco
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
 import de.htwsaar.stl.adventara.npc.infrastructure.definition.mapper.NpcDefinitionMapper;
 import de.htwsaar.stl.adventara.npc.infrastructure.definition.parser.NpcParserImpl;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.config.QuestConfig;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.parser.ObjectiveFactory;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.parser.QuestMapper;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.parser.RequirementFactory;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.parser.YamlQuestParserImpl;
+import de.htwsaar.stl.adventara.testsupport.InMemoryCampaignRepository;
 import de.htwsaar.stl.adventara.testsupport.InMemoryDialogueDefinitions;
+import de.htwsaar.stl.adventara.testsupport.InMemoryQuestDefinitions;
 import java.io.InputStream;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.HashSet;
 import java.util.Map;
 import java.util.function.Function;
 

@@ -95,7 +95,8 @@ class DefaultQuestContentTest {
 
     @Test
     void allDialogues_ShouldBelongToAnNpc() {
-        assertThat(content.npcs.stream().flatMap(npc -> npc.dialogues().stream()).collect(Collectors.toSet()))
+        assertThat(content.npcs.stream().flatMap(npc -> npc.dialogues().stream()).toList())
+                .doesNotHaveDuplicates()
                 .containsExactlyInAnyOrderElementsOf(content.dialogues.keySet());
     }
 
