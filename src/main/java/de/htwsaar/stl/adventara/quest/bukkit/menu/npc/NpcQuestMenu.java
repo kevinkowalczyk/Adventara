@@ -84,9 +84,9 @@ final class NpcQuestMenu extends AdventaraMenu {
         NpcDeliveryFeedback.Message message = NpcDeliveryFeedback.of(
                 menus.getService().deliver(viewer.getUniqueId(), npcId, card.questId()));
         if (message.success()) {
-            MenuFeedback.success(viewer, message.text());
+            menus.getFeedback().success(viewer, message.text());
         } else {
-            MenuFeedback.error(viewer, message.text());
+            menus.getFeedback().error(viewer, message.text());
         }
         render();
     }

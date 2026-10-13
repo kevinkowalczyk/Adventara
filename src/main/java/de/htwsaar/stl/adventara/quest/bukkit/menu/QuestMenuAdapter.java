@@ -2,6 +2,7 @@ package de.htwsaar.stl.adventara.quest.bukkit.menu;
 
 import de.htwsaar.stl.adventara.bukkit.gui.AdventaraMenu;
 import de.htwsaar.stl.adventara.bukkit.gui.guidance.QuestGuidanceActions;
+import de.htwsaar.stl.adventara.bukkit.gui.guidance.SidebarPresence;
 import de.htwsaar.stl.adventara.bukkit.gui.navigation.QuestDetailOpener;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.QuestMenus;
 import java.util.Optional;
@@ -34,7 +35,7 @@ public class QuestMenuAdapter implements QuestDetailOpener, QuestGuidanceActions
     }
 
     @Override
-    public Set<String> trackedQuests(Player player) {
-        return actions.trackedQuests(player);
+    public SidebarPresence sidebarPresence(Player player, String questId) {
+        return actions.trackedQuests(player).of(questId);
     }
 }

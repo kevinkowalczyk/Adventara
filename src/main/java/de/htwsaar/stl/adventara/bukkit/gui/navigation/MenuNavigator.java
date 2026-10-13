@@ -20,16 +20,18 @@ public class MenuNavigator {
     static final String MISSING_MENU = "This menu is not available.";
 
     private final ObjectProvider<MenuOpener> openers;
+    private final MenuFeedback feedback;
 
-    public MenuNavigator(ObjectProvider<MenuOpener> openers) {
+    public MenuNavigator(ObjectProvider<MenuOpener> openers, MenuFeedback feedback) {
         this.openers = openers;
+        this.feedback = feedback;
     }
 
     /** Opens the target menu. Must be called in the player's context. */
     public void open(Player player, MenuTarget target) {
         opener(target).ifPresentOrElse(
                 opener -> opener.open(player),
-                () -> MenuFeedback.error(player, MISSING_MENU));
+                () -> feedback.error(player, MISSING_MENU));
     }
 
     /** Opens the target menu for an online player; must be called in the player's context. */

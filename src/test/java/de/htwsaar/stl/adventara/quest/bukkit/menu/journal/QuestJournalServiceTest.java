@@ -17,6 +17,7 @@ import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestCard;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestCardAction;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestDetail;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.view.QuestViewAssembler;
+import de.htwsaar.stl.adventara.quest.bukkit.tracker.TrackedQuests;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
@@ -90,7 +91,7 @@ class QuestJournalServiceTest {
     @Test
     void cards_ShouldListReadyThenActiveQuestsWithTheTrackedCampaignFirst() {
         List<QuestCard> cards = journal.cards(player, QuestJournalScope.EVERYTHING,
-                QuestJournalTab.READY_AND_ACTIVE, Set.of());
+                QuestJournalTab.READY_AND_ACTIVE, TrackedQuests.NONE);
 
         assertThat(cards).extracting(QuestCard::questId)
                 .containsExactly("side_ready", "defend", "harvest", "side_active");
@@ -98,21 +99,21 @@ class QuestJournalServiceTest {
 
     @Test
     void cards_ShouldShowEachStatusOnItsOwnTab() {
-        assertThat(journal.cards(player, QuestJournalScope.EVERYTHING, QuestJournalTab.AVAILABLE, Set.of()))
+        assertThat(journal.cards(player, QuestJournalScope.EVERYTHING, QuestJournalTab.AVAILABLE, TrackedQuests.NONE))
                 .extracting(QuestCard::questId).containsExactly("firewood");
-        assertThat(journal.cards(player, QuestJournalScope.EVERYTHING, QuestJournalTab.LOCKED, Set.of()))
+        assertThat(journal.cards(player, QuestJournalScope.EVERYTHING, QuestJournalTab.LOCKED, TrackedQuests.NONE))
                 .extracting(QuestCard::questId).containsExactly("npc_offer");
-        assertThat(journal.cards(player, QuestJournalScope.EVERYTHING, QuestJournalTab.COMPLETED, Set.of()))
+        assertThat(journal.cards(player, QuestJournalScope.EVERYTHING, QuestJournalTab.COMPLETED, TrackedQuests.NONE))
                 .extracting(QuestCard::questId).containsExactly("timber");
     }
 
     @Test
     void cards_ShouldRestrictTheScope() {
-        assertThat(journal.cards(player, QuestJournalScope.STORY, QuestJournalTab.READY_AND_ACTIVE, Set.of()))
+        assertThat(journal.cards(player, QuestJournalScope.STORY, QuestJournalTab.READY_AND_ACTIVE, TrackedQuests.NONE))
                 .extracting(QuestCard::questId).containsExactly("defend");
-        assertThat(journal.cards(player, QuestJournalScope.ALL_CAMPAIGNS, QuestJournalTab.READY_AND_ACTIVE, Set.of()))
+        assertThat(journal.cards(player, QuestJournalScope.ALL_CAMPAIGNS, QuestJournalTab.READY_AND_ACTIVE, TrackedQuests.NONE))
                 .extracting(QuestCard::questId).containsExactly("defend", "harvest");
-        assertThat(journal.cards(player, QuestJournalScope.SIDE_QUESTS, QuestJournalTab.READY_AND_ACTIVE, Set.of()))
+        assertThat(journal.cards(player, QuestJournalScope.SIDE_QUESTS, QuestJournalTab.READY_AND_ACTIVE, TrackedQuests.NONE))
                 .extracting(QuestCard::questId).containsExactly("side_ready", "side_active");
     }
 
@@ -120,14 +121,13 @@ class QuestJournalServiceTest {
     void cards_ShouldShowDialogueQuestsOnlyOnceAccepted() {
         lenient().when(scope.getDialogueQuestNames(player)).thenReturn(Set.of("secret"));
 
-        assertThat(journal.cards(player, QuestJournalScope.STORY, QuestJournalTab.READY_AND_ACTIVE, Set.of()))
+        assertThat(journal.cards(player, QuestJournalScope.STORY, QuestJournalTab.READY_AND_ACTIVE, TrackedQuests.NONE))
                 .extracting(QuestCard::questId).containsExactly("defend", "secret");
     }
 
     @Test
     void cards_ShouldOfferUntrackingForTrackedQuests() {
-        QuestCard defend = journal.cards(player, QuestJournalScope.STORY, QuestJournalTab.READY_AND_ACTIVE,
-                Set.of("defend")).getFirst();
+        QuestCard defend = journal.cards(player, QuestJournalScope.STORY, QuestJournalTab.READY_AND_ACTIVE, new TrackedQuests(Set.of("defend"), Set.of())).getFirst();
 
         assertThat(defend.actions()).contains(QuestCardAction.UNTRACK);
         assertThat(defend.lore().plainLines()).first().isEqualTo("alarm name · Combat");
@@ -135,13 +135,13 @@ class QuestJournalServiceTest {
 
     @Test
     void detail_ShouldResolveTheCampaignAndTheNpcContext() {
-        QuestDetail inJournal = journal.detail(player, "npc_offer", Set.of(), Optional.empty()).orElseThrow();
-        QuestDetail atNpc = journal.detail(player, "npc_offer", Set.of(), Optional.of("farmer")).orElseThrow();
+        QuestDetail inJournal = journal.detail(player, "npc_offer", TrackedQuests.NONE, Optional.empty()).orElseThrow();
+        QuestDetail atNpc = journal.detail(player, "npc_offer", TrackedQuests.NONE, Optional.of("farmer")).orElseThrow();
 
         assertThat(inJournal.campaign()).get().extracting(summary -> summary.campaignId()).isEqualTo("alarm");
         assertThat(inJournal.primaryAction()).isEmpty();
         assertThat(atNpc.primaryAction()).contains(QuestCardAction.ACCEPT);
-        assertThat(journal.detail(player, "missing", Set.of(), Optional.empty())).isEmpty();
+        assertThat(journal.detail(player, "missing", TrackedQuests.NONE, Optional.empty())).isEmpty();
     }
 
     private static Quest quest(String id) {

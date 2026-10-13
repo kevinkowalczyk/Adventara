@@ -28,6 +28,7 @@ public class HubCommand implements CommandHolder {
     private final MenuNavigator navigator;
     private final PlatformTaskScheduler taskScheduler;
     private final GuidanceSidebarControl sidebarControl;
+    private final MenuFeedback feedback;
 
     @Override
     public LiteralCommandNode<CommandSourceStack> createCommand() {
@@ -64,9 +65,9 @@ public class HubCommand implements CommandHolder {
             }
             sidebarControl.setEnabled(player, enabled);
             if (enabled) {
-                MenuFeedback.success(player, GuidanceSidebarTexts.ENABLED);
+                feedback.success(player, GuidanceSidebarTexts.ENABLED);
             } else {
-                MenuFeedback.info(player, GuidanceSidebarTexts.DISABLED);
+                feedback.info(player, GuidanceSidebarTexts.DISABLED);
             }
         });
         return Command.SINGLE_SUCCESS;

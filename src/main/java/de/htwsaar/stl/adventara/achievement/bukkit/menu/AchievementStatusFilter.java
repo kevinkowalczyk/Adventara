@@ -1,15 +1,15 @@
 package de.htwsaar.stl.adventara.achievement.bukkit.menu;
 
+import de.htwsaar.stl.adventara.achievement.bukkit.menu.card.AchievementMenuTexts;
+
 public enum AchievementStatusFilter {
     ALL,
     LOCKED,
+    BLOCKED,
     UNLOCKED;
+
     public String displayName() {
-        return switch (this) {
-            case ALL -> "ALL";
-            case LOCKED -> "Locked";
-            case UNLOCKED -> "Unlocked";
-        };
+        return AchievementMenuTexts.filter(this);
     }
 
     public AchievementStatusFilter previous() {

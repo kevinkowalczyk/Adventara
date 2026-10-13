@@ -6,6 +6,7 @@ import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestMenuTexts;
 import de.htwsaar.stl.adventara.quest.bukkit.tracker.QuestTrackerService;
+import de.htwsaar.stl.adventara.quest.bukkit.tracker.TrackedQuests;
 import de.htwsaar.stl.adventara.quest.bukkit.tracker.TrackingFeedback;
 import de.htwsaar.stl.adventara.quest.domain.events.status.NpcInteractionEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestInteractionEvent;
@@ -32,6 +33,7 @@ public class QuestMenuActions {
     private final QuestTrackerService trackerService;
     private final QuestStatusQuery statusQuery;
     private final QuestCatalogQuery questCatalog;
+    private final MenuFeedback feedback;
 
     /**
      * Accepts or claims the quest: through the journal, or at the NPC whose menu is open, where a
@@ -61,12 +63,12 @@ public class QuestMenuActions {
 
         String name = questName(questId);
         if (after.equals(before)) {
-            MenuFeedback.error(player, (before.filter(QuestStatus.READY::equals).isPresent()
+            feedback.error(player, (before.filter(QuestStatus.READY::equals).isPresent()
                     ? QuestMenuTexts.NOT_CLAIMED : QuestMenuTexts.NOT_ACCEPTED).formatted(name));
         } else if (after.filter(QuestStatus.COMPLETED::equals).isPresent()) {
-            MenuFeedback.success(player, QuestMenuTexts.CLAIMED.formatted(name));
+            feedback.success(player, QuestMenuTexts.CLAIMED.formatted(name));
         } else {
-            MenuFeedback.success(player, QuestMenuTexts.ACCEPTED.formatted(name));
+            feedback.success(player, QuestMenuTexts.ACCEPTED.formatted(name));
         }
         afterAction.run();
     }
@@ -83,13 +85,13 @@ public class QuestMenuActions {
     /** Toggles tracking, shows the outcome, and invokes the supplied refresh callback. */
     public void toggleTracking(Player player, String questId, Runnable afterAction) {
         trackerService.toggleTracking(player.getUniqueId(), questId, result -> {
-            TrackingFeedback.show(player, result, questName(questId));
+            TrackingFeedback.show(feedback, player, result, questName(questId));
             afterAction.run();
         });
     }
 
     /** Must be called in the player's context. */
-    public Set<String> trackedQuests(Player player) {
+    public TrackedQuests trackedQuests(Player player) {
         return trackerService.trackedQuests(player.getUniqueId());
     }
 

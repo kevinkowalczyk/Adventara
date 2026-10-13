@@ -7,8 +7,8 @@ import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
-import de.htwsaar.stl.adventara.achievement.bukkit.AchievementGui;
-import de.htwsaar.stl.adventara.bukkit.gui.PaginatedMenu;
+import de.htwsaar.stl.adventara.achievement.bukkit.menu.AchievementMenu;
+import de.htwsaar.stl.adventara.bukkit.gui.AdventaraMenu;
 import org.bukkit.inventory.InventoryHolder;
 
 @AnalyzeClasses(
@@ -18,23 +18,24 @@ import org.bukkit.inventory.InventoryHolder;
 class AchievementPresentationRulesTest {
 
     @ArchTest
-    static final ArchRule achievementGuiShouldOnlyPresentData = noClasses()
-            .that().haveFullyQualifiedName(AchievementGui.class.getName())
+    static final ArchRule achievementMenuShouldOnlyPresentData = noClasses()
+            .that().haveFullyQualifiedName(AchievementMenu.class.getName())
             .should().dependOnClassesThat().resideInAnyPackage(
                     "com.google.common.eventbus..", "..domain.service..", "..infrastructure.service..",
                     "..infrastructure.registry..", "..infrastructure.requirement..",
-                    "..cache..", "..database..", "..persistence..")
+                    "..cache..", "..database..", "..persistence..",
+                    "..application.port..")
             .because("achievement menus render snapshots rather than obtain data or handle events");
 
     @ArchTest
-    static final ArchRule achievementGuiShouldUseExistingMenuContracts = classes()
-            .that().haveFullyQualifiedName(AchievementGui.class.getName())
+    static final ArchRule achievementMenuShouldUseExistingMenuContracts = classes()
+            .that().haveFullyQualifiedName(AchievementMenu.class.getName())
             .should().implement(InventoryHolder.class)
-            .andShould().implement(PaginatedMenu.class);
+            .andShould().beAssignableTo(AdventaraMenu.class);
 
     @ArchTest
-    static final ArchRule achievementGuiShouldNotScheduleTasks = noClasses()
-            .that().haveFullyQualifiedName(AchievementGui.class.getName())
+    static final ArchRule achievementMenuShouldNotScheduleTasks = noClasses()
+            .that().haveFullyQualifiedName(AchievementMenu.class.getName())
             .should().dependOnClassesThat()
             .haveFullyQualifiedName("de.htwsaar.stl.adventara.PlatformTaskScheduler");
 }

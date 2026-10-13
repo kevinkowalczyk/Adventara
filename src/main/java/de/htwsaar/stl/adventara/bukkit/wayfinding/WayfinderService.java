@@ -3,9 +3,9 @@ package de.htwsaar.stl.adventara.bukkit.wayfinding;
 import de.htwsaar.stl.adventara.bukkit.actionbar.ActionbarArbiter;
 import de.htwsaar.stl.adventara.bukkit.actionbar.ActionbarPriority;
 import de.htwsaar.stl.adventara.bukkit.gui.guidance.GuidanceDisplaySnapshot;
-import de.htwsaar.stl.adventara.bukkit.gui.guidance.GuidanceDisplayStatusChanged;
 import de.htwsaar.stl.adventara.bukkit.gui.guidance.GuidanceDisplayStatusQuery;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
+import de.htwsaar.stl.adventara.shared.domain.events.GuidanceDisplayStatusChangedEvent;
 import io.papermc.paper.threadedregions.scheduler.EntityScheduler;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import jakarta.annotation.PreDestroy;
@@ -244,13 +244,13 @@ public class WayfinderService implements GuidanceDisplayStatusQuery, Listener {
     private void showSnapshot(UUID playerId, GuidanceDisplaySnapshot snapshot) {
         GuidanceDisplaySnapshot previous = displaySnapshots.put(playerId, snapshot);
         if (!snapshot.equals(previous)) {
-            eventPublisher.publish(new GuidanceDisplayStatusChanged(playerId));
+            eventPublisher.publish(new GuidanceDisplayStatusChangedEvent(playerId));
         }
     }
 
     private void clearSnapshot(UUID playerId) {
         if (displaySnapshots.remove(playerId) != null) {
-            eventPublisher.publish(new GuidanceDisplayStatusChanged(playerId));
+            eventPublisher.publish(new GuidanceDisplayStatusChangedEvent(playerId));
         }
     }
 

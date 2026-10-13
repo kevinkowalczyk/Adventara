@@ -1,7 +1,9 @@
 package de.htwsaar.stl.adventara.campaign.bukkit.menu.card;
 
+import de.htwsaar.stl.adventara.bukkit.gui.guidance.SidebarPresence;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceAction;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
+import java.util.Optional;
 
 /** Shared player-facing copy used by campaign cards and renderers. */
 public final class CampaignMenuTexts {
@@ -16,6 +18,8 @@ public final class CampaignMenuTexts {
     public static final String START = "Start";
     public static final String TRACK = "Track";
     public static final String UNTRACK = "Untrack";
+    public static final String ON_SIDEBAR_PINNED = "◆ Tracked on sidebar";
+    public static final String ON_SIDEBAR_STORY = "◆ On sidebar with your story";
     public static final String STARTED = "Story started";
     public static final String TRACKED = "Story tracked";
     public static final String UNTRACKED = "Story untracked";
@@ -108,5 +112,14 @@ public final class CampaignMenuTexts {
 
     public static String summary(long completed, long total, long inProgress) {
         return completed + " / " + total + " completed · " + inProgress + " in progress";
+    }
+
+    /** @return the line saying why a quest is on the sidebar, if it is */
+    public static Optional<String> sidebarLine(SidebarPresence sidebar) {
+        return switch (sidebar) {
+            case HIDDEN -> Optional.empty();
+            case PINNED -> Optional.of(ON_SIDEBAR_PINNED);
+            case STORY -> Optional.of(ON_SIDEBAR_STORY);
+        };
     }
 }

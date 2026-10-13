@@ -26,6 +26,29 @@ mit Bedacht: Eine Umbenennung benötigt eine ausdrückliche Datenmigration.
 Die bisherigen IDs `WOODCUTTING_MASTER`, `MONSTER_HUNTER` und `QUEST_HUNTER`
 bleiben bestehen. `MONSTER_HUNTER` zählt weiterhin abgeschlossene Kampfquests.
 
+## Menü im Spiel
+
+`/achievements` oder die Hub-Kachel öffnet die Übersicht. Oben stehen bis zu vier
+Kategorie-Reiter einschließlich **All**. Bei mehr Kategorien blätterst du mit
+**Previous categories** / **Next categories** in der Werkzeugleiste; diese
+Knöpfe ändern die Kartenseite nicht. Die Reiter zu den anderen Menüs bleiben sichtbar.
+
+Der Statusknopf links unten wechselt per Linksklick vorwärts und per Rechtsklick
+rückwärts zwischen **All**, **In progress**, **Blocked** und **Unlocked**.
+**In progress** enthält nur Achievements mit erfüllten Voraussetzungen und zeigt
+den höchsten relativen Fortschritt zuerst. **Blocked** zeigt die noch durch
+Voraussetzungen gesperrten Einträge. Filterwechsel beginnen auf Kartenseite 1.
+
+Die Zählung **Unlocked N / M** und die Rangzahlen beziehen sich immer auf alle
+Achievements. Darunter stehen bis zu 21 Karten pro Seite. Icons unterscheiden
+Kategorien; gesperrte Titel sind grau, freigeschaltete Titel haben Rangfarbe und
+Glanz. Tooltips nennen Voraussetzungen mit ihren Titeln. Das Freischaltdatum,
+z. B. **12 Oct 2026**, folgt der lokalen Zeitzone des Servers.
+
+Das Menü aktualisiert Fortschritt und neue Freischaltungen automatisch. Öffnen,
+Filtern und Blättern schalten selbst kein Achievement frei. Zurück unten links
+führt zum Hub; der Schließen-Knopf beendet die Ansicht.
+
 ## Weiterführende Seiten
 
 - [Aufbau der Achievement-Datei](./definition.md)

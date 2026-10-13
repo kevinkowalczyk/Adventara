@@ -24,7 +24,7 @@ application layer; the menus only prepare views and publish the existing interac
 | Click | Journal | NPC menu |
 |---|---|---|
 | Left | open details | open details |
-| Right | track / untrack (active or tracked quests) | same |
+| Right | pin / unpin (active or pinned quests); active quests of the tracked story are on the sidebar automatically, glint and say "On sidebar with your story", and offer no toggle | same |
 | Shift-left | accept (available) / claim (ready) | accept (also locked quests this NPC unlocks) / claim / deliver |
 
 Accepting and claiming publish `QuestInteractionEvent` (journal) or `NpcInteractionEvent` (NPC

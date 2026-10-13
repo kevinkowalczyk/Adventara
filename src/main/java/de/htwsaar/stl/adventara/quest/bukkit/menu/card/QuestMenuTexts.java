@@ -1,9 +1,11 @@
 package de.htwsaar.stl.adventara.quest.bukkit.menu.card;
 
 import de.htwsaar.stl.adventara.GuiTextFormat;
+import de.htwsaar.stl.adventara.bukkit.gui.guidance.SidebarPresence;
 import de.htwsaar.stl.adventara.bukkit.gui.style.StatusStyle;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
+import java.util.Optional;
 
 /** All player-facing texts of the quest menus in one place, ready to move into a message file. */
 public final class QuestMenuTexts {
@@ -13,6 +15,7 @@ public final class QuestMenuTexts {
     public static final String JOURNAL_TITLE = "Quest Journal";
     public static final String SIDE_QUEST = "Side quest";
     public static final String TRACKED = "◆ Tracked on sidebar";
+    public static final String SHOWN_BY_STORY = "◆ On sidebar with your story";
     public static final String MORE_OBJECTIVES = "+%d more";
     public static final String DESCRIPTION = "Story";
     public static final String OBJECTIVES = "Objectives";
@@ -84,5 +87,14 @@ public final class QuestMenuTexts {
             return title;
         }
         return room <= 1 ? "…" : title.substring(0, room - 1).stripTrailing() + "…";
+    }
+
+    /** @return the card line saying why the quest is on the sidebar, if it is */
+    public static Optional<String> sidebarLine(SidebarPresence sidebar) {
+        return switch (sidebar) {
+            case HIDDEN -> Optional.empty();
+            case PINNED -> Optional.of(TRACKED);
+            case STORY -> Optional.of(SHOWN_BY_STORY);
+        };
     }
 }

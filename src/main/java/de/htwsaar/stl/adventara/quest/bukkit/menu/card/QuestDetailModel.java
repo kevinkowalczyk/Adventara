@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.quest.bukkit.menu.card;
 
+import de.htwsaar.stl.adventara.bukkit.gui.guidance.SidebarPresence;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.LoreBuilder;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignSummary;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestDetail.ObjectiveEntry;
@@ -37,7 +38,7 @@ public final class QuestDetailModel {
 
     /**
      * @param campaign the campaign the quest belongs to, if any
-     * @param tracked whether the quest is pinned to the sidebar
+     * @param sidebar whether the quest is on the sidebar, pinned or through the tracked story
      * @param questNames resolves quest ids in requirements to names
      * @param npcId the NPC whose menu shows the quest; there a locked quest whose requirements
      *              are all met can be accepted in one click
@@ -45,7 +46,7 @@ public final class QuestDetailModel {
     public static QuestDetail of(
             QuestView view,
             Optional<CampaignSummary> campaign,
-            boolean tracked,
+            SidebarPresence sidebar,
             Function<String, String> questNames,
             Optional<String> npcId
     ) {
@@ -64,19 +65,27 @@ public final class QuestDetailModel {
                 view.quest().requirements().stream()
                         .map(requirement -> new RequirementEntry(
                                 QuestObjectives.requirementLabel(requirement, view, questNames),
-                                requirement.isMet(view.requirementContext())))
+                                // Requirements only gate unlocking; afterwards a talk requirement
+                                // would look unmet outside the NPC's menu.
+                                view.status() != QuestStatus.LOCKED
+                                        || requirement.isMet(view.requirementContext())))
                         .toList(),
-                primaryAction(view.status(), tracked, unlockableHere),
-                tracked);
+                primaryAction(view.status(), sidebar, unlockableHere),
+                sidebar);
     }
 
     /** The main button for the status; completed and (elsewhere) locked quests have none. */
-    static Optional<QuestCardAction> primaryAction(QuestStatus status, boolean tracked, boolean unlockableHere) {
+    static Optional<QuestCardAction> primaryAction(
+            QuestStatus status, SidebarPresence sidebar, boolean unlockableHere) {
         return switch (status) {
             case LOCKED -> unlockableHere ? Optional.of(QuestCardAction.ACCEPT) : Optional.empty();
             case UNLOCKED -> Optional.of(QuestCardAction.ACCEPT);
             case READY -> Optional.of(QuestCardAction.CLAIM);
-            case ACTIVE -> Optional.of(tracked ? QuestCardAction.UNTRACK : QuestCardAction.TRACK);
+            case ACTIVE -> switch (sidebar) {
+                case STORY -> Optional.empty();
+                case PINNED -> Optional.of(QuestCardAction.UNTRACK);
+                case HIDDEN -> Optional.of(QuestCardAction.TRACK);
+            };
             case COMPLETED -> Optional.empty();
         };
     }

@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.quest.bukkit.menu.card;
 
+import de.htwsaar.stl.adventara.bukkit.gui.guidance.SidebarPresence;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.LoreBuilder;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.LoreSegment;
 import de.htwsaar.stl.adventara.bukkit.gui.style.MenuColor;
@@ -31,25 +32,25 @@ public final class QuestCardModel {
 
     /**
      * @param campaign the campaign the quest belongs to, if any
-     * @param tracked whether the quest is pinned to the sidebar
+     * @param sidebar whether the quest is on the sidebar, pinned or through the tracked story
      * @param questNames resolves quest ids in requirements to names
      */
     public static QuestCard journalCard(
             QuestView view,
             Optional<CampaignSummary> campaign,
-            boolean tracked,
+            SidebarPresence sidebar,
             Function<String, String> questNames
     ) {
         List<QuestCardAction> actions = new ArrayList<>();
         actions.add(QuestCardAction.OPEN_DETAILS);
-        trackingAction(view.status(), tracked).ifPresent(actions::add);
+        trackingAction(view.status(), sidebar).ifPresent(actions::add);
         switch (view.status()) {
             case UNLOCKED -> actions.add(QuestCardAction.ACCEPT);
             case READY -> actions.add(QuestCardAction.CLAIM);
             default -> {
             }
         }
-        return card(view, campaign, tracked, questNames, actions, Map.of(), Optional.empty());
+        return card(view, campaign, sidebar, questNames, actions, Map.of(), Optional.empty());
     }
 
     /**
@@ -61,14 +62,14 @@ public final class QuestCardModel {
     public static QuestCard npcCard(
             QuestView view,
             Optional<CampaignSummary> campaign,
-            boolean tracked,
+            SidebarPresence sidebar,
             Function<String, String> questNames,
             String npcId,
             Map<String, Integer> carried
     ) {
         List<QuestCardAction> actions = new ArrayList<>();
         actions.add(QuestCardAction.OPEN_DETAILS);
-        trackingAction(view.status(), tracked).ifPresent(actions::add);
+        trackingAction(view.status(), sidebar).ifPresent(actions::add);
         switch (view.status()) {
             case LOCKED -> {
                 if (unmetRequirements(view).isEmpty()) {
@@ -86,7 +87,7 @@ public final class QuestCardModel {
             default -> {
             }
         }
-        return card(view, campaign, tracked, questNames, actions, carried, Optional.of(npcId));
+        return card(view, campaign, sidebar, questNames, actions, carried, Optional.of(npcId));
     }
 
     /** Delivery objectives assigned to this NPC that still need items. */
@@ -104,17 +105,19 @@ public final class QuestCardModel {
         return Math.min(remaining, carried.getOrDefault(objective.getKey(), 0));
     }
 
-    private static Optional<QuestCardAction> trackingAction(QuestStatus status, boolean tracked) {
-        if (tracked) {
-            return Optional.of(QuestCardAction.UNTRACK);
-        }
-        return status == QuestStatus.ACTIVE ? Optional.of(QuestCardAction.TRACK) : Optional.empty();
+    /** Story quests are shown automatically, so only manual pins can be toggled. */
+    private static Optional<QuestCardAction> trackingAction(QuestStatus status, SidebarPresence sidebar) {
+        return switch (sidebar) {
+            case STORY -> Optional.empty();
+            case PINNED -> Optional.of(QuestCardAction.UNTRACK);
+            case HIDDEN -> status == QuestStatus.ACTIVE ? Optional.of(QuestCardAction.TRACK) : Optional.empty();
+        };
     }
 
     private static QuestCard card(
             QuestView view,
             Optional<CampaignSummary> campaign,
-            boolean tracked,
+            SidebarPresence sidebar,
             Function<String, String> questNames,
             List<QuestCardAction> actions,
             Map<String, Integer> carried,
@@ -126,9 +129,7 @@ public final class QuestCardModel {
                 .text(campaign.map(CampaignSummary::name).orElse(QuestMenuTexts.SIDE_QUEST)
                         + " · " + QuestMenuTexts.typeLabel(quest.questType()))
                 .text(QuestMenuTexts.statusLabel(view.status()), style.color());
-        if (tracked) {
-            lore.text(QuestMenuTexts.TRACKED, MenuColor.READY);
-        }
+        QuestMenuTexts.sidebarLine(sidebar).ifPresent(line -> lore.text(line, MenuColor.READY));
         lore.blank();
 
         if (view.status() == QuestStatus.ACTIVE || view.status() == QuestStatus.READY) {
@@ -142,7 +143,7 @@ public final class QuestCardModel {
 
         actions.stream().map(QuestCardAction::hint).forEach(hint -> lore.hint(hint.click(), hint.label()));
         return new QuestCard(quest.id(), style.symbol() + " " + quest.name(), style,
-                view.status() == QuestStatus.READY || tracked, lore.build(), actions,
+                view.status() == QuestStatus.READY || sidebar.shown(), lore.build(), actions,
                 QuestIcons.iconKey(quest), QuestIcons.fallbackKey(quest.questType()));
     }
 

@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.quest.bukkit.menu.card;
 
+import de.htwsaar.stl.adventara.bukkit.gui.guidance.SidebarPresence;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.Lore;
 import de.htwsaar.stl.adventara.bukkit.gui.style.StatusStyle;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignSummary;
@@ -21,7 +22,7 @@ import java.util.Optional;
  * @param rewards one entry per reward
  * @param requirements one entry per requirement
  * @param primaryAction the main toolbar action, if any
- * @param tracked whether the quest is pinned to the sidebar
+ * @param sidebar whether the quest is on the sidebar, pinned or through the tracked story
  */
 public record QuestDetail(
         String questId,
@@ -34,7 +35,7 @@ public record QuestDetail(
         List<RewardEntry> rewards,
         List<RequirementEntry> requirements,
         Optional<QuestCardAction> primaryAction,
-        boolean tracked
+        SidebarPresence sidebar
 ) {
 
     public QuestDetail {
@@ -45,6 +46,7 @@ public record QuestDetail(
         Objects.requireNonNull(story, "story");
         Objects.requireNonNull(campaign, "campaign");
         Objects.requireNonNull(primaryAction, "primaryAction");
+        Objects.requireNonNull(sidebar, "sidebar");
         objectives = List.copyOf(objectives);
         rewards = List.copyOf(rewards);
         requirements = List.copyOf(requirements);

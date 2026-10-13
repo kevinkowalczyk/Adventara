@@ -11,7 +11,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
-import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 
 /** Owns one player's pinned quests; accessed only on that player's entity scheduler. */
@@ -46,13 +45,13 @@ public final class PlayerQuestTracker {
         return pins.unpin(questId);
     }
 
-    public void refreshSidebar(List<Component> lines) {
-        if (lines.isEmpty()) {
+    public void refreshSidebar(QuestSidebarLayout.SidebarView view) {
+        if (view.lines().isEmpty()) {
             sidebar.hide();
             return;
         }
 
-        sidebar.show(lines);
+        sidebar.show(view.title(), view.lines());
     }
 
     /**
@@ -81,6 +80,6 @@ public final class PlayerQuestTracker {
                         completed ? objective.getAmount() : progress.getOrDefault(objective.getKey(), 0),
                         objective.getAmount()))
                 .toList();
-        return new QuestSidebarLayout.SidebarQuest(quest.id(), quest.name(), objectives);
+        return new QuestSidebarLayout.SidebarQuest(quest.id(), quest.name(), completed, objectives);
     }
 }

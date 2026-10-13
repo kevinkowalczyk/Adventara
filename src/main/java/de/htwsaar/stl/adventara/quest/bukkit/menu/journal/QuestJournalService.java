@@ -15,6 +15,7 @@ import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestDetail;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestDetailModel;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.view.QuestView;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.view.QuestViewAssembler;
+import de.htwsaar.stl.adventara.quest.bukkit.tracker.TrackedQuests;
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
@@ -47,10 +48,10 @@ public class QuestJournalService {
     private final CampaignGuidancePresenter guidancePresenter = new CampaignGuidancePresenter();
 
     /**
-     * @param tracked ids of the quests pinned to the player's sidebar
+     * @param tracked quests on the player's sidebar, pinned or through the story
      * @return the cards of the tab within the scope, sorted for the journal
      */
-    public List<QuestCard> cards(UUID player, QuestJournalScope scope, QuestJournalTab tab, Set<String> tracked) {
+    public List<QuestCard> cards(UUID player, QuestJournalScope scope, QuestJournalTab tab, TrackedQuests tracked) {
         Objects.requireNonNull(player, "player");
         Map<String, QuestStatus> statuses = statusQuery.allFor(player);
         List<Quest> quests = visibleQuests(player, scope).stream()
@@ -62,7 +63,7 @@ public class QuestJournalService {
                 .map(view -> new QuestCardOrdering.Entry(view, campaignCatalog.campaignOfQuest(view.quest().id())))
                 .sorted(QuestCardOrdering.comparator(trackedCampaign))
                 .map(entry -> QuestCardModel.journalCard(entry.view(), entry.campaign(),
-                        tracked.contains(entry.view().quest().id()), this::questName))
+                        tracked.of(entry.view().quest().id()), this::questName))
                 .toList();
     }
 
@@ -70,12 +71,12 @@ public class QuestJournalService {
      * @param npcId the NPC whose menu shows the quest, so its talk requirement counts as met
      * @return the quest's details, or empty if the quest has no definition (anymore)
      */
-    public Optional<QuestDetail> detail(UUID player, String questId, Set<String> tracked, Optional<String> npcId) {
+    public Optional<QuestDetail> detail(UUID player, String questId, TrackedQuests tracked, Optional<String> npcId) {
         return questCatalog.getQuest(questId).map(quest -> {
             QuestView view = viewAssembler.assemble(player, List.of(quest), statusQuery.allFor(player), npcId)
                     .getFirst();
             return QuestDetailModel.of(view, campaignCatalog.campaignOfQuest(questId),
-                    tracked.contains(questId), this::questName, npcId);
+                    tracked.of(questId), this::questName, npcId);
         });
     }
 

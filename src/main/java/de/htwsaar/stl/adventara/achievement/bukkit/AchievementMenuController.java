@@ -1,21 +1,23 @@
 package de.htwsaar.stl.adventara.achievement.bukkit;
 
 import de.htwsaar.stl.adventara.PlatformTaskScheduler;
-import de.htwsaar.stl.adventara.achievement.domain.events.AchievementProgressChangedEvent;
-import de.htwsaar.stl.adventara.achievement.domain.events.AchievementUnlockedEvent;
 import de.htwsaar.stl.adventara.achievement.application.model.AchievementOverview;
 import de.htwsaar.stl.adventara.achievement.application.port.inbound.AchievementOverviewQuery;
+import de.htwsaar.stl.adventara.achievement.bukkit.menu.AchievementMenu;
 import de.htwsaar.stl.adventara.achievement.bukkit.menu.AchievementMenuCoordinator;
+import de.htwsaar.stl.adventara.achievement.domain.events.AchievementProgressChangedEvent;
+import de.htwsaar.stl.adventara.achievement.domain.events.AchievementUnlockedEvent;
+import de.htwsaar.stl.adventara.bukkit.gui.navigation.MenuNavigator;
 import de.htwsaar.stl.adventara.playerdata.domain.events.PlayerLeftEvent;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import java.time.Duration;
+import java.time.ZoneId;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.ClickType;
 import org.greenrobot.eventbus.Subscribe;
 import org.springframework.stereotype.Component;
 
@@ -27,18 +29,18 @@ public class AchievementMenuController {
     private final DomainEventSubscriptions eventSubscriptions;
     private static final Duration LOADING_REFRESH_INTERVAL = Duration.ofMillis(250);
 
-    private final AchievementFactory itemFactory;
+    private final MenuNavigator navigator;
     private final AchievementOverviewQuery achievements;
-    private final AchievementMenuCoordinator<AchievementGui> menus;
+    private final AchievementMenuCoordinator<AchievementMenu> menus;
 
     public AchievementMenuController(
-            AchievementFactory itemFactory,
+            MenuNavigator navigator,
             AchievementOverviewQuery achievements,
             PlatformTaskScheduler scheduler,
             DomainEventSubscriptions eventSubscriptions
     ) {
         this.eventSubscriptions = eventSubscriptions;
-        this.itemFactory = itemFactory;
+        this.navigator = navigator;
         this.achievements = achievements;
         menus = new AchievementMenuCoordinator<>(scheduler);
     }
@@ -48,22 +50,21 @@ public class AchievementMenuController {
             update(menu);
             Player player = Bukkit.getPlayer(playerId);
             if (player != null) {
-                player.openInventory(menu.getInventory());
+                menu.open(player);
             }
         });
     }
 
-    private AchievementGui createMenu(UUID playerId) {
-        if (Bukkit.getPlayer(playerId) == null) {
-            return null;
-        }
-        return new AchievementGui(playerId, itemFactory);
+    private AchievementMenu createMenu(UUID playerId) {
+        Player player = Bukkit.getPlayer(playerId);
+        return player == null ? null
+                : new AchievementMenu(player, navigator, this, ZoneId.systemDefault());
     }
 
-    private void update(AchievementGui menu) {
+    private void update(AchievementMenu menu) {
         try {
             AchievementOverview overview = achievements.overview(menu.player());
-            menu.render(overview);
+            menu.update(overview);
             if (!overview.ready() && !overview.failed()) {
                 menus.refreshAfter(menu.player(), menu, LOADING_REFRESH_INTERVAL, this::update);
             }
@@ -73,23 +74,7 @@ public class AchievementMenuController {
         }
     }
 
-    public void click(UUID playerId, AchievementGui menu, int slot, ClickType click) {
-        if (!playerId.equals(menu.player()) || (!click.isLeftClick() && !click.isRightClick())) {
-            return;
-        }
-        menus.act(playerId, menu, current -> {
-            if (current.isPageButton(slot)) {
-                current.changePage(slot);
-            } else if (current.isFilterButton(slot)) {
-                current.changeFilter(slot, click.isRightClick());
-            } else {
-                return;
-            }
-            update(current);
-        });
-    }
-
-    public void close(UUID playerId, AchievementGui menu) {
+    public void close(UUID playerId, AchievementMenu menu) {
         menus.close(playerId, menu);
     }
 

@@ -1,0 +1,48 @@
+package de.htwsaar.stl.adventara.quest.bukkit.tracker.sidebar;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceAction;
+import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceContact;
+import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceStep;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+
+class SidebarStepTextTest {
+
+    private static final CampaignGuidanceContact ELIN = new CampaignGuidanceContact("farmer", "Farmer Elin");
+
+    @Test
+    void of_ShouldOmitStepsTheQuestListAlreadyShows() {
+        assertThat(SidebarStepText.of(step(CampaignGuidanceAction.TRACK_OBJECTIVES, Optional.empty()))).isEmpty();
+    }
+
+    @Test
+    void of_ShouldNameTheQuestForJournalActions() {
+        assertThat(SidebarStepText.of(step(CampaignGuidanceAction.CLAIM_REWARD, Optional.empty())))
+                .contains("Claim: Defend Ashwood");
+        assertThat(SidebarStepText.of(step(CampaignGuidanceAction.ACCEPT_FROM_JOURNAL, Optional.empty())))
+                .contains("New quest: Defend Ashwood");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = CampaignGuidanceAction.class, names = {"UNLOCK_AT_NPC", "ACCEPT_AT_NPC", "ACCEPT_IN_DIALOGUE"})
+    void of_ShouldNameTheNpcForNpcActions(CampaignGuidanceAction action) {
+        assertThat(SidebarStepText.of(step(action, Optional.of(ELIN)))).contains("Talk to Farmer Elin");
+    }
+
+    @Test
+    void of_ShouldShortenLongQuestNames() {
+        CampaignGuidanceStep step = new CampaignGuidanceStep("long", "The Extremely Long Quest Name of Ashwood",
+                CampaignGuidanceAction.CLAIM_REWARD, Optional.empty(), List.of());
+
+        assertThat(SidebarStepText.of(step)).contains("Claim: The Extremely Long…");
+    }
+
+    private static CampaignGuidanceStep step(CampaignGuidanceAction action, Optional<CampaignGuidanceContact> contact) {
+        return new CampaignGuidanceStep("defend", "Defend Ashwood", action, contact, List.of());
+    }
+}

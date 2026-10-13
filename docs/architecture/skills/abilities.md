@@ -85,3 +85,17 @@ This design is simple and avoids scheduler-per-effect overhead. Its trade-offs a
 - wall-clock time is consulted on every query.
 
 That is appropriate for short gameplay effects, but long-lived or restart-persistent abilities would need another implementation behind the same ports.
+
+## Read-only menu data
+
+`SkillMilestoneQueryService` aggregates `AbilityCatalogQuery` thresholds across a skill into
+an immutable navigable map of `AbilityUpgradeView` lists. Abilities have enum order within each
+level, and repeated identical values do not form another milestone. A first threshold has no
+previous value; subsequent entries carry both values. This preview lists configured changes,
+including decreases or unlocks from a zero baseline; it does not run the gameplay improvement
+policy or publish `AbilityUpgradeEvent`.
+
+`AbilityCooldownQueryService` reads the existing `AbilityCooldownStore` and clamps expired/
+negative durations to zero. Reading never triggers, extends or removes a cooldown. The UI
+rounds remaining fractions up to the next second. `AbilityValueFormat` renders numeric values
+with the root locale so English menu numbers do not depend on the server's locale.

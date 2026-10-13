@@ -99,17 +99,38 @@ Player-leave events remove cached boss-bar state and cancel pending hide tasks.
 
 This keeps alternative triggers—items, keybind integrations, or menus—able to reuse the same rules.
 
-## Skill menu
+## Skill menus
 
-Skill and ability selections use three to six inventory rows according to their
-item count. A border and unused slots use black stained glass panes, while small
-selections are centered with space between icons. Four skills occupy a 27-slot
-inventory. The ability level view retains its 54 slots and existing snake layout.
+`SkillMenuController` reads inbound queries and creates immutable card/detail views.
+`SkillOverviewMenu` and `SkillDetailMenu` render them through `AdventaraMenu`, with shared
+section tabs, close and hub-back buttons. `/skills` schedules inventory creation through
+`PlatformTaskScheduler.executeForPlayer`; the hub opener is already in the player context.
+Every click is cancelled and dispatched by the single `MenuClickListener`.
 
-The controller renders and opens inventories in the player's scheduler context.
-When changing inventory size, the menu retains its holder and replaces its
-inventory. Close events from the replaced inventory do not remove the active
-menu. Scheduled clicks check the exact inventory and current holder before acting;
-the controller opens the replacement after rendering. Failed replacement openings
-remove the menu registration. The back button uses the current inventory's bottom
-row rather than a fixed slot belonging to a 54-slot inventory.
+The overview uses a fixed order: Combat, Mining, Woodcutting, Farming. Cards show the current
+level, a percentage bar, displayed XP (100 stored units per XP), the next configured milestone
+and three highest vanilla XP sources. Source ties are ordered by display name; the catalogue
+includes Any log and Any wool fallback entries, without changing gameplay XP awards.
+
+Detail row 1 shows current ability values and the next changed threshold. Tree Feller and
+Super Breaker show their configured base cooldown, active state and remaining cooldown.
+Shift + Left-click delegates to `AbilityActivationUseCase`; every result goes through the
+injected `MenuFeedback` bean and its FEEDBACK action-bar claim. The use case rechecks current
+unlock/cooldown rules, so a stale card does not authorize an activation.
+
+Rows 2–4 contain one skill-wide level road. `SnakeLayout` retains its legacy overload and
+supports a bounded three-row, seven-column shape. Its 15 nodes per page leave the header,
+ability row, content border and toolbar free. Plain past/future nodes are tooltip-free lime/
+gray panes. Current level is a glinting Nether star with XP; thresholds are experience bottles
+listing every configured change at that level, glinting when reached. The first page is selected
+from the current level. The final page also displays ordinary future levels up to its boundary;
+this is not a skill-level cap. Farming can show a road without any configured abilities.
+
+While detail is open, a plugin-owned player entity task refreshes its view every 20 ticks,
+including cooldowns and progress, without resetting the selected pages. It checks the exact
+holder and player instance; close cancels the task, replacement/logout ends it, and plugin
+shutdown cancels plugin-owned tasks. Renderers schedule no work themselves. Ability cards
+beyond seven have their own cycling button in slot 51, independent of road paging.
+
+Visual rendering, inventory protections and entity ownership need the checks in
+[menu verification](menu-verification.md) on Paper and, where available, Folia.
