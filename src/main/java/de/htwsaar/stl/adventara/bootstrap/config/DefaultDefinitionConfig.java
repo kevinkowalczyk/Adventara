@@ -19,6 +19,9 @@ public class DefaultDefinitionConfig {
 
     public static final String NPC_FILE = "npcs.yml";
 
+    /** Item rewards referenced by quests; like the NPCs it is always installed when missing. */
+    public static final String REWARD_FILE = "rewards.yml";
+
     public static final List<String> QUEST_FILES = List.of(
             "A_Lumberjacks_Day.yml",
             "Creatures_at_the_Treeline.yml",

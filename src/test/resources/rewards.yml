@@ -1,0 +1,33 @@
+# Item rewards that quests can grant. Quests reference them by id (case-insensitive):
+#
+#   rewards:
+#     - name: "excalibur"
+#       amount: 1
+#
+# MONEY and SKILL_XP_MINING / _WOODCUTTING / _COMBAT / _FARMING are built in and need no entry.
+# Each entry describes one item; the quest decides how many are granted.
+#
+#   item          vanilla item, e.g. minecraft:bread (the namespace is optional)
+#   name          optional custom item name
+#   enchantments  optional list of { name, level }; levels may exceed the vanilla maximum
+rewards:
+  bread:
+    item: minecraft:bread
+  fish:
+    item: minecraft:tropical_fish
+  steak:
+    item: minecraft:cooked_beef
+  iron_ingot:
+    item: minecraft:iron_ingot
+  emerald:
+    item: minecraft:emerald
+  diamond:
+    item: minecraft:diamond
+  excalibur:
+    item: minecraft:netherite_sword
+    name: "Excalibur"
+    enchantments:
+      - name: minecraft:sharpness
+        level: 5
+      - name: minecraft:unbreaking
+        level: 5

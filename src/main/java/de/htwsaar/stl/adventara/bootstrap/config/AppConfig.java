@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.bootstrap.config;
 
+import de.htwsaar.stl.adventara.quest.rewards.infrastructure.definition.loader.RewardsFile;
 import de.htwsaar.stl.adventara.shared.infrastructure.event.AdventaraSubscriberIndex;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -24,6 +25,17 @@ public class AppConfig {
         Files.createDirectories(dataFolderPath);
 
         return dataFolderPath;
+    }
+
+    /** Installs the bundled {@code rewards.yml} when the operator has none yet. */
+    @Bean
+    @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
+    public RewardsFile rewardsFile(Path dataFolderPath, JavaPlugin plugin) {
+        Path rewardsFile = dataFolderPath.resolve(DefaultDefinitionConfig.REWARD_FILE);
+        if (!Files.exists(rewardsFile)) {
+            plugin.saveResource(DefaultDefinitionConfig.REWARD_FILE, false);
+        }
+        return new RewardsFile(rewardsFile);
     }
 
     @Bean
