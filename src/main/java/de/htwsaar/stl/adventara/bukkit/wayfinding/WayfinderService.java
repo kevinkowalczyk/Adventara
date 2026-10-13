@@ -15,6 +15,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
+import java.util.function.LongSupplier;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
@@ -25,6 +26,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /** Shows and tracks one short-lived destination for each player. */
@@ -38,18 +40,31 @@ public class WayfinderService implements GuidanceDisplayStatusQuery, Listener {
     private final JavaPlugin plugin;
     private final ActionbarArbiter actionbarArbiter;
     private final DomainEventPublisher eventPublisher;
+    private final LongSupplier nanoTime;
     private final ConcurrentMap<UUID, ActiveWayfinding> activeRoutes = new ConcurrentHashMap<>();
     private final ConcurrentMap<UUID, GuidanceDisplaySnapshot> displaySnapshots =
             new ConcurrentHashMap<>();
 
+    @Autowired
     public WayfinderService(
             JavaPlugin plugin,
             ActionbarArbiter actionbarArbiter,
             DomainEventPublisher eventPublisher
     ) {
+        this(plugin, actionbarArbiter, eventPublisher, System::nanoTime);
+    }
+
+    /** Package-private monotonic clock seam keeps timeout tests deterministic without sleeps. */
+    WayfinderService(
+            JavaPlugin plugin,
+            ActionbarArbiter actionbarArbiter,
+            DomainEventPublisher eventPublisher,
+            LongSupplier nanoTime
+    ) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
         this.actionbarArbiter = Objects.requireNonNull(actionbarArbiter, "actionbarArbiter");
         this.eventPublisher = Objects.requireNonNull(eventPublisher, "eventPublisher");
+        this.nanoTime = Objects.requireNonNull(nanoTime, "nanoTime");
     }
 
     /**
@@ -125,7 +140,7 @@ public class WayfinderService implements GuidanceDisplayStatusQuery, Listener {
                 target,
                 label,
                 player.getWorld().getName(),
-                System.nanoTime());
+                nanoTime.getAsLong());
         activeRoutes.put(playerId, route);
 
         update(player, playerId, route);
@@ -201,7 +216,7 @@ public class WayfinderService implements GuidanceDisplayStatusQuery, Listener {
     }
 
     private boolean hasTimedOut(ActiveWayfinding route) {
-        return System.nanoTime() - route.startedAtNanos >= WAYFINDING_TIMEOUT.toNanos();
+        return nanoTime.getAsLong() - route.startedAtNanos >= WAYFINDING_TIMEOUT.toNanos();
     }
 
     private void stopWayfinding(Player player) {
