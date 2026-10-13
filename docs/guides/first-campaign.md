@@ -24,6 +24,12 @@ completion:
 next-campaigns: []
 ```
 
+Die Reihenfolge unter `quests` ist zugleich die Reihenfolge im Story-Pfad.
+Lege für verpflichtende Folgequests zusätzlich passende Quest-Voraussetzungen
+fest; die Reihenfolge allein sperrt ihre Annahme nicht. **The Ember Banner**
+verwendet fünf Kampagnen mit einer geschlossenen Pflichtkette, beschrieben unter
+[Story einrichten](../guide/story-setup.md).
+
 Jeder Eintrag unter `quests` muss der `id` einer geladenen Quest entsprechen.
 `final-quest` legt fest, welche Quest die Kampagne abschließt. Deshalb müssen
 nicht zwangsläufig alle enthaltenen Quests abgeschlossen sein.

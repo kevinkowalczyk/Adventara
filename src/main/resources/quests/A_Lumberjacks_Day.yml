@@ -1,22 +1,25 @@
-id: a_lumberjacks_day
+id: "a_lumberjacks_day"
 name: "A Lumberjack's Day"
-description: "The sawmill has fallen quiet, and the northern path is disappearing beneath the leaves. Fresh timber and a cleared trail would put the woodcutters back to work."
-questType: FARMING
+description: "Mira keeps the sawmill running for every roof in Ashwood. Fresh logs and a cleared path will let the woodcutters return before the next rain."
+method: "DEFAULT"
+questType: "FARMING"
 deprecated: false
 objectives:
-  - key: fresh_timber
-    title: "Chop Fresh Timber"
-    type: BLOCK_BREAK
-    tag: minecraft:logs
+  - key: "fresh_timber"
+    title: "Cut Fresh Logs for Mira"
+    type: "BLOCK_BREAK"
+    tag: "minecraft:logs"
     amount: 16
-  - key: dense-leaves
-    title: "Clear the Northern Path"
-    type: BLOCK_BREAK
-    tag: minecraft:leaves
+  - key: "dense-leaves"
+    title: "Clear the Sawmill Path"
+    type: "BLOCK_BREAK"
+    tag: "minecraft:leaves"
     amount: 10
 rewards:
-  - name: MONEY
+  - name: "MONEY"
     amount: 12
-  - name: SKILL_XP_WOODCUTTING
+  - name: "SKILL_XP_WOODCUTTING"
     amount: 60
-requirements: []
+requirements:
+  - type: "TALK_TO_NPC"
+    npc: "sawmill"

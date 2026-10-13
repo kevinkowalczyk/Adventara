@@ -1,0 +1,15 @@
+id: "roads_beyond"
+name: "Roads Beyond Ashwood"
+description: "A broken banner does not make a safe road. Rowan asks you to find the valley's surviving villages and end the raiders' foothold at the old quarry."
+requirements:
+  - type: "CAMPAIGN_COMPLETED"
+    campaign: "broken_banner"
+quests:
+  - "scouts_on_the_road"
+  - "routes_for_the_watch"
+  - "creatures_at_the_treeline"
+  - "storm_the_raider_camp"
+completion:
+  final-quest: "storm_the_raider_camp"
+next-campaigns:
+  - "hollow_below"

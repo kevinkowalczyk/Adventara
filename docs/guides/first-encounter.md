@@ -211,3 +211,15 @@ Server mit mehreren Begegnungen passt deshalb ein allgemeiner Titel wie
 einfügen. Sie ist jedoch ein Dateiverweis wie `oakwood_defense` und kein eigener
 Anzeigename. Für weitere Text- und Soundeinstellungen siehe
 [Benachrichtigungen](../configuration/messages.md).
+
+## Wellenkämpfe in The Ember Banner
+
+Die Vorlage enthält vier verpflichtende Storykämpfe. Ihre Dialogantworten
+verlangen eine aktive Quest; die zugehörigen Killziele zählen nur innerhalb ihres
+benannten Gebiets. Nach einem Fehlschlag oder einem Encounter-Sieg mit noch
+offenen Questzielen bleibt ein neuer Versuch möglich. Bei abholbereiten oder
+abgeschlossenen Quests ist der Start ausgeblendet.
+
+Spawns liegen auf der Oberfläche. Vor allem Verwüster und Magierinnen benötigen
+freie Flächen; Spawnkreis und Questgebiet müssen zusammenpassen. Alle Orte,
+Wellen und Update-Hinweise stehen in der [Story-Einrichtung](../guide/story-setup.md).

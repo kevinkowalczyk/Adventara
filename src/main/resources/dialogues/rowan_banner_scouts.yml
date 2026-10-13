@@ -1,0 +1,52 @@
+id: "rowan_banner_scouts"
+priority: 15
+start: "greeting"
+nodes:
+  greeting:
+    text: "Red pennants move along the north road. The Banner is counting our fires before the assault; let us make their scouts doubt the road home."
+    choices:
+      - text: "I'll drive their scouts from the road."
+        action: "ACCEPT_QUEST"
+        quest: "c2_banner_scouts"
+        condition:
+          quests:
+            - id: "c2_banner_scouts"
+              statuses: ["LOCKED", "UNLOCKED"]
+      - text: "Show me where they ride."
+        action: "START_ENCOUNTER"
+        encounter: "banner_scouts"
+        condition:
+          quests:
+            - id: "c2_banner_scouts"
+              status: "ACTIVE"
+          encounters:
+            - id: "banner_scouts"
+              status: "INCOMPLETE"
+      - text: "Their riders slipped away. Again."
+        action: "START_ENCOUNTER"
+        encounter: "banner_scouts"
+        condition:
+          quests:
+            - id: "c2_banner_scouts"
+              status: "ACTIVE"
+          encounters:
+            - id: "banner_scouts"
+              status: "FAILED"
+      - text: "Some scouts are still on the road."
+        action: "START_ENCOUNTER"
+        encounter: "banner_scouts"
+        condition:
+          quests:
+            - id: "c2_banner_scouts"
+              status: "ACTIVE"
+          encounters:
+            - id: "banner_scouts"
+              status: "COMPLETED"
+      - text: "Show me what needs doing."
+        action: "OPEN_QUESTS"
+      - text: "Until we meet again."
+        action: "CLOSE"
+condition:
+  quests:
+    - id: "c2_fuel_for_the_forge"
+      status: "COMPLETED"

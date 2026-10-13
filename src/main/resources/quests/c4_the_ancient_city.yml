@@ -1,0 +1,20 @@
+id: "c4_the_ancient_city"
+name: "The Ancient City"
+description: "Odo's records speak of a city buried beneath the mountain. Find its silent streets and the truth Morwen tried to leave in the dark."
+method: "DEFAULT"
+questType: "EXPLORATION"
+deprecated: false
+objectives:
+  - key: "buried_city"
+    title: "Discover an Ancient City"
+    type: "DISCOVER_STRUCTURE"
+    target: "ANCIENT_CITY"
+    amount: 1
+rewards:
+  - name: "DIAMOND"
+    amount: 2
+  - name: "SKILL_XP_COMBAT"
+    amount: 120
+requirements:
+  - type: "QUEST"
+    quest: "c4_deep_ore"

@@ -337,6 +337,35 @@ class DialogueValidatorTest {
     }
 
     @Test
+    void validateAll_ShouldAcceptAListOfQuestStatusesAndRejectInvalidLists() {
+        // Arrange
+        QuestStatusDefinitionConfig anyOpen = questStatus("miners_materials", null);
+        anyOpen.setStatuses(List.of("LOCKED", "UNLOCKED"));
+        QuestStatusDefinitionConfig both = questStatus("miners_materials", "LOCKED");
+        both.setStatuses(List.of("UNLOCKED"));
+        QuestStatusDefinitionConfig empty = questStatus("earlier_quest", null);
+        empty.setStatuses(List.of());
+        QuestStatusDefinitionConfig unknown = questStatus("third_quest", null);
+        unknown.setStatuses(List.of("LOCKED", "FINISHED"));
+        DialogueConfig valid = validDialogue("valid").build();
+        valid.setCondition(condition(List.of(anyOpen), List.of()));
+        DialogueConfig invalid = validDialogue("invalid").build();
+        invalid.setCondition(condition(List.of(both, empty, unknown), List.of()));
+        Set<String> quests = Set.of("miners_materials", "earlier_quest", "third_quest");
+
+        // Act
+        var validErrors = validator.validateAll(List.of(valid), quests);
+        var invalidErrors = validator.validateAll(List.of(invalid), quests);
+
+        // Assert
+        assertThat(validErrors).isEmpty();
+        assertThat(messages(invalidErrors)).containsExactly(
+                "condition.quests[1]: use either status or statuses, not both",
+                "condition.quests[2].statuses must not be empty",
+                "condition.quests[3].statuses contains an unknown status: FINISHED");
+    }
+
+    @Test
     void validateAll_ShouldIdentifyInvalidTopLevelConditionFields() {
         // Arrange
         DialogueConfig dialogue = validDialogue("miner_intro").build();

@@ -264,7 +264,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
         addOffer(offersByQuest, step(quest, action, Optional.of(contact), List.of()));
     }
 
-    /** Keeps a dialogue offer only for a locked quest, which the existing action can accept. */
+    /** Keeps reachable dialogue offers for both states accepted by the dialogue action. */
     private void addDialogueOffer(
             Map<String, List<CampaignGuidanceStep>> offersByQuest,
             DialogueQuestOffer offer,
@@ -275,7 +275,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
         Quest quest = questsById.get(offer.questId());
         QuestStatus status = statuses.get(offer.questId());
         if (!offer.npcId().equals(contact.npcId()) || quest == null
-                || status != QuestStatus.LOCKED) {
+                || (status != QuestStatus.LOCKED && status != QuestStatus.UNLOCKED)) {
             return;
         }
         addOffer(offersByQuest, step(quest, CampaignGuidanceAction.ACCEPT_IN_DIALOGUE,

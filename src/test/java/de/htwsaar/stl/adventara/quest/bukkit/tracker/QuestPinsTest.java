@@ -55,6 +55,18 @@ class QuestPinsTest {
     }
 
     @Test
+    void restore_ShouldKeepStoredOrderAndSkipUnknownFinishedAndOversizedQuests() {
+        var definitions = java.util.Map.of(
+                "first", quest("first", 6), "finished", quest("finished", 1),
+                "second", quest("second", 6), "third", quest("third", 6));
+
+        pins.restore(List.of("second", "removed", "finished", "first", "third"),
+                id -> Optional.ofNullable(definitions.get(id)), id -> !id.equals("finished"));
+
+        assertThat(pins.orderedQuestIds()).containsExactly("second", "first");
+    }
+
+    @Test
     void refreshDefinitions_ShouldDropQuestsWhoseDefinitionVanished() {
         pins.toggle("kept", Optional.of(quest("kept", 1)), true);
         pins.toggle("removed", Optional.of(quest("removed", 1)), true);

@@ -1,11 +1,15 @@
-id: miner_spare_tools
-start: greeting
-
+id: "miner_spare_tools"
+priority: 10
+start: "greeting"
 nodes:
   greeting:
-    text: "The forge needs fresh coal and iron ore. Select The Miner's Spare Tools in my quest menu to unlock it, then accept it in your Quest Journal. No campaign is required."
+    text: "Those new beams will hold. Now I can think about tools again; fresh coal and iron would put a proper pickaxe in every miner's hand."
     choices:
-      - text: "Show me my quests."
-        action: OPEN_QUESTS
-      - text: "I'll take a look later."
-        action: CLOSE
+      - text: "Show me what needs doing."
+        action: "OPEN_QUESTS"
+      - text: "Until we meet again."
+        action: "CLOSE"
+condition:
+  quests:
+    - id: "miners_materials"
+      status: "COMPLETED"

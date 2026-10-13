@@ -1,0 +1,69 @@
+id: "c4_morwens_end"
+name: "Morwen's End"
+description: "Morwen has climbed from the depths to the ruined courtyard, her Hollowed gathering beneath a scorched sky. Stand with Rowan and tear the last thread from the Ember Banner."
+method: "DIALOGUE"
+questType: "FIGHTING"
+deprecated: false
+objectives:
+  - key: "morwen_hollowed"
+    title: "Break the Hollowed Guard"
+    type: "ENTITY_KILL"
+    target: "minecraft:zombie"
+    area:
+      displayName: "Ruined Courtyard"
+      world: "world"
+      center:
+        x: 180
+        z: -510
+      radius: 64
+    amount: 8
+  - key: "morwen_archers"
+    title: "Silence the Ruin Archers"
+    type: "ENTITY_KILL"
+    target: "minecraft:skeleton"
+    area:
+      displayName: "Ruined Courtyard"
+      world: "world"
+      center:
+        x: 180
+        z: -510
+      radius: 64
+    amount: 6
+  - key: "morwen"
+    title: "Defeat Morwen the Evoker"
+    type: "ENTITY_KILL"
+    target: "minecraft:evoker"
+    area:
+      displayName: "Ruined Courtyard"
+      world: "world"
+      center:
+        x: 180
+        z: -510
+      radius: 64
+    amount: 1
+  - key: "morwen_enforcers"
+    title: "Defeat Morwen's Axe Guard"
+    type: "ENTITY_KILL"
+    target: "minecraft:vindicator"
+    area:
+      displayName: "Ruined Courtyard"
+      world: "world"
+      center:
+        x: 180
+        z: -510
+      radius: 64
+    amount: 2
+rewards:
+  - name: "DIAMOND"
+    amount: 3
+  - name: "MONEY"
+    amount: 50
+  - name: "SKILL_XP_COMBAT"
+    amount: 200
+requirements:
+  - type: "QUEST"
+    quest: "c4_whispers_in_the_archive"
+  - type: "QUEST"
+    quest: "c4_deep_ore"
+  - type: "QUEST"
+    quest: "c4_the_ancient_city"

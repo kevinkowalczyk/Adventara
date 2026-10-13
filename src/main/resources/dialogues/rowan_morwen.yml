@@ -1,0 +1,54 @@
+id: "rowan_morwen"
+priority: 40
+start: "greeting"
+nodes:
+  greeting:
+    text: "Odo has named the hand behind the Banner. Morwen has come to the ruined courtyard with her dead and her axe guard. Let this be the last dawn she steals."
+    choices:
+      - text: "I'll face Morwen with you."
+        action: "ACCEPT_QUEST"
+        quest: "c4_morwens_end"
+        condition:
+          quests:
+            - id: "c4_morwens_end"
+              statuses: ["LOCKED", "UNLOCKED"]
+      - text: "We're ready. Hold the line with me."
+        action: "START_ENCOUNTER"
+        encounter: "morwens_end"
+        condition:
+          quests:
+            - id: "c4_morwens_end"
+              status: "ACTIVE"
+          encounters:
+            - id: "morwens_end"
+              status: "INCOMPLETE"
+      - text: "We'll face them again, together."
+        action: "START_ENCOUNTER"
+        encounter: "morwens_end"
+        condition:
+          quests:
+            - id: "c4_morwens_end"
+              status: "ACTIVE"
+          encounters:
+            - id: "morwens_end"
+              status: "FAILED"
+      - text: "The Banner hasn't yielded. I'll stand again."
+        action: "START_ENCOUNTER"
+        encounter: "morwens_end"
+        condition:
+          quests:
+            - id: "c4_morwens_end"
+              status: "ACTIVE"
+          encounters:
+            - id: "morwens_end"
+              status: "COMPLETED"
+      - text: "Show me what needs doing."
+        action: "OPEN_QUESTS"
+      - text: "Until we meet again."
+        action: "CLOSE"
+condition:
+  quests:
+    - id: "c4_deep_ore"
+      status: "COMPLETED"
+    - id: "c4_the_ancient_city"
+      status: "COMPLETED"

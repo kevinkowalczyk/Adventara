@@ -29,7 +29,7 @@ public record SkillCardModel(SkillType skill, String title, String iconKey, Lore
         if (!sources.isEmpty()) {
             lore.blank().heading(SkillMenuTexts.BEST_SOURCES);
             sources.stream().limit(3).forEach(source ->
-                    lore.text(SkillMenuTexts.source(source.displayName(), source.xp())));
+                    lore.text(SkillMenuTexts.source(source.displayName(), source.experienceUnits())));
         }
         return new SkillCardModel(progress.skillType(), SkillMenuTexts.name(progress.skillType())
                 + " · " + SkillMenuTexts.level(progress.level()), icon(progress.skillType()), lore.build());

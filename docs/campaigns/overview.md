@@ -78,3 +78,14 @@ zugeordnete Quest-IDs zuverlässig erkennen.
 Eine Kampagne wird über ihre definierte `final-quest` abgeschlossen. Andere
 Quests der Kampagne müssen dann nicht zwingend abgeschlossen sein. Dadurch sind
 optionale Nebenquests innerhalb einer Kampagne möglich.
+
+## Die mitgelieferte Geschichte
+
+**The Ember Banner** führt durch Arrival in Ashwood → The Ashwood Alarm → The
+Broken Banner → Roads Beyond Ashwood → The Hollow Below. Jede Folgekampagne
+verlangt den Abschluss der vorigen; ihre Pflichtquests bilden eine vollständige
+Kette. Vier zusätzliche Dorfaufgaben bleiben außerhalb der Kampagnen.
+
+Vor dem ersten Start steht der Prolog unter **Available**. Die
+[Spielanleitung](../guides/bundled-quests.md) erklärt den Ablauf; Betreiber müssen
+[Orte und Strukturen vorbereiten](../guide/story-setup.md).

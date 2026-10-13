@@ -18,7 +18,7 @@ into a `ConditionContext` for each evaluation. Skills are captured as immutable
 
 ## Why `Condition` is an interface
 
-The sealed `Condition` interface defines `isMet(ConditionContext)`. `QuestCondition` checks a specific `QuestStatus`; an absent status is treated as `LOCKED`. `SkillCondition` finds the matching skill and requires at least the configured level.
+The sealed `Condition` interface defines `isMet(ConditionContext)`. `QuestCondition` checks a set of accepted `QuestStatus` values (YAML `status` or `statuses`); an absent status is treated as `LOCKED`. `SkillCondition` finds the matching skill and requires at least the configured level.
 `EncounterCondition` matches an explicit `EncounterStatus` for its encounter ID;
 an absent cache entry satisfies no status, including `INCOMPLETE`. Unlike the quest
 condition, it has no fallback because missing data can indicate an unloaded player

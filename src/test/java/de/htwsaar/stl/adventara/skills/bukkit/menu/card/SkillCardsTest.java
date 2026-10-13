@@ -53,13 +53,13 @@ class SkillCardsTest {
         milestones.put(15, List.of(new AbilityUpgradeView(AbilityType.TREE_FELLER,
                 new AbilityValue(120), new AbilityValue(100))));
         var card = SkillCardModel.from(progress, milestones,
-                List.of(new SkillRewardSource("Crimson Stem", 10)));
+                List.of(new SkillRewardSource("Crimson Stem", 1500)));
         assertThat(SkillCardModel.ORDER).containsExactly(SkillType.COMBAT, SkillType.MINING,
                 SkillType.WOODCUTTING, SkillType.FARMING);
         assertThat(card.title()).isEqualTo("Woodcutting · Level 14");
         assertThat(card.iconKey()).isEqualTo("minecraft:diamond_axe");
         String lore = text(card.lore());
-        assertThat(lore).contains("63%", "1,240 / 1,960 XP", "Next at Lv 15", "120s → 100s", "Crimson Stem");
+        assertThat(lore).contains("63%", "1,240 / 1,960 XP", "Next at Lv 15", "120s → 100s", "Crimson Stem · 15 XP");
         assertThat(lore).doesNotContain("124000");
     }
 

@@ -1,43 +1,47 @@
-id: farmer_help
-condition:
-  quests:
-    - id: timber_for_the_barricades
-      status: COMPLETED
-start: greeting
-
+id: "farmer_help"
+priority: 30
+start: "greeting"
 nodes:
   greeting:
-    text: "Thank you for the timber. Goblins and archers are gathering near my farm. Accept Defend Ashwood in your Quest Journal before we face them. I will only call them in when you say you are ready."
+    text: "The Hollowed are gathering at the Southfield. The timber and stone are in place; now I need someone who will stand beside us when the dead arrive."
     choices:
-      - text: "I will accept the defense quest in my journal first."
-        action: CLOSE
-      - text: "I'm ready. Let's defend the farm."
-        action: START_ENCOUNTER
-        encounter: farmer_rescue
+      - text: "We're ready. Hold the line with me."
+        action: "START_ENCOUNTER"
+        encounter: "farmer_rescue"
         condition:
+          quests:
+            - id: "defend_ashwood"
+              status: "ACTIVE"
           encounters:
-            - id: farmer_rescue
-              status: INCOMPLETE
-      - text: "Let's try the defense again."
-        action: START_ENCOUNTER
-        encounter: farmer_rescue
+            - id: "farmer_rescue"
+              status: "INCOMPLETE"
+      - text: "We'll face them again, together."
+        action: "START_ENCOUNTER"
+        encounter: "farmer_rescue"
         condition:
+          quests:
+            - id: "defend_ashwood"
+              status: "ACTIVE"
           encounters:
-            - id: farmer_rescue
-              status: FAILED
-      - text: "How did the defense go?"
-        next: thanks
+            - id: "farmer_rescue"
+              status: "FAILED"
+      - text: "The dead keep coming. I'll stand again."
+        action: "START_ENCOUNTER"
+        encounter: "farmer_rescue"
         condition:
+          quests:
+            - id: "defend_ashwood"
+              status: "ACTIVE"
           encounters:
-            - id: farmer_rescue
-              status: COMPLETED
-      - text: "Not yet. I need to prepare."
-        action: CLOSE
-
-  thanks:
-    text: "The farm is safe. If you accepted Defend Ashwood before the fight, check your Quest Journal and claim your reward once both objectives are complete."
-    choices:
-      - text: "I will claim my reward in my Quest Journal."
-        action: CLOSE
-      - text: "I'm glad I could help."
-        action: CLOSE
+            - id: "farmer_rescue"
+              status: "COMPLETED"
+      - text: "Show me what needs doing."
+        action: "OPEN_QUESTS"
+      - text: "Until we meet again."
+        action: "CLOSE"
+condition:
+  quests:
+    - id: "timber_for_the_barricades"
+      status: "COMPLETED"
+    - id: "c1_stones_for_the_wall"
+      status: "COMPLETED"

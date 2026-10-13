@@ -1,0 +1,15 @@
+id: "bram_deep"
+priority: 30
+start: "greeting"
+nodes:
+  greeting:
+    text: "Odo's old stair cuts through black stone beneath the northern foothills. Read the deepslate before you break it; the iron inside will make tools fit for those forgotten depths."
+    choices:
+      - text: "Show me what needs doing."
+        action: "OPEN_QUESTS"
+      - text: "Until we meet again."
+        action: "CLOSE"
+condition:
+  quests:
+    - id: "c4_whispers_in_the_archive"
+      status: "COMPLETED"

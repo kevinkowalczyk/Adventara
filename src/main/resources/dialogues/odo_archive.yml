@@ -1,0 +1,22 @@
+id: "odo_archive"
+priority: 10
+start: "greeting"
+nodes:
+  greeting:
+    text: "The ash on those bones is older than the Banner. Bring me three bound books, and I can save the records that tell us whose voice is waking the dead."
+    choices:
+      - text: "I'll bring the books you need."
+        action: "ACCEPT_QUEST"
+        quest: "c4_whispers_in_the_archive"
+        condition:
+          quests:
+            - id: "c4_whispers_in_the_archive"
+              statuses: ["LOCKED", "UNLOCKED"]
+      - text: "Show me what needs doing."
+        action: "OPEN_QUESTS"
+      - text: "Until we meet again."
+        action: "CLOSE"
+condition:
+  quests:
+    - id: "storm_the_raider_camp"
+      status: "COMPLETED"

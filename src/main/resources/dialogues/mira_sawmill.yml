@@ -1,0 +1,11 @@
+id: "mira_sawmill"
+priority: 0
+start: "greeting"
+nodes:
+  greeting:
+    text: "Every roof in Ashwood begins with a tree, and every safe road begins with someone clearing the brush. Help me keep the sawmill working and the village will keep its shelter."
+    choices:
+      - text: "Show me what needs doing."
+        action: "OPEN_QUESTS"
+      - text: "Until we meet again."
+        action: "CLOSE"

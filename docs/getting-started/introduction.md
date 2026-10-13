@@ -30,7 +30,7 @@ konfigurierte Fähigkeiten dadurch stärker werden.
 
 1. [Adventara installieren](./installation.md)
 2. den [ersten Serverstart](./first-start.md) durchführen
-3. die mitgelieferten Beispielinhalte ausprobieren
+3. [The Ember Banner einrichten](../guide/story-setup.md) und die [Story ausprobieren](../guides/bundled-quests.md)
 4. eine [erste eigene Quest](../guides/first-quest.md) erstellen
 5. Quests bei Bedarf zu einer [Kampagne](../guides/first-campaign.md) verbinden
 6. NPCs mit eigenen [Dialogen](../dialogues/overview.md) ausstatten

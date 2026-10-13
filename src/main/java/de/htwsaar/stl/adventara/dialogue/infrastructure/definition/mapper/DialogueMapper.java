@@ -20,6 +20,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -44,7 +45,8 @@ public class DialogueMapper implements Function<DialogueConfig, Dialogue> {
         List<Condition> conditions = new ArrayList<>();
         if (config.getQuests() != null) {
             config.getQuests().forEach(quest ->
-                    conditions.add(new QuestCondition(quest.getId(), QuestStatus.valueOf(quest.getStatus()))));
+                    conditions.add(new QuestCondition(quest.getId(), quest.acceptedStatuses().stream()
+                            .map(QuestStatus::valueOf).collect(Collectors.toSet()))));
         }
         if (config.getSkills() != null) {
             config.getSkills().forEach(skill ->

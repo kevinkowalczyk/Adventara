@@ -1,0 +1,21 @@
+id: "p2_firewood_for_elin"
+name: "Firewood for Elin"
+description: "The harvest is safe, but the village ovens have grown cold. Bring Elin oak logs so every newcomer can share a warm meal."
+method: "DEFAULT"
+questType: "FARMING"
+deprecated: false
+objectives:
+  - key: "elin_firewood"
+    title: "Bring Oak Logs to Elin"
+    type: "DELIVERY"
+    npc: "farmer"
+    item: "oak_log"
+    amount: 12
+rewards:
+  - name: "MONEY"
+    amount: 12
+  - name: "SKILL_XP_WOODCUTTING"
+    amount: 40
+requirements:
+  - type: "QUEST"
+    quest: "the_old_farmers_request"

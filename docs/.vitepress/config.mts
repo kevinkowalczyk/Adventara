@@ -29,7 +29,8 @@ export default defineConfig({
         text: 'Anleitungen',
         items: [
           { text: 'Erste Quest', link: '/guides/first-quest' },
-          { text: 'Mitgelieferte Quests testen', link: '/guides/bundled-quests' },
+          { text: 'The Ember Banner spielen', link: '/guides/bundled-quests' },
+          { text: 'Story auf deiner Welt einrichten', link: '/guide/story-setup' },
           { text: 'Erste Kampagne', link: '/guides/first-campaign' },
           { text: 'Quest mit NPC', link: '/guides/npc-quest' },
           { text: 'Quest mit Teilabgabe', link: '/guides/delivery-quest' },

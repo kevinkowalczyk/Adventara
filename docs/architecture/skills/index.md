@@ -67,7 +67,7 @@ skills/bukkit/
 | `AbilityActivationUseCase` | `/ability activate`, skill detail Shift + Left-click |
 | `AbilityCooldownQuery` | remaining cooldown in skill detail |
 | `SkillMilestoneQuery` | merged configured thresholds for cards and level road |
-| `SkillRewardCatalogQuery` | best unscaled vanilla XP sources in the skill overview |
+| `SkillRewardCatalogQuery` | best vanilla XP sources in the skill overview, scaled by the XP multiplier of the player's level (`AbilityDefinitionIndex.xpMultiplier`, shared with XP gains) |
 | `AbilityStateRetention` | `AbilityStateCleanupListener` |
 | `PassiveAbilityUseCase` | `PassiveAbilityListener` |
 | `BlockSkillRewardQuery`, `EnemySkillRewardQuery` | gameplay, block listeners |

@@ -1,15 +1,14 @@
-id: ashwood_alarm
+id: "ashwood_alarm"
 name: "The Ashwood Alarm"
-description: "Speak to Farmer Elin to unlock the timber job, accept it in your journal, and prepare the barricades. Complete that job to unlock the defense quest. Combat targets count anywhere."
-
-requirements: []
-
+description: "The first night brings shapes to the edge of Elin's fields. Timber, stone and a handful of brave defenders must hold the village together."
+requirements:
+  - type: "CAMPAIGN_COMPLETED"
+    campaign: "prologue_arrival"
 quests:
-  - timber_for_the_barricades
-  - defend_ashwood
-
+  - "timber_for_the_barricades"
+  - "c1_stones_for_the_wall"
+  - "defend_ashwood"
 completion:
-  final-quest: defend_ashwood
-
+  final-quest: "defend_ashwood"
 next-campaigns:
-  - broken_banner
+  - "broken_banner"

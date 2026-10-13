@@ -45,6 +45,12 @@ pinned quest hides the sidebar during that redraw. Logout clears the tracker and
 coalescer registration, and callbacks check player and tracker identity before
 rendering to avoid updating a replacement session.
 
+`QuestPinStorage` keeps the manual pins in pin order in the player's persistent data
+container (`adventara:sidebar_pins`). Every pin change writes them; `PlayerLoadedEvent`
+restores them once quest data is loaded, skipping quests that are unknown, no longer
+active or ready, or do not fit. Nothing is written before that restore, so an early
+redraw cannot erase stored pins.
+
 `PlayerQuestTracker` owns pinned definitions in insertion order and builds
 Adventure component lines. Missing cached progress is shown as zero. Capacity
 counts a quest heading, its objectives, and separators between quests; there is

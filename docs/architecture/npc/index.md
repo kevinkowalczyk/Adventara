@@ -15,7 +15,7 @@ visibility and client-side NPCs remain separate features.
 | `npc.application.model.NpcPresentation` | Immutable identity, display name and position snapshot |
 | `npc.application.port.NpcPresentationPort` | Ensure/remove contract with actual asynchronous outcomes, plus `stopAccepting` for shutdown |
 | `npc.application.service.NpcPresentationService` | Chunk-level definition selection, per-ID request ordering and the shutdown order (`NpcPresentationUseCase`) |
-| `npc.application.port.NpcQuestMenuPort` | Outgoing capability to open the NPC quest menu ("<Name> · Quests"); implemented by `QuestNpcMenuAdapter` |
+| `npc.application.port.NpcQuestMenuPort` | Outgoing capability to open the NPC quest menu (`"<Name> · Quests"`); implemented by `QuestNpcMenuAdapter` |
 | `npc.infrastructure.definition` | `npcs.yml` loading: raw `NpcEntryConfig`/`NpcFileConfig`, parser, `NpcDefinitionMapper` validation, loader |
 | `npc.bukkit.adapter.BukkitNpcPresentationAdapter` | Live entity association and owner-context operations |
 | `npc.bukkit.listener.NpcSpawner` | Startup and incoming chunk lifecycle binding |

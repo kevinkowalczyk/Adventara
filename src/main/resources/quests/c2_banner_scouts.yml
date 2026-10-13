@@ -1,0 +1,27 @@
+id: "c2_banner_scouts"
+name: "Banner Scouts"
+description: "Red pennants have been seen among the trees. Rowan needs the Banner's scouts driven back before they can count Ashwood's defenders."
+method: "DIALOGUE"
+questType: "FIGHTING"
+deprecated: false
+objectives:
+  - key: "banner_scouts"
+    title: "Defeat the Banner Scouts"
+    type: "ENTITY_KILL"
+    target: "minecraft:pillager"
+    area:
+      displayName: "North Road"
+      world: "world"
+      center:
+        x: 145
+        z: -405
+      radius: 48
+    amount: 4
+rewards:
+  - name: "EMERALD"
+    amount: 4
+  - name: "SKILL_XP_COMBAT"
+    amount: 70
+requirements:
+  - type: "QUEST"
+    quest: "c2_fuel_for_the_forge"

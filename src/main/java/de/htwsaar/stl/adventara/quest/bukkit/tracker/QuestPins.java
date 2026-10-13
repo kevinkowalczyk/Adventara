@@ -8,6 +8,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * The quests one player pinned to the sidebar, in pin order and within its standalone line budget.
@@ -51,6 +52,19 @@ final class QuestPins {
         return TrackingResult.PINNED;
     }
 
+    /**
+     * Pins stored quests again in their stored order; unknown, finished or oversized ones are
+     * skipped, so the result is always a valid pin set.
+     */
+    void restore(List<String> questIds, Function<String, Optional<Quest>> definitions,
+            Predicate<String> trackable) {
+        for (String questId : questIds) {
+            if (!isPinned(questId)) {
+                toggle(questId, definitions.apply(questId), trackable.test(questId));
+            }
+        }
+    }
+
     boolean unpin(String questId) {
         return pinned.remove(questId) != null;
     }
@@ -71,6 +85,11 @@ final class QuestPins {
 
     Set<String> questIds() {
         return Set.copyOf(pinned.keySet());
+    }
+
+    /** @return the pinned quest ids in pin order */
+    List<String> orderedQuestIds() {
+        return List.copyOf(pinned.keySet());
     }
 
     /** Each quest needs a heading plus one line per objective; admission reserves a divider. */

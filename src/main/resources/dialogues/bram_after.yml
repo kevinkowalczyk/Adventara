@@ -1,0 +1,15 @@
+id: "bram_after"
+priority: 40
+start: "greeting"
+nodes:
+  greeting:
+    text: "For once, the forge is making hinges instead of blades. When the mountain is quiet, a good day's work sounds different."
+    choices:
+      - text: "Show me what needs doing."
+        action: "OPEN_QUESTS"
+      - text: "Until we meet again."
+        action: "CLOSE"
+condition:
+  quests:
+    - id: "c4_morwens_end"
+      status: "COMPLETED"

@@ -9,12 +9,15 @@ Each YAML file describes one `Campaign`:
 ```yaml
 id: ashwood_alarm
 name: "The Ashwood Alarm"
-description: "Prepare Ashwood for an approaching warband."
+description: "Timber, stone and brave defenders must hold Ashwood together."
 
-requirements: []
+requirements:
+  - type: CAMPAIGN_COMPLETED
+    campaign: prologue_arrival
 
 quests:
   - timber_for_the_barricades
+  - c1_stones_for_the_wall
   - defend_ashwood
 
 completion:
@@ -78,3 +81,16 @@ Standalone quests are derived rather than explicitly configured: every playable 
 Campaign and quest keys cross YAML, cache, events, and database boundaries. Display names are not identifiers. Renaming a display name is harmless; changing an ID changes identity and can leave previous player rows unrelated to the new definition.
 
 The repository does not store per-player state. This boundary prevents accidental mutation of shared campaign definitions when one player's status changes.
+
+## Bundled story contract
+
+The Ember Banner contains five campaigns in prerequisite order: arrival, alarm,
+broken banner, valley roads and the hollow below. The path preserves `quests`
+order. Each final quest depends on the mandatory preceding quests; content tests
+use the production quest and campaign requirement evaluators to prove fresh-player
+reachability. Dialogue-flow tests check selected conversations at each stage,
+including already-unlocked dialogue quests and encounter retries.
+
+All previous quest IDs and objective keys remain stable. Updated content does not
+reset stored campaign completion. See the [operator setup guide](../../guide/story-setup.md)
+for migration, coordinates, balance assumptions and unsupported YAML fields.

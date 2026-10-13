@@ -43,6 +43,7 @@ public class QuestTrackerService {
     private final GuidanceDisplayStatusQuery guidanceDisplayStatus;
     private final GuidanceSidebarControl sidebarControl;
     private final PlayerTaskCoalescer coalescer;
+    private final QuestPinStorage pinStorage;
     private final JavaPlugin plugin;
 
     public void removePlayer(UUID playerId) {
@@ -69,6 +70,7 @@ public class QuestTrackerService {
                     questId, questCatalog.getQuest(questId), isTrackableQuest(playerId, questId));
 
             if (result == TrackingResult.PINNED || result == TrackingResult.UNPINNED) {
+                savePins(player, tracker);
                 queueSidebarRefresh(player);
             }
             onResult.accept(result);
@@ -107,16 +109,35 @@ public class QuestTrackerService {
             PlayerQuestTracker tracker = playerTrackers.get(playerId);
 
             if (tracker != null && tracker.unpinQuest(questId)) {
+                savePins(player, tracker);
                 queueSidebarRefresh(player);
             }
         });
     }
 
     /**
-     * Ensures an initial tracker exists after player data is ready, even before any quest is pinned.
+     * Ensures a tracker exists after player data is ready and restores the stored pins that are
+     * still active or ready.
      */
     public void playerLoaded(UUID playerId) {
-        requestSidebarRefresh(playerId);
+        schedulePlayerAction(playerId, player -> {
+            PlayerQuestTracker tracker = playerTrackers.computeIfAbsent(
+                    playerId, ignored -> new PlayerQuestTracker(player, progressQuery));
+            List<String> stored = pinStorage.load(player);
+            tracker.restorePins(stored, questCatalog::getQuest,
+                    questId -> isTrackableQuest(playerId, questId));
+            if (!tracker.pinOrder().equals(stored)) {
+                savePins(player, tracker);
+            }
+            queueSidebarRefresh(player);
+        });
+    }
+
+    /** Pins are only written after they were restored, so an early toggle cannot erase them. */
+    private void savePins(Player player, PlayerQuestTracker tracker) {
+        if (tracker.pinsRestored()) {
+            pinStorage.save(player, tracker.pinOrder());
+        }
     }
 
     /** Requests a coalesced sidebar refresh and initializes the tracker when needed. */
@@ -125,6 +146,19 @@ public class QuestTrackerService {
             playerTrackers.computeIfAbsent(
                     playerId, ignored -> new PlayerQuestTracker(player, progressQuery));
             queueSidebarRefresh(player);
+        });
+    }
+
+    /**
+     * Requests a coalesced sidebar refresh after only the route line changed; the cached quests and
+     * story guidance are reused, so walking with an active route stays cheap.
+     */
+    public void requestRouteRefresh(UUID playerId) {
+        schedulePlayerAction(playerId, player -> {
+            PlayerQuestTracker tracker = playerTrackers.get(playerId);
+            if (tracker != null) {
+                queueRender(player, tracker);
+            }
         });
     }
 
@@ -142,14 +176,17 @@ public class QuestTrackerService {
         return status == QuestStatus.ACTIVE || status == QuestStatus.READY;
     }
 
+    /** Queues a refresh that recomputes quests, pins and the story guidance. */
     private void queueSidebarRefresh(Player player) {
-        UUID playerId = player.getUniqueId();
-        PlayerQuestTracker tracker = playerTrackers.get(playerId);
-
-        if (tracker == null) {
-            return;
+        PlayerQuestTracker tracker = playerTrackers.get(player.getUniqueId());
+        if (tracker != null) {
+            tracker.invalidateContent();
+            queueRender(player, tracker);
         }
+    }
 
+    private void queueRender(Player player, PlayerQuestTracker tracker) {
+        UUID playerId = player.getUniqueId();
         coalescer.scheduleNextTick(
                 player,
                 PlayerTaskCoalescer.Channel.QUEST_SCOREBOARD,
@@ -161,50 +198,36 @@ public class QuestTrackerService {
     }
 
     private void renderSidebar(Player player, PlayerQuestTracker tracker) {
+        SidebarContent content = tracker.content(() -> sidebarContent(player, tracker));
+        Optional<String> wayfindingLine = guidanceDisplayStatus.status(player.getUniqueId())
+                .map(status -> status.sidebarLine());
+        tracker.refreshSidebar(content.view(wayfindingLine));
+    }
+
+    private SidebarContent sidebarContent(Player player, PlayerQuestTracker tracker) {
+        UUID playerId = player.getUniqueId();
         List<QuestSidebarLayout.SidebarQuest> pinnedQuests =
-                tracker.pinnedSidebarQuests(questCatalog, questId -> isReady(player.getUniqueId(), questId));
-        boolean guidanceEnabled = sidebarControl.enabled(player);
-        Optional<CampaignPath> path = guidanceEnabled ? trackedCampaignPath(player.getUniqueId())
-                : Optional.empty();
-        List<QuestSidebarLayout.SidebarQuest> automaticQuests = path
+                tracker.pinnedSidebarQuests(questCatalog, questId -> isReady(playerId, questId));
+        if (!sidebarControl.enabled(player)) {
+            return new SidebarContent(false, Optional.empty(), Optional.empty(), List.of(), pinnedQuests);
+        }
+        Optional<CampaignPath> path = trackedCampaignPath(playerId);
+        List<QuestSidebarLayout.SidebarQuest> storyQuests = path
                 .map(value -> activeCampaignQuests(value, tracker))
                 .orElse(List.of());
-        Set<String> automaticQuestIds = automaticQuests.stream()
+        Set<String> storyQuestIds = storyQuests.stream()
                 .map(QuestSidebarLayout.SidebarQuest::id)
                 .collect(Collectors.toUnmodifiableSet());
-        List<QuestSidebarLayout.SidebarQuest> visiblePins = guidanceEnabled
-                ? pinnedQuests.stream().filter(quest -> !automaticQuestIds.contains(quest.id())).toList()
-                : pinnedQuests;
-
-        QuestSidebarLayout.SidebarView view = QuestSidebarLayout.build(
-                guidanceEnabled ? guidanceHeader(player.getUniqueId(), path) : Optional.empty(),
-                automaticQuests,
-                visiblePins,
-                QuestSidebar.MAX_LINES);
-        tracker.refreshSidebar(view);
+        Optional<String> nextStep = campaignGuidanceQuery.getGuidance(playerId)
+                .highlightedStep()
+                .flatMap(SidebarStepText::of);
+        return new SidebarContent(true, path.map(CampaignPath::name), nextStep, storyQuests,
+                pinnedQuests.stream().filter(quest -> !storyQuestIds.contains(quest.id())).toList());
     }
 
     private Optional<CampaignPath> trackedCampaignPath(UUID playerId) {
         return campaignState.getTrackedCampaign(playerId)
                 .flatMap(campaignId -> campaignPathQuery.pathOf(playerId, campaignId));
-    }
-
-    private Optional<QuestSidebarLayout.Header> guidanceHeader(
-            UUID playerId,
-            Optional<CampaignPath> path
-    ) {
-        Optional<String> campaignName = path.map(CampaignPath::name);
-        Optional<String> nextStep = campaignGuidanceQuery.getGuidance(playerId)
-                .highlightedStep()
-                .flatMap(SidebarStepText::of);
-        Optional<String> wayfindingLine = guidanceDisplayStatus.status(playerId)
-                .map(status -> status.sidebarLine());
-
-        if (campaignName.isEmpty() && nextStep.isEmpty() && wayfindingLine.isEmpty()) {
-            return Optional.empty();
-        }
-        return Optional.of(new QuestSidebarLayout.Header(
-                campaignName, nextStep, wayfindingLine));
     }
 
     private List<QuestSidebarLayout.SidebarQuest> activeCampaignQuests(

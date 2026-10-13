@@ -1,0 +1,12 @@
+id: "prologue_arrival"
+name: "Arrival in Ashwood"
+description: "A stranger reaches Ashwood as the autumn stores run low. A shared meal and a few honest hours of work become the first roots of a new home."
+requirements: []
+quests:
+  - "the_old_farmers_request"
+  - "p2_firewood_for_elin"
+  - "p3_shapes_beyond_the_fields"
+completion:
+  final-quest: "p3_shapes_beyond_the_fields"
+next-campaigns:
+  - "ashwood_alarm"

@@ -2,6 +2,7 @@ package de.htwsaar.stl.adventara.achievement.application.service;
 
 import de.htwsaar.stl.adventara.achievement.application.model.AchievementEntry;
 import de.htwsaar.stl.adventara.achievement.application.model.AchievementOverview;
+import de.htwsaar.stl.adventara.achievement.application.model.AchievementPrerequisite;
 import de.htwsaar.stl.adventara.achievement.application.port.AchievementDefinitionSource;
 import de.htwsaar.stl.adventara.achievement.application.port.AchievementStateStore;
 import de.htwsaar.stl.adventara.achievement.application.port.inbound.AchievementOverviewQuery;
@@ -58,8 +59,10 @@ public class AchievementOverviewService implements AchievementOverviewQuery {
                         evaluator.prerequisitesMet(definition, state.unlocks().keySet()),
                         state.unlocks().get(achievementId),
                         definition.prerequisites().stream().sorted()
-                                .map(id -> definitions.getAchievement(id)
-                                        .map(Achievement::title).orElse(id)).toList()));
+                                .map(id -> new AchievementPrerequisite(
+                                        definitions.getAchievement(id).map(Achievement::title).orElse(id),
+                                        state.unlocks().containsKey(id)))
+                                .toList()));
             }
             return new AchievementOverview(true, entries);
         });

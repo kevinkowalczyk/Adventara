@@ -54,8 +54,11 @@ public class SkillMenuController {
     public void openOverview(Player player) {
         UUID id = player.getUniqueId();
         List<SkillCardModel> cards = SkillCardModel.ORDER.stream()
-                .map(skill -> SkillCardModel.from(progress.progressOf(id, skill),
-                        milestones.milestonesOf(skill), rewards.topSources(skill, 3))).toList();
+                .map(skill -> {
+                    var skillProgress = progress.progressOf(id, skill);
+                    return SkillCardModel.from(skillProgress, milestones.milestonesOf(skill),
+                            rewards.topSources(skill, skillProgress.level(), 3));
+                }).toList();
         int total = progress.progressOf(id).stream().mapToInt(value -> value.level()).sum();
         new SkillOverviewMenu(player, navigator, cards, total, this).open(player);
     }

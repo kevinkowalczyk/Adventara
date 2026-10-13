@@ -4,6 +4,9 @@ import java.util.Locale;
 
 /** Vanilla item keys selected by category; custom categories have a paper fallback. */
 public final class AchievementIcons {
+    /** Placeholder for achievements whose prerequisites are still missing. */
+    public static final String BLOCKED = "minecraft:gray_dye";
+
     private AchievementIcons() { }
 
     public static String forCategory(String category) {

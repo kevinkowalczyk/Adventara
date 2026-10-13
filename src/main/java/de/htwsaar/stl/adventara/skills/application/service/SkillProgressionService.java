@@ -7,8 +7,6 @@ import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillExperienceR
 import de.htwsaar.stl.adventara.skills.domain.ability.AbilityUpgradePolicy;
 import de.htwsaar.stl.adventara.skills.domain.ability.definition.AbilityDefinition;
 import de.htwsaar.stl.adventara.skills.domain.ability.definition.AbilityDefinitionIndex;
-import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
-import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityValue;
 import de.htwsaar.stl.adventara.skills.domain.events.AbilityUpgradeEvent;
 import de.htwsaar.stl.adventara.skills.domain.events.ExperienceGainEvent;
 import de.htwsaar.stl.adventara.skills.domain.events.LevelUpEvent;
@@ -83,10 +81,7 @@ public class SkillProgressionService implements SkillExperienceRecorder, SkillAd
         int level = skills.getSkill(player, skillType)
                 .map(Skill::getAbilityLevel)
                 .orElse(INITIAL_LEVEL);
-        double multiplier = Math.max(1.0, definitions
-                .highestApplicableAbility(skillType, AbilityType.XP_MULTIPLIER, level)
-                .map(AbilityValue::value)
-                .orElse(1.0));
-        return Experience.multiply(Experience.fromWholeXp(amount), multiplier);
+        return Experience.multiply(Experience.fromWholeXp(amount),
+                definitions.xpMultiplier(skillType, level));
     }
 }

@@ -16,13 +16,13 @@ import org.junit.jupiter.api.Test;
 
 class EncounterMapperTest {
     @Test
-    void apply_ShouldMapTheValidatedBundledExampleToTypedOrderedRecords() throws Exception {
+    void apply_ShouldMapAValidatedExampleToTypedOrderedRecords() throws Exception {
         // Arrange
         var parser = new EncounterParserYamlImpl();
         var validator = new EncounterValidatorImpl(List.of(new EncounterFieldsRule(),
                 new EncounterSpawnRule(), new EncounterWavesRule(TestQuestSourceCatalog.vanilla())));
         var mapper = new EncounterMapper();
-        try (var input = getClass().getResourceAsStream("/encounters/farmer_rescue.yml")) {
+        try (var input = getClass().getResourceAsStream("/encounter-parser-example.yml")) {
             var config = parser.parse(input);
             assertThat(validator.validateAll(List.of(config))).isEmpty();
 

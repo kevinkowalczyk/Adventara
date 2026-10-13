@@ -3,6 +3,7 @@ package de.htwsaar.stl.adventara.achievement.bukkit.menu.card;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import de.htwsaar.stl.adventara.achievement.application.model.AchievementEntry;
+import de.htwsaar.stl.adventara.achievement.application.model.AchievementPrerequisite;
 import de.htwsaar.stl.adventara.achievement.application.model.AchievementOverview;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.Achievement;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.AchievementRank;
@@ -32,20 +33,22 @@ class AchievementCardsTest {
         var definition = new Achievement("Quest Expert", "Complete many quests across the lands of Ashwood",
                 "Quests", AchievementRank.GOLD, 0, new QuestRequirements.Completed(25), Set.of("intro"));
         var blocked = AchievementCardModel.from(new AchievementEntry("expert", definition, 99,
-                false, null, List.of("First Chapter")), ZoneOffset.UTC);
+                false, null, List.of(new AchievementPrerequisite("First Chapter", false))), ZoneOffset.UTC);
         assertThat(blocked.glint()).isFalse();
         assertThat(blocked.titleColor()).isEqualTo(0x7A7A7A);
-        assertThat(text(blocked.lore())).contains("First Chapter", "25 / 25", "Complete prerequisites first");
+        assertThat(text(blocked.lore())).contains("✖ First Chapter", "25 / 25", "Complete prerequisites first");
+        assertThat(blocked.iconKey()).isEqualTo(AchievementIcons.BLOCKED);
         assertThat(text(blocked.lore())).doesNotContain("intro");
         assertThat(blocked.lore().lines()).allSatisfy(line ->
                 assertThat(line.segments().stream().map(LoreSegment::text).collect(Collectors.joining()).length())
                         .isLessThanOrEqualTo(32));
         Instant timestamp = Instant.parse("2026-10-11T23:30:00Z");
         var unlocked = AchievementCardModel.from(new AchievementEntry("expert", definition, 25,
-                true, timestamp, List.of("First Chapter")), ZoneId.of("Europe/Berlin"));
+                true, timestamp, List.of(new AchievementPrerequisite("First Chapter", true))), ZoneId.of("Europe/Berlin"));
         assertThat(unlocked.glint()).isTrue();
         assertThat(unlocked.titleColor()).isEqualTo(0xFFC845);
-        assertThat(text(unlocked.lore())).contains("12 Oct 2026");
+        assertThat(text(unlocked.lore())).contains("12 Oct 2026", "✔ First Chapter");
+        assertThat(unlocked.iconKey()).isEqualTo("minecraft:book");
         assertThat(AchievementMenuTexts.date(timestamp, ZoneOffset.UTC)).contains("11 Oct 2026");
     }
 

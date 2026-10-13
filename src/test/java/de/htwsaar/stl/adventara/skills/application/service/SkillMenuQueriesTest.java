@@ -4,35 +4,50 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.htwsaar.stl.adventara.skills.application.model.SkillRewardSource;
+import de.htwsaar.stl.adventara.skills.domain.ability.definition.AbilityDefinition;
+import de.htwsaar.stl.adventara.skills.domain.experience.Experience;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityValue;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.testsupport.FakeAbilityCooldownStore;
 import de.htwsaar.stl.adventara.testsupport.InMemoryAbilityCatalog;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class SkillMenuQueriesTest {
+    private static SkillRewardSource xp(String name, int wholeXp) {
+        return new SkillRewardSource(name, Experience.fromWholeXp(wholeXp));
+    }
+
     @Test
     void topSources_ShouldSortLimitAndIncludeActualFallbacks() {
-        var query = new SkillRewardCatalogQueryService();
-        assertThat(query.topSources(SkillType.COMBAT, 3)).containsExactly(
-                new SkillRewardSource("Ender Dragon", 500),
-                new SkillRewardSource("Wither", 150), new SkillRewardSource("Warden", 100));
-        assertThat(query.topSources(SkillType.WOODCUTTING, 3)).containsExactly(
-                new SkillRewardSource("Crimson Stem", 10),
-                new SkillRewardSource("Warped Stem", 10), new SkillRewardSource("Birch Log", 8));
-        assertThat(query.topSources(SkillType.WOODCUTTING, 100))
-                .contains(new SkillRewardSource("Any log", 1));
-        assertThat(query.topSources(SkillType.FARMING, 100))
-                .contains(new SkillRewardSource("Any wool", 1));
-        assertThat(query.topSources(SkillType.MINING, 100))
-                .doesNotContain(new SkillRewardSource("Dirt", 1));
-        assertThat(query.topSources(SkillType.COMBAT, 0)).isEmpty();
-        assertThatThrownBy(() -> query.topSources(SkillType.COMBAT, -1))
+        var query = new SkillRewardCatalogQueryService(List.of());
+        assertThat(query.topSources(SkillType.COMBAT, 1, 3)).containsExactly(
+                xp("Ender Dragon", 500), xp("Wither", 150), xp("Warden", 100));
+        assertThat(query.topSources(SkillType.WOODCUTTING, 1, 3)).containsExactly(
+                xp("Crimson Stem", 10), xp("Warped Stem", 10), xp("Birch Log", 8));
+        assertThat(query.topSources(SkillType.WOODCUTTING, 1, 100)).contains(xp("Any log", 1));
+        assertThat(query.topSources(SkillType.FARMING, 1, 100)).contains(xp("Any wool", 1));
+        assertThat(query.topSources(SkillType.MINING, 1, 100)).doesNotContain(xp("Dirt", 1));
+        assertThat(query.topSources(SkillType.COMBAT, 1, 0)).isEmpty();
+        assertThatThrownBy(() -> query.topSources(SkillType.COMBAT, 1, -1))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void topSources_ShouldShowTheExperienceScaledByTheMultiplierOfTheCurrentLevel() {
+        var multiplier = new AbilityDefinition(SkillType.WOODCUTTING, AbilityType.XP_MULTIPLIER,
+                new TreeMap<>(Map.of(10, new AbilityValue(1.5))));
+        var query = new SkillRewardCatalogQueryService(List.of(multiplier));
+
+        assertThat(query.topSources(SkillType.WOODCUTTING, 9, 1)).containsExactly(xp("Crimson Stem", 10));
+        assertThat(query.topSources(SkillType.WOODCUTTING, 10, 1)).containsExactly(xp("Crimson Stem", 15));
+        assertThat(query.topSources(SkillType.MINING, 10, 1)).singleElement()
+                .satisfies(source -> assertThat(source.experienceUnits() % Experience.fromWholeXp(1)).isZero());
     }
 
     @Test

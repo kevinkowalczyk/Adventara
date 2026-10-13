@@ -144,7 +144,18 @@ condition:
       level: 3
 ```
 
-Alle aufgeführten Bedingungen gelten gleichzeitig. Unterstützte Queststatus sind `LOCKED`, `UNLOCKED`, `ACTIVE`, `READY` und `COMPLETED`. Unterstützte Skills sind `MINING`, `WOODCUTTING`, `COMBAT` und `FARMING`.
+Alle aufgeführten Bedingungen gelten gleichzeitig. Unterstützte Queststatus sind `LOCKED`, `UNLOCKED`, `ACTIVE`, `READY` und `COMPLETED`.
+
+Soll eine Questbedingung mehrere Status erlauben, schreibe statt `status` eine Liste `statuses`. Die Bedingung gilt dann, wenn die Quest einen davon hat – typisch für eine Annahme, die vor und nach der Freischaltung möglich ist:
+
+```yaml
+condition:
+  quests:
+    - id: flour_for_the_mill
+      statuses: [LOCKED, UNLOCKED]
+```
+
+Pro Eintrag ist genau eines der beiden Felder erlaubt. Unterstützte Skills sind `MINING`, `WOODCUTTING`, `COMBAT` und `FARMING`.
 
 ## Zwischen mehreren Dialogen wechseln
 

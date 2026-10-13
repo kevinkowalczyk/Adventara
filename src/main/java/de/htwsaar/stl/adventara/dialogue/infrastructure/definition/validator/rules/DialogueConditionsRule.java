@@ -102,11 +102,37 @@ public class DialogueConditionsRule implements DialogueValidationRule {
                     errors.add(error(dialogue, path + ".id is duplicated: " + quest.getId()));
                 }
             }
-            if (StringUtils.isBlank(quest.getStatus())) {
-                errors.add(error(dialogue, path + ".status must not be blank"));
-            } else if (!EnumUtils.isValidEnum(QuestStatus.class, quest.getStatus())) {
-                errors.add(error(dialogue, path + ".status is unknown: " + quest.getStatus()));
+            validateQuestStatuses(dialogue, path, quest, errors);
+        }
+    }
+
+    /** Requires exactly one of {@code status} and a non-empty {@code statuses} list. */
+    private void validateQuestStatuses(
+            DialogueConfig dialogue,
+            String path,
+            QuestStatusDefinitionConfig quest,
+            List<DialogueValidationResult> errors
+    ) {
+        if (quest.getStatuses() != null) {
+            if (quest.getStatus() != null) {
+                errors.add(error(dialogue, path + ": use either status or statuses, not both"));
+                return;
             }
+            if (quest.getStatuses().isEmpty()) {
+                errors.add(error(dialogue, path + ".statuses must not be empty"));
+                return;
+            }
+            for (String status : quest.getStatuses()) {
+                if (StringUtils.isBlank(status) || !EnumUtils.isValidEnum(QuestStatus.class, status)) {
+                    errors.add(error(dialogue, path + ".statuses contains an unknown status: " + status));
+                }
+            }
+            return;
+        }
+        if (StringUtils.isBlank(quest.getStatus())) {
+            errors.add(error(dialogue, path + ".status must not be blank"));
+        } else if (!EnumUtils.isValidEnum(QuestStatus.class, quest.getStatus())) {
+            errors.add(error(dialogue, path + ".status is unknown: " + quest.getStatus()));
         }
     }
 

@@ -6,6 +6,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import de.htwsaar.stl.adventara.achievement.AchievementSourceFixtures;
+import de.htwsaar.stl.adventara.content.BundledContent;
+import de.htwsaar.stl.adventara.testsupport.FakeAchievementSources;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirement;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.AchievementTarget;
@@ -15,7 +17,6 @@ import de.htwsaar.stl.adventara.achievement.domain.model.requirement.EntityRequi
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.QuestRequirements;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.SkillRequirements;
 import de.htwsaar.stl.adventara.achievement.domain.model.requirement.StructureRequirements;
-import de.htwsaar.stl.adventara.achievement.application.port.AchievementRequirementProvider;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.config.AchievementDefinitionConfig;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.config.AchievementFileConfig;
 import de.htwsaar.stl.adventara.achievement.infrastructure.definition.config.AchievementRequirementConfig;
@@ -35,7 +36,6 @@ import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -50,11 +50,7 @@ class AchievementConfigMapperTest {
     private final CampaignRepository campaigns = mock(CampaignRepository.class);
     private final AchievementConfigValidator validator = new AchievementConfigValidator(
             quests, campaigns,
-            Arrays.stream(AchievementRequirementType.values()).map(type -> {
-                var provider = mock(AchievementRequirementProvider.class);
-                when(provider.getSupportedType()).thenReturn(type);
-                return provider;
-            }).toList(), AchievementSourceFixtures.catalog());
+            new FakeAchievementSources().providers(), AchievementSourceFixtures.catalog());
 
     @Test
     void map_ShouldCreateTypedTargetsAndPreserveLegacyDefaults() {
@@ -91,7 +87,10 @@ class AchievementConfigMapperTest {
             throws Exception {
         try (var input = Files.newInputStream(Path.of("src/main/resources/achievements.yml"))) {
             var config = new YamlAchievementParserImpl().parse(input);
-            validator.validate(config);
+            var content = new BundledContent();
+            new AchievementConfigValidator(content.questCatalog(), content.campaignRepository(),
+                    new FakeAchievementSources().providers(),
+                    AchievementSourceFixtures.catalog()).validate(config);
             var definitions = mapper.map(config);
             assertThat(definitions.get("MONSTER_HUNTER").requirement().progressKey().type())
                     .isEqualTo(AchievementRequirementType.FIGHTING_QUEST_COMPLETED);

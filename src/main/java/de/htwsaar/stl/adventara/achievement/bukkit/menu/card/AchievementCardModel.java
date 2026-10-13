@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.achievement.bukkit.menu.card;
 
+import de.htwsaar.stl.adventara.achievement.application.model.AchievementDisplayStatus;
 import de.htwsaar.stl.adventara.achievement.application.model.AchievementEntry;
 import de.htwsaar.stl.adventara.achievement.domain.model.definition.AchievementRank;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.Lore;
@@ -7,7 +8,10 @@ import de.htwsaar.stl.adventara.bukkit.gui.lore.LoreBuilder;
 import de.htwsaar.stl.adventara.bukkit.gui.style.MenuColor;
 import java.time.ZoneId;
 
-/** Pure item metadata; only a persisted unlock grants rank color and glint. */
+/**
+ * Pure item metadata; only a persisted unlock grants rank color and glint. Achievements whose
+ * prerequisites are missing show a gray placeholder icon instead of their category.
+ */
 public record AchievementCardModel(String title, String iconKey, Lore lore, int titleColor,
         boolean glint) {
 
@@ -18,14 +22,18 @@ public record AchievementCardModel(String title, String iconKey, Lore lore, int 
                 .progress(entry.displayProgress(), definition.requirement().requiredProgress())
                 .blank().text(AchievementMenuTexts.status(entry.status()),
                         entry.completed() ? MenuColor.DONE : MenuColor.LOCKED);
-        if (!entry.prerequisiteTitles().isEmpty()) {
+        if (!entry.prerequisites().isEmpty()) {
             lore.blank().heading(AchievementMenuTexts.PREREQUISITES);
-            entry.prerequisiteTitles().forEach(lore::text);
+            entry.prerequisites().forEach(prerequisite -> lore.text(
+                    AchievementMenuTexts.prerequisite(prerequisite),
+                    prerequisite.met() ? MenuColor.DONE : MenuColor.ERROR));
         }
         if (entry.unlockedAt() != null) {
             lore.blank().text(AchievementMenuTexts.date(entry.unlockedAt(), zone));
         }
-        return new AchievementCardModel(definition.title(), AchievementIcons.forCategory(definition.category()),
+        String icon = entry.status() == AchievementDisplayStatus.BLOCKED
+                ? AchievementIcons.BLOCKED : AchievementIcons.forCategory(definition.category());
+        return new AchievementCardModel(definition.title(), icon,
                 lore.build(), entry.completed() ? rankColor(definition.rank()) : 0x7A7A7A,
                 entry.completed());
     }
