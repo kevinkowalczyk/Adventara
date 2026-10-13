@@ -56,32 +56,9 @@ public final class QuestViewAssembler {
                         statuses.getOrDefault(quest.id(), QuestStatus.LOCKED),
                         progress.getOrDefault(quest.id(), Map.of()),
                         context,
-                        npcDisplayNames(quest, npcNames),
-                        Optional.empty()
+                        npcDisplayNames(quest, npcNames)
                 ))
                 .toList();
-    }
-
-    /** Builds journal cards with action guidance prepared for their current quest statuses. */
-    public List<QuestView> assembleForJournal(
-            UUID player,
-            Collection<Quest> quests,
-            Map<String, QuestStatus> statuses,
-            Optional<String> activatedViaNpc
-    ) {
-        return assemble(player, quests, statuses, activatedViaNpc).stream()
-                .map(view -> view.withJournalActionText(journalActionText(view.status())))
-                .toList();
-    }
-
-    /** Suggests only actions the quest journal can perform in the current status. */
-    private Optional<String> journalActionText(QuestStatus status) {
-        return switch (status) {
-            case UNLOCKED -> Optional.of("Left click to accept this quest.");
-            case READY -> Optional.of(
-                    "Left click to complete this quest and claim its rewards.");
-            case LOCKED, ACTIVE, COMPLETED -> Optional.empty();
-        };
     }
 
     private Map<String, String> npcDisplayNames(Quest quest, Map<String, String> resolvedNames) {

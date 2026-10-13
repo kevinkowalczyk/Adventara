@@ -95,19 +95,20 @@ it neither queries services nor publishes events. `CampaignGuidanceTextLayout`
 wraps all steps and objective lines for the existing `Pagination` abstraction.
 Technical text wrapping stays in the presentation adapter.
 
-`QuestGuiService.createView` builds journal cards and separate optional campaign
-hints. Existing hidden-dialogue filtering is unchanged: a reachable dialogue offer
-can be explained without exposing its full card before acceptance. Standalone scope
-omits campaign guidance and does not query it. All other scopes explicitly label
-these hints as belonging to the tracked campaign, including the all-active view.
-Quest card action text is prepared by the journal assembler, without changing NPC
-menu card actions. Status filters only affect cards, not this separate guidance.
+`QuestJournalService` builds journal cards; the journal's "Next steps" button shows
+the highlighted step and opens `QuestGuidanceMenu`, which pages the presenter's text
+(a transition until the campaign detail view with clickable steps replaces it).
+Hidden-dialogue filtering is unchanged: a reachable dialogue offer can be explained
+without exposing its full card before acceptance. The campaign hub banner
+(`CampaignHubBanner`) shows the tracked campaign, its quest progress and the
+highlighted step. The journal sorts the tracked campaign's quests first, using
+`CampaignCatalogQuery` for the owning campaign and its story order.
 
-Opening and click handling in both controllers dispatch through
-`PlatformTaskScheduler.executeForPlayer`. Deferred clicks check the exact currently
-managed holder. Detail navigation modifies the same holder inside that context;
-no asynchronous inventory callback is introduced. Closing removes only the holder
-which actually closed. A snapshot is refreshed on request rather than each tick.
+The campaign menu's opening and click handling dispatch through
+`PlatformTaskScheduler.executeForPlayer`; the journal uses the shared menu kit
+(see [menu kit](../gui/menu-kit.md)), whose listener runs clicks in the player's
+context only while the clicked menu is still open. A snapshot is refreshed on
+request rather than each tick.
 
 See [manual menu verification](./menu-verification.md) for the server checks that
 complement the platform-free service/view and architecture tests.

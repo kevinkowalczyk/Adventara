@@ -1,20 +1,17 @@
 package de.htwsaar.stl.adventara.quest.bukkit.tracker;
 
 import de.htwsaar.stl.adventara.bukkit.coalescing.PlayerTaskCoalescer;
-import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressQuery;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
 import lombok.RequiredArgsConstructor;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
-import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
@@ -35,23 +32,33 @@ public class QuestTrackerService {
         coalescer.cancel(playerId, PlayerTaskCoalescer.Channel.QUEST_SCOREBOARD);
     }
 
-    public void toggleTracking(UUID playerId, String questId) {
+    /**
+     * Unpins a tracked quest or pins an active one, then reports the outcome in the player's context.
+     *
+     * @param onResult called in the player's context unless the player left before execution
+     */
+    public void toggleTracking(UUID playerId, String questId, Consumer<TrackingResult> onResult) {
         schedulePlayerAction(playerId, player -> {
-            PlayerQuestTracker tracker = playerTrackers.get(playerId);
+            PlayerQuestTracker tracker = playerTrackers.computeIfAbsent(
+                    playerId, ignored -> new PlayerQuestTracker(player, progressQuery));
+            TrackingResult result = tracker.toggle(
+                    questId, questCatalog.getQuest(questId), isActiveQuest(playerId, questId));
 
-            if (tracker != null && tracker.unpinQuest(questId)) {
+            if (result == TrackingResult.PINNED || result == TrackingResult.UNPINNED) {
                 queueSidebarRefresh(player);
-                return;
             }
-
-            Optional<Quest> quest = questCatalog.getQuest(questId);
-            if (quest.isEmpty() || !isActiveQuest(playerId, questId)) {
-                return;
-            }
-
-            pinQuest(player, quest.get());
-            queueSidebarRefresh(player);
+            onResult.accept(result);
         });
+    }
+
+    /**
+     * Must be called in the player's context.
+     *
+     * @return the ids of the quests the player currently tracks
+     */
+    public Set<String> trackedQuests(UUID playerId) {
+        PlayerQuestTracker tracker = playerTrackers.get(playerId);
+        return tracker == null ? Set.of() : tracker.pinnedQuestIds();
     }
 
     public void untrackQuest(UUID playerId, String questId) {
@@ -73,20 +80,6 @@ public class QuestTrackerService {
 
     private boolean isActiveQuest(UUID playerId, String questId) {
         return statusQuery.isActive(playerId, questId);
-    }
-
-    private void pinQuest(Player player, Quest quest) {
-        PlayerQuestTracker tracker = playerTrackers.computeIfAbsent(
-                player.getUniqueId(), ignored -> new PlayerQuestTracker(player, progressQuery));
-
-        if (!tracker.tryPinQuest(quest)) {
-            player.sendMessage(Component.text(
-                            "Your quest tracker is full. Unpin another quest before adding ",
-                            NamedTextColor.RED)
-                    .append(Component.text(
-                            quest.name(), NamedTextColor.YELLOW))
-                    .append(Component.text(".", NamedTextColor.RED)));
-        }
     }
 
     private void queueSidebarRefresh(Player player) {

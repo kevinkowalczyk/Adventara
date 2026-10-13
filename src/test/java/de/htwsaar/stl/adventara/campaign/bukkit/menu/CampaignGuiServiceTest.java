@@ -183,7 +183,7 @@ class CampaignGuiServiceTest {
                     .hasValue(presentation.orderedSteps().getFirst());
             assertThat(presentation.orderedSteps()).singleElement()
                     .asString()
-                    .contains("Farmer Elin", "Timber for the Barricades", "Quest Journal");
+                    .contains("Talk to", "Farmer Elin", "accept", "Timber for the Barricades");
         });
         verify(guidanceQuery).getGuidance(PLAYER_ID);
     }

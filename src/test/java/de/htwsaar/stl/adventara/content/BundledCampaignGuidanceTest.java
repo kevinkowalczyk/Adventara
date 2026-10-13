@@ -199,7 +199,7 @@ class BundledCampaignGuidanceTest {
         });
         assertThat(view.guidance()).hasValueSatisfying(presentation ->
                 assertThat(presentation.highlightedStep()).hasValueSatisfying(hint ->
-                        assertThat(hint).contains(npcName, "unlock", "Quest Journal")));
+                        assertThat(hint).contains("Talk to", npcName, "accept")));
     }
 
     @Test

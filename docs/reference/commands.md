@@ -4,7 +4,8 @@
 
 | Befehl                            | Zweck                                                  |
 |-----------------------------------|--------------------------------------------------------|
-| `/quests`                         | Questmenü öffnen                                       |
+| `/adventara` (`/menu`, `/journal`) | Hauptmenü mit Story-Banner und allen Menüs öffnen      |
+| `/quests`                         | Quest-Journal öffnen                                   |
 | `/campaigns`                      | Kampagnenauswahl öffnen                                |
 | `/skills`                         | Skillmenü öffnen                                       |
 | `/achievements`                   | Achievement-Menü öffnen                                |

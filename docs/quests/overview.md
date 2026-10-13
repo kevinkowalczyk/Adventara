@@ -39,21 +39,26 @@ verwaltet sie pro Spieler und speichert sie in der Datenbank.
 
 ## Orientierung im Quest-Journal
 
-Im Journal unter `/quests` findest du in den kampagnenbezogenen Ansichten auch
-**Next steps** für die verfolgte Kampagne. Ein Gesprächsangebot kann dort bereits
-als Hinweis erscheinen, obwohl seine vollständige Questkarte erst nach der
-Annahme im Dialog sichtbar wird. So weißt du, wen du ansprechen solltest, ohne
-zukünftige Aufgaben vorwegzunehmen. In der Ansicht **Standalone** werden keine
-Kampagnenhinweise angezeigt.
+Das Journal (`/quests`, auch über `/adventara`) zeigt oben die Reiter
+**Ready & Active**, **Available**, **Locked** und **Completed**. Der Knopf unten
+links wechselt den Bereich (**Everything**, **Story**, **All campaigns**,
+**Side quests**). Abholbereite Quests stehen vorn, danach die Quests der
+verfolgten Kampagne in Story-Reihenfolge. Der Knopf **Next steps** zeigt die
+Hinweise der verfolgten Kampagne. Ein Gesprächsangebot kann dort bereits als
+Hinweis erscheinen, obwohl seine vollständige Questkarte erst nach der Annahme
+im Dialog sichtbar wird.
 
-Die Questkarten erklären die nächste Aktion: Eine verfügbare Aufgabe nimmst du
-mit einem Linksklick an. Während sie aktiv ist, erfüllst du ihre Ziele. Sobald
-alle Ziele erfüllt sind, schließt du sie mit einem Linksklick im Journal ab und
-holst damit ihre Belohnung ab. Du musst dafür nicht zu einem NPC zurückkehren.
+Jede Questkarte nennt ihre Klicks am Ende des Tooltips: **Linksklick** öffnet
+die Detailansicht mit Zielen, Belohnungen als Items und Voraussetzungen,
+**Rechtsklick** verfolgt eine aktive Quest in der Sidebar (oder beendet das
+Verfolgen), **Shift-Klick** nimmt eine verfügbare Quest an bzw. holt die
+Belohnung einer abgeschlossenen Quest ab. Du musst dafür nicht zu einem NPC
+zurückkehren. Jede Aktion antwortet mit einer kurzen Meldung über der Hotbar.
 
-Wird eine Aufgabe zuerst bei einem NPC freigeschaltet, ist die Annahme noch ein
-eigener Schritt. Der Hinweis erklärt, ob du dafür das Journal, das NPC-Menü oder
-eine ausdrückliche Dialogauswahl verwenden sollst. Filter und Questseiten ändern
+Eine Quest, die ein NPC freischaltet, nimmst du in dessen Menü mit einem
+Shift-Klick direkt an; Freischalten und Annehmen sind ein Schritt. Der Hinweis
+erklärt, ob du dafür das Journal, das NPC-Menü oder eine ausdrückliche
+Dialogauswahl verwenden sollst. Filter und Questseiten ändern
 nur die angezeigten Karten; sie nehmen keine Aufgaben an.
 
 ## Mitgelieferte Beispiele

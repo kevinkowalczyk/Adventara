@@ -1,0 +1,77 @@
+package de.htwsaar.stl.adventara.campaign.bukkit.menu;
+
+import de.htwsaar.stl.adventara.bukkit.gui.MenuColor;
+import de.htwsaar.stl.adventara.bukkit.gui.hub.HubBanner;
+import de.htwsaar.stl.adventara.bukkit.gui.hub.HubBannerProvider;
+import de.htwsaar.stl.adventara.bukkit.gui.lore.LoreBuilder;
+import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidance;
+import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidancePresentation;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignGuidanceQuery;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
+import de.htwsaar.stl.adventara.campaign.application.service.CampaignGuidancePresenter;
+import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
+import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
+import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.bukkit.entity.Player;
+import org.springframework.stereotype.Component;
+
+/**
+ * Fills the hub banner with the tracked campaign, its quest progress and the highlighted guidance
+ * step. A click opens the campaign menu.
+ */
+@Component
+@RequiredArgsConstructor
+public class CampaignHubBanner implements HubBannerProvider {
+
+    static final String NO_STORY_TITLE = "Choose your story";
+    static final String NO_STORY_TEXT = "Track a campaign to see your next step here.";
+    static final String NEXT = "Next: ";
+
+    private final PlayerCampaignStateReader campaignState;
+    private final CampaignRepository campaigns;
+    private final CampaignGuidanceQuery guidanceQuery;
+    private final QuestStatusQuery questStatuses;
+    private final CampaignGuiController controller;
+    private final CampaignGuidancePresenter presenter = new CampaignGuidancePresenter();
+
+    @Override
+    public HubBanner banner(UUID player) {
+        Optional<Campaign> tracked = campaignState.getTrackedCampaign(player).flatMap(campaigns::findById);
+        if (tracked.isEmpty()) {
+            return new HubBanner(NO_STORY_TITLE, new LoreBuilder().text(NO_STORY_TEXT).build(), false);
+        }
+
+        Campaign campaign = tracked.get();
+        List<String> quests = campaign.getQuests() == null ? List.of() : campaign.getQuests();
+        Map<String, QuestStatus> statuses = questStatuses.allFor(player);
+        int completed = (int) quests.stream()
+                .filter(quest -> statuses.get(quest) == QuestStatus.COMPLETED)
+                .count();
+
+        CampaignGuidance guidance = guidanceQuery.getGuidance(player);
+        CampaignGuidancePresentation presentation = presenter.present(guidance);
+        LoreBuilder lore = new LoreBuilder()
+                .progress(completed, quests.size())
+                .blank();
+        presentation.highlightedStep().ifPresentOrElse(
+                step -> lore.text(NEXT + step, MenuColor.READY),
+                () -> lore.text(presentation.statusText()));
+        return new HubBanner(displayName(campaign), lore.build(), presentation.highlightedStep().isPresent());
+    }
+
+    @Override
+    public void open(Player player) {
+        controller.openMenu(player.getUniqueId());
+    }
+
+    private static String displayName(Campaign campaign) {
+        String name = campaign.getName();
+        return name == null || name.isBlank() ? campaign.getId() : name;
+    }
+}

@@ -104,7 +104,7 @@ public final class Adventara extends JavaPlugin {
         ctx.getBeansOfType(CommandHolder.class).values()
                 .forEach(cmd -> this.getLifecycleManager()
                         .registerEventHandler(LifecycleEvents.COMMANDS, event -> {
-                            event.registrar().register(cmd.createCommand());
+                            event.registrar().register(cmd.createCommand(), cmd.aliases());
                         })
                 );
     }

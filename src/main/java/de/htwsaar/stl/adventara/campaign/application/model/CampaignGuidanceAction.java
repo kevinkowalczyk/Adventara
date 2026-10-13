@@ -9,8 +9,7 @@ public enum CampaignGuidanceAction {
     /** Accept an unlocked default quest through the journal. */
     ACCEPT_FROM_JOURNAL,
     /**
-     * Interact with the NPC menu once to unlock a default quest; acceptance remains a separate
-     * explicit journal action after the unlock.
+     * Accept a locked default quest in the NPC menu; the NPC unlocks and accepts it in one click.
      */
     UNLOCK_AT_NPC,
     /** Accept an unlocked default quest through an NPC menu. */

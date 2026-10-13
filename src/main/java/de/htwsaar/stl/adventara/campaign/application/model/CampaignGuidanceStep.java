@@ -18,8 +18,8 @@ public record CampaignGuidanceStep(
      *
      * @param questId stable quest identifier
      * @param questName configured quest name
-     * @param action action currently available to the player; an NPC unlock does not accept the
-     *               quest, so the player must later use the journal to accept it
+     * @param action action currently available to the player; an NPC unlock also accepts the
+     *               quest in the same click
      * @param contact NPC contact for NPC or dialogue actions, or empty for journal actions
      * @param objectives copied objective progress for an active quest, otherwise an empty list
      */

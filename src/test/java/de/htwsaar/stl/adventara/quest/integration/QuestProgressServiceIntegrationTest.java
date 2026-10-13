@@ -15,7 +15,6 @@ import de.htwsaar.stl.adventara.quest.domain.events.progress.EntityKillEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.ObjectiveProgressMilestoneEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.progress.ProgressUpdatedEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.NpcInteractionEvent;
-import de.htwsaar.stl.adventara.quest.domain.events.status.QuestInteractionEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestReadyEvent;
 import de.htwsaar.stl.adventara.quest.domain.model.WorldPosition;
 import de.htwsaar.stl.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
@@ -281,13 +280,7 @@ public class QuestProgressServiceIntegrationTest {
         ));
 
         assertThat(statusQuery.statusOf(player, GATHER_TIMBER_QUEST_ID))
-                .as("the miner should unlock the timber quest")
-                .contains(QuestStatus.UNLOCKED);
-
-        eventBus.post(new QuestInteractionEvent(player, GATHER_TIMBER_QUEST_ID));
-
-        assertThat(statusQuery.statusOf(player, GATHER_TIMBER_QUEST_ID))
-                .as("the available timber quest should become active")
+                .as("the miner should unlock and accept the timber quest in one interaction")
                 .contains(QuestStatus.ACTIVE);
     }
 

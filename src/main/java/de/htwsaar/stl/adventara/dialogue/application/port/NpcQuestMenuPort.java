@@ -7,7 +7,7 @@ public interface NpcQuestMenuPort {
     /**
      * @param player player who receives the menu
      * @param npcId NPC whose quests are listed
-     * @param title plain-text menu title
+     * @param npcName name of the speaking NPC used in the menu title
      */
-    void open(UUID player, String npcId, String title);
+    void open(UUID player, String npcId, String npcName);
 }

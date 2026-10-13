@@ -1,0 +1,199 @@
+package de.htwsaar.stl.adventara.quest.bukkit.menu.card;
+
+import de.htwsaar.stl.adventara.bukkit.gui.MenuColor;
+import de.htwsaar.stl.adventara.bukkit.gui.StatusStyle;
+import de.htwsaar.stl.adventara.bukkit.gui.lore.LoreBuilder;
+import de.htwsaar.stl.adventara.bukkit.gui.lore.LoreSegment;
+import de.htwsaar.stl.adventara.campaign.application.model.CampaignSummary;
+import de.htwsaar.stl.adventara.quest.bukkit.menu.view.QuestView;
+import de.htwsaar.stl.adventara.quest.domain.model.Quest;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.DeliveryObjective;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
+import de.htwsaar.stl.adventara.quest.domain.model.requirement.Requirement;
+import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+
+/**
+ * Builds short quest cards (at most about ten lines) for the journal and NPC menus. Details live in
+ * the detail view; a card shows status, story, progress, the first objectives and its clicks.
+ */
+public final class QuestCardModel {
+
+    static final int MAX_OBJECTIVES = 4;
+    static final int MAX_REQUIREMENTS = 2;
+
+    private QuestCardModel() {
+    }
+
+    /**
+     * @param campaign the campaign the quest belongs to, if any
+     * @param tracked whether the quest is pinned to the sidebar
+     * @param questNames resolves quest ids in requirements to names
+     */
+    public static QuestCard journalCard(
+            QuestView view,
+            Optional<CampaignSummary> campaign,
+            boolean tracked,
+            Function<String, String> questNames
+    ) {
+        List<QuestCardAction> actions = new ArrayList<>();
+        actions.add(QuestCardAction.OPEN_DETAILS);
+        trackingAction(view.status(), tracked).ifPresent(actions::add);
+        switch (view.status()) {
+            case UNLOCKED -> actions.add(QuestCardAction.ACCEPT);
+            case READY -> actions.add(QuestCardAction.CLAIM);
+            default -> {
+            }
+        }
+        return card(view, campaign, tracked, questNames, actions, Map.of(), Optional.empty());
+    }
+
+    /**
+     * A card in the menu of the NPC {@code npcId}. Locked quests this NPC can unlock are accepted
+     * in one click; deliveries show how much of the item the player carries.
+     *
+     * @param carried per delivery objective key: matching items in the player's inventory
+     */
+    public static QuestCard npcCard(
+            QuestView view,
+            Optional<CampaignSummary> campaign,
+            boolean tracked,
+            Function<String, String> questNames,
+            String npcId,
+            Map<String, Integer> carried
+    ) {
+        List<QuestCardAction> actions = new ArrayList<>();
+        actions.add(QuestCardAction.OPEN_DETAILS);
+        trackingAction(view.status(), tracked).ifPresent(actions::add);
+        switch (view.status()) {
+            case LOCKED -> {
+                if (unmetRequirements(view).isEmpty()) {
+                    actions.add(QuestCardAction.ACCEPT);
+                }
+            }
+            case UNLOCKED -> actions.add(QuestCardAction.ACCEPT);
+            case READY -> actions.add(QuestCardAction.CLAIM);
+            case ACTIVE -> {
+                if (deliveriesTo(view, npcId).stream()
+                        .anyMatch(objective -> deliverable(view, objective, carried) > 0)) {
+                    actions.add(QuestCardAction.DELIVER);
+                }
+            }
+            default -> {
+            }
+        }
+        return card(view, campaign, tracked, questNames, actions, carried, Optional.of(npcId));
+    }
+
+    /** Delivery objectives assigned to this NPC that still need items. */
+    public static List<DeliveryObjective> deliveriesTo(QuestView view, String npcId) {
+        return view.quest().objectives().stream()
+                .filter(DeliveryObjective.class::isInstance)
+                .map(DeliveryObjective.class::cast)
+                .filter(objective -> objective.npc().equals(npcId))
+                .filter(objective -> QuestObjectives.current(view, objective) < objective.getAmount())
+                .toList();
+    }
+
+    private static int deliverable(QuestView view, DeliveryObjective objective, Map<String, Integer> carried) {
+        int remaining = objective.getAmount() - QuestObjectives.current(view, objective);
+        return Math.min(remaining, carried.getOrDefault(objective.getKey(), 0));
+    }
+
+    private static Optional<QuestCardAction> trackingAction(QuestStatus status, boolean tracked) {
+        if (tracked) {
+            return Optional.of(QuestCardAction.UNTRACK);
+        }
+        return status == QuestStatus.ACTIVE ? Optional.of(QuestCardAction.TRACK) : Optional.empty();
+    }
+
+    private static QuestCard card(
+            QuestView view,
+            Optional<CampaignSummary> campaign,
+            boolean tracked,
+            Function<String, String> questNames,
+            List<QuestCardAction> actions,
+            Map<String, Integer> carried,
+            Optional<String> npcId
+    ) {
+        Quest quest = view.quest();
+        StatusStyle style = QuestMenuTexts.style(view.status());
+        LoreBuilder lore = new LoreBuilder()
+                .text(campaign.map(CampaignSummary::name).orElse(QuestMenuTexts.SIDE_QUEST)
+                        + " · " + QuestMenuTexts.typeLabel(quest.questType()))
+                .text(QuestMenuTexts.statusLabel(view.status()), style.color());
+        if (tracked) {
+            lore.text(QuestMenuTexts.TRACKED, MenuColor.READY);
+        }
+        lore.blank();
+
+        if (view.status() == QuestStatus.ACTIVE || view.status() == QuestStatus.READY) {
+            lore.progress(QuestObjectives.currentTotal(view), QuestObjectives.requiredTotal(view));
+        }
+        appendObjectives(lore, view);
+        npcId.ifPresent(npc -> appendCarried(lore, view, npc, carried));
+        if (view.status() == QuestStatus.LOCKED) {
+            appendUnmetRequirements(lore, view, questNames);
+        }
+
+        actions.stream().map(QuestCardAction::hint).forEach(hint -> lore.hint(hint.click(), hint.label()));
+        return new QuestCard(quest.id(), style.symbol() + " " + quest.name(), style,
+                view.status() == QuestStatus.READY || tracked, lore.build(), actions,
+                QuestIcons.iconKey(quest), QuestIcons.fallbackKey(quest.questType()));
+    }
+
+    private static void appendObjectives(LoreBuilder lore, QuestView view) {
+        List<Objective> objectives = view.quest().objectives();
+        for (Objective objective : objectives.subList(0, Math.min(objectives.size(), MAX_OBJECTIVES))) {
+            int current = QuestObjectives.current(view, objective);
+            boolean done = current >= objective.getAmount();
+            String suffix = "  " + current + "/" + objective.getAmount();
+            String prefix = done ? "✔ " : "➜ ";
+            lore.line(
+                    LoreSegment.of(prefix, done ? MenuColor.DONE : MenuColor.ACTIVE),
+                    LoreSegment.of(QuestMenuTexts.fit(objective.getTitle(), prefix + suffix, LoreBuilder.WIDTH),
+                            done ? MenuColor.SECONDARY : MenuColor.TEXT),
+                    LoreSegment.of(suffix, done ? MenuColor.DONE : MenuColor.SECONDARY));
+        }
+        if (objectives.size() > MAX_OBJECTIVES) {
+            lore.text(QuestMenuTexts.MORE_OBJECTIVES.formatted(objectives.size() - MAX_OBJECTIVES));
+        }
+    }
+
+    private static void appendCarried(LoreBuilder lore, QuestView view, String npcId, Map<String, Integer> carried) {
+        if (view.status() != QuestStatus.ACTIVE) {
+            return;
+        }
+        List<DeliveryObjective> deliveries = deliveriesTo(view, npcId);
+        if (deliveries.isEmpty()) {
+            return;
+        }
+        lore.blank();
+        for (DeliveryObjective objective : deliveries) {
+            int remaining = objective.getAmount() - QuestObjectives.current(view, objective);
+            int have = carried.getOrDefault(objective.getKey(), 0);
+            lore.text(QuestMenuTexts.CARRY.formatted(Math.min(have, remaining), remaining,
+                    QuestMenuTexts.keyLabel(objective.item())), have > 0 ? MenuColor.DONE : MenuColor.LOCKED);
+        }
+    }
+
+    private static void appendUnmetRequirements(LoreBuilder lore, QuestView view, Function<String, String> questNames) {
+        List<Requirement> unmet = unmetRequirements(view);
+        if (unmet.isEmpty()) {
+            return;
+        }
+        lore.blank();
+        unmet.stream().limit(MAX_REQUIREMENTS).forEach(requirement -> lore.text(
+                "✖ " + QuestObjectives.requirementLabel(requirement, view, questNames), MenuColor.ERROR));
+    }
+
+    private static List<Requirement> unmetRequirements(QuestView view) {
+        return view.quest().requirements().stream()
+                .filter(requirement -> !requirement.isMet(view.requirementContext()))
+                .toList();
+    }
+}

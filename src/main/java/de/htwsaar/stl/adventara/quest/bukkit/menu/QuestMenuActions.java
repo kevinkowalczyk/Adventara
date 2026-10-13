@@ -1,0 +1,78 @@
+package de.htwsaar.stl.adventara.quest.bukkit.menu;
+
+import de.htwsaar.stl.adventara.bukkit.gui.AdventaraMenu;
+import de.htwsaar.stl.adventara.bukkit.gui.MenuFeedback;
+import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestMenuTexts;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
+import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
+import de.htwsaar.stl.adventara.quest.domain.model.Quest;
+import de.htwsaar.stl.adventara.quest.bukkit.tracker.QuestTrackerService;
+import de.htwsaar.stl.adventara.quest.bukkit.tracker.TrackingFeedback;
+import de.htwsaar.stl.adventara.quest.domain.events.status.NpcInteractionEvent;
+import de.htwsaar.stl.adventara.quest.domain.events.status.QuestInteractionEvent;
+import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
+import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.bukkit.entity.Player;
+import org.springframework.stereotype.Component;
+
+/**
+ * Quest clicks shared by the journal, the NPC menu and the detail view. Every action answers with
+ * an action-bar message and a sound, then redraws the menu it came from. All methods must be
+ * called in the player's context.
+ */
+@Component
+@RequiredArgsConstructor
+public class QuestMenuActions {
+
+    private final DomainEventPublisher eventPublisher;
+    private final QuestTrackerService trackerService;
+    private final QuestStatusQuery statusQuery;
+    private final QuestCatalogQuery questCatalog;
+
+    /**
+     * Accepts or claims the quest: through the journal, or at the NPC whose menu is open, where a
+     * locked quest is unlocked and accepted at once. Uses the same events as before the rebuild.
+     */
+    public void interact(Player player, String questId, Optional<String> npcId, AdventaraMenu menu) {
+        UUID playerId = player.getUniqueId();
+        Optional<QuestStatus> before = statusQuery.statusOf(playerId, questId);
+        npcId.ifPresentOrElse(
+                npc -> eventPublisher.publish(new NpcInteractionEvent(playerId, questId, npc)),
+                () -> eventPublisher.publish(new QuestInteractionEvent(playerId, questId)));
+        Optional<QuestStatus> after = statusQuery.statusOf(playerId, questId);
+
+        String name = questName(questId);
+        if (after.equals(before)) {
+            MenuFeedback.error(player, (before.filter(QuestStatus.READY::equals).isPresent()
+                    ? QuestMenuTexts.NOT_CLAIMED : QuestMenuTexts.NOT_ACCEPTED).formatted(name));
+        } else if (after.filter(QuestStatus.COMPLETED::equals).isPresent()) {
+            MenuFeedback.success(player, QuestMenuTexts.CLAIMED.formatted(name));
+        } else {
+            MenuFeedback.success(player, QuestMenuTexts.ACCEPTED.formatted(name));
+        }
+        menu.render();
+    }
+
+    /** Pins or unpins the quest and redraws the menu if it is still open. */
+    public void toggleTracking(Player player, String questId, AdventaraMenu menu) {
+        trackerService.toggleTracking(player.getUniqueId(), questId, result -> {
+            TrackingFeedback.show(player, result, questName(questId));
+            if (player.getOpenInventory().getTopInventory().getHolder() == menu) {
+                menu.render();
+            }
+        });
+    }
+
+    /** Must be called in the player's context. */
+    public Set<String> trackedQuests(Player player) {
+        return trackerService.trackedQuests(player.getUniqueId());
+    }
+
+    private String questName(String questId) {
+        return questCatalog.getQuest(questId).map(Quest::name).orElse(questId);
+    }
+}
