@@ -95,7 +95,7 @@ Player-leave events remove cached boss-bar state and cancel pending hide tasks.
 
 ## Active ability command boundary
 
-`TriggerAbilityCommand` invokes `AbilityActivationService` and translates `ActivationResult` into player feedback. Unlock, cooldown, and activation policy remains in the domain service rather than the command.
+`AbilityCommand` invokes `AbilityActivationService` and translates `ActivationResult` into player feedback. Unlock, cooldown, and activation policy remains in the domain service rather than the command.
 
 This keeps alternative triggers—items, keybind integrations, or menus—able to reuse the same rules.
 

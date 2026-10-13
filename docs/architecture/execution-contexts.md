@@ -84,13 +84,10 @@ It deliberately does not simulate parallel execution or real thread ownership.
 inside the callback, so a rejoin between scheduling and execution cannot apply
 an old session's actions. A disconnected player's callback may be dropped.
 
-`SkillCommand` captures an `Executor` with the Bukkit adapter's
-`forSender(sender)` before starting database work. This convenience method stays
-outside the core port because `CommandSender` is a Minecraft type. Entity
-senders, including players, retain their original entity scheduler; block
-command senders retain their world position; other senders use the global
-scheduler. Replies therefore run in the sender's context rather than the target
-player's context, and entity replies cannot move to a replacement login session.
+Admin commands under `/adventara admin` only read caches or call synchronous
+use cases, so they reply directly to the sender. `/adventara admin quest` changes
+the target player's quest state inside `executeForPlayer(target, ...)`, because
+that state belongs to the target's context; the reply follows from there.
 
 The previous ambiguous `execute(task)` entry point was removed. New call sites
 must explicitly choose the owning context. An architecture rule restricts the

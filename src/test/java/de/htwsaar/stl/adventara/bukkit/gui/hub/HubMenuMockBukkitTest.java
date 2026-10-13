@@ -16,6 +16,7 @@ import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.List;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
@@ -73,39 +74,37 @@ class HubMenuMockBukkitTest extends MockBukkitMenuTestBase {
     }
 
     @Test
-    void hubCommandUsesBrigadierForAliasesSidebarAndConsoleSource() throws Exception {
+    void adventaraCommandOpensTheHubTogglesTheSidebarAndAnswersTheConsole() throws Exception {
         PlayerMock player = server.addPlayer("CommandViewer");
         RecordingSidebar sidebar = new RecordingSidebar();
         var hub = new MenuTestSupport.RecordingOpener(MenuTarget.HUB);
         MenuNavigator navigator = MenuTestSupport.navigator(hub);
         PlatformTaskScheduler scheduler = new TestPlatformTaskScheduler();
         MenuFeedback feedback = MenuTestSupport.feedback();
-        HubCommand command = new HubCommand(navigator, scheduler, sidebar, feedback);
+        AdventaraCommand command = new AdventaraCommand(navigator, scheduler,
+                List.of(new SidebarSubcommand(scheduler, sidebar, feedback)));
         PaperCommandsMock registrar = PaperCommandsMock.INSTANCE;
         registrar.newDispatcher();
         registrar.register(plugin.getPluginMeta(), command.createCommand(), null,
                 command.aliases());
         CommandDispatcher<CommandSourceStack> dispatcher = registrar.getDispatcherInternal();
 
-        assertThat(command.aliases()).containsExactly("menu", "journal");
-        assertThat(dispatcher.execute("adventara", CommandSourceStackMock.from(player)))
-                .isEqualTo(1);
-        assertThat(dispatcher.execute("menu", CommandSourceStackMock.from(player))).isEqualTo(1);
-        assertThat(dispatcher.execute("journal", CommandSourceStackMock.from(player)))
-                .isEqualTo(1);
-        assertThat(hub.opened()).containsExactly(
-                player.getUniqueId(), player.getUniqueId(), player.getUniqueId());
-        assertThat(dispatcher.execute("adventara sidebar on", CommandSourceStackMock.from(player)))
-                .isEqualTo(1);
+        assertThat(command.aliases()).containsExactly("adv");
+        assertThat(dispatcher.execute("adventara", CommandSourceStackMock.from(player))).isEqualTo(1);
+        assertThat(dispatcher.execute("adv", CommandSourceStackMock.from(player))).isEqualTo(1);
+        assertThat(hub.opened()).containsExactly(player.getUniqueId(), player.getUniqueId());
+
+        assertThat(dispatcher.execute("adventara sidebar on", CommandSourceStackMock.from(player))).isEqualTo(1);
         assertThat(sidebar.isEnabled(player)).isTrue();
         assertThat(plain(player.nextActionBar())).contains(GuidanceSidebarTexts.ENABLED);
-        assertThat(dispatcher.execute("adventara sidebar off",
-                CommandSourceStackMock.from(player))).isEqualTo(1);
+        assertThat(dispatcher.execute("adventara sidebar toggle", CommandSourceStackMock.from(player)))
+                .isEqualTo(1);
         assertThat(sidebar.isEnabled(player)).isFalse();
         assertThat(plain(player.nextActionBar())).contains(GuidanceSidebarTexts.DISABLED);
-        assertThat(dispatcher.execute("adventara",
-                CommandSourceStackMock.from(server.getConsoleSender())))
+
+        assertThat(dispatcher.execute("adventara", CommandSourceStackMock.from(server.getConsoleSender())))
                 .isZero();
+        assertThat(plain(server.getConsoleSender().nextComponentMessage())).contains("Only players");
     }
 
     private static String plain(net.kyori.adventure.text.Component component) {

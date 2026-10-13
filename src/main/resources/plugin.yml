@@ -9,14 +9,27 @@ depend:
   - Vault
 
 permissions:
-  adventara.debug.set:
-    description: Allows changing debug options.
-    default: false
+  adventara.admin:
+    description: Grants every admin command under /adventara admin.
+    default: op
+    children:
+      adventara.admin.quest: true
+      adventara.admin.skill: true
+      adventara.admin.targets: true
+      adventara.admin.debug: true
 
-  adventara.skill.set:
-    description: Allows changing Skill-Levels of specific Players.
-    default: false
+  adventara.admin.quest:
+    description: /adventara admin quest - force a quest status of a player.
+    default: op
 
-  adventara.skill.get:
-    description: Allows reading Skill-Levels of specific Players.
-    default: false
+  adventara.admin.skill:
+    description: /adventara admin skill - show and set skill levels of a player.
+    default: op
+
+  adventara.admin.targets:
+    description: /adventara admin targets - list quest target keys.
+    default: op
+
+  adventara.admin.debug:
+    description: /adventara admin debug - control the player debug log.
+    default: op

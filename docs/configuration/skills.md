@@ -22,7 +22,7 @@ Standarddatei keine Fähigkeiten und zeigt trotzdem seine Straße.
 
 Bei Tree Feller und Super Breaker zeigt der Tooltip den Cooldown. Sobald die
 Fähigkeit freigeschaltet ist, aktiviert **Shift + Linksklick** sie über dieselben
-Regeln wie `/ability activate tree_feller` bzw. `super_breaker`. Ergebnis und
+Regeln wie `/ability tree_feller` bzw. `super_breaker`. Ergebnis und
 Fehler erscheinen über der Hotbar mit Sound. Die offene Detailansicht aktualisiert
 XP und Cooldowns jede Sekunde; aktive Effekte und Cooldowns werden dabei getrennt
 angezeigt. Nach der letzten konfigurierten Schwelle bedeutet **Max level reached**,

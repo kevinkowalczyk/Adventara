@@ -24,7 +24,7 @@ werden weiterhin geladen.
 
 ## 3. Menüs öffnen
 
-- `/adventara` (oder `/menu`, `/journal`) öffnet das Hauptmenü.
+- `/adventara` (oder `/adv`) öffnet das Hauptmenü, `/adventara help` listet alle Befehle.
 - `/quests` öffnet das Quest-Journal.
 - `/skills` öffnet das Skillmenü.
 

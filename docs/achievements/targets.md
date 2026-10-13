@@ -79,7 +79,7 @@ von Questzielen mit einem eigenen `tag`-Feld.
 Eine zulässige Blockaktion erhöht den Gesamtzähler nur einmal, auch wenn der
 Block mehrere Tags erfüllt. Verschiedene passende Achievements können dadurch
 jeweils Fortschritt erhalten. Die bisherigen Reife- und Placement-Regeln gelten
-weiterhin. `/targets BLOCK_BREAK` zeigt vorhandene Schlüssel und Block-Tags.
+weiterhin. `/adventara admin targets block` zeigt vorhandene Schlüssel und Block-Tags.
 
 `WOOD_QUEST_COMPLETED` zählt abgeschlossene Quests mit einem Ziel
 `type: BLOCK_BREAK` und `tag: minecraft:logs`. Ein ausschließlich auf
@@ -101,4 +101,4 @@ requirement:
 
 Die Namen `GOBLIN`, `ARCHER` und andere frühere Aliase sind keine gültigen
 Targets mehr. Du kannst sie weiterhin in sichtbaren Titeln und Beschreibungen
-verwenden. `/targets ENTITY_KILL` zeigt die verfügbaren Gegnerschlüssel.
+verwenden. `/adventara admin targets entity` zeigt die verfügbaren Gegnerschlüssel.
