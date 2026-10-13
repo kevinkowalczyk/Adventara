@@ -61,7 +61,7 @@ public class BossBarTracker {
                     ExperienceGainEvent latest = pendingEvents.remove(playerId);
 
                     if (latest != null) {
-                        updateProgressBar(player, event);
+                        updateProgressBar(player, latest);
                     }
                 }
         );
