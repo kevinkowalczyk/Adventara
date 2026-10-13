@@ -47,7 +47,7 @@ Detailansicht. Ladezustände und fehlende Schritte erscheinen als eigene Karten.
 Standardmäßig zeigt die Sidebar die verfolgte Kampagne, ihren nächsten Schritt
 und ihre aktiven Quests automatisch. Dafür werden keine manuellen Pins angelegt.
 Der Schalter im Hauptmenü oder in der Story-Ansicht und
-`/adventara sidebar on|off` ändern diese Einstellung; sie bleibt nach einem Relog
+`/adventara sidebar on|off|toggle` ändern diese Einstellung; sie bleibt nach einem Relog
 erhalten. Ausgeschaltet bleiben nur manuell verfolgte Quests sichtbar.
 
 Die Sidebar hat höchstens 15 Zeilen. Story-Hinweise haben Vorrang; lange Ziellisten

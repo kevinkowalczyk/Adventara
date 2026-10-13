@@ -94,7 +94,7 @@ Wegweiser; bei aktiven Gebietszielen geht das mit Shift-Linksklick auf die Zielk
 Schließe das Menü, um Zielname, relative Richtung und Entfernung über der Hotbar
 zu sehen. Sammel- und Erkundungsziele besitzen keinen festen Wegweiserpunkt.
 
-Die Sidebar zeigt aktive Storyquests automatisch. `/adventara sidebar on|off`
+Die Sidebar zeigt aktive Storyquests automatisch. `/adventara sidebar on|off|toggle`
 ändert diesen Block; manuelle Pins bleiben erhalten. Fehlt ein nächster Schritt,
 prüfe die verfolgte Kampagne, die Abholung der vorherigen Quest und den gemeinsam
 aktualisierten Katalog im Plugin-Datenordner.

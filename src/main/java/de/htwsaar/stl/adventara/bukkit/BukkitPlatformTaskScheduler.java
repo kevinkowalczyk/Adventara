@@ -6,10 +6,6 @@ import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
-import org.bukkit.block.Block;
-import org.bukkit.command.BlockCommandSender;
-import org.bukkit.command.CommandSender;
-import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.springframework.stereotype.Component;
@@ -17,7 +13,6 @@ import org.springframework.stereotype.Component;
 import java.time.Duration;
 import java.util.Objects;
 import java.util.UUID;
-import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 
 /** Uses Paper's ownership-aware schedulers on both Paper and Folia. */
@@ -83,27 +78,6 @@ public class BukkitPlatformTaskScheduler implements PlatformTaskScheduler {
         // RegionScheduler takes chunk coordinates; signed shifts also handle negative positions.
         Bukkit.getRegionScheduler().execute(plugin, world, x >> 4, z >> 4, task);
         return true;
-    }
-
-    /**
-     * Captures a command sender's execution context before starting asynchronous work.
-     * Call this from the context executing the command. Entity callbacks stay bound
-     * to the original entity and are dropped if it retires, including on disconnect.
-     */
-    public Executor forSender(CommandSender sender) {
-        Objects.requireNonNull(sender, "sender");
-        if (sender instanceof Entity entity) {
-            var scheduler = entity.getScheduler();
-            return task -> scheduler.execute(plugin, Objects.requireNonNull(task, "task"), null, 1L);
-        }
-        if (sender instanceof BlockCommandSender blockSender) {
-            Block block = blockSender.getBlock();
-            UUID worldId = block.getWorld().getUID();
-            int x = block.getX();
-            int z = block.getZ();
-            return task -> executeAt(worldId, x, z, task);
-        }
-        return this::executeGlobal;
     }
 
     private static long nonNegativeNanos(Duration duration, String name) {

@@ -18,23 +18,25 @@ Strukturtypen und Aktionstypen werden weiterhin in Großbuchstaben geschrieben.
 
 ## Vorhandene Ziele suchen
 
-Das Kommando `/targets` bietet drei Kategorien:
+Der Admin-Befehl `/adventara admin targets` (Recht `adventara.admin.targets`)
+bietet drei Kategorien:
 
 ```text
-/targets BLOCK_BREAK
-/targets BLOCK_BREAK iron
-/targets BLOCK_BREAK iron 2
-/targets ENTITY_KILL zombie
-/targets DISCOVER_STRUCTURE
+/adventara admin targets block
+/adventara admin targets block iron
+/adventara admin targets block iron 2
+/adventara admin targets block - 3
+/adventara admin targets entity zombie
+/adventara admin targets structure
 ```
 
 Die Ausgabe ist alphabetisch sortiert und enthält höchstens 15 Einträge pro
-Seite. Die Zahl am Ende wählt die Seite der gefilterten Liste.
-Für `BLOCK_BREAK` werden Blöcke und Block-Tags angezeigt. Ein vorangestelltes
+Seite. Die Zahl am Ende wählt die Seite der gefilterten Liste; `-` als Filter
+blättert durch die vollständige Liste. Der Filter ist ein einzelnes Wort ohne
+Namespace, z. B. `iron` statt `minecraft:iron`.
+Für `block` werden Blöcke und Block-Tags angezeigt. Ein vorangestelltes
 `#` markiert **in dieser Ausgabe** einen Tag. In der Quest-YAML schreibst du
 beispielsweise `tag: minecraft:logs` ohne dieses Zeichen.
-Wenn der Filter einen vollständigen Schlüssel enthält, setze ihn in
-Anführungszeichen: `/targets BLOCK_BREAK "minecraft:iron"`.
 
 ## Häufig verwendete Block-Tags
 

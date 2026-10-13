@@ -47,7 +47,7 @@ skills/
 
 skills/bukkit/
 ├── adapter/passive/    Player-scheduled attribute application
-├── commands/           /skills, /skill and /ability
+├── commands/           /skills, /ability and /adventara admin skill
 ├── menu/               Kit overview/detail + Bukkit-free card models
 ├── passive/            Bukkit attribute effects
 ├── progressbar/        XP feedback
@@ -62,9 +62,9 @@ skills/bukkit/
 | `SkillAdministration` | `/skill` command |
 | `SkillLevelQuery` | achievements (0 when the skill is not cached) |
 | `SkillSnapshotQuery` | quest requirements, dialogue conditions, quest journal |
-| `SkillProgressQuery` | skill menu, `/skill <player>` |
+| `SkillProgressQuery` | skill menu, `/adventara admin skill <player>` |
 | `AbilityCatalogQuery`, `AbilityCheckQuery` | skill menu, block/combat handlers |
-| `AbilityActivationUseCase` | `/ability activate`, skill detail Shift + Left-click |
+| `AbilityActivationUseCase` | `/ability <ability>`, skill detail Shift + Left-click |
 | `AbilityCooldownQuery` | remaining cooldown in skill detail |
 | `SkillMilestoneQuery` | merged configured thresholds for cards and level road |
 | `SkillRewardCatalogQuery` | best vanilla XP sources in the skill overview, scaled by the XP multiplier of the player's level (`AbilityDefinitionIndex.xpMultiplier`, shared with XP gains) |

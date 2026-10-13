@@ -46,7 +46,7 @@ class MenuOpenCommandsMockBukkitTest extends MockBukkitTestBase {
     }
 
     @Test
-    void menuCommandsIgnoreConsoleSources() throws Exception {
+    void menuCommandsTellTheConsoleThatOnlyPlayersCanOpenMenus() throws Exception {
         var journal = new MenuTestSupport.RecordingOpener(MenuTarget.JOURNAL);
         var navigator = MenuTestSupport.navigator(journal);
         var campaignController = new RecordingCampaignMenuController();
@@ -63,6 +63,8 @@ class MenuOpenCommandsMockBukkitTest extends MockBukkitTestBase {
         assertThat(execute("achievements", new AchievementCommand(achievementController)
                 .createCommand(), console)).isZero();
 
+        assertThat(de.htwsaar.stl.adventara.testsupport.mockbukkit.CommandTestSupport.messages(
+                server.getConsoleSender())).containsOnly("Only players can open menus.").hasSize(4);
         assertThat(journal.opened()).isEmpty();
         assertThat(campaignController.actions()).isEmpty();
         assertThat(skillController.actions()).isEmpty();

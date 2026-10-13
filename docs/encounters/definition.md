@@ -81,7 +81,7 @@ Jeder Eintrag unter `enemies` beschreibt eine Gegnerart und ihre Anzahl. Die Sch
 
 `minecraft:zombie` ist der tatsächliche Minecraft-Typ. Du kannst diese Gegner in
 deinen Spielertexten weiterhin Goblins nennen; ein Schlüssel erzeugt aber kein
-eigenes Modell oder besondere Ausrüstung. `/targets ENTITY_KILL` zeigt verfügbare
+eigenes Modell oder besondere Ausrüstung. `/adventara admin targets entity` zeigt verfügbare
 Gegnertypen. Verwende lebende, spawnfähige Kreaturen, keine Blockschlüssel,
 Spieler oder Projektile. Für einen ersten Kampf reichen Zombies und Skelette.
 

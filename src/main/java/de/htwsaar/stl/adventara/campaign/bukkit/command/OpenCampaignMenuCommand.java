@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.campaign.bukkit.command;
 
+import de.htwsaar.stl.adventara.bukkit.commands.CommandReplies;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
@@ -32,6 +33,7 @@ public class OpenCampaignMenuCommand implements CommandHolder {
         CommandSender sender = ctx.getSource().getSender();
 
         if (!(sender instanceof Player player)) {
+            CommandReplies.error(sender, "Only players can open menus.");
             return 0;
         }
 
