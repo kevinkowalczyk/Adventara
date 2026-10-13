@@ -17,6 +17,7 @@ rewards:
     item: minecraft:tropical_fish
   steak:
     item: minecraft:cooked_beef
+    name: "Steak"
   iron_ingot:
     item: minecraft:iron_ingot
   emerald:

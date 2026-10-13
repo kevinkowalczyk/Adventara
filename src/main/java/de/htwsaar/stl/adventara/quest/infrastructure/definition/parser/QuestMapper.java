@@ -1,9 +1,13 @@
 package de.htwsaar.stl.adventara.quest.infrastructure.definition.parser;
 
+import de.htwsaar.stl.adventara.quest.domain.enums.RewardType;
+import de.htwsaar.stl.adventara.quest.domain.model.BuiltInReward;
+import de.htwsaar.stl.adventara.quest.domain.model.ItemReward;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.Reward;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.config.QuestConfig;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.config.RewardConfig;
+import de.htwsaar.stl.adventara.quest.rewards.domain.RewardItem;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -39,6 +43,8 @@ public class QuestMapper {
     }
 
     private Reward mapReward(RewardConfig config) {
-        return new Reward(config.getName(), config.getAmount());
+        return RewardType.builtIn(config.getName())
+                .<Reward>map(type -> new BuiltInReward(type, config.getAmount()))
+                .orElseGet(() -> new ItemReward(RewardItem.normalizeId(config.getName()), config.getAmount()));
     }
 }

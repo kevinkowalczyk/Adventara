@@ -1,60 +1,55 @@
 package de.htwsaar.stl.adventara.quest.rewards.bukkit.adapter;
 
-import de.htwsaar.stl.adventara.quest.domain.enums.RewardType;
-import org.bukkit.Material;
+import de.htwsaar.stl.adventara.quest.rewards.domain.RewardItem;
+import de.htwsaar.stl.adventara.quest.rewards.domain.RewardItemEnchantment;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import net.kyori.adventure.text.Component;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.ItemType;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.springframework.stereotype.Component;
 
-import java.util.EnumMap;
-import java.util.Map;
-import java.util.Optional;
-
-/** Creates Bukkit item stacks for item-based quest rewards. */
-@Component
+/** Creates Bukkit item stacks from reward item definitions. */
+@org.springframework.stereotype.Component
 public class BukkitRewardItemFactory {
 
-    private final Map<RewardType, ItemStack> templates = new EnumMap<>(RewardType.class);
-
-    public BukkitRewardItemFactory() {
-        templates.put(RewardType.EXCALIBUR, buildExcalibur());
-        templates.put(RewardType.BREAD, new ItemStack(Material.BREAD));
-        templates.put(RewardType.STEAK, new ItemStack(Material.COOKED_BEEF));
-        templates.put(RewardType.FISH, new ItemStack(Material.TROPICAL_FISH));
-        templates.put(RewardType.MONEY, new ItemStack(Material.GOLD_NUGGET));
-        templates.put(RewardType.IRON_INGOT, new ItemStack(Material.IRON_INGOT));
-        templates.put(RewardType.EMERALD, new ItemStack(Material.EMERALD));
-        templates.put(RewardType.DIAMOND, new ItemStack(Material.DIAMOND));
-    }
-
     /**
-     * Creates the requested quantity of the item represented by the reward type.
-     *
-     * @param type reward type to create
-     * @param amount quantity to create
-     * @return a fresh stack, or empty when the reward is not an item reward
+     * @param amount total number of items, split into stacks of the item's maximum size
+     * @return the stacks, or empty when the item or an enchantment is unknown on this server
      */
-    public Optional<ItemStack> create(RewardType type, int amount) {
-        ItemStack template = templates.get(type);
-        if (template == null) {
+    public Optional<List<ItemStack>> create(RewardItem item, int amount) {
+        Optional<ItemType> type = BukkitRewardItemTypeCatalog.itemType(item.item());
+        if (type.isEmpty()) {
             return Optional.empty();
         }
-
-        ItemStack item = template.clone();
-        item.setAmount(amount);
-        return Optional.of(item);
+        Optional<ItemStack> template = template(type.get(), item);
+        if (template.isEmpty()) {
+            return Optional.empty();
+        }
+        int maxStackSize = Math.max(1, type.get().getMaxStackSize());
+        List<ItemStack> stacks = new ArrayList<>();
+        for (int remaining = amount; remaining > 0; remaining -= maxStackSize) {
+            ItemStack stack = template.get().clone();
+            stack.setAmount(Math.min(remaining, maxStackSize));
+            stacks.add(stack);
+        }
+        return Optional.of(stacks);
     }
 
-    /** Preserves the special sword name and enchantments in a template cloned for each grant. */
-    private ItemStack buildExcalibur() {
-        ItemStack sword = new ItemStack(Material.NETHERITE_SWORD);
-        ItemMeta meta = sword.getItemMeta();
-
-        meta.displayName(net.kyori.adventure.text.Component.text("Excalibur"));
-        meta.addEnchant(Enchantment.SHARPNESS, 5, true);
-        meta.addEnchant(Enchantment.UNBREAKING, 5, true);
-        sword.setItemMeta(meta);
-        return sword;
+    private static Optional<ItemStack> template(ItemType type, RewardItem item) {
+        ItemStack stack = type.createItemStack();
+        ItemMeta meta = stack.getItemMeta();
+        item.displayName().ifPresent(name -> meta.displayName(Component.text(name)));
+        for (RewardItemEnchantment enchantment : item.enchantments()) {
+            Optional<Enchantment> bukkitEnchantment = BukkitRewardItemTypeCatalog.enchantment(enchantment.key());
+            if (bukkitEnchantment.isEmpty()) {
+                return Optional.empty();
+            }
+            meta.addEnchant(bukkitEnchantment.get(), enchantment.level(), true);
+        }
+        stack.setItemMeta(meta);
+        return Optional.of(stack);
     }
 }

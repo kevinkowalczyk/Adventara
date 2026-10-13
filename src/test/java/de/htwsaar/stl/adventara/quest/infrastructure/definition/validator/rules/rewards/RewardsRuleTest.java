@@ -3,7 +3,6 @@ package de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules
 import static org.assertj.core.api.Assertions.assertThat;
 
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
-import de.htwsaar.stl.adventara.quest.domain.enums.RewardType;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.config.QuestConfig;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.config.RewardConfig;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.QuestValidationContext;
@@ -32,7 +31,7 @@ class RewardsRuleTest {
         quest.setQuestType(QuestType.FARMING);
 
         testReward = new RewardConfig();
-        testReward.setName(RewardType.MONEY);
+        testReward.setName("MONEY");
         testReward.setAmount(10);
 
         quest.setRewards(List.of(testReward));
@@ -44,6 +43,27 @@ class RewardsRuleTest {
 
         assertThat(errors)
                 .isEmpty();
+    }
+
+    @Test
+    void validate_ShouldAcceptBuiltInsAndDefinedItemsInAnyCase() {
+        RewardConfig item = new RewardConfig();
+        item.setName("BREAD");
+        RewardConfig xp = new RewardConfig();
+        xp.setName("skill_xp_combat");
+        quest.setRewards(List.of(testReward, item, xp));
+
+        assertThat(validate()).isEmpty();
+    }
+
+    @Test
+    void validate_ShouldRejectRewardsThatAreNeitherBuiltInNorDefined() {
+        testReward.setName("goblin_gold");
+
+        assertThat(validate())
+                .singleElement()
+                .satisfies(error -> assertThat(error.message())
+                        .isEqualTo(RewardValidationMessages.unknownReward("goblin_gold")));
     }
 
     @Test
@@ -196,7 +216,7 @@ class RewardsRuleTest {
     @Test
     void validate_multipleValidRewardsShouldReturnNoErrors() {
         RewardConfig secondReward = new RewardConfig();
-        secondReward.setName(RewardType.SKILL_XP_FARMING);
+        secondReward.setName("SKILL_XP_FARMING");
         secondReward.setAmount(100);
 
         quest.setRewards(List.of(
@@ -248,7 +268,7 @@ class RewardsRuleTest {
                 quest,
                 List.of(quest),
                 Set.of(quest.getId()),
-                Set.of()
+                Set.of(), Set.of("bread")
         );
     }
 }

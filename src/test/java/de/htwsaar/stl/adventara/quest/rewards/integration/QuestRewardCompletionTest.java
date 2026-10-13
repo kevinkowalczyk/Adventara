@@ -3,6 +3,7 @@ package de.htwsaar.stl.adventara.quest.rewards.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+import de.htwsaar.stl.adventara.delivery.domain.ItemKey;
 import de.htwsaar.stl.adventara.quest.application.port.QuestStatusStore;
 import de.htwsaar.stl.adventara.quest.application.service.QuestCatalogService;
 import de.htwsaar.stl.adventara.quest.application.service.QuestLifecycleService;
@@ -10,6 +11,8 @@ import de.htwsaar.stl.adventara.quest.application.service.QuestProgressService;
 import de.htwsaar.stl.adventara.quest.application.service.QuestStatusWriter;
 import de.htwsaar.stl.adventara.quest.domain.enums.RewardType;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestCompletedEvent;
+import de.htwsaar.stl.adventara.quest.domain.model.BuiltInReward;
+import de.htwsaar.stl.adventara.quest.domain.model.ItemReward;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.Reward;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.RequirementContext;
@@ -17,6 +20,7 @@ import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardDeliveryResult;
 import de.htwsaar.stl.adventara.quest.rewards.application.port.InventoryRewardPort;
 import de.htwsaar.stl.adventara.quest.rewards.application.service.RewardGrantService;
+import de.htwsaar.stl.adventara.quest.rewards.domain.RewardItem;
 import de.htwsaar.stl.adventara.quest.rewards.infrastructure.listener.RewardsListener;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import de.htwsaar.stl.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
@@ -51,7 +55,7 @@ class QuestRewardCompletionTest {
             inventory, (playerId, amount) -> {
                 effects.add("money:" + amount);
                 return RewardDeliveryResult.success();
-            }, skills);
+            }, skills, () -> Map.of("bread", RewardItem.plain("bread", new ItemKey("minecraft:bread"))));
     private final QuestCatalogService catalog = InMemoryQuestDefinitions.catalogOf(List.of(quest));
     private final RewardsListener listener =
             new RewardsListener(mock(DomainEventSubscriptions.class), rewardService, catalog);
@@ -92,7 +96,7 @@ class QuestRewardCompletionTest {
 
         // Assert
         assertThat(statuses.get(player, questId)).contains(QuestStatus.COMPLETED);
-        assertThat(effects).containsExactly("completed", "item:BREAD:3", "money:5", "unlock");
+        assertThat(effects).containsExactly("completed", "item:bread:3", "money:5", "unlock");
     }
 
     @Test
@@ -117,8 +121,8 @@ class QuestRewardCompletionTest {
     }
 
     private Quest rewardQuest() {
-        Reward bread = new Reward(RewardType.BREAD, 3);
-        Reward money = new Reward(RewardType.MONEY, 5);
+        Reward bread = new ItemReward("bread", 3);
+        Reward money = new BuiltInReward(RewardType.MONEY, 5);
         return Quest.builder()
                 .id(questId)
                 .rewards(List.of(bread, money))
@@ -157,8 +161,8 @@ class QuestRewardCompletionTest {
         }
 
         @Override
-        public RewardDeliveryResult grantItems(UUID playerId, RewardType type, int amount) {
-            effects.add("item:" + type + ":" + amount);
+        public RewardDeliveryResult grantItems(UUID playerId, RewardItem item, int amount) {
+            effects.add("item:" + item.id() + ":" + amount);
             return failItems ? RewardDeliveryResult.failed("Inventory unavailable")
                     : RewardDeliveryResult.success();
         }

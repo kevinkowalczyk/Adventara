@@ -30,7 +30,7 @@ objectives:
       radius: 48
     amount: 3
 rewards:
-  - name: "DIAMOND"
+  - name: "diamond"
     amount: 2
   - name: "SKILL_XP_COMBAT"
     amount: 100

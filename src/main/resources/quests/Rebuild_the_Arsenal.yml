@@ -16,7 +16,7 @@ objectives:
     tag: "minecraft:iron_ores"
     amount: 8
 rewards:
-  - name: "IRON_INGOT"
+  - name: "iron_ingot"
     amount: 6
   - name: "SKILL_XP_MINING"
     amount: 70

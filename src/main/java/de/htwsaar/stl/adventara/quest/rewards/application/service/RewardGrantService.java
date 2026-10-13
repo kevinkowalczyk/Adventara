@@ -1,14 +1,19 @@
 package de.htwsaar.stl.adventara.quest.rewards.application.service;
 
+import de.htwsaar.stl.adventara.delivery.domain.ItemKey;
 import de.htwsaar.stl.adventara.quest.domain.enums.RewardType;
+import de.htwsaar.stl.adventara.quest.domain.model.BuiltInReward;
+import de.htwsaar.stl.adventara.quest.domain.model.ItemReward;
+import de.htwsaar.stl.adventara.quest.domain.model.Reward;
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardDeliveryResult;
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardDeliveryStatus;
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardGrantEntry;
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardGrantReport;
-import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardGrantRequest;
 import de.htwsaar.stl.adventara.quest.rewards.application.port.EconomyRewardPort;
 import de.htwsaar.stl.adventara.quest.rewards.application.port.InventoryRewardPort;
+import de.htwsaar.stl.adventara.quest.rewards.application.port.RewardItemDefinitionSource;
 import de.htwsaar.stl.adventara.quest.rewards.application.port.inbound.RewardGrantUseCase;
+import de.htwsaar.stl.adventara.quest.rewards.domain.RewardItem;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.skills.domain.model.XpSource;
 import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillExperienceRecorder;
@@ -27,24 +32,28 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class RewardGrantService implements RewardGrantUseCase {
 
+    /** The historical replacement for coins when no economy provider is installed. */
+    static final RewardItem MONEY_FALLBACK = RewardItem.plain("money_fallback", new ItemKey("minecraft:gold_nugget"));
+
     private final InventoryRewardPort inventory;
     private final EconomyRewardPort economy;
     private final SkillExperienceRecorder skills;
+    private final RewardItemDefinitionSource items;
 
     @Override
-    public RewardGrantReport grantRewards(UUID playerId, List<RewardGrantRequest> rewards) {
+    public RewardGrantReport grantRewards(UUID playerId, List<Reward> rewards) {
         Objects.requireNonNull(playerId, "playerId");
-        List<RewardGrantRequest> requests = List.copyOf(rewards);
+        List<Reward> requests = List.copyOf(rewards);
         List<RewardGrantEntry> entries = new ArrayList<>(requests.size());
         for (int index = 0; index < requests.size(); index++) {
-            RewardGrantRequest reward = requests.get(index);
+            Reward reward = requests.get(index);
             entries.add(grantEntry(playerId, index, reward));
         }
         return new RewardGrantReport(entries);
     }
 
     /** Checks availability for each entry, including XP, before attempting its side effects. */
-    private RewardGrantEntry grantEntry(UUID playerId, int index, RewardGrantRequest reward) {
+    private RewardGrantEntry grantEntry(UUID playerId, int index, Reward reward) {
         RewardDeliveryResult result;
         try {
             result = Objects.requireNonNull(inventory.checkPlayer(playerId), "player check result");
@@ -56,7 +65,7 @@ public class RewardGrantService implements RewardGrantUseCase {
             result = failedAttempt(playerId, index, reward, exception);
         }
         Optional<RewardDeliveryResult> fallback = Optional.empty();
-        if (reward.type() == RewardType.MONEY
+        if (reward instanceof BuiltInReward builtIn && builtIn.type() == RewardType.MONEY
                 && result.status() == RewardDeliveryStatus.ECONOMY_UNAVAILABLE) {
             fallback = Optional.of(grantFallback(playerId, index, reward));
         }
@@ -64,15 +73,30 @@ public class RewardGrantService implements RewardGrantUseCase {
     }
 
     /** Routes each reward to exactly one primary collaborator while preserving configured amounts. */
-    private RewardDeliveryResult grantPrimary(UUID playerId, RewardGrantRequest reward) {
-        return Objects.requireNonNull(switch (reward.type()) {
+    private RewardDeliveryResult grantPrimary(UUID playerId, Reward reward) {
+        return Objects.requireNonNull(switch (reward) {
+            case BuiltInReward builtIn -> grantBuiltIn(playerId, builtIn);
+            case ItemReward item -> grantItem(playerId, item);
+        }, "reward delivery result");
+    }
+
+    private RewardDeliveryResult grantBuiltIn(UUID playerId, BuiltInReward reward) {
+        return switch (reward.type()) {
             case MONEY -> economy.deposit(playerId, reward.amount());
             case SKILL_XP_MINING -> grantExperience(playerId, reward.amount(), SkillType.MINING);
             case SKILL_XP_WOODCUTTING -> grantExperience(playerId, reward.amount(), SkillType.WOODCUTTING);
             case SKILL_XP_COMBAT -> grantExperience(playerId, reward.amount(), SkillType.COMBAT);
             case SKILL_XP_FARMING -> grantExperience(playerId, reward.amount(), SkillType.FARMING);
-            default -> inventory.grantItems(playerId, reward.type(), reward.amount());
-        }, "reward delivery result");
+        };
+    }
+
+    /** Quests are validated against the definitions, so a missing one only follows a broken reload. */
+    private RewardDeliveryResult grantItem(UUID playerId, ItemReward reward) {
+        RewardItem item = items.getAll().get(reward.itemId());
+        if (item == null) {
+            return RewardDeliveryResult.failed("No reward item is defined for " + reward.itemId());
+        }
+        return inventory.grantItems(playerId, item, reward.amount());
     }
 
     /** Keeps the existing progression contract and base XP source; successful return confirms it. */
@@ -82,9 +106,9 @@ public class RewardGrantService implements RewardGrantUseCase {
     }
 
     /** Preserves the old gold-nugget fallback only for an unavailable economy provider. */
-    private RewardDeliveryResult grantFallback(UUID playerId, int index, RewardGrantRequest reward) {
+    private RewardDeliveryResult grantFallback(UUID playerId, int index, Reward reward) {
         try {
-            return Objects.requireNonNull(inventory.grantItems(playerId, reward.type(), reward.amount()),
+            return Objects.requireNonNull(inventory.grantItems(playerId, MONEY_FALLBACK, reward.amount()),
                     "fallback delivery result");
         } catch (RuntimeException exception) {
             return failedAttempt(playerId, index, reward, exception);
@@ -95,14 +119,14 @@ public class RewardGrantService implements RewardGrantUseCase {
     private RewardDeliveryResult failedAttempt(
             UUID playerId,
             int index,
-            RewardGrantRequest reward,
+            Reward reward,
             RuntimeException exception
     ) {
         log.error(
                 "Reward attempt failed for player {}, entry {} ({} x{})",
                 playerId,
                 index,
-                reward.type(),
+                reward.name(),
                 reward.amount(),
                 exception
         );

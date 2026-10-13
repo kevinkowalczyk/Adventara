@@ -16,7 +16,7 @@ objectives:
     target: "minecraft:potatoes"
     amount: 6
 rewards:
-  - name: "BREAD"
+  - name: "bread"
     amount: 8
   - name: "SKILL_XP_FARMING"
     amount: 40

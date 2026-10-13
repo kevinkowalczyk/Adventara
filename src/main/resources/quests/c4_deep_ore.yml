@@ -16,7 +16,7 @@ objectives:
     target: "minecraft:deepslate_iron_ore"
     amount: 6
 rewards:
-  - name: "DIAMOND"
+  - name: "diamond"
     amount: 1
   - name: "SKILL_XP_MINING"
     amount: 90

@@ -21,7 +21,7 @@ objectives:
     amount: 8
 
 rewards:
-  - name: BREAD
+  - name: bread
     amount: 4
   - name: MONEY
     amount: 12

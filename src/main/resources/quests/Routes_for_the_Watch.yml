@@ -11,7 +11,7 @@ objectives:
     target: "VILLAGE"
     amount: 2
 rewards:
-  - name: "EMERALD"
+  - name: "emerald"
     amount: 2
   - name: "MONEY"
     amount: 25

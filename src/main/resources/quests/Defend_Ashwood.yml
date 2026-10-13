@@ -30,7 +30,7 @@ objectives:
       radius: 60
     amount: 4
 rewards:
-  - name: "IRON_INGOT"
+  - name: "iron_ingot"
     amount: 8
   - name: "MONEY"
     amount: 30

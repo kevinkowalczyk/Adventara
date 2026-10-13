@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.quest.rewards.application.port;
 
-import de.htwsaar.stl.adventara.quest.domain.enums.RewardType;
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardDeliveryResult;
+import de.htwsaar.stl.adventara.quest.rewards.domain.RewardItem;
 import java.util.UUID;
 
 /** Inventory operations performed synchronously in the receiving player's owning context. */
@@ -19,15 +19,15 @@ public interface InventoryRewardPort {
     RewardDeliveryResult checkPlayer(UUID playerId);
 
     /**
-     * Creates and grants items once, dropping inventory overflow at the player's location.
-     * MONEY means the historical gold-nugget fallback. Failed attempts may have applied
+     * Creates and grants items once, split into full stacks, dropping inventory overflow at the
+     * player's location. Failed attempts may have applied
      * partial side effects; this contract promises neither rollback nor safe repetition.
      *
      * @param playerId non-null UUID of the recipient whose context the caller owns
-     * @param type non-null item reward identity, including MONEY for fallback
+     * @param item non-null item definition, including the gold-nugget money fallback
      * @param amount positive configured item quantity
      * @return SUCCESS after insertion and all overflow drops, PLAYER_UNAVAILABLE if absent,
      *         or FAILED for unsupported items, incorrect context or delivery errors
      */
-    RewardDeliveryResult grantItems(UUID playerId, RewardType type, int amount);
+    RewardDeliveryResult grantItems(UUID playerId, RewardItem item, int amount);
 }

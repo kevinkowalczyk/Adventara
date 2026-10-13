@@ -10,5 +10,5 @@ objectives:
     target: minecraft:wheat
     amount: 8
 rewards:
-  - name: BREAD
+  - name: bread
     amount: 3

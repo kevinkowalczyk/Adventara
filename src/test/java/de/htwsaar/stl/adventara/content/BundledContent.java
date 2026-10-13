@@ -1,5 +1,10 @@
 package de.htwsaar.stl.adventara.content;
 
+import de.htwsaar.stl.adventara.quest.rewards.infrastructure.definition.mapper.RewardItemMapper;
+import de.htwsaar.stl.adventara.quest.rewards.infrastructure.definition.parser.RewardsParserYamlImpl;
+import de.htwsaar.stl.adventara.quest.rewards.infrastructure.definition.registry.InMemoryRewardItemDefinitionSource;
+import de.htwsaar.stl.adventara.quest.rewards.infrastructure.definition.validator.RewardDefinitionValidator;
+import de.htwsaar.stl.adventara.testsupport.TestRewardItemTypeCatalog;
 import de.htwsaar.stl.adventara.bootstrap.config.DefaultDefinitionConfig;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
@@ -42,6 +47,11 @@ public final class BundledContent {
             .map(file -> read("encounters/" + file, input -> new EncounterParserYamlImpl().parse(input))).toList();
     final List<NpcDefinition> npcs = read("npcs.yml", input ->
             new NpcDefinitionMapper().map("npcs.yml", new NpcParserImpl().parse(input)));
+    /** Normalized ids of the bundled {@code rewards.yml}, validated like on the server. */
+    final java.util.Set<String> rewardItemIds = read(DefaultDefinitionConfig.REWARD_FILE, input ->
+            new InMemoryRewardItemDefinitionSource(() -> new RewardsParserYamlImpl().parse(input),
+                    new RewardDefinitionValidator(TestRewardItemTypeCatalog.vanilla()), new RewardItemMapper())
+                    .getAll().keySet());
     final Map<String, Quest> quests = new LinkedHashMap<>();
     final Map<String, Dialogue> dialogues = new LinkedHashMap<>();
 

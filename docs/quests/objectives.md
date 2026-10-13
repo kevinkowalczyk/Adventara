@@ -116,7 +116,7 @@ objectives:
         z: 50
       radius: 20
 rewards:
-  - name: BREAD
+  - name: bread
     amount: 2
 requirements: []
 ```

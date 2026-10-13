@@ -22,7 +22,8 @@ public class QuestValidatorImpl implements QuestValidator {
     @Override
     public List<ValidationResult> validateAll(
             final List<QuestConfig> quests,
-            final List<NpcDefinition> npcs) {
+            final List<NpcDefinition> npcs,
+            final Set<String> rewardItemIds) {
 
         final List<QuestConfig> immutableQuests = List.copyOf(quests);
 
@@ -43,7 +44,8 @@ public class QuestValidatorImpl implements QuestValidator {
                     quest,
                     immutableQuests,
                     questKeys,
-                    npcIds
+                    npcIds,
+                    Set.copyOf(rewardItemIds)
             );
 
             for (QuestValidationRule rule : rules) {

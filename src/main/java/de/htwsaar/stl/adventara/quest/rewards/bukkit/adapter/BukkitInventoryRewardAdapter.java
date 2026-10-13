@@ -3,13 +3,14 @@ package de.htwsaar.stl.adventara.quest.rewards.bukkit.adapter;
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardDeliveryResult;
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardDeliveryStatus;
 import de.htwsaar.stl.adventara.quest.rewards.application.port.InventoryRewardPort;
-import de.htwsaar.stl.adventara.quest.domain.enums.RewardType;
+import de.htwsaar.stl.adventara.quest.rewards.domain.RewardItem;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -29,9 +30,9 @@ public class BukkitInventoryRewardAdapter implements InventoryRewardPort {
     }
 
     @Override
-    public RewardDeliveryResult grantItems(UUID playerId, RewardType type, int amount) {
+    public RewardDeliveryResult grantItems(UUID playerId, RewardItem item, int amount) {
         Objects.requireNonNull(playerId, "playerId");
-        Objects.requireNonNull(type, "type");
+        Objects.requireNonNull(item, "item");
         if (amount < 1) {
             return RewardDeliveryResult.failed("Item reward amount must be positive");
         }
@@ -43,12 +44,12 @@ public class BukkitInventoryRewardAdapter implements InventoryRewardPort {
         }
 
         try {
-            Optional<ItemStack> reward = itemFactory.create(type, amount);
+            Optional<List<ItemStack>> reward = itemFactory.create(item, amount);
             if (reward.isEmpty()) {
-                return RewardDeliveryResult.failed("No Bukkit item is configured for " + type);
+                return RewardDeliveryResult.failed("Reward item " + item.id() + " is unknown on this server");
             }
 
-            player.getInventory().addItem(reward.get()).values().forEach(
+            player.getInventory().addItem(reward.get().toArray(ItemStack[]::new)).values().forEach(
                     leftover -> player.getWorld().dropItem(player.getLocation(), leftover));
             return RewardDeliveryResult.success();
         } catch (RuntimeException failure) {

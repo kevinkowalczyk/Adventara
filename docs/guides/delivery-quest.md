@@ -41,7 +41,7 @@ objectives:
     amount: 16
 
 rewards:
-  - name: IRON_INGOT
+  - name: iron_ingot
     amount: 3
   - name: MONEY
     amount: 10

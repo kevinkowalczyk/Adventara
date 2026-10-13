@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.quest.rewards.application.model;
 
+import de.htwsaar.stl.adventara.quest.domain.model.Reward;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -7,11 +8,11 @@ import java.util.Optional;
  * Both attempts for one reward; a fallback is only used when economy is unavailable.
  *
  * @param index zero-based position in the original list, including duplicates
- * @param reward immutable requested type and quantity
+ * @param reward the configured reward
  * @param result primary operation outcome
  * @param fallback optional historical gold-nugget fallback outcome
  */
-public record RewardGrantEntry(int index, RewardGrantRequest reward,
+public record RewardGrantEntry(int index, Reward reward,
         RewardDeliveryResult result, Optional<RewardDeliveryResult> fallback) {
 
     public RewardGrantEntry {

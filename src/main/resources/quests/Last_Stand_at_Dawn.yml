@@ -42,7 +42,7 @@ objectives:
       radius: 60
     amount: 1
 rewards:
-  - name: "EXCALIBUR"
+  - name: "excalibur"
     amount: 1
   - name: "SKILL_XP_COMBAT"
     amount: 150

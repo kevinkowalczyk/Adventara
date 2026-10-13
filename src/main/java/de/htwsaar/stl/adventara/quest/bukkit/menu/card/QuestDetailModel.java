@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.quest.bukkit.menu.card;
 
+import de.htwsaar.stl.adventara.GuiTextFormat;
 import de.htwsaar.stl.adventara.bukkit.gui.guidance.SidebarPresence;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.LoreBuilder;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignSummary;
@@ -7,6 +8,8 @@ import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestDetail.ObjectiveEntr
 import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestDetail.RequirementEntry;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestDetail.RewardEntry;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.view.QuestView;
+import de.htwsaar.stl.adventara.quest.domain.model.BuiltInReward;
+import de.htwsaar.stl.adventara.quest.domain.model.ItemReward;
 import de.htwsaar.stl.adventara.quest.domain.model.Reward;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.BlockObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.BlockTagObjective;
@@ -16,6 +19,7 @@ import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.QuestArea;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.StructureObjective;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
+import de.htwsaar.stl.adventara.quest.rewards.domain.RewardItem;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,6 +36,7 @@ public final class QuestDetailModel {
     static final String BLOCK_FALLBACK_ICON = "minecraft:grass_block";
     static final String XP_ICON = "minecraft:experience_bottle";
     static final String COIN_ICON = "minecraft:gold_nugget";
+    static final String UNKNOWN_ITEM_ICON = "minecraft:paper";
 
     private QuestDetailModel() {
     }
@@ -42,13 +47,15 @@ public final class QuestDetailModel {
      * @param questNames resolves quest ids in requirements to names
      * @param npcId the NPC whose menu shows the quest; there a locked quest whose requirements
      *              are all met can be accepted in one click
+     * @param rewardItems resolves item reward ids to their {@code rewards.yml} definition
      */
     public static QuestDetail of(
             QuestView view,
             Optional<CampaignSummary> campaign,
             SidebarPresence sidebar,
             Function<String, String> questNames,
-            Optional<String> npcId
+            Optional<String> npcId,
+            Function<String, Optional<RewardItem>> rewardItems
     ) {
         boolean unlockableHere = npcId.isPresent() && view.quest().requirements().stream()
                 .allMatch(requirement -> requirement.isMet(view.requirementContext()));
@@ -61,7 +68,7 @@ public final class QuestDetailModel {
                 new LoreBuilder().text(description).build(),
                 campaign,
                 view.quest().objectives().stream().map(objective -> objective(view, objective)).toList(),
-                view.quest().rewards().stream().map(QuestDetailModel::reward).toList(),
+                view.quest().rewards().stream().map(reward -> reward(reward, rewardItems)).toList(),
                 view.quest().requirements().stream()
                         .map(requirement -> new RequirementEntry(
                                 QuestObjectives.requirementLabel(requirement, view, questNames),
@@ -139,27 +146,29 @@ public final class QuestDetailModel {
         return tag.endsWith("s") ? tag.substring(0, tag.length() - 1) : tag;
     }
 
-    static RewardEntry reward(Reward reward) {
+    static RewardEntry reward(Reward reward, Function<String, Optional<RewardItem>> rewardItems) {
         int amount = reward.amount();
-        return switch (reward.type()) {
-            case MONEY -> new RewardEntry(COIN_ICON, amount, amount + " Coins", false);
-            case BREAD -> item("minecraft:bread", amount, "Bread");
-            case FISH -> item("minecraft:tropical_fish", amount, "Tropical Fish");
-            case STEAK -> item("minecraft:cooked_beef", amount, "Steak");
-            case IRON_INGOT -> item("minecraft:iron_ingot", amount, "Iron Ingot");
-            case EMERALD -> item("minecraft:emerald", amount, "Emerald");
-            case DIAMOND -> item("minecraft:diamond", amount, "Diamond");
-            case EXCALIBUR -> new RewardEntry("minecraft:diamond_sword", 1,
-                    amount > 1 ? amount + " Excalibur" : "Excalibur", true);
-            case SKILL_XP_MINING -> skillXp(amount, "Mining");
-            case SKILL_XP_WOODCUTTING -> skillXp(amount, "Woodcutting");
-            case SKILL_XP_COMBAT -> skillXp(amount, "Combat");
-            case SKILL_XP_FARMING -> skillXp(amount, "Farming");
+        return switch (reward) {
+            case BuiltInReward builtIn -> switch (builtIn.type()) {
+                case MONEY -> new RewardEntry(COIN_ICON, amount, amount + " Coins", false);
+                case SKILL_XP_MINING -> skillXp(amount, "Mining");
+                case SKILL_XP_WOODCUTTING -> skillXp(amount, "Woodcutting");
+                case SKILL_XP_COMBAT -> skillXp(amount, "Combat");
+                case SKILL_XP_FARMING -> skillXp(amount, "Farming");
+            };
+            case ItemReward item -> rewardItems.apply(item.itemId())
+                    .map(definition -> item(definition, amount))
+                    .orElseGet(() -> new RewardEntry(UNKNOWN_ITEM_ICON, amount, amount + " " + item.itemId(), false));
         };
     }
 
-    private static RewardEntry item(String key, int amount, String name) {
-        return new RewardEntry(key, amount, amount + " " + name, false);
+    /** A single named item shows only its name, e.g. "Excalibur"; enchanted items glint. */
+    private static RewardEntry item(RewardItem definition, int amount) {
+        String key = definition.item().namespacedKey();
+        String name = definition.displayName()
+                .orElseGet(() -> GuiTextFormat.formatEnumName(key.substring(key.indexOf(':') + 1)));
+        String label = amount == 1 && definition.displayName().isPresent() ? name : amount + " " + name;
+        return new RewardEntry(key, amount, label, !definition.enchantments().isEmpty());
     }
 
     private static RewardEntry skillXp(int amount, String skill) {

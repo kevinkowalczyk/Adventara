@@ -1,5 +1,6 @@
 package de.htwsaar.stl.testconfig;
 
+import de.htwsaar.stl.adventara.quest.rewards.application.port.inbound.RewardItemCatalogQuery;
 import de.htwsaar.stl.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.definition.registry.QuestRegistry;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.loader.QuestLoader;
@@ -42,7 +43,8 @@ public class DaoIntegrationQuestTestConfig {
             QuestLoader questLoader,
             QuestValidator questValidator,
             CyclicDependencyValidator cyclicDependencyValidator,
-            QuestMapper questMapper
+            QuestMapper questMapper,
+            RewardItemCatalogQuery rewardItems
     ) {
         return new QuestRegistryImpl(
                 npcRepository,
@@ -50,7 +52,8 @@ public class DaoIntegrationQuestTestConfig {
                 questValidator,
                 FIXTURE_RESOURCE_NAMES,
                 cyclicDependencyValidator,
-                questMapper
+                questMapper,
+                rewardItems
         );
     }
 }

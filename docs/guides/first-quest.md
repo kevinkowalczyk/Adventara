@@ -20,7 +20,7 @@ objectives:
   amount: 8
   type: BLOCK_BREAK
 rewards:
-- name: BREAD
+- name: bread
   amount: 4
 requirements: []
 ```
