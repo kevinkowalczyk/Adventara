@@ -6,12 +6,10 @@ import de.htwsaar.stl.adventara.dialogue.application.port.inbound.DialogueQuestO
 import de.htwsaar.stl.adventara.dialogue.domain.model.Dialogue;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueAction;
 import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueChoice;
-import de.htwsaar.stl.adventara.dialogue.domain.model.DialogueNode;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.ConditionContext;
 import de.htwsaar.stl.adventara.dialogue.application.port.DialogueConditionSource;
 import de.htwsaar.stl.adventara.dialogue.domain.selection.DialogueSelector;
-import java.util.ArrayDeque;
-import java.util.HashSet;
+import de.htwsaar.stl.adventara.dialogue.domain.selection.DialogueReachability;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
@@ -26,6 +24,7 @@ public class DialogueQuestOfferQueryService implements DialogueQuestOfferQuery {
     private final DialogueDefinitionSource dialogueRepository;
     private final DialogueConditionSource conditions;
     private final DialogueSelector selector = new DialogueSelector();
+    private final DialogueReachability reachability = new DialogueReachability();
 
     /**
      * Creates the query service from the dialogue definition reader and shared dialogue rules.
@@ -65,34 +64,10 @@ public class DialogueQuestOfferQueryService implements DialogueQuestOfferQuery {
             ConditionContext context,
             String npcId
     ) {
-        // Breadth-first traversal visits each node once and follows only available, action-free edges.
-        ArrayDeque<String> pendingNodes = new ArrayDeque<>();
-        Set<String> visitedNodes = new HashSet<>();
         Set<DialogueQuestOffer> offers = new LinkedHashSet<>();
-        pendingNodes.add(dialogue.start());
-
-        while (!pendingNodes.isEmpty()) {
-            String nodeKey = pendingNodes.removeFirst();
-            if (!visitedNodes.add(nodeKey)) {
-                continue;
-            }
-
-            DialogueNode node = dialogue.nodes().get(nodeKey);
-            if (node == null) {
-                continue;
-            }
-
-            for (DialogueChoice choice : selector.availableChoices(context, node)) {
-                if (choice.next() != null) {
-                    if (choice.action() == null) {
-                        pendingNodes.addLast(choice.next());
-                    }
-                    continue;
-                }
-
-                if (choice.action() == DialogueAction.ACCEPT_QUEST && choice.quest() != null) {
-                    offers.add(new DialogueQuestOffer(npcId, choice.quest()));
-                }
+        for (DialogueChoice choice : reachability.terminalChoices(dialogue, context)) {
+            if (choice.action() == DialogueAction.ACCEPT_QUEST && choice.quest() != null) {
+                offers.add(new DialogueQuestOffer(npcId, choice.quest()));
             }
         }
 

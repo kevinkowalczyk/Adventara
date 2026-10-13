@@ -3,6 +3,7 @@ package de.htwsaar.stl.adventara.quest.application.service;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerQuestScopeQuery;
 import de.htwsaar.stl.adventara.dialogue.domain.model.condition.ConditionContext;
 import de.htwsaar.stl.adventara.dialogue.application.port.inbound.DialogueSelectionQuery;
+import de.htwsaar.stl.adventara.dialogue.application.port.inbound.DialogueQuestMenuQuery;
 import de.htwsaar.stl.adventara.quest.application.model.NpcQuestOffer;
 import de.htwsaar.stl.adventara.quest.application.model.NpcQuestOfferAction;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.NpcQuestOfferQuery;
@@ -31,6 +32,7 @@ public class NpcQuestOfferQueryService implements NpcQuestOfferQuery {
     private final NpcQuestDirectory npcQuests;
     private final PlayerQuestScopeQuery questScopeService;
     private final DialogueSelectionQuery dialogues;
+    private final DialogueQuestMenuQuery dialogueQuestMenus;
     private final QuestRequirementEvaluator requirementEvaluator =
             new QuestRequirementEvaluator();
 
@@ -41,17 +43,20 @@ public class NpcQuestOfferQueryService implements NpcQuestOfferQuery {
      * @param npcQuests source of NPC quest candidates
      * @param questScopeService source of quest identifiers visible to the player
      * @param dialogues player state snapshot and dialogue selection of the dialogue feature
+     * @param dialogueQuestMenus explicit quest-menu routes in the selected conversation
      */
     public NpcQuestOfferQueryService(
             QuestCatalogQuery questCatalog,
             NpcQuestDirectory npcQuests,
             PlayerQuestScopeQuery questScopeService,
-            DialogueSelectionQuery dialogues
+            DialogueSelectionQuery dialogues,
+            DialogueQuestMenuQuery dialogueQuestMenus
     ) {
         this.questCatalog = Objects.requireNonNull(questCatalog);
         this.npcQuests = Objects.requireNonNull(npcQuests);
         this.questScopeService = Objects.requireNonNull(questScopeService);
         this.dialogues = Objects.requireNonNull(dialogues);
+        this.dialogueQuestMenus = Objects.requireNonNull(dialogueQuestMenus);
     }
 
     @Override
@@ -61,7 +66,8 @@ public class NpcQuestOfferQueryService implements NpcQuestOfferQuery {
 
         ConditionContext playerState = dialogues.snapshot(playerId);
         Set<String> visibleQuestIds = questScopeService.getCurrentQuestNames(playerId);
-        boolean npcMenuFallbackReachable = !hasSelectedDialogue(playerState, npcId);
+        boolean npcMenuReachable = !hasSelectedDialogue(playerState, npcId)
+                || dialogueQuestMenus.isReachable(playerState, npcId);
         RequirementContext requirementContext = new RequirementContext(
                 completedQuestIds(playerState),
                 playerState.skills(),
@@ -87,7 +93,7 @@ public class NpcQuestOfferQueryService implements NpcQuestOfferQuery {
             Quest currentQuest = definition.get();
 
             if (status == QuestStatus.LOCKED) {
-                if (npcMenuFallbackReachable && requirementEvaluator.areMet(
+                if (npcMenuReachable && requirementEvaluator.areMet(
                         currentQuest.requirements(), requirementContext)) {
                     distinctOffers.add(new NpcQuestOffer(
                             npcId,
@@ -104,7 +110,7 @@ public class NpcQuestOfferQueryService implements NpcQuestOfferQuery {
                         questId,
                         NpcQuestOfferAction.ACCEPT_FROM_JOURNAL
                 ));
-                if (npcMenuFallbackReachable) {
+                if (npcMenuReachable) {
                     distinctOffers.add(new NpcQuestOffer(
                             npcId,
                             questId,

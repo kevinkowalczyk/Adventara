@@ -9,6 +9,7 @@ import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceConta
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceObjective;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceState;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceStep;
+import de.htwsaar.stl.adventara.campaign.application.model.GuidanceLocation;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignGuidanceQuery;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
@@ -17,6 +18,7 @@ import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
 import de.htwsaar.stl.adventara.dialogue.application.model.DialogueQuestOffer;
 import de.htwsaar.stl.adventara.dialogue.application.port.inbound.DialogueQuestOfferQuery;
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
+import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
 import de.htwsaar.stl.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import de.htwsaar.stl.adventara.playerdata.application.port.inbound.PlayerDataReadinessQuery;
@@ -30,6 +32,8 @@ import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.BlockObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.EntityKillObjective;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.QuestArea;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressQuery;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
@@ -51,6 +55,36 @@ class CampaignGuidanceQueryServiceTest {
     private static final UUID PLAYER_ID = UUID.fromString(
             "76980c44-c48b-4799-b264-8a32bc538f9a");
     private static final String CAMPAIGN_ID = "ashwood_alarm";
+
+    @Test
+    void getGuidanceCopiesConfiguredContactAndHorizontalObjectiveLocations() {
+        Fixture fixture = new Fixture();
+        fixture.campaigns.questIds = List.of("hunt", "offer");
+        fixture.quests.definitions.put("hunt", quest("hunt", "Hunt", Availability.DEFAULT)
+                .toBuilder().objectives(List.of(
+                        new EntityKillObjective("spiders", "Hunt spiders",
+                                new EnemyKey("minecraft:spider"), 4,
+                                Optional.of(new QuestArea("forest", 12.5, -9, 20))),
+                        new BlockObjective("logs", "Gather logs", BlockKey.minecraft("oak_log"), 8)))
+                .build());
+        fixture.quests.definitions.put("offer", quest("offer", "Offer", Availability.DEFAULT));
+        fixture.statuses.values.putAll(Map.of("hunt", QuestStatus.ACTIVE, "offer", QuestStatus.LOCKED));
+        fixture.progress.values.put("hunt", Map.of("spiders", 2));
+        fixture.npcs.definitions = List.of(new NpcDefinition(
+                "farmer", "Farmer Elin", List.of(), "village", 42, 65, -31, 0));
+        fixture.npcOffers.byNpc.put("farmer", List.of(
+                new NpcQuestOffer("farmer", "offer", NpcQuestOfferAction.UNLOCK_AT_NPC)));
+
+        CampaignGuidance result = fixture.query.getGuidance(PLAYER_ID);
+
+        CampaignGuidanceStep hunt = result.steps().getFirst();
+        assertThat(hunt.objectives().getFirst().area())
+                .contains(new GuidanceLocation("forest", 12.5, 0, -9));
+        assertThat(hunt.objectives().getFirst().current()).isEqualTo(2);
+        assertThat(hunt.objectives().get(1).area()).isEmpty();
+        assertThat(result.steps().get(1).contact().orElseThrow().location())
+                .contains(new GuidanceLocation("village", 42, 65, -31));
+    }
 
     @ParameterizedTest
     @EnumSource(
@@ -500,7 +534,8 @@ class CampaignGuidanceQueryServiceTest {
     ) {
         return new CampaignGuidanceStep(
                 questId, questName, action,
-                Optional.of(new CampaignGuidanceContact(npcId, displayName)), List.of());
+                Optional.of(new CampaignGuidanceContact(npcId, displayName,
+                        Optional.of(new GuidanceLocation("world", 0, 64, 0)))), List.of());
     }
 
     private static Quest quest(String id, String name, Availability availability) {

@@ -11,8 +11,10 @@ application layer; the menus only prepare views and publish the existing interac
   (all player-facing texts). Unit-tested without a server.
 - `journal.QuestJournalService` reads `PlayerQuestScopeQuery`, `QuestStatusQuery`,
   `CampaignCatalogQuery` and `QuestViewAssembler` and returns cards and details.
-- `journal.QuestJournalMenu`, `QuestDetailMenu`, `QuestGuidanceMenu` are `AdventaraMenu`s; they
+- `journal.QuestJournalMenu`, `QuestDetailMenu` are `AdventaraMenu`s; they
   only render prepared models and bind slot actions. `QuestMenus` creates them.
+  Guidance and the campaign link use the shared `StoryMenuOpener` to open story details;
+  `QuestDetailOpener` exposes quest details to story path nodes.
 - `QuestMenuActions` performs the clicks shared by all quest menus and answers each with an
   action-bar message and a sound.
 - `journal.QuestJournalOpener` plugs the journal into the hub and the header tabs.

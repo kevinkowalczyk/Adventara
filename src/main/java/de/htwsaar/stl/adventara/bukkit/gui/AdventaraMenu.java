@@ -1,5 +1,7 @@
 package de.htwsaar.stl.adventara.bukkit.gui;
 
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuItems;
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuSounds;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;

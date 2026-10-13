@@ -1,9 +1,18 @@
 package de.htwsaar.stl.adventara.campaign.application.model;
 
 import java.util.Objects;
+import java.util.Optional;
 
 /** The configured NPC through which a campaign guidance action is available. */
-public record CampaignGuidanceContact(String npcId, String displayName) {
+public record CampaignGuidanceContact(
+        String npcId,
+        String displayName,
+        Optional<GuidanceLocation> location
+) {
+
+    public CampaignGuidanceContact(String npcId, String displayName) {
+        this(npcId, displayName, Optional.empty());
+    }
 
     /**
      * Creates a contact using the NPC identifier and display name chosen by the query service.
@@ -14,5 +23,6 @@ public record CampaignGuidanceContact(String npcId, String displayName) {
     public CampaignGuidanceContact {
         Objects.requireNonNull(npcId, "npcId");
         Objects.requireNonNull(displayName, "displayName");
+        Objects.requireNonNull(location, "location");
     }
 }

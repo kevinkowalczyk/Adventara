@@ -7,8 +7,8 @@ it does not activate quests, open dialogues, change tracking, grant rewards, sta
 encounters or publish events.
 
 The campaign menu and Quest Journal consume this read model on opening and refresh.
-They do not poll each tick or emit next-step notifications; notification integration
-is a separate follow-up.
+The sidebar refreshes on relevant state and progress events; inventory views refresh
+on opening and actions. The wayfinder polls only player position, once per second.
 
 ## Boundaries
 
@@ -56,7 +56,7 @@ be used as a fallback.
 | `READY` | Claim rewards through the existing journal completion action. |
 | `ACTIVE` | Follow configured objective titles and current/required progress. |
 | `UNLOCKED` and `DEFAULT` | Accept through the journal, including quests without an NPC. |
-| Actual normal NPC unlock offer | Visit that NPC to unlock the quest; acceptance remains a separate action. |
+| Actual normal NPC unlock offer | Talk to that NPC to unlock and accept in one menu click. |
 | Actual normal NPC acceptance offer | Accept at that NPC as an alternative to the journal. |
 | Actual dialogue acceptance offer for a locked quest | Follow the NPC dialogue and explicitly accept its offer. |
 | `COMPLETED` | No further step for this quest. |
@@ -66,10 +66,16 @@ recommends dialogue acceptance for locked quests, even when a reachable choice f
 `UNLOCKED` quest contains `ACCEPT_QUEST`. This rule dates from a lifecycle limitation:
 dialogue acceptance used to return without activating `UNLOCKED` quests.
 `QuestInteractionUseCase.acceptFromDialogue` now activates them, so guidance could
-offer that route as well; the guidance query has not been changed yet. Likewise, guidance never invents a normal
-NPC-menu route when a selected dialogue prevents the existing menu fallback.
-Explicit `OPEN_QUESTS` dialogue navigation remains outside the first offer-query
-implementation; it is not inferred as an automatic fallback.
+offer that route as well; the guidance query has not been changed yet.
+
+Normal NPC-menu offers are reachable when no dialogue is selected, or when the
+selected dialogue explicitly offers a reachable `OPEN_QUESTS` choice.
+`NpcQuestOfferQueryService` asks `DialogueQuestMenuQuery` using the same captured
+player state as requirement evaluation. Only visible, action-free navigation is
+followed; hidden choices, unselected dialogues and state-changing actions do not
+create menu access. Quest scope, availability and requirements still apply.
+This also supports existing server dialogue definitions that open the NPC menu
+instead of exposing direct `ACCEPT_QUEST` choices.
 
 The NPC catalogue is visited once per query in stable ID order. Offers are
 restricted to the tracked campaign and their real NPC. Each configured NPC name
@@ -113,3 +119,15 @@ See [player data readiness](../playerdata/readiness.md),
 
 The visible menu integration is described in [Minecraft menus](./minecraft-integration.md).
 Use the [manual verification checklist](./menu-verification.md) for Paper/Folia testing.
+
+## Locations and the story path
+
+`CampaignGuidanceContact.location` contains an optional `GuidanceLocation(world, x, y, z)`
+from the configured `NpcCatalogQuery` definition. `CampaignGuidanceObjective.area` copies
+an optional kill-objective `QuestArea` center. Areas are horizontal; their synthetic Y is zero
+and navigation/arrival ignores height. Absent locations produce no waypoint action.
+
+`CampaignPathQuery` returns immutable `CampaignPath` / `CampaignPathNode` values in YAML quest
+order with player status, campaign name and chapter label. It reads campaign definitions and
+quest inbound ports only. The presentation hides locked names rather than changing these data.
+The GUI maps structured guidance actions to cards; banner, sidebar and overview-preview text use the presenter.

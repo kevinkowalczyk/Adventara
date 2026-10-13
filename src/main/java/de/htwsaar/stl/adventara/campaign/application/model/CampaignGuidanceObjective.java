@@ -1,14 +1,20 @@
 package de.htwsaar.stl.adventara.campaign.application.model;
 
 import java.util.Objects;
+import java.util.Optional;
 
 /** Immutable objective text and progress copied from an active quest. */
 public record CampaignGuidanceObjective(
         String key,
         String title,
         int current,
-        int required
+        int required,
+        Optional<GuidanceLocation> area
 ) {
+
+    public CampaignGuidanceObjective(String key, String title, int current, int required) {
+        this(key, title, current, required, Optional.empty());
+    }
 
     /**
      * Creates an objective snapshot.
@@ -21,5 +27,6 @@ public record CampaignGuidanceObjective(
     public CampaignGuidanceObjective {
         Objects.requireNonNull(key, "key");
         Objects.requireNonNull(title, "title");
+        Objects.requireNonNull(area, "area");
     }
 }

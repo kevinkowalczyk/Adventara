@@ -1,8 +1,8 @@
 package de.htwsaar.stl.adventara.bukkit.gui.lore;
 
 import de.htwsaar.stl.adventara.bukkit.gui.ClickKind;
-import de.htwsaar.stl.adventara.bukkit.gui.MenuColor;
 import de.htwsaar.stl.adventara.bukkit.gui.MenuHint;
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuColor;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;

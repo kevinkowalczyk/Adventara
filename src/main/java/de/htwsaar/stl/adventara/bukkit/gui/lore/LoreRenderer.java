@@ -1,7 +1,7 @@
 package de.htwsaar.stl.adventara.bukkit.gui.lore;
 
-import de.htwsaar.stl.adventara.bukkit.gui.MenuColor;
-import de.htwsaar.stl.adventara.bukkit.gui.MenuTheme;
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuColor;
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuTheme;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;

@@ -1,11 +1,11 @@
 package de.htwsaar.stl.adventara.skills.bukkit.menu;
 
 import de.htwsaar.stl.adventara.GuiTextFormat;
-import de.htwsaar.stl.adventara.bukkit.gui.MenuColor;
-import de.htwsaar.stl.adventara.bukkit.gui.MenuOpener;
-import de.htwsaar.stl.adventara.bukkit.gui.MenuTarget;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.Lore;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.LoreBuilder;
+import de.htwsaar.stl.adventara.bukkit.gui.navigation.MenuOpener;
+import de.htwsaar.stl.adventara.bukkit.gui.navigation.MenuTarget;
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuColor;
 import de.htwsaar.stl.adventara.skills.application.model.SkillProgress;
 import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillProgressQuery;
 import java.util.Comparator;

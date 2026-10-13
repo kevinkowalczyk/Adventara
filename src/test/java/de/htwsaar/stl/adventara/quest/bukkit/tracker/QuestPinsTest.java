@@ -2,10 +2,10 @@ package de.htwsaar.stl.adventara.quest.bukkit.tracker;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import de.htwsaar.stl.adventara.bukkit.gui.MenuFeedback;
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuFeedback;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
-import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.DeliveryObjective;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.IntStream;
@@ -43,12 +43,14 @@ class QuestPinsTest {
     }
 
     @Test
-    void toggle_ShouldRejectQuestsThatDoNotFitTheLineBudget() {
-        // 1 + 6 lines, a separator, then 1 + 6 lines = 15 lines in total.
-        assertThat(pins.toggle("first", Optional.of(quest("first", 6)), true)).isEqualTo(TrackingResult.PINNED);
-        assertThat(pins.toggle("second", Optional.of(quest("second", 6)), true)).isEqualTo(TrackingResult.PINNED);
+    void toggle_ShouldRejectPinsThatDoNotFitByThemselves() {
+        assertThat(pins.toggle("first", Optional.of(quest("first", 6)), true))
+                .isEqualTo(TrackingResult.PINNED);
+        assertThat(pins.toggle("second", Optional.of(quest("second", 6)), true))
+                .isEqualTo(TrackingResult.PINNED);
+        assertThat(pins.toggle("third", Optional.of(quest("third", 6)), true))
+                .isEqualTo(TrackingResult.NO_ROOM);
 
-        assertThat(pins.toggle("third", Optional.of(quest("third", 0)), true)).isEqualTo(TrackingResult.NO_ROOM);
         assertThat(pins.questIds()).containsExactlyInAnyOrder("first", "second");
     }
 
@@ -68,7 +70,7 @@ class QuestPinsTest {
         assertThat(TrackingFeedback.message(TrackingResult.NO_ROOM, "Defend Ashwood"))
                 .isEqualTo(MenuFeedback.SIDEBAR_FULL);
         assertThat(TrackingFeedback.message(TrackingResult.NOT_ACTIVE, "Defend Ashwood"))
-                .isEqualTo("Accept Defend Ashwood before tracking it.");
+                .isEqualTo("Only active or ready quests can be tracked.");
         assertThat(TrackingFeedback.message(TrackingResult.PINNED, "Defend Ashwood"))
                 .isEqualTo("Defend Ashwood is now tracked.");
     }

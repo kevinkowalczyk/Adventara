@@ -1,6 +1,6 @@
 package de.htwsaar.stl.adventara.quest.bukkit.menu.journal;
 
-import de.htwsaar.stl.adventara.bukkit.gui.StatusStyle;
+import de.htwsaar.stl.adventara.bukkit.gui.style.StatusStyle;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import java.util.Set;
 

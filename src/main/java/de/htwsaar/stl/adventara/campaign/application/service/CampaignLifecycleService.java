@@ -4,12 +4,14 @@ import de.htwsaar.stl.adventara.campaign.application.port.CampaignStateStore;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignCompletionUseCase;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignInteractionUseCase;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignUnlockUseCase;
+import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignUntrackingUseCase;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignStatus;
 import de.htwsaar.stl.adventara.campaign.domain.events.CampaignActivatedEvent;
 import de.htwsaar.stl.adventara.campaign.domain.events.CampaignAvailableEvent;
 import de.htwsaar.stl.adventara.campaign.domain.events.CampaignCompletedEvent;
 import de.htwsaar.stl.adventara.campaign.domain.events.CampaignTrackingChangedEvent;
+import de.htwsaar.stl.adventara.campaign.domain.events.CampaignUntrackedEvent;
 import de.htwsaar.stl.adventara.campaign.domain.model.Campaign;
 import de.htwsaar.stl.adventara.campaign.domain.service.CampaignRequirementEvaluator;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestUnlockUseCase;
@@ -29,7 +31,7 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class CampaignLifecycleService implements CampaignInteractionUseCase, CampaignCompletionUseCase,
-        CampaignUnlockUseCase {
+        CampaignUnlockUseCase, CampaignUntrackingUseCase {
 
     private final CampaignStateStore store;
     private final CampaignRepository campaignRepository;
@@ -45,6 +47,16 @@ public class CampaignLifecycleService implements CampaignInteractionUseCase, Cam
                 selectCampaign(playerId, campaignId);
             }
         });
+    }
+
+    @Override
+    public void untrack(UUID playerId, String campaignId) {
+        store.getTrackedCampaign(playerId)
+                .filter(campaignId::equals)
+                .ifPresent(ignored -> {
+                    store.clearTrackedCampaign(playerId);
+                    eventPublisher.publish(new CampaignUntrackedEvent(playerId, campaignId));
+                });
     }
 
     /** Tracks an in-progress campaign without changing campaign states. */

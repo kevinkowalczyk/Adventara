@@ -1,15 +1,15 @@
 package de.htwsaar.stl.adventara.quest.bukkit.menu;
 
 import de.htwsaar.stl.adventara.bukkit.gui.AdventaraMenu;
-import de.htwsaar.stl.adventara.bukkit.gui.MenuFeedback;
-import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestMenuTexts;
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuFeedback;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestStatusQuery;
-import de.htwsaar.stl.adventara.quest.domain.model.Quest;
+import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestMenuTexts;
 import de.htwsaar.stl.adventara.quest.bukkit.tracker.QuestTrackerService;
 import de.htwsaar.stl.adventara.quest.bukkit.tracker.TrackingFeedback;
 import de.htwsaar.stl.adventara.quest.domain.events.status.NpcInteractionEvent;
 import de.htwsaar.stl.adventara.quest.domain.events.status.QuestInteractionEvent;
+import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventPublisher;
 import java.util.Optional;
@@ -38,6 +38,20 @@ public class QuestMenuActions {
      * locked quest is unlocked and accepted at once. Uses the same events as before the rebuild.
      */
     public void interact(Player player, String questId, Optional<String> npcId, AdventaraMenu menu) {
+        interact(player, questId, npcId, menu::render);
+    }
+
+    /** Performs a journal interaction and then invokes the supplied refresh callback. */
+    public void interact(Player player, String questId, Runnable afterAction) {
+        interact(player, questId, Optional.empty(), afterAction);
+    }
+
+    private void interact(
+            Player player,
+            String questId,
+            Optional<String> npcId,
+            Runnable afterAction
+    ) {
         UUID playerId = player.getUniqueId();
         Optional<QuestStatus> before = statusQuery.statusOf(playerId, questId);
         npcId.ifPresentOrElse(
@@ -54,16 +68,23 @@ public class QuestMenuActions {
         } else {
             MenuFeedback.success(player, QuestMenuTexts.ACCEPTED.formatted(name));
         }
-        menu.render();
+        afterAction.run();
     }
 
     /** Pins or unpins the quest and redraws the menu if it is still open. */
     public void toggleTracking(Player player, String questId, AdventaraMenu menu) {
-        trackerService.toggleTracking(player.getUniqueId(), questId, result -> {
-            TrackingFeedback.show(player, result, questName(questId));
+        toggleTracking(player, questId, () -> {
             if (player.getOpenInventory().getTopInventory().getHolder() == menu) {
                 menu.render();
             }
+        });
+    }
+
+    /** Toggles tracking, shows the outcome, and invokes the supplied refresh callback. */
+    public void toggleTracking(Player player, String questId, Runnable afterAction) {
+        trackerService.toggleTracking(player.getUniqueId(), questId, result -> {
+            TrackingFeedback.show(player, result, questName(questId));
+            afterAction.run();
         });
     }
 

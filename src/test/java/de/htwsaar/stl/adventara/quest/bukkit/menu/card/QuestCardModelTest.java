@@ -2,8 +2,8 @@ package de.htwsaar.stl.adventara.quest.bukkit.menu.card;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import de.htwsaar.stl.adventara.bukkit.gui.StatusStyle;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.LoreBuilder;
+import de.htwsaar.stl.adventara.bukkit.gui.style.StatusStyle;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignSummary;
 import de.htwsaar.stl.adventara.gameplay.domain.model.EnemyKey;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.view.QuestView;
@@ -65,7 +65,7 @@ class QuestCardModelTest {
         assertThat(card.lore().plainLines())
                 .startsWith("Side quest · Combat", "Ready to claim")
                 .contains("▰▰▰▰▰▰▰▰▰▰ 12 / 12", "✔ Repel zombies  8/8")
-                .endsWith("▸ Left-click · Open details", "▸ Shift-click · Claim rewards");
+                .endsWith("▸ Left-click · Open details", "▸ Shift + Left-click · Claim rewards");
     }
 
     @Test
@@ -170,7 +170,7 @@ class QuestCardModelTest {
         QuestCard carrying = QuestCardModel.npcCard(view, Optional.empty(), false, NAMES, "farmer", Map.of("logs", 20));
         QuestCard empty = QuestCardModel.npcCard(view, Optional.empty(), false, NAMES, "farmer", Map.of());
 
-        assertThat(carrying.lore().plainLines()).contains("You carry 8 / 8 Oak Log", "▸ Shift-click · Deliver");
+        assertThat(carrying.lore().plainLines()).contains("You carry 8 / 8 Oak Log", "▸ Shift + Left-click · Deliver");
         assertThat(carrying.actions()).contains(QuestCardAction.DELIVER);
         assertThat(empty.lore().plainLines()).contains("You carry 0 / 8 Oak Log");
         assertThat(empty.actions()).doesNotContain(QuestCardAction.DELIVER);

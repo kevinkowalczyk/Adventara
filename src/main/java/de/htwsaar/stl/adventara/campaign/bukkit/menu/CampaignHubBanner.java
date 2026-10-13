@@ -1,9 +1,12 @@
 package de.htwsaar.stl.adventara.campaign.bukkit.menu;
 
-import de.htwsaar.stl.adventara.bukkit.gui.MenuColor;
+import de.htwsaar.stl.adventara.bukkit.gui.AdventaraMenu;
 import de.htwsaar.stl.adventara.bukkit.gui.hub.HubBanner;
 import de.htwsaar.stl.adventara.bukkit.gui.hub.HubBannerProvider;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.LoreBuilder;
+import de.htwsaar.stl.adventara.bukkit.gui.navigation.StoryMenuOpener;
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuColor;
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuFeedback;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidance;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidancePresentation;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignGuidanceQuery;
@@ -19,6 +22,7 @@ import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.entity.Player;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 /**
@@ -37,7 +41,7 @@ public class CampaignHubBanner implements HubBannerProvider {
     private final CampaignRepository campaigns;
     private final CampaignGuidanceQuery guidanceQuery;
     private final QuestStatusQuery questStatuses;
-    private final CampaignGuiController controller;
+    private final ObjectProvider<StoryMenuOpener> storyOpeners;
     private final CampaignGuidancePresenter presenter = new CampaignGuidancePresenter();
 
     @Override
@@ -67,7 +71,14 @@ public class CampaignHubBanner implements HubBannerProvider {
 
     @Override
     public void open(Player player) {
-        controller.openMenu(player.getUniqueId());
+        open(player, null);
+    }
+
+    @Override
+    public void open(Player player, AdventaraMenu parent) {
+        Optional.ofNullable(storyOpeners.getIfAvailable()).ifPresentOrElse(
+                opener -> opener.openTracked(player, parent),
+                () -> MenuFeedback.error(player, MenuFeedback.UNAVAILABLE));
     }
 
     private static String displayName(Campaign campaign) {

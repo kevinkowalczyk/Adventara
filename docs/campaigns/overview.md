@@ -17,20 +17,50 @@ andere laufende Kampagnen verlieren dadurch weder Status noch Fortschritt.
 
 ## Orientierung im Spiel
 
-Öffne `/campaigns`, um eine verfügbare Kampagne zu starten oder eine bereits
-laufende Kampagne zur Verfolgung auszuwählen. Der Bereich **Next steps** zeigt,
-was du in der verfolgten Kampagne als Nächstes tun kannst. Bei mehreren
-Möglichkeiten kannst du auch die weiteren Hinweise lesen.
+Öffne `/campaigns` für die Reiter **In progress**, **Available**, **Completed** und
+**Locked**. Linksklick auf eine Kapitelkarte öffnet die Geschichte. Rechtsklick
+startet eine verfügbare Kampagne oder verfolgt eine laufende. Die Karte zeigt
+Story-Teaser, Questfortschritt und bei gesperrten Kampagnen die Voraussetzungen.
 
-Ein Hinweis nennt den Questnamen und, falls nötig, den Ansprechpartner. Manche
-Aufgaben kannst du direkt im Quest-Journal annehmen. Andere werden erst durch
-ein NPC-Menü oder ein ausdrückliches Angebot im Dialog zugänglich. Folge der
-angezeigten Aktion: Das Lesen eines Hinweises nimmt noch keine Quest an.
+In der Detailansicht steht oben der Story-Pfad in der Reihenfolge der Quests.
+Erledigte Aufgaben erscheinen als Smaragd, der aktuelle Schritt als hervorgehobener
+Kompass. Gesperrte Knoten heißen **???**, damit spätere Kapitel verborgen bleiben.
+Sichtbare Knoten öffnen die Quest-Details; lange Pfade haben eigene Seitenknöpfe.
 
-Wenn mehrere Kampagnen laufen, stammen diese Hinweise immer aus der verfolgten
-Kampagne. Wähle eine andere laufende Kampagne aus, um deren nächste Schritte zu
-sehen. Während Spielerdaten noch geladen werden, erscheint stattdessen ein
-Ladehinweis; öffne das Menü danach erneut.
+Darunter stehen klickbare nächste Schritte: Belohnungen abholen, eine Journalquest
+annehmen, Ziele verfolgen oder den Weg zum Ansprechpartner anzeigen. Die
+Klickhinweise stehen im Tooltip. NPC- und Dialogangebote nimmst du weiterhin am
+NPC bzw. durch dessen ausdrückliche Dialogauswahl an. Ein Wegweiser nimmt keine
+Quest an. Hinweise betreffen die verfolgte Kampagne; andere Geschichten lassen
+sich unabhängig davon ansehen und zur Verfolgung auswählen.
+
+Ein Ansprechpartner erscheint auch dann, wenn sein Dialog über eine sichtbare
+`OPEN_QUESTS`-Antwort zum NPC-Questmenü führt. Die Voraussetzungen der Quest
+müssen dabei weiterhin erfüllt sein.
+
+Das Story-Banner im Hauptmenü und **Next steps** im Journal öffnen dieselbe
+Detailansicht. Ladezustände und fehlende Schritte erscheinen als eigene Karten.
+Öffne das Menü nach Ende des Ladevorgangs erneut.
+
+## Sidebar und Wegweiser
+
+Standardmäßig zeigt die Sidebar die verfolgte Kampagne, ihren nächsten Schritt
+und ihre aktiven Quests automatisch. Dafür werden keine manuellen Pins angelegt.
+Der Schalter im Hauptmenü oder in der Story-Ansicht und
+`/adventara sidebar on|off` ändern diese Einstellung; sie bleibt nach einem Relog
+erhalten. Ausgeschaltet bleiben nur manuell verfolgte Quests sichtbar.
+
+Die Sidebar hat höchstens 15 Zeilen. Story-Hinweise haben Vorrang; lange Ziellisten
+werden zusammengefasst. Manuelle Pins, die vorübergehend nicht passen, bleiben
+gespeichert und erscheinen wieder, sobald Platz vorhanden ist.
+
+Ein Klick auf einen Ansprechpartner bzw. Shift-Linksklick auf eine Zielkarte
+mit Gebiet startet den Wegweiser. Über der Hotbar stehen Zielname, Richtung
+relativ zur Blickrichtung und Entfernung. Derselbe Klick beendet ihn wieder.
+Schließe das Menü nach dem Klick, um die Anzeige über der Hotbar zu sehen.
+Er endet bei Ankunft (höchstens vier Blöcke horizontal), nach 120 Sekunden,
+bei Weltwechsel oder Logout. Für Ziele in einer anderen Welt zeigt er deren Namen.
+Dialoge und aktive Fähigkeiten haben bei der Actionbar Vorrang.
 
 ## Questzuordnung
 

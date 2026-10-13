@@ -69,18 +69,19 @@ proof that a requirement is met, and it omits quests with no loaded status.
 The result separates actions:
 
 - `UNLOCK_AT_NPC`: a locked quest's requirements pass with this NPC context and
-  the automatic NPC-menu fallback is reachable. A later explicit interaction is
-  still required to accept the unlocked quest.
+  the NPC quest menu is reachable. An explicit click there unlocks and accepts
+  the quest; querying an offer does not change its status.
 - `ACCEPT_FROM_JOURNAL`: an indexed, visible `DEFAULT` quest is already unlocked;
   the existing journal action can accept it even if this NPC selects a dialogue.
 - `ACCEPT_AT_NPC`: the same unlocked quest can additionally be accepted through
-  the automatic NPC-menu fallback when no dialogue is selected.
+  the reachable NPC quest menu.
 
 Active, ready and completed quests are not new acceptance offers. Dialogue-only
-acceptance is supplied by the separate dialogue offer query. A selected dialogue
-suppresses automatic fallback recommendations even when it has no quest offers.
-The existing `OPEN_QUESTS` action opens the NPC menu; explicit dialogue routes to
-that menu are deliberately not analysed by this first fallback-only query.
+acceptance is supplied by the separate dialogue offer query. The NPC menu is
+reachable when no dialogue is selected, or when `DialogueQuestMenuQuery` finds a
+visible `OPEN_QUESTS` route in the selected conversation. The route query uses
+the same condition snapshot and follows only action-free navigation. Selecting
+a dialogue without such a route still suppresses NPC-menu recommendations.
 
 `QuestRequirementEvaluator` applies the existing `Requirement.isMet` rules to an
 immutable `RequirementContext`. The NPC lifecycle and offer query share this

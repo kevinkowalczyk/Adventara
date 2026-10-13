@@ -6,7 +6,7 @@ public enum TrackingResult {
     PINNED,
     /** The quest was removed from the sidebar. */
     UNPINNED,
-    /** Only active quests can be tracked. */
+    /** Only active or ready quests can be tracked. */
     NOT_ACTIVE,
     /** The sidebar has no room for the quest's lines. */
     NO_ROOM,

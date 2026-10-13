@@ -4,7 +4,7 @@ package de.htwsaar.stl.adventara.bukkit.gui;
 public enum ClickKind {
     LEFT("Left-click"),
     RIGHT("Right-click"),
-    SHIFT_LEFT("Shift-click");
+    SHIFT_LEFT("Shift + Left-click");
 
     private final String label;
 

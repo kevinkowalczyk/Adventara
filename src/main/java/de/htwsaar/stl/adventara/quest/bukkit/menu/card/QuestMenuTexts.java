@@ -1,12 +1,14 @@
 package de.htwsaar.stl.adventara.quest.bukkit.menu.card;
 
 import de.htwsaar.stl.adventara.GuiTextFormat;
-import de.htwsaar.stl.adventara.bukkit.gui.StatusStyle;
+import de.htwsaar.stl.adventara.bukkit.gui.style.StatusStyle;
 import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
 
 /** All player-facing texts of the quest menus in one place, ready to move into a message file. */
 public final class QuestMenuTexts {
+    public static final String OPEN_STORY = "Open story";
+    public static final String SHOW_WAY = "Show the way";
 
     public static final String JOURNAL_TITLE = "Quest Journal";
     public static final String SIDE_QUEST = "Side quest";

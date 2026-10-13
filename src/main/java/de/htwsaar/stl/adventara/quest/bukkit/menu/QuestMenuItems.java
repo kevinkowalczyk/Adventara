@@ -1,8 +1,8 @@
 package de.htwsaar.stl.adventara.quest.bukkit.menu;
 
 import de.htwsaar.stl.adventara.bukkit.gui.MenuAction;
-import de.htwsaar.stl.adventara.bukkit.gui.MenuItems;
 import de.htwsaar.stl.adventara.bukkit.gui.lore.LoreRenderer;
+import de.htwsaar.stl.adventara.bukkit.gui.style.MenuItems;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestCard;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestCardAction;
 import java.util.Map;

@@ -6,6 +6,7 @@ import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceConta
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceObjective;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceState;
 import de.htwsaar.stl.adventara.campaign.application.model.CampaignGuidanceStep;
+import de.htwsaar.stl.adventara.campaign.application.model.GuidanceLocation;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
 import de.htwsaar.stl.adventara.campaign.application.port.inbound.CampaignGuidanceQuery;
 import de.htwsaar.stl.adventara.campaign.domain.CampaignRepository;
@@ -23,6 +24,7 @@ import de.htwsaar.stl.adventara.quest.application.port.inbound.NpcQuestOfferQuer
 import de.htwsaar.stl.adventara.quest.domain.model.Availability;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.Objective;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.EntityKillObjective;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestProgressQuery;
 import de.htwsaar.stl.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
@@ -218,7 +220,19 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
 
     /** Uses the configured NPC name verbatim, falling back to its ID when the name is absent. */
     private CampaignGuidanceContact npcContact(NpcDefinition npc) {
-        return new CampaignGuidanceContact(npc.id(), npcCatalog.displayNameOf(npc.id()));
+        return new CampaignGuidanceContact(
+                npc.id(), npcCatalog.displayNameOf(npc.id()), npcLocation(npc));
+    }
+
+    /** Omits malformed configured positions rather than failing the complete guidance query. */
+    private Optional<GuidanceLocation> npcLocation(NpcDefinition npc) {
+        if (npc.world().isBlank()
+                || !Double.isFinite(npc.x())
+                || !Double.isFinite(npc.y())
+                || !Double.isFinite(npc.z())) {
+            return Optional.empty();
+        }
+        return Optional.of(new GuidanceLocation(npc.world(), npc.x(), npc.y(), npc.z()));
     }
 
     /** Keeps only the normal NPC action that matches the copied quest status. */
@@ -305,8 +319,18 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
                 objective.getKey(),
                 objective.getTitle(),
                 progress.getOrDefault(objective.getKey(), 0),
-                objective.getAmount()
+                objective.getAmount(),
+                objectiveArea(objective)
         );
+    }
+
+    /** Copies an area's horizontal center into a guidance location; QuestArea has no Y value. */
+    private Optional<GuidanceLocation> objectiveArea(Objective objective) {
+        if (!(objective instanceof EntityKillObjective killObjective)) {
+            return Optional.empty();
+        }
+        return killObjective.area().map(area -> new GuidanceLocation(
+                area.worldName(), area.centerX(), 0, area.centerZ()));
     }
 
     /** Copies the selected quest fields into an immutable guidance step. */

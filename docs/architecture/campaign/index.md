@@ -45,7 +45,7 @@ campaign/
 │   └── listener/       EventBus adapter delegating to the lifecycle
 └── bukkit/
     ├── command/        Menu command
-    └── menu/           Inventory controller, renderer, and listeners
+    └── menu/           Shared-kit overview, story detail, card models and UI adapters
 ```
 
 ## Ports and adapters
@@ -56,10 +56,13 @@ The campaign feature follows the [ports and adapters conventions](../ports-and-a
 | --- | --- | --- |
 | `PlayerCampaignStateReader` | read-only status, status snapshots and tracked campaign | guidance, menu, achievements, quest scope |
 | `PlayerQuestScopeQuery` | visible and playable quest sets | quest/NPC menus, NPC offers, quest playability adapter |
-| `CampaignInteractionUseCase` | start an available or track an in-progress campaign | `CampaignListener` (menu interaction) |
+| `CampaignInteractionUseCase` | start an available or track an in-progress campaign | menu controller, `CampaignListener` |
+| `CampaignUntrackingUseCase` | clear matching story selection | story menu |
 | `CampaignCompletionUseCase` | complete the campaign of a completed final quest | `CampaignListener` (`QuestCompletedEvent`) |
 | `CampaignUnlockUseCase` | make campaigns with met requirements available | `PlayerDataLoader` |
 | `CampaignStatusInitializer` | `LOCKED` rows for newly configured campaigns | `PlayerDataLoader` |
+| `CampaignPathQuery` | ordered quest path and statuses | story details |
+| `CampaignOverviewQuery` | card data and named requirements | campaign overview |
 | `CampaignGuidanceQuery` | next steps of the tracked campaign | campaign and quest menus, notifications |
 
 | Outbound port | Adapter |
@@ -108,7 +111,7 @@ player login ──► load status + tracked selection
      ├─ initialize newly added campaigns as LOCKED
      └─ evaluate locked campaign requirements
                          │
-menu click ──► CampaignListener
+menu click ──► CampaignInteractionUseCase
                          ▼
                CampaignLifecycleService (application)
                   │              │

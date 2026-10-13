@@ -1,34 +1,36 @@
 # Menu kit
 
-All rebuilt menus (hub, quest journal, quest details, NPC quest menu) share one small kit in
-`de.htwsaar.stl.adventara.bukkit.gui`. Campaign, skill and achievement menus move onto it in later
-steps; until then they are reachable from the hub and the header tabs through their existing
-controllers.
+All rebuilt menus (hub, quest journal, quest details, NPC quests, campaign overview and story
+details) share one small kit in `de.htwsaar.stl.adventara.bukkit.gui`. Skill and achievement menus
+remain reachable through their existing controllers until their migration.
 
-## Building blocks
+## Packages
 
-| Class | Purpose |
-|---|---|
-| `MenuColor`, `StatusStyle`, `MenuTheme` | Platform-free color tokens and the shared status palette (ready gold `★`, active aqua `➜`, available white `✦`, locked gray `◇`, done green `✔`); `MenuTheme` maps tokens to Adventure colors. Features map their own status enums onto `StatusStyle`. |
-| `lore.Lore`, `LoreLine`, `LoreSegment`, `LoreBuilder` | Tooltips as plain data: 32-character wrapping, ten-cell progress bars (`▰▰▰▱▱▱▱▱▱▱ 3 / 10`), sections without double blank lines and click hints that always come last (left, right, shift). Unit-tested; no Bukkit. |
-| `lore.LoreRenderer` | Turns lore into components without the default italic style. |
-| `MenuItems` | Frame panes without tooltip, back/close/page buttons, tabs and icons (attribute lines hidden). A disabled page button is plain frame. |
-| `MenuSounds`, `MenuFeedback` | Quiet open/click/page/success/error sounds and action-bar answers; every action answers. |
-| `MenuAction`, `ClickKind`, `MenuHint` | What a slot does per click. Each binding carries its hint label, so hints are generated from the handled clicks. |
-| `AdventaraMenu` | Base `InventoryHolder` (54 slots). Subclasses describe slots in `draw()`; `render()` redraws everything at once, unset slots show frame. |
-| `MenuClickListener` | The only click/drag/close listener for kit menus (see below). |
-| `MenuLayout` | Header row 0 (hub button slot 0, sub-tabs 1-4, section tabs 5-8), content rows 1-4 × columns 1-7 (28 slots), toolbar row 5 (back 45, ◀ 48, page 49, ▶ 50, close 53; 46/47/51/52 menu-specific). |
-| `MenuTarget`, `MenuOpener`, `MenuNavigator`, `MenuTabs` | Navigation between top-level menus without knowing the features. |
-| `hub.HubMenu`, `HubMenuOpener`, `HubCommand`, `HubBannerProvider` | `/adventara` (aliases `/menu`, `/journal`): story banner and one tile per section. |
+| Package | Classes | Purpose |
+|---|---|---|
+| `bukkit.gui` | `AdventaraMenu`, `MenuAction`, `ClickKind`, `MenuHint`, `MenuClickListener`, `MenuLayout`, `Page`, `Pagination` | Base `InventoryHolder` (54 slots; subclasses describe slots in `draw()`, `render()` redraws everything at once, unset slots show frame), per-click slot actions whose labels become hints, the only click/drag/close listener and the shared layout: header row 0 (hub slot 0, sub-tabs 1-4, section tabs 5-8), content rows 1-4 × columns 1-7 (28 slots), toolbar row 5 (back 45, ◀ 48, page 49, ▶ 50, close 53; 46/47/51/52 menu-specific). |
+| `bukkit.gui.style` | `MenuColor`, `StatusStyle`, `MenuTheme`, `MenuItems`, `MenuSounds`, `MenuFeedback` | Color tokens and the status palette (ready gold `★`, active aqua `➜`, available white `✦`, locked gray `◇`, done green `✔`), shared items (frame without tooltip, back/close/page buttons, tabs, icons without attribute lines), sounds and action-bar answers. |
+| `bukkit.gui.lore` | `Lore`, `LoreLine`, `LoreSegment`, `LoreBuilder`, `LoreRenderer` | Tooltips as plain data: 32-character wrapping, ten-cell progress bars (`▰▰▰▱▱▱▱▱▱▱ 3 / 10`), no double blank lines, click hints last. Only the renderer creates components. |
+| `bukkit.gui.navigation` | `MenuTarget`, `MenuOpener`, `MenuNavigator`, `MenuTabs`, `StoryMenuOpener`, `QuestDetailOpener` | Navigation between menus without knowing the features. |
+| `bukkit.gui.guidance` | `QuestGuidanceActions`, `GuidanceSidebarControl`, `GuidanceSidebarTexts`, `GuidanceDisplayStatusQuery`, `GuidanceDisplaySnapshot`, `GuidanceDisplayStatusChanged` | Contracts that let story menus, hub and sidebar use quest actions, the sidebar switch and the wayfinder line. |
+| `bukkit.gui.hub` | `HubMenu`, `HubMenuOpener`, `HubCommand`, `HubBannerProvider`, `HubBanner` | `/adventara` (aliases `/menu`, `/journal`, subcommand `sidebar on|off`): story banner, one tile per section, sidebar switch. |
+| `bukkit.actionbar` | `ActionbarArbiter`, `ActionbarPriority`, `ActionbarBlocker` | Admission for dialog, ability and wayfinder messages in that priority order; features can hold the action bar through an `ActionbarBlocker` (e.g. `DialogueActionbarBlocker` during a conversation). |
+| `bukkit.wayfinding` | `WayfinderService`, `WayfindingTarget`, `Bearing`, `WayfinderTexts` | One action-bar route per player (see [campaign integration](../campaign/minecraft-integration.md#sidebar-and-wayfinding)). Callers map their locations onto `WayfindingTarget`. |
 
 ## Feature boundary
 
-The kit never depends on a feature (`MenuKitBoundaryRulesTest`). Features plug in from their
+The kit, `bukkit.actionbar` and `bukkit.wayfinding` never depend on a feature
+(`MenuKitBoundaryRulesTest`). Features plug in from their
 `bukkit` layer:
 
 - a `MenuOpener` bean per section (`QuestJournalOpener`, `CampaignMenuOpener`, `SkillsMenuOpener`,
   `AchievementsMenuOpener`) opens the menu and supplies the hub tile's short summary;
-- `CampaignHubBanner` implements `HubBannerProvider` for the story banner.
+- `CampaignHubBanner` implements `HubBannerProvider` for the story banner and opens tracked story
+  details. `CampaignMenuOpener` also implements `StoryMenuOpener`.
+- Quest adapters implement `QuestDetailOpener` and `QuestGuidanceActions`, keeping path-node
+  navigation and existing quest interactions behind small UI contracts.
+- `GuidanceSidebarPreference` implements `GuidanceSidebarControl`; the shared kit never imports
+  the tracking feature.
 
 `MenuNavigator` resolves openers lazily through Spring's `ObjectProvider`, so menus and openers
 can depend on the navigator without a cycle.
@@ -47,4 +49,4 @@ registry. Sub-menus (e.g. quest details) keep a reference to their parent for th
 ## Texts
 
 Player-facing texts are English and kept together per menu (`QuestMenuTexts`, constants in
-`HubMenu`, the openers and `MenuFeedback`), so they can move into a message file later.
+`HubMenu`, `CampaignMenuTexts`, the openers and `MenuFeedback`), so they can move into a message file later.
