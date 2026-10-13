@@ -59,9 +59,23 @@ rewards:
 | `name`         | nein    | eigener Anzeigename im Inventar und im Quest-Journal                      |
 | `enchantments` | nein    | Liste aus `name` (z. B. `minecraft:sharpness`) und `level` (1–255)        |
 
-Mitgeliefert werden `bread`, `fish`, `steak`, `iron_ingot`, `emerald`, `diamond`
-und `excalibur`. Ältere Quest-Dateien mit `BREAD` oder `EXCALIBUR` funktionieren
-weiter, weil IDs ohne Rücksicht auf Groß-/Kleinschreibung verglichen werden.
+Die mitgelieferte Datei enthält über 100 fertige Einträge, nach Kategorien sortiert:
+
+| Kategorie | Beispiele |
+|---|---|
+| Essen | `bread`, `steak`, `golden_carrot`, `golden_apple`, `enchanted_golden_apple` |
+| Erze und Wertvolles | `iron_ingot`, `gold_ingot`, `diamond`, `emerald`, `netherite_ingot`, `diamond_block` |
+| Bauen und Handwerk | `oak_log`, `cobblestone`, `glass`, `obsidian`, `torch`, `book` |
+| Abenteuerbedarf | `arrow`, `ender_pearl`, `firework_rocket`, `spyglass`, `name_tag`, `saddle` |
+| Seltene Schätze | `totem_of_undying`, `heart_of_the_sea`, `nether_star`, `echo_shard`, `trial_key` |
+| Startausrüstung (Eisen) | `watchman_sword`, `miner_pickaxe`, `woodcutter_axe`, `guard_helmet` … `guard_boots`, `ashwood_shield` |
+| Veteranenausrüstung (Diamant) | `bram_blade`, `deepdelver_pickaxe`, `gentle_pickaxe`, `ranger_bow`, `raider_crossbow`, `lucky_rod` |
+| Legendär | `excalibur`, `morwens_bane`, `heart_of_the_mountain`, `ember_bow`, `tide_caller`, `skyfall_mace`, `valley_wings` |
+
+Die vollständige Liste steht in der Datei selbst. Ältere Quest-Dateien mit `BREAD`
+oder `EXCALIBUR` funktionieren weiter, weil IDs ohne Rücksicht auf
+Groß-/Kleinschreibung verglichen werden. Eine bereits vorhandene `rewards.yml`
+wird nicht ersetzt; neue Einträge übernimmst du bei Bedarf aus der Plugin-JAR.
 
 Beim Start prüft das Plugin die Datei und meldet **alle** Fehler mit Pfad, z. B.
 `rewards.excalibur.enchantments[2].name: unknown enchantment minecraft:durability`.

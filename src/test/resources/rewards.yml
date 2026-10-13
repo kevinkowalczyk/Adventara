@@ -11,6 +11,8 @@
 #   name          optional custom item name
 #   enchantments  optional list of { name, level }; levels may exceed the vanilla maximum
 rewards:
+
+  # --- Food -----------------------------------------------------------------------------------
   bread:
     item: minecraft:bread
   fish:
@@ -18,12 +20,340 @@ rewards:
   steak:
     item: minecraft:cooked_beef
     name: "Steak"
+  apple:
+    item: minecraft:apple
+  cookie:
+    item: minecraft:cookie
+  baked_potato:
+    item: minecraft:baked_potato
+  cooked_chicken:
+    item: minecraft:cooked_chicken
+  cooked_porkchop:
+    item: minecraft:cooked_porkchop
+  cooked_mutton:
+    item: minecraft:cooked_mutton
+  cooked_salmon:
+    item: minecraft:cooked_salmon
+  pumpkin_pie:
+    item: minecraft:pumpkin_pie
+  honey_bottle:
+    item: minecraft:honey_bottle
+  cake:
+    item: minecraft:cake
+  golden_carrot:
+    item: minecraft:golden_carrot
+  golden_apple:
+    item: minecraft:golden_apple
+  enchanted_golden_apple:
+    item: minecraft:enchanted_golden_apple
+
+  # --- Ores and valuables ---------------------------------------------------------------------
+  coal:
+    item: minecraft:coal
+  copper_ingot:
+    item: minecraft:copper_ingot
   iron_ingot:
     item: minecraft:iron_ingot
+  gold_ingot:
+    item: minecraft:gold_ingot
+  gold_nugget:
+    item: minecraft:gold_nugget
+  redstone:
+    item: minecraft:redstone
+  lapis_lazuli:
+    item: minecraft:lapis_lazuli
+  quartz:
+    item: minecraft:quartz
+  amethyst_shard:
+    item: minecraft:amethyst_shard
   emerald:
     item: minecraft:emerald
   diamond:
     item: minecraft:diamond
+  netherite_scrap:
+    item: minecraft:netherite_scrap
+  netherite_ingot:
+    item: minecraft:netherite_ingot
+  iron_block:
+    item: minecraft:iron_block
+  gold_block:
+    item: minecraft:gold_block
+  emerald_block:
+    item: minecraft:emerald_block
+  diamond_block:
+    item: minecraft:diamond_block
+
+  # --- Building and crafting ------------------------------------------------------------------
+  oak_log:
+    item: minecraft:oak_log
+  oak_planks:
+    item: minecraft:oak_planks
+  cobblestone:
+    item: minecraft:cobblestone
+  stone_bricks:
+    item: minecraft:stone_bricks
+  glass:
+    item: minecraft:glass
+  obsidian:
+    item: minecraft:obsidian
+  torch:
+    item: minecraft:torch
+  lantern:
+    item: minecraft:lantern
+  string:
+    item: minecraft:string
+  leather:
+    item: minecraft:leather
+  feather:
+    item: minecraft:feather
+  paper:
+    item: minecraft:paper
+  book:
+    item: minecraft:book
+  white_wool:
+    item: minecraft:white_wool
+
+  # --- Adventuring supplies -------------------------------------------------------------------
+  arrow:
+    item: minecraft:arrow
+  spectral_arrow:
+    item: minecraft:spectral_arrow
+  ender_pearl:
+    item: minecraft:ender_pearl
+  blaze_rod:
+    item: minecraft:blaze_rod
+  slime_ball:
+    item: minecraft:slime_ball
+  experience_bottle:
+    item: minecraft:experience_bottle
+  firework_rocket:
+    item: minecraft:firework_rocket
+  bucket:
+    item: minecraft:bucket
+  water_bucket:
+    item: minecraft:water_bucket
+  compass:
+    item: minecraft:compass
+  clock:
+    item: minecraft:clock
+  spyglass:
+    item: minecraft:spyglass
+  lead:
+    item: minecraft:lead
+  name_tag:
+    item: minecraft:name_tag
+  saddle:
+    item: minecraft:saddle
+  bundle:
+    item: minecraft:bundle
+
+  # --- Rare treasures -------------------------------------------------------------------------
+  totem_of_undying:
+    item: minecraft:totem_of_undying
+  heart_of_the_sea:
+    item: minecraft:heart_of_the_sea
+  nautilus_shell:
+    item: minecraft:nautilus_shell
+  nether_star:
+    item: minecraft:nether_star
+  echo_shard:
+    item: minecraft:echo_shard
+  shulker_shell:
+    item: minecraft:shulker_shell
+  trial_key:
+    item: minecraft:trial_key
+
+  # --- Starter gear (iron) --------------------------------------------------------------------
+  watchman_sword:
+    item: minecraft:iron_sword
+    name: "Watchman's Blade"
+    enchantments:
+      - name: minecraft:sharpness
+        level: 1
+      - name: minecraft:unbreaking
+        level: 1
+  miner_pickaxe:
+    item: minecraft:iron_pickaxe
+    name: "Miner's Pick"
+    enchantments:
+      - name: minecraft:efficiency
+        level: 2
+      - name: minecraft:unbreaking
+        level: 1
+  woodcutter_axe:
+    item: minecraft:iron_axe
+    name: "Woodcutter's Axe"
+    enchantments:
+      - name: minecraft:efficiency
+        level: 2
+      - name: minecraft:unbreaking
+        level: 1
+  digger_shovel:
+    item: minecraft:iron_shovel
+    name: "Digger's Spade"
+    enchantments:
+      - name: minecraft:efficiency
+        level: 2
+  farmer_hoe:
+    item: minecraft:iron_hoe
+    name: "Elin's Hoe"
+    enchantments:
+      - name: minecraft:efficiency
+        level: 2
+      - name: minecraft:fortune
+        level: 1
+  shepherd_shears:
+    item: minecraft:shears
+    name: "Shepherd's Shears"
+    enchantments:
+      - name: minecraft:efficiency
+        level: 3
+      - name: minecraft:unbreaking
+        level: 2
+  guard_helmet:
+    item: minecraft:iron_helmet
+    name: "Ashwood Guard Helmet"
+    enchantments:
+      - name: minecraft:protection
+        level: 1
+  guard_chestplate:
+    item: minecraft:iron_chestplate
+    name: "Ashwood Guard Chestplate"
+    enchantments:
+      - name: minecraft:protection
+        level: 1
+  guard_leggings:
+    item: minecraft:iron_leggings
+    name: "Ashwood Guard Leggings"
+    enchantments:
+      - name: minecraft:protection
+        level: 1
+  guard_boots:
+    item: minecraft:iron_boots
+    name: "Ashwood Guard Boots"
+    enchantments:
+      - name: minecraft:protection
+        level: 1
+  traveler_boots:
+    item: minecraft:leather_boots
+    name: "Traveler's Boots"
+    enchantments:
+      - name: minecraft:feather_falling
+        level: 2
+      - name: minecraft:unbreaking
+        level: 2
+  ashwood_shield:
+    item: minecraft:shield
+    name: "Ashwood Bulwark"
+    enchantments:
+      - name: minecraft:unbreaking
+        level: 3
+
+  # --- Veteran gear (diamond) -----------------------------------------------------------------
+  bram_blade:
+    item: minecraft:diamond_sword
+    name: "Bram's Blade"
+    enchantments:
+      - name: minecraft:sharpness
+        level: 3
+      - name: minecraft:looting
+        level: 1
+      - name: minecraft:unbreaking
+        level: 2
+  deepdelver_pickaxe:
+    item: minecraft:diamond_pickaxe
+    name: "Deepdelver"
+    enchantments:
+      - name: minecraft:efficiency
+        level: 4
+      - name: minecraft:fortune
+        level: 2
+      - name: minecraft:unbreaking
+        level: 3
+  gentle_pickaxe:
+    item: minecraft:diamond_pickaxe
+    name: "Gentle Pick"
+    enchantments:
+      - name: minecraft:silk_touch
+        level: 1
+      - name: minecraft:efficiency
+        level: 3
+  timberfall_axe:
+    item: minecraft:diamond_axe
+    name: "Timberfall"
+    enchantments:
+      - name: minecraft:efficiency
+        level: 4
+      - name: minecraft:unbreaking
+        level: 3
+  banner_breaker_helmet:
+    item: minecraft:diamond_helmet
+    name: "Banner Breaker Helm"
+    enchantments:
+      - name: minecraft:protection
+        level: 3
+      - name: minecraft:respiration
+        level: 1
+  banner_breaker_chestplate:
+    item: minecraft:diamond_chestplate
+    name: "Banner Breaker Chestplate"
+    enchantments:
+      - name: minecraft:protection
+        level: 3
+      - name: minecraft:unbreaking
+        level: 2
+  shadowstep_leggings:
+    item: minecraft:diamond_leggings
+    name: "Shadowstep Leggings"
+    enchantments:
+      - name: minecraft:protection
+        level: 2
+      - name: minecraft:swift_sneak
+        level: 3
+  pathfinder_boots:
+    item: minecraft:diamond_boots
+    name: "Pathfinder Boots"
+    enchantments:
+      - name: minecraft:feather_falling
+        level: 4
+      - name: minecraft:depth_strider
+        level: 3
+  ranger_bow:
+    item: minecraft:bow
+    name: "Ranger's Longbow"
+    enchantments:
+      - name: minecraft:power
+        level: 3
+      - name: minecraft:punch
+        level: 1
+      - name: minecraft:unbreaking
+        level: 2
+  raider_crossbow:
+    item: minecraft:crossbow
+    name: "Raider's Crossbow"
+    enchantments:
+      - name: minecraft:multishot
+        level: 1
+      - name: minecraft:quick_charge
+        level: 3
+  lucky_rod:
+    item: minecraft:fishing_rod
+    name: "Lucky Line"
+    enchantments:
+      - name: minecraft:luck_of_the_sea
+        level: 3
+      - name: minecraft:lure
+        level: 3
+  diver_helmet:
+    item: minecraft:turtle_helmet
+    name: "Diver's Helm"
+    enchantments:
+      - name: minecraft:respiration
+        level: 3
+      - name: minecraft:aqua_affinity
+        level: 1
+
+  # --- Legendary gear -------------------------------------------------------------------------
   excalibur:
     item: minecraft:netherite_sword
     name: "Excalibur"
@@ -32,3 +362,73 @@ rewards:
         level: 5
       - name: minecraft:unbreaking
         level: 5
+  morwens_bane:
+    item: minecraft:netherite_sword
+    name: "Morwen's Bane"
+    enchantments:
+      - name: minecraft:smite
+        level: 5
+      - name: minecraft:fire_aspect
+        level: 2
+      - name: minecraft:looting
+        level: 3
+      - name: minecraft:mending
+        level: 1
+  heart_of_the_mountain:
+    item: minecraft:netherite_pickaxe
+    name: "Heart of the Mountain"
+    enchantments:
+      - name: minecraft:efficiency
+        level: 5
+      - name: minecraft:fortune
+        level: 3
+      - name: minecraft:unbreaking
+        level: 3
+      - name: minecraft:mending
+        level: 1
+  ember_bow:
+    item: minecraft:bow
+    name: "Ember Bow"
+    enchantments:
+      - name: minecraft:power
+        level: 5
+      - name: minecraft:flame
+        level: 1
+      - name: minecraft:infinity
+        level: 1
+  tide_caller:
+    item: minecraft:trident
+    name: "Tide Caller"
+    enchantments:
+      - name: minecraft:loyalty
+        level: 3
+      - name: minecraft:impaling
+        level: 3
+      - name: minecraft:channeling
+        level: 1
+  skyfall_mace:
+    item: minecraft:mace
+    name: "Skyfall"
+    enchantments:
+      - name: minecraft:density
+        level: 3
+      - name: minecraft:wind_burst
+        level: 1
+  valley_wings:
+    item: minecraft:elytra
+    name: "Wings of the Valley"
+    enchantments:
+      - name: minecraft:unbreaking
+        level: 3
+      - name: minecraft:mending
+        level: 1
+  hollow_warden_chestplate:
+    item: minecraft:netherite_chestplate
+    name: "Hollow Warden's Plate"
+    enchantments:
+      - name: minecraft:protection
+        level: 4
+      - name: minecraft:thorns
+        level: 2
+      - name: minecraft:unbreaking
+        level: 3
