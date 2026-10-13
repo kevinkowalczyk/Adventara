@@ -297,6 +297,13 @@
             <scope>test</scope>
         </dependency>
         <dependency>
+            <!-- Mock Paper server for integration tests of Bukkit adapters; must match paper-api. -->
+            <groupId>org.mockbukkit.mockbukkit</groupId>
+            <artifactId>mockbukkit-v26.2</artifactId>
+            <version>4.117.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
             <groupId>org.mockito</groupId>
             <artifactId>mockito-junit-jupiter</artifactId>
             <version>5.23.0</version>
