@@ -2,10 +2,11 @@ package de.htwsaar.stl.adventara.quest.rewards.bukkit.adapter;
 
 import de.htwsaar.stl.adventara.delivery.domain.ItemKey;
 import de.htwsaar.stl.adventara.quest.rewards.application.port.RewardItemTypeCatalog;
+import io.papermc.paper.registry.RegistryAccess;
+import io.papermc.paper.registry.RegistryKey;
 import java.util.Objects;
 import java.util.Optional;
 import org.bukkit.NamespacedKey;
-import org.bukkit.Registry;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.ItemType;
 import org.springframework.stereotype.Component;
@@ -36,11 +37,11 @@ public class BukkitRewardItemTypeCatalog implements RewardItemTypeCatalog {
 
     static Optional<ItemType> itemType(ItemKey item) {
         return Optional.ofNullable(NamespacedKey.fromString(item.namespacedKey()))
-                .map(Registry.ITEM::get)
+                .map(RegistryAccess.registryAccess().getRegistry(RegistryKey.ITEM)::get)
                 .filter(type -> type != ItemType.AIR);
     }
 
     static Optional<Enchantment> enchantment(String key) {
-        return Optional.ofNullable(NamespacedKey.fromString(key)).map(Registry.ENCHANTMENT::get);
+        return Optional.ofNullable(NamespacedKey.fromString(key)).map(RegistryAccess.registryAccess().getRegistry(RegistryKey.ENCHANTMENT)::get);
     }
 }
