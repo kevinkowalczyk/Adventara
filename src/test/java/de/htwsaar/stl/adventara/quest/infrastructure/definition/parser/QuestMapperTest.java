@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import de.htwsaar.stl.adventara.gameplay.domain.model.BlockTagKey;
 import de.htwsaar.stl.adventara.quest.domain.enums.RewardType;
+import de.htwsaar.stl.adventara.quest.domain.model.BuiltInReward;
+import de.htwsaar.stl.adventara.quest.domain.model.ItemReward;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.BlockTagObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.DeliveryObjective;
@@ -48,6 +50,10 @@ class QuestMapperTest {
                 rewards:
                   - name: MONEY
                     amount: 10
+                  - name: skill_xp_mining
+                    amount: 20
+                  - name: " Excalibur "
+                    amount: 1
                 requirements:
                   - type: QUEST
                     quest: earlier_quest
@@ -74,11 +80,9 @@ class QuestMapperTest {
                 new CompletedQuestRequirement("earlier_quest"),
                 new SkillLevelRequirement(de.htwsaar.stl.adventara.skills.domain.model.SkillType.WOODCUTTING, 2),
                 new TalkToNpcRequirement(NPC_KEY));
-        assertThat(quest.rewards())
-                .singleElement()
-                .satisfies(reward -> {
-                    assertThat(reward.type()).isEqualTo(RewardType.MONEY);
-                    assertThat(reward.amount()).isEqualTo(10);
-                });
+        assertThat(quest.rewards()).containsExactly(
+                new BuiltInReward(RewardType.MONEY, 10),
+                new BuiltInReward(RewardType.SKILL_XP_MINING, 20),
+                new ItemReward("excalibur", 1));
     }
 }

@@ -11,7 +11,7 @@ objectives:
     tag: "minecraft:logs"
     amount: 20
 rewards:
-  - name: "BREAD"
+  - name: "bread"
     amount: 6
   - name: "SKILL_XP_WOODCUTTING"
     amount: 60

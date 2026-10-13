@@ -192,7 +192,7 @@ class SimpleFieldsRuleTest {
                 quest,
                 List.of(quest),
                 questNames,
-                Set.of()
+                Set.of(), Set.of()
         );
     }
 }

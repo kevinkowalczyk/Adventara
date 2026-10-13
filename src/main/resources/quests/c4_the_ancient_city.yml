@@ -11,7 +11,7 @@ objectives:
     target: "ANCIENT_CITY"
     amount: 1
 rewards:
-  - name: "DIAMOND"
+  - name: "diamond"
     amount: 2
   - name: "SKILL_XP_COMBAT"
     amount: 120

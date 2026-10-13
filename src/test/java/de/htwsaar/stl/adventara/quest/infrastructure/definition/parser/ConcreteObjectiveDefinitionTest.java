@@ -457,6 +457,6 @@ class ConcreteObjectiveDefinitionTest {
     }
 
     private QuestValidationContext context(QuestConfig config) {
-        return new QuestValidationContext(config, List.of(config), Set.of(), Set.of());
+        return new QuestValidationContext(config, List.of(config), Set.of(), Set.of(), Set.of());
     }
 }

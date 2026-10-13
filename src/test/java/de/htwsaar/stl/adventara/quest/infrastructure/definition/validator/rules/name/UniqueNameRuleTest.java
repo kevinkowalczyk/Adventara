@@ -206,7 +206,7 @@ class UniqueNameRuleTest {
                 quest,
                 allQuests,
                 questNames,
-                Set.of()
+                Set.of(), Set.of()
         );
     }
 

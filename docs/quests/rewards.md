@@ -5,22 +5,23 @@ sobald der Spieler eine `READY`-Quest abschließt.
 
 ```yaml
 rewards:
-  - name: EMERALD
+  - name: emerald
     amount: 2
+  - name: excalibur
+    amount: 1
   - name: MONEY
     amount: 25
 ```
 
-| Feld     | Bedeutung                                                                     |
-|----------|-------------------------------------------------------------------------------|
-| `name`   | unterstützter Reward-Typ                                                      |
-| `amount` | Anzahl, Geldmenge oder Skill-XP – abhängig vom Typ; muss größer als null sein |
+| Feld     | Bedeutung                                                                          |
+|----------|------------------------------------------------------------------------------------|
+| `name`   | eingebaute Belohnung oder ID eines Gegenstands aus `rewards.yml`, Groß-/Kleinschreibung egal |
+| `amount` | Anzahl, Geldmenge oder Skill-XP – abhängig von der Belohnung; muss größer als null sein |
 
-## Unterstützte Rewards
+## Eingebaute Belohnungen
 
 | Kategorie       | Werte                                                                            |
 |-----------------|----------------------------------------------------------------------------------|
-| Gegenstände     | `BREAD`, `FISH`, `STEAK`, `IRON_INGOT`, `EMERALD`, `DIAMOND`, `EXCALIBUR`        |
 | Wirtschaft      | `MONEY`                                                                          |
 | Skill-Erfahrung | `SKILL_XP_MINING`, `SKILL_XP_WOODCUTTING`, `SKILL_XP_COMBAT`, `SKILL_XP_FARMING` |
 
@@ -30,8 +31,66 @@ Goldnuggets. Lehnt eine vorhandene Economy die Buchung ab, werden keine Goldnugg
 als Ersatz vergeben. Bei Skill-XP bezeichnet `amount` die Grundmenge an Erfahrung;
 der bisherige Skill-Multiplikator wird weiterhin angewendet.
 
-Mehrere Belohnungen können kombiniert werden. Verwende ausschließlich Werte aus
-dieser Liste; Minecraft-Materialnamen sind nicht automatisch gültige Reward-Typen.
+## Gegenstände in `rewards.yml`
+
+Alle Gegenstände, die Quests vergeben, stehen in `plugins/Adventara/rewards.yml`.
+Die Datei wird beim ersten Start angelegt und danach nicht mehr überschrieben.
+Jeder Eintrag beschreibt einen Gegenstand; wie viele davon vergeben werden, legt
+die Quest mit `amount` fest.
+
+```yaml
+rewards:
+  bread:
+    item: minecraft:bread
+  excalibur:
+    item: minecraft:netherite_sword
+    name: "Excalibur"
+    enchantments:
+      - name: minecraft:sharpness
+        level: 5
+      - name: minecraft:unbreaking
+        level: 5
+```
+
+| Feld           | Pflicht | Bedeutung                                                                 |
+|----------------|---------|---------------------------------------------------------------------------|
+| Schlüssel      | ja      | ID, mit der Quests den Gegenstand nennen; Groß-/Kleinschreibung egal      |
+| `item`         | ja      | Vanilla-Gegenstand, z. B. `minecraft:bread` oder kurz `bread`             |
+| `name`         | nein    | eigener Anzeigename im Inventar und im Quest-Journal                      |
+| `enchantments` | nein    | Liste aus `name` (z. B. `minecraft:sharpness`) und `level` (1–255)        |
+
+Die mitgelieferte Datei enthält über 100 fertige Einträge, nach Kategorien sortiert:
+
+| Kategorie | Beispiele |
+|---|---|
+| Essen | `bread`, `steak`, `golden_carrot`, `golden_apple`, `enchanted_golden_apple` |
+| Erze und Wertvolles | `iron_ingot`, `gold_ingot`, `diamond`, `emerald`, `netherite_ingot`, `diamond_block` |
+| Bauen und Handwerk | `oak_log`, `cobblestone`, `glass`, `obsidian`, `torch`, `book` |
+| Abenteuerbedarf | `arrow`, `ender_pearl`, `firework_rocket`, `spyglass`, `name_tag`, `saddle` |
+| Seltene Schätze | `totem_of_undying`, `heart_of_the_sea`, `nether_star`, `echo_shard`, `trial_key` |
+| Startausrüstung (Eisen) | `watchman_sword`, `miner_pickaxe`, `woodcutter_axe`, `guard_helmet` … `guard_boots`, `ashwood_shield` |
+| Veteranenausrüstung (Diamant) | `bram_blade`, `deepdelver_pickaxe`, `gentle_pickaxe`, `ranger_bow`, `raider_crossbow`, `lucky_rod` |
+| Legendär | `excalibur`, `morwens_bane`, `heart_of_the_mountain`, `ember_bow`, `tide_caller`, `skyfall_mace`, `valley_wings` |
+
+Die vollständige Liste steht in der Datei selbst. Ältere Quest-Dateien mit `BREAD`
+oder `EXCALIBUR` funktionieren weiter, weil IDs ohne Rücksicht auf
+Groß-/Kleinschreibung verglichen werden. Eine bereits vorhandene `rewards.yml`
+wird nicht ersetzt; neue Einträge übernimmst du bei Bedarf aus der Plugin-JAR.
+
+Beim Start prüft das Plugin die Datei und meldet **alle** Fehler mit Pfad, z. B.
+`rewards.excalibur.enchantments[2].name: unknown enchantment minecraft:durability`.
+Geprüft wird:
+
+- Der Gegenstand und jede Verzauberung existieren auf dem Server.
+- Jede Verzauberung passt zum Gegenstand und kommt nur einmal vor.
+- IDs sind eindeutig und heißen nicht wie eine eingebaute Belohnung (`money`, `skill_xp_…`).
+
+Stufen über dem Vanilla-Maximum sind erlaubt. Gegenstände werden in volle Stapel
+aufgeteilt; ein `amount: 3` bei Schwertern ergibt also drei Schwerter.
+
+Eine Quest, deren Belohnung weder eingebaut noch in `rewards.yml` definiert ist,
+besteht die Quest-Validierung nicht. Mit fehlerhafter `rewards.yml` startet das
+Plugin nicht.
 
 ## Volles Inventar und fehlgeschlagene Vergabe
 

@@ -52,7 +52,7 @@ class StoryBalanceTest {
                 long xp = 0;
                 for (String id : before) {
                     var quest = content.quests.get(id);
-                    xp += quest.rewards().stream().filter(reward -> reward.type().name().equals("SKILL_XP_MINING"))
+                    xp += quest.rewards().stream().filter(reward -> reward.name().equals("SKILL_XP_MINING"))
                             .mapToLong(reward -> reward.amount()).sum();
                     for (var objective : quest.objectives()) {
                         if (objective instanceof BlockObjective block) {

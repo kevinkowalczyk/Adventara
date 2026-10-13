@@ -458,7 +458,7 @@ class RequirementTypeRuleTest {
                 questA,
                 List.of(questA),
                 java.util.Set.of(QUEST_A),
-                java.util.Set.of()
+                java.util.Set.of(), java.util.Set.of()
         );
 
         return rule.validate(context);

@@ -54,7 +54,7 @@ objectives:
       radius: 64
     amount: 2
 rewards:
-  - name: "DIAMOND"
+  - name: "diamond"
     amount: 3
   - name: "MONEY"
     amount: 50

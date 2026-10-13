@@ -1,10 +1,13 @@
 package de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.rewards;
 
+import de.htwsaar.stl.adventara.quest.domain.enums.RewardType;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.config.QuestConfig;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.config.RewardConfig;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.QuestValidationContext;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.ValidationResult;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.QuestValidationRule;
+import de.htwsaar.stl.adventara.quest.rewards.domain.RewardItem;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
 
@@ -15,7 +18,7 @@ import java.util.List;
  * Validates the rewards of a quest.
  *
  * <p>A quest must have at least one reward. Each reward must have a name
- * and a positive amount.</p>
+ * that is a built-in reward or an item of {@code rewards.yml}, and a positive amount.</p>
  */
 @Component
 public class RewardsRule implements QuestValidationRule {
@@ -40,10 +43,18 @@ public class RewardsRule implements QuestValidationRule {
         }
 
         for (RewardConfig reward : rewards) {
+            boolean unnamed = StringUtils.isBlank(reward.getName());
             check(errors,
-                    reward.getName() == null,
+                    unnamed,
                     quest,
                     RewardValidationMessages.rewardHasNoName()
+            );
+
+            check(errors,
+                    !unnamed && RewardType.builtIn(reward.getName()).isEmpty()
+                            && !context.rewardItemIds().contains(RewardItem.normalizeId(reward.getName())),
+                    quest,
+                    RewardValidationMessages.unknownReward(reward.getName())
             );
 
             check(errors,

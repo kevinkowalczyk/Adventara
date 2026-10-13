@@ -2,23 +2,28 @@ package de.htwsaar.stl.adventara.quest.rewards.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import de.htwsaar.stl.adventara.delivery.domain.ItemKey;
 import de.htwsaar.stl.adventara.quest.domain.enums.RewardType;
+import de.htwsaar.stl.adventara.quest.domain.model.BuiltInReward;
+import de.htwsaar.stl.adventara.quest.domain.model.ItemReward;
+import de.htwsaar.stl.adventara.quest.domain.model.Reward;
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardDeliveryResult;
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardDeliveryStatus;
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardGrantEntry;
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardGrantReport;
-import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardGrantRequest;
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardGrantStatus;
 import de.htwsaar.stl.adventara.quest.rewards.application.port.EconomyRewardPort;
 import de.htwsaar.stl.adventara.quest.rewards.application.port.InventoryRewardPort;
+import de.htwsaar.stl.adventara.quest.rewards.application.port.RewardItemDefinitionSource;
+import de.htwsaar.stl.adventara.quest.rewards.domain.RewardItem;
 import de.htwsaar.stl.adventara.quest.rewards.application.service.RewardGrantService;
 import de.htwsaar.stl.adventara.skills.domain.model.SkillType;
 import de.htwsaar.stl.adventara.skills.domain.model.XpSource;
 import de.htwsaar.stl.adventara.skills.application.port.inbound.SkillExperienceRecorder;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -34,16 +39,16 @@ class RewardGrantServiceTest {
         RecordingInventory inventory = new RecordingInventory();
         RecordingEconomy economy = new RecordingEconomy();
         RecordingSkills skills = new RecordingSkills();
-        RewardGrantService service = new RewardGrantService(inventory, economy, skills);
+        RewardGrantService service = new RewardGrantService(inventory, economy, skills, ITEMS);
 
         // Act
         RewardGrantReport report = service.grantRewards(PLAYER, List.of(
-                new RewardGrantRequest(RewardType.BREAD, 3),
-                new RewardGrantRequest(RewardType.SKILL_XP_MINING, 12),
-                new RewardGrantRequest(RewardType.MONEY, 7),
-                new RewardGrantRequest(RewardType.SKILL_XP_WOODCUTTING, 4),
-                new RewardGrantRequest(RewardType.SKILL_XP_FARMING, 5),
-                new RewardGrantRequest(RewardType.BREAD, 2)));
+                new ItemReward("bread", 3),
+                new BuiltInReward(RewardType.SKILL_XP_MINING, 12),
+                new BuiltInReward(RewardType.MONEY, 7),
+                new BuiltInReward(RewardType.SKILL_XP_WOODCUTTING, 4),
+                new BuiltInReward(RewardType.SKILL_XP_FARMING, 5),
+                new ItemReward("bread", 2)));
 
         // Assert
         assertThat(report.entries()).extracting(RewardGrantEntry::index)
@@ -51,8 +56,8 @@ class RewardGrantServiceTest {
         assertThat(report.entries()).extracting(entry -> entry.reward().amount())
                 .containsExactly(3, 12, 7, 4, 5, 2);
         assertThat(inventory.grants).containsExactly(
-                new ItemGrant(PLAYER, RewardType.BREAD, 3),
-                new ItemGrant(PLAYER, RewardType.BREAD, 2));
+                new ItemGrant(PLAYER, "bread", 3),
+                new ItemGrant(PLAYER, "bread", 2));
         assertThat(economy.deposits).containsExactly(new Deposit(PLAYER, 7));
         assertThat(skills.awards).containsExactly(
                 new Award(PLAYER, 12, SkillType.MINING, XpSource.QUEST_REWARD),
@@ -68,20 +73,20 @@ class RewardGrantServiceTest {
         RecordingInventory inventory = new RecordingInventory(calls);
         RecordingEconomy economy = new RecordingEconomy(calls);
         RecordingSkills skills = new RecordingSkills(calls);
-        RewardGrantService service = new RewardGrantService(inventory, economy, skills);
+        RewardGrantService service = new RewardGrantService(inventory, economy, skills, ITEMS);
 
         // Act
         service.grantRewards(PLAYER, List.of(
-                new RewardGrantRequest(RewardType.BREAD, 1),
-                new RewardGrantRequest(RewardType.MONEY, 2),
-                new RewardGrantRequest(RewardType.SKILL_XP_COMBAT, 3),
-                new RewardGrantRequest(RewardType.EMERALD, 4)
+                new ItemReward("bread", 1),
+                new BuiltInReward(RewardType.MONEY, 2),
+                new BuiltInReward(RewardType.SKILL_XP_COMBAT, 3),
+                new ItemReward("emerald", 4)
                 )
         );
 
         // Assert
         assertThat(calls).containsExactly(
-                "item:BREAD:1", "money:2", "xp:COMBAT:3", "item:EMERALD:4");
+                "item:bread:1", "money:2", "xp:COMBAT:3", "item:emerald:4");
     }
 
     @Test
@@ -91,13 +96,13 @@ class RewardGrantServiceTest {
         inventory.checkResult = RewardDeliveryResult.playerUnavailable();
         RecordingEconomy economy = new RecordingEconomy();
         RecordingSkills skills = new RecordingSkills();
-        RewardGrantService service = new RewardGrantService(inventory, economy, skills);
+        RewardGrantService service = new RewardGrantService(inventory, economy, skills, ITEMS);
 
         // Act
         RewardGrantReport report = service.grantRewards(PLAYER, List.of(
-                new RewardGrantRequest(RewardType.BREAD, 2),
-                new RewardGrantRequest(RewardType.SKILL_XP_FARMING, 6),
-                new RewardGrantRequest(RewardType.MONEY, 1)
+                new ItemReward("bread", 2),
+                new BuiltInReward(RewardType.SKILL_XP_FARMING, 6),
+                new BuiltInReward(RewardType.MONEY, 1)
                 )
         );
 
@@ -119,19 +124,19 @@ class RewardGrantServiceTest {
                 RewardDeliveryResult.playerUnavailable(), RewardDeliveryResult.playerUnavailable());
         RecordingEconomy economy = new RecordingEconomy();
         RecordingSkills skills = new RecordingSkills();
-        RewardGrantService service = new RewardGrantService(inventory, economy, skills);
+        RewardGrantService service = new RewardGrantService(inventory, economy, skills, ITEMS);
 
         // Act
         RewardGrantReport report = service.grantRewards(PLAYER, List.of(
-                new RewardGrantRequest(RewardType.BREAD, 1),
-                new RewardGrantRequest(RewardType.SKILL_XP_MINING, 2),
-                new RewardGrantRequest(RewardType.MONEY, 3)
+                new ItemReward("bread", 1),
+                new BuiltInReward(RewardType.SKILL_XP_MINING, 2),
+                new BuiltInReward(RewardType.MONEY, 3)
                 )
         );
 
         // Assert
         assertThat(inventory.checks).isEqualTo(3);
-        assertThat(inventory.grants).containsExactly(new ItemGrant(PLAYER, RewardType.BREAD, 1));
+        assertThat(inventory.grants).containsExactly(new ItemGrant(PLAYER, "bread", 1));
         assertThat(skills.awards).isEmpty();
         assertThat(economy.deposits).isEmpty();
         assertThat(report.entries()).extracting(entry -> entry.result().status())
@@ -148,13 +153,13 @@ class RewardGrantServiceTest {
         inventory.checkResult = RewardDeliveryResult.failed("Player region is not owned here");
         RecordingEconomy economy = new RecordingEconomy();
         RecordingSkills skills = new RecordingSkills();
-        RewardGrantService service = new RewardGrantService(inventory, economy, skills);
+        RewardGrantService service = new RewardGrantService(inventory, economy, skills, ITEMS);
 
         // Act
         RewardGrantReport report = service.grantRewards(PLAYER, List.of(
-                new RewardGrantRequest(RewardType.BREAD, 1),
-                new RewardGrantRequest(RewardType.SKILL_XP_COMBAT, 2),
-                new RewardGrantRequest(RewardType.MONEY, 3)
+                new ItemReward("bread", 1),
+                new BuiltInReward(RewardType.SKILL_XP_COMBAT, 2),
+                new BuiltInReward(RewardType.MONEY, 3)
                 )
         );
 
@@ -175,15 +180,15 @@ class RewardGrantServiceTest {
         RecordingEconomy economy = new RecordingEconomy();
         economy.result = RewardDeliveryResult.economyUnavailable();
         RewardGrantService service = new RewardGrantService(
-                inventory, economy, new RecordingSkills());
+                inventory, economy, new RecordingSkills(), ITEMS);
 
         // Act
         RewardGrantReport report = service.grantRewards(PLAYER,
-                List.of(new RewardGrantRequest(RewardType.MONEY, 9)));
+                List.of(new BuiltInReward(RewardType.MONEY, 9)));
 
         // Assert
         assertThat(economy.deposits).containsExactly(new Deposit(PLAYER, 9));
-        assertThat(inventory.grants).containsExactly(new ItemGrant(PLAYER, RewardType.MONEY, 9));
+        assertThat(inventory.grants).containsExactly(new ItemGrant(PLAYER, "money_fallback", 9));
         assertThat(report.entries()).singleElement().satisfies(entry -> {
             assertThat(entry.result().status()).isEqualTo(RewardDeliveryStatus.ECONOMY_UNAVAILABLE);
             assertThat(entry.fallback()).isPresent();
@@ -202,11 +207,11 @@ class RewardGrantServiceTest {
         RecordingEconomy economy = new RecordingEconomy();
         economy.result = RewardDeliveryResult.economyUnavailable();
         RewardGrantService service = new RewardGrantService(
-                inventory, economy, new RecordingSkills());
+                inventory, economy, new RecordingSkills(), ITEMS);
 
         // Act
         RewardGrantReport report = service.grantRewards(PLAYER,
-                List.of(new RewardGrantRequest(RewardType.MONEY, 5)));
+                List.of(new BuiltInReward(RewardType.MONEY, 5)));
 
         // Assert
         assertThat(economy.deposits).hasSize(1);
@@ -224,22 +229,22 @@ class RewardGrantServiceTest {
     void grantRewards_ShouldReportFallbackExceptionsAndContinueWithoutRepeating() {
         // Arrange
         RecordingInventory inventory = new RecordingInventory();
-        inventory.throwFor = RewardType.MONEY;
+        inventory.throwFor = "money_fallback";
         RecordingEconomy economy = new RecordingEconomy();
         economy.result = RewardDeliveryResult.economyUnavailable();
         RewardGrantService service = new RewardGrantService(
-                inventory, economy, new RecordingSkills());
+                inventory, economy, new RecordingSkills(), ITEMS);
 
         // Act
         RewardGrantReport report = service.grantRewards(PLAYER, List.of(
-                new RewardGrantRequest(RewardType.MONEY, 5),
-                new RewardGrantRequest(RewardType.BREAD, 2)));
+                new BuiltInReward(RewardType.MONEY, 5),
+                new ItemReward("bread", 2)));
 
         // Assert
         assertThat(economy.deposits).containsExactly(new Deposit(PLAYER, 5));
         assertThat(inventory.grants).containsExactly(
-                new ItemGrant(PLAYER, RewardType.MONEY, 5),
-                new ItemGrant(PLAYER, RewardType.BREAD, 2));
+                new ItemGrant(PLAYER, "money_fallback", 5),
+                new ItemGrant(PLAYER, "bread", 2));
         assertThat(report.entries().getFirst().result().status())
                 .isEqualTo(RewardDeliveryStatus.ECONOMY_UNAVAILABLE);
         assertThat(report.entries().getFirst().fallback()).isPresent();
@@ -250,10 +255,31 @@ class RewardGrantServiceTest {
 
     @ParameterizedTest
     @ValueSource(ints = {0, -1})
-    void rewardRequest_ShouldRejectNonPositiveQuantities(int amount) {
+    void rewards_ShouldRejectNonPositiveQuantities(int amount) {
         // Act / Assert
-        assertThatThrownBy(() -> new RewardGrantRequest(RewardType.BREAD, amount))
+        assertThatThrownBy(() -> new ItemReward("bread", amount))
                 .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new BuiltInReward(RewardType.MONEY, amount))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void grantRewards_ShouldBuildItemsFromTheirDefinitionAndFailUnknownIdsAlone() {
+        // Arrange
+        RecordingInventory inventory = new RecordingInventory();
+        RewardGrantService service = new RewardGrantService(
+                inventory, new RecordingEconomy(), new RecordingSkills(), ITEMS);
+
+        // Act
+        RewardGrantReport report = service.grantRewards(PLAYER, List.of(
+                new ItemReward("removed", 1), new ItemReward("diamond", 2)));
+
+        // Assert
+        assertThat(inventory.items).containsExactly(ITEMS.getAll().get("diamond"));
+        assertThat(report.entries()).extracting(entry -> entry.result().status())
+                .containsExactly(RewardDeliveryStatus.FAILED, RewardDeliveryStatus.SUCCESS);
+        assertThat(report.entries().getFirst().result().detail()).contains("removed");
+        assertThat(report.status()).isEqualTo(RewardGrantStatus.PARTIALLY_GRANTED);
     }
 
     @Test
@@ -263,11 +289,11 @@ class RewardGrantServiceTest {
         RecordingEconomy economy = new RecordingEconomy();
         economy.result = RewardDeliveryResult.failed("deposit rejected");
         RewardGrantService service = new RewardGrantService(
-                inventory, economy, new RecordingSkills());
+                inventory, economy, new RecordingSkills(), ITEMS);
 
         // Act
         RewardGrantReport report = service.grantRewards(PLAYER,
-                List.of(new RewardGrantRequest(RewardType.MONEY, 5)));
+                List.of(new BuiltInReward(RewardType.MONEY, 5)));
 
         // Assert
         assertThat(economy.deposits).hasSize(1);
@@ -283,24 +309,24 @@ class RewardGrantServiceTest {
     void grantRewards_ShouldContinueAfterPortAndXpExceptionsAndReportPartialDelivery() {
         // Arrange
         RecordingInventory inventory = new RecordingInventory();
-        inventory.throwFor = RewardType.DIAMOND;
+        inventory.throwFor = "diamond";
         RecordingEconomy economy = new RecordingEconomy();
         RecordingSkills skills = new RecordingSkills();
         skills.failure = new IllegalStateException("progression unavailable");
-        RewardGrantService service = new RewardGrantService(inventory, economy, skills);
+        RewardGrantService service = new RewardGrantService(inventory, economy, skills, ITEMS);
 
         // Act
         RewardGrantReport report = service.grantRewards(PLAYER, List.of(
-                new RewardGrantRequest(RewardType.BREAD, 2),
-                new RewardGrantRequest(RewardType.DIAMOND, 1),
-                new RewardGrantRequest(RewardType.SKILL_XP_COMBAT, 8),
-                new RewardGrantRequest(RewardType.EMERALD, 3)));
+                new ItemReward("bread", 2),
+                new ItemReward("diamond", 1),
+                new BuiltInReward(RewardType.SKILL_XP_COMBAT, 8),
+                new ItemReward("emerald", 3)));
 
         // Assert
         assertThat(inventory.grants).containsExactly(
-                new ItemGrant(PLAYER, RewardType.BREAD, 2),
-                new ItemGrant(PLAYER, RewardType.DIAMOND, 1),
-                new ItemGrant(PLAYER, RewardType.EMERALD, 3));
+                new ItemGrant(PLAYER, "bread", 2),
+                new ItemGrant(PLAYER, "diamond", 1),
+                new ItemGrant(PLAYER, "emerald", 3));
         assertThat(skills.awards).isEmpty();
         assertThat(skills.attempts).isEqualTo(1);
         assertThat(report.entries()).extracting(entry -> entry.result().status())
@@ -315,7 +341,7 @@ class RewardGrantServiceTest {
         RecordingInventory inventory = new RecordingInventory();
         RecordingEconomy economy = new RecordingEconomy();
         RecordingSkills skills = new RecordingSkills();
-        RewardGrantService service = new RewardGrantService(inventory, economy, skills);
+        RewardGrantService service = new RewardGrantService(inventory, economy, skills, ITEMS);
 
         // Act
         RewardGrantReport report = service.grantRewards(PLAYER, List.of());
@@ -333,12 +359,12 @@ class RewardGrantServiceTest {
         inventory.checkFailure = new IllegalStateException("ownership check failed");
         RecordingEconomy economy = new RecordingEconomy();
         RecordingSkills skills = new RecordingSkills();
-        RewardGrantService service = new RewardGrantService(inventory, economy, skills);
+        RewardGrantService service = new RewardGrantService(inventory, economy, skills, ITEMS);
 
         // Act
         RewardGrantReport report = service.grantRewards(PLAYER, List.of(
-                new RewardGrantRequest(RewardType.BREAD, 1),
-                new RewardGrantRequest(RewardType.SKILL_XP_COMBAT, 2)));
+                new ItemReward("bread", 1),
+                new BuiltInReward(RewardType.SKILL_XP_COMBAT, 2)));
 
         // Assert
         assertThat(inventory.checks).isEqualTo(2);
@@ -356,9 +382,9 @@ class RewardGrantServiceTest {
         RecordingInventory inventory = new RecordingInventory();
         RecordingEconomy economy = new RecordingEconomy();
         RecordingSkills skills = new RecordingSkills();
-        RewardGrantService service = new RewardGrantService(inventory, economy, skills);
-        List<RewardGrantRequest> requests = new ArrayList<>(List.of(
-                new RewardGrantRequest(RewardType.BREAD, 2)));
+        RewardGrantService service = new RewardGrantService(inventory, economy, skills, ITEMS);
+        List<Reward> requests = new ArrayList<>(List.of(
+                new ItemReward("bread", 2)));
 
         // Act
         RewardGrantReport report = service.grantRewards(PLAYER, requests);
@@ -370,7 +396,12 @@ class RewardGrantServiceTest {
                 .isInstanceOf(UnsupportedOperationException.class);
     }
 
-    private record ItemGrant(UUID player, RewardType type, int amount) {
+    private static final RewardItemDefinitionSource ITEMS = () -> Map.of(
+            "bread", RewardItem.plain("bread", new ItemKey("minecraft:bread")),
+            "diamond", RewardItem.plain("diamond", new ItemKey("minecraft:diamond")),
+            "emerald", RewardItem.plain("emerald", new ItemKey("minecraft:emerald")));
+
+    private record ItemGrant(UUID player, String itemId, int amount) {
     }
 
     private record Deposit(UUID player, int amount) {
@@ -381,12 +412,13 @@ class RewardGrantServiceTest {
 
     private static final class RecordingInventory implements InventoryRewardPort {
         private final List<ItemGrant> grants = new ArrayList<>();
+        private final List<RewardItem> items = new ArrayList<>();
         private final List<String> calls;
         private List<RewardDeliveryResult> checkResults;
         private RewardDeliveryResult checkResult = RewardDeliveryResult.success();
         private RewardDeliveryResult grantResult = RewardDeliveryResult.success();
         private RuntimeException checkFailure;
-        private RewardType throwFor;
+        private String throwFor;
         private int checks;
 
         private RecordingInventory() {
@@ -410,10 +442,11 @@ class RewardGrantServiceTest {
         }
 
         @Override
-        public RewardDeliveryResult grantItems(UUID player, RewardType type, int amount) {
-            grants.add(new ItemGrant(player, type, amount));
-            calls.add("item:" + type + ":" + amount);
-            if (type == throwFor) {
+        public RewardDeliveryResult grantItems(UUID player, RewardItem item, int amount) {
+            grants.add(new ItemGrant(player, item.id(), amount));
+            items.add(item);
+            calls.add("item:" + item.id() + ":" + amount);
+            if (item.id().equals(throwFor)) {
                 throw new IllegalStateException("item grant failed");
             }
             return grantResult;

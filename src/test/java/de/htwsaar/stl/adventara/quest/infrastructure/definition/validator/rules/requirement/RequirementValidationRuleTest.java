@@ -425,7 +425,7 @@ class RequirementValidationRuleTest {
                 questA,
                 allQuests,
                 questNames,
-                npcIds
+                npcIds, Set.of()
         );
     }
 }

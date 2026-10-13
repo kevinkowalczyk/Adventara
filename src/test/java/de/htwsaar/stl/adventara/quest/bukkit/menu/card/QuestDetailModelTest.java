@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.quest.bukkit.menu.card;
 
+import de.htwsaar.stl.adventara.delivery.domain.ItemKey;
 import static de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestCardModelTest.ALARM;
 import static de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestCardModelTest.NAMES;
 import static de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestCardModelTest.defend;
@@ -18,6 +19,8 @@ import de.htwsaar.stl.adventara.quest.bukkit.menu.card.QuestDetail.RewardEntry;
 import de.htwsaar.stl.adventara.quest.bukkit.menu.view.QuestView;
 import de.htwsaar.stl.adventara.quest.domain.enums.RewardType;
 import de.htwsaar.stl.adventara.quest.domain.model.Quest;
+import de.htwsaar.stl.adventara.quest.domain.model.BuiltInReward;
+import de.htwsaar.stl.adventara.quest.domain.model.ItemReward;
 import de.htwsaar.stl.adventara.quest.domain.model.Reward;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.BlockObjective;
 import de.htwsaar.stl.adventara.quest.domain.model.objective.BlockTagObjective;
@@ -29,10 +32,13 @@ import de.htwsaar.stl.adventara.quest.domain.model.requirement.CompletedQuestReq
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.RequirementContext;
 import de.htwsaar.stl.adventara.quest.domain.model.requirement.TalkToNpcRequirement;
 import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
+import de.htwsaar.stl.adventara.quest.rewards.domain.RewardItem;
+import de.htwsaar.stl.adventara.quest.rewards.domain.RewardItemEnchantment;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -43,7 +49,7 @@ class QuestDetailModelTest {
     @Test
     void of_ShouldDescribeStoryCampaignAndObjectiveProgress() {
         QuestDetail detail = QuestDetailModel.of(view(defend(), QuestStatus.ACTIVE, Map.of("zombies", 3)),
-                Optional.of(ALARM), SidebarPresence.HIDDEN, NAMES, Optional.empty());
+                Optional.of(ALARM), SidebarPresence.HIDDEN, NAMES, Optional.empty(), REWARD_ITEM_LOOKUP);
 
         assertThat(detail.name()).isEqualTo("Defend Ashwood");
         assertThat(detail.statusLabel()).isEqualTo("In progress");
@@ -85,7 +91,7 @@ class QuestDetailModelTest {
         QuestView atNpc = new QuestView(quest, QuestStatus.LOCKED, Map.of(),
                 new RequirementContext(Set.of(), List.of(), Optional.of("farmer")), Map.of("farmer", "Farmer Elin"));
 
-        QuestDetail detail = QuestDetailModel.of(atNpc, Optional.empty(), SidebarPresence.HIDDEN, NAMES, Optional.of("farmer"));
+        QuestDetail detail = QuestDetailModel.of(atNpc, Optional.empty(), SidebarPresence.HIDDEN, NAMES, Optional.of("farmer"), REWARD_ITEM_LOOKUP);
 
         assertThat(detail.primaryAction()).contains(QuestCardAction.ACCEPT);
         assertThat(detail.requirements()).containsExactly(new RequirementEntry("Talk to Farmer Elin", true));
@@ -99,7 +105,7 @@ class QuestDetailModelTest {
         QuestView inJournal = new QuestView(quest, status, Map.of(),
                 new RequirementContext(Set.of(), List.of(), Optional.empty()), Map.of("farmer", "Farmer Elin"));
 
-        QuestDetail detail = QuestDetailModel.of(inJournal, Optional.empty(), SidebarPresence.HIDDEN, NAMES, Optional.empty());
+        QuestDetail detail = QuestDetailModel.of(inJournal, Optional.empty(), SidebarPresence.HIDDEN, NAMES, Optional.empty(), REWARD_ITEM_LOOKUP);
 
         assertThat(detail.requirements()).containsExactly(new RequirementEntry("Talk to Farmer Elin", true));
     }
@@ -111,7 +117,7 @@ class QuestDetailModelTest {
         QuestView view = new QuestView(quest, QuestStatus.LOCKED, Map.of(),
                 new RequirementContext(Set.of("timber"), List.of(), Optional.empty()), Map.of());
 
-        QuestDetail detail = QuestDetailModel.of(view, Optional.empty(), SidebarPresence.HIDDEN, NAMES, Optional.empty());
+        QuestDetail detail = QuestDetailModel.of(view, Optional.empty(), SidebarPresence.HIDDEN, NAMES, Optional.empty(), REWARD_ITEM_LOOKUP);
 
         assertThat(detail.requirements()).containsExactly(
                 new RequirementEntry("Complete Name of timber", true),
@@ -154,24 +160,39 @@ class QuestDetailModelTest {
                 .containsExactly("Target: Spider", "Near X 10.5, Z -20 (30 blocks)", "World: world");
     }
 
-    @Test
-    void reward_ShouldShowRewardsAsRealItems() {
-        assertThat(QuestDetailModel.reward(new Reward(RewardType.IRON_INGOT, 8)))
-                .isEqualTo(new RewardEntry("minecraft:iron_ingot", 8, "8 Iron Ingot", false));
-        assertThat(QuestDetailModel.reward(new Reward(RewardType.MONEY, 24)))
-                .isEqualTo(new RewardEntry("minecraft:gold_nugget", 24, "24 Coins", false));
-        assertThat(QuestDetailModel.reward(new Reward(RewardType.SKILL_XP_COMBAT, 90)))
-                .isEqualTo(new RewardEntry("minecraft:experience_bottle", 90, "90 Combat XP", false));
-        assertThat(QuestDetailModel.reward(new Reward(RewardType.EXCALIBUR, 1)))
-                .isEqualTo(new RewardEntry("minecraft:diamond_sword", 1, "Excalibur", true));
-        assertThat(QuestDetailModel.reward(new Reward(RewardType.STEAK, 3)).iconKey())
-                .isEqualTo("minecraft:cooked_beef");
+    private static final Map<String, RewardItem> REWARD_ITEMS = Map.of(
+            "iron_ingot", RewardItem.plain("iron_ingot", new ItemKey("minecraft:iron_ingot")),
+            "excalibur", new RewardItem("excalibur", new ItemKey("minecraft:netherite_sword"),
+                    Optional.of("Excalibur"), List.of(new RewardItemEnchantment("minecraft:sharpness", 5))),
+            "steak", new RewardItem("steak", new ItemKey("minecraft:cooked_beef"), Optional.of("Steak"), List.of()));
+
+    private static final Function<String, Optional<RewardItem>> REWARD_ITEM_LOOKUP =
+            id -> Optional.ofNullable(REWARD_ITEMS.get(id));
+
+    private static RewardEntry reward(Reward reward) {
+        return QuestDetailModel.reward(reward, REWARD_ITEM_LOOKUP);
     }
 
     @Test
-    void reward_ShouldMapEveryRewardType() {
+    void reward_ShouldShowRewardsAsRealItems() {
+        assertThat(reward(new ItemReward("iron_ingot", 8)))
+                .isEqualTo(new RewardEntry("minecraft:iron_ingot", 8, "8 Iron Ingot", false));
+        assertThat(reward(new BuiltInReward(RewardType.MONEY, 24)))
+                .isEqualTo(new RewardEntry("minecraft:gold_nugget", 24, "24 Coins", false));
+        assertThat(reward(new BuiltInReward(RewardType.SKILL_XP_COMBAT, 90)))
+                .isEqualTo(new RewardEntry("minecraft:experience_bottle", 90, "90 Combat XP", false));
+        assertThat(reward(new ItemReward("excalibur", 1)))
+                .isEqualTo(new RewardEntry("minecraft:netherite_sword", 1, "Excalibur", true));
+        assertThat(reward(new ItemReward("steak", 3)))
+                .isEqualTo(new RewardEntry("minecraft:cooked_beef", 3, "3 Steak", false));
+    }
+
+    @Test
+    void reward_ShouldMapEveryBuiltInAndShowUnknownItemsByTheirId() {
         for (RewardType type : RewardType.values()) {
-            assertThat(QuestDetailModel.reward(new Reward(type, 2)).iconKey()).startsWith("minecraft:");
+            assertThat(reward(new BuiltInReward(type, 2)).iconKey()).startsWith("minecraft:");
         }
+        assertThat(reward(new ItemReward("removed", 2)))
+                .isEqualTo(new RewardEntry("minecraft:paper", 2, "2 removed", false));
     }
 }

@@ -53,7 +53,7 @@ class DefaultQuestContentTest {
                 new ObjectivesUniqueTargetRule(), new ObjectivesUniqueKeyRule(),
                 new RequirementTypeRule(), new RequirementValidationRule(),
                 new UniqueNpcRequirementRule(), new RewardsRule()));
-        assertThat(quests.validateAll(content.questConfigs, content.npcs)).isEmpty();
+        assertThat(quests.validateAll(content.questConfigs, content.npcs, content.rewardItemIds)).isEmpty();
         assertThat(new CyclicDependencyValidatorImpl().validateNoCyclicDependencies(content.questConfigs)).isTrue();
         var encounters = new EncounterValidatorImpl(List.of(new EncounterFieldsRule(),
                 new EncounterSpawnRule(), new EncounterWavesRule(TestQuestSourceCatalog.vanilla())));

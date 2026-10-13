@@ -21,11 +21,34 @@ quantities, XP sources, item metadata and overflow behavior. It adds explicit
 outcomes and continues with later entries after a reported failure. It introduces
 neither automatic retries nor durable delivery orders.
 
+## Reward model and item definitions
+
+A quest `Reward` is sealed: `BuiltInReward` carries a `RewardType` (`MONEY`,
+`SKILL_XP_*`), `ItemReward` the normalized id of a `RewardItem` from `rewards.yml`.
+`QuestMapper` decides by name: built-in names win, everything else is an item id.
+Ids are case-insensitive (`RewardItem.normalizeId`), so older quest files with
+`BREAD` keep working.
+
+| Layer | Types | Role |
+|---|---|---|
+| `quest.rewards.domain` | `RewardItem`, `RewardItemEnchantment` | Item definition without quantity: item key, optional name, enchantments |
+| `quest.rewards.application.port` | `RewardItemDefinitionSource`, `RewardItemTypeCatalog` | Validated definitions; platform check for items/enchantments during validation |
+| `quest.rewards.application.port.inbound` | `RewardItemCatalogQuery` | Read access for quest validation (`QuestRegistryImpl`) and the quest journal |
+| `quest.rewards.infrastructure.definition` | config, `RewardsParserYamlImpl`, `RewardDefinitionValidator`, `RewardItemMapper`, `RewardsLoaderYamlImpl`, `InMemoryRewardItemDefinitionSource` | Load `rewards.yml` (path via `RewardsFile`), report every problem with its YAML path, fail the start on errors |
+| `quest.rewards.bukkit.adapter` | `BukkitRewardItemTypeCatalog`, `BukkitRewardItemFactory` | Registry lookups; build stacks split by maximum stack size |
+
+The definitions load before quests: `QuestRegistryImpl` validates every quest
+reward against `RewardItemCatalogQuery.ids()`. Names of built-in rewards are
+reserved in `rewards.yml`. `AppConfig` installs the bundled file when missing; it
+is not tied to `default-content.enabled`, like `npcs.yml`.
+
 ## Boundaries
 
 `quest.rewards.application.port` owns neutral inventory and economy contracts. UUIDs,
-`RewardType`, quantities and typed results cross these contracts; Player,
-ItemStack and Vault objects stay in `quest.rewards.bukkit.adapter`.
+`RewardItem` definitions, quantities and typed results cross these contracts; Player,
+ItemStack and Vault objects stay in `quest.rewards.bukkit.adapter`. The service
+resolves `ItemReward` ids through `RewardItemDefinitionSource`; a missing definition
+fails only that entry. The gold-nugget money fallback is a fixed `RewardItem`.
 
 `quest.rewards.application.service` coordinates immutable reward requests, preserving
 list order and duplicate entries. Existing `SkillProgressionService` remains the
@@ -47,7 +70,7 @@ a warning and grants nothing.
 
 ## Result and failure semantics
 
-Each request receives an ordered result retaining its original index, type and
+Each reward receives an ordered result retaining its original index, reward and
 quantity. Primary outcomes distinguish success, unavailable players, unavailable
 economy and failed operations. A MONEY request with missing economy additionally
 records its inventory fallback outcome. Gold nuggets remain the historical

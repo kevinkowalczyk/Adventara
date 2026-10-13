@@ -1,16 +1,14 @@
 package de.htwsaar.stl.adventara.quest.domain.model;
 
-import de.htwsaar.stl.adventara.quest.domain.enums.RewardType;
-import java.util.Objects;
-
 /**
- * Immutable reward granted when a quest is completed.
- *
- * @param type the kind of reward
- * @param amount how many units of the reward are granted
+ * Immutable reward granted when a quest is completed: either built in (money, skill XP) or an
+ * item defined in {@code rewards.yml}.
  */
-public record Reward(RewardType type, int amount) {
-    public Reward {
-        Objects.requireNonNull(type, "type");
-    }
+public sealed interface Reward permits BuiltInReward, ItemReward {
+
+    /** @return how many units of the reward are granted */
+    int amount();
+
+    /** @return the name used in quest definitions and logs */
+    String name();
 }

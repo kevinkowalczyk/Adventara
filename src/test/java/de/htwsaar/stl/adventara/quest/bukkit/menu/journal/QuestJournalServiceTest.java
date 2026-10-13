@@ -1,5 +1,6 @@
 package de.htwsaar.stl.adventara.quest.bukkit.menu.journal;
 
+import de.htwsaar.stl.adventara.quest.rewards.application.service.RewardItemCatalogQueryService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
@@ -64,7 +65,8 @@ class QuestJournalServiceTest {
             new QuestViewAssembler(
                     new QuestProgressService(new InMemoryQuestProgressStore(), catalog, new RecordingDomainEventPublisher()),
                     playerId -> List.of(),
-                    new InMemoryNpcCatalog(InMemoryNpcCatalog.npc("farmer", "Farmer Elin"))));
+                    new InMemoryNpcCatalog(InMemoryNpcCatalog.npc("farmer", "Farmer Elin"))),
+            new RewardItemCatalogQueryService(java.util.Map::of));
 
     @BeforeEach
     void setUp() {

@@ -16,6 +16,11 @@ public final class RewardValidationMessages {
         return "Reward \"\" has no name";
     }
 
+    public static String unknownReward(final String rewardName) {
+        return "Reward \"" + rewardName + "\" is neither built in (MONEY, SKILL_XP_*) "
+                + "nor defined in rewards.yml!";
+    }
+
     public static String rewardAmountMustBeGreaterThanZero(
             final String rewardName) {
 

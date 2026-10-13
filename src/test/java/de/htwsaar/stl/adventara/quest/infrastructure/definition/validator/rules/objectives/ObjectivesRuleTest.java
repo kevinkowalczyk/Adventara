@@ -278,7 +278,7 @@ class ObjectivesRuleTest {
                 quest,
                 List.of(quest),
                 Set.of(quest.getName()),
-                Set.of()
+                Set.of(), Set.of()
         );
     }
 }

@@ -174,7 +174,7 @@ class ObjectivesUniqueKeyRuleTest {
                 quest,
                 List.of(quest),
                 Set.of(QUEST_NAME),
-                Set.of()
+                Set.of(), Set.of()
         );
     }
 }

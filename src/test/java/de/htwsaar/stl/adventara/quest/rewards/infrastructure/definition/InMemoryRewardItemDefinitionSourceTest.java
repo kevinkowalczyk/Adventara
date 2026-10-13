@@ -1,0 +1,73 @@
+package de.htwsaar.stl.adventara.quest.rewards.infrastructure.definition;
+
+import static de.htwsaar.stl.adventara.quest.rewards.infrastructure.definition.RewardDefinitionTestSupport.parse;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import de.htwsaar.stl.adventara.delivery.domain.ItemKey;
+import de.htwsaar.stl.adventara.quest.rewards.domain.RewardItem;
+import de.htwsaar.stl.adventara.quest.rewards.domain.RewardItemEnchantment;
+import de.htwsaar.stl.adventara.quest.rewards.infrastructure.definition.exception.RewardDefinitionException;
+import de.htwsaar.stl.adventara.quest.rewards.infrastructure.definition.mapper.RewardItemMapper;
+import de.htwsaar.stl.adventara.quest.rewards.infrastructure.definition.registry.InMemoryRewardItemDefinitionSource;
+import de.htwsaar.stl.adventara.quest.rewards.infrastructure.definition.validator.RewardDefinitionValidator;
+import de.htwsaar.stl.adventara.testsupport.TestRewardItemTypeCatalog;
+import java.io.IOException;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+
+class InMemoryRewardItemDefinitionSourceTest {
+
+    private static InMemoryRewardItemDefinitionSource load(String yaml) {
+        return new InMemoryRewardItemDefinitionSource(() -> parse(yaml),
+                new RewardDefinitionValidator(TestRewardItemTypeCatalog.vanilla()), new RewardItemMapper());
+    }
+
+    @Test
+    void load_ShouldMapValidDefinitionsByNormalizedId() {
+        var source = load("""
+                rewards:
+                  Excalibur:
+                    item: NETHERITE_SWORD
+                    name: " Excalibur "
+                    enchantments:
+                      - name: sharpness
+                        level: 5
+                  bread:
+                    item: minecraft:bread
+                """);
+
+        assertThat(source.getAll()).containsOnlyKeys("excalibur", "bread");
+        assertThat(source.getAll().get("excalibur")).isEqualTo(new RewardItem("excalibur",
+                new ItemKey("minecraft:netherite_sword"), Optional.of("Excalibur"),
+                List.of(new RewardItemEnchantment("minecraft:sharpness", 5))));
+        assertThat(source.getAll().get("bread"))
+                .isEqualTo(RewardItem.plain("bread", new ItemKey("minecraft:bread")));
+    }
+
+    @Test
+    void load_ShouldAcceptAFileWithoutRewards() {
+        assertThat(load("rewards:").getAll()).isEmpty();
+    }
+
+    @Test
+    void load_ShouldFailWithAllValidationErrors() {
+        assertThatThrownBy(() -> load("""
+                rewards:
+                  first:
+                    item: moon_rock
+                  second:
+                    item: sun_rock
+                """)).isInstanceOf(RewardDefinitionException.class)
+                .hasMessageContaining("rewards.first.item").hasMessageContaining("rewards.second.item");
+    }
+
+    @Test
+    void load_ShouldFailWhenTheFileCannotBeRead() {
+        assertThatThrownBy(() -> new InMemoryRewardItemDefinitionSource(() -> {
+            throw new IOException("missing");
+        }, new RewardDefinitionValidator(TestRewardItemTypeCatalog.vanilla()), new RewardItemMapper()))
+                .isInstanceOf(RewardDefinitionException.class).hasMessageContaining("rewards.yml");
+    }
+}

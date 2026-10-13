@@ -27,6 +27,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import de.htwsaar.stl.adventara.quest.rewards.application.port.inbound.RewardItemCatalogQuery;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -45,6 +46,7 @@ public class QuestJournalService {
     private final QuestStatusQuery statusQuery;
     private final QuestCatalogQuery questCatalog;
     private final QuestViewAssembler viewAssembler;
+    private final RewardItemCatalogQuery rewardItems;
     private final CampaignGuidancePresenter guidancePresenter = new CampaignGuidancePresenter();
 
     /**
@@ -76,7 +78,7 @@ public class QuestJournalService {
             QuestView view = viewAssembler.assemble(player, List.of(quest), statusQuery.allFor(player), npcId)
                     .getFirst();
             return QuestDetailModel.of(view, campaignCatalog.campaignOfQuest(questId),
-                    tracked.of(questId), this::questName, npcId);
+                    tracked.of(questId), this::questName, npcId, rewardItems::find);
         });
     }
 

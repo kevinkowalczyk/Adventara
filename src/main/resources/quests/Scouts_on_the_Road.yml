@@ -30,7 +30,7 @@ objectives:
       radius: 48
     amount: 4
 rewards:
-  - name: "EMERALD"
+  - name: "emerald"
     amount: 3
   - name: "SKILL_XP_COMBAT"
     amount: 70

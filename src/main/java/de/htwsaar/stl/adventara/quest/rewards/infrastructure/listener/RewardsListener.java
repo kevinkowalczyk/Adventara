@@ -6,12 +6,10 @@ import de.htwsaar.stl.adventara.quest.domain.model.Quest;
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardDeliveryStatus;
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardGrantEntry;
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardGrantReport;
-import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardGrantRequest;
 import de.htwsaar.stl.adventara.quest.rewards.application.port.inbound.RewardGrantUseCase;
 import de.htwsaar.stl.adventara.shared.application.port.DomainEventSubscriptions;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
-import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -46,10 +44,7 @@ public class RewardsListener {
         }
 
         try {
-            List<RewardGrantRequest> rewards = quest.get().rewards().stream()
-                    .map(reward -> new RewardGrantRequest(reward.type(), reward.amount()))
-                    .toList();
-            RewardGrantReport report = rewardService.grantRewards(event.getPlayer(), rewards);
+            RewardGrantReport report = rewardService.grantRewards(event.getPlayer(), quest.get().rewards());
             logIncompleteEntries(event, report);
         } catch (RuntimeException exception) {
             log.error("Reward coordination failed for player {} and quest {}; no automatic retry",
@@ -66,7 +61,7 @@ public class RewardsListener {
             log.warn("Reward delivery {}: player {}, quest {}, entry {} ({} x{}), primary {}: {}, "
                             + "gold-nugget fallback {}; no automatic retry",
                     report.status(), event.getPlayer(), event.getQuestKey(), entry.index(),
-                    entry.reward().type(), entry.reward().amount(), entry.result().status(),
+                    entry.reward().name(), entry.reward().amount(), entry.result().status(),
                     entry.result().detail(), entry.fallback());
         }
     }

@@ -11,6 +11,7 @@ import de.htwsaar.stl.adventara.quest.infrastructure.definition.parser.QuestMapp
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.QuestValidator;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.ValidationResult;
 import de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.cyclic.CyclicDependencyValidator;
+import de.htwsaar.stl.adventara.quest.rewards.application.port.inbound.RewardItemCatalogQuery;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -31,6 +32,7 @@ public class QuestRegistryImpl implements QuestRegistry {
     private final List<String> resourceNames;
     private final CyclicDependencyValidator cyclicDependencyValidator;
     private final QuestMapper questMapper;
+    private final RewardItemCatalogQuery rewardItems;
 
     @Override
     public List<Quest> loadValidatedQuests() {
@@ -38,7 +40,7 @@ public class QuestRegistryImpl implements QuestRegistry {
         try {
             List<NpcDefinition> npcs = npcCatalog.all();
             List<QuestConfig> configs = loader.loadAll(resourceNames);
-            List<ValidationResult> errors = validator.validateAll(configs, npcs);
+            List<ValidationResult> errors = validator.validateAll(configs, npcs, rewardItems.ids());
 
             if (!errors.isEmpty()) {
                 log.error(

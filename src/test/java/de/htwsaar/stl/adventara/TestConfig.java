@@ -27,6 +27,8 @@ import de.htwsaar.stl.adventara.quest.infrastructure.definition.QuestDefinitionS
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardDeliveryResult;
 import de.htwsaar.stl.adventara.quest.rewards.application.port.EconomyRewardPort;
 import de.htwsaar.stl.adventara.quest.rewards.application.port.InventoryRewardPort;
+import de.htwsaar.stl.adventara.quest.rewards.application.port.RewardItemTypeCatalog;
+import de.htwsaar.stl.adventara.quest.rewards.infrastructure.definition.loader.RewardsFile;
 import de.htwsaar.stl.adventara.skills.application.model.PassiveEffectResult;
 import de.htwsaar.stl.adventara.skills.application.port.PassiveEffectPort;
 import de.htwsaar.stl.adventara.skills.domain.ability.definition.AbilityDefinition;
@@ -39,6 +41,7 @@ import de.htwsaar.stl.adventara.testsupport.TestInventoryRewardPort;
 import de.htwsaar.stl.adventara.testsupport.TestNpcPresentationPort;
 import de.htwsaar.stl.adventara.testsupport.TestPlatformTaskScheduler;
 import de.htwsaar.stl.adventara.testsupport.TestQuestSourceCatalog;
+import de.htwsaar.stl.adventara.testsupport.TestRewardItemTypeCatalog;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
@@ -133,6 +136,16 @@ public class TestConfig {
     @Bean
     public QuestSourceCatalog questSourceCatalog() {
         return TestQuestSourceCatalog.vanilla();
+    }
+
+    @Bean
+    public RewardItemTypeCatalog rewardItemTypeCatalog() {
+        return TestRewardItemTypeCatalog.vanilla();
+    }
+
+    @Bean
+    public RewardsFile rewardsFile(Path dataFolderPath) {
+        return new RewardsFile(dataFolderPath.resolve("rewards.yml"));
     }
 
     @Bean
