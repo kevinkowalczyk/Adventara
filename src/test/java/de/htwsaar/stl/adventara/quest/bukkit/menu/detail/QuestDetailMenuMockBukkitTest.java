@@ -1,0 +1,137 @@
+package de.htwsaar.stl.adventara.quest.bukkit.menu.detail;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import de.htwsaar.stl.adventara.bukkit.gui.AdventaraMenu;
+import de.htwsaar.stl.adventara.delivery.domain.ItemKey;
+import de.htwsaar.stl.adventara.gameplay.domain.model.BlockKey;
+import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
+import de.htwsaar.stl.adventara.quest.domain.enums.QuestType;
+import de.htwsaar.stl.adventara.quest.domain.events.status.QuestInteractionEvent;
+import de.htwsaar.stl.adventara.quest.domain.model.Availability;
+import de.htwsaar.stl.adventara.quest.domain.model.ItemReward;
+import de.htwsaar.stl.adventara.quest.domain.model.Quest;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.BlockObjective;
+import de.htwsaar.stl.adventara.quest.domain.model.objective.DeliveryObjective;
+import de.htwsaar.stl.adventara.quest.domain.model.requirement.TalkToNpcRequirement;
+import de.htwsaar.stl.adventara.quest.domain.status.enums.QuestStatus;
+import de.htwsaar.stl.adventara.quest.rewards.domain.RewardItem;
+import de.htwsaar.stl.adventara.quest.rewards.domain.RewardItemEnchantment;
+import de.htwsaar.stl.adventara.shared.domain.events.GuidanceDisplayStatusChangedEvent;
+import de.htwsaar.stl.adventara.testsupport.mockbukkit.MockBukkitTestBase;
+import de.htwsaar.stl.adventara.testsupport.mockbukkit.QuestMenuMockBukkitFixture;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import org.bukkit.Material;
+import org.bukkit.event.inventory.ClickType;
+import org.junit.jupiter.api.Test;
+import org.mockbukkit.mockbukkit.entity.PlayerMock;
+
+class QuestDetailMenuMockBukkitTest extends MockBukkitTestBase {
+
+    private static final RewardItem EXCALIBUR = new RewardItem(
+            "excalibur",
+            new ItemKey("minecraft:netherite_sword"),
+            Optional.of("Excalibur"),
+            List.of(new RewardItemEnchantment("minecraft:sharpness", 3)));
+
+    @Test
+    void detailsRenderRealRewardNameAndGlintAndPrimaryClaimClickPublishesQuestInteraction() {
+        PlayerMock player = server.addPlayer("QuestViewer");
+        Quest quest = Quest.builder()
+                .id("deliver_logs")
+                .name("Deliver Logs")
+                .description("Help the village.")
+                .method(Availability.DEFAULT)
+                .questType(QuestType.FARMING)
+                .objectives(List.of(new BlockObjective(
+                        "logs", "Chop the logs", BlockKey.minecraft("oak_log"), 3)))
+                .rewards(List.of(new ItemReward("excalibur", 1)))
+                .requirements(List.of(new TalkToNpcRequirement("elin")))
+                .build();
+        QuestMenuMockBukkitFixture fixture = new QuestMenuMockBukkitFixture(plugin, List.of(quest));
+        fixture.registerMenuClickListener(server, plugin);
+        fixture.rewardItems.put(EXCALIBUR);
+        fixture.npcs.put(npc("elin", "Elin"));
+        fixture.questStatusStore.put(player.getUniqueId(), quest.id(), QuestStatus.READY);
+        fixture.progress.put(player.getUniqueId(), quest.id(), Map.of("logs", 3));
+
+        QuestDetailMenu menu = menu(player, quest, fixture);
+        menu.open(player);
+
+        assertThat(plainName(openTop(player).getItem(10))).contains("Deliver Logs");
+        assertThat(plainName(openTop(player).getItem(18))).contains("Objectives");
+        assertThat(plainName(openTop(player).getItem(22))).contains("Chop the logs");
+        assertThat(openTop(player).getItem(31).getType()).isEqualTo(Material.NETHERITE_SWORD);
+        assertThat(plainName(openTop(player).getItem(31))).contains("Excalibur");
+        assertThat(openTop(player).getItem(31).getItemMeta()
+                .getEnchantmentGlintOverride()).isTrue();
+        assertThat(plainName(openTop(player).getItem(40))).contains("Elin");
+        assertThat(plainName(openTop(player).getItem(49))).contains("Claim rewards");
+
+        dispatchClick(player, 49, ClickType.LEFT, 2);
+        assertThat(fixture.events.eventsOf(QuestInteractionEvent.class))
+                .extracting(QuestInteractionEvent::getQuestKey)
+                .containsExactly("deliver_logs");
+    }
+
+    @Test
+    void showTheWayClickStartsRouteForTheFirstOpenNpcDelivery() {
+        PlayerMock player = server.addPlayer("WayfindingViewer");
+        Quest quest = Quest.builder()
+                .id("deliver_logs")
+                .name("Deliver Logs")
+                .method(Availability.DEFAULT)
+                .questType(QuestType.FARMING)
+                .objectives(List.of(new DeliveryObjective(
+                        "logs", "Deliver oak logs", "elin", "oak_log", 4)))
+                .rewards(List.of(new ItemReward("excalibur", 1)))
+                .build();
+        QuestMenuMockBukkitFixture fixture = new QuestMenuMockBukkitFixture(plugin, List.of(quest));
+        fixture.registerMenuClickListener(server, plugin);
+        fixture.rewardItems.put(EXCALIBUR);
+        fixture.npcs.put(npc("elin", "Elin"));
+        fixture.questStatusStore.put(player.getUniqueId(), quest.id(), QuestStatus.ACTIVE);
+        fixture.progress.put(player.getUniqueId(), quest.id(), Map.of("logs", 0));
+
+        QuestDetailMenu menu = menu(player, quest, fixture);
+        menu.open(player);
+
+        assertThat(plainName(openTop(player).getItem(22))).contains("Deliver oak logs");
+        assertThat(openTop(player).getItem(31).getType()).isEqualTo(Material.NETHERITE_SWORD);
+        assertThat(plainName(openTop(player).getItem(51))).contains("Show the way");
+
+        dispatchClick(player, 51, ClickType.LEFT, 4);
+        assertThat(fixture.wayfinder.status(player.getUniqueId())).isPresent();
+        assertThat(fixture.events.eventsOf(GuidanceDisplayStatusChangedEvent.class)).hasSize(1);
+    }
+
+    private QuestDetailMenu menu(
+            PlayerMock player, Quest quest, QuestMenuMockBukkitFixture fixture) {
+        return new QuestDetailMenu(player, quest.id(), Optional.empty(), new EmptyParentMenu(),
+                fixture.questMenus);
+    }
+
+    private void dispatchClick(
+            PlayerMock player, int rawSlot, ClickType clickType, int ticks) {
+        var event = click(player, rawSlot, clickType);
+        assertThat(event.isCancelled()).isTrue();
+        server.getScheduler().performTicks(ticks);
+    }
+
+    private static NpcDefinition npc(String id, String name) {
+        return new NpcDefinition(id, name, List.of(), "world", 30, 64, 40, 0);
+    }
+
+    private static final class EmptyParentMenu extends AdventaraMenu {
+
+        private EmptyParentMenu() {
+            super(net.kyori.adventure.text.Component.text("Parent"));
+        }
+
+        @Override
+        protected void draw() {
+        }
+    }
+}
