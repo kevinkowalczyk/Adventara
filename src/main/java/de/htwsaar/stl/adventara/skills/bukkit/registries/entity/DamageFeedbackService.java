@@ -1,8 +1,9 @@
 package de.htwsaar.stl.adventara.skills.bukkit.registries.entity;
 
 import de.htwsaar.stl.adventara.skills.bukkit.registries.entity.model.DamageContext;
+import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
-import lombok.RequiredArgsConstructor;
+import java.util.function.DoubleBinaryOperator;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -13,12 +14,24 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.springframework.beans.factory.annotation.Autowired;
 
 @org.springframework.stereotype.Component
-@RequiredArgsConstructor
 public class DamageFeedbackService {
 
     private final JavaPlugin plugin;
+    private final DoubleBinaryOperator randomDouble;
+
+    @Autowired
+    public DamageFeedbackService(JavaPlugin plugin) {
+        this(plugin, (origin, bound) -> ThreadLocalRandom.current().nextDouble(origin, bound));
+    }
+
+    /** Allows deterministic indicator offsets in tests. */
+    DamageFeedbackService(JavaPlugin plugin, DoubleBinaryOperator randomDouble) {
+        this.plugin = plugin;
+        this.randomDouble = Objects.requireNonNull(randomDouble, "randomDouble");
+    }
 
     public void damage(DamageContext context) {
         if (context.isCritical()) {
@@ -91,9 +104,9 @@ public class DamageFeedbackService {
     private void spawnIndicator(Entity entity, String text, NamedTextColor color) {
         Component component = Component.text(text, color);
 
-        double offsetX = ThreadLocalRandom.current().nextDouble(-0.5, 0.5);
-        double offsetY = ThreadLocalRandom.current().nextDouble(0.8, 1.4);
-        double offsetZ = ThreadLocalRandom.current().nextDouble(-0.5, 0.5);
+        double offsetX = randomDouble.applyAsDouble(-0.5, 0.5);
+        double offsetY = randomDouble.applyAsDouble(0.8, 1.4);
+        double offsetZ = randomDouble.applyAsDouble(-0.5, 0.5);
 
         TextDisplay indicator = entity.getWorld().spawn(
                 entity.getLocation().add(offsetX, offsetY, offsetZ),
