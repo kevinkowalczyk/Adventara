@@ -9,8 +9,8 @@ import static org.mockito.Mockito.when;
 import de.htwsaar.stl.adventara.dialogue.application.port.inbound.DialogueConversationUseCase;
 import de.htwsaar.stl.adventara.dialogue.application.port.inbound.DialogueSessionQuery;
 import de.htwsaar.stl.adventara.npc.application.port.NpcQuestMenuPort;
-import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
 import de.htwsaar.stl.adventara.npc.application.port.inbound.NpcCatalogQuery;
+import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
 import java.util.Optional;
 import java.util.UUID;
 import org.bukkit.Input;
@@ -25,10 +25,11 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+/** Retains the two click branches blocked by MockBukkit's PlayerMock#getCurrentInput(). */
 class NpcListenerTest {
     private final UUID playerId = UUID.randomUUID();
-    private final NpcQuestMenuPort controller = mock(NpcQuestMenuPort.class);
-    private final NpcCatalogQuery npcs = mock(NpcCatalogQuery.class);
+    private final NpcQuestMenuPort menus = mock(NpcQuestMenuPort.class);
+    private final NpcCatalogQuery catalog = mock(NpcCatalogQuery.class);
     private final DialogueConversationUseCase conversations = mock(DialogueConversationUseCase.class);
     private final DialogueSessionQuery sessions = mock(DialogueSessionQuery.class);
     private final PlayerInteractEntityEvent event = mock(PlayerInteractEntityEvent.class);
@@ -39,7 +40,7 @@ class NpcListenerTest {
     void setUp() {
         JavaPlugin plugin = mock(JavaPlugin.class);
         org.mockito.Mockito.doReturn("adventara").when(plugin).namespace();
-        listener = new NpcListener(plugin, controller, npcs, conversations, sessions);
+        listener = new NpcListener(plugin, menus, catalog, conversations, sessions);
         Entity clicked = mock(Entity.class);
         Player player = mock(Player.class);
         Input input = mock(Input.class);
@@ -55,68 +56,27 @@ class NpcListenerTest {
         when(data.get(any(NamespacedKey.class), any(PersistentDataType.class))).thenReturn("miner");
         NpcDefinition definition = new NpcDefinition(
                 "miner", displayName, null, "world", 0, 64, 0, 0);
-        when(npcs.find("miner")).thenReturn(Optional.of(definition));
-        when(npcs.displayNameOf("miner")).thenReturn(displayName);
+        when(catalog.find("miner")).thenReturn(Optional.of(definition));
+        when(catalog.displayNameOf("miner")).thenReturn(displayName);
     }
 
     @Test
-    void click_ShouldIgnoreEntitiesWithoutNpcMarker() {
-        listener.onNpcClick(event);
-
-        verify(event, never()).setCancelled(true);
-        verify(controller, never()).open(any(), any(), any());
-    }
-
-    @Test
-    void click_ShouldLeaveMarkedEntitiesWithoutDefinitionUntouched() {
-        when(data.get(any(NamespacedKey.class), any(PersistentDataType.class))).thenReturn("gone");
-        when(npcs.find("gone")).thenReturn(Optional.empty());
-
-        listener.onNpcClick(event);
-
-        verify(event, never()).setCancelled(true);
-    }
-
-    @Test
-    void click_ShouldOnlyCancelWhileADialogueRuns() {
-        givenNpc("Miner");
-        when(sessions.isActive(playerId)).thenReturn(true);
-
-        listener.onNpcClick(event);
-
-        verify(event).setCancelled(true);
-        verify(conversations, never()).start(any(), any(), any());
-        verify(controller, never()).open(any(), any(), any());
-    }
-
-    @Test
-    void click_ShouldOnlyCancelForTheOffHand() {
-        givenNpc("Miner");
-        when(event.getHand()).thenReturn(EquipmentSlot.OFF_HAND);
-
-        listener.onNpcClick(event);
-
-        verify(event).setCancelled(true);
-        verify(conversations, never()).start(any(), any(), any());
-    }
-
-    @Test
-    void click_ShouldNotOpenTheMenuWhenADialogueStarted() {
+    void clickDoesNotOpenTheMenuWhenADialogueStarted() {
         givenNpc("Miner");
         when(conversations.start(any(), any(), any())).thenReturn(true);
 
         listener.onNpcClick(event);
 
-        verify(controller, never()).open(any(), any(), any());
+        verify(menus, never()).open(any(), any(), any());
     }
 
     @Test
-    void click_ShouldOpenTheMenuWithTheDisplayNameWhenNoDialogueApplies() {
+    void clickOpensTheMenuWithTheDisplayNameWhenNoDialogueApplies() {
         givenNpc("Miner");
         when(conversations.start(any(), any(), any())).thenReturn(false);
 
         listener.onNpcClick(event);
 
-        verify(controller).open(playerId, "miner", "Miner");
+        verify(menus).open(playerId, "miner", "Miner");
     }
 }
