@@ -1,0 +1,33 @@
+package de.htwsaar.stl.adventara.testsupport;
+
+import de.htwsaar.stl.adventara.npc.application.port.inbound.NpcCatalogQuery;
+import de.htwsaar.stl.adventara.npc.domain.model.NpcDefinition;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/** Minimal NPC query fake backed by the supplied static definitions. */
+public final class InMemoryNpcCatalogQuery implements NpcCatalogQuery {
+    private final Map<String, NpcDefinition> definitions;
+
+    public InMemoryNpcCatalogQuery(NpcDefinition... definitions) {
+        this.definitions = java.util.Arrays.stream(definitions)
+                .collect(java.util.stream.Collectors.toUnmodifiableMap(NpcDefinition::id, value -> value));
+    }
+
+    @Override
+    public Optional<NpcDefinition> find(String npcId) {
+        return Optional.ofNullable(definitions.get(npcId));
+    }
+
+    @Override
+    public List<NpcDefinition> all() {
+        return List.copyOf(definitions.values());
+    }
+
+    @Override
+    public String displayNameOf(String npcId) {
+        return find(npcId).map(NpcDefinition::displayName)
+                .filter(name -> !name.isBlank()).orElse(npcId);
+    }
+}

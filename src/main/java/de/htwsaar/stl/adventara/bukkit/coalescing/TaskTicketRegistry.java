@@ -20,6 +20,10 @@ final class TaskTicketRegistry<K> {
         pending.remove(key, ticket);
     }
 
+    boolean isCurrent(K key, Ticket ticket) {
+        return pending.get(key) == ticket;
+    }
+
     void releaseUnlessScheduled(K key, Ticket ticket, boolean wasScheduled) {
         if (!wasScheduled) {
             release(key, ticket);

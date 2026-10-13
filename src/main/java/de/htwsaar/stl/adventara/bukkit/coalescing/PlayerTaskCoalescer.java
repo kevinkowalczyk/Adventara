@@ -4,6 +4,7 @@ import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.springframework.stereotype.Service;
@@ -34,7 +35,10 @@ public class PlayerTaskCoalescer {
                     plugin,
                     ignored -> {
                         try {
-                            task.run();
+                            if (tickets.isCurrent(key, ticket)
+                                    && Bukkit.getPlayer(player.getUniqueId()) == player) {
+                                task.run();
+                            }
                         } finally {
                             tickets.release(key, ticket);
                         }

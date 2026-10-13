@@ -7,28 +7,16 @@ import de.htwsaar.stl.adventara.quest.rewards.infrastructure.definition.mapper.R
 import de.htwsaar.stl.adventara.quest.rewards.infrastructure.definition.parser.RewardsParserYamlImpl;
 import de.htwsaar.stl.adventara.quest.rewards.infrastructure.definition.registry.InMemoryRewardItemDefinitionSource;
 import de.htwsaar.stl.adventara.quest.rewards.infrastructure.definition.validator.RewardDefinitionValidator;
+import de.htwsaar.stl.adventara.testsupport.mockbukkit.MockBukkitTestBase;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.mockbukkit.mockbukkit.MockBukkit;
 
 /** Checks the catalog and the bundled rewards against the registries of a mocked Paper server. */
-class BukkitRewardItemTypeCatalogTest {
+class BukkitRewardItemTypeCatalogTest extends MockBukkitTestBase {
 
     private final BukkitRewardItemTypeCatalog catalog = new BukkitRewardItemTypeCatalog();
-
-    @BeforeAll
-    static void startServer() {
-        MockBukkit.mock();
-    }
-
-    @AfterAll
-    static void stopServer() {
-        MockBukkit.unmock();
-    }
 
     @Test
     void catalog_ShouldKnowRegisteredItemsAndEnchantmentsOnly() {

@@ -6,45 +6,35 @@ import de.htwsaar.stl.adventara.delivery.domain.ItemKey;
 import de.htwsaar.stl.adventara.quest.rewards.application.model.RewardDeliveryStatus;
 import de.htwsaar.stl.adventara.quest.rewards.domain.RewardItem;
 import de.htwsaar.stl.adventara.quest.rewards.domain.RewardItemEnchantment;
+import de.htwsaar.stl.adventara.testsupport.mockbukkit.MockBukkitTestBase;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
-import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Item;
 import org.bukkit.inventory.ItemStack;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockbukkit.mockbukkit.MockBukkit;
-import org.mockbukkit.mockbukkit.ServerMock;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
 
 /** Builds and grants reward items on a mocked Paper server. */
-class BukkitInventoryRewardAdapterTest {
+class BukkitInventoryRewardAdapterTest extends MockBukkitTestBase {
 
     private static final RewardItem BREAD = RewardItem.plain("bread", new ItemKey("minecraft:bread"));
     private static final RewardItem EXCALIBUR = new RewardItem("excalibur", new ItemKey("minecraft:netherite_sword"),
             Optional.of("Excalibur"), List.of(new RewardItemEnchantment("minecraft:sharpness", 5),
                     new RewardItemEnchantment("minecraft:unbreaking", 5)));
 
-    private ServerMock server;
     private PlayerMock player;
     private final BukkitRewardItemFactory factory = new BukkitRewardItemFactory();
     private final BukkitInventoryRewardAdapter adapter = new BukkitInventoryRewardAdapter(factory);
 
     @BeforeEach
     void setUp() {
-        server = MockBukkit.mock();
         player = server.addPlayer();
-    }
-
-    @AfterEach
-    void tearDown() {
-        MockBukkit.unmock();
     }
 
     @Test
@@ -52,7 +42,7 @@ class BukkitInventoryRewardAdapterTest {
         ItemStack sword = factory.create(EXCALIBUR, 1).orElseThrow().getFirst();
 
         assertThat(sword.getType()).isEqualTo(Material.NETHERITE_SWORD);
-        assertThat(sword.getItemMeta().displayName()).isEqualTo(Component.text("Excalibur"));
+        assertThat(plainName(sword)).isEqualTo("Excalibur");
         assertThat(sword.getEnchantmentLevel(Enchantment.SHARPNESS)).isEqualTo(5);
         assertThat(sword.getEnchantmentLevel(Enchantment.UNBREAKING)).isEqualTo(5);
     }
