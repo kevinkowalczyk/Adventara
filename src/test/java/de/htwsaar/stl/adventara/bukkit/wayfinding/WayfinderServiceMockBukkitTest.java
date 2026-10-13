@@ -15,16 +15,12 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 
 class WayfinderServiceMockBukkitTest extends MockBukkitTestBase {
 
-    private static final String MOCKBUKKIT_CANCEL_LIMITATION =
-            "MockBukkit: PaperScheduledTask.cancel() in 4.117.0 throws "
-                    + "UnimplementedOperationException";
 
     private PlayerMock player;
     private RecordingDomainEventPublisher events;
@@ -33,7 +29,7 @@ class WayfinderServiceMockBukkitTest extends MockBukkitTestBase {
 
     @BeforeEach
     void setUp() {
-        player = server.addPlayer();
+        player = addSchedulingPlayer();
         events = new RecordingDomainEventPublisher();
         nanoTime = new AtomicLong();
         DefaultListableBeanFactory beans = new DefaultListableBeanFactory();
@@ -103,7 +99,6 @@ class WayfinderServiceMockBukkitTest extends MockBukkitTestBase {
     }
 
     @Test
-    @Disabled(MOCKBUKKIT_CANCEL_LIMITATION)
     void startingTheSameTarget_ShouldStopAndClearItsSnapshot() {
         WayfindingTarget target = targetAheadOfPlayer(40.0);
         wayfinder.startWayfinding(player, target, "Market");
@@ -120,7 +115,6 @@ class WayfinderServiceMockBukkitTest extends MockBukkitTestBase {
     }
 
     @Test
-    @Disabled(MOCKBUKKIT_CANCEL_LIMITATION)
     void reachingTheDestination_ShouldShowArrivalAndClearTheExistingSnapshot() {
         Location origin = player.getLocation().clone();
         WayfindingTarget target = new WayfindingTarget(
@@ -139,7 +133,6 @@ class WayfinderServiceMockBukkitTest extends MockBukkitTestBase {
     }
 
     @Test
-    @Disabled(MOCKBUKKIT_CANCEL_LIMITATION)
     void changingWorld_ShouldEndTheActiveRouteAndClearItsSnapshot() {
         wayfinder.startWayfinding(player, targetAheadOfPlayer(40.0), "Market");
         server.getScheduler().performTicks(1);
@@ -156,7 +149,6 @@ class WayfinderServiceMockBukkitTest extends MockBukkitTestBase {
     }
 
     @Test
-    @Disabled(MOCKBUKKIT_CANCEL_LIMITATION)
     void quitting_ShouldEndTheActiveRouteAndClearItsSnapshot() {
         wayfinder.startWayfinding(player, targetAheadOfPlayer(40.0), "Market");
         server.getScheduler().performTicks(1);
@@ -169,7 +161,6 @@ class WayfinderServiceMockBukkitTest extends MockBukkitTestBase {
     }
 
     @Test
-    @Disabled(MOCKBUKKIT_CANCEL_LIMITATION)
     void timeoutAfter120Seconds_ShouldEndTheRoute() {
         wayfinder.startWayfinding(player, targetAheadOfPlayer(40.0), "Market");
         server.getScheduler().performTicks(1);

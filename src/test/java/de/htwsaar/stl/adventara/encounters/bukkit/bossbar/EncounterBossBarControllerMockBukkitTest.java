@@ -14,7 +14,6 @@ import java.util.UUID;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.event.player.PlayerQuitEvent;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 class EncounterBossBarControllerMockBukkitTest extends MockBukkitTestBase {
@@ -25,7 +24,7 @@ class EncounterBossBarControllerMockBukkitTest extends MockBukkitTestBase {
 
     @Test
     void reservedSessionShowsAndRefreshesWaveProgress() {
-        var player = server.addPlayer();
+        var player = addSchedulingPlayer();
         var subscriptions = new RecordingDomainEventSubscriptions();
         var query = new InMemoryEncounterSessionQuery();
         UUID sessionId = UUID.randomUUID();
@@ -53,10 +52,9 @@ class EncounterBossBarControllerMockBukkitTest extends MockBukkitTestBase {
 
     }
 
-    @Disabled("MockBukkit: PaperScheduledTask.cancel is unimplemented")
     @Test
     void releaseHidesTheBossBarAndCancelsRefresh() {
-        var player = server.addPlayer();
+        var player = addSchedulingPlayer();
         var query = new InMemoryEncounterSessionQuery();
         UUID sessionId = UUID.randomUUID();
         EncounterSession reserved = session(sessionId, player.getUniqueId(), EncounterSessionState.RUNNING,
@@ -76,10 +74,9 @@ class EncounterBossBarControllerMockBukkitTest extends MockBukkitTestBase {
         assertThat(player.getBossBars()).isEmpty();
     }
 
-    @Disabled("MockBukkit: PaperScheduledTask.cancel is unimplemented")
     @Test
     void quitRemovesItsRenderedBossBarAndCancelsRefresh() {
-        var player = server.addPlayer();
+        var player = addSchedulingPlayer();
         var query = new InMemoryEncounterSessionQuery();
         EncounterSession running = session(UUID.randomUUID(), player.getUniqueId(), EncounterSessionState.RUNNING,
                 new EncounterWaveProgress(1, 1, 2, 0, 0));

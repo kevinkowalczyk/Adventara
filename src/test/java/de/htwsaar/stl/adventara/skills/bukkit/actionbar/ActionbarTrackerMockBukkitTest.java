@@ -7,7 +7,6 @@ import de.htwsaar.stl.adventara.bukkit.actionbar.ActionbarBlocker;
 import de.htwsaar.stl.adventara.bukkit.actionbar.ActionbarPriority;
 import de.htwsaar.stl.adventara.skills.domain.ability.model.AbilityType;
 import de.htwsaar.stl.adventara.testsupport.mockbukkit.MockBukkitTestBase;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 
@@ -19,7 +18,7 @@ class ActionbarTrackerMockBukkitTest extends MockBukkitTestBase {
         ActionbarArbiter arbiter = new ActionbarArbiter(
                 blockerBeans.getBeanProvider(ActionbarBlocker.class));
         ActionbarTracker tracker = new ActionbarTracker(plugin, arbiter);
-        var player = server.addPlayer("AbilityUser");
+        var player = addSchedulingPlayer();
 
         tracker.displayActionbar(player.getUniqueId(), AbilityType.SUPER_BREAKER, 2);
         server.getScheduler().performTicks(1);
@@ -30,7 +29,7 @@ class ActionbarTrackerMockBukkitTest extends MockBukkitTestBase {
 
     @Test
     void actionbarTrackerYieldsWhenTheArbiterBlockerHoldsAbilityPriority() {
-        var player = server.addPlayer("ConversationPlayer");
+        var player = addSchedulingPlayer();
         ActionbarBlocker blocker = (playerId, priority) -> priority == ActionbarPriority.ABILITY;
         DefaultListableBeanFactory blockerBeans = new DefaultListableBeanFactory();
         blockerBeans.registerSingleton("conversationBlocker", blocker);
@@ -45,7 +44,7 @@ class ActionbarTrackerMockBukkitTest extends MockBukkitTestBase {
 
     @Test
     void actionbarForAnAlreadyOfflinePlayerIsIgnored() {
-        var player = server.addPlayer("OfflineAbilityUser");
+        var player = addSchedulingPlayer();
         assertThat(player.disconnect()).isTrue();
         ActionbarTracker tracker = new ActionbarTracker(plugin,
                 new ActionbarArbiter(new DefaultListableBeanFactory()
@@ -57,9 +56,8 @@ class ActionbarTrackerMockBukkitTest extends MockBukkitTestBase {
     }
 
     @Test
-    @Disabled("MockBukkit: PaperScheduledTask.cancel() is not implemented.")
     void countdownExpiresAndClearsItsActionbar() {
-        var player = server.addPlayer("ExpiringAbilityUser");
+        var player = addSchedulingPlayer();
         ActionbarTracker tracker = new ActionbarTracker(plugin,
                 new ActionbarArbiter(new DefaultListableBeanFactory()
                         .getBeanProvider(ActionbarBlocker.class)));
@@ -75,9 +73,8 @@ class ActionbarTrackerMockBukkitTest extends MockBukkitTestBase {
     }
 
     @Test
-    @Disabled("MockBukkit: PaperScheduledTask.cancel() is not implemented.")
     void countdownStopsAfterPlayerGoesOffline() {
-        var player = server.addPlayer("OfflineDuringCountdown");
+        var player = addSchedulingPlayer();
         ActionbarTracker tracker = new ActionbarTracker(plugin,
                 new ActionbarArbiter(new DefaultListableBeanFactory()
                         .getBeanProvider(ActionbarBlocker.class)));

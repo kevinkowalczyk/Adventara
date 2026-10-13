@@ -37,6 +37,18 @@ public abstract class MockBukkitTestBase {
         MockBukkit.unmock();
     }
 
+    private int playerCount;
+
+    /**
+     * Adds a player whose entity-scheduler tasks can be cancelled; use it for adapters that cancel
+     * repeating or delayed tasks (wayfinder, countdowns, bossbars).
+     */
+    protected PlayerMock addSchedulingPlayer() {
+        PlayerMock player = new SchedulingPlayerMock(server, "Player" + playerCount++);
+        server.addPlayer(player);
+        return player;
+    }
+
     protected static String plainName(ItemStack item) {
         ItemMeta meta = item.getItemMeta();
         Component name = meta.displayName();
