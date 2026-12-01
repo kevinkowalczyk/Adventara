@@ -1,6 +1,7 @@
 import { defineConfig } from 'vitepress'
 
 export default defineConfig({
+  base: process.env.DOCS_BASE ?? '/',
   lang: 'de-DE',
   title: 'Adventara',
   description: 'Dokumentation für das Adventara Minecraft-Plugin',

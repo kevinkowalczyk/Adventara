@@ -1,0 +1,32 @@
+# Build-Ausgaben
+target/
+# Java-Pakete namens "target" sind keine Maven-Ausgabe
+!src/**/target/
+!src/**/target/**
+dependency-reduced-pom.xml
+*.class
+*.log
+hs_err_pid*
+
+# Dokumentation (VitePress)
+node_modules/
+docs/.vitepress/cache/
+docs/.vitepress/dist/
+
+# IDEs und Editoren
+.idea/
+*.iml
+*.iws
+out/
+.vscode/
+.project
+.classpath
+.settings/
+
+# Betriebssystem
+.DS_Store
+Thumbs.db
+[Dd]esktop.ini
+
+# Lokale Hinweise
+CLAUDE.md
