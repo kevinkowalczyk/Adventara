@@ -1,0 +1,75 @@
+package io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.registry;
+
+import io.github.kevinkowalczyk.adventara.dialogue.application.port.DialogueDefinitionSource;
+import io.github.kevinkowalczyk.adventara.dialogue.domain.exception.DialogueException;
+import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
+import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.registry.DialogueRegistry;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
+import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcCatalogQuery;
+import org.springframework.stereotype.Component;
+
+import java.util.*;
+
+@Component
+public class InMemoryDialogueDefinitionSource implements DialogueDefinitionSource {
+
+    private final Map<String, Dialogue> dialoguesById;
+    private final Map<String, List<Dialogue>> dialoguesByNpcId;
+
+    public InMemoryDialogueDefinitionSource(DialogueRegistry registry, NpcCatalogQuery npcCatalog) {
+        Map<String, Dialogue> byId = new LinkedHashMap<>();
+
+        for (Dialogue dialogue : registry.loadValidatedDialogues()) {
+            if (byId.putIfAbsent(dialogue.id(), dialogue) != null) {
+                throw new DialogueException("Duplicate dialogue id: " + dialogue.id());
+            }
+        }
+
+        dialoguesById = Map.copyOf(byId);
+
+        Map<String, List<Dialogue>> byNpcId = new LinkedHashMap<>();
+        for (NpcDefinition npc : npcCatalog.all()) {
+            List<String> dialogueIds = npc.dialogues();
+
+            if (dialogueIds == null) {
+                continue;
+            }
+
+            List<Dialogue> dialogues = new ArrayList<>();
+
+            for (String dialogueId : dialogueIds) {
+                Dialogue dialogue = dialoguesById.get(dialogueId);
+
+                if (dialogue == null) {
+                    throw new DialogueException("NPC " + npc.id()
+                            + " references unknown dialogue " + dialogueId);
+                }
+
+                dialogues.add(dialogue);
+            }
+
+            byNpcId.put(npc.id(), dialogues);
+        }
+        dialoguesByNpcId = Map.copyOf(byNpcId);
+    }
+
+    @Override
+    public List<Dialogue> findByNpcId(String npcId) {
+
+        if (npcId == null) {
+            return List.of();
+        }
+
+        List<Dialogue> dialogues = dialoguesByNpcId.get(npcId);
+        return dialogues == null ? List.of() : dialogues;
+    }
+
+    @Override
+    public Optional<Dialogue> find(String dialogueId) {
+        if (dialogueId == null) {
+            return Optional.empty();
+        }
+
+        return Optional.ofNullable(dialoguesById.get(dialogueId));
+    }
+}

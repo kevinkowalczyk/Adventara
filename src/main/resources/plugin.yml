@@ -1,7 +1,7 @@
 name: Adventara
 version: '${version}'
 
-main: de.htwsaar.stl.adventara.Adventara
+main: io.github.kevinkowalczyk.adventara.Adventara
 api-version: '26.2'
 load: POSTWORLD
 

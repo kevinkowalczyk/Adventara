@@ -1,0 +1,41 @@
+package io.github.kevinkowalczyk.adventara.quest.application.port.inbound;
+
+import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
+import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
+import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.WorldPosition;
+import java.util.UUID;
+
+/**
+ * Applies gameplay facts to tracked quests. Each call updates matching objectives at most once,
+ * marks changed players dirty and publishes progress, milestone and readiness events synchronously
+ * on the calling thread. Untracked quests and unknown definitions are ignored.
+ */
+public interface QuestProgressRecorder {
+
+    /**
+     * @param player player credited with the block break
+     * @param source immutable identity and tag membership captured before removal
+     */
+    void onBlockBreak(UUID player, BlockSource source);
+
+    /**
+     * @param player player credited with the kill
+     * @param source immutable enemy identity captured at death
+     * @param deathPosition enemy world and horizontal position at death
+     */
+    void onEntityKill(UUID player, EnemyKey source, WorldPosition deathPosition);
+
+    /**
+     * @param player player who discovered the structure
+     * @param structure discovered platform-independent structure type
+     */
+    void onStructureDiscovery(UUID player, StructureType structure);
+
+    /**
+     * Adds handed-in items to one objective, capped at its required amount.
+     *
+     * @param amount positive increment; non-positive amounts are ignored
+     */
+    void addDeliveryProgress(UUID player, String questKey, String objectiveKey, int amount);
+}

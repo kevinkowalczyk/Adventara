@@ -4,7 +4,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>de.htwsaar.stl</groupId>
+    <groupId>io.github.kevinkowalczyk</groupId>
     <artifactId>Adventara</artifactId>
     <version>1.0-SNAPSHOT</version>
     <packaging>jar</packaging>
@@ -51,7 +51,7 @@
                                 </path>
                             </annotationProcessorPaths>
                             <compilerArgs>
-                                <arg>-AeventBusIndex=de.htwsaar.stl.adventara.shared.infrastructure.event.AdventaraSubscriberIndex</arg>
+                                <arg>-AeventBusIndex=io.github.kevinkowalczyk.adventara.shared.infrastructure.event.AdventaraSubscriberIndex</arg>
                             </compilerArgs>
                         </configuration>
                     </execution>
@@ -76,25 +76,25 @@
                 <version>1.30.0</version>
                 <configuration>
                     <targetClasses>
-                        <param>de.htwsaar.stl.adventara.*.infrastructure.database.*</param>
-                        <param>de.htwsaar.stl.adventara.*.infrastructure.*.database.*</param>
-                        <param>de.htwsaar.stl.adventara.*.infrastructure.*ServiceImpl*</param>
-                        <param>de.htwsaar.stl.adventara.skills.infrastructure.ability.TreeFellerAbility</param>
-                        <param>de.htwsaar.stl.adventara.skills.infrastructure.ability.SuperBreakerAbility</param>
-                        <param>de.htwsaar.stl.adventara.quest.domain.model.objective.*</param>
-                        <param>de.htwsaar.stl.adventara.quest.domain.progress.model.QuestProgress</param>
-                        <param>de.htwsaar.stl.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectiveSourceRule</param>
-                        <param>de.htwsaar.stl.adventara.skills.application.reward.*</param>
-                        <param>de.htwsaar.stl.adventara.gameplay.application.GameplayProgressService</param>
+                        <param>io.github.kevinkowalczyk.adventara.*.infrastructure.database.*</param>
+                        <param>io.github.kevinkowalczyk.adventara.*.infrastructure.*.database.*</param>
+                        <param>io.github.kevinkowalczyk.adventara.*.infrastructure.*ServiceImpl*</param>
+                        <param>io.github.kevinkowalczyk.adventara.skills.infrastructure.ability.TreeFellerAbility</param>
+                        <param>io.github.kevinkowalczyk.adventara.skills.infrastructure.ability.SuperBreakerAbility</param>
+                        <param>io.github.kevinkowalczyk.adventara.quest.domain.model.objective.*</param>
+                        <param>io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress</param>
+                        <param>io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectiveSourceRule</param>
+                        <param>io.github.kevinkowalczyk.adventara.skills.application.reward.*</param>
+                        <param>io.github.kevinkowalczyk.adventara.gameplay.application.GameplayProgressService</param>
                     </targetClasses>
                     <targetTests>
-                        <param>de.htwsaar.stl.adventara.*</param>
+                        <param>io.github.kevinkowalczyk.adventara.*</param>
                     </targetTests>
                     <excludedClasses>
-                        <param>de.htwsaar.stl.adventara.*.bukkit.*</param>
+                        <param>io.github.kevinkowalczyk.adventara.*.bukkit.*</param>
                     </excludedClasses>
                     <excludedTestClasses>
-                        <param>de.htwsaar.stl.adventara.*.bukkit.*</param>
+                        <param>io.github.kevinkowalczyk.adventara.*.bukkit.*</param>
                     </excludedTestClasses>
                 </configuration>
                 <dependencies>
@@ -157,7 +157,7 @@
                             <pojos>false</pojos>
                         </generate>
                         <target>
-                            <packageName>de.htwsaar.stl.adventara.jooq.generated</packageName>
+                            <packageName>io.github.kevinkowalczyk.adventara.jooq.generated</packageName>
                             <directory>${project.build.directory}/generated-sources/jooq</directory>
                         </target>
                     </generator>

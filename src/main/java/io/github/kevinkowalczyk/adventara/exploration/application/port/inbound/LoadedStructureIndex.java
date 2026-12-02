@@ -1,0 +1,14 @@
+package io.github.kevinkowalczyk.adventara.exploration.application.port.inbound;
+
+import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureLocation;
+import java.util.Set;
+import java.util.UUID;
+
+/** Keeps the index of structures in loaded chunks current. */
+public interface LoadedStructureIndex {
+    /** Stores the scan result of a freshly loaded chunk, also when it has no structures. */
+    void chunkLoaded(UUID worldId, int chunkX, int chunkZ, Set<StructureLocation> structures);
+
+    /** Forgets an unloaded chunk. */
+    void chunkUnloaded(UUID worldId, int chunkX, int chunkZ);
+}

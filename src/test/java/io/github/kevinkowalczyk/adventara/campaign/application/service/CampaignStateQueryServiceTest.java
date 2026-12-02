@@ -1,0 +1,56 @@
+package io.github.kevinkowalczyk.adventara.campaign.application.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
+import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignStateStore;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class CampaignStateQueryServiceTest {
+
+    private static final String STORY = "main_story";
+    private static final String PLAYTEST = "school_playtest";
+    private static final String SIDE = "side_story";
+
+    private final UUID player = UUID.randomUUID();
+    private final InMemoryCampaignStateStore store = new InMemoryCampaignStateStore();
+    private final CampaignStateQueryService query = new CampaignStateQueryService(store);
+
+    @BeforeEach
+    void setUp() {
+        store.put(player, STORY, CampaignStatus.IN_PROGRESS);
+        store.put(player, PLAYTEST, CampaignStatus.COMPLETED);
+        store.put(player, SIDE, CampaignStatus.COMPLETED);
+        store.setTrackedCampaign(player, STORY);
+    }
+
+    @Test
+    void getCampaignStatus_ShouldReturnCachedStatusOrEmpty() {
+        assertThat(query.getCampaignStatus(player, STORY)).contains(CampaignStatus.IN_PROGRESS);
+        assertThat(query.getCampaignStatus(player, "unknown")).isEmpty();
+        assertThat(query.getCampaignStatus(UUID.randomUUID(), STORY)).isEmpty();
+    }
+
+    @Test
+    void getTrackedCampaign_ShouldReturnCachedSelection() {
+        assertThat(query.getTrackedCampaign(player)).contains(STORY);
+        assertThat(query.getTrackedCampaign(UUID.randomUUID())).isEmpty();
+    }
+
+    @Test
+    void getCampaignStatuses_ShouldReturnImmutableSnapshot() {
+        assertThat(query.getCampaignStatuses(player)).containsOnlyKeys(STORY, PLAYTEST, SIDE);
+        assertThatThrownBy(() -> query.getCampaignStatuses(player).clear())
+                .isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getCampaignIdsWithStatus_ShouldFilterByStatus() {
+        assertThat(query.getCampaignIdsWithStatus(player, CampaignStatus.COMPLETED))
+                .containsExactlyInAnyOrder(PLAYTEST, SIDE);
+        assertThat(query.getCampaignIdsWithStatus(player, CampaignStatus.LOCKED)).isEmpty();
+    }
+}

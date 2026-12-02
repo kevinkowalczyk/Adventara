@@ -1,0 +1,32 @@
+package io.github.kevinkowalczyk.adventara.testsupport;
+
+import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestProgressQuery;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/** Snapshot-backed query for Bukkit presentation tests. */
+public final class InMemoryQuestProgressQuery implements QuestProgressQuery {
+
+    private final Map<UUID, Map<String, Map<String, Integer>>> snapshots = new HashMap<>();
+
+    public void put(UUID player, String quest, Map<String, Integer> progress) {
+        snapshots.computeIfAbsent(player, ignored -> new HashMap<>())
+                .put(quest, Map.copyOf(progress));
+    }
+
+    @Override
+    public int currentProgress(UUID player, String quest, String objective) {
+        return progressOf(player, quest).getOrDefault(objective, 0);
+    }
+
+    @Override
+    public Map<String, Integer> progressOf(UUID player, String quest) {
+        return snapshots.getOrDefault(player, Map.of()).getOrDefault(quest, Map.of());
+    }
+
+    @Override
+    public Map<String, Map<String, Integer>> allProgressOf(UUID player) {
+        return Map.copyOf(snapshots.getOrDefault(player, Map.of()));
+    }
+}

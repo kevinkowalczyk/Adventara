@@ -1,7 +1,7 @@
 # Menu kit
 
 The hub, quest journal/details, NPC quests, campaign overview/story details, skills and
-achievements share one kit in `de.htwsaar.stl.adventara.bukkit.gui`. Their old inventory-specific
+achievements share one kit in `io.github.kevinkowalczyk.adventara.bukkit.gui`. Their old inventory-specific
 click and close listeners have been removed; `MenuClickListener` dispatches all kit actions.
 
 ## Packages

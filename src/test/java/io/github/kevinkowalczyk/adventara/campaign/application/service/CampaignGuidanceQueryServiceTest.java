@@ -1,0 +1,792 @@
+package io.github.kevinkowalczyk.adventara.campaign.application.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGuidance;
+import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGuidanceAction;
+import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGuidanceContact;
+import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGuidanceObjective;
+import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGuidanceState;
+import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGuidanceStep;
+import io.github.kevinkowalczyk.adventara.campaign.application.model.GuidanceLocation;
+import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
+import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignGuidanceQuery;
+import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignRepository;
+import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
+import io.github.kevinkowalczyk.adventara.dialogue.application.model.DialogueQuestOffer;
+import io.github.kevinkowalczyk.adventara.dialogue.application.port.inbound.DialogueQuestOfferQuery;
+import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
+import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
+import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcCatalogQuery;
+import io.github.kevinkowalczyk.adventara.playerdata.application.port.inbound.PlayerDataReadinessQuery;
+import io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerDataReadiness;
+import io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerDataReadinessState;
+import io.github.kevinkowalczyk.adventara.quest.application.model.NpcQuestOffer;
+import io.github.kevinkowalczyk.adventara.quest.application.model.NpcQuestOfferAction;
+import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.NpcQuestOfferQuery;
+import io.github.kevinkowalczyk.adventara.quest.domain.enums.QuestType;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.Availability;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.QuestArea;
+import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestProgressQuery;
+import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
+import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
+import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusQuery;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+
+class CampaignGuidanceQueryServiceTest {
+
+    private static final UUID PLAYER_ID = UUID.fromString(
+            "76980c44-c48b-4799-b264-8a32bc538f9a");
+    private static final String CAMPAIGN_ID = "ashwood_alarm";
+
+    @Test
+    void getGuidanceCopiesConfiguredContactAndHorizontalObjectiveLocations() {
+        Fixture fixture = new Fixture();
+        fixture.campaigns.questIds = List.of("hunt", "offer");
+        fixture.quests.definitions.put("hunt", quest("hunt", "Hunt", Availability.DEFAULT)
+                .toBuilder().objectives(List.of(
+                        new EntityKillObjective("spiders", "Hunt spiders",
+                                new EnemyKey("minecraft:spider"), 4,
+                                Optional.of(new QuestArea("forest", 12.5, -9, 20))),
+                        new BlockObjective("logs", "Gather logs", BlockKey.minecraft("oak_log"), 8)))
+                .build());
+        fixture.quests.definitions.put("offer", quest("offer", "Offer", Availability.DEFAULT));
+        fixture.statuses.values.putAll(Map.of("hunt", QuestStatus.ACTIVE, "offer", QuestStatus.LOCKED));
+        fixture.progress.values.put("hunt", Map.of("spiders", 2));
+        fixture.npcs.definitions = List.of(new NpcDefinition(
+                "farmer", "Farmer Elin", List.of(), "village", 42, 65, -31, 0));
+        fixture.npcOffers.byNpc.put("farmer", List.of(
+                new NpcQuestOffer("farmer", "offer", NpcQuestOfferAction.UNLOCK_AT_NPC)));
+
+        CampaignGuidance result = fixture.query.getGuidance(PLAYER_ID);
+
+        CampaignGuidanceStep hunt = result.steps().getFirst();
+        assertThat(hunt.objectives().getFirst().area())
+                .contains(new GuidanceLocation("forest", 12.5, 0, -9));
+        assertThat(hunt.objectives().getFirst().current()).isEqualTo(2);
+        assertThat(hunt.objectives().get(1).area()).isEmpty();
+        assertThat(result.steps().get(1).contact().orElseThrow().location())
+                .contains(new GuidanceLocation("village", 42, 65, -31));
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+            value = PlayerDataReadinessState.class,
+            names = {"LOADING", "FAILED", "UNAVAILABLE"})
+    void getGuidance_ShouldReturnReadinessStateBeforeReadingPlayerData(
+            PlayerDataReadinessState readinessState
+    ) {
+        // Arrange
+        Fixture fixture = new Fixture();
+        fixture.readiness.current = new PlayerDataReadiness(17, readinessState);
+
+        // Act
+        CampaignGuidance guidance = fixture.query.getGuidance(PLAYER_ID);
+
+        // Assert
+        assertThat(guidance)
+                .isEqualTo(new CampaignGuidance(
+                        17, guidanceState(readinessState), Optional.empty(), List.of()));
+        assertThat(fixture.readiness.reads).isEqualTo(1);
+        assertThat(fixture.campaignState.trackedReads).isZero();
+        assertThat(fixture.campaigns.reads).isZero();
+        assertThat(fixture.quests.reads).isZero();
+        assertThat(fixture.statuses.reads).isZero();
+        assertThat(fixture.progress.reads).isZero();
+        assertThat(fixture.npcs.reads).isZero();
+        assertThat(fixture.npcOffers.reads).isZero();
+        assertThat(fixture.dialogueOffers.reads).isZero();
+    }
+
+    @Test
+    void getGuidance_ShouldDistinguishNoTrackedCampaignFromAnotherActiveCampaign() {
+        // Arrange
+        Fixture fixture = new Fixture();
+        fixture.campaignState.trackedCampaign = Optional.empty();
+
+        // Act
+        CampaignGuidance guidance = fixture.query.getGuidance(PLAYER_ID);
+
+        // Assert
+        assertThat(guidance.state()).isEqualTo(CampaignGuidanceState.NO_TRACKED_CAMPAIGN);
+        assertThat(guidance.campaignId()).isEmpty();
+        assertThat(guidance.steps()).isEmpty();
+        assertThat(fixture.campaignState.trackedReads).isEqualTo(1);
+        assertThat(fixture.campaignState.statusReads).isZero();
+        assertThat(fixture.campaigns.reads).isZero();
+        assertThat(fixture.quests.reads).isZero();
+        assertThat(fixture.npcOffers.reads).isZero();
+        assertThat(fixture.dialogueOffers.reads).isZero();
+    }
+
+    @Test
+    void getGuidance_ShouldReturnNoStepsForUntrackedDefinitionOrNonInProgressCampaign() {
+        // Arrange
+        Fixture unknownCampaign = new Fixture();
+        unknownCampaign.campaignState.campaignStatus = Optional.of(CampaignStatus.IN_PROGRESS);
+        unknownCampaign.campaigns.definitions.clear();
+
+        Fixture inactiveCampaign = new Fixture();
+        inactiveCampaign.campaignState.campaignStatus = Optional.of(CampaignStatus.AVAILABLE);
+
+        // Act
+        CampaignGuidance unknown = unknownCampaign.query.getGuidance(PLAYER_ID);
+        CampaignGuidance inactive = inactiveCampaign.query.getGuidance(PLAYER_ID);
+
+        // Assert
+        assertThat(unknown.state()).isEqualTo(CampaignGuidanceState.NO_STEPS);
+        assertThat(unknown.campaignId()).contains(CAMPAIGN_ID);
+        assertThat(inactive.state()).isEqualTo(CampaignGuidanceState.NO_STEPS);
+        assertThat(inactive.campaignId()).contains(CAMPAIGN_ID);
+        assertThat(unknownCampaign.campaignState.statusReads).isEqualTo(1);
+        assertThat(unknownCampaign.campaigns.reads).isEqualTo(1);
+        assertThat(unknownCampaign.quests.reads).isZero();
+        assertThat(unknownCampaign.statuses.reads).isZero();
+        assertThat(unknownCampaign.npcOffers.reads).isZero();
+        assertThat(unknownCampaign.dialogueOffers.reads).isZero();
+        assertThat(inactiveCampaign.campaignState.statusReads).isEqualTo(1);
+        assertThat(inactiveCampaign.campaigns.reads).isZero();
+        assertThat(inactiveCampaign.npcOffers.reads).isZero();
+    }
+
+    @Test
+    void getGuidance_ShouldComposeAllRealRoutesInPriorityCampaignAndNpcOrder() {
+        // Arrange
+        Fixture fixture = new Fixture();
+        fixture.campaigns.questIds = List.of(
+                "unlocked", "ready_z", "ready_a", "active_z", "active_a",
+                "dialogue_only", "npc_unlock",
+                "completed", "missing_status", "missing_definition", "unlocked");
+
+        Quest unlocked = quest("unlocked", "  Timber for the Barricades  ",
+                Availability.DEFAULT);
+        Quest readyZ = quest("ready_z", "Ready Z", Availability.DEFAULT);
+        Quest readyA = quest("ready_a", "Ready A", Availability.DEFAULT);
+        Quest activeZ = quest("active_z", "Active Z", Availability.DEFAULT).toBuilder()
+                .objectives(List.of(
+                        new BlockObjective("logs", "Gather oak logs", BlockKey.minecraft("oak_log"), 8)))
+                .build();
+        Quest activeA = quest("active_a", "Active A", Availability.DEFAULT);
+        Quest dialogueOnly = quest("dialogue_only", "Dialogue quest", Availability.DIALOGUE);
+        Quest npcUnlock = quest("npc_unlock", "Unlock quest", Availability.DEFAULT);
+        Quest completed = quest("completed", "Completed quest", Availability.DEFAULT);
+        Quest missingStatus = quest("missing_status", "Missing status", Availability.DEFAULT);
+        fixture.quests.definitions.put(unlocked.id(), unlocked);
+        fixture.quests.definitions.put(readyZ.id(), readyZ);
+        fixture.quests.definitions.put(readyA.id(), readyA);
+        fixture.quests.definitions.put(activeZ.id(), activeZ);
+        fixture.quests.definitions.put(activeA.id(), activeA);
+        fixture.quests.definitions.put(dialogueOnly.id(), dialogueOnly);
+        fixture.quests.definitions.put(npcUnlock.id(), npcUnlock);
+        fixture.quests.definitions.put(completed.id(), completed);
+        fixture.quests.definitions.put(missingStatus.id(), missingStatus);
+        fixture.statuses.values.putAll(Map.of(
+                "unlocked", QuestStatus.UNLOCKED,
+                "ready_z", QuestStatus.READY,
+                "ready_a", QuestStatus.READY,
+                "active_z", QuestStatus.ACTIVE,
+                "active_a", QuestStatus.ACTIVE,
+                "dialogue_only", QuestStatus.LOCKED,
+                "npc_unlock", QuestStatus.LOCKED,
+                "completed", QuestStatus.COMPLETED,
+                "missing_definition", QuestStatus.LOCKED));
+        fixture.progress.values.put("active_z", new HashMap<>(Map.of("logs", 3)));
+
+        NpcDefinition zeta = npc("zeta", "Miner Bram");
+        NpcDefinition blankName = npc("beta", null);
+        NpcDefinition alpha = npc("alpha", "Farmer Elin  ");
+        NpcDefinition duplicateAlpha = npc("alpha", "ignored duplicate name");
+        NpcDefinition emptyName = npc("gamma", "   ");
+        NpcDefinition epsilon = npc("epsilon", "Merchant Sera");
+        fixture.npcs.definitions = List.of(
+                zeta, blankName, alpha, duplicateAlpha, emptyName, epsilon);
+        fixture.npcOffers.byNpc.put("beta", List.of(new NpcQuestOffer(
+                "beta", "unlocked", NpcQuestOfferAction.ACCEPT_AT_NPC)));
+        fixture.npcOffers.byNpc.put("gamma", List.of(new NpcQuestOffer(
+                "gamma", "unlocked", NpcQuestOfferAction.ACCEPT_AT_NPC)));
+        fixture.npcOffers.byNpc.put("zeta", List.of(
+                new NpcQuestOffer("zeta", "unlocked", NpcQuestOfferAction.ACCEPT_AT_NPC),
+                new NpcQuestOffer("ghost", "unlocked", NpcQuestOfferAction.ACCEPT_AT_NPC),
+                new NpcQuestOffer("zeta", "npc_unlock", NpcQuestOfferAction.UNLOCK_AT_NPC),
+                new NpcQuestOffer("zeta", "missing_status", NpcQuestOfferAction.UNLOCK_AT_NPC),
+                new NpcQuestOffer("zeta", "missing_definition", NpcQuestOfferAction.UNLOCK_AT_NPC),
+                new NpcQuestOffer("zeta", "standalone", NpcQuestOfferAction.UNLOCK_AT_NPC)));
+        fixture.dialogueOffers.byNpc.put("alpha", List.of(
+                new DialogueQuestOffer("alpha", "dialogue_only"),
+                new DialogueQuestOffer("alpha", "npc_unlock"),
+                new DialogueQuestOffer("alpha", "missing_status")));
+        fixture.dialogueOffers.byNpc.put("epsilon", List.of(
+                new DialogueQuestOffer("epsilon", "dialogue_only")));
+
+        // Act
+        CampaignGuidance guidance = fixture.query.getGuidance(PLAYER_ID);
+
+        // Assert
+        assertThat(guidance.state()).isEqualTo(CampaignGuidanceState.AVAILABLE);
+        assertThat(guidance.generation()).isEqualTo(1);
+        assertThat(guidance.campaignId()).contains(CAMPAIGN_ID);
+        assertThat(guidance.steps()).containsExactly(
+                step("ready_z", "Ready Z", CampaignGuidanceAction.CLAIM_REWARD),
+                step("ready_a", "Ready A", CampaignGuidanceAction.CLAIM_REWARD),
+                new CampaignGuidanceStep("active_z", "Active Z",
+                        CampaignGuidanceAction.TRACK_OBJECTIVES, Optional.empty(),
+                        List.of(new CampaignGuidanceObjective(
+                                "logs", "Gather oak logs", 3, 8))),
+                new CampaignGuidanceStep("active_a", "Active A",
+                        CampaignGuidanceAction.TRACK_OBJECTIVES, Optional.empty(), List.of()),
+                step("unlocked", "  Timber for the Barricades  ",
+                        CampaignGuidanceAction.ACCEPT_FROM_JOURNAL),
+                contactStep("unlocked", "  Timber for the Barricades  ",
+                        CampaignGuidanceAction.ACCEPT_AT_NPC, "beta", "beta"),
+                contactStep("unlocked", "  Timber for the Barricades  ",
+                        CampaignGuidanceAction.ACCEPT_AT_NPC, "gamma", "gamma"),
+                contactStep("unlocked", "  Timber for the Barricades  ",
+                        CampaignGuidanceAction.ACCEPT_AT_NPC, "zeta", "Miner Bram"),
+                contactStep("dialogue_only", "Dialogue quest",
+                        CampaignGuidanceAction.ACCEPT_IN_DIALOGUE, "alpha", "Farmer Elin  "),
+                contactStep("dialogue_only", "Dialogue quest",
+                        CampaignGuidanceAction.ACCEPT_IN_DIALOGUE, "epsilon", "Merchant Sera"),
+                contactStep("npc_unlock", "Unlock quest",
+                        CampaignGuidanceAction.ACCEPT_IN_DIALOGUE, "alpha", "Farmer Elin  "),
+                contactStep("npc_unlock", "Unlock quest",
+                        CampaignGuidanceAction.UNLOCK_AT_NPC, "zeta", "Miner Bram"));
+        assertThat(guidance.highlightedStep())
+                .contains(step("ready_z", "Ready Z", CampaignGuidanceAction.CLAIM_REWARD));
+        assertThat(fixture.npcOffers.requestedNpcIds)
+                .containsExactly("alpha", "beta", "epsilon", "gamma", "zeta");
+        assertThat(fixture.dialogueOffers.requestedNpcIds)
+                .containsExactly("alpha", "beta", "epsilon", "gamma", "zeta");
+        assertThat(guidance.steps()).noneMatch(step ->
+                step.contact().map(CampaignGuidanceContact::npcId)
+                        .filter("ghost"::equals).isPresent());
+        assertThat(fixture.quests.requestedIds).containsExactly(
+                "unlocked", "ready_z", "ready_a", "active_z", "active_a", "dialogue_only",
+                "npc_unlock", "completed", "missing_status", "missing_definition");
+        assertThat(fixture.statuses.reads).isEqualTo(1);
+        assertThat(fixture.progress.reads).isEqualTo(2);
+        assertThat(fixture.npcs.reads).isEqualTo(1);
+        assertThat(guidance.steps()).noneMatch(step ->
+                step.questId().equals("completed")
+                        || step.questId().equals("missing_status")
+                        || step.questId().equals("missing_definition"));
+    }
+
+    @Test
+    void getGuidance_ShouldRecomputeVisibleDialogueAndNpcStepsAsProgressChanges() {
+        // Arrange
+        Fixture fixture = new Fixture();
+        fixture.campaigns.questIds = List.of("first_story", "active_goal", "exploration");
+        Quest firstStory = quest("first_story", "A New Beginning", Availability.DIALOGUE);
+        Quest activeGoal = quest("active_goal", "Prepare the village", Availability.DEFAULT).toBuilder()
+                .objectives(List.of(new BlockObjective(
+                        "logs", "Gather oak logs", BlockKey.minecraft("oak_log"), 8)))
+                .build();
+        Quest exploration = quest(
+                "exploration", "Explore the old road", Availability.DEFAULT);
+        fixture.quests.definitions.put("first_story", firstStory);
+        fixture.quests.definitions.put("active_goal", activeGoal);
+        fixture.quests.definitions.put("exploration", exploration);
+        fixture.statuses.values.put("first_story", QuestStatus.LOCKED);
+        fixture.statuses.values.put("active_goal", QuestStatus.LOCKED);
+        fixture.statuses.values.put("exploration", QuestStatus.LOCKED);
+        fixture.npcs.definitions = List.of(npc("farmer", "Farmer Elin"));
+        fixture.dialogueOffers.byNpc.put("farmer", List.of(
+                new DialogueQuestOffer("farmer", "first_story")));
+
+        // Act
+        CampaignGuidance first = fixture.query.getGuidance(PLAYER_ID);
+        fixture.statuses.values.put("first_story", QuestStatus.COMPLETED);
+        fixture.dialogueOffers.byNpc.clear();
+        fixture.npcOffers.byNpc.put("farmer", List.of(new NpcQuestOffer(
+                "farmer", "exploration", NpcQuestOfferAction.UNLOCK_AT_NPC)));
+        CampaignGuidance second = fixture.query.getGuidance(PLAYER_ID);
+        fixture.statuses.values.put("active_goal", QuestStatus.ACTIVE);
+        fixture.progress.values.put("active_goal", Map.of("logs", 5));
+        CampaignGuidance third = fixture.query.getGuidance(PLAYER_ID);
+
+        // Assert
+        assertThat(first.steps()).containsExactly(contactStep(
+                "first_story", "A New Beginning", CampaignGuidanceAction.ACCEPT_IN_DIALOGUE,
+                "farmer", "Farmer Elin"));
+        assertThat(second.steps()).containsExactly(contactStep(
+                "exploration", "Explore the old road", CampaignGuidanceAction.UNLOCK_AT_NPC,
+                "farmer", "Farmer Elin"));
+        assertThat(third.steps()).containsExactly(
+                new CampaignGuidanceStep("active_goal", "Prepare the village",
+                        CampaignGuidanceAction.TRACK_OBJECTIVES, Optional.empty(),
+                        List.of(new CampaignGuidanceObjective(
+                                "logs", "Gather oak logs", 5, 8))),
+                contactStep("exploration", "Explore the old road",
+                        CampaignGuidanceAction.UNLOCK_AT_NPC, "farmer", "Farmer Elin"));
+        assertThat(first.steps()).noneMatch(step -> step.questId().equals("exploration"));
+        assertThat(second.steps()).noneMatch(step -> step.questId().equals("first_story"));
+    }
+
+    @Test
+    void getGuidance_ShouldReturnAnImmutableSnapshotOfActiveQuestProgress() {
+        // Arrange
+        Fixture fixture = new Fixture();
+        fixture.campaigns.questIds = List.of("active");
+        List<Objective> activeObjectives = new ArrayList<>(List.of(
+                new BlockObjective("logs", "Gather oak logs", BlockKey.minecraft("oak_log"), 8)));
+        Quest active = quest("active", "Active quest", Availability.DEFAULT).toBuilder()
+                .objectives(activeObjectives)
+                .build();
+        fixture.quests.definitions.put(active.id(), active);
+        fixture.statuses.values.put("active", QuestStatus.ACTIVE);
+        fixture.progress.values.put("active", new HashMap<>(Map.of("logs", 3)));
+
+        // Act
+        CampaignGuidance guidance = fixture.query.getGuidance(PLAYER_ID);
+
+        // Assert
+        CampaignGuidanceStep activeStep = guidance.highlightedStep().orElseThrow();
+        assertThat(activeStep.objectives())
+                .containsExactly(new CampaignGuidanceObjective(
+                        "logs", "Gather oak logs", 3, 8));
+        activeObjectives.clear();
+        fixture.progress.values.get("active").clear();
+        fixture.statuses.values.clear();
+        assertThat(activeStep.questName()).isEqualTo("Active quest");
+        assertThat(activeStep.objectives())
+                .containsExactly(new CampaignGuidanceObjective(
+                        "logs", "Gather oak logs", 3, 8));
+        assertThatThrownBy(() -> guidance.steps().clear())
+                .isInstanceOf(UnsupportedOperationException.class);
+        assertThatThrownBy(() -> activeStep.objectives().clear())
+                .isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getGuidance_ShouldReturnNoStepsWhenOnlyCompletedOrMissingQuestDataRemain() {
+        // Arrange
+        Fixture fixture = new Fixture();
+        fixture.campaigns.questIds = List.of("completed", "missing_status", "missing_definition");
+        Quest completed = quest("completed", "Already complete", Availability.DEFAULT);
+        fixture.quests.definitions.put(completed.id(), completed);
+        fixture.statuses.values.put("completed", QuestStatus.COMPLETED);
+        fixture.statuses.values.put("missing_definition", QuestStatus.LOCKED);
+
+        // Act
+        CampaignGuidance guidance = fixture.query.getGuidance(PLAYER_ID);
+
+        // Assert
+        assertThat(guidance.state()).isEqualTo(CampaignGuidanceState.NO_STEPS);
+        assertThat(guidance.campaignId()).contains(CAMPAIGN_ID);
+        assertThat(guidance.steps()).isEmpty();
+        assertThat(fixture.npcs.reads).isEqualTo(1);
+        assertThat(fixture.npcOffers.reads).isZero();
+        assertThat(fixture.dialogueOffers.reads).isZero();
+    }
+
+    @Test
+    void getGuidance_ShouldOfferJournalAcceptanceWithoutAnNpcForUnlockedDefaultQuest() {
+        // Arrange
+        Fixture fixture = new Fixture();
+        fixture.campaigns.questIds = List.of("standalone_contact_free");
+        fixture.quests.definitions.put("standalone_contact_free", quest(
+                "standalone_contact_free", "Prepare the road", Availability.DEFAULT));
+        fixture.statuses.values.put("standalone_contact_free", QuestStatus.UNLOCKED);
+
+        // Act
+        CampaignGuidance guidance = fixture.query.getGuidance(PLAYER_ID);
+
+        // Assert
+        assertThat(guidance.steps()).containsExactly(step(
+                "standalone_contact_free", "Prepare the road",
+                CampaignGuidanceAction.ACCEPT_FROM_JOURNAL));
+        assertThat(fixture.npcOffers.reads).isZero();
+        assertThat(fixture.dialogueOffers.reads).isZero();
+    }
+
+    @Test
+    void getGuidance_ShouldShowReachableDialogueAcceptanceForUnlockedQuest() {
+        // Arrange
+        Fixture fixture = new Fixture();
+        fixture.campaigns.questIds = List.of("dialogue_only");
+        Quest dialogueOnly = quest("dialogue_only", "Dialogue quest", Availability.DIALOGUE);
+        fixture.quests.definitions.put(dialogueOnly.id(), dialogueOnly);
+        fixture.statuses.values.put("dialogue_only", QuestStatus.UNLOCKED);
+        fixture.dialogueOffers.byNpc.put("alpha", List.of(
+                new DialogueQuestOffer("alpha", "dialogue_only")));
+        fixture.npcs.definitions = List.of(npc("alpha", "Farmer Elin"));
+
+        // Act
+        CampaignGuidance guidance = fixture.query.getGuidance(PLAYER_ID);
+
+        // Assert
+        assertThat(guidance.state()).isEqualTo(CampaignGuidanceState.AVAILABLE);
+        assertThat(guidance.steps()).containsExactly(contactStep(
+                "dialogue_only", "Dialogue quest", CampaignGuidanceAction.ACCEPT_IN_DIALOGUE,
+                "alpha", "Farmer Elin"));
+    }
+
+    @Test
+    void getGuidance_ShouldFollowTheCurrentTrackedCampaignOnEachRead() {
+        // Arrange
+        Fixture fixture = new Fixture();
+        fixture.campaigns.definitions.put("side_story", campaign("side_story"));
+        fixture.campaigns.questIds = List.of("first_quest");
+        fixture.quests.definitions.put(
+                "first_quest", quest("first_quest", "First quest", Availability.DEFAULT));
+        fixture.quests.definitions.put(
+                "second_quest", quest("second_quest", "Second quest", Availability.DEFAULT));
+        fixture.statuses.values.put("first_quest", QuestStatus.READY);
+        fixture.statuses.values.put("second_quest", QuestStatus.ACTIVE);
+
+        // Act
+        CampaignGuidance first = fixture.query.getGuidance(PLAYER_ID);
+        fixture.campaignState.trackedCampaign = Optional.of("side_story");
+        fixture.campaigns.questIds = List.of("second_quest");
+        CampaignGuidance second = fixture.query.getGuidance(PLAYER_ID);
+
+        // Assert
+        assertThat(first.campaignId()).contains(CAMPAIGN_ID);
+        assertThat(first.highlightedStep().orElseThrow().questId()).isEqualTo("first_quest");
+        assertThat(second.campaignId()).contains("side_story");
+        assertThat(second.highlightedStep().orElseThrow().questId()).isEqualTo("second_quest");
+        assertThat(fixture.campaignState.trackedReads).isEqualTo(2);
+        assertThat(fixture.campaignState.statusReads).isEqualTo(2);
+    }
+
+    @Test
+    void getGuidance_ShouldDiscardSnapshotWhenReadinessGenerationChangesDuringQuery() {
+        // Arrange
+        Fixture fixture = new Fixture();
+        fixture.readiness.answers = List.of(
+                new PlayerDataReadiness(1, PlayerDataReadinessState.READY),
+                new PlayerDataReadiness(2, PlayerDataReadinessState.READY));
+        fixture.campaigns.questIds = List.of("ready");
+        Quest ready = quest("ready", "Ready quest", Availability.DEFAULT);
+        fixture.quests.definitions.put(ready.id(), ready);
+        fixture.statuses.values.put("ready", QuestStatus.READY);
+
+        // Act
+        CampaignGuidance guidance = fixture.query.getGuidance(PLAYER_ID);
+
+        // Assert
+        assertThat(guidance).isEqualTo(new CampaignGuidance(
+                2, CampaignGuidanceState.LOADING, Optional.empty(), List.of()));
+        assertThat(fixture.readiness.reads).isEqualTo(2);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = PlayerDataReadinessState.class, names = {"FAILED", "UNAVAILABLE"})
+    void getGuidance_ShouldDiscardSnapshotWhenReadinessIsLostDuringQuery(
+            PlayerDataReadinessState state
+    ) {
+        // Arrange
+        Fixture fixture = new Fixture();
+        fixture.readiness.answers = List.of(
+                new PlayerDataReadiness(1, PlayerDataReadinessState.READY),
+                new PlayerDataReadiness(1, state));
+        fixture.campaigns.questIds = List.of("ready");
+        Quest ready = quest("ready", "Ready quest", Availability.DEFAULT);
+        fixture.quests.definitions.put(ready.id(), ready);
+        fixture.statuses.values.put("ready", QuestStatus.READY);
+
+        // Act
+        CampaignGuidance guidance = fixture.query.getGuidance(PLAYER_ID);
+
+        // Assert
+        assertThat(guidance).isEqualTo(new CampaignGuidance(
+                1, guidanceState(state), Optional.empty(), List.of()));
+        assertThat(fixture.readiness.reads).isEqualTo(2);
+    }
+
+    private static CampaignGuidanceState guidanceState(PlayerDataReadinessState state) {
+        return switch (state) {
+            case LOADING -> CampaignGuidanceState.LOADING;
+            case FAILED -> CampaignGuidanceState.FAILED;
+            case UNAVAILABLE -> CampaignGuidanceState.UNAVAILABLE;
+            case READY -> throw new IllegalArgumentException("Expected a non-ready state");
+        };
+    }
+
+    private static CampaignGuidanceStep step(
+            String questId, String questName, CampaignGuidanceAction action
+    ) {
+        return new CampaignGuidanceStep(
+                questId, questName, action, Optional.empty(), List.of());
+    }
+
+    private static CampaignGuidanceStep contactStep(
+            String questId,
+            String questName,
+            CampaignGuidanceAction action,
+            String npcId,
+            String displayName
+    ) {
+        return new CampaignGuidanceStep(
+                questId, questName, action,
+                Optional.of(new CampaignGuidanceContact(npcId, displayName,
+                        Optional.of(new GuidanceLocation("world", 0, 64, 0)))), List.of());
+    }
+
+    private static Quest quest(String id, String name, Availability availability) {
+        return Quest.builder()
+                .id(id)
+                .name(name)
+                .method(availability)
+                .questType(QuestType.EXPLORATION)
+                .build();
+    }
+
+    private static NpcDefinition npc(String id, String displayName) {
+        return new NpcDefinition(id, displayName, null, "world", 0, 64, 0, 0);
+    }
+
+    private static final class Fixture {
+
+        private final FakeReadiness readiness = new FakeReadiness();
+        private final FakeCampaignState campaignState = new FakeCampaignState();
+        private final FakeCampaignRepository campaigns = new FakeCampaignRepository();
+        private final FakeQuestService quests = new FakeQuestService();
+        private final FakeQuestStatusService statuses = new FakeQuestStatusService();
+        private final FakeQuestProgressService progress = new FakeQuestProgressService();
+        private final FakeNpcCatalog npcs = new FakeNpcCatalog();
+        private final FakeNpcQuestOfferQuery npcOffers = new FakeNpcQuestOfferQuery();
+        private final FakeDialogueQuestOfferQuery dialogueOffers =
+                new FakeDialogueQuestOfferQuery();
+        private final CampaignGuidanceQuery query = new CampaignGuidanceQueryService(
+                readiness, campaignState, campaigns, quests, statuses, progress,
+                npcs, npcOffers, dialogueOffers);
+
+        private Fixture() {
+            campaigns.definitions.put(CAMPAIGN_ID, campaign(CAMPAIGN_ID));
+        }
+    }
+
+    private static Campaign campaign(String id) {
+        Campaign campaign = new Campaign();
+        campaign.setId(id);
+        campaign.setName(id);
+        return campaign;
+    }
+
+    private static final class FakeReadiness implements PlayerDataReadinessQuery {
+
+        private PlayerDataReadiness current = new PlayerDataReadiness(
+                1, PlayerDataReadinessState.READY);
+        private List<PlayerDataReadiness> answers = List.of();
+        private int reads;
+
+        @Override
+        public PlayerDataReadiness getReadiness(UUID playerId) {
+            reads++;
+            if (reads <= answers.size()) {
+                return answers.get(reads - 1);
+            }
+            return current;
+        }
+    }
+
+    private static final class FakeCampaignState implements PlayerCampaignStateReader {
+
+        private Optional<String> trackedCampaign = Optional.of(CAMPAIGN_ID);
+        private Optional<CampaignStatus> campaignStatus = Optional.of(CampaignStatus.IN_PROGRESS);
+        private int trackedReads;
+        private int statusReads;
+
+        @Override
+        public Optional<String> getTrackedCampaign(UUID playerId) {
+            trackedReads++;
+            return trackedCampaign;
+        }
+
+        @Override
+        public Optional<CampaignStatus> getCampaignStatus(UUID playerId, String campaignId) {
+            statusReads++;
+            return campaignStatus;
+        }
+
+        @Override
+        public Map<String, CampaignStatus> getCampaignStatuses(UUID playerId) {
+            throw new AssertionError("guidance reads the tracked campaign status only");
+        }
+
+        @Override
+        public Set<String> getCampaignIdsWithStatus(UUID playerId, CampaignStatus status) {
+            throw new AssertionError("guidance reads the tracked campaign status only");
+        }
+    }
+
+    private static final class FakeCampaignRepository implements CampaignRepository {
+
+        private final Map<String, Campaign> definitions = new LinkedHashMap<>();
+        private List<String> questIds = List.of();
+        private int reads;
+
+        @Override
+        public List<Campaign> findAll() {
+            reads++;
+            return List.copyOf(definitions.values());
+        }
+
+        @Override
+        public Optional<Campaign> findById(String campaignId) {
+            reads++;
+            return Optional.ofNullable(definitions.get(campaignId));
+        }
+
+        @Override
+        public List<String> getQuestKeys(String campaignId) {
+            reads++;
+            return questIds;
+        }
+
+        @Override
+        public Optional<String> findCampaignIdForQuest(String questKey) {
+            reads++;
+            return Optional.empty();
+        }
+
+        @Override
+        public Set<String> getStandaloneQuestNames() {
+            reads++;
+            return Set.of();
+        }
+    }
+
+    private static final class FakeQuestService implements QuestCatalogQuery {
+
+        private final Map<String, Quest> definitions = new LinkedHashMap<>();
+        private final List<String> requestedIds = new ArrayList<>();
+        private int reads;
+
+        @Override
+        public Map<String, Quest> allQuests() {
+            throw new AssertionError("guidance must not load all quests");
+        }
+
+        @Override
+        public Map<String, Quest> playableQuests() {
+            throw new AssertionError("guidance must not load playable quests");
+        }
+
+        @Override
+        public Optional<Quest> getQuest(String key) {
+            reads++;
+            requestedIds.add(key);
+            return Optional.ofNullable(definitions.get(key));
+        }
+    }
+
+    private static final class FakeQuestStatusService implements QuestStatusQuery {
+
+        private final Map<String, QuestStatus> values = new HashMap<>();
+        private int reads;
+
+        @Override
+        public boolean isActive(UUID player, String questKey) {
+            throw new AssertionError("guidance should read one status snapshot");
+        }
+
+        @Override
+        public Map<String, QuestStatus> allFor(UUID playerId) {
+            reads++;
+            return Map.copyOf(values);
+        }
+
+        @Override
+        public Optional<QuestStatus> statusOf(UUID player, String quest) {
+            throw new AssertionError("guidance should read one status snapshot");
+        }
+
+        @Override
+        public Set<String> keysWithStatus(UUID player, QuestStatus questStatus) {
+            throw new AssertionError("guidance should read one status snapshot");
+        }
+    }
+
+    private static final class FakeQuestProgressService implements QuestProgressQuery {
+
+        private final Map<String, Map<String, Integer>> values = new HashMap<>();
+        private int reads;
+
+        @Override
+        public int currentProgress(UUID player, String questKey, String objectiveKey) {
+            throw new AssertionError("guidance should copy one progress snapshot");
+        }
+
+        @Override
+        public Map<String, Integer> progressOf(UUID player, String questKey) {
+            reads++;
+            return values.getOrDefault(questKey, Map.of());
+        }
+
+        @Override
+        public Map<String, Map<String, Integer>> allProgressOf(UUID player) {
+            throw new AssertionError("guidance reads progress of selected quests only");
+        }
+    }
+
+    private static final class FakeNpcCatalog implements NpcCatalogQuery {
+
+        private List<NpcDefinition> definitions = List.of();
+        private int reads;
+
+        @Override
+        public Optional<NpcDefinition> find(String npcId) {
+            throw new AssertionError("guidance should use loaded NPC definitions");
+        }
+
+        @Override
+        public List<NpcDefinition> all() {
+            reads++;
+            return definitions;
+        }
+
+        @Override
+        public String displayNameOf(String npcId) {
+            return definitions.stream().filter(definition -> definition.id().equals(npcId))
+                    .findFirst().map(NpcDefinition::displayName)
+                    .filter(name -> !name.isBlank()).orElse(npcId);
+        }
+    }
+
+    private static final class FakeNpcQuestOfferQuery implements NpcQuestOfferQuery {
+
+        private final Map<String, List<NpcQuestOffer>> byNpc = new HashMap<>();
+        private final List<String> requestedNpcIds = new ArrayList<>();
+        private int reads;
+
+        @Override
+        public List<NpcQuestOffer> findOffers(UUID playerId, String npcId) {
+            reads++;
+            requestedNpcIds.add(npcId);
+            return byNpc.getOrDefault(npcId, List.of());
+        }
+    }
+
+    private static final class FakeDialogueQuestOfferQuery implements DialogueQuestOfferQuery {
+
+        private final Map<String, List<DialogueQuestOffer>> byNpc = new HashMap<>();
+        private final List<String> requestedNpcIds = new ArrayList<>();
+        private int reads;
+
+        @Override
+        public List<DialogueQuestOffer> findReachableOffers(UUID playerId, String npcId) {
+            reads++;
+            requestedNpcIds.add(npcId);
+            return byNpc.getOrDefault(npcId, List.of());
+        }
+    }
+}

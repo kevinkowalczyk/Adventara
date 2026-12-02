@@ -1,0 +1,180 @@
+package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objectives;
+
+import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
+
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveType;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.ObjectiveConfig;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.QuestConfig;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.QuestValidationContext;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.ValidationResult;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectiveValidationMessages;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectivesUniqueKeyRule;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class ObjectivesUniqueKeyRuleTest {
+
+    private static final String QUEST_NAME = "TestQuest";
+
+    private final ObjectivesUniqueKeyRule rule =
+            new ObjectivesUniqueKeyRule();
+
+    private QuestConfig quest;
+
+    @BeforeEach
+    void setUp() {
+        quest = new QuestConfig();
+        quest.setName(QUEST_NAME);
+        quest.setObjectives(new ArrayList<>());
+    }
+
+    @Test
+    void validate_nullObjectivesShouldReturnNoErrors() {
+        quest.setObjectives(null);
+
+        List<ValidationResult> errors = validate();
+
+        assertThat(errors)
+                .isEmpty();
+    }
+
+    @Test
+    void validate_emptyObjectivesShouldReturnNoErrors() {
+        quest.setObjectives(List.of());
+
+        List<ValidationResult> errors = validate();
+
+        assertThat(errors)
+                .isEmpty();
+    }
+
+    @Test
+    void validate_uniqueTitlesShouldReturnNoErrors() {
+        quest.setObjectives(List.of(
+                objective("Kill Spiders"),
+                objective("Collect Wood")
+        ));
+
+        List<ValidationResult> errors = validate();
+
+        assertThat(errors)
+                .isEmpty();
+    }
+
+    @Test
+    void validate_duplicateTitleShouldReturnErrorForEachDuplicateObjective() {
+        quest.setObjectives(List.of(
+                objective("Kill Spiders"),
+                objective("Kill Spiders")
+        ));
+
+        List<ValidationResult> errors = validate();
+
+        assertThat(errors)
+                .hasSize(2)
+                .extracting(ValidationResult::message)
+                .containsExactly(
+                        ObjectiveValidationMessages
+                                .objectiveHasNoUniqueTitle("Kill Spiders"),
+                        ObjectiveValidationMessages
+                                .objectiveHasNoUniqueTitle("Kill Spiders")
+                );
+
+        assertThat(errors)
+                .allSatisfy(error ->
+                        assertThat(error.questKey())
+                                .isEqualTo(QUEST_NAME)
+                );
+    }
+
+    @Test
+    void validate_emptyTitleShouldBeIgnored() {
+        quest.setObjectives(List.of(
+                objective(""),
+                objective("")
+        ));
+
+        List<ValidationResult> errors = validate();
+
+        assertThat(errors)
+                .isEmpty();
+    }
+
+    @Test
+    void validate_nullTitleShouldBeIgnored() {
+        quest.setObjectives(List.of(
+                objective(null),
+                objective(null)
+        ));
+
+        List<ValidationResult> errors = validate();
+
+        assertThat(errors)
+                .isEmpty();
+    }
+
+    @Test
+    void validate_titlesShouldBeComparedCaseSensitively() {
+        quest.setObjectives(List.of(
+                objective("Kill Spiders"),
+                objective("kill spiders")
+        ));
+
+        List<ValidationResult> errors = validate();
+
+        assertThat(errors)
+                .isEmpty();
+    }
+
+    @Test
+    void validate_multipleDuplicateTitlesShouldReturnAllErrors() {
+        quest.setObjectives(List.of(
+                objective("Kill Spiders"),
+                objective("Kill Spiders"),
+                objective("Collect Wood"),
+                objective("Collect Wood")
+        ));
+
+        List<ValidationResult> errors = validate();
+
+        assertThat(errors)
+                .hasSize(4)
+                .extracting(ValidationResult::message)
+                .containsExactlyInAnyOrder(
+                        ObjectiveValidationMessages
+                                .objectiveHasNoUniqueTitle("Kill Spiders"),
+                        ObjectiveValidationMessages
+                                .objectiveHasNoUniqueTitle("Kill Spiders"),
+                        ObjectiveValidationMessages
+                                .objectiveHasNoUniqueTitle("Collect Wood"),
+                        ObjectiveValidationMessages
+                                .objectiveHasNoUniqueTitle("Collect Wood")
+                );
+    }
+
+    private ObjectiveConfig objective(String title) {
+        ObjectiveConfig objective = new ObjectiveConfig();
+        objective.setKey(title);
+        objective.setTitle(title);
+        objective.setType(ObjectiveType.ENTITY_KILL);
+        objective.setTarget("minecraft:spider");
+        objective.setAmount(1);
+        return objective;
+    }
+
+    private List<ValidationResult> validate() {
+        return rule.validate(createContext());
+    }
+
+    private QuestValidationContext createContext() {
+        return new QuestValidationContext(
+                quest,
+                List.of(quest),
+                Set.of(QUEST_NAME),
+                Set.of(), Set.of()
+        );
+    }
+}
