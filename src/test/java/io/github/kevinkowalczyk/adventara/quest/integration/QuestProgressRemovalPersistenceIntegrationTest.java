@@ -13,6 +13,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.events.status.NpcInteract
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestInteractionEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.QuestDefinitionSynchronizer;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.persistence.QuestProgressPersistenceService;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.database.QuestProgressDao;
 import io.github.kevinkowalczyk.testconfig.DaoIntegrationQuestTestConfig;
@@ -48,11 +49,16 @@ class QuestProgressRemovalPersistenceIntegrationTest {
     private QuestProgressPersistenceService progressPersistence;
     @Autowired
     private QuestProgressDao progressDao;
+    @Autowired
+    private QuestDefinitionSynchronizer synchronizer;
 
     private UUID player;
 
     @BeforeEach
     void setUp() {
+        // Other tests sharing this Spring context delete the quest definitions from the database.
+        synchronizer.synchronize();
+
         player = UUID.randomUUID();
         eventBus.post(new PlayerJoinedEvent(player));
         eventBus.post(new NpcInteractionEvent(player, QUEST, "miner"));
