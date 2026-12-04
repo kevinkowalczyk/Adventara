@@ -58,3 +58,8 @@ VitePress zeigt anschließend die lokale Adresse an, üblicherweise
 - [Quest-Referenz](docs/quests/definition.md)
 - [Kampagnen](docs/campaigns/overview.md)
 - [Technische Architektur](docs/architecture/index.md)
+
+## Lizenz
+
+Adventara steht unter der [MIT-Lizenz](LICENSE). Für die verwendeten Bibliotheken
+gelten deren eigene Lizenzen.
