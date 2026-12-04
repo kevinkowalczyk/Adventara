@@ -36,7 +36,7 @@ mvn clean verify
 ```
 
 Das Plugin liegt danach unter `target/`. Wie es auf einem Server installiert
-wird, steht in der [Installationsanleitung](docs/getting-started/installation.md).
+wird, steht in der [Installationsanleitung](https://kevinkowalczyk.github.io/Adventara/getting-started/installation).
 
 ## Dokumentation lokal öffnen
 
@@ -52,12 +52,12 @@ VitePress zeigt anschließend die lokale Adresse an, üblicherweise
 
 ## Schnellzugriff
 
-- [Einführung](docs/getting-started/introduction.md)
-- [Installation](docs/getting-started/installation.md)
-- [Erste eigene Quest](docs/guides/first-quest.md)
-- [Quest-Referenz](docs/quests/definition.md)
-- [Kampagnen](docs/campaigns/overview.md)
-- [Technische Architektur](docs/architecture/index.md)
+- [Einführung](https://kevinkowalczyk.github.io/Adventara/getting-started/introduction)
+- [Installation](https://kevinkowalczyk.github.io/Adventara/getting-started/installation)
+- [Erste eigene Quest](https://kevinkowalczyk.github.io/Adventara/guides/first-quest)
+- [Quest-Referenz](https://kevinkowalczyk.github.io/Adventara/quests/definition)
+- [Kampagnen](https://kevinkowalczyk.github.io/Adventara/campaigns/overview)
+- [Technische Architektur](https://kevinkowalczyk.github.io/Adventara/architecture/)
 
 ## Lizenz
 
