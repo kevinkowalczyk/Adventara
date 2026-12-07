@@ -1,5 +1,8 @@
 package io.github.kevinkowalczyk.adventara.encounters.e2e;
 
+import io.github.kevinkowalczyk.adventara.playerdata.application.service.PlayerLoginService;
+import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
+import io.github.kevinkowalczyk.adventara.playerdata.application.port.inbound.PlayerLoginUseCase;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterStartFeedback;
 import io.github.kevinkowalczyk.adventara.encounters.application.service.EncounterOutcomeService;
 import io.github.kevinkowalczyk.adventara.encounters.application.service.EncounterStatusQueryService;
@@ -44,7 +47,6 @@ import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.persi
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
-import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerJoinedEvent;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerLeftEvent;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataLoader;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceServiceImpl;
@@ -98,6 +100,9 @@ import org.springframework.test.context.ContextConfiguration;
 public class EncounterE2ETest extends DatabaseIntegrationTest {
     private static final String ENCOUNTER = "rescue";
     private final UUID player = UUID.randomUUID();
+    @Autowired
+    private PlayerLoginUseCase logins;
+
     @Autowired private EventBus events;
     @Autowired private EncounterSessionService encounters;
     @Autowired private EncounterCacheImpl cache;
@@ -130,10 +135,10 @@ public class EncounterE2ETest extends DatabaseIntegrationTest {
 
     @Test
     void delayedStartExclusiveOwnershipAndTimeout_ShouldFailOnlyOwnerAndCancelWork() {
-        // Given two players loaded through the production join listener.
+        // Given two players connected through the production login flow.
         UUID contender = UUID.randomUUID();
-        events.post(new PlayerJoinedEvent(player));
-        events.post(new PlayerJoinedEvent(contender));
+        PlayerLogins.login(logins, player);
+        PlayerLogins.login(logins, contender);
         assertThat(cache.get(player, ENCOUNTER)).contains(EncounterStatus.INCOMPLETE);
         assertThat(dsl.fetchCount(dsl.selectFrom("encounter_definitions"))).isEqualTo(1);
         assertThat(dirty.isDirty(player)).isFalse();
@@ -207,7 +212,7 @@ public class EncounterE2ETest extends DatabaseIntegrationTest {
     @Test
     void leaveDuringPendingCleanup_ShouldPersistFailureBeforeRejoinAndReleaseOldReservation() {
         // Given a running attempt whose external entity cleanup will remain pending.
-        events.post(new PlayerJoinedEvent(player));
+        PlayerLogins.login(logins, player);
         long oldGeneration = loads.currentSession(player).orElseThrow().generation();
         events.post(new EncounterStartRequestedEvent(player, "farmer", ENCOUNTER));
         scheduler.advanceTimeBy(Duration.ofSeconds(2));
@@ -232,7 +237,7 @@ public class EncounterE2ETest extends DatabaseIntegrationTest {
                 ENCOUNTER, oldGeneration, EncounterOutcome.FAILED));
 
         // When the player rejoins before old cleanup completes.
-        events.post(new PlayerJoinedEvent(player));
+        PlayerLogins.login(logins, player);
         // Then the new login restores the failure and old cleanup releases its reservation.
         assertThat(loads.currentSession(player).orElseThrow().generation())
                 .isGreaterThan(oldGeneration);
@@ -343,6 +348,7 @@ public class EncounterE2ETest extends DatabaseIntegrationTest {
             EncounterOutcomeService.class, EncounterStatusQueryService.class,
             EncounterOutcomeListener.class, EncounterSessionService.class, EncounterStartListener.class,
             PlayerDataPersistenceServiceImpl.class, PlayerDataLoader.class, PlayerDataUnloader.class,
+            PlayerLoginService.class,
             EncounterLoaderYamlImpl.class, EncounterParserYamlImpl.class, EncounterValidatorImpl.class,
             EncounterFieldsRule.class, EncounterSpawnRule.class, EncounterWavesRule.class,
             EncounterMapper.class, EncounterRegistry.class})

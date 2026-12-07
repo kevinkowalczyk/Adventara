@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.encounters.infrastructure.lifecycle;
 
+import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
+import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import io.github.kevinkowalczyk.adventara.encounters.application.service.EncounterOutcomeService;
 import io.github.kevinkowalczyk.adventara.encounters.application.service.EncounterStatusQueryService;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -40,6 +42,9 @@ class EncounterLifecycleServiceIntegrationTest extends DatabaseIntegrationTest {
     private EncounterStatusQuery statuses;
     @Autowired
     private PlayerDataPersistenceService persistence;
+
+    @Autowired
+    private PlayerLoadCoordinator playerLoads;
     @Autowired
     private EncounterDefinitionRepository definitions;
     @Autowired
@@ -56,14 +61,14 @@ class EncounterLifecycleServiceIntegrationTest extends DatabaseIntegrationTest {
     @Test
     void lifecycleOutcomes_ShouldPersistThroughLeaveAndRejoin() {
         // Arrange
-        persistence.load(player).join();
+        PlayerLogins.joinAndLoad(playerLoads, persistence, player).join();
         // Act
         boolean failed = lifecycle.failEncounter(player, "rescue");
         persistence.saveDirtyPlayers().join();
         var failedPersisted = dao.readPlayerEncounters(player);
         boolean completed = lifecycle.completeEncounter(player, "rescue");
         persistence.saveAndRemove(player).join();
-        persistence.load(player).join();
+        PlayerLogins.joinAndLoad(playerLoads, persistence, player).join();
         boolean downgraded = lifecycle.failEncounter(player, "rescue");
         // Assert
         assertThat(failed).isTrue();
@@ -78,7 +83,7 @@ class EncounterLifecycleServiceIntegrationTest extends DatabaseIntegrationTest {
     @Test
     void unloadedPlayer_ShouldNotBeRecreatedByLateOutcome() {
         // Arrange
-        persistence.load(player).join();
+        PlayerLogins.joinAndLoad(playerLoads, persistence, player).join();
         persistence.saveAndRemove(player).join();
         // Act
         boolean completed = lifecycle.completeEncounter(player, "rescue");

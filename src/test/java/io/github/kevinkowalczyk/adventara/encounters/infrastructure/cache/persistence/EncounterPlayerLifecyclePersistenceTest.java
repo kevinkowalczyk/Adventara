@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.persistence;
 
+import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -74,7 +75,7 @@ class EncounterPlayerLifecyclePersistenceTest {
     void load_ShouldApplyEncounterStatusesOnlyAfterAsyncReadCompletes() {
         // Arrange
         // Act
-        var load = lifecycle.load(player);
+        var load = PlayerLogins.joinAndLoad(coordinator, lifecycle, player);
         // Assert
         assertThat(load).isNotDone();
         assertThat(cache.getAll(player)).isEmpty();
@@ -87,7 +88,7 @@ class EncounterPlayerLifecyclePersistenceTest {
     @Test
     void leaveBeforeLoadCompletes_ShouldNotRepopulateCache() {
         // Arrange
-        var load = lifecycle.load(player);
+        var load = PlayerLogins.joinAndLoad(coordinator, lifecycle, player);
         // Act
         var leave = lifecycle.saveAndRemove(player);
         reads.runNext();
@@ -105,9 +106,9 @@ class EncounterPlayerLifecyclePersistenceTest {
         when(dao.readPlayerEncounters(player)).thenReturn(
                 Map.of("rescue", EncounterStatus.FAILED),
                 Map.of("rescue", EncounterStatus.COMPLETED));
-        var oldLoad = lifecycle.load(player);
+        var oldLoad = PlayerLogins.joinAndLoad(coordinator, lifecycle, player);
         // Act
-        var newLoad = lifecycle.load(player);
+        var newLoad = PlayerLogins.joinAndLoad(coordinator, lifecycle, player);
         reads.runNext();
         reads.runNext();
         // Assert
@@ -119,11 +120,11 @@ class EncounterPlayerLifecyclePersistenceTest {
     @Test
     void rejoinDuringLeave_ShouldWaitForSaveAndRetainNewSessionCache() {
         // Arrange
-        coordinator.beginSession(player);
+        PlayerLogins.join(coordinator, player);
         cache.put(player, "rescue", EncounterStatus.COMPLETED);
         var leave = lifecycle.saveAndRemove(player);
         // Act
-        var newLoad = lifecycle.load(player);
+        var newLoad = PlayerLogins.joinAndLoad(coordinator, lifecycle, player);
         assertThat(reads.tasks).isEmpty();
         writes.runNext();
         reads.runNext();
@@ -140,7 +141,7 @@ class EncounterPlayerLifecyclePersistenceTest {
         var failure = new DataAccessException("read failed");
         when(dao.readPlayerEncounters(player)).thenThrow(failure);
         // Act
-        var load = lifecycle.load(player);
+        var load = PlayerLogins.joinAndLoad(coordinator, lifecycle, player);
         reads.runNext();
         var leave = lifecycle.saveAndRemove(player);
         writes.runNext();
@@ -155,7 +156,7 @@ class EncounterPlayerLifecyclePersistenceTest {
     @Test
     void failedSave_ShouldRetainDirtyCacheForAutosaveRetry() {
         // Arrange
-        coordinator.beginSession(player);
+        PlayerLogins.join(coordinator, player);
         cache.put(player, "rescue", EncounterStatus.COMPLETED);
         doThrow(new DataAccessException("write failed")).doNothing()
                 .when(dao).savePlayer(any(), any());
@@ -176,7 +177,7 @@ class EncounterPlayerLifecyclePersistenceTest {
     @Test
     void changeDuringLeaveSave_ShouldRetainOfflineDataUntilNextSuccessfulSave() {
         // Arrange
-        coordinator.beginSession(player);
+        PlayerLogins.join(coordinator, player);
         cache.put(player, "rescue", EncounterStatus.FAILED);
         doAnswer(invocation -> {
             cache.put(player, "rescue", EncounterStatus.COMPLETED);
@@ -200,7 +201,7 @@ class EncounterPlayerLifecyclePersistenceTest {
     @Test
     void offlineAutosave_ShouldRetainNewChangesAndAllowAnotherCleanupRetry() {
         // Arrange
-        coordinator.beginSession(player);
+        PlayerLogins.join(coordinator, player);
         cache.put(player, "rescue", EncounterStatus.FAILED);
         doThrow(new DataAccessException("write failed"))
                 .doAnswer(invocation -> {
@@ -230,7 +231,7 @@ class EncounterPlayerLifecyclePersistenceTest {
         when(statuses.prepareLoad(player)).thenReturn(CompletableFuture.failedFuture(
                 new DataAccessException("quest status read failed")));
         // Act
-        var load = lifecycle.load(player);
+        var load = PlayerLogins.joinAndLoad(coordinator, lifecycle, player);
         reads.runNext();
         var leave = lifecycle.saveAndRemove(player);
         writes.runNext();
@@ -244,7 +245,7 @@ class EncounterPlayerLifecyclePersistenceTest {
     @Test
     void cleanLeave_ShouldUnloadWithoutDatabaseWriteAndPreserveOtherPlayers() {
         // Arrange
-        var load = lifecycle.load(player);
+        var load = PlayerLogins.joinAndLoad(coordinator, lifecycle, player);
         reads.runNext();
         load.join();
         UUID otherPlayer = UUID.randomUUID();

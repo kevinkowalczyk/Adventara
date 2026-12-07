@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.notification.bukkit.listener;
 
+import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
 import io.github.kevinkowalczyk.adventara.encounters.application.model.EncounterStartAnsweredEvent;
 import io.github.kevinkowalczyk.adventara.encounters.application.model.EncounterStartResult;
 import static org.mockito.Mockito.mock;
@@ -48,7 +49,7 @@ class EncounterNotificationListenerTest {
 
     @BeforeEach
     void setUp() {
-        login = playerLoads.beginSession(PLAYER_ID);
+        login = PlayerLogins.join(playerLoads, PLAYER_ID);
         listener = new EncounterNotificationListener(mock(DomainEventSubscriptions.class),
                 notifications, factory, playerLoads);
         events.register(listener);
@@ -90,7 +91,7 @@ class EncounterNotificationListenerTest {
     void finished_ShouldIgnoreResultsFromAnEarlierLogin() {
         // Arrange
         var event = finished(EncounterOutcome.COMPLETED);
-        playerLoads.beginSession(PLAYER_ID);
+        PlayerLogins.join(playerLoads, PLAYER_ID);
 
         // Act
         events.post(event);

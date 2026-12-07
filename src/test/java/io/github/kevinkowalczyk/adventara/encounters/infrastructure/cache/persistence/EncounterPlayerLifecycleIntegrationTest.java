@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.persistence;
 
+import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
+import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.database.EncounterDao;
@@ -31,6 +33,9 @@ class EncounterPlayerLifecycleIntegrationTest extends DatabaseIntegrationTest {
     private EncounterDefinitionRepository definitions;
     @Autowired
     private PlayerDataPersistenceService lifecycle;
+
+    @Autowired
+    private PlayerLoadCoordinator playerLoads;
     @Autowired
     private PlayerDataCache dirty;
 
@@ -47,12 +52,12 @@ class EncounterPlayerLifecycleIntegrationTest extends DatabaseIntegrationTest {
         // Arrange
         dao.savePlayer(player, Map.of("rescue", EncounterStatus.FAILED));
         // Act
-        var initialLoad = lifecycle.load(player).join();
+        var initialLoad = PlayerLogins.joinAndLoad(playerLoads, lifecycle, player).join();
         Map<String, EncounterStatus> initialStatuses = cache.getAll(player);
         cache.put(player, "rescue", EncounterStatus.COMPLETED);
         lifecycle.saveAndRemove(player).join();
         Map<String, EncounterStatus> afterLeave = cache.getAll(player);
-        var rejoined = lifecycle.load(player).join();
+        var rejoined = PlayerLogins.joinAndLoad(playerLoads, lifecycle, player).join();
         // Assert
         assertThat(initialLoad.applied()).isTrue();
         assertThat(initialStatuses).containsExactlyInAnyOrderEntriesOf(
@@ -69,7 +74,7 @@ class EncounterPlayerLifecycleIntegrationTest extends DatabaseIntegrationTest {
     void cleanJoinLeave_ShouldLoadDefaultsWithoutPersistingStatusRows() {
         // Arrange
         // Act
-        lifecycle.load(player).join();
+        PlayerLogins.joinAndLoad(playerLoads, lifecycle, player).join();
         Map<String, EncounterStatus> loaded = cache.getAll(player);
         lifecycle.saveAndRemove(player).join();
         // Assert
@@ -82,7 +87,7 @@ class EncounterPlayerLifecycleIntegrationTest extends DatabaseIntegrationTest {
     @Test
     void dirtySave_ShouldPersistEncounterOutcomesWithoutUnloadingActivePlayer() {
         // Arrange
-        lifecycle.load(player).join();
+        PlayerLogins.joinAndLoad(playerLoads, lifecycle, player).join();
         cache.put(player, "rescue", EncounterStatus.COMPLETED);
         // Act
         lifecycle.saveDirtyPlayers().join();

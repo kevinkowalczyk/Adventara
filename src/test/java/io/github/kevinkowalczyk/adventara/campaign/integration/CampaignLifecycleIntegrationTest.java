@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.campaign.integration;
 
+import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
+import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.campaign.application.service.CampaignLifecycleService;
@@ -84,6 +86,9 @@ class CampaignLifecycleIntegrationTest {
     private QuestCatalogQuery questService;
     @Autowired
     private PlayerDataPersistenceService playerDataPersistenceService;
+
+    @Autowired
+    private PlayerLoadCoordinator playerLoads;
     @Autowired
     private CampaignDao campaignDao;
     @Autowired
@@ -106,8 +111,8 @@ class CampaignLifecycleIntegrationTest {
      * initial campaign and quest unlock rules without persisting the changes.
      */
     private void initializePlayerData() {
-        // could be replaced with eventBus.post(new PlayerJoinedEvent(playerId)); since it triggers this exact sequence
-        playerDataPersistenceService.load(playerId).join();
+        // PlayerLogins.login(...) would run this sequence through the production login flow
+        PlayerLogins.joinAndLoad(playerLoads, playerDataPersistenceService, playerId).join();
         questStatusInitializer.initializeMissing(playerId);
         campaignStatusInitializer.initializeMissing(playerId);
 
@@ -202,7 +207,7 @@ class CampaignLifecycleIntegrationTest {
 
         // Act
         playerDataPersistenceService.saveAndRemove(playerId).join();
-        playerDataPersistenceService.load(playerId).join();
+        PlayerLogins.joinAndLoad(playerLoads, playerDataPersistenceService, playerId).join();
 
         // Assert
         assertThat(campaignState.getTrackedCampaign(playerId))

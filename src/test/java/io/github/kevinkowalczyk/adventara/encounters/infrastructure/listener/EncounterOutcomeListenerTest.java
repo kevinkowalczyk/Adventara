@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.encounters.infrastructure.listener;
 
+import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
 import io.github.kevinkowalczyk.adventara.encounters.application.service.EncounterOutcomeService;
 import io.github.kevinkowalczyk.adventara.encounters.application.service.EncounterStatusQueryService;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -73,7 +74,7 @@ public class EncounterOutcomeListenerTest {
     @BeforeEach
     void setUp() {
         events.register(listener);
-        login = coordinator.beginSession(player);
+        login = PlayerLogins.join(coordinator, player);
         coordinator.applyLoadedData(login,
                 () -> cache.putAll(player, Map.of("rescue", EncounterStatus.INCOMPLETE)));
     }
@@ -100,7 +101,7 @@ public class EncounterOutcomeListenerTest {
     void rejoinBeforeCacheHandover_ShouldStillApplyTheOldResultForItsPendingSave() {
         // Arrange
         coordinator.endCurrentSession(player);
-        var newer = coordinator.beginSession(player);
+        var newer = PlayerLogins.join(coordinator, player);
         // Act
         var applied = listener.publish(result(EncounterOutcome.COMPLETED)).toCompletableFuture();
         // Assert
@@ -114,7 +115,7 @@ public class EncounterOutcomeListenerTest {
     @Test
     void resultFromOldCacheGeneration_ShouldNotChangeTheNewlyLoadedLogin() {
         // Arrange
-        var newer = coordinator.beginSession(player);
+        var newer = PlayerLogins.join(coordinator, player);
         coordinator.applyLoadedData(newer, () -> { });
         // Act
         var applied = listener.publish(result(EncounterOutcome.COMPLETED)).toCompletableFuture();

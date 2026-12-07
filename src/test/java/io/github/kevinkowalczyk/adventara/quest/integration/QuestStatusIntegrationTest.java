@@ -1,9 +1,10 @@
 package io.github.kevinkowalczyk.adventara.quest.integration;
 
+import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
+import io.github.kevinkowalczyk.adventara.playerdata.application.port.inbound.PlayerLoginUseCase;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.kevinkowalczyk.adventara.TestConfig;
-import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerJoinedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestInteractionEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestReadyEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
@@ -23,6 +24,9 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 class QuestStatusIntegrationTest {
 
     @Autowired
+    private PlayerLoginUseCase logins;
+
+    @Autowired
     QuestStatusQuery statuses;
 
     @Autowired
@@ -33,7 +37,7 @@ class QuestStatusIntegrationTest {
     @BeforeEach
     void setup() {
         player = UUID.randomUUID();
-        eventBus.post(new PlayerJoinedEvent(player));
+        PlayerLogins.login(logins, player);
     }
 
     @Test
