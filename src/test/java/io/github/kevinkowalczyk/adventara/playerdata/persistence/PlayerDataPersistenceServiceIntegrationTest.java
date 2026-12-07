@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.playerdata.persistence;
 
+import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
+import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -55,6 +57,9 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
 
     @Autowired
     private PlayerDataPersistenceService persistenceService;
+
+    @Autowired
+    private PlayerLoadCoordinator playerLoads;
 
     @Autowired
     private PlayerDataCache playerDataCache;
@@ -148,7 +153,7 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
         campaignDao.insertInitial(player, List.of(CAMPAIGN_ID));
         campaignDao.setCampaignStatus(player, CAMPAIGN_ID, CampaignStatus.AVAILABLE);
 
-        persistenceService.load(player).join();
+        PlayerLogins.joinAndLoad(playerLoads, persistenceService, player).join();
 
         assertThat(skillCache.getSkill(player, SkillType.MINING))
                 .hasValueSatisfying(skill -> assertThat(skill.snapshot())
@@ -165,11 +170,11 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
     void campaignStatus_ShouldRemainIdenticalAfterSaveUnloadAndReload() {
         UUID player = UUID.randomUUID();
         campaignDao.insertInitial(player, List.of(CAMPAIGN_ID));
-        persistenceService.load(player).join();
+        PlayerLogins.joinAndLoad(playerLoads, persistenceService, player).join();
         campaignCache.put(player, CAMPAIGN_ID, CampaignStatus.COMPLETED);
 
         persistenceService.saveAndRemove(player).join();
-        persistenceService.load(player).join();
+        PlayerLogins.joinAndLoad(playerLoads, persistenceService, player).join();
 
         assertThat(campaignCache.get(player, CAMPAIGN_ID)).contains(CampaignStatus.COMPLETED);
         assertThat(playerDataCache.isDirty(player)).isFalse();
@@ -178,7 +183,7 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
     @Test
     void achievements_ShouldRetainUnlockTimeAndPartialProgressAfterSaveUnloadAndReload() {
         UUID player = UUID.randomUUID();
-        persistenceService.load(player).join();
+        PlayerLogins.joinAndLoad(playerLoads, persistenceService, player).join();
         Instant unlockedAt = Instant.parse("2026-10-05T10:15:30.123456789Z");
         AchievementStatisticKey statistic
                 = new AchievementStatisticKey(ActionStatisticType.BLOCK_BROKEN,
@@ -194,7 +199,7 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
         assertThat(achievementDao.load(player)).isEqualTo(snapshot);
         assertThat(playerDataCache.isDirty(player)).isFalse();
 
-        persistenceService.load(player).join();
+        PlayerLogins.joinAndLoad(playerLoads, persistenceService, player).join();
 
         assertThat(achievementCache.snapshot(player)).isEqualTo(snapshot);
         assertThat(playerDataCache.isDirty(player)).isFalse();
