@@ -99,7 +99,7 @@ class CampaignCacheTest {
         campaignCache.loadTrackedCampaign(PLAYER_ID, Optional.of(STORY_CAMPAIGN_ID));
 
         // Assert
-        assertThat(campaignCache.getTrackedCampaign(PLAYER_ID))
+        assertThat(campaignCache.getTrackedCampaignId(PLAYER_ID))
                 .as("tracked campaign restored from persistence")
                 .contains(STORY_CAMPAIGN_ID);
         assertThat(playerDataCache.isDirty(PLAYER_ID))
@@ -116,7 +116,7 @@ class CampaignCacheTest {
         campaignCache.setTrackedCampaign(PLAYER_ID, PLAYTEST_CAMPAIGN_ID);
 
         // Assert
-        assertThat(campaignCache.getTrackedCampaign(PLAYER_ID))
+        assertThat(campaignCache.getTrackedCampaignId(PLAYER_ID))
                 .as("only the newly selected campaign should remain tracked")
                 .contains(PLAYTEST_CAMPAIGN_ID);
         assertThat(playerDataCache.isDirty(PLAYER_ID))
@@ -152,7 +152,7 @@ class CampaignCacheTest {
         assertThat(campaignCache.getAll(PLAYER_ID))
                 .as("campaign statuses after unloading player data")
                 .isEmpty();
-        assertThat(campaignCache.getTrackedCampaign(PLAYER_ID))
+        assertThat(campaignCache.getTrackedCampaignId(PLAYER_ID))
                 .as("tracked campaign after unloading player data")
                 .isEmpty();
     }

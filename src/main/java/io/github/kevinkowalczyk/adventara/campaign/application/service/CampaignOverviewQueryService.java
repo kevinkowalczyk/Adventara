@@ -44,23 +44,23 @@ public class CampaignOverviewQueryService implements CampaignOverviewQuery {
     @Override
     public List<CampaignOverviewEntry> overviewFor(UUID player) {
         Objects.requireNonNull(player, "player");
-        Optional<String> trackedCampaign = campaignState.getTrackedCampaign(player);
+        Optional<String> trackedCampaignId = campaignState.getTrackedCampaignId(player);
         Map<String, CampaignStatus> campaignStatuses = campaignState.getCampaignStatuses(player);
         Map<QuestId, QuestStatus> questStatusSnapshot = questStatuses.allFor(player);
-        Optional<String> nextGuidanceStep = trackedCampaign
+        Optional<String> nextGuidanceStep = trackedCampaignId
                 .map(ignored -> guidanceQuery.getGuidance(player))
                 .map(guidancePresenter::present)
                 .flatMap(presentation -> presentation.highlightedStep())
                 .map(text -> text.lines().findFirst().orElse(text));
         return campaigns.findAll().stream()
-                .map(campaign -> card(campaign, trackedCampaign,
+                .map(campaign -> card(campaign, trackedCampaignId,
                         campaignStatuses, questStatusSnapshot, nextGuidanceStep))
                 .toList();
     }
 
     private CampaignOverviewEntry card(
             Campaign campaign,
-            Optional<String> trackedCampaign,
+            Optional<String> trackedCampaignId,
             Map<String, CampaignStatus> campaignStatuses,
             Map<QuestId, QuestStatus> questStatusSnapshot,
             Optional<String> nextGuidanceStep
@@ -73,7 +73,7 @@ public class CampaignOverviewQueryService implements CampaignOverviewQuery {
                 .filter(questId -> questStatusSnapshot.get(questId) == QuestStatus.COMPLETED)
                 .count();
         boolean isTracked = status == CampaignStatus.IN_PROGRESS
-                && trackedCampaign.filter(campaignId::equals).isPresent();
+                && trackedCampaignId.filter(campaignId::equals).isPresent();
         Optional<String> nextStep = isTracked
                 ? nextGuidanceStep
                 : Optional.empty();

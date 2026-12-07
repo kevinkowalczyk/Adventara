@@ -19,8 +19,8 @@ public class CampaignStateQueryService implements PlayerCampaignStateReader {
     private final CampaignStateStore store;
 
     @Override
-    public Optional<String> getTrackedCampaign(UUID playerId) {
-        return store.getTrackedCampaign(playerId);
+    public Optional<String> getTrackedCampaignId(UUID playerId) {
+        return store.getTrackedCampaignId(playerId);
     }
 
     @Override

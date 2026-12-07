@@ -87,8 +87,8 @@ public class CampaignCacheImpl implements CampaignCache {
             if (campaigns == null) {
                 campaigns = new PlayerCampaigns();
             }
-            changed[0] = !campaignId.equals(campaigns.trackedCampaign);
-            campaigns.trackedCampaign = campaignId;
+            changed[0] = !campaignId.equals(campaigns.trackedCampaignId);
+            campaigns.trackedCampaignId = campaignId;
             return campaigns;
         });
         if (changed[0]) {
@@ -105,23 +105,23 @@ public class CampaignCacheImpl implements CampaignCache {
                 }
                 campaigns = new PlayerCampaigns();
             }
-            campaigns.trackedCampaign = campaignId.orElse(null);
+            campaigns.trackedCampaignId = campaignId.orElse(null);
             return campaigns;
         });
     }
 
     @Override
-    public Optional<String> getTrackedCampaign(UUID playerId) {
+    public Optional<String> getTrackedCampaignId(UUID playerId) {
         PlayerCampaigns campaigns = cache.get(playerId);
-        return campaigns == null ? Optional.empty() : Optional.ofNullable(campaigns.trackedCampaign);
+        return campaigns == null ? Optional.empty() : Optional.ofNullable(campaigns.trackedCampaignId);
     }
 
     @Override
     public void clearTrackedCampaign(UUID playerId) {
         boolean[] changed = {false};
         cache.computeIfPresent(playerId, (ignored, campaigns) -> {
-            changed[0] = campaigns.trackedCampaign != null;
-            campaigns.trackedCampaign = null;
+            changed[0] = campaigns.trackedCampaignId != null;
+            campaigns.trackedCampaignId = null;
             return campaigns;
         });
         if (changed[0]) {
@@ -137,6 +137,6 @@ public class CampaignCacheImpl implements CampaignCache {
     /** Statuses and selection leave the cache together when a player unloads. */
     private static final class PlayerCampaigns {
         private final Map<String, CampaignStatus> statuses = new ConcurrentHashMap<>();
-        private volatile String trackedCampaign;
+        private volatile String trackedCampaignId;
     }
 }

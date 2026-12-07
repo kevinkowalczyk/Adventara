@@ -36,8 +36,8 @@ class CampaignStateQueryServiceTest {
 
     @Test
     void getTrackedCampaign_ShouldReturnCachedSelection() {
-        assertThat(query.getTrackedCampaign(player)).contains(STORY);
-        assertThat(query.getTrackedCampaign(UUID.randomUUID())).isEmpty();
+        assertThat(query.getTrackedCampaignId(player)).contains(STORY);
+        assertThat(query.getTrackedCampaignId(UUID.randomUUID())).isEmpty();
     }
 
     @Test

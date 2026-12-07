@@ -21,8 +21,8 @@ public class YamlCampaignRepositoryImpl implements CampaignRepository {
 
     private final List<Campaign> campaigns;
     private final Map<String, Campaign> campaignsById;
-    private final Map<String, List<QuestId>> questNamesByCampaignId;
-    private final Map<QuestId, String> campaignIdByQuestName;
+    private final Map<String, List<QuestId>> questIdsByCampaignId;
+    private final Map<QuestId, String> campaignIdByQuestId;
     private final Set<QuestId> standaloneQuestIds;
 
     public YamlCampaignRepositoryImpl(
@@ -32,7 +32,7 @@ public class YamlCampaignRepositoryImpl implements CampaignRepository {
     ) {
         List<Campaign> campaigns = loadCampaigns(campaignLoader, resourceNames);
         Map<String, Campaign> campaignsById = new LinkedHashMap<>();
-        Map<String, List<QuestId>> questNamesByCampaignId = new LinkedHashMap<>();
+        Map<String, List<QuestId>> questIdsByCampaignId = new LinkedHashMap<>();
         Map<QuestId, String> campaignIdByQuestId = new LinkedHashMap<>();
 
         for (Campaign campaign : campaigns) {
@@ -45,15 +45,15 @@ public class YamlCampaignRepositoryImpl implements CampaignRepository {
             if (configuredQuests.stream().anyMatch(Objects::isNull)) {
                 throw new CampaignException("Quest name in campaign " + campaignId + " must not be blank");
             }
-            List<QuestId> questNames = List.copyOf(configuredQuests);
-            questNamesByCampaignId.put(campaignId, questNames);
+            List<QuestId> questIds = List.copyOf(configuredQuests);
+            questIdsByCampaignId.put(campaignId, questIds);
 
-            for (QuestId questName : questNames) {
-                String previousCampaignId = campaignIdByQuestId.putIfAbsent(questName, campaignId);
+            for (QuestId questId : questIds) {
+                String previousCampaignId = campaignIdByQuestId.putIfAbsent(questId, campaignId);
                 if (previousCampaignId != null) {
                     throw new CampaignException(
                             "Quest '%s' belongs to multiple campaigns: %s and %s"
-                                    .formatted(questName, previousCampaignId, campaignId)
+                                    .formatted(questId, previousCampaignId, campaignId)
                     );
                 }
             }
@@ -64,8 +64,8 @@ public class YamlCampaignRepositoryImpl implements CampaignRepository {
 
         this.campaignsById = Map.copyOf(campaignsById);
         this.campaigns = List.copyOf(campaigns);
-        this.questNamesByCampaignId = Map.copyOf(questNamesByCampaignId);
-        this.campaignIdByQuestName = Map.copyOf(campaignIdByQuestId);
+        this.questIdsByCampaignId = Map.copyOf(questIdsByCampaignId);
+        this.campaignIdByQuestId = Map.copyOf(campaignIdByQuestId);
         this.standaloneQuestIds = Set.copyOf(standaloneQuestIds);
     }
 
@@ -81,12 +81,12 @@ public class YamlCampaignRepositoryImpl implements CampaignRepository {
 
     @Override
     public List<QuestId> getQuestIds(String campaignId) {
-        return questNamesByCampaignId.getOrDefault(campaignId, List.of());
+        return questIdsByCampaignId.getOrDefault(campaignId, List.of());
     }
 
     @Override
     public Optional<String> findCampaignIdForQuest(QuestId questId) {
-        return Optional.ofNullable(campaignIdByQuestName.get(questId));
+        return Optional.ofNullable(campaignIdByQuestId.get(questId));
     }
 
     @Override

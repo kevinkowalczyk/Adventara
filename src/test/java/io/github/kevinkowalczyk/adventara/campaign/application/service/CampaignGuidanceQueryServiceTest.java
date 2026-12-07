@@ -121,7 +121,7 @@ class CampaignGuidanceQueryServiceTest {
     void getGuidance_ShouldDistinguishNoTrackedCampaignFromAnotherActiveCampaign() {
         // Arrange
         Fixture fixture = new Fixture();
-        fixture.campaignState.trackedCampaign = Optional.empty();
+        fixture.campaignState.trackedCampaignId = Optional.empty();
 
         // Act
         CampaignGuidance guidance = fixture.query.getGuidance(PLAYER_ID);
@@ -455,7 +455,7 @@ class CampaignGuidanceQueryServiceTest {
 
         // Act
         CampaignGuidance first = fixture.query.getGuidance(PLAYER_ID);
-        fixture.campaignState.trackedCampaign = Optional.of("side_story");
+        fixture.campaignState.trackedCampaignId = Optional.of("side_story");
         fixture.campaigns.questIds = List.of(QuestId.of("second_quest"));
         CampaignGuidance second = fixture.query.getGuidance(PLAYER_ID);
 
@@ -602,15 +602,15 @@ class CampaignGuidanceQueryServiceTest {
 
     private static final class FakeCampaignState implements PlayerCampaignStateReader {
 
-        private Optional<String> trackedCampaign = Optional.of(CAMPAIGN_ID);
+        private Optional<String> trackedCampaignId = Optional.of(CAMPAIGN_ID);
         private Optional<CampaignStatus> campaignStatus = Optional.of(CampaignStatus.IN_PROGRESS);
         private int trackedReads;
         private int statusReads;
 
         @Override
-        public Optional<String> getTrackedCampaign(UUID playerId) {
+        public Optional<String> getTrackedCampaignId(UUID playerId) {
             trackedReads++;
-            return trackedCampaign;
+            return trackedCampaignId;
         }
 
         @Override

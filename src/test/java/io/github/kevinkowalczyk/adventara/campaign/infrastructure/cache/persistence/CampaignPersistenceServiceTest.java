@@ -45,7 +45,7 @@ class CampaignPersistenceServiceTest {
                 CampaignStatus.IN_PROGRESS
         );
         when(campaignDao.getCampaignStatuses(PLAYER_ID)).thenReturn(persistedStatuses);
-        when(campaignDao.getTrackedCampaign(PLAYER_ID)).thenReturn(Optional.of(CAMPAIGN_ID));
+        when(campaignDao.getTrackedCampaignId(PLAYER_ID)).thenReturn(Optional.of(CAMPAIGN_ID));
 
         // Act
         PreparedPlayerDataLoad preparedLoad = persistenceService.prepareLoad(PLAYER_ID).join();
@@ -70,7 +70,7 @@ class CampaignPersistenceServiceTest {
                 CampaignStatus.COMPLETED
         );
         when(campaignCache.getAll(PLAYER_ID)).thenReturn(cachedStatuses);
-        when(campaignCache.getTrackedCampaign(PLAYER_ID)).thenReturn(Optional.of(CAMPAIGN_ID));
+        when(campaignCache.getTrackedCampaignId(PLAYER_ID)).thenReturn(Optional.of(CAMPAIGN_ID));
 
         // Act
         persistenceService.savePlayer(PLAYER_ID);
@@ -106,7 +106,7 @@ class CampaignPersistenceServiceTest {
         Optional<String> trackedCampaignId = Optional.of(CAMPAIGN_ID);
         DataAccessException failure = new DataAccessException("database unavailable");
         when(campaignCache.getAll(PLAYER_ID)).thenReturn(Map.of());
-        when(campaignCache.getTrackedCampaign(PLAYER_ID)).thenReturn(trackedCampaignId);
+        when(campaignCache.getTrackedCampaignId(PLAYER_ID)).thenReturn(trackedCampaignId);
         doThrow(failure).when(campaignDao).saveTrackedCampaign(PLAYER_ID, trackedCampaignId);
 
         // Act
@@ -137,8 +137,8 @@ class CampaignPersistenceServiceTest {
         when(campaignCache.getAllCached()).thenReturn(cached);
         when(campaignCache.getAll(PLAYER_ID)).thenReturn(cached.get(PLAYER_ID));
         when(campaignCache.getAll(secondPlayerId)).thenReturn(cached.get(secondPlayerId));
-        when(campaignCache.getTrackedCampaign(PLAYER_ID)).thenReturn(Optional.empty());
-        when(campaignCache.getTrackedCampaign(secondPlayerId)).thenReturn(Optional.of(CAMPAIGN_ID));
+        when(campaignCache.getTrackedCampaignId(PLAYER_ID)).thenReturn(Optional.empty());
+        when(campaignCache.getTrackedCampaignId(secondPlayerId)).thenReturn(Optional.of(CAMPAIGN_ID));
 
         // Act
         persistenceService.saveAll();

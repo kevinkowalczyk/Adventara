@@ -227,7 +227,7 @@ public class QuestTrackerService {
     }
 
     private Optional<CampaignPath> trackedCampaignPath(UUID playerId) {
-        return campaignState.getTrackedCampaign(playerId)
+        return campaignState.getTrackedCampaignId(playerId)
                 .flatMap(campaignId -> campaignPathQuery.pathOf(playerId, campaignId));
     }
 

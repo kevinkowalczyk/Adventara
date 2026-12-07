@@ -125,7 +125,7 @@ public class CampaignEndToEndTest {
         assertThat(questStatuses.statusOf(playerId, FOREST_QUEST))
                 .as("active quest of an untracked in-progress campaign should become ready")
                 .contains(QuestStatus.READY);
-        assertThat(campaignState.getTrackedCampaign(playerId))
+        assertThat(campaignState.getTrackedCampaignId(playerId))
                 .as("progress in another campaign should not change the tracked campaign")
                 .contains(BUILDER_CAMPAIGN_ID);
         assertThat(eventRecorder.progressUpdatedEvents)
@@ -153,7 +153,7 @@ public class CampaignEndToEndTest {
         assertThat(campaignState.getCampaignStatus(playerId, BUILDER_CAMPAIGN_ID))
                 .as("unrelated in-progress campaign should remain unchanged")
                 .contains(CampaignStatus.IN_PROGRESS);
-        assertThat(campaignState.getTrackedCampaign(playerId))
+        assertThat(campaignState.getTrackedCampaignId(playerId))
                 .as("completing an untracked campaign should preserve tracking")
                 .contains(BUILDER_CAMPAIGN_ID);
         assertThat(eventRecorder.questCompletedEvents)
@@ -196,7 +196,7 @@ public class CampaignEndToEndTest {
                 .as("both completed objectives should emit ready events")
                 .extracting(QuestReadyEvent::getQuestId)
                 .containsExactlyInAnyOrder(FOREST_QUEST, BUILDER_QUEST);
-        assertThat(campaignState.getTrackedCampaign(playerId))
+        assertThat(campaignState.getTrackedCampaignId(playerId))
                 .as("parallel quest progress should preserve the selected campaign")
                 .contains(BUILDER_CAMPAIGN_ID);
     }

@@ -84,7 +84,7 @@ class CampaignLifecycleServiceTest {
         lifecycle.interact(PLAYER, CAMPAIGN);
 
         assertThat(store.get(PLAYER, CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
-        assertThat(store.getTrackedCampaign(PLAYER)).contains(CAMPAIGN);
+        assertThat(store.getTrackedCampaignId(PLAYER)).contains(CAMPAIGN);
         assertThat(timeline).hasSize(2);
         assertThat(timeline.get(0)).isInstanceOfSatisfying(CampaignActivatedEvent.class,
                 event -> assertThat(event.getCampaignId()).isEqualTo(CAMPAIGN));
@@ -100,7 +100,7 @@ class CampaignLifecycleServiceTest {
         lifecycle.interact(PLAYER, CAMPAIGN);
 
         assertThat(store.get(PLAYER, OTHER_CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
-        assertThat(store.getTrackedCampaign(PLAYER)).contains(CAMPAIGN);
+        assertThat(store.getTrackedCampaignId(PLAYER)).contains(CAMPAIGN);
     }
 
     // --- tracking -----------------------------------------------------------------------
@@ -113,7 +113,7 @@ class CampaignLifecycleServiceTest {
 
         lifecycle.interact(PLAYER, CAMPAIGN);
 
-        assertThat(store.getTrackedCampaign(PLAYER)).contains(CAMPAIGN);
+        assertThat(store.getTrackedCampaignId(PLAYER)).contains(CAMPAIGN);
         assertThat(store.get(PLAYER, OTHER_CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
         assertThat(timeline).singleElement().isInstanceOfSatisfying(CampaignTrackingChangedEvent.class,
                 event -> {
@@ -140,7 +140,7 @@ class CampaignLifecycleServiceTest {
 
         lifecycle.untrack(PLAYER, CAMPAIGN);
 
-        assertThat(store.getTrackedCampaign(PLAYER)).isEmpty();
+        assertThat(store.getTrackedCampaignId(PLAYER)).isEmpty();
         assertThat(store.get(PLAYER, CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
         assertThat(timeline).singleElement().isInstanceOfSatisfying(CampaignUntrackedEvent.class,
                 event -> {
@@ -158,7 +158,7 @@ class CampaignLifecycleServiceTest {
 
         lifecycle.untrack(PLAYER, CAMPAIGN);
 
-        assertThat(store.getTrackedCampaign(PLAYER)).contains(OTHER_CAMPAIGN);
+        assertThat(store.getTrackedCampaignId(PLAYER)).contains(OTHER_CAMPAIGN);
         assertThat(timeline).isEmpty();
     }
 
@@ -179,7 +179,7 @@ class CampaignLifecycleServiceTest {
 
         lifecycle.interact(PLAYER, CAMPAIGN);
 
-        assertThat(store.getTrackedCampaign(PLAYER)).contains(CAMPAIGN);
+        assertThat(store.getTrackedCampaignId(PLAYER)).contains(CAMPAIGN);
     }
 
     @ParameterizedTest
@@ -190,7 +190,7 @@ class CampaignLifecycleServiceTest {
         lifecycle.interact(PLAYER, CAMPAIGN);
 
         assertThat(store.get(PLAYER, CAMPAIGN)).contains(status);
-        assertThat(store.getTrackedCampaign(PLAYER)).isEmpty();
+        assertThat(store.getTrackedCampaignId(PLAYER)).isEmpty();
         assertThat(timeline).isEmpty();
     }
 
@@ -212,7 +212,7 @@ class CampaignLifecycleServiceTest {
         lifecycle.completeCampaignForFinalQuest(PLAYER, FINAL_QUEST);
 
         assertThat(store.get(PLAYER, CAMPAIGN)).contains(CampaignStatus.COMPLETED);
-        assertThat(store.getTrackedCampaign(PLAYER)).isEmpty();
+        assertThat(store.getTrackedCampaignId(PLAYER)).isEmpty();
         assertThat(store.get(PLAYER, NEXT_CAMPAIGN)).contains(CampaignStatus.AVAILABLE);
         assertThat(timeline).extracting(Object::getClass)
                 .containsExactly(CampaignCompletedEvent.class, CampaignAvailableEvent.class);
@@ -226,7 +226,7 @@ class CampaignLifecycleServiceTest {
 
         lifecycle.completeCampaignForFinalQuest(PLAYER, FINAL_QUEST);
 
-        assertThat(store.getTrackedCampaign(PLAYER)).contains(OTHER_CAMPAIGN);
+        assertThat(store.getTrackedCampaignId(PLAYER)).contains(OTHER_CAMPAIGN);
     }
 
     @ParameterizedTest

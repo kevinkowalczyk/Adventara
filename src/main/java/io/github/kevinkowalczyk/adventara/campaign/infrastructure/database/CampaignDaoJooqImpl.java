@@ -129,7 +129,7 @@ public class CampaignDaoJooqImpl implements CampaignDao {
     }
 
     @Override
-    public Set<String> getCampaignsWithStatus(UUID player, CampaignStatus status) {
+    public Set<String> getCampaignIdsWithStatus(UUID player, CampaignStatus status) {
         OptionalLong playerId = playerRepository.findId(player);
         if (playerId.isEmpty()) {
             return Set.of();
@@ -165,7 +165,7 @@ public class CampaignDaoJooqImpl implements CampaignDao {
     }
 
     @Override
-    public Optional<String> getTrackedCampaign(UUID playerId) {
+    public Optional<String> getTrackedCampaignId(UUID playerId) {
         OptionalLong internalPlayerId = playerRepository.findId(playerId);
         if (internalPlayerId.isEmpty()) {
             return Optional.empty();

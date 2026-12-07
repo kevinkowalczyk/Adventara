@@ -39,7 +39,7 @@ public final class InMemoryCampaignStateStore implements CampaignStateStore {
     }
 
     @Override
-    public Optional<String> getTrackedCampaign(UUID playerId) {
+    public Optional<String> getTrackedCampaignId(UUID playerId) {
         return Optional.ofNullable(trackedCampaigns.get(playerId));
     }
 

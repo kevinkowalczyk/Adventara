@@ -132,7 +132,7 @@ class CampaignLifecycleIntegrationTest {
         assertThat(campaignState.getCampaignStatus(playerId, START_CAMPAIGN_ID))
                 .as("previous campaign should remain in progress")
                 .contains(CampaignStatus.IN_PROGRESS);
-        assertThat(campaignState.getTrackedCampaign(playerId))
+        assertThat(campaignState.getTrackedCampaignId(playerId))
                 .as("most recently activated campaign should be tracked")
                 .contains(SECOND_CAMPAIGN_ID);
     }
@@ -156,7 +156,7 @@ class CampaignLifecycleIntegrationTest {
         campaignLifecycleService.interact(playerId, START_CAMPAIGN_ID);
 
         // Assert
-        assertThat(campaignState.getTrackedCampaign(playerId))
+        assertThat(campaignState.getTrackedCampaignId(playerId))
                 .as("selected in-progress campaign should be tracked")
                 .contains(START_CAMPAIGN_ID);
         assertThat(campaignState.getCampaignStatus(playerId, START_CAMPAIGN_ID))
@@ -183,7 +183,7 @@ class CampaignLifecycleIntegrationTest {
         campaignLifecycleService.interact(playerId, FOLLOW_UP_CAMPAIGN_ID);
 
         // Assert
-        assertThat(campaignState.getTrackedCampaign(playerId))
+        assertThat(campaignState.getTrackedCampaignId(playerId))
                 .as("invalid selection should preserve the currently tracked campaign")
                 .contains(START_CAMPAIGN_ID);
         assertThat(campaignState.getCampaignStatus(playerId, FOLLOW_UP_CAMPAIGN_ID))
@@ -206,7 +206,7 @@ class CampaignLifecycleIntegrationTest {
         playerDataPersistenceService.load(playerId).join();
 
         // Assert
-        assertThat(campaignState.getTrackedCampaign(playerId))
+        assertThat(campaignState.getTrackedCampaignId(playerId))
                 .as("tracked campaign after reloading player data")
                 .contains(START_CAMPAIGN_ID);
         assertThat(campaignState.getCampaignStatus(playerId, START_CAMPAIGN_ID))

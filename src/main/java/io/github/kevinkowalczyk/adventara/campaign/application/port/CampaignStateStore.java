@@ -27,7 +27,7 @@ public interface CampaignStateStore {
     void putAll(UUID playerId, Map<String, CampaignStatus> statuses);
 
     /** @return the campaign currently tracked by the player */
-    Optional<String> getTrackedCampaign(UUID playerId);
+    Optional<String> getTrackedCampaignId(UUID playerId);
 
     /** Replaces the tracked campaign and marks the player dirty only when it changes. */
     void setTrackedCampaign(UUID playerId, String campaignId);

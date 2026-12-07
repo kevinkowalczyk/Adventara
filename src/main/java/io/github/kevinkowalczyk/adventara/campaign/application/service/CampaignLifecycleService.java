@@ -52,7 +52,7 @@ public class CampaignLifecycleService implements CampaignInteractionUseCase, Cam
 
     @Override
     public void untrack(UUID playerId, String campaignId) {
-        store.getTrackedCampaign(playerId)
+        store.getTrackedCampaignId(playerId)
                 .filter(campaignId::equals)
                 .ifPresent(ignored -> {
                     store.clearTrackedCampaign(playerId);
@@ -66,15 +66,15 @@ public class CampaignLifecycleService implements CampaignInteractionUseCase, Cam
             return;
         }
 
-        Optional<String> previousCampaign = store.getTrackedCampaign(playerId);
-        if (previousCampaign.filter(campaignId::equals).isPresent()) {
+        Optional<String> previousCampaignId = store.getTrackedCampaignId(playerId);
+        if (previousCampaignId.filter(campaignId::equals).isPresent()) {
             return;
         }
 
         store.setTrackedCampaign(playerId, campaignId);
-        if (store.getTrackedCampaign(playerId).filter(campaignId::equals).isPresent()) {
+        if (store.getTrackedCampaignId(playerId).filter(campaignId::equals).isPresent()) {
             eventPublisher.publish(new CampaignTrackingChangedEvent(
-                    playerId, previousCampaign, campaignId));
+                    playerId, previousCampaignId, campaignId));
         }
     }
 
@@ -97,7 +97,7 @@ public class CampaignLifecycleService implements CampaignInteractionUseCase, Cam
         }
 
         store.put(playerId, campaignId, CampaignStatus.COMPLETED);
-        store.getTrackedCampaign(playerId)
+        store.getTrackedCampaignId(playerId)
                 .filter(campaignId::equals)
                 .ifPresent(ignored -> store.clearTrackedCampaign(playerId));
 

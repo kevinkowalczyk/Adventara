@@ -57,7 +57,7 @@ public class NpcQuestMenuService {
     public List<QuestCard> cards(UUID player, String npcId, TrackedQuests tracked) {
         return views(player, npcId).stream()
                 .map(view -> new QuestCardOrdering.Entry(view, campaignCatalog.campaignOfQuest(view.quest().id())))
-                .sorted(QuestCardOrdering.comparator(campaignState.getTrackedCampaign(player)))
+                .sorted(QuestCardOrdering.comparator(campaignState.getTrackedCampaignId(player)))
                 .map(entry -> QuestCardModel.npcCard(entry.view(), entry.campaign(),
                         tracked.of(entry.view().quest().id()), this::questName, npcId,
                         carried(player, entry.view(), npcId)))

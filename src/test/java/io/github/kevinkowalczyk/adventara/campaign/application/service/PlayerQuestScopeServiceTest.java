@@ -49,7 +49,7 @@ class PlayerQuestScopeServiceTest {
     void getCurrentQuestIds_ShouldCombineStandaloneAndTrackedCampaign() {
         // Arrange
         when(campaignRepository.getStandaloneQuestIds()).thenReturn(Set.of(STANDALONE_QUEST));
-        when(campaignState.getTrackedCampaign(PLAYER_ID)).thenReturn(Optional.of(CAMPAIGN_ID));
+        when(campaignState.getTrackedCampaignId(PLAYER_ID)).thenReturn(Optional.of(CAMPAIGN_ID));
         when(campaignRepository.getQuestIds(CAMPAIGN_ID)).thenReturn(List.of(CAMPAIGN_QUEST));
 
         // Act
@@ -64,7 +64,7 @@ class PlayerQuestScopeServiceTest {
     @Test
     void getTrackedCampaignQuestIds_ShouldBeEmptyWithoutTrackedCampaign() {
         // Arrange
-        when(campaignState.getTrackedCampaign(PLAYER_ID)).thenReturn(Optional.empty());
+        when(campaignState.getTrackedCampaignId(PLAYER_ID)).thenReturn(Optional.empty());
 
         // Act
         Collection<QuestId> questIds = scopeService.getTrackedCampaignQuestIds(PLAYER_ID);

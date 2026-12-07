@@ -18,7 +18,7 @@ public interface PlayerCampaignStateReader {
      * @param playerId the player whose tracked campaign is read
      * @return the tracked campaign identifier, or empty when no campaign is tracked
      */
-    Optional<String> getTrackedCampaign(UUID playerId);
+    Optional<String> getTrackedCampaignId(UUID playerId);
 
     /**
      * @param playerId the player whose campaign status is read

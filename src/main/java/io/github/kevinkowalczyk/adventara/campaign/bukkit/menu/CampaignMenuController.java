@@ -69,8 +69,8 @@ public class CampaignMenuController {
     }
 
     public void openTracked(Player player, AdventaraMenu parent) {
-        Optional<String> trackedCampaign = campaignState.getTrackedCampaign(player.getUniqueId());
-        trackedCampaign.ifPresentOrElse(
+        Optional<String> trackedCampaignId = campaignState.getTrackedCampaignId(player.getUniqueId());
+        trackedCampaignId.ifPresentOrElse(
                 campaignId -> openStory(player, campaignId, parent),
                 () -> openDetail(player, Optional.empty(), parent));
     }
@@ -100,7 +100,7 @@ public class CampaignMenuController {
 
     private void changeTracking(Player player, String campaignId, boolean untrack) {
         UUID playerId = player.getUniqueId();
-        boolean currentlyTracked = campaignState.getTrackedCampaign(playerId)
+        boolean currentlyTracked = campaignState.getTrackedCampaignId(playerId)
                 .filter(campaignId::equals).isPresent();
         if (untrack) {
             if (!currentlyTracked) {
@@ -118,7 +118,7 @@ public class CampaignMenuController {
             return;
         }
         interactions.interact(playerId, campaignId);
-        if (campaignState.getTrackedCampaign(playerId).filter(campaignId::equals).isPresent()) {
+        if (campaignState.getTrackedCampaignId(playerId).filter(campaignId::equals).isPresent()) {
             feedback.success(player, status.orElseThrow() == CampaignStatus.AVAILABLE
                     ? CampaignMenuTexts.STARTED : CampaignMenuTexts.TRACKED);
         } else {
@@ -188,7 +188,7 @@ public class CampaignMenuController {
     public void prepareDetail(CampaignDetailMenu menu) {
         UUID playerId = menu.viewer().getUniqueId();
         Optional<String> campaignId = menu.view().campaignId()
-                .or(() -> campaignState.getTrackedCampaign(playerId));
+                .or(() -> campaignState.getTrackedCampaignId(playerId));
         menu.updateView(detailView(playerId, campaignId));
     }
 

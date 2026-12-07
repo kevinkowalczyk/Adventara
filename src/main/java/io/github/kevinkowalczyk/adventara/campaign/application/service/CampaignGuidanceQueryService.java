@@ -120,7 +120,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
 
     /** Derives steps only from the tracked campaign and the captured cache-backed player state. */
     private CampaignGuidance calculateGuidance(UUID playerId, long generation) {
-        Optional<String> trackedCampaignId = campaignStateReader.getTrackedCampaign(playerId);
+        Optional<String> trackedCampaignId = campaignStateReader.getTrackedCampaignId(playerId);
         if (trackedCampaignId.isEmpty()) {
             return new CampaignGuidance(generation, CampaignGuidanceState.NO_TRACKED_CAMPAIGN,
                     Optional.empty(), List.of());

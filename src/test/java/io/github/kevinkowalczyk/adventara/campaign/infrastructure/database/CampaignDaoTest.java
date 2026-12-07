@@ -97,7 +97,7 @@ class CampaignDaoTest extends DatabaseIntegrationTest {
     }
 
     @Test
-    void getCampaignsWithStatus_ShouldFilterByStatus() {
+    void getCampaignIdsWithStatus_ShouldFilterByStatus() {
         // Arrange
         campaignDao.insertInitial(
                 PLAYER_ID,
@@ -106,8 +106,8 @@ class CampaignDaoTest extends DatabaseIntegrationTest {
         campaignDao.setCampaignStatus(PLAYER_ID, STORY_CAMPAIGN_ID, CampaignStatus.AVAILABLE);
 
         // Act
-        Set<String> lockedCampaignIds = campaignDao.getCampaignsWithStatus(PLAYER_ID, CampaignStatus.LOCKED);
-        Set<String> availableCampaignIds = campaignDao.getCampaignsWithStatus(PLAYER_ID, CampaignStatus.AVAILABLE);
+        Set<String> lockedCampaignIds = campaignDao.getCampaignIdsWithStatus(PLAYER_ID, CampaignStatus.LOCKED);
+        Set<String> availableCampaignIds = campaignDao.getCampaignIdsWithStatus(PLAYER_ID, CampaignStatus.AVAILABLE);
 
         // Assert
         assertThat(lockedCampaignIds)
@@ -160,7 +160,7 @@ class CampaignDaoTest extends DatabaseIntegrationTest {
         // Act
         var status = campaignDao.getCampaignStatus(PLAYER_ID, STORY_CAMPAIGN_ID);
         var statuses = campaignDao.getCampaignStatuses(PLAYER_ID);
-        var lockedCampaignIds = campaignDao.getCampaignsWithStatus(PLAYER_ID, CampaignStatus.LOCKED);
+        var lockedCampaignIds = campaignDao.getCampaignIdsWithStatus(PLAYER_ID, CampaignStatus.LOCKED);
         var missingCampaignIds = campaignDao.getMissingCampaignIds(PLAYER_ID, Set.of(STORY_CAMPAIGN_ID));
         int persistedPlayerCount = dsl.fetchCount(dsl.selectFrom("players"));
 
@@ -192,7 +192,7 @@ class CampaignDaoTest extends DatabaseIntegrationTest {
         campaignDao.saveTrackedCampaign(PLAYER_ID, Optional.of(STORY_CAMPAIGN_ID));
 
         // Assert
-        assertThat(campaignDao.getTrackedCampaign(PLAYER_ID))
+        assertThat(campaignDao.getTrackedCampaignId(PLAYER_ID))
                 .as("tracked campaign after saving the player's selection")
                 .contains(STORY_CAMPAIGN_ID);
         assertThat(campaignDao.getCampaignStatus(PLAYER_ID, STORY_CAMPAIGN_ID))
@@ -213,7 +213,7 @@ class CampaignDaoTest extends DatabaseIntegrationTest {
         campaignDao.saveTrackedCampaign(PLAYER_ID, Optional.of(PLAYTEST_CAMPAIGN_ID));
 
         // Assert
-        assertThat(campaignDao.getTrackedCampaign(PLAYER_ID))
+        assertThat(campaignDao.getTrackedCampaignId(PLAYER_ID))
                 .as("only the most recently selected campaign should be persisted")
                 .contains(PLAYTEST_CAMPAIGN_ID);
         assertThat(dsl.fetchCount(dsl.selectFrom("player_tracked_campaign")))
@@ -231,7 +231,7 @@ class CampaignDaoTest extends DatabaseIntegrationTest {
         campaignDao.saveTrackedCampaign(PLAYER_ID, Optional.empty());
 
         // Assert
-        assertThat(campaignDao.getTrackedCampaign(PLAYER_ID))
+        assertThat(campaignDao.getTrackedCampaignId(PLAYER_ID))
                 .as("persisted tracking after clearing the selection")
                 .isEmpty();
     }

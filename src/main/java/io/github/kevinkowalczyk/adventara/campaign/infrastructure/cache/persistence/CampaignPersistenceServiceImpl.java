@@ -36,7 +36,7 @@ public class CampaignPersistenceServiceImpl implements CampaignPersistenceServic
         return CompletableFuture.supplyAsync(() -> {
             try {
                 Map<String, CampaignStatus> statuses = campaignDao.getCampaignStatuses(player);
-                Optional<String> trackedCampaignId = campaignDao.getTrackedCampaign(player);
+                Optional<String> trackedCampaignId = campaignDao.getTrackedCampaignId(player);
                 return () -> {
                     campaignCache.putAll(player, statuses);
                     campaignCache.loadTrackedCampaign(player, trackedCampaignId);
@@ -52,7 +52,7 @@ public class CampaignPersistenceServiceImpl implements CampaignPersistenceServic
     public void savePlayer(UUID player) {
         try {
             campaignDao.savePlayer(player, campaignCache.getAll(player));
-            campaignDao.saveTrackedCampaign(player, campaignCache.getTrackedCampaign(player));
+            campaignDao.saveTrackedCampaign(player, campaignCache.getTrackedCampaignId(player));
         } catch (DataAccessException exception) {
             log.error("Failed to save campaign data for player {}", player, exception);
             throw exception;
