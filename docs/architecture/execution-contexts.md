@@ -79,10 +79,17 @@ It deliberately does not simulate parallel execution or real thread ownership.
 
 ## Existing callers
 
+`PlayerPreLoginListener` blocks Paper's `AsyncPlayerPreLoginEvent` thread for up
+to 10 seconds while player data loads. That thread exists for exactly this; the
+client waits in the login screen meanwhile. No other code may block a platform
+thread on database work.
+
 `PlayerDataLoader` submits quest/campaign unlock callbacks with
-`executeForPlayer(playerId, ...)`. It still checks the current login generation
-inside the callback, so a rejoin between scheduling and execution cannot apply
-an old session's actions. A disconnected player's callback may be dropped.
+`executeForPlayer(playerId, ...)` once the player has joined. It still checks the
+current login generation inside the callback, so a rejoin between scheduling and
+execution cannot apply an old session's actions. A disconnected player's callback
+may be dropped. `PlayerJoinListener` kicks a player without loaded data through
+`executeForPlayer` as well, because kicking inside the join event is unreliable.
 
 Admin commands under `/adventara admin` only read caches or call synchronous
 use cases, so they reply directly to the sender. `/adventara admin quest` changes
