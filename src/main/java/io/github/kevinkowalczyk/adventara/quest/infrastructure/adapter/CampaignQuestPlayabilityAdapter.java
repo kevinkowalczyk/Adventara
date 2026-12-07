@@ -17,6 +17,6 @@ public class CampaignQuestPlayabilityAdapter implements CampaignQuestPlayability
 
     @Override
     public Set<QuestId> playableQuestIds(UUID player) {
-        return questScope.getAllActiveQuestNames(player);
+        return Set.copyOf(questScope.getAllActiveQuestIds(player));
     }
 }

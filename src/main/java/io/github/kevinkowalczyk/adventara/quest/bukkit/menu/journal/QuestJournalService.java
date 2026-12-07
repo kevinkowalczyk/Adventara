@@ -98,7 +98,7 @@ public class QuestJournalService {
 
     /** Resolves the scope's ids in order; unaccepted dialogue quests stay hidden. */
     private List<Quest> visibleQuests(UUID player, QuestJournalScope scope) {
-        Set<QuestId> dialogueQuests = questScope.getDialogueQuestNames(player);
+        Collection<QuestId> dialogueQuests = questScope.getDialogueQuestIds(player);
         return scopeIds(player, scope).stream()
                 .flatMap(questId -> questCatalog.getQuest(questId).stream())
                 .filter(quest -> quest.method() != Availability.DIALOGUE || dialogueQuests.contains(quest.id()))
@@ -107,12 +107,12 @@ public class QuestJournalService {
 
     private Collection<QuestId> scopeIds(UUID player, QuestJournalScope scope) {
         return switch (scope) {
-            case EVERYTHING -> questScope.getAllActiveQuestNames(player);
-            case STORY -> questScope.getTrackedCampaignQuestNames(player);
-            case SIDE_QUESTS -> questScope.getStandaloneQuestNames();
+            case EVERYTHING -> questScope.getAllActiveQuestIds(player);
+            case STORY -> questScope.getTrackedCampaignQuestIds(player);
+            case SIDE_QUESTS -> questScope.getStandaloneQuestIds();
             case ALL_CAMPAIGNS -> {
-                Set<QuestId> campaignQuests = new LinkedHashSet<>(questScope.getAllActiveQuestNames(player));
-                campaignQuests.removeAll(questScope.getStandaloneQuestNames());
+                Set<QuestId> campaignQuests = new LinkedHashSet<>(questScope.getAllActiveQuestIds(player));
+                campaignQuests.removeAll(questScope.getStandaloneQuestIds());
                 yield campaignQuests;
             }
         };

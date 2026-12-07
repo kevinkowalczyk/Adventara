@@ -23,7 +23,7 @@ public class YamlCampaignRepositoryImpl implements CampaignRepository {
     private final Map<String, Campaign> campaignsById;
     private final Map<String, List<QuestId>> questNamesByCampaignId;
     private final Map<QuestId, String> campaignIdByQuestName;
-    private final Set<QuestId> standaloneQuestNames;
+    private final Set<QuestId> standaloneQuestIds;
 
     public YamlCampaignRepositoryImpl(
             CampaignLoader campaignLoader,
@@ -59,14 +59,14 @@ public class YamlCampaignRepositoryImpl implements CampaignRepository {
             }
         }
 
-        Set<QuestId> standaloneQuestNames = new LinkedHashSet<>(questCatalog.playableQuests().keySet());
-        standaloneQuestNames.removeAll(campaignIdByQuestId.keySet());
+        Set<QuestId> standaloneQuestIds = new LinkedHashSet<>(questCatalog.playableQuests().keySet());
+        standaloneQuestIds.removeAll(campaignIdByQuestId.keySet());
 
         this.campaignsById = Map.copyOf(campaignsById);
         this.campaigns = List.copyOf(campaigns);
         this.questNamesByCampaignId = Map.copyOf(questNamesByCampaignId);
         this.campaignIdByQuestName = Map.copyOf(campaignIdByQuestId);
-        this.standaloneQuestNames = Set.copyOf(standaloneQuestNames);
+        this.standaloneQuestIds = Set.copyOf(standaloneQuestIds);
     }
 
     @Override
@@ -90,8 +90,8 @@ public class YamlCampaignRepositoryImpl implements CampaignRepository {
     }
 
     @Override
-    public Set<QuestId> getStandaloneQuestNames() {
-        return standaloneQuestNames;
+    public Collection<QuestId> getStandaloneQuestIds() {
+        return standaloneQuestIds;
     }
 
     private static List<Campaign> loadCampaigns(

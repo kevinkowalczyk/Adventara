@@ -67,7 +67,7 @@ class YamlCampaignRepositoryImplTest {
         assertThat(repository.findCampaignIdForQuest(CAMPAIGN_QUEST_NAME))
                 .as("a campaign quest should resolve to its owning campaign")
                 .contains(STORY_CAMPAIGN_ID);
-        assertThat(repository.getStandaloneQuestNames())
+        assertThat(repository.getStandaloneQuestIds())
                 .as("quests not assigned to a campaign should remain standalone")
                 .containsExactly(STANDALONE_QUEST_NAME);
     }

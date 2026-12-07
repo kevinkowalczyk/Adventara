@@ -3,9 +3,9 @@ package io.github.kevinkowalczyk.adventara.campaign.domain;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 
 /**
  * Provides the immutable campaign definitions configured for the plugin.
@@ -26,5 +26,5 @@ public interface CampaignRepository {
     Optional<String> findCampaignIdForQuest(QuestId questId);
 
     /** Returns quests that do not belong to any campaign. */
-    Set<QuestId> getStandaloneQuestNames();
+    Collection<QuestId> getStandaloneQuestIds();
 }

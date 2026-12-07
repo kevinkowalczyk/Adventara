@@ -74,11 +74,11 @@ class QuestJournalServiceTest {
         Set<QuestId> standalone = Set.of(QuestId.of("side_ready"), QuestId.of("side_active"));
         Set<QuestId> allActive = new LinkedHashSet<>(List.of(
                 QuestId.of("side_ready"), QuestId.of("side_active"), QuestId.of("harvest"), QuestId.of("firewood"), QuestId.of("timber"), QuestId.of("defend"), QuestId.of("npc_offer"), QuestId.of("secret")));
-        lenient().when(scope.getAllActiveQuestNames(player)).thenReturn(allActive);
-        lenient().when(scope.getStandaloneQuestNames()).thenReturn(standalone);
-        lenient().when(scope.getTrackedCampaignQuestNames(player))
+        lenient().when(scope.getAllActiveQuestIds(player)).thenReturn(allActive);
+        lenient().when(scope.getStandaloneQuestIds()).thenReturn(standalone);
+        lenient().when(scope.getTrackedCampaignQuestIds(player))
                 .thenReturn(Set.of(QuestId.of("timber"), QuestId.of("defend"), QuestId.of("npc_offer"), QuestId.of("secret")));
-        lenient().when(scope.getDialogueQuestNames(player)).thenReturn(Set.of());
+        lenient().when(scope.getDialogueQuestIds(player)).thenReturn(Set.of());
         campaignStates.setTrackedCampaign(player, "alarm");
 
         statuses.put(player, QuestId.of("harvest"), QuestStatus.ACTIVE);
@@ -122,7 +122,7 @@ class QuestJournalServiceTest {
 
     @Test
     void cards_ShouldShowDialogueQuestsOnlyOnceAccepted() {
-        lenient().when(scope.getDialogueQuestNames(player)).thenReturn(Set.of(QuestId.of("secret")));
+        lenient().when(scope.getDialogueQuestIds(player)).thenReturn(Set.of(QuestId.of("secret")));
 
         assertThat(journal.cards(player, QuestJournalScope.STORY, QuestJournalTab.READY_AND_ACTIVE, TrackedQuests.NONE))
                 .extracting(QuestCard::questId).containsExactly(QuestId.of("defend"), QuestId.of("secret"));

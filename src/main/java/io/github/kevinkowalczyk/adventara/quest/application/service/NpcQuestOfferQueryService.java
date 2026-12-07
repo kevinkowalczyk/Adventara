@@ -15,6 +15,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.service.QuestRequirementE
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.NpcQuestDirectory;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
+import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -66,7 +67,7 @@ public class NpcQuestOfferQueryService implements NpcQuestOfferQuery {
         Objects.requireNonNull(npcId, "npcId");
 
         ConditionContext playerState = dialogues.snapshot(playerId);
-        Set<QuestId> visibleQuestIds = questScopeService.getCurrentQuestNames(playerId);
+        Collection<QuestId> visibleQuestIds = questScopeService.getCurrentQuestIds(playerId);
         boolean npcMenuReachable = !hasSelectedDialogue(playerState, npcId)
                 || dialogueQuestMenus.isReachable(playerState, npcId);
         RequirementContext requirementContext = new RequirementContext(
@@ -138,7 +139,7 @@ public class NpcQuestOfferQueryService implements NpcQuestOfferQuery {
     }
 
     /** Limits ordinary NPC offers to configured default quests in the current player scope. */
-    private boolean isVisibleDefaultQuest(Quest quest, Set<QuestId> visibleQuestIds) {
+    private boolean isVisibleDefaultQuest(Quest quest, Collection<QuestId> visibleQuestIds) {
         return quest != null
                 && quest.id() != null
                 && visibleQuestIds.contains(quest.id())

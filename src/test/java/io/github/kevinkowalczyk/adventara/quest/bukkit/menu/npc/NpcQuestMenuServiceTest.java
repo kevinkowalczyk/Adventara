@@ -95,7 +95,7 @@ class NpcQuestMenuServiceTest {
         offers.addAll(List.of(offer, foreign));
         statuses.put(player, QuestId.of("offer"), QuestStatus.LOCKED);
         statuses.put(player, QuestId.of("foreign"), QuestStatus.LOCKED);
-        when(scope.getCurrentQuestNames(player)).thenReturn(Set.of(QuestId.of("offer")));
+        when(scope.getCurrentQuestIds(player)).thenReturn(Set.of(QuestId.of("offer")));
 
         List<QuestCard> cards = service.cards(player, NPC, TrackedQuests.NONE);
 
@@ -109,7 +109,7 @@ class NpcQuestMenuServiceTest {
     void cards_ShouldShowActiveDeliveriesWithTheCarriedAmount() {
         deliveryQuests.add(delivery);
         statuses.put(player, QuestId.of("firewood"), QuestStatus.ACTIVE);
-        when(scope.getCurrentQuestNames(player)).thenReturn(Set.of(QuestId.of("firewood")));
+        when(scope.getCurrentQuestIds(player)).thenReturn(Set.of(QuestId.of("firewood")));
         carried.put("oak_log", 5);
 
         QuestCard card = service.cards(player, NPC, TrackedQuests.NONE).getFirst();
@@ -125,8 +125,8 @@ class NpcQuestMenuServiceTest {
         deliveryQuests.add(delivery.toBuilder().method(Availability.DIALOGUE).build());
         statuses.put(player, QuestId.of("secret"), QuestStatus.UNLOCKED);
         statuses.put(player, QuestId.of("firewood"), QuestStatus.ACTIVE);
-        when(scope.getCurrentQuestNames(player)).thenReturn(Set.of(QuestId.of("secret"), QuestId.of("firewood")));
-        when(scope.getDialogueQuestNames(player)).thenReturn(Set.of(QuestId.of("firewood")));
+        when(scope.getCurrentQuestIds(player)).thenReturn(Set.of(QuestId.of("secret"), QuestId.of("firewood")));
+        when(scope.getDialogueQuestIds(player)).thenReturn(Set.of(QuestId.of("firewood")));
 
         assertThat(service.cards(player, NPC, TrackedQuests.NONE)).extracting(QuestCard::questId).containsExactly(QuestId.of("firewood"));
     }
@@ -135,7 +135,7 @@ class NpcQuestMenuServiceTest {
     void deliver_ShouldDeliverEveryOpenObjectiveOfThisNpc() {
         deliveryQuests.add(delivery);
         statuses.put(player, QuestId.of("firewood"), QuestStatus.ACTIVE);
-        when(scope.getCurrentQuestNames(player)).thenReturn(Set.of(QuestId.of("firewood")));
+        when(scope.getCurrentQuestIds(player)).thenReturn(Set.of(QuestId.of("firewood")));
         when(deliveries.deliver(player, NPC, QuestId.of("firewood"), "logs")).thenReturn(DeliveryResult.SUCCESS);
         when(deliveries.deliver(player, NPC, QuestId.of("firewood"), "stone")).thenReturn(DeliveryResult.NOT_ENOUGH_ITEMS);
 

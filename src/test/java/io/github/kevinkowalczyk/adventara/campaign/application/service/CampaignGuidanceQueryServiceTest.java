@@ -40,6 +40,7 @@ import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCa
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusQuery;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -660,7 +661,7 @@ class CampaignGuidanceQueryServiceTest {
         }
 
         @Override
-        public Set<QuestId> getStandaloneQuestNames() {
+        public Collection<QuestId> getStandaloneQuestIds() {
             reads++;
             return Set.of();
         }

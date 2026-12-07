@@ -20,6 +20,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.Availability;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.DeliveryObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -83,8 +84,8 @@ public class NpcQuestMenuService {
     /** Offers and active deliveries of the NPC that are in scope; dialogue offers once accepted. */
     List<QuestView> views(UUID player, String npcId) {
         Map<QuestId, QuestStatus> statuses = statusQuery.allFor(player);
-        Set<QuestId> visibleQuests = questScope.getCurrentQuestNames(player);
-        Set<QuestId> dialogueQuests = questScope.getDialogueQuestNames(player);
+        Collection<QuestId> visibleQuests = questScope.getCurrentQuestIds(player);
+        Collection<QuestId> dialogueQuests = questScope.getDialogueQuestIds(player);
 
         Map<QuestId, Quest> quests = new LinkedHashMap<>();
         npcQuests.offersFor(npcId).forEach(quest -> quests.put(quest.id(), quest));

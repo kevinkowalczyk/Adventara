@@ -159,27 +159,27 @@ public final class QuestMenuMockBukkitFixture {
         }
 
         @Override
-        public Set<QuestId> getCurrentQuestNames(UUID playerId) {
+        public Collection<QuestId> getCurrentQuestIds(UUID playerId) {
             return questIds;
         }
 
         @Override
-        public Set<QuestId> getTrackedCampaignQuestNames(UUID playerId) {
+        public Collection<QuestId> getTrackedCampaignQuestIds(UUID playerId) {
             return Set.of();
         }
 
         @Override
-        public Set<QuestId> getAllActiveQuestNames(UUID playerId) {
+        public Collection<QuestId> getAllActiveQuestIds(UUID playerId) {
             return questIds;
         }
 
         @Override
-        public Set<QuestId> getStandaloneQuestNames() {
+        public Collection<QuestId> getStandaloneQuestIds() {
             return questIds;
         }
 
         @Override
-        public Set<QuestId> getDialogueQuestNames(UUID playerId) {
+        public Collection<QuestId> getDialogueQuestIds(UUID playerId) {
             return Set.of();
         }
     }

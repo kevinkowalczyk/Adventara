@@ -133,7 +133,7 @@ class CampaignQuestLifecycleIntegrationTest {
                 INACTIVE_CAMPAIGN_QUEST
         );
         stubCampaigns(activeCampaign, inactiveCampaign);
-        when(campaignRepository.getStandaloneQuestNames()).thenReturn(Set.of());
+        when(campaignRepository.getStandaloneQuestIds()).thenReturn(Set.of());
         when(questService.getQuest(ACTIVE_CAMPAIGN_QUEST))
                 .thenReturn(Optional.of(quest(ACTIVE_CAMPAIGN_QUEST)));
         campaignCache.putAll(PLAYER_ID, Map.of(
@@ -176,7 +176,7 @@ class CampaignQuestLifecycleIntegrationTest {
                 INACTIVE_CAMPAIGN_QUEST
         );
         stubCampaigns(campaign);
-        when(campaignRepository.getStandaloneQuestNames()).thenReturn(Set.of());
+        when(campaignRepository.getStandaloneQuestIds()).thenReturn(Set.of());
         campaignCache.putAll(PLAYER_ID, Map.of(INACTIVE_CAMPAIGN_ID, campaignStatus));
         questStatusCache.putAll(
                 PLAYER_ID,
@@ -199,7 +199,7 @@ class CampaignQuestLifecycleIntegrationTest {
     @Test
     void completeQuest_ShouldAllowStandaloneQuest() {
         // Arrange
-        when(campaignRepository.getStandaloneQuestNames()).thenReturn(Set.of(STANDALONE_QUEST));
+        when(campaignRepository.getStandaloneQuestIds()).thenReturn(Set.of(STANDALONE_QUEST));
         when(questService.getQuest(STANDALONE_QUEST)).thenReturn(Optional.of(quest(STANDALONE_QUEST)));
         questStatusCache.putAll(PLAYER_ID, Map.of(STANDALONE_QUEST, QuestStatus.READY));
 
@@ -224,7 +224,7 @@ class CampaignQuestLifecycleIntegrationTest {
         );
         stubCampaigns(activeCampaign, inactiveCampaign, completedCampaign);
         stubQuestDefinitions(ACTIVE_CAMPAIGN_QUEST, STANDALONE_QUEST);
-        when(campaignRepository.getStandaloneQuestNames()).thenReturn(Set.of(STANDALONE_QUEST));
+        when(campaignRepository.getStandaloneQuestIds()).thenReturn(Set.of(STANDALONE_QUEST));
         campaignCache.putAll(PLAYER_ID, Map.of(
                 ACTIVE_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS,
                 INACTIVE_CAMPAIGN_ID, CampaignStatus.AVAILABLE,

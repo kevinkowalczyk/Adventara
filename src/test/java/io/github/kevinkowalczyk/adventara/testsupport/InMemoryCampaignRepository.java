@@ -61,7 +61,7 @@ public final class InMemoryCampaignRepository implements CampaignRepository {
     }
 
     @Override
-    public Set<QuestId> getStandaloneQuestNames() {
+    public Collection<QuestId> getStandaloneQuestIds() {
         return standaloneQuests;
     }
 }
