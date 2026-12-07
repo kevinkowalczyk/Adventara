@@ -64,7 +64,7 @@ not part of any port.
 
 ### Creating progress
 
-`startTracking(player, questKey)` retrieves the quest definition and creates zero-valued counters with `NONE` milestones for all objectives. The lifecycle calls it after changing an `UNLOCKED` quest to `ACTIVE`. Unknown quests are ignored.
+`startTracking(player, questId)` retrieves the quest definition and creates zero-valued counters with `NONE` milestones for all objectives. The lifecycle calls it after changing an `UNLOCKED` quest to `ACTIVE`. Unknown quests are ignored.
 
 The store insertion marks aggregate player data dirty. The new tracker is saved by the next autosave or logout save.
 
