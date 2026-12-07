@@ -28,6 +28,8 @@ import org.springframework.stereotype.Service;
  *       version captured before writing; changes made meanwhile stay dirty.</li>
  *   <li><b>Logout:</b> end the session, wait until running encounters have applied their results,
  *       then save and unload. Data stays cached if saving fails or the player rejoined.</li>
+ *   <li><b>Abandoned login:</b> queued behind the login's own load, so whatever it published is
+ *       removed again. Nothing is saved: a pending login has not changed anything yet.</li>
  * </ul>
  *
  * <p>The order of the parts is irrelevant: a failed save keeps the player dirty, so every part
@@ -48,8 +50,8 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
     // ---------------------------------------------------------------- load
 
     @Override
-    public CompletableFuture<PlayerDataLoadResult> load(UUID player) {
-        PlayerLoadCoordinator.Session session = loadCoordinator.beginSession(player);
+    public CompletableFuture<PlayerDataLoadResult> load(PlayerLoadCoordinator.Session session) {
+        UUID player = session.player();
         try {
             loadCoordinator.applyIfCurrent(session, () -> parts.forEach(part -> part.beginLoad(player)));
         } catch (RuntimeException failure) {
@@ -113,6 +115,16 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
     public boolean isCurrent(PlayerDataLoadResult loadResult) {
         return loadResult.applied()
                 && loadCoordinator.isStillCurrent(loadResult.player(), loadResult.generation());
+    }
+
+    @Override
+    public CompletableFuture<Void> unloadAbandoned(PlayerLoadCoordinator.Session session) {
+        UUID player = session.player();
+        // Dirty data here belongs to an earlier logout whose save failed; its retry unloads it.
+        return loadCoordinator.enqueue(player, () -> CompletableFuture.runAsync(() ->
+                loadCoordinator.applyIfInactive(session,
+                        () -> !playerDataCache.isDirty(player), () -> remove(player)),
+                dbExecutor));
     }
 
     // ---------------------------------------------------------------- save

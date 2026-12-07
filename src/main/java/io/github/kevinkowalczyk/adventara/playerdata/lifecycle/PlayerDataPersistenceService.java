@@ -12,26 +12,38 @@ import java.util.concurrent.CompletableFuture;
  * This service coordinates loading, saving and removal of all player data
  * across those services.</p>
  *
- * <p>Player data can be loaded asynchronously when a player joins, dirty
- * players can be saved collectively, and player data can be saved and removed
- * when a player leaves.</p>
+ * <p>Player data is loaded asynchronously during pre-login, dirty players can
+ * be saved collectively, and player data is saved and removed when a player
+ * leaves or a pending login is given up.</p>
  */
 public interface PlayerDataPersistenceService {
 
     /**
-     * Loads all persistent player data into the corresponding in-memory
-     * caches.
+     * Loads all persistent player data of a login into the corresponding
+     * in-memory caches.
      *
      * <p>The data is loaded asynchronously across the individual persistence
      * services. The returned future completes when all player data has been
-     * loaded successfully. A superseded login completes with a result whose
-     * data was not applied.</p>
+     * loaded successfully. A superseded or abandoned login completes with a
+     * result whose data was not applied.</p>
      *
-     * @param player the UUID of the player whose data should be loaded
+     * @param session the pending login started by
+     *                {@link PlayerLoadCoordinator#beginPendingSession}
      * @return a future containing the load generation and whether its prepared
      *         data was applied
      */
-    CompletableFuture<PlayerDataLoadResult> load(UUID player);
+    CompletableFuture<PlayerDataLoadResult> load(PlayerLoadCoordinator.Session session);
+
+    /**
+     * Queues the unload of an abandoned login behind its running load.
+     *
+     * <p>Whatever the load published is removed again. Unsaved data of an
+     * earlier login stays cached until a save succeeds.</p>
+     *
+     * @param session a login that {@link PlayerLoadCoordinator#abandon} took
+     *                offline
+     */
+    CompletableFuture<Void> unloadAbandoned(PlayerLoadCoordinator.Session session);
 
     /**
      * Queues post-load work behind the player's load and starts it only
