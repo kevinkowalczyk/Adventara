@@ -11,7 +11,7 @@ public interface QuestStatusRepository {
      * Blocks on database I/O; callers must not invoke it from a gameplay thread.
      *
      * @param player player owning the rows; created if not persisted yet
-     * @param questKeys stable keys of known quest definitions; unknown keys are skipped
+     * @param questIds stable keys of known quest definitions; unknown keys are skipped
      */
-    void insertInitial(UUID player, Collection<String> questKeys);
+    void insertInitial(UUID player, Collection<String> questIds);
 }

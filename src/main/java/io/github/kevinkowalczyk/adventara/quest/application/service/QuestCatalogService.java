@@ -42,8 +42,8 @@ public class QuestCatalogService implements QuestCatalogQuery, NpcQuestDirectory
     }
 
     @Override
-    public Optional<Quest> getQuest(String questKey) {
-        return questKey == null ? Optional.empty() : Optional.ofNullable(quests.get(questKey));
+    public Optional<Quest> getQuest(String questId) {
+        return questId == null ? Optional.empty() : Optional.ofNullable(quests.get(questId));
     }
 
     @Override

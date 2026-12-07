@@ -13,9 +13,9 @@ public interface QuestStatusAdministration {
      * Sets the cached status of a known quest.
      *
      * @param player affected player
-     * @param questKey stable quest key
+     * @param questId stable quest key
      * @param status status to force
      * @return {@code false} if the quest is unknown and nothing was changed
      */
-    boolean forceStatus(UUID player, String questKey, QuestStatus status);
+    boolean forceStatus(UUID player, String questId, QuestStatus status);
 }

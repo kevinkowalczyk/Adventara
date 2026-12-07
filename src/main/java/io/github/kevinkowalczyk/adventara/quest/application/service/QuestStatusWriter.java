@@ -24,12 +24,12 @@ public class QuestStatusWriter {
     }
 
     /** Caches the new status and publishes {@link QuestStatusUpdatedEvent}. */
-    public void write(UUID player, String questKey, QuestStatus status) {
+    public void write(UUID player, String questId, QuestStatus status) {
         Objects.requireNonNull(player, "player");
-        Objects.requireNonNull(questKey, "questKey");
+        Objects.requireNonNull(questId, "questId");
         Objects.requireNonNull(status, "status");
 
-        store.put(player, questKey, status);
-        eventPublisher.publish(new QuestStatusUpdatedEvent(player, questKey, status));
+        store.put(player, questId, status);
+        eventPublisher.publish(new QuestStatusUpdatedEvent(player, questId, status));
     }
 }

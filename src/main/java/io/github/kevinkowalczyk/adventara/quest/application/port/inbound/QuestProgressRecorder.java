@@ -37,5 +37,5 @@ public interface QuestProgressRecorder {
      *
      * @param amount positive increment; non-positive amounts are ignored
      */
-    void addDeliveryProgress(UUID player, String questKey, String objectiveKey, int amount);
+    void addDeliveryProgress(UUID player, String questId, String objectiveKey, int amount);
 }

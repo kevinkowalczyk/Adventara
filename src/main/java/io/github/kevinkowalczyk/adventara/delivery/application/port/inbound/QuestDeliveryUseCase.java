@@ -13,9 +13,9 @@ public interface QuestDeliveryUseCase {
      *
      * @param playerId player delivering the items
      * @param npcId identity of the NPC receiving the delivery
-     * @param questKey definition ID of the player's quest
+     * @param questId definition ID of the player's quest
      * @param objectiveKey key of the delivery objective within that quest
      * @return successful delivery or the explicit reason why delivery was rejected
      */
-    DeliveryResult deliver(UUID playerId, String npcId, String questKey, String objectiveKey);
+    DeliveryResult deliver(UUID playerId, String npcId, String questId, String objectiveKey);
 }

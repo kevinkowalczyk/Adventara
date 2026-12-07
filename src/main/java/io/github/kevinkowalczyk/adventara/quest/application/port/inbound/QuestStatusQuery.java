@@ -13,7 +13,7 @@ import java.util.UUID;
 public interface QuestStatusQuery {
 
     /** @return the status, or empty for unknown quests or players that are not loaded */
-    Optional<QuestStatus> statusOf(UUID player, String questKey);
+    Optional<QuestStatus> statusOf(UUID player, String questId);
 
     /** @return immutable snapshot of all statuses indexed by quest key */
     Map<String, QuestStatus> allFor(UUID player);
@@ -22,5 +22,5 @@ public interface QuestStatusQuery {
     Set<String> keysWithStatus(UUID player, QuestStatus status);
 
     /** @return whether the quest is currently {@link QuestStatus#ACTIVE} */
-    boolean isActive(UUID player, String questKey);
+    boolean isActive(UUID player, String questId);
 }

@@ -9,22 +9,22 @@ import java.util.Set;
  */
 public interface QuestDefinitionRepository {
 
-    OptionalLong findPlayableIdByKey(String questKey);
+    OptionalLong findPlayableIdByKey(String questId);
 
-    Optional<QuestDefinitionRecord> findByKey(String questKey);
+    Optional<QuestDefinitionRecord> findByKey(String questId);
 
     OptionalLong upsert(QuestDefinitionRecord definition);
 
-    OptionalLong findIdByKey(String questKey);
+    OptionalLong findIdByKey(String questId);
 
-    void deleteByKey(String questKey);
+    void deleteByKey(String questId);
 
     /** Deletes all definitions currently marked as deprecated. */
     int deleteDeprecated();
 
     /**
-     * Deletes definitions not present in {@code loadedQuestKeys}.
+     * Deletes definitions not present in {@code loadedQuestIds}.
      * An empty set is rejected as a safety measure and deletes nothing.
      */
-    int deleteMissingExcept(Set<String> loadedQuestKeys);
+    int deleteMissingExcept(Set<String> loadedQuestIds);
 }

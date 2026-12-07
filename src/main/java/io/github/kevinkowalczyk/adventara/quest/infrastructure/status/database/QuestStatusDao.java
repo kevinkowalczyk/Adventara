@@ -20,10 +20,10 @@ public interface QuestStatusDao extends QuestStatusRepository {
     /** Get Status of current Quest
      *
      * @param player to search for
-     * @param questKey stable external key of the quest
+     * @param questId stable external key of the quest
      * @return QuestStatus
      */
-    QuestStatus getQuestStatus(UUID player, String questKey);
+    QuestStatus getQuestStatus(UUID player, String questId);
 
     /** Deletes all QuestStatuses
      *

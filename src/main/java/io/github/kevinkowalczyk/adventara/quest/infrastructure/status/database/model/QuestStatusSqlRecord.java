@@ -5,5 +5,5 @@ import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 
 import java.util.UUID;
 
-public record QuestStatusSqlRecord(UUID player, String questKey, QuestStatus questStatus, QuestType questType) {
+public record QuestStatusSqlRecord(UUID player, String questId, QuestStatus questStatus, QuestType questType) {
 }

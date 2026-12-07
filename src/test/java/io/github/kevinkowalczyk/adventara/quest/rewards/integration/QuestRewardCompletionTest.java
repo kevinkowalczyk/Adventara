@@ -134,8 +134,8 @@ class QuestRewardCompletionTest {
         private final InMemoryQuestStatusStore delegate = new InMemoryQuestStatusStore();
 
         @Override
-        public Optional<QuestStatus> get(UUID playerId, String questKey) {
-            return delegate.get(playerId, questKey);
+        public Optional<QuestStatus> get(UUID playerId, String questId) {
+            return delegate.get(playerId, questId);
         }
 
         @Override
@@ -144,8 +144,8 @@ class QuestRewardCompletionTest {
         }
 
         @Override
-        public void put(UUID playerId, String questKey, QuestStatus status) {
-            delegate.put(playerId, questKey, status);
+        public void put(UUID playerId, String questId, QuestStatus status) {
+            delegate.put(playerId, questId, status);
             if (status == QuestStatus.COMPLETED) {
                 effects.add("completed");
             }

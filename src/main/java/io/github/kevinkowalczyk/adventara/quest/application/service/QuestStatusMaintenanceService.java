@@ -26,7 +26,7 @@ public class QuestStatusMaintenanceService implements QuestStatusInitializer, Qu
     public void initializeMissing(UUID player) {
         Set<String> known = store.getAll(player).keySet();
         List<String> missing = catalog.playableQuests().keySet().stream()
-                .filter(questKey -> !known.contains(questKey))
+                .filter(questId -> !known.contains(questId))
                 .toList();
 
         if (missing.isEmpty()) {
@@ -34,16 +34,16 @@ public class QuestStatusMaintenanceService implements QuestStatusInitializer, Qu
         }
 
         repository.insertInitial(player, missing);
-        missing.forEach(questKey -> store.put(player, questKey, QuestStatus.LOCKED));
+        missing.forEach(questId -> store.put(player, questId, QuestStatus.LOCKED));
     }
 
     @Override
-    public boolean forceStatus(UUID player, String questKey, QuestStatus status) {
-        if (catalog.getQuest(questKey).isEmpty()) {
+    public boolean forceStatus(UUID player, String questId, QuestStatus status) {
+        if (catalog.getQuest(questId).isEmpty()) {
             return false;
         }
 
-        writer.write(player, questKey, status);
+        writer.write(player, questId, status);
         return true;
     }
 }

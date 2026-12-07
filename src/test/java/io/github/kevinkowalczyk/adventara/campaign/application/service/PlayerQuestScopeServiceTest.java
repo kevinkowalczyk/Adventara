@@ -48,7 +48,7 @@ class PlayerQuestScopeServiceTest {
         // Arrange
         when(campaignRepository.getStandaloneQuestNames()).thenReturn(Set.of(STANDALONE_QUEST));
         when(campaignState.getTrackedCampaign(PLAYER_ID)).thenReturn(Optional.of(CAMPAIGN_ID));
-        when(campaignRepository.getQuestKeys(CAMPAIGN_ID)).thenReturn(List.of(CAMPAIGN_QUEST));
+        when(campaignRepository.getQuestIds(CAMPAIGN_ID)).thenReturn(List.of(CAMPAIGN_QUEST));
 
         // Act
         Set<String> questNames = scopeService.getCurrentQuestNames(PLAYER_ID);
@@ -79,8 +79,8 @@ class PlayerQuestScopeServiceTest {
         when(campaignRepository.getStandaloneQuestNames()).thenReturn(Set.of(STANDALONE_QUEST));
         when(campaignState.getCampaignIdsWithStatus(PLAYER_ID, CampaignStatus.IN_PROGRESS))
                 .thenReturn(Set.of(CAMPAIGN_ID, "untracked_story"));
-        when(campaignRepository.getQuestKeys(CAMPAIGN_ID)).thenReturn(List.of(CAMPAIGN_QUEST));
-        when(campaignRepository.getQuestKeys("untracked_story")).thenReturn(List.of("Second Story Quest"));
+        when(campaignRepository.getQuestIds(CAMPAIGN_ID)).thenReturn(List.of(CAMPAIGN_QUEST));
+        when(campaignRepository.getQuestIds("untracked_story")).thenReturn(List.of("Second Story Quest"));
 
         // Act
         Set<String> questNames = scopeService.getAllActiveQuestNames(PLAYER_ID);

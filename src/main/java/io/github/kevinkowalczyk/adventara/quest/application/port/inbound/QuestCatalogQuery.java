@@ -10,10 +10,10 @@ public interface QuestCatalogQuery {
     /**
      * Resolves one quest definition, including deprecated definitions.
      *
-     * @param questKey stable quest key; {@code null} is treated as unknown
+     * @param questId stable quest key; {@code null} is treated as unknown
      * @return the definition, or empty for unknown keys
      */
-    Optional<Quest> getQuest(String questKey);
+    Optional<Quest> getQuest(String questId);
 
     /** @return immutable non-deprecated quests indexed by stable quest key */
     Map<String, Quest> playableQuests();

@@ -19,8 +19,8 @@ public class QuestStatusQueryService implements QuestStatusQuery {
     private final QuestStatusStore store;
 
     @Override
-    public Optional<QuestStatus> statusOf(UUID player, String questKey) {
-        return store.get(player, questKey);
+    public Optional<QuestStatus> statusOf(UUID player, String questId) {
+        return store.get(player, questId);
     }
 
     @Override
@@ -37,7 +37,7 @@ public class QuestStatusQueryService implements QuestStatusQuery {
     }
 
     @Override
-    public boolean isActive(UUID player, String questKey) {
-        return store.get(player, questKey).filter(status -> status == QuestStatus.ACTIVE).isPresent();
+    public boolean isActive(UUID player, String questId) {
+        return store.get(player, questId).filter(status -> status == QuestStatus.ACTIVE).isPresent();
     }
 }

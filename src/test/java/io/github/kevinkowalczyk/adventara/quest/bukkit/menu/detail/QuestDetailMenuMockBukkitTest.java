@@ -72,7 +72,7 @@ class QuestDetailMenuMockBukkitTest extends MockBukkitTestBase {
 
         dispatchClick(player, 49, ClickType.LEFT, 2);
         assertThat(fixture.events.eventsOf(QuestInteractionEvent.class))
-                .extracting(QuestInteractionEvent::getQuestKey)
+                .extracting(QuestInteractionEvent::getQuestId)
                 .containsExactly("deliver_logs");
     }
 

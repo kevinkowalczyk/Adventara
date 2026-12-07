@@ -59,7 +59,7 @@ class YamlCampaignRepositoryImplTest {
         assertThat(repository.findAll())
                 .as("all loaded campaign definitions should be retained")
                 .containsExactly(storyCampaign);
-        assertThat(repository.getQuestKeys(STORY_CAMPAIGN_ID))
+        assertThat(repository.getQuestIds(STORY_CAMPAIGN_ID))
                 .as("the campaign should retain its assigned quest names")
                 .containsExactly(CAMPAIGN_QUEST_NAME);
         assertThat(repository.findCampaignIdForQuest(CAMPAIGN_QUEST_NAME))
@@ -87,7 +87,7 @@ class YamlCampaignRepositoryImplTest {
         assertThat(repository.findById(UNKNOWN_ID))
                 .as("unknown campaigns should not resolve to a definition")
                 .isEmpty();
-        assertThat(repository.getQuestKeys(UNKNOWN_ID))
+        assertThat(repository.getQuestIds(UNKNOWN_ID))
                 .as("unknown campaigns should not expose quest names")
                 .isEmpty();
         assertThat(repository.findCampaignIdForQuest(UNKNOWN_ID))

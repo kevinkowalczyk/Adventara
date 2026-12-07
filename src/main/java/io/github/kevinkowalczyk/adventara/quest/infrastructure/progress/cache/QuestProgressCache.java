@@ -20,6 +20,6 @@ public interface QuestProgressCache extends QuestProgressStore {
     Set<String> pendingRemovals(UUID player);
 
     /** Forgets removals that a successful save has deleted; newer removals stay pending. */
-    void clearPendingRemovals(UUID player, Set<String> deletedQuestKeys);
+    void clearPendingRemovals(UUID player, Set<String> deletedQuestIds);
 
 }

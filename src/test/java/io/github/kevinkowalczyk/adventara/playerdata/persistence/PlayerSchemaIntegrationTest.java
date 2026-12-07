@@ -163,10 +163,10 @@ class PlayerSchemaIntegrationTest extends DatabaseIntegrationTest {
         return playerId.longValue();
     }
 
-    private long createQuestDefinition(String questKey) {
+    private long createQuestDefinition(String questId) {
         return questDefinitionRepository.upsert(new QuestDefinitionRecord(
-                        questKey,
-                        questKey,
+                        questId,
+                        questId,
                         QuestType.FARMING,
                         false
                 ))

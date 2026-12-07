@@ -294,7 +294,7 @@ class CampaignQuestLifecycleIntegrationTest {
         for (Campaign campaign : campaigns) {
             when(campaignRepository.findById(campaign.getId()))
                     .thenReturn(Optional.of(campaign));
-            when(campaignRepository.getQuestKeys(campaign.getId()))
+            when(campaignRepository.getQuestIds(campaign.getId()))
                     .thenReturn(campaign.getQuests());
             for (String questName : campaign.getQuests()) {
                 when(campaignRepository.findCampaignIdForQuest(questName))
@@ -304,9 +304,9 @@ class CampaignQuestLifecycleIntegrationTest {
     }
 
     /** Supplies real definitions for candidates the automatic unlock path is allowed to inspect. */
-    private void stubQuestDefinitions(String... questKeys) {
-        for (String questKey : questKeys) {
-            doReturn(Optional.of(quest(questKey))).when(questService).getQuest(questKey);
+    private void stubQuestDefinitions(String... questIds) {
+        for (String questId : questIds) {
+            doReturn(Optional.of(quest(questId))).when(questService).getQuest(questId);
         }
     }
 

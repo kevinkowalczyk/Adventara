@@ -55,8 +55,8 @@ public class QuestStatusDaoJooqImpl implements QuestStatusDao {
     }
 
     @Override
-    public void insertInitial(UUID player, Collection<String> questKeys) {
-        if (questKeys.isEmpty()) {
+    public void insertInitial(UUID player, Collection<String> questIds) {
+        if (questIds.isEmpty()) {
             return;
         }
 
@@ -64,9 +64,9 @@ public class QuestStatusDaoJooqImpl implements QuestStatusDao {
 
         List<Query> queries = new ArrayList<>();
 
-        for (String questKey : questKeys) {
+        for (String questId : questIds) {
             OptionalLong questDefinitionId =
-                    questDefinitionRepository.findIdByKey(questKey);
+                    questDefinitionRepository.findIdByKey(questId);
 
             if (questDefinitionId.isEmpty()) {
                 continue;
@@ -120,7 +120,7 @@ public class QuestStatusDaoJooqImpl implements QuestStatusDao {
     @Override
     public QuestStatus getQuestStatus(
             UUID player,
-            String questKey
+            String questId
     ) {
         OptionalLong playerId = playerRepository.findId(player);
 
@@ -129,7 +129,7 @@ public class QuestStatusDaoJooqImpl implements QuestStatusDao {
         }
 
         OptionalLong questDefinitionId =
-                questDefinitionRepository.findIdByKey(questKey);
+                questDefinitionRepository.findIdByKey(questId);
 
         if (questDefinitionId.isEmpty()) {
             return null;

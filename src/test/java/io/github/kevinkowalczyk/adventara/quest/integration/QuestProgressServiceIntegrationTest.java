@@ -139,7 +139,7 @@ public class QuestProgressServiceIntegrationTest {
                 ));
 
         assertThat(eventListener.getProgressUpdatedEvents())
-                .extracting(ProgressUpdatedEvent::getQuestKey)
+                .extracting(ProgressUpdatedEvent::getQuestId)
                 .containsExactly(DEFEND_WATCH_QUEST_ID, DEFEND_WATCH_QUEST_ID);
     }
 
@@ -153,7 +153,7 @@ public class QuestProgressServiceIntegrationTest {
         assertThat(statusQuery.statusOf(player, GATHER_TIMBER_QUEST_ID))
                 .contains(QuestStatus.READY);
         assertThat(eventListener.getReadyEvents())
-                .extracting(QuestReadyEvent::getQuestKey)
+                .extracting(QuestReadyEvent::getQuestId)
                 .containsExactly(GATHER_TIMBER_QUEST_ID);
     }
 
@@ -228,7 +228,7 @@ public class QuestProgressServiceIntegrationTest {
                 .as("the second matching discovery should make the exploration quest ready")
                 .contains(QuestStatus.READY);
         assertThat(eventListener.getReadyEvents())
-                .extracting(QuestReadyEvent::getQuestKey)
+                .extracting(QuestReadyEvent::getQuestId)
                 .contains(DISCOVER_ANCIENT_CITY_QUEST_ID);
     }
 
@@ -268,7 +268,7 @@ public class QuestProgressServiceIntegrationTest {
                 .contains(QuestStatus.READY);
         assertThat(progressService.progressOf(player, DEFEND_WATCH_QUEST_ID)).isEmpty();
         assertThat(eventListener.getProgressUpdatedEvents()).hasSize(6);
-        assertThat(eventListener.getReadyEvents()).extracting(QuestReadyEvent::getQuestKey)
+        assertThat(eventListener.getReadyEvents()).extracting(QuestReadyEvent::getQuestId)
                 .containsExactly(DEFEND_WATCH_QUEST_ID);
     }
 

@@ -99,7 +99,7 @@ class QuestLifecycleServiceTest {
         assertThat(statuses.get(player, QUEST)).contains(QuestStatus.COMPLETED);
         assertThat(statuses.get(player, FOLLOW_UP)).contains(QuestStatus.UNLOCKED);
         assertThat(events.eventsOf(QuestCompletedEvent.class)).singleElement()
-                .satisfies(event -> assertThat(event.getQuestKey()).isEqualTo(QUEST));
+                .satisfies(event -> assertThat(event.getQuestId()).isEqualTo(QUEST));
         assertThat(events.events()).extracting(Object::getClass).containsSubsequence(
                 QuestCompletedEvent.class, QuestUnlockedEvent.class);
     }
@@ -283,7 +283,7 @@ class QuestLifecycleServiceTest {
 
         assertThat(statuses.get(player, FOLLOW_UP)).contains(QuestStatus.UNLOCKED);
         assertThat(events.eventsOf(QuestUnlockedEvent.class))
-                .extracting(QuestUnlockedEvent::getQuestKey)
+                .extracting(QuestUnlockedEvent::getQuestId)
                 .containsExactly(FOLLOW_UP);
     }
 
@@ -360,8 +360,8 @@ class QuestLifecycleServiceTest {
         assertThat(events.events()).isEmpty();
     }
 
-    private void given(String questKey, QuestStatus status) {
-        statuses.put(player, questKey, status);
+    private void given(String questId, QuestStatus status) {
+        statuses.put(player, questId, status);
     }
 
     private static Quest quest(String key, Availability availability, List<Requirement> requirements) {

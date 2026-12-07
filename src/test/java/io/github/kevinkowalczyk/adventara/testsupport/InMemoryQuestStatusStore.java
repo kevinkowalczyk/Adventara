@@ -13,8 +13,8 @@ public final class InMemoryQuestStatusStore implements QuestStatusStore {
     private final Map<UUID, Map<String, QuestStatus>> statuses = new HashMap<>();
 
     @Override
-    public Optional<QuestStatus> get(UUID player, String questKey) {
-        return Optional.ofNullable(statuses.getOrDefault(player, Map.of()).get(questKey));
+    public Optional<QuestStatus> get(UUID player, String questId) {
+        return Optional.ofNullable(statuses.getOrDefault(player, Map.of()).get(questId));
     }
 
     @Override
@@ -23,7 +23,7 @@ public final class InMemoryQuestStatusStore implements QuestStatusStore {
     }
 
     @Override
-    public void put(UUID player, String questKey, QuestStatus status) {
-        statuses.computeIfAbsent(player, ignored -> new HashMap<>()).put(questKey, status);
+    public void put(UUID player, String questId, QuestStatus status) {
+        statuses.computeIfAbsent(player, ignored -> new HashMap<>()).put(questId, status);
     }
 }

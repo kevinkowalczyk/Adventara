@@ -53,7 +53,7 @@ class NpcQuestMenuMockBukkitTest extends MockBukkitTestBase {
                 .singleElement()
                 .satisfies(event -> {
                     assertThat(event.getPlayer()).isEqualTo(player.getUniqueId());
-                    assertThat(event.getQuestKey()).isEqualTo("talk_to_elin");
+                    assertThat(event.getQuestId()).isEqualTo("talk_to_elin");
                     assertThat(event.getNpcId()).isEqualTo("elin");
                 });
         assertThat(openTop(player).getHolder()).isSameAs(menu);

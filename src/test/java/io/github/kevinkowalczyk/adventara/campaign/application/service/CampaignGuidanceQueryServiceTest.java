@@ -647,13 +647,13 @@ class CampaignGuidanceQueryServiceTest {
         }
 
         @Override
-        public List<String> getQuestKeys(String campaignId) {
+        public List<String> getQuestIds(String campaignId) {
             reads++;
             return questIds;
         }
 
         @Override
-        public Optional<String> findCampaignIdForQuest(String questKey) {
+        public Optional<String> findCampaignIdForQuest(String questId) {
             reads++;
             return Optional.empty();
         }
@@ -695,7 +695,7 @@ class CampaignGuidanceQueryServiceTest {
         private int reads;
 
         @Override
-        public boolean isActive(UUID player, String questKey) {
+        public boolean isActive(UUID player, String questId) {
             throw new AssertionError("guidance should read one status snapshot");
         }
 
@@ -722,14 +722,14 @@ class CampaignGuidanceQueryServiceTest {
         private int reads;
 
         @Override
-        public int currentProgress(UUID player, String questKey, String objectiveKey) {
+        public int currentProgress(UUID player, String questId, String objectiveKey) {
             throw new AssertionError("guidance should copy one progress snapshot");
         }
 
         @Override
-        public Map<String, Integer> progressOf(UUID player, String questKey) {
+        public Map<String, Integer> progressOf(UUID player, String questId) {
             reads++;
-            return values.getOrDefault(questKey, Map.of());
+            return values.getOrDefault(questId, Map.of());
         }
 
         @Override

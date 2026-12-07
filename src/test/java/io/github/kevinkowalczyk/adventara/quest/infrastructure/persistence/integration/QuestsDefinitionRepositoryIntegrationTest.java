@@ -148,7 +148,7 @@ class QuestsDefinitionRepositoryIntegrationTest extends DatabaseIntegrationTest 
     }
 
     @Test
-    void upsert_ShouldUpdateExistingQuestDefinition_WhenQuestKeyAlreadyExists() {
+    void upsert_ShouldUpdateExistingQuestDefinition_WhenQuestIdAlreadyExists() {
         // Arrange
         QuestDefinitionRecord original = new QuestDefinitionRecord(
                 SUPPLIES_FOR_THE_WATCH_QUEST_KEY,
@@ -203,7 +203,7 @@ class QuestsDefinitionRepositoryIntegrationTest extends DatabaseIntegrationTest 
     }
 
     @Test
-    void deleteMissingExcept_ShouldDeleteDefinitionsOutsideLoadedQuestKeys() {
+    void deleteMissingExcept_ShouldDeleteDefinitionsOutsideLoadedQuestIds() {
         // Arrange
         repository.upsert(definition(SUPPLIES_FOR_THE_WATCH_QUEST_KEY, false));
         repository.upsert(definition(MISSING_QUEST_KEY, false));
@@ -226,7 +226,7 @@ class QuestsDefinitionRepositoryIntegrationTest extends DatabaseIntegrationTest 
     }
 
     @Test
-    void deleteMissingExcept_ShouldNotDeleteAnythingForEmptyLoadedQuestKeys() {
+    void deleteMissingExcept_ShouldNotDeleteAnythingForEmptyLoadedQuestIds() {
         // Arrange
         repository.upsert(definition(SUPPLIES_FOR_THE_WATCH_QUEST_KEY, false));
 
@@ -242,10 +242,10 @@ class QuestsDefinitionRepositoryIntegrationTest extends DatabaseIntegrationTest 
                 .isPresent();
     }
 
-    private QuestDefinitionRecord definition(String questKey, boolean deprecated) {
+    private QuestDefinitionRecord definition(String questId, boolean deprecated) {
         return new QuestDefinitionRecord(
-                questKey,
-                "Quest " + questKey,
+                questId,
+                "Quest " + questId,
                 QuestType.FARMING,
                 deprecated
         );

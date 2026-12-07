@@ -11,5 +11,5 @@ public interface CampaignQuestPlayability {
      *
      * @return keys of standalone quests and quests of campaigns in progress
      */
-    Set<String> playableQuestKeys(UUID player);
+    Set<String> playableQuestIds(UUID player);
 }

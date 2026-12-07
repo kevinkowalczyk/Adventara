@@ -28,8 +28,8 @@ public class QuestDisplayNameResolver {
         };
     }
 
-    public String resolveObjective(String questKey, String objectiveKey) {
-        return questCatalog.getQuest(questKey).stream()
+    public String resolveObjective(String questId, String objectiveKey) {
+        return questCatalog.getQuest(questId).stream()
                 .flatMap(quest -> quest.objectives().stream())
                 .filter(o -> o.getKey().equals(objectiveKey))
                 .findFirst()
@@ -37,9 +37,9 @@ public class QuestDisplayNameResolver {
                 .orElse(objectiveKey);
     }
 
-    public String resolveKey(String questKey) {
-        return questCatalog.getQuest(questKey)
+    public String resolveKey(String questId) {
+        return questCatalog.getQuest(questId)
                 .map(Quest::name)
-                .orElse(questKey);
+                .orElse(questId);
     }
 }

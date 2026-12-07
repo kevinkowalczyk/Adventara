@@ -15,11 +15,11 @@ import java.util.UUID;
 public class NpcInteractionEvent implements PlayerEvent, DebuggableEvent {
 
     private final UUID player;
-    private final String questKey;
+    private final String questId;
     private final String npcId;
 
     @Override
     public String debugDescription() {
-        return "quest=%s, npc=%s".formatted(questKey, npcId);
+        return "quest=%s, npc=%s".formatted(questId, npcId);
     }
 }

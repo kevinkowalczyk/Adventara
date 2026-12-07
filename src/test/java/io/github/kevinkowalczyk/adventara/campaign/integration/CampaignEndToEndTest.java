@@ -128,11 +128,11 @@ public class CampaignEndToEndTest {
                 .contains(BUILDER_CAMPAIGN_ID);
         assertThat(eventRecorder.progressUpdatedEvents)
                 .as("progress update emitted for the matching active quest")
-                .extracting(ProgressUpdatedEvent::getQuestKey)
+                .extracting(ProgressUpdatedEvent::getQuestId)
                 .containsExactly(FOREST_QUEST);
         assertThat(eventRecorder.questReadyEvents)
                 .as("ready event emitted after completing the quest objective")
-                .extracting(QuestReadyEvent::getQuestKey)
+                .extracting(QuestReadyEvent::getQuestId)
                 .containsExactly(FOREST_QUEST);
 
         // Act
@@ -156,7 +156,7 @@ public class CampaignEndToEndTest {
                 .contains(BUILDER_CAMPAIGN_ID);
         assertThat(eventRecorder.questCompletedEvents)
                 .as("quest completion event emitted for the final quest")
-                .extracting(QuestCompletedEvent::getQuestKey)
+                .extracting(QuestCompletedEvent::getQuestId)
                 .containsExactly(FOREST_QUEST);
         assertThat(eventRecorder.campaignCompletedEvents)
                 .as("campaign completion event emitted for the finished campaign")
@@ -188,11 +188,11 @@ public class CampaignEndToEndTest {
                 .contains(QuestStatus.READY);
         assertThat(eventRecorder.progressUpdatedEvents)
                 .as("one progress event should be emitted for each matching active quest")
-                .extracting(ProgressUpdatedEvent::getQuestKey)
+                .extracting(ProgressUpdatedEvent::getQuestId)
                 .containsExactlyInAnyOrder(FOREST_QUEST, BUILDER_QUEST);
         assertThat(eventRecorder.questReadyEvents)
                 .as("both completed objectives should emit ready events")
-                .extracting(QuestReadyEvent::getQuestKey)
+                .extracting(QuestReadyEvent::getQuestId)
                 .containsExactlyInAnyOrder(FOREST_QUEST, BUILDER_QUEST);
         assertThat(campaignState.getTrackedCampaign(playerId))
                 .as("parallel quest progress should preserve the selected campaign")

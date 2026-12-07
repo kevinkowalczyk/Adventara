@@ -78,9 +78,9 @@ public class QuestProgressCacheImpl implements QuestProgressCache {
     }
 
     @Override
-    public void clearPendingRemovals(UUID player, Set<String> deletedQuestKeys) {
+    public void clearPendingRemovals(UUID player, Set<String> deletedQuestIds) {
         pendingRemovals.computeIfPresent(player, (ignored, pending) -> {
-            pending.removeAll(deletedQuestKeys);
+            pending.removeAll(deletedQuestIds);
             return pending.isEmpty() ? null : pending;
         });
     }

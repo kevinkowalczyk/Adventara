@@ -17,5 +17,5 @@ public interface QuestUnlockUseCase {
      * Checks only the supplied quests, e.g. the quests of a campaign that just started, so quests
      * of other campaigns remain untouched.
      */
-    void unlockEligible(UUID player, Collection<String> questKeys);
+    void unlockEligible(UUID player, Collection<String> questIds);
 }

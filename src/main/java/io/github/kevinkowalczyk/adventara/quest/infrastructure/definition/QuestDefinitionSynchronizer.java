@@ -43,7 +43,7 @@ public class QuestDefinitionSynchronizer {
         applyCleanup(cleanupMode, loadedQuests.keySet());
     }
 
-    private void applyCleanup(QuestDefinitionCleanupMode cleanupMode, Set<String> loadedQuestKeys) {
+    private void applyCleanup(QuestDefinitionCleanupMode cleanupMode, Set<String> loadedQuestIds) {
         switch (cleanupMode) {
             case KEEP -> { }
             case DELETE_DEPRECATED -> logDeletedDefinitions(
@@ -51,13 +51,13 @@ public class QuestDefinitionSynchronizer {
                     "deprecated"
             );
             case DELETE_MISSING -> {
-                if (loadedQuestKeys.isEmpty()) {
+                if (loadedQuestIds.isEmpty()) {
                     log.error("Refusing to delete missing quest definitions because no YAML quests were loaded");
                     return;
                 }
 
                 logDeletedDefinitions(
-                        definitionRepository.deleteMissingExcept(loadedQuestKeys),
+                        definitionRepository.deleteMissingExcept(loadedQuestIds),
                         "missing"
                 );
             }

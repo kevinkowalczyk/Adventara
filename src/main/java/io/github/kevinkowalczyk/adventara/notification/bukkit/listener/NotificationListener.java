@@ -81,20 +81,20 @@ public class NotificationListener {
     public void onMilestoneReached(ObjectiveProgressMilestoneEvent event) {
         notificationManager.enqueue(event.getPlayer(),
                 notificationFactory.milestoneReached(
-                        questKeyToName(event.getQuestKey()),
-                        objectiveKeyToName(event.getQuestKey(), event.getObjectiveKey()),
+                        questIdToName(event.getQuestId()),
+                        objectiveKeyToName(event.getQuestId(), event.getObjectiveKey()),
                         event.getCurrentProgress(),
                         event.getRequiredProgress(),
                         event.getQuestProgressMileStone())
         );
     }
 
-    private String questKeyToName(String questKey) {
-        return displayNameResolver.resolveKey(questKey);
+    private String questIdToName(String questId) {
+        return displayNameResolver.resolveKey(questId);
     }
 
-    private String objectiveKeyToName(String questKey, String objectiveKey) {
-        return displayNameResolver.resolveObjective(questKey, objectiveKey);
+    private String objectiveKeyToName(String questId, String objectiveKey) {
+        return displayNameResolver.resolveObjective(questId, objectiveKey);
     }
 
     @PreDestroy

@@ -21,10 +21,10 @@ public class QuestsDefinitionRepositoryJooqImpl implements QuestDefinitionReposi
     private final DSLContext dsl;
 
     @Override
-    public OptionalLong findPlayableIdByKey(String questKey) {
+    public OptionalLong findPlayableIdByKey(String questId) {
         Long id = dsl.select(QUEST_DEFINITIONS.ID)
                 .from(QUEST_DEFINITIONS)
-                .where(QUEST_DEFINITIONS.QUEST_KEY.eq(questKey))
+                .where(QUEST_DEFINITIONS.QUEST_KEY.eq(questId))
                 .and(QUEST_DEFINITIONS.DEPRECATED.eq(FALSE))
                 .fetchOneInto(Long.class);
 
@@ -32,7 +32,7 @@ public class QuestsDefinitionRepositoryJooqImpl implements QuestDefinitionReposi
     }
 
     @Override
-    public Optional<QuestDefinitionRecord> findByKey(String questKey) {
+    public Optional<QuestDefinitionRecord> findByKey(String questId) {
         return dsl.select(
                         QUEST_DEFINITIONS.QUEST_KEY,
                         QUEST_DEFINITIONS.QUEST_NAME,
@@ -40,7 +40,7 @@ public class QuestsDefinitionRepositoryJooqImpl implements QuestDefinitionReposi
                         QUEST_DEFINITIONS.DEPRECATED
                 )
                 .from(QUEST_DEFINITIONS)
-                .where(QUEST_DEFINITIONS.QUEST_KEY.eq(questKey))
+                .where(QUEST_DEFINITIONS.QUEST_KEY.eq(questId))
                 .fetchOptional(record -> new QuestDefinitionRecord(
                         record.get(QUEST_DEFINITIONS.QUEST_KEY),
                         record.get(QUEST_DEFINITIONS.QUEST_NAME),
@@ -54,7 +54,7 @@ public class QuestsDefinitionRepositoryJooqImpl implements QuestDefinitionReposi
     @Override
     public OptionalLong upsert(QuestDefinitionRecord definition) {
         Long id = dsl.insertInto(QUEST_DEFINITIONS)
-                .set(QUEST_DEFINITIONS.QUEST_KEY, definition.questKey())
+                .set(QUEST_DEFINITIONS.QUEST_KEY, definition.questId())
                 .set(QUEST_DEFINITIONS.QUEST_NAME, definition.questName())
                 .set(QUEST_DEFINITIONS.QUEST_TYPE, definition.questType().name())
                 .set(QUEST_DEFINITIONS.DEPRECATED, definition.deprecated() ? 1 : 0)
@@ -72,19 +72,19 @@ public class QuestsDefinitionRepositoryJooqImpl implements QuestDefinitionReposi
     }
 
     @Override
-    public OptionalLong findIdByKey(String questKey) {
+    public OptionalLong findIdByKey(String questId) {
         Long id = dsl.select(QUEST_DEFINITIONS.ID)
                 .from(QUEST_DEFINITIONS)
-                .where(QUEST_DEFINITIONS.QUEST_KEY.eq(questKey))
+                .where(QUEST_DEFINITIONS.QUEST_KEY.eq(questId))
                 .fetchOneInto(Long.class);
 
         return id == null ? OptionalLong.empty() : OptionalLong.of(id);
     }
 
     @Override
-    public void deleteByKey(String questKey) {
+    public void deleteByKey(String questId) {
         dsl.deleteFrom(QUEST_DEFINITIONS)
-                .where(QUEST_DEFINITIONS.QUEST_KEY.eq(questKey))
+                .where(QUEST_DEFINITIONS.QUEST_KEY.eq(questId))
                 .execute();
     }
 
@@ -96,13 +96,13 @@ public class QuestsDefinitionRepositoryJooqImpl implements QuestDefinitionReposi
     }
 
     @Override
-    public int deleteMissingExcept(Set<String> loadedQuestKeys) {
-        if (loadedQuestKeys.isEmpty()) {
+    public int deleteMissingExcept(Set<String> loadedQuestIds) {
+        if (loadedQuestIds.isEmpty()) {
             return 0;
         }
 
         return dsl.deleteFrom(QUEST_DEFINITIONS)
-                .where(QUEST_DEFINITIONS.QUEST_KEY.notIn(loadedQuestKeys))
+                .where(QUEST_DEFINITIONS.QUEST_KEY.notIn(loadedQuestIds))
                 .execute();
     }
 }

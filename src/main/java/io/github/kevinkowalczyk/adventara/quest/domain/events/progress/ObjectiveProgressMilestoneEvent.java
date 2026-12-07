@@ -13,7 +13,7 @@ import java.util.UUID;
 public class ObjectiveProgressMilestoneEvent implements PlayerEvent, DebuggableEvent {
 
     private final UUID player;
-    private final String questKey;
+    private final String questId;
     private final String objectiveKey;
     private final int currentProgress;
     private final int requiredProgress;
@@ -23,6 +23,6 @@ public class ObjectiveProgressMilestoneEvent implements PlayerEvent, DebuggableE
     @Override
     public String debugDescription() {
         return "quest=%s, objective=%s, progress=%d/%d, milestone=%s"
-                .formatted(questKey, objectiveKey, currentProgress, requiredProgress, questProgressMileStone);
+                .formatted(questId, objectiveKey, currentProgress, requiredProgress, questProgressMileStone);
     }
 }

@@ -73,7 +73,7 @@ class QuestStatusMaintenanceServiceTest {
         ArgumentCaptor<QuestStatusUpdatedEvent> event = ArgumentCaptor.forClass(QuestStatusUpdatedEvent.class);
         verify(eventPublisher).publish(event.capture());
         assertThat(event.getValue().getPlayer()).isEqualTo(player);
-        assertThat(event.getValue().getQuestKey()).isEqualTo("known_quest");
+        assertThat(event.getValue().getQuestId()).isEqualTo("known_quest");
         assertThat(event.getValue().getNewStatus()).isEqualTo(QuestStatus.READY);
     }
 

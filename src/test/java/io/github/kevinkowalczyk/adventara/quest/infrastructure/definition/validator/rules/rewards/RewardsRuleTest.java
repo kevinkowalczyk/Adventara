@@ -75,7 +75,7 @@ class RewardsRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questKey())
+                    assertThat(error.questId())
                             .isEqualTo(QUEST_NAME);
 
                     assertThat(error.message())
@@ -95,7 +95,7 @@ class RewardsRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questKey())
+                    assertThat(error.questId())
                             .isEqualTo(QUEST_NAME);
 
                     assertThat(error.message())
@@ -117,7 +117,7 @@ class RewardsRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questKey())
+                    assertThat(error.questId())
                             .isEqualTo(QUEST_NAME);
 
                     assertThat(error.message())
@@ -159,7 +159,7 @@ class RewardsRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questKey())
+                    assertThat(error.questId())
                             .isEqualTo(QUEST_NAME);
 
                     assertThat(error.message())
@@ -179,7 +179,7 @@ class RewardsRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questKey())
+                    assertThat(error.questId())
                             .isEqualTo(QUEST_NAME);
 
                     assertThat(error.message())
@@ -208,7 +208,7 @@ class RewardsRuleTest {
 
         assertThat(errors)
                 .allSatisfy(error ->
-                        assertThat(error.questKey())
+                        assertThat(error.questId())
                                 .isEqualTo(QUEST_NAME)
                 );
     }
@@ -254,7 +254,7 @@ class RewardsRuleTest {
 
         assertThat(errors)
                 .allSatisfy(error ->
-                        assertThat(error.questKey())
+                        assertThat(error.questId())
                                 .isEqualTo(QUEST_NAME)
                 );
     }

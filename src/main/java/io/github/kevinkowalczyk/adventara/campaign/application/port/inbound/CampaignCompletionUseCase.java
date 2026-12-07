@@ -10,5 +10,5 @@ public interface CampaignCompletionUseCase {
      * clears its tracking if it was tracked and then makes dependent campaigns available.
      * Any other quest is ignored.
      */
-    void completeCampaignForFinalQuest(UUID playerId, String questKey);
+    void completeCampaignForFinalQuest(UUID playerId, String questId);
 }

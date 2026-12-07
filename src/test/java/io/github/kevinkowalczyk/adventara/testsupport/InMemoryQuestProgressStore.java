@@ -17,8 +17,8 @@ public final class InMemoryQuestProgressStore implements QuestProgressStore {
     private final Map<UUID, Set<String>> pendingRemovals = new HashMap<>();
 
     @Override
-    public Optional<QuestProgress> get(UUID player, String questKey) {
-        return Optional.ofNullable(progress.getOrDefault(player, Map.of()).get(questKey));
+    public Optional<QuestProgress> get(UUID player, String questId) {
+        return Optional.ofNullable(progress.getOrDefault(player, Map.of()).get(questId));
     }
 
     @Override
@@ -27,15 +27,15 @@ public final class InMemoryQuestProgressStore implements QuestProgressStore {
     }
 
     @Override
-    public void put(UUID player, String questKey, QuestProgress questProgress) {
-        progress.computeIfAbsent(player, ignored -> new HashMap<>()).put(questKey, questProgress);
+    public void put(UUID player, String questId, QuestProgress questProgress) {
+        progress.computeIfAbsent(player, ignored -> new HashMap<>()).put(questId, questProgress);
         dirtyPlayers.add(player);
     }
 
     @Override
-    public void removeProgress(UUID player, String questKey) {
-        progress.getOrDefault(player, new HashMap<>()).remove(questKey);
-        pendingRemovals.computeIfAbsent(player, ignored -> new HashSet<>()).add(questKey);
+    public void removeProgress(UUID player, String questId) {
+        progress.getOrDefault(player, new HashMap<>()).remove(questId);
+        pendingRemovals.computeIfAbsent(player, ignored -> new HashSet<>()).add(questId);
         dirtyPlayers.add(player);
     }
 

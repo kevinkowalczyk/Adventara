@@ -40,63 +40,63 @@ public class QuestLifecycleServiceIntegrationTest {
 
     @Test
     public void questReadyEvent_ShouldUpdateStatusToReady_WhenActive() {
-        String questKey = "TestQuest-1";
+        String questId = "TestQuest-1";
 
-        questStatusStore.put(player, questKey, QuestStatus.ACTIVE);
-        eventBus.post(new QuestReadyEvent(player, questKey));
+        questStatusStore.put(player, questId, QuestStatus.ACTIVE);
+        eventBus.post(new QuestReadyEvent(player, questId));
 
-        assertEquals(Optional.of(QuestStatus.READY), questStatuses.statusOf(player, questKey));
+        assertEquals(Optional.of(QuestStatus.READY), questStatuses.statusOf(player, questId));
     }
 
     @Test
     public void questInteractionEvent_ShouldUpdateStatusToActive_WhenUnlocked() {
-        String questKey = "TestQuest-1";
+        String questId = "TestQuest-1";
 
-        questStatusStore.put(player, questKey, QuestStatus.UNLOCKED);
-        eventBus.post(new QuestInteractionEvent(player, questKey));
+        questStatusStore.put(player, questId, QuestStatus.UNLOCKED);
+        eventBus.post(new QuestInteractionEvent(player, questId));
 
-        assertEquals(Optional.of(QuestStatus.ACTIVE), questStatuses.statusOf(player, questKey));
+        assertEquals(Optional.of(QuestStatus.ACTIVE), questStatuses.statusOf(player, questId));
     }
 
     @Test
     public void questInteractionEvent_ShouldUpdateStatusToCompleted_WhenReady() {
-        String questKey = "TestQuest-1";
+        String questId = "TestQuest-1";
 
-        questStatusStore.put(player, questKey, QuestStatus.READY);
-        eventBus.post(new QuestInteractionEvent(player, questKey));
+        questStatusStore.put(player, questId, QuestStatus.READY);
+        eventBus.post(new QuestInteractionEvent(player, questId));
 
-        assertEquals(Optional.of(QuestStatus.COMPLETED), questStatuses.statusOf(player, questKey));
+        assertEquals(Optional.of(QuestStatus.COMPLETED), questStatuses.statusOf(player, questId));
     }
 
     @Test
     public void questInteractionEvent_ShouldDoNothing_WhenLocked() {
-        String questKey = "TestQuest-1";
+        String questId = "TestQuest-1";
 
-        questStatusStore.put(player, questKey, QuestStatus.LOCKED);
-        eventBus.post(new QuestInteractionEvent(player, questKey));
+        questStatusStore.put(player, questId, QuestStatus.LOCKED);
+        eventBus.post(new QuestInteractionEvent(player, questId));
 
-        assertEquals(Optional.of(QuestStatus.LOCKED), questStatuses.statusOf(player, questKey));
+        assertEquals(Optional.of(QuestStatus.LOCKED), questStatuses.statusOf(player, questId));
     }
 
     @Test
     public void questInteractionEvent_ShouldDoNothing_WhenActive() {
-        String questKey = "TestQuest-1";
+        String questId = "TestQuest-1";
 
-        questStatusStore.put(player, questKey, QuestStatus.ACTIVE);
-        eventBus.post(new QuestInteractionEvent(player, questKey));
+        questStatusStore.put(player, questId, QuestStatus.ACTIVE);
+        eventBus.post(new QuestInteractionEvent(player, questId));
 
-        assertEquals(Optional.of(QuestStatus.ACTIVE), questStatuses.statusOf(player, questKey));
+        assertEquals(Optional.of(QuestStatus.ACTIVE), questStatuses.statusOf(player, questId));
     }
 
     @Test
     public void questInteractionEvent_ShouldUpdateStatusToCompleted_WhenReady_AndUnlockRequiredQuests() {
-        String questKey = "TestQuest-1";
+        String questId = "TestQuest-1";
         String dependentQuest = "TestQuest-2";
 
-        questStatusStore.put(player, questKey, QuestStatus.READY);
-        eventBus.post(new QuestInteractionEvent(player, questKey));
+        questStatusStore.put(player, questId, QuestStatus.READY);
+        eventBus.post(new QuestInteractionEvent(player, questId));
 
-        assertEquals(Optional.of(QuestStatus.COMPLETED), questStatuses.statusOf(player, questKey));
+        assertEquals(Optional.of(QuestStatus.COMPLETED), questStatuses.statusOf(player, questId));
         assertEquals(Optional.of(QuestStatus.UNLOCKED), questStatuses.statusOf(player, dependentQuest));
     }
 

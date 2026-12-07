@@ -37,7 +37,7 @@ public class PlayerQuestScopeService implements PlayerQuestScopeQuery {
     @Override
     public Set<String> getTrackedCampaignQuestNames(UUID playerId) {
         return campaignState.getTrackedCampaign(playerId)
-                .map(campaignRepository::getQuestKeys)
+                .map(campaignRepository::getQuestIds)
                 .map(Set::copyOf)
                 .orElseGet(Set::of);
     }
@@ -46,7 +46,7 @@ public class PlayerQuestScopeService implements PlayerQuestScopeQuery {
     public Set<String> getAllActiveQuestNames(UUID playerId) {
         Set<String> questNames = new LinkedHashSet<>(getStandaloneQuestNames());
         campaignState.getCampaignIdsWithStatus(playerId, CampaignStatus.IN_PROGRESS).stream()
-                .map(campaignRepository::getQuestKeys)
+                .map(campaignRepository::getQuestIds)
                 .forEach(questNames::addAll);
         return Set.copyOf(questNames);
     }
@@ -64,7 +64,7 @@ public class PlayerQuestScopeService implements PlayerQuestScopeQuery {
         startedQuests.addAll(statusQuery.keysWithStatus(playerId, QuestStatus.COMPLETED));
 
         return startedQuests.stream()
-                .flatMap(questKey -> questCatalog.getQuest(questKey).stream())
+                .flatMap(questId -> questCatalog.getQuest(questId).stream())
                 .filter(quest -> quest.method() == Availability.DIALOGUE)
                 .map(Quest::id)
                 .collect(Collectors.toUnmodifiableSet());

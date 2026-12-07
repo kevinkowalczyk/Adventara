@@ -51,7 +51,7 @@ public class QuestProgressPersistenceServiceImpl implements QuestProgressPersist
         try {
             // Deletions first: a quest restarted after its removal is written again below.
             Set<String> removedQuests = progressCache.pendingRemovals(player);
-            removedQuests.forEach(questKey -> progressDao.removeProgress(player, questKey));
+            removedQuests.forEach(questId -> progressDao.removeProgress(player, questId));
 
             Map<String, QuestProgress> progresses = progressCache.getAll(player);
             progresses.forEach((name, progress) ->

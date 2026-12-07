@@ -48,7 +48,7 @@ public final class InMemoryCampaignRepository implements CampaignRepository {
     }
 
     @Override
-    public List<String> getQuestKeys(String campaignId) {
+    public List<String> getQuestIds(String campaignId) {
         return findById(campaignId)
                 .map(Campaign::getQuests)
                 .orElseGet(List::of);

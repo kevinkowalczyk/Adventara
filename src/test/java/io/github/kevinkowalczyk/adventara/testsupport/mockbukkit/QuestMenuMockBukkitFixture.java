@@ -264,12 +264,12 @@ public final class QuestMenuMockBukkitFixture {
 
         @Override
         public DeliveryResult deliver(
-                UUID playerId, String npcId, String questKey, String objectiveKey) {
-            calls.add(new DeliveryCall(playerId, npcId, questKey, objectiveKey));
+                UUID playerId, String npcId, String questId, String objectiveKey) {
+            calls.add(new DeliveryCall(playerId, npcId, questId, objectiveKey));
             return results.getOrDefault(objectiveKey, DeliveryResult.NOT_ENOUGH_ITEMS);
         }
     }
 
-    public record DeliveryCall(UUID playerId, String npcId, String questKey, String objectiveKey) {
+    public record DeliveryCall(UUID playerId, String npcId, String questId, String objectiveKey) {
     }
 }

@@ -85,7 +85,7 @@ class ObjectivesUniqueKeyRuleTest {
 
         assertThat(errors)
                 .allSatisfy(error ->
-                        assertThat(error.questKey())
+                        assertThat(error.questId())
                                 .isEqualTo(QUEST_NAME)
                 );
     }

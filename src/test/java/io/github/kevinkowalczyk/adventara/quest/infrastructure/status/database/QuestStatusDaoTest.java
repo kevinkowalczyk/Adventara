@@ -52,7 +52,7 @@ class QuestStatusDaoTest extends DatabaseIntegrationTest {
 
     @Test
     void shouldInsertQuestStatuses() {
-        questStatusDao.insertInitial(player, allQuestKeys());
+        questStatusDao.insertInitial(player, allQuestIds());
 
         assertEquals(
                 QuestStatus.LOCKED,
@@ -77,8 +77,8 @@ class QuestStatusDaoTest extends DatabaseIntegrationTest {
 
     @Test
     void shouldReturnAllQuestStatusesForPlayer() {
-        questStatusDao.insertInitial(player, allQuestKeys());
-        questStatusDao.insertInitial(player2, allQuestKeys());
+        questStatusDao.insertInitial(player, allQuestIds());
+        questStatusDao.insertInitial(player2, allQuestIds());
 
         Set<QuestStatusSqlRecord> statuses = questStatusDao.getQuestStatuses(player);
 
@@ -102,21 +102,21 @@ class QuestStatusDaoTest extends DatabaseIntegrationTest {
                 quest2.id(), QuestStatus.COMPLETED
         );
 
-        questStatusDao.insertInitial(player, allQuestKeys());
+        questStatusDao.insertInitial(player, allQuestIds());
 
         questStatusDao.savePlayer(player, expected);
 
         Map<String, QuestStatus> actual = questStatusDao.getQuestStatuses(player)
                 .stream()
                 .collect(Collectors.toMap(
-                        QuestStatusSqlRecord::questKey,
+                        QuestStatusSqlRecord::questId,
                         QuestStatusSqlRecord::questStatus));
 
         assertThat(actual)
                 .containsExactlyInAnyOrderEntriesOf(expected);
     }
 
-    private List<String> allQuestKeys() {
+    private List<String> allQuestIds() {
         return List.of(quest.id(), quest2.id());
     }
 

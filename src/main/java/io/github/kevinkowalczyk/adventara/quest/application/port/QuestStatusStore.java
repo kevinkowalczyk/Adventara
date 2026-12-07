@@ -12,11 +12,11 @@ import java.util.UUID;
 public interface QuestStatusStore {
 
     /** @return the cached status, or empty for unknown quests or players that are not loaded */
-    Optional<QuestStatus> get(UUID player, String questKey);
+    Optional<QuestStatus> get(UUID player, String questId);
 
     /** @return an immutable snapshot of all cached statuses of the player, possibly empty */
     Map<String, QuestStatus> getAll(UUID player);
 
     /** Replaces one cached status and marks the player dirty. */
-    void put(UUID player, String questKey, QuestStatus status);
+    void put(UUID player, String questId, QuestStatus status);
 }

@@ -14,11 +14,11 @@ import java.util.UUID;
 @Getter
 public class QuestUnlockedEvent implements PlayerEvent, DebuggableEvent {
     private final UUID player;
-    private final String questKey;
+    private final String questId;
 
     @Override
     public String debugDescription() {
         return "quest=%s"
-                .formatted(questKey);
+                .formatted(questId);
     }
 }

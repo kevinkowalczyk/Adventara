@@ -92,7 +92,7 @@ class QuestJournalMenuMockBukkitTest extends MockBukkitTestBase {
         dispatchClick(player, 48, ClickType.LEFT);
         dispatchClick(player, 10, ClickType.SHIFT_LEFT);
         assertThat(fixture.events.eventsOf(QuestInteractionEvent.class))
-                .extracting(QuestInteractionEvent::getQuestKey)
+                .extracting(QuestInteractionEvent::getQuestId)
                 .containsExactly("claim_logs");
 
         dispatchClick(player, 2, ClickType.LEFT);
@@ -102,7 +102,7 @@ class QuestJournalMenuMockBukkitTest extends MockBukkitTestBase {
         assertThat(plainName(openTop(player).getItem(10))).contains("Available Quest");
         dispatchClick(player, 10, ClickType.SHIFT_LEFT);
         assertThat(fixture.events.eventsOf(QuestInteractionEvent.class))
-                .extracting(QuestInteractionEvent::getQuestKey)
+                .extracting(QuestInteractionEvent::getQuestId)
                 .containsExactly("claim_logs", "accept_logs");
     }
 

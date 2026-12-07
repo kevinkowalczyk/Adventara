@@ -38,7 +38,7 @@ public class AchievementProgressListener {
 
     @Subscribe
     public void questCompleted(QuestCompletedEvent event) {
-        String questId = event.getQuestKey();
+        String questId = event.getQuestId();
         achievements.observeSource(
                 event.getPlayer(),
                 new AchievementProgressKey(AchievementRequirementType.QUEST_COMPLETED,

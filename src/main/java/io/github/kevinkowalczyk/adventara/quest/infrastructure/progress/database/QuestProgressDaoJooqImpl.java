@@ -52,15 +52,15 @@ public class QuestProgressDaoJooqImpl implements QuestProgressDao {
         Map<String, Map<String, QuestProgressMileStone>> milestonesByQuest = new HashMap<>();
 
         for (Record4<String, String, Integer, String> row : rows) {
-            String questKey = row.get(QUEST_DEFINITIONS.QUEST_KEY);
+            String questId = row.get(QUEST_DEFINITIONS.QUEST_KEY);
             String objectiveKey = row.get(QUEST_PROGRESS.OBJECTIVE_KEY);
 
             progressByQuest
-                    .computeIfAbsent(questKey, k -> new HashMap<>())
+                    .computeIfAbsent(questId, k -> new HashMap<>())
                     .put(objectiveKey, row.get(QUEST_PROGRESS.CURRENT_PROGRESS));
 
             milestonesByQuest
-                    .computeIfAbsent(questKey, k -> new HashMap<>())
+                    .computeIfAbsent(questId, k -> new HashMap<>())
                     .put(objectiveKey, QuestProgressMileStone.valueOf(row.get(QUEST_PROGRESS.MILESTONE)));
         }
 
@@ -78,14 +78,14 @@ public class QuestProgressDaoJooqImpl implements QuestProgressDao {
     }
 
     @Override
-    public Optional<QuestProgress> getQuestProgress(final UUID player, final String questKey) {
+    public Optional<QuestProgress> getQuestProgress(final UUID player, final String questId) {
         OptionalLong playerId = playerRepository.findId(player);
 
         if (playerId.isEmpty()) {
             return Optional.empty();
         }
 
-        OptionalLong questDefinitionId = questDefinitionRepository.findPlayableIdByKey(questKey);
+        OptionalLong questDefinitionId = questDefinitionRepository.findPlayableIdByKey(questId);
 
         if (questDefinitionId.isEmpty()) {
             return Optional.empty();
@@ -128,12 +128,12 @@ public class QuestProgressDaoJooqImpl implements QuestProgressDao {
     }
 
     @Override
-    public void saveQuestProgress(final UUID player, final String questKey, final ProgressSnapshot snapshot) {
+    public void saveQuestProgress(final UUID player, final String questId, final ProgressSnapshot snapshot) {
         if (snapshot.progress().isEmpty()) {
             return;
         }
 
-        OptionalLong questDefinitionId = questDefinitionRepository.findPlayableIdByKey(questKey);
+        OptionalLong questDefinitionId = questDefinitionRepository.findPlayableIdByKey(questId);
 
         if (questDefinitionId.isEmpty()) {
             return;
@@ -170,9 +170,9 @@ public class QuestProgressDaoJooqImpl implements QuestProgressDao {
     }
 
     @Override
-    public void removeProgress(UUID player, String questKey) {
+    public void removeProgress(UUID player, String questId) {
         OptionalLong playerId = playerRepository.findId(player);
-        OptionalLong questDefinitionId = questDefinitionRepository.findIdByKey(questKey);
+        OptionalLong questDefinitionId = questDefinitionRepository.findIdByKey(questId);
 
         if (playerId.isEmpty() || questDefinitionId.isEmpty()) {
             return;

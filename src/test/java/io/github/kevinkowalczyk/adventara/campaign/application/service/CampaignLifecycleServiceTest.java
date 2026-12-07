@@ -50,8 +50,8 @@ class CampaignLifecycleServiceTest {
         }
 
         @Override
-        public void unlockEligible(UUID playerId, Collection<String> questKeys) {
-            timeline.add("unlock " + questKeys);
+        public void unlockEligible(UUID playerId, Collection<String> questIds) {
+            timeline.add("unlock " + questIds);
         }
     };
     private final CampaignLifecycleService lifecycle =
@@ -69,7 +69,7 @@ class CampaignLifecycleServiceTest {
         when(campaigns.findById(CAMPAIGN)).thenReturn(Optional.of(campaign));
         when(campaigns.findById(OTHER_CAMPAIGN)).thenReturn(Optional.of(campaign(OTHER_CAMPAIGN)));
         when(campaigns.findById(NEXT_CAMPAIGN)).thenReturn(Optional.of(next));
-        when(campaigns.getQuestKeys(CAMPAIGN)).thenReturn(List.of(START_QUEST, FINAL_QUEST));
+        when(campaigns.getQuestIds(CAMPAIGN)).thenReturn(List.of(START_QUEST, FINAL_QUEST));
         when(campaigns.findCampaignIdForQuest(START_QUEST)).thenReturn(Optional.of(CAMPAIGN));
         when(campaigns.findCampaignIdForQuest(FINAL_QUEST)).thenReturn(Optional.of(CAMPAIGN));
     }
