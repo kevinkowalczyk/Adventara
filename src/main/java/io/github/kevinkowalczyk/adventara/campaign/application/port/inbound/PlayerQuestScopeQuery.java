@@ -19,7 +19,7 @@ public interface PlayerQuestScopeQuery {
     Collection<QuestId> getCurrentQuestIds(UUID playerId);
 
     /**
-     * Returns only quests from the player's tracked campaign, or an empty set when none is tracked.
+     * Returns only quests from the player's tracked campaign, or an empty collection when none is tracked.
      *
      * <p>This synchronous cache query may run on any thread and does not mutate campaign or quest
      * state.</p>

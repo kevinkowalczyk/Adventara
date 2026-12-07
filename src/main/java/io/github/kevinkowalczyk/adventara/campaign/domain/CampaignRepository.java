@@ -19,7 +19,7 @@ public interface CampaignRepository {
     /** Finds a campaign definition by its configured identifier. */
     Optional<Campaign> findById(String campaignId);
 
-    /** Returns the quest names assigned to a campaign, or an empty list if it is unknown. */
+    /** Returns the quest ids assigned to a campaign in configured order, or an empty list if it is unknown. */
     List<QuestId> getQuestIds(String campaignId);
 
     /** Returns the campaign that owns a quest, if the quest is not standalone. */
