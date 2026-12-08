@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import java.util.Optional;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.CompletedQuestRequirement;
@@ -14,7 +15,7 @@ import static org.mockito.Mockito.when;
 
 class QuestDisplayNameResolverTest {
 
-    private static final String REQUIRED_QUEST_KEY = "earlier_quest";
+    private static final QuestId REQUIRED_QUEST_KEY = QuestId.of("earlier_quest");
     private static final String REQUIRED_QUEST_NAME = "An Earlier Quest";
     private static final int REQUIRED_LEVEL = 3;
 

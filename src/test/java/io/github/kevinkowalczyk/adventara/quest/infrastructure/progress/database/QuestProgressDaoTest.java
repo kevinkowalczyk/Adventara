@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.database;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
@@ -89,10 +90,10 @@ class QuestProgressDaoTest extends DatabaseIntegrationTest {
         QuestProgress progress = progressWithAmount(4);
 
         // Act
-        questProgressDao.saveQuestProgress(player, "unknown-quest", progress.snapshot());
+        questProgressDao.saveQuestProgress(player, QuestId.of("unknown-quest"), progress.snapshot());
 
         // Assert
-        assertThat(questProgressDao.getQuestProgress(player, "unknown-quest"))
+        assertThat(questProgressDao.getQuestProgress(player, QuestId.of("unknown-quest")))
                 .as("progress without a matching quest definition must not be persisted")
                 .isEmpty();
 
@@ -105,7 +106,7 @@ class QuestProgressDaoTest extends DatabaseIntegrationTest {
     void removeProgress_ShouldDeleteExistingPlayerQuestProgress() {
         // Arrange
         UUID playerId = UUID.randomUUID();
-        String questId = DaoIntegrationQuestTestConfig.DEFEND_WATCH_QUEST_ID;
+        QuestId questId = DaoIntegrationQuestTestConfig.DEFEND_WATCH_QUEST_ID;
         questProgressDao.saveQuestProgress(playerId, questId, progressWithAmount(5).snapshot());
 
         // Act
@@ -121,14 +122,14 @@ class QuestProgressDaoTest extends DatabaseIntegrationTest {
     void removeProgress_ShouldIgnoreMissingPlayerOrQuestDefinition() {
         // Arrange
         UUID knownPlayerId = UUID.randomUUID();
-        String questId = DaoIntegrationQuestTestConfig.DEFEND_WATCH_QUEST_ID;
+        QuestId questId = DaoIntegrationQuestTestConfig.DEFEND_WATCH_QUEST_ID;
         questProgressDao.saveQuestProgress(knownPlayerId, questId, progressWithAmount(5).snapshot());
 
         // Act
         Throwable missingPlayerError = catchThrowable(
                 () -> questProgressDao.removeProgress(UUID.randomUUID(), questId));
         Throwable missingQuestError = catchThrowable(
-                () -> questProgressDao.removeProgress(knownPlayerId, "unknown_quest"));
+                () -> questProgressDao.removeProgress(knownPlayerId, QuestId.of("unknown_quest")));
 
         // Assert
         assertThat(missingPlayerError)

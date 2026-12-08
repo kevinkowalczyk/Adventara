@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.card;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.delivery.domain.ItemKey;
 import static io.github.kevinkowalczyk.adventara.quest.bukkit.menu.card.QuestCardModelTest.ALARM;
 import static io.github.kevinkowalczyk.adventara.quest.bukkit.menu.card.QuestCardModelTest.NAMES;
@@ -113,9 +114,9 @@ class QuestDetailModelTest {
     @Test
     void of_ShouldListRequirementsWithNamesAndWhetherTheyAreMet() {
         Quest quest = defend().toBuilder().requirements(List.of(
-                new CompletedQuestRequirement("timber"), new CompletedQuestRequirement("stones"))).build();
+                new CompletedQuestRequirement(QuestId.of("timber")), new CompletedQuestRequirement(QuestId.of("stones")))).build();
         QuestView view = new QuestView(quest, QuestStatus.LOCKED, Map.of(),
-                new RequirementContext(Set.of("timber"), List.of(), Optional.empty()), Map.of());
+                new RequirementContext(Set.of(QuestId.of("timber")), List.of(), Optional.empty()), Map.of());
 
         QuestDetail detail = QuestDetailModel.of(view, Optional.empty(), SidebarPresence.HIDDEN, NAMES, Optional.empty(), REWARD_ITEM_LOOKUP);
 

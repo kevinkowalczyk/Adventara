@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.integration;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.kevinkowalczyk.adventara.TestConfig;
@@ -40,7 +41,7 @@ public class QuestLifecycleServiceIntegrationTest {
 
     @Test
     public void questReadyEvent_ShouldUpdateStatusToReady_WhenActive() {
-        String questId = "TestQuest-1";
+        QuestId questId = QuestId.of("TestQuest-1");
 
         questStatusStore.put(player, questId, QuestStatus.ACTIVE);
         eventBus.post(new QuestReadyEvent(player, questId));
@@ -50,7 +51,7 @@ public class QuestLifecycleServiceIntegrationTest {
 
     @Test
     public void questInteractionEvent_ShouldUpdateStatusToActive_WhenUnlocked() {
-        String questId = "TestQuest-1";
+        QuestId questId = QuestId.of("TestQuest-1");
 
         questStatusStore.put(player, questId, QuestStatus.UNLOCKED);
         eventBus.post(new QuestInteractionEvent(player, questId));
@@ -60,7 +61,7 @@ public class QuestLifecycleServiceIntegrationTest {
 
     @Test
     public void questInteractionEvent_ShouldUpdateStatusToCompleted_WhenReady() {
-        String questId = "TestQuest-1";
+        QuestId questId = QuestId.of("TestQuest-1");
 
         questStatusStore.put(player, questId, QuestStatus.READY);
         eventBus.post(new QuestInteractionEvent(player, questId));
@@ -70,7 +71,7 @@ public class QuestLifecycleServiceIntegrationTest {
 
     @Test
     public void questInteractionEvent_ShouldDoNothing_WhenLocked() {
-        String questId = "TestQuest-1";
+        QuestId questId = QuestId.of("TestQuest-1");
 
         questStatusStore.put(player, questId, QuestStatus.LOCKED);
         eventBus.post(new QuestInteractionEvent(player, questId));
@@ -80,7 +81,7 @@ public class QuestLifecycleServiceIntegrationTest {
 
     @Test
     public void questInteractionEvent_ShouldDoNothing_WhenActive() {
-        String questId = "TestQuest-1";
+        QuestId questId = QuestId.of("TestQuest-1");
 
         questStatusStore.put(player, questId, QuestStatus.ACTIVE);
         eventBus.post(new QuestInteractionEvent(player, questId));
@@ -90,8 +91,8 @@ public class QuestLifecycleServiceIntegrationTest {
 
     @Test
     public void questInteractionEvent_ShouldUpdateStatusToCompleted_WhenReady_AndUnlockRequiredQuests() {
-        String questId = "TestQuest-1";
-        String dependentQuest = "TestQuest-2";
+        QuestId questId = QuestId.of("TestQuest-1");
+        QuestId dependentQuest = QuestId.of("TestQuest-2");
 
         questStatusStore.put(player, questId, QuestStatus.READY);
         eventBus.post(new QuestInteractionEvent(player, questId));
@@ -102,8 +103,8 @@ public class QuestLifecycleServiceIntegrationTest {
 
     @Test
     public void questInteractionEvent_ShouldNotUnlockRequiredQuests_WhenNotCompleted() {
-        String questName = "TestQuest-1";
-        String dependentQuest = "TestQuest-2";
+        QuestId questName = QuestId.of("TestQuest-1");
+        QuestId dependentQuest = QuestId.of("TestQuest-2");
 
         questStatusStore.put(player, questName, QuestStatus.ACTIVE);
         eventBus.post(new QuestInteractionEvent(player, questName));

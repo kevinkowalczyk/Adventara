@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.detail;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.bukkit.gui.AdventaraMenu;
@@ -40,7 +41,7 @@ class QuestDetailMenuMockBukkitTest extends MockBukkitTestBase {
     void detailsRenderRealRewardNameAndGlintAndPrimaryClaimClickPublishesQuestInteraction() {
         PlayerMock player = server.addPlayer("QuestViewer");
         Quest quest = Quest.builder()
-                .id("deliver_logs")
+                .id(QuestId.of("deliver_logs"))
                 .name("Deliver Logs")
                 .description("Help the village.")
                 .method(Availability.DEFAULT)
@@ -73,14 +74,14 @@ class QuestDetailMenuMockBukkitTest extends MockBukkitTestBase {
         dispatchClick(player, 49, ClickType.LEFT, 2);
         assertThat(fixture.events.eventsOf(QuestInteractionEvent.class))
                 .extracting(QuestInteractionEvent::getQuestId)
-                .containsExactly("deliver_logs");
+                .containsExactly(QuestId.of("deliver_logs"));
     }
 
     @Test
     void showTheWayClickStartsRouteForTheFirstOpenNpcDelivery() {
         PlayerMock player = server.addPlayer("WayfindingViewer");
         Quest quest = Quest.builder()
-                .id("deliver_logs")
+                .id(QuestId.of("deliver_logs"))
                 .name("Deliver Logs")
                 .method(Availability.DEFAULT)
                 .questType(QuestType.FARMING)

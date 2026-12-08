@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.npc;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.delivery.domain.DeliveryResult;
@@ -27,7 +28,7 @@ class NpcQuestMenuMockBukkitTest extends MockBukkitTestBase {
     void lockedOfferCanBeAcceptedWithOneShiftClickAtTheNpc() {
         PlayerMock player = server.addPlayer("NpcVisitor");
         Quest offer = Quest.builder()
-                .id("talk_to_elin")
+                .id(QuestId.of("talk_to_elin"))
                 .name("Meet Elin")
                 .method(Availability.DEFAULT)
                 .questType(QuestType.FARMING)
@@ -53,7 +54,7 @@ class NpcQuestMenuMockBukkitTest extends MockBukkitTestBase {
                 .singleElement()
                 .satisfies(event -> {
                     assertThat(event.getPlayer()).isEqualTo(player.getUniqueId());
-                    assertThat(event.getQuestId()).isEqualTo("talk_to_elin");
+                    assertThat(event.getQuestId()).isEqualTo(QuestId.of("talk_to_elin"));
                     assertThat(event.getNpcId()).isEqualTo("elin");
                 });
         assertThat(openTop(player).getHolder()).isSameAs(menu);
@@ -63,7 +64,7 @@ class NpcQuestMenuMockBukkitTest extends MockBukkitTestBase {
     void activeDeliveryIsOfferedAndOneShiftClickCallsTheObjectiveAndShowsFeedback() {
         PlayerMock player = server.addPlayer("DeliveryVisitor");
         Quest delivery = Quest.builder()
-                .id("deliver_apples")
+                .id(QuestId.of("deliver_apples"))
                 .name("Deliver Apples")
                 .method(Availability.DEFAULT)
                 .questType(QuestType.FARMING)
@@ -90,7 +91,7 @@ class NpcQuestMenuMockBukkitTest extends MockBukkitTestBase {
         dispatchClick(player, 10, ClickType.SHIFT_LEFT);
         assertThat(fixture.deliveries.calls()).containsExactly(
                 new QuestMenuMockBukkitFixture.DeliveryCall(
-                        player.getUniqueId(), "elin", "deliver_apples", "apples"));
+                        player.getUniqueId(), "elin", QuestId.of("deliver_apples"), "apples"));
         assertThat(PlainTextComponentSerializer.plainText().serialize(player.nextActionBar()))
                 .isEqualTo("Items delivered.");
         assertThat(openTop(player).getHolder()).isSameAs(menu);

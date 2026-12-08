@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.card;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignSummary;
@@ -17,9 +18,9 @@ import org.junit.jupiter.api.Test;
 class QuestCardOrderingTest {
 
     private static final CampaignSummary PROLOGUE = new CampaignSummary(
-            "prologue", "Arrival", 0, List.of("harvest", "firewood"));
+            "prologue", "Arrival", 0, List.of(QuestId.of("harvest"), QuestId.of("firewood")));
     private static final CampaignSummary ALARM = new CampaignSummary(
-            "alarm", "Alarm", 1, List.of("timber", "defend"));
+            "alarm", "Alarm", 1, List.of(QuestId.of("timber"), QuestId.of("defend")));
 
     @Test
     void comparator_ShouldPutReadyBeforeActiveThenTrackedCampaignThenStoryOrderThenName() {
@@ -35,7 +36,7 @@ class QuestCardOrderingTest {
         entries.sort(QuestCardOrdering.comparator(Optional.of("alarm")));
 
         assertThat(entries).extracting(entry -> entry.view().quest().id()).containsExactly(
-                "ready_side", "timber", "defend", "harvest", "firewood", "alpha_side", "zeta_side");
+                QuestId.of("ready_side"), QuestId.of("timber"), QuestId.of("defend"), QuestId.of("harvest"), QuestId.of("firewood"), QuestId.of("alpha_side"), QuestId.of("zeta_side"));
     }
 
     @Test
@@ -46,11 +47,11 @@ class QuestCardOrderingTest {
 
         entries.sort(QuestCardOrdering.comparator(Optional.empty()));
 
-        assertThat(entries).extracting(entry -> entry.view().quest().id()).containsExactly("harvest", "defend");
+        assertThat(entries).extracting(entry -> entry.view().quest().id()).containsExactly(QuestId.of("harvest"), QuestId.of("defend"));
     }
 
     private static QuestCardOrdering.Entry entry(String id, QuestStatus status, Optional<CampaignSummary> campaign) {
-        Quest quest = Quest.builder().id(id).name(id).build();
+        Quest quest = Quest.builder().id(QuestId.of(id)).name(id).build();
         return new QuestCardOrdering.Entry(new QuestView(quest, status, Map.of(),
                 new RequirementContext(Set.of(), List.of(), Optional.empty()), Map.of()), campaign);
     }

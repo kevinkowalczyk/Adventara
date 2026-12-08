@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.persistence.integration;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.enums.QuestType;
@@ -16,10 +17,10 @@ import org.springframework.test.context.ContextConfiguration;
 @ContextConfiguration(classes = DatabaseIntegrationTestConfig.class)
 class QuestsDefinitionRepositoryIntegrationTest extends DatabaseIntegrationTest {
 
-    private final static String SUPPLIES_FOR_THE_WATCH_QUEST_KEY = "supplies_for_the_watch";
-    private final static String RETIRED_QUEST_KEY = "retired_quest";
-    private final static String MISSING_QUEST_KEY = "missing_quest";
-    private final static String NON_EXISTENT_KEY = "non_existent_key";
+    private final static QuestId SUPPLIES_FOR_THE_WATCH_QUEST_KEY = QuestId.of("supplies_for_the_watch");
+    private final static QuestId RETIRED_QUEST_KEY = QuestId.of("retired_quest");
+    private final static QuestId MISSING_QUEST_KEY = QuestId.of("missing_quest");
+    private final static QuestId NON_EXISTENT_KEY = QuestId.of("non_existent_key");
 
     @Autowired
     private QuestDefinitionRepository repository;
@@ -242,7 +243,7 @@ class QuestsDefinitionRepositoryIntegrationTest extends DatabaseIntegrationTest 
                 .isPresent();
     }
 
-    private QuestDefinitionRecord definition(String questId, boolean deprecated) {
+    private QuestDefinitionRecord definition(QuestId questId, boolean deprecated) {
         return new QuestDefinitionRecord(
                 questId,
                 "Quest " + questId,

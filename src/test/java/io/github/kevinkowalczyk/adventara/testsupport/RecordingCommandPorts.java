@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusAdministration;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.skills.application.model.ActivationOutcome;
@@ -20,10 +21,10 @@ public final class RecordingCommandPorts {
     private RecordingCommandPorts() { }
 
     public static final class QuestAdministration implements QuestStatusAdministration {
-        public record Call(UUID player, String quest, QuestStatus status) { }
+        public record Call(UUID player, QuestId quest, QuestStatus status) { }
         public final List<Call> calls = new ArrayList<>();
         public boolean known = true;
-        @Override public boolean forceStatus(UUID player, String quest, QuestStatus status) {
+        @Override public boolean forceStatus(UUID player, QuestId quest, QuestStatus status) {
             calls.add(new Call(player, quest, status));
             return known;
         }

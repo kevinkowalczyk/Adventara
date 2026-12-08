@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.npc;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -51,17 +52,17 @@ class NpcQuestMenuServiceTest {
     private final List<Quest> deliveryQuests = new ArrayList<>();
     private final Map<String, Integer> carried = new HashMap<>();
 
-    private final Quest offer = Quest.builder().id("offer").name("Timber for the Barricades")
+    private final Quest offer = Quest.builder().id(QuestId.of("offer")).name("Timber for the Barricades")
             .requirements(List.of(new TalkToNpcRequirement(NPC))).build();
-    private final Quest foreign = Quest.builder().id("foreign").name("Foreign Campaign Supplies")
+    private final Quest foreign = Quest.builder().id(QuestId.of("foreign")).name("Foreign Campaign Supplies")
             .requirements(List.of(new TalkToNpcRequirement(NPC))).build();
-    private final Quest delivery = Quest.builder().id("firewood").name("Firewood for Elin")
+    private final Quest delivery = Quest.builder().id(QuestId.of("firewood")).name("Firewood for Elin")
             .objectives(List.of(
                     new DeliveryObjective("logs", "Oak logs", NPC, "oak_log", 12),
                     new DeliveryObjective("stone", "Stone", NPC, "stone", 4),
                     new DeliveryObjective("elsewhere", "Coal", "miner", "coal", 4)))
             .build();
-    private final Quest secret = Quest.builder().id("secret").name("Secret").method(Availability.DIALOGUE).build();
+    private final Quest secret = Quest.builder().id(QuestId.of("secret")).name("Secret").method(Availability.DIALOGUE).build();
 
     private final QuestCatalogService catalog =
             InMemoryQuestDefinitions.catalogOf(List.of(offer, foreign, delivery, secret));
@@ -92,13 +93,13 @@ class NpcQuestMenuServiceTest {
     @Test
     void cards_ShouldOnlyShowNpcQuestsInsideTheCurrentScope() {
         offers.addAll(List.of(offer, foreign));
-        statuses.put(player, "offer", QuestStatus.LOCKED);
-        statuses.put(player, "foreign", QuestStatus.LOCKED);
-        when(scope.getCurrentQuestNames(player)).thenReturn(Set.of("offer"));
+        statuses.put(player, QuestId.of("offer"), QuestStatus.LOCKED);
+        statuses.put(player, QuestId.of("foreign"), QuestStatus.LOCKED);
+        when(scope.getCurrentQuestNames(player)).thenReturn(Set.of(QuestId.of("offer")));
 
         List<QuestCard> cards = service.cards(player, NPC, TrackedQuests.NONE);
 
-        assertThat(cards).extracting(QuestCard::questId).containsExactly("offer");
+        assertThat(cards).extracting(QuestCard::questId).containsExactly(QuestId.of("offer"));
         assertThat(cards.getFirst().actions())
                 .as("the talk requirement is met at this NPC, so the quest is accepted in one click")
                 .contains(QuestCardAction.ACCEPT);
@@ -107,8 +108,8 @@ class NpcQuestMenuServiceTest {
     @Test
     void cards_ShouldShowActiveDeliveriesWithTheCarriedAmount() {
         deliveryQuests.add(delivery);
-        statuses.put(player, "firewood", QuestStatus.ACTIVE);
-        when(scope.getCurrentQuestNames(player)).thenReturn(Set.of("firewood"));
+        statuses.put(player, QuestId.of("firewood"), QuestStatus.ACTIVE);
+        when(scope.getCurrentQuestNames(player)).thenReturn(Set.of(QuestId.of("firewood")));
         carried.put("oak_log", 5);
 
         QuestCard card = service.cards(player, NPC, TrackedQuests.NONE).getFirst();
@@ -122,27 +123,27 @@ class NpcQuestMenuServiceTest {
     void cards_ShouldHideUnacceptedDialogueOffersButKeepAcceptedDeliveries() {
         offers.add(secret);
         deliveryQuests.add(delivery.toBuilder().method(Availability.DIALOGUE).build());
-        statuses.put(player, "secret", QuestStatus.UNLOCKED);
-        statuses.put(player, "firewood", QuestStatus.ACTIVE);
-        when(scope.getCurrentQuestNames(player)).thenReturn(Set.of("secret", "firewood"));
-        when(scope.getDialogueQuestNames(player)).thenReturn(Set.of("firewood"));
+        statuses.put(player, QuestId.of("secret"), QuestStatus.UNLOCKED);
+        statuses.put(player, QuestId.of("firewood"), QuestStatus.ACTIVE);
+        when(scope.getCurrentQuestNames(player)).thenReturn(Set.of(QuestId.of("secret"), QuestId.of("firewood")));
+        when(scope.getDialogueQuestNames(player)).thenReturn(Set.of(QuestId.of("firewood")));
 
-        assertThat(service.cards(player, NPC, TrackedQuests.NONE)).extracting(QuestCard::questId).containsExactly("firewood");
+        assertThat(service.cards(player, NPC, TrackedQuests.NONE)).extracting(QuestCard::questId).containsExactly(QuestId.of("firewood"));
     }
 
     @Test
     void deliver_ShouldDeliverEveryOpenObjectiveOfThisNpc() {
         deliveryQuests.add(delivery);
-        statuses.put(player, "firewood", QuestStatus.ACTIVE);
-        when(scope.getCurrentQuestNames(player)).thenReturn(Set.of("firewood"));
-        when(deliveries.deliver(player, NPC, "firewood", "logs")).thenReturn(DeliveryResult.SUCCESS);
-        when(deliveries.deliver(player, NPC, "firewood", "stone")).thenReturn(DeliveryResult.NOT_ENOUGH_ITEMS);
+        statuses.put(player, QuestId.of("firewood"), QuestStatus.ACTIVE);
+        when(scope.getCurrentQuestNames(player)).thenReturn(Set.of(QuestId.of("firewood")));
+        when(deliveries.deliver(player, NPC, QuestId.of("firewood"), "logs")).thenReturn(DeliveryResult.SUCCESS);
+        when(deliveries.deliver(player, NPC, QuestId.of("firewood"), "stone")).thenReturn(DeliveryResult.NOT_ENOUGH_ITEMS);
 
-        Set<DeliveryResult> results = service.deliver(player, NPC, "firewood");
+        Set<DeliveryResult> results = service.deliver(player, NPC, QuestId.of("firewood"));
 
         assertThat(results).containsExactly(DeliveryResult.SUCCESS, DeliveryResult.NOT_ENOUGH_ITEMS);
-        verify(deliveries).deliver(player, NPC, "firewood", "logs");
-        verify(deliveries).deliver(player, NPC, "firewood", "stone");
+        verify(deliveries).deliver(player, NPC, QuestId.of("firewood"), "logs");
+        verify(deliveries).deliver(player, NPC, QuestId.of("firewood"), "stone");
         verifyNoMoreInteractions(deliveries);
     }
 }
