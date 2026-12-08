@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.dialogue.application.port;
 
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
+import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueId;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import java.util.List;
 import java.util.Optional;
@@ -26,5 +27,5 @@ public interface DialogueDefinitionSource {
      * @param dialogueId the conversation identifier
      * @return the conversation when it exists
      */
-    Optional<Dialogue> find(String dialogueId);
+    Optional<Dialogue> find(DialogueId dialogueId);
 }

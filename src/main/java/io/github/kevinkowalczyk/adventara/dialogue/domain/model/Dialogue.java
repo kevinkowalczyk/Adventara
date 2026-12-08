@@ -8,14 +8,14 @@ import io.github.kevinkowalczyk.adventara.dialogue.domain.model.condition.Condit
 import java.util.List;
 
 public record Dialogue(
-        String id,
+        DialogueId id,
         String start,
         Map<String, DialogueNode> nodes,
         List<Condition> conditions,
         int priority
 ) {
 
-    public Dialogue(String id, String start, Map<String, DialogueNode> nodes) {
+    public Dialogue(DialogueId id, String start, Map<String, DialogueNode> nodes) {
         this(id, start, nodes, List.of(), 0);
     }
 
