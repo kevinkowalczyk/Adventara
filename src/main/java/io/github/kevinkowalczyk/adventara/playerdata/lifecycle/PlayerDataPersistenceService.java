@@ -10,13 +10,19 @@ import java.util.concurrent.CompletableFuture;
 public interface PlayerDataPersistenceService {
 
     /**
-     * Loads the data of a pending login into the caches.
+     * Loads a pending login's data into the caches, then runs {@code reconcile} behind it in the
+     * player's queue while the login is still current.
      *
-     * @param session the pending login started by
-     *                {@link PlayerLoadCoordinator#beginPendingSession}
-     * @return the load result; its data is not applied if the login was superseded or abandoned
+     * <p>Reconcile is passed in because persistence must not depend on the quest, campaign and
+     * achievement ports; the loader supplies that work. A failing reconcile fails the future but
+     * does not mark the login failed.</p>
+     *
+     * @param session the pending login started by {@link PlayerLoadCoordinator#beginPendingSession}
+     * @param reconcile work to run after the data was published, on the database executor
+     * @return {@code true} if the data was published and the login is still current after
+     *         reconcile; {@code false} if a newer login or an abandon won meanwhile
      */
-    CompletableFuture<PlayerDataLoadResult> load(PlayerLoadCoordinator.Session session);
+    CompletableFuture<Boolean> load(PlayerLoadCoordinator.Session session, Runnable reconcile);
 
     /**
      * Queues the unload of an abandoned login behind its running load. Unsaved
@@ -25,23 +31,6 @@ public interface PlayerDataPersistenceService {
      * @param session a login that {@link PlayerLoadCoordinator#abandon} took offline
      */
     CompletableFuture<Void> unloadAbandoned(PlayerLoadCoordinator.Session session);
-
-    /**
-     * Queues post-load work behind the player's load. The preparation may use the
-     * database; publish its results through {@link #applyIfCurrent}.
-     */
-    CompletableFuture<Void> continueLoad(PlayerDataLoadResult loadResult, Runnable action);
-
-    /**
-     * Applies a short in-memory update if the load still belongs to the active
-     * session. The action must not block or use the database.
-     *
-     * @return whether the update was applied
-     */
-    boolean applyIfCurrent(PlayerDataLoadResult loadResult, Runnable action);
-
-    /** Returns whether the load still belongs to the active player session. */
-    boolean isCurrent(PlayerDataLoadResult loadResult);
 
     /** Saves all dirty players; completes after all scheduled saves have finished. */
     CompletableFuture<Void> saveDirtyPlayers();

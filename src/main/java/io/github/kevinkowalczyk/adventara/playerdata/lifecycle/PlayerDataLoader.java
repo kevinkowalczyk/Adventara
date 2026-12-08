@@ -11,7 +11,6 @@ import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventPub
 import java.time.Duration;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -24,7 +23,7 @@ import org.springframework.stereotype.Component;
  *       the caches; see {@link PlayerDataPersistenceService#load}.</li>
  *   <li><b>Reconcile</b> (pre-login, database executor, queued behind the load): create missing
  *       quest and campaign statuses for definitions added since the last login and finish the
- *       achievement load; see {@link #reconcile}.</li>
+ *       achievement load; see {@link #reconcile}, which the persistence load runs.</li>
  *   <li><b>Unlock</b> (after the join, player context): unlock eligible campaigns and quests, mark
  *       the login {@code READY} and publish {@link PlayerLoadedEvent}; see {@link #completeJoin}.</li>
  * </ol>
@@ -50,26 +49,22 @@ public class PlayerDataLoader {
     private final QuestUnlockUseCase questUnlocks;
     private final CampaignStatusInitializer campaignStatusInitializer;
     private final CampaignUnlockUseCase campaignUnlocks;
-    private final PlayerDataPersistenceService playerDataPersistenceService;
     private final PlayerLoadCoordinator loadCoordinator;
     private final AchievementLoadCompletion achievementLoadCompletion;
 
     /**
-     * Phase 2: initializes statuses for definitions added since the last login.
+     * Phase 2: initializes statuses for definitions added since the last login and finishes the
+     * achievement load.
      *
-     * <p>Skips silently if the login is no longer current; callers check
-     * {@link PlayerDataPersistenceService#isCurrent} afterwards.</p>
-     *
-     * @return completes after the statuses were stored, or with the failure that prevented it
+     * <p>Called by {@link PlayerDataPersistenceService#load} on the database executor, inside the
+     * player's queue, and only while the login is still current. The achievement step checks the
+     * login again, so a login that started meanwhile is not applied to.</p>
      */
-    public CompletableFuture<Void> reconcile(PlayerDataLoadResult loadResult) {
-        UUID player = loadResult.player();
-        return playerDataPersistenceService.continueLoad(loadResult, () -> {
-            questStatusInitializer.initializeMissing(player);
-            campaignStatusInitializer.initializeMissing(player);
-            playerDataPersistenceService.applyIfCurrent(
-                    loadResult, () -> achievementLoadCompletion.completeLoad(player));
-        });
+    public void reconcile(PlayerLoadCoordinator.Session session) {
+        UUID player = session.player();
+        questStatusInitializer.initializeMissing(player);
+        campaignStatusInitializer.initializeMissing(player);
+        loadCoordinator.applyIfCurrent(session, () -> achievementLoadCompletion.completeLoad(player));
     }
 
     /**

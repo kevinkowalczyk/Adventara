@@ -6,7 +6,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
-import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataLoadResult;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import io.github.kevinkowalczyk.adventara.testsupport.FakePlayerDataPart;
@@ -20,6 +19,8 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -183,13 +184,13 @@ class PlayerDataPersistenceServiceTest {
         @Test
         void load_ShouldPublishOnlyTheNewestLogin() {
             FakePlayerDataPart.HeldLoad firstQuests = quests.holdNextLoad();
-            var firstLoad = persistence.load(pendingLogin());
-            var secondLoad = persistence.load(pendingLogin());
+            var firstLoad = PlayerLogins.load(persistence, pendingLogin());
+            var secondLoad = PlayerLogins.load(persistence, pendingLogin());
 
             firstQuests.complete();
 
-            assertThat(firstLoad.join().applied()).isFalse();
-            assertThat(secondLoad.join().applied()).isTrue();
+            assertThat(firstLoad.join()).isFalse();
+            assertThat(secondLoad.join()).isTrue();
             assertThat(quests.appliedLoads()).containsExactly(2);
             assertThat(skills.appliedLoads()).containsExactly(2);
         }
@@ -198,7 +199,7 @@ class PlayerDataPersistenceServiceTest {
         void load_ShouldMarkTheLoginFailed_WhenAPartCannotBeRead() {
             quests.failNextLoad();
 
-            assertThatThrownBy(() -> persistence.load(pendingLogin()).join())
+            assertThatThrownBy(() -> PlayerLogins.load(persistence, pendingLogin()).join())
                     .isInstanceOf(CompletionException.class);
 
             assertThat(lifecycle.readiness(player)).isEqualTo(FAILED);
@@ -209,13 +210,13 @@ class PlayerDataPersistenceServiceTest {
         @Test
         void load_ShouldIgnoreAFailure_OfASupersededLogin() {
             FakePlayerDataPart.HeldLoad olderQuests = quests.holdNextLoad();
-            var olderLoad = persistence.load(pendingLogin());
-            var newerLoad = persistence.load(pendingLogin());
+            var olderLoad = PlayerLogins.load(persistence, pendingLogin());
+            var newerLoad = PlayerLogins.load(persistence, pendingLogin());
 
             olderQuests.fail();
 
             assertThat(olderLoad).isCompletedExceptionally();
-            assertThat(newerLoad.join().applied()).isTrue();
+            assertThat(newerLoad.join()).isTrue();
             assertThat(lifecycle.readiness(player)).isEqualTo(LOADING);
         }
 
@@ -225,9 +226,9 @@ class PlayerDataPersistenceServiceTest {
             quests.failNextSave();
             persistence.saveAndRemove(player).exceptionally(ignored -> null).join();
 
-            PlayerDataLoadResult reload = persistence.load(pendingLogin()).join();
+            var reload = PlayerLogins.load(persistence, pendingLogin()).join();
 
-            assertThat(reload.applied()).isTrue();
+            assertThat(reload).isTrue();
             assertThat(quests.appliedLoads())
                     .as("the database is older than the cache, so it is not read")
                     .isEmpty();
@@ -240,7 +241,7 @@ class PlayerDataPersistenceServiceTest {
         @Test
         void unloadAbandoned_ShouldRemoveWhatTheLoadPublished() {
             var login = pendingLogin();
-            persistence.load(login).join();
+            PlayerLogins.load(persistence, login).join();
             coordinator.abandon(login);
 
             persistence.unloadAbandoned(login).join();
@@ -253,13 +254,13 @@ class PlayerDataPersistenceServiceTest {
         void unloadAbandoned_ShouldRunAfterTheLoad_AndKeepItFromPublishing() {
             FakePlayerDataPart.HeldLoad heldQuests = quests.holdNextLoad();
             var login = pendingLogin();
-            var load = persistence.load(login);
+            var load = PlayerLogins.load(persistence, login);
             coordinator.abandon(login);
             var unload = persistence.unloadAbandoned(login);
 
             heldQuests.complete();
 
-            assertThat(load.join().applied()).isFalse();
+            assertThat(load.join()).isFalse();
             unload.join();
             assertThat(quests.isLoaded()).isFalse();
             assertThat(quests.isUnloaded()).isTrue();
@@ -281,37 +282,78 @@ class PlayerDataPersistenceServiceTest {
     }
 
     @Nested
-    class PostLoadWork {
+    class Reconcile {
 
         @Test
-        void applyIfCurrent_ShouldPublishOnlyToTheCurrentLogin() {
+        void load_ShouldRunReconcileOnce_WhileTheLoginIsStillCurrent() {
             var login = pendingLogin();
-            var result = new PlayerDataLoadResult(player, login.generation(), true);
-            assertThat(persistence.applyIfCurrent(result, () -> { })).isTrue();
+            AtomicInteger reconciles = new AtomicInteger();
 
-            pendingLogin();
+            assertThat(persistence.load(login, reconciles::incrementAndGet).join()).isTrue();
 
-            assertThat(persistence.applyIfCurrent(result, failIfRun())).isFalse();
+            assertThat(reconciles).hasValue(1);
         }
 
         @Test
-        void applyIfCurrent_ShouldRejectALoadThatWasNotApplied() {
-            var login = pendingLogin();
-            var notApplied = new PlayerDataLoadResult(player, login.generation(), false);
+        void load_ShouldNotReconcile_WhenTheDataWasNotApplied() {
+            FakePlayerDataPart.HeldLoad olderQuests = quests.holdNextLoad();
+            var olderLoad = persistence.load(pendingLogin(), failIfRun());
+            var newerLoad = PlayerLogins.load(persistence, pendingLogin());
 
-            assertThat(persistence.applyIfCurrent(notApplied, failIfRun())).isFalse();
+            olderQuests.complete();
+
+            assertThat(olderLoad.join()).isFalse();
+            assertThat(newerLoad.join()).isTrue();
+        }
+
+        @Test
+        void load_ShouldNotReconcile_WhenANewerLoginStartsBeforeReconcileRuns() {
+            ManualExecutor database = useManualDatabase();
+            AtomicInteger reconciles = new AtomicInteger();
+            var load = persistence.load(pendingLogin(), reconciles::incrementAndGet);
+
+            pendingLogin();
+            database.runNext();
+
+            assertThat(reconciles).hasValue(0);
+            assertThat(load.join()).isFalse();
+        }
+
+        @Test
+        void load_ShouldReturnFalse_WhenTheLoginIsAbandonedWhileReconcileRuns() {
+            var login = pendingLogin();
+            AtomicBoolean reconciled = new AtomicBoolean();
+
+            var load = persistence.load(login, () -> {
+                reconciled.set(true);
+                coordinator.abandon(login);
+            });
+
+            assertThat(load.join()).isFalse();
+            assertThat(reconciled).isTrue();
+        }
+
+        @Test
+        void load_ShouldFailWithoutMarkingTheLoginFailed_WhenReconcileThrows() {
+            var load = persistence.load(pendingLogin(), () -> {
+                throw new IllegalStateException("statuses cannot be stored");
+            });
+
+            assertThatThrownBy(load::join).isInstanceOf(CompletionException.class);
+
+            assertThat(lifecycle.readiness(player)).isEqualTo(LOADING);
+            assertThat(quests.failedLoadNotifications()).isZero();
         }
 
         @Test
         @Timeout(10)
-        void continueLoad_ShouldNotBlockANewLogin_WhileItRuns() throws Exception {
+        void load_ShouldNotBlockANewLogin_WhileReconcileRuns() throws Exception {
             var login = pendingLogin();
-            var result = new PlayerDataLoadResult(player, login.generation(), true);
             CountDownLatch workStarted = new CountDownLatch(1);
             CountDownLatch finishWork = new CountDownLatch(1);
             ExecutorService workers = Executors.newFixedThreadPool(2);
             try {
-                var running = workers.submit(() -> persistence.continueLoad(result, () -> {
+                var running = workers.submit(() -> persistence.load(login, () -> {
                     workStarted.countDown();
                     awaitQuietly(finishWork);
                 }).join());
@@ -322,7 +364,7 @@ class PlayerDataPersistenceServiceTest {
                 assertThat(newLogin.get(1, TimeUnit.SECONDS).generation())
                         .isGreaterThan(login.generation());
                 finishWork.countDown();
-                running.get(5, TimeUnit.SECONDS);
+                assertThat(running.get(5, TimeUnit.SECONDS)).isFalse();
             } finally {
                 finishWork.countDown();
                 workers.shutdownNow();

@@ -59,11 +59,11 @@ class EncounterPlayerLifecycleIntegrationTest extends DatabaseIntegrationTest {
         Map<String, EncounterStatus> afterLeave = cache.getAll(player);
         var rejoined = PlayerLogins.joinAndLoad(playerLoads, lifecycle, player).join();
         // Assert
-        assertThat(initialLoad.applied()).isTrue();
+        assertThat(initialLoad).isTrue();
         assertThat(initialStatuses).containsExactlyInAnyOrderEntriesOf(
                 Map.of("rescue", EncounterStatus.FAILED, "guard", EncounterStatus.INCOMPLETE));
         assertThat(afterLeave).isEmpty();
-        assertThat(rejoined.applied()).isTrue();
+        assertThat(rejoined).isTrue();
         assertThat(cache.getAll(player)).containsExactlyInAnyOrderEntriesOf(
                 Map.of("rescue", EncounterStatus.COMPLETED, "guard", EncounterStatus.INCOMPLETE));
         assertThat(dirty.isDirty(player)).isFalse();

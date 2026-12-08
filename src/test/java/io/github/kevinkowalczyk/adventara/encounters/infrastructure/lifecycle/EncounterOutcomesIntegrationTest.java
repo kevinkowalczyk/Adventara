@@ -35,7 +35,6 @@ import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.v
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceService;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerLeftEvent;
-import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataLoadResult;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceServiceImpl;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataUnloader;
@@ -88,7 +87,7 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
     @Autowired private TestEncounterEntitySpawner spawner;
     @Autowired private PluginShutdown shutdown;
     private CompletableFuture<Void> leave;
-    private CompletableFuture<PlayerDataLoadResult> rejoin;
+    private CompletableFuture<Boolean> rejoin;
     private boolean deferredDuringDispatch;
 
     @BeforeEach
@@ -141,7 +140,7 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
         // Assert
         assertThat(deferredDuringDispatch).isTrue();
         assertThat(leave).isCompleted();
-        assertThat(rejoin.join().applied()).isTrue();
+        assertThat(rejoin.join()).isTrue();
         assertThat(cache.get(player, "rescue")).contains(EncounterStatus.FAILED);
         assertThat(dao.readPlayerEncounters(player))
                 .containsEntry("rescue", EncounterStatus.FAILED);
@@ -150,7 +149,8 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
     @Test
     void lateOldSessionEvent_ShouldNotModifyTheReloadedPlayer() {
         // Arrange
-        var old = PlayerLogins.joinAndLoad(playerLoads, persistence, player).join();
+        var old = PlayerLogins.join(playerLoads, player);
+        PlayerLogins.load(persistence, old).join();
         encounters.start(player, "farmer", "rescue").toCompletableFuture().join();
         UUID oldSession = encounters.findSession("rescue").orElseThrow().id();
         persistence.saveAndRemove(player).join();
@@ -167,7 +167,8 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
     @Test
     void oldLeaveGeneration_ShouldNotStopANewAttempt() {
         // Arrange
-        var old = PlayerLogins.joinAndLoad(playerLoads, persistence, player).join();
+        var old = PlayerLogins.join(playerLoads, player);
+        PlayerLogins.load(persistence, old).join();
         persistence.saveAndRemove(player).join();
         PlayerLogins.joinAndLoad(playerLoads, persistence, player).join();
         encounters.start(player, "farmer", "rescue").toCompletableFuture().join();

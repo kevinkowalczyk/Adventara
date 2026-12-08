@@ -38,7 +38,7 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
     // ---------------------------------------------------------------- load
 
     @Override
-    public CompletableFuture<PlayerDataLoadResult> load(PlayerLoadCoordinator.Session session) {
+    public CompletableFuture<Boolean> load(PlayerLoadCoordinator.Session session, Runnable reconcile) {
         UUID player = session.player();
         try {
             loadCoordinator.applyIfCurrent(session, () -> parts.forEach(part -> part.beginLoad(player)));
@@ -49,60 +49,48 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
         return loadCoordinator.enqueue(player, () -> playerDataCache.isDirty(player)
                         ? adoptRetainedData(session)
                         : readAndPublish(session))
-                .whenComplete((result, failure) -> {
+                .whenComplete((applied, failure) -> {
                     if (failure != null) {
                         loadCoordinator.markFailed(session);
                         loadCoordinator.applyIfCurrent(
                                 session, () -> parts.forEach(part -> part.loadFailed(player)));
                     }
-                });
+                })
+                .thenCompose(applied -> applied
+                        ? reconcileQueued(session, reconcile)
+                        : CompletableFuture.completedFuture(false));
     }
 
     /**
      * A rejoin while unsaved data of the previous login is still cached: the cache is newer than
      * the database, so the new login takes it over instead of loading.
      */
-    private CompletableFuture<PlayerDataLoadResult> adoptRetainedData(PlayerLoadCoordinator.Session session) {
-        boolean adopted = loadCoordinator.applyLoadedData(session, () -> { });
-        return CompletableFuture.completedFuture(
-                new PlayerDataLoadResult(session.player(), session.generation(), adopted));
+    private CompletableFuture<Boolean> adoptRetainedData(PlayerLoadCoordinator.Session session) {
+        return CompletableFuture.completedFuture(loadCoordinator.applyLoadedData(session, () -> { }));
     }
 
     /** Reads every part in parallel and publishes all of them at once if the login is still current. */
-    private CompletableFuture<PlayerDataLoadResult> readAndPublish(PlayerLoadCoordinator.Session session) {
-        UUID player = session.player();
+    private CompletableFuture<Boolean> readAndPublish(PlayerLoadCoordinator.Session session) {
         List<CompletableFuture<PreparedPlayerDataLoad>> reads = parts.stream()
-                .map(part -> part.prepareLoad(player))
+                .map(part -> part.prepareLoad(session.player()))
                 .toList();
         return Futures.allOf(reads)
-                .thenApply(ignored -> {
-                    boolean applied = loadCoordinator.applyLoadedData(
-                            session, () -> reads.forEach(read -> read.join().apply()));
-                    return new PlayerDataLoadResult(player, session.generation(), applied);
-                });
+                .thenApply(ignored -> loadCoordinator.applyLoadedData(
+                        session, () -> reads.forEach(read -> read.join().apply())));
     }
 
-    @Override
-    public CompletableFuture<Void> continueLoad(PlayerDataLoadResult loadResult, Runnable action) {
-        return loadCoordinator.enqueue(loadResult.player(), () ->
-                CompletableFuture.runAsync(() -> {
-                    if (isCurrent(loadResult)) {
-                        action.run();
-                    }
-                }, dbExecutor)
-        );
-    }
-
-    @Override
-    public boolean applyIfCurrent(PlayerDataLoadResult loadResult, Runnable action) {
-        return loadResult.applied() && loadCoordinator.applyIfCurrent(
-                new PlayerLoadCoordinator.Session(loadResult.player(), loadResult.generation()), action);
-    }
-
-    @Override
-    public boolean isCurrent(PlayerDataLoadResult loadResult) {
-        return loadResult.applied()
-                && loadCoordinator.isStillCurrent(loadResult.player(), loadResult.generation());
+    /**
+     * Runs the reconcile as its own queued operation, after the data was published. It is skipped
+     * if the login lost the race meanwhile; the result tells whether the login is still current.
+     */
+    private CompletableFuture<Boolean> reconcileQueued(PlayerLoadCoordinator.Session session, Runnable reconcile) {
+        UUID player = session.player();
+        return loadCoordinator.enqueue(player, () -> CompletableFuture.supplyAsync(() -> {
+            if (loadCoordinator.isStillCurrent(player, session.generation())) {
+                reconcile.run();
+            }
+            return loadCoordinator.isStillCurrent(player, session.generation());
+        }, dbExecutor));
     }
 
     @Override

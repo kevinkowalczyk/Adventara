@@ -5,6 +5,7 @@ import static io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerD
 import static io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerDataReadinessState.READY;
 import static io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerDataReadinessState.UNAVAILABLE;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
@@ -31,7 +32,7 @@ class PlayerDataLoaderTest {
 
         @Test
         void reconcile_ShouldAddMissingStatusesAndFinishAchievements() {
-            loader.reconcile(loaded(pendingLogin())).join();
+            loader.reconcile(pendingLogin());
 
             verify(lifecycle.questStatuses).initializeMissing(player);
             verify(lifecycle.campaignStatuses).initializeMissing(player);
@@ -40,30 +41,29 @@ class PlayerDataLoaderTest {
 
         @Test
         void reconcile_ShouldNotUnlockAnything_BeforeTheJoin() {
-            loader.reconcile(loaded(pendingLogin())).join();
+            loader.reconcile(pendingLogin());
 
             assertThat(lifecycle.scheduler.queuedPlayerTasks()).isZero();
             verifyNoInteractions(lifecycle.questUnlocks, lifecycle.campaignUnlocks);
         }
 
         @Test
-        void reconcile_ShouldSkip_WhenANewerLoginStarted() {
-            PlayerDataLoadResult older = loaded(pendingLogin());
+        void reconcile_ShouldNotCompleteAchievements_WhenANewerLoginStarted() {
+            var older = pendingLogin();
             pendingLogin();
 
-            loader.reconcile(older).join();
+            loader.reconcile(older);
 
-            verifyNoInteractions(lifecycle.questStatuses, lifecycle.campaignStatuses, lifecycle.achievements);
+            verifyNoInteractions(lifecycle.achievements);
         }
 
         @Test
-        void reconcile_ShouldFail_WhenStatusesCannotBeStored() {
+        void reconcile_ShouldThrow_WhenStatusesCannotBeStored() {
             doThrow(new IllegalStateException("database unavailable"))
                     .when(lifecycle.questStatuses).initializeMissing(player);
 
-            var reconcile = loader.reconcile(loaded(pendingLogin()));
-
-            assertThat(reconcile).isCompletedExceptionally();
+            assertThatThrownBy(() -> loader.reconcile(pendingLogin()))
+                    .isInstanceOf(IllegalStateException.class);
         }
     }
 
@@ -140,10 +140,5 @@ class PlayerDataLoaderTest {
 
     private PlayerLoadCoordinator.Session pendingLogin() {
         return coordinator.beginPendingSession(player).orElseThrow();
-    }
-
-    /** Phase 1 done: the login's data is in the caches. */
-    private PlayerDataLoadResult loaded(PlayerLoadCoordinator.Session login) {
-        return lifecycle.persistence.load(login).join();
     }
 }

@@ -62,7 +62,6 @@ public final class PlayerDataLifecycleFixture {
                 questUnlocks,
                 campaignStatuses,
                 campaignUnlocks,
-                persistence,
                 coordinator,
                 achievements);
         logins = new PlayerLoginService(coordinator, persistence, loader);

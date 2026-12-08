@@ -94,12 +94,9 @@ public class PlayerLoginService implements PlayerLoginUseCase {
         }
     }
 
-    /** Completes with whether the loaded data still belongs to this login. */
+    /** Completes with whether the loaded data still belongs to this login after reconcile. */
     private CompletableFuture<Boolean> load(PlayerLoadCoordinator.Session session) {
-        return persistence.load(session).thenCompose(loaded -> loaded.applied()
-                // reconcile skips silently when the login lost the race meanwhile
-                ? loader.reconcile(loaded).thenApply(ignored -> persistence.isCurrent(loaded))
-                : CompletableFuture.completedFuture(false));
+        return persistence.load(session, () -> loader.reconcile(session));
     }
 
     /** Gives up the login if it is still pending; a joined or superseded login is left alone. */

@@ -2,7 +2,6 @@ package io.github.kevinkowalczyk.adventara.testsupport;
 
 import io.github.kevinkowalczyk.adventara.playerdata.application.model.LoginResult;
 import io.github.kevinkowalczyk.adventara.playerdata.application.port.inbound.PlayerLoginUseCase;
-import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataLoadResult;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import java.util.Optional;
@@ -46,12 +45,20 @@ public final class PlayerLogins {
     }
 
     /** Puts the player in the world and loads all player data parts for that login. */
-    public static CompletableFuture<PlayerDataLoadResult> joinAndLoad(
+    public static CompletableFuture<Boolean> joinAndLoad(
             PlayerLoadCoordinator coordinator,
             PlayerDataPersistenceService persistence,
             UUID player
     ) {
-        return persistence.load(join(coordinator, player));
+        return load(persistence, join(coordinator, player));
+    }
+
+    /** Loads the login's data without reconcile work; resolves to whether the data was applied. */
+    public static CompletableFuture<Boolean> load(
+            PlayerDataPersistenceService persistence,
+            PlayerLoadCoordinator.Session session
+    ) {
+        return persistence.load(session, () -> { });
     }
 
     /**
