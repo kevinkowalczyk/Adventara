@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.delivery.application.port.inbound;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.delivery.domain.DeliveryResult;
 import java.util.UUID;
@@ -18,5 +19,5 @@ public interface QuestDeliveryUseCase {
      * @param objectiveKey key of the delivery objective within that quest
      * @return successful delivery or the explicit reason why delivery was rejected
      */
-    DeliveryResult deliver(UUID playerId, String npcId, QuestId questId, String objectiveKey);
+    DeliveryResult deliver(UUID playerId, NpcId npcId, QuestId questId, String objectiveKey);
 }
