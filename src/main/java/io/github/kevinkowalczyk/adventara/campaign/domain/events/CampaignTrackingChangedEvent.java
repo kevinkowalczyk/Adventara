@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.domain.events;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.debug.DebuggableEvent;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerEvent;
 import java.util.Optional;
@@ -13,8 +14,8 @@ import lombok.RequiredArgsConstructor;
 public class CampaignTrackingChangedEvent implements PlayerEvent, DebuggableEvent {
 
     private final UUID player;
-    private final Optional<String> previousCampaignId;
-    private final String campaignId;
+    private final Optional<CampaignId> previousCampaignId;
+    private final CampaignId campaignId;
 
     @Override
     public String debugDescription() {

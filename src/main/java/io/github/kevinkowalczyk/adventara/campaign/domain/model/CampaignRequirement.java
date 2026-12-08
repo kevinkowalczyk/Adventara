@@ -8,6 +8,6 @@ import lombok.Setter;
 public class CampaignRequirement {
 
     private CampaignType type;
-    private String campaign;
+    private CampaignId campaign;
 
 }

@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.campaign.domain.service;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignRequirement;
 import java.util.List;
 import java.util.Map;
@@ -21,7 +22,7 @@ public final class CampaignRequirementEvaluator {
      * @param statuses the player's campaign statuses indexed by campaign identifier
      * @return {@code true} when every requirement is met, including when none is configured
      */
-    public static boolean areMet(Campaign campaign, Map<String, CampaignStatus> statuses) {
+    public static boolean areMet(Campaign campaign, Map<CampaignId, CampaignStatus> statuses) {
         return unmet(campaign, statuses).isEmpty();
     }
 
@@ -30,7 +31,7 @@ public final class CampaignRequirementEvaluator {
      * @param statuses the player's campaign statuses indexed by campaign identifier
      * @return immutable requirements that are not met, in configured order
      */
-    public static List<CampaignRequirement> unmet(Campaign campaign, Map<String, CampaignStatus> statuses) {
+    public static List<CampaignRequirement> unmet(Campaign campaign, Map<CampaignId, CampaignStatus> statuses) {
         Objects.requireNonNull(campaign, "campaign");
         Objects.requireNonNull(statuses, "statuses");
         List<CampaignRequirement> requirements = campaign.getRequirements();
@@ -44,7 +45,7 @@ public final class CampaignRequirementEvaluator {
                 .toList();
     }
 
-    private static boolean isMet(CampaignRequirement requirement, Map<String, CampaignStatus> statuses) {
+    private static boolean isMet(CampaignRequirement requirement, Map<CampaignId, CampaignStatus> statuses) {
         return switch (requirement.getType()) {
             case CAMPAIGN_COMPLETED -> statuses.get(requirement.getCampaign()) == CampaignStatus.COMPLETED;
         };
