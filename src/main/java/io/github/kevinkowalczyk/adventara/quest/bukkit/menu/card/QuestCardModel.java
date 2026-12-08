@@ -59,7 +59,7 @@ public final class QuestCardModel {
      * A card in the menu of the NPC {@code npcId}. Locked quests this NPC can unlock are accepted
      * in one click; deliveries show how much of the item the player carries.
      *
-     * @param carried per delivery objective key: matching items in the player's inventory
+     * @param carriedByObjective per delivery objective key: matching items in the player's inventory
      */
     public static QuestCard npcCard(
             QuestView view,
@@ -67,7 +67,7 @@ public final class QuestCardModel {
             SidebarPresence sidebar,
             Function<QuestId, String> questNames,
             NpcId npcId,
-            Map<String, Integer> carried
+            Map<String, Integer> carriedByObjective
     ) {
         List<QuestCardAction> actions = new ArrayList<>();
         actions.add(QuestCardAction.OPEN_DETAILS);
@@ -82,14 +82,14 @@ public final class QuestCardModel {
             case READY -> actions.add(QuestCardAction.CLAIM);
             case ACTIVE -> {
                 if (deliveriesTo(view, npcId).stream()
-                        .anyMatch(objective -> deliverable(view, objective, carried) > 0)) {
+                        .anyMatch(objective -> deliverable(view, objective, carriedByObjective) > 0)) {
                     actions.add(QuestCardAction.DELIVER);
                 }
             }
             default -> {
             }
         }
-        return card(view, campaign, sidebar, questNames, actions, carried, Optional.of(npcId));
+        return card(view, campaign, sidebar, questNames, actions, carriedByObjective, Optional.of(npcId));
     }
 
     /** Delivery objectives assigned to this NPC that still need items. */
@@ -102,9 +102,9 @@ public final class QuestCardModel {
                 .toList();
     }
 
-    private static int deliverable(QuestView view, DeliveryObjective objective, Map<String, Integer> carried) {
+    private static int deliverable(QuestView view, DeliveryObjective objective, Map<String, Integer> carriedByObjective) {
         int remaining = objective.getAmount() - QuestObjectives.current(view, objective);
-        return Math.min(remaining, carried.getOrDefault(objective.getKey(), 0));
+        return Math.min(remaining, carriedByObjective.getOrDefault(objective.getKey(), 0));
     }
 
     /** Story quests are shown automatically, so only manual pins can be toggled. */
@@ -122,7 +122,7 @@ public final class QuestCardModel {
             SidebarPresence sidebar,
             Function<QuestId, String> questNames,
             List<QuestCardAction> actions,
-            Map<String, Integer> carried,
+            Map<String, Integer> carriedByObjective,
             Optional<NpcId> npcId
     ) {
         Quest quest = view.quest();
@@ -138,7 +138,7 @@ public final class QuestCardModel {
             lore.progress(QuestObjectives.currentTotal(view), QuestObjectives.requiredTotal(view));
         }
         appendObjectives(lore, view);
-        npcId.ifPresent(npc -> appendCarried(lore, view, npc, carried));
+        npcId.ifPresent(npc -> appendCarried(lore, view, npc, carriedByObjective));
         if (view.status() == QuestStatus.LOCKED) {
             appendUnmetRequirements(lore, view, questNames);
         }
@@ -167,7 +167,7 @@ public final class QuestCardModel {
         }
     }
 
-    private static void appendCarried(LoreBuilder lore, QuestView view, NpcId npcId, Map<String, Integer> carried) {
+    private static void appendCarried(LoreBuilder lore, QuestView view, NpcId npcId, Map<String, Integer> carriedByObjective) {
         if (view.status() != QuestStatus.ACTIVE) {
             return;
         }
@@ -178,7 +178,7 @@ public final class QuestCardModel {
         lore.blank();
         for (DeliveryObjective objective : deliveries) {
             int remaining = objective.getAmount() - QuestObjectives.current(view, objective);
-            int have = carried.getOrDefault(objective.getKey(), 0);
+            int have = carriedByObjective.getOrDefault(objective.getKey(), 0);
             lore.text(QuestMenuTexts.CARRY.formatted(Math.min(have, remaining), remaining,
                     QuestMenuTexts.keyLabel(objective.item())), have > 0 ? MenuColor.DONE : MenuColor.LOCKED);
         }

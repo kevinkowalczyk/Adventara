@@ -96,7 +96,7 @@ class QuestPinsTest {
         return Quest.builder().id(QuestId.of(id)).name(id).objectives(list).build();
     }
 
-    private static Objective objective(String key) {
-        return new DeliveryObjective(key, key, NpcId.of("miner"), "oak_log", 1);
+    private static Objective objective(String objectiveKey) {
+        return new DeliveryObjective(objectiveKey, objectiveKey, NpcId.of("miner"), "oak_log", 1);
     }
 }

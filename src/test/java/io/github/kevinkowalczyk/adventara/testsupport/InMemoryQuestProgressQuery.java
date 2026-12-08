@@ -17,8 +17,8 @@ public final class InMemoryQuestProgressQuery implements QuestProgressQuery {
     }
 
     @Override
-    public int currentProgress(UUID player, QuestId quest, String objective) {
-        return progressOf(player, quest).getOrDefault(objective, 0);
+    public int currentProgress(UUID player, QuestId quest, String objectiveKey) {
+        return progressOf(player, quest).getOrDefault(objectiveKey, 0);
     }
 
     @Override

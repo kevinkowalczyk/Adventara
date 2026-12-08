@@ -61,7 +61,7 @@ public class NpcQuestMenuService {
                 .sorted(QuestCardOrdering.comparator(campaignState.getTrackedCampaignId(player)))
                 .map(entry -> QuestCardModel.npcCard(entry.view(), entry.campaign(),
                         tracked.of(entry.view().quest().id()), this::questName, npcId,
-                        carried(player, entry.view(), npcId)))
+                        carriedByObjective(player, entry.view(), npcId)))
                 .toList();
     }
 
@@ -104,7 +104,7 @@ public class NpcQuestMenuService {
         return viewAssembler.assemble(player, visible, statuses, Optional.of(npcId));
     }
 
-    private Map<String, Integer> carried(UUID player, QuestView view, NpcId npcId) {
+    private Map<String, Integer> carriedByObjective(UUID player, QuestView view, NpcId npcId) {
         if (view.status() != QuestStatus.ACTIVE) {
             return Map.of();
         }

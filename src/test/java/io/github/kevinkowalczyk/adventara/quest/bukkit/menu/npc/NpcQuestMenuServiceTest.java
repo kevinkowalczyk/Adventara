@@ -51,7 +51,7 @@ class NpcQuestMenuServiceTest {
     private final QuestDeliveryUseCase deliveries = mock(QuestDeliveryUseCase.class);
     private final List<Quest> offers = new ArrayList<>();
     private final List<Quest> deliveryQuests = new ArrayList<>();
-    private final Map<String, Integer> carried = new HashMap<>();
+    private final Map<String, Integer> carriedItems = new HashMap<>();
 
     private final Quest offer = Quest.builder().id(QuestId.of("offer")).name("Timber for the Barricades")
             .requirements(List.of(new TalkToNpcRequirement(NPC))).build();
@@ -88,7 +88,7 @@ class NpcQuestMenuServiceTest {
             scope,
             new CampaignStateQueryService(new InMemoryCampaignStateStore()),
             new CampaignCatalogQueryService(new InMemoryCampaignRepository(List.of(), Set.of())),
-            (playerId, item) -> carried.getOrDefault(item, 0),
+            (playerId, item) -> carriedItems.getOrDefault(item, 0),
             deliveries);
 
     @Test
@@ -111,7 +111,7 @@ class NpcQuestMenuServiceTest {
         deliveryQuests.add(delivery);
         statuses.put(player, QuestId.of("firewood"), QuestStatus.ACTIVE);
         when(scope.getCurrentQuestIds(player)).thenReturn(Set.of(QuestId.of("firewood")));
-        carried.put("oak_log", 5);
+        carriedItems.put("oak_log", 5);
 
         QuestCard card = service.cards(player, NPC, TrackedQuests.NONE).getFirst();
 

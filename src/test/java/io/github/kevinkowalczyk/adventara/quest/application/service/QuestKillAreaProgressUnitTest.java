@@ -120,7 +120,7 @@ class QuestKillAreaProgressUnitTest {
         assertThat(progress.getProgress("village")).isZero();
     }
 
-    private EntityKillObjective scoped(String key, EnemyKey target, QuestArea area) {
-        return new EntityKillObjective(key, key, target, 20, Optional.of(area));
+    private EntityKillObjective scoped(String objectiveKey, EnemyKey target, QuestArea area) {
+        return new EntityKillObjective(objectiveKey, objectiveKey, target, 20, Optional.of(area));
     }
 }
