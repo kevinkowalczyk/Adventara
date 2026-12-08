@@ -58,7 +58,7 @@ public class QuestDeliveryService implements QuestDeliveryUseCase {
             return DeliveryResult.OBJECTIVE_NOT_FOUND;
         }
 
-        if (!delivery.npc().equals(npcId)) {
+        if (!delivery.npcId().equals(npcId)) {
             return DeliveryResult.WRONG_NPC;
         }
 

@@ -66,11 +66,11 @@ public final class QuestViewAssembler {
         Stream<String> requirements = quest.requirements().stream()
                 .filter(TalkToNpcRequirement.class::isInstance)
                 .map(TalkToNpcRequirement.class::cast)
-                .map(TalkToNpcRequirement::npc);
+                .map(TalkToNpcRequirement::npcId);
         Stream<String> deliveries = quest.objectives().stream()
                 .filter(DeliveryObjective.class::isInstance)
                 .map(DeliveryObjective.class::cast)
-                .map(DeliveryObjective::npc);
+                .map(DeliveryObjective::npcId);
 
         return Stream.concat(requirements, deliveries)
                 .filter(Objects::nonNull)

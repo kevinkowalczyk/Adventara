@@ -129,7 +129,7 @@ public final class QuestDetailModel {
                 icon = DELIVERY_ICON;
                 fallback = DELIVERY_ICON;
                 details.add("Deliver: " + delivery.getAmount() + " " + QuestMenuTexts.keyLabel(delivery.item()));
-                details.add("To: " + view.npcDisplayNames().getOrDefault(delivery.npc(), delivery.npc()));
+                details.add("To: " + view.npcDisplayNames().getOrDefault(delivery.npcId(), delivery.npcId()));
             }
             default -> {
                 icon = BLOCK_FALLBACK_ICON;

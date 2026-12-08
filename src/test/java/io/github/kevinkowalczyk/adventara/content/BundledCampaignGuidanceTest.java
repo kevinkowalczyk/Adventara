@@ -265,7 +265,7 @@ class BundledCampaignGuidanceTest {
         reset(campaign);
         String npcId = quest.requirements().stream().filter(req -> req instanceof
                 TalkToNpcRequirement)
-                .map(req -> ((TalkToNpcRequirement) req).npc()).findFirst().orElseThrow();
+                .map(req -> ((TalkToNpcRequirement) req).npcId()).findFirst().orElseThrow();
         var npc = npcDefinitions.stream().filter(value -> value.id().equals(npcId)).findFirst().orElseThrow();
         dialogues.put(npcId, new Dialogue("menu_fixture", "start", Map.of("start",
                 new DialogueNode("A village needs a hand.", List.of(

@@ -25,7 +25,7 @@ public class QuestDisplayNameResolver {
             case CompletedQuestRequirement completedQuest -> "Quest: " + resolveKey(completedQuest.quest());
             case SkillLevelRequirement skillLevel -> GuiTextFormat.formatEnumName(skillLevel.skill().name())
                     + " Level: " + skillLevel.level();
-            case TalkToNpcRequirement talkToNpc -> talkToNpc.npc();
+            case TalkToNpcRequirement talkToNpc -> talkToNpc.npcId();
         };
     }
 

@@ -91,13 +91,13 @@ public class QuestCatalogService implements QuestCatalogQuery, NpcQuestDirectory
         return quest.requirements().stream()
                 .filter(TalkToNpcRequirement.class::isInstance)
                 .map(TalkToNpcRequirement.class::cast)
-                .map(TalkToNpcRequirement::npc);
+                .map(TalkToNpcRequirement::npcId);
     }
 
     private Stream<String> deliveryNpcIds(Quest quest) {
         return quest.objectives().stream()
                 .filter(DeliveryObjective.class::isInstance)
                 .map(DeliveryObjective.class::cast)
-                .map(DeliveryObjective::npc);
+                .map(DeliveryObjective::npcId);
     }
 }

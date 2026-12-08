@@ -96,7 +96,7 @@ public final class QuestCardModel {
         return view.quest().objectives().stream()
                 .filter(DeliveryObjective.class::isInstance)
                 .map(DeliveryObjective.class::cast)
-                .filter(objective -> objective.npc().equals(npcId))
+                .filter(objective -> objective.npcId().equals(npcId))
                 .filter(objective -> QuestObjectives.current(view, objective) < objective.getAmount())
                 .toList();
     }

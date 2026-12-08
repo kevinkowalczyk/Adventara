@@ -73,7 +73,7 @@ class QuestCatalogIntegrationTest {
                 .isInstanceOf(DeliveryObjective.class)
                 .satisfies(objective -> {
                     DeliveryObjective delivery = (DeliveryObjective) objective;
-                    assertThat(delivery.npc()).isEqualTo(DELIVERY_NPC_ID);
+                    assertThat(delivery.npcId()).isEqualTo(DELIVERY_NPC_ID);
                     assertThat(delivery.item()).isEqualTo(DELIVERY_ITEM);
                     assertThat(delivery.amount()).isEqualTo(12);
                 });

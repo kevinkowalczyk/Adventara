@@ -29,7 +29,7 @@ class DeliveryObjectiveTest {
         assertThat(delivery.getKey()).isEqualTo("supplies");
         assertThat(delivery.getTitle()).isEqualTo("Deliver supplies");
         assertThat(delivery.getAmount()).isEqualTo(amount);
-        assertThat(delivery.npc()).isEqualTo("farmer");
+        assertThat(delivery.npcId()).isEqualTo("farmer");
         assertThat(delivery.item()).isEqualTo("minecraft:bread");
     }
 }

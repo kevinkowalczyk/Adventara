@@ -36,7 +36,7 @@ public final class QuestWaypointModel {
                         area.displayName().orElse(objective.getTitle())));
             }
             if (objective instanceof DeliveryObjective delivery) {
-                Optional<NpcDefinition> npc = npcs.apply(delivery.npc());
+                Optional<NpcDefinition> npc = npcs.apply(delivery.npcId());
                 if (npc.isPresent()) {
                     NpcDefinition contact = npc.orElseThrow();
                     String label = contact.displayName() == null || contact.displayName().isBlank()

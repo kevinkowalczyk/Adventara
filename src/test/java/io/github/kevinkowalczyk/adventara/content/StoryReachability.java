@@ -101,8 +101,8 @@ final class StoryReachability {
         return false;
     }
 
-    private boolean met(Quest quest, Optional<String> npc) {
-        return requirements.areMet(quest.requirements(), new RequirementContext(completed, skillSnapshots(), npc));
+    private boolean met(Quest quest, Optional<String> npcId) {
+        return requirements.areMet(quest.requirements(), new RequirementContext(completed, skillSnapshots(), npcId));
     }
 
     private List<SkillSnapshot> skillSnapshots() {
