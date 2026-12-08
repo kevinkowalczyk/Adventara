@@ -2,11 +2,13 @@ package io.github.kevinkowalczyk.adventara.bukkit.listener;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.kevinkowalczyk.adventara.playerdata.application.model.LoginResult;
+import io.github.kevinkowalczyk.adventara.playerdata.application.port.inbound.PlayerLoginUseCase;
+import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataLoader;
 import io.github.kevinkowalczyk.adventara.testsupport.FakePlayerDataPart;
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerDataLifecycleFixture;
 import io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.MockBukkitTestBase;
 import java.net.InetAddress;
-import java.time.Duration;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
@@ -18,8 +20,7 @@ class PlayerPreLoginListenerTest extends MockBukkitTestBase {
     private final UUID player = UUID.randomUUID();
     private final PlayerDataLifecycleFixture lifecycle = PlayerDataLifecycleFixture.create();
     private final FakePlayerDataPart quests = lifecycle.quests;
-    private final PlayerPreLoginListener listener =
-            new PlayerPreLoginListener(lifecycle.logins, Duration.ofMillis(50));
+    private final PlayerPreLoginListener listener = new PlayerPreLoginListener(lifecycle.logins);
 
     @Test
     void preLogin_ShouldLoadTheData_BeforeAllowingTheLogin() {
@@ -59,37 +60,33 @@ class PlayerPreLoginListenerTest extends MockBukkitTestBase {
     }
 
     @Test
-    void preLogin_ShouldDenyAndCleanUp_WhenLoadingTakesTooLong() {
-        FakePlayerDataPart.HeldLoad slowQuests = quests.holdNextLoad();
+    void preLogin_ShouldDeny_WhenLoadingTimesOut() {
+        PlayerLoginUseCase timingOut = new PlayerLoginUseCase() {
+            @Override
+            public LoginResult loadBeforeJoin(UUID player) {
+                return LoginResult.TIMED_OUT;
+            }
 
-        var event = connect();
-        slowQuests.complete();
+            @Override
+            public boolean join(UUID player) {
+                return false;
+            }
+        };
+
+        var event = preLoginEvent();
+        new PlayerPreLoginListener(timingOut).loadPlayerData(event);
 
         assertDenied(event, PlayerPreLoginListener.LOAD_TIMED_OUT);
-        assertThat(quests.isLoaded()).as("the late result is discarded").isFalse();
-        assertThat(quests.isUnloaded()).isTrue();
     }
 
     @Test
-    void preLogin_ShouldDeny_WhenTheWaitingThreadIsInterrupted() {
-        quests.holdNextLoad();
-        Thread.currentThread().interrupt();
+    void preLogin_ShouldUnloadEverything_WhenNoJoinFollowsTheLoad() {
+        connect();
 
-        var event = connect();
-
-        assertThat(Thread.interrupted()).as("interrupt flag is restored").isTrue();
-        assertDenied(event, PlayerPreLoginListener.LOAD_FAILED);
-    }
-
-    @Test
-    void preLogin_ShouldGiveUpTheLoadedData_WhenALaterListenerDenies() {
-        var event = preLoginEvent();
-        listener.loadPlayerData(event);
-
-        event.disallow(Result.KICK_WHITELIST, Component.text("not whitelisted"));
-        listener.releaseDeniedLogin(event);
+        lifecycle.scheduler.advanceTimeBy(PlayerDataLoader.JOIN_GRACE_PERIOD);
 
         assertThat(quests.isUnloaded()).isTrue();
+        assertThat(lifecycle.skills.isUnloaded()).isTrue();
         assertThat(lifecycle.logins.join(player)).isFalse();
     }
 
@@ -101,11 +98,10 @@ class PlayerPreLoginListenerTest extends MockBukkitTestBase {
         assertThat(lifecycle.logins.join(player)).isTrue();
     }
 
-    /** Runs both handlers like Paper does: HIGHEST, then MONITOR. */
+    /** Runs the HIGHEST handler like Paper does for an allowed login. */
     private AsyncPlayerPreLoginEvent connect() {
         var event = preLoginEvent();
         listener.loadPlayerData(event);
-        listener.releaseDeniedLogin(event);
         return event;
     }
 

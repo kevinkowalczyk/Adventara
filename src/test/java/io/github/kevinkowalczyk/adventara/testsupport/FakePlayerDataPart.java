@@ -111,6 +111,11 @@ public final class FakePlayerDataPart implements PlayerDataPart {
         return !appliedLoads.isEmpty();
     }
 
+    /** Number of loads started so far, whether they complete or are held. */
+    public int loadsStarted() {
+        return loadsStarted;
+    }
+
     /** How many saves finished without throwing. */
     public int saves() {
         return saves;

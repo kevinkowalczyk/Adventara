@@ -19,10 +19,11 @@ class PlayerDataReadinessQueryServiceTest {
 
     @Test
     void getReadiness_ShouldBeLoading_AfterPreLogin() {
-        var login = lifecycle.loadedLogin(player);
+        lifecycle.loadedLogin(player);
+        long generation = lifecycle.coordinator.getReadiness(player).generation();
 
         assertThat(query.getReadiness(player))
-                .isEqualTo(new PlayerDataReadiness(login.generation(), LOADING));
+                .isEqualTo(new PlayerDataReadiness(generation, LOADING));
     }
 
     @Test

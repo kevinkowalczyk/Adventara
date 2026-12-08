@@ -5,7 +5,7 @@ import static org.mockito.Mockito.mock;
 import io.github.kevinkowalczyk.adventara.achievement.application.port.inbound.AchievementLoadCompletion;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignStatusInitializer;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignUnlockUseCase;
-import io.github.kevinkowalczyk.adventara.playerdata.application.model.PreparedLogin;
+import io.github.kevinkowalczyk.adventara.playerdata.application.model.LoginResult;
 import io.github.kevinkowalczyk.adventara.playerdata.application.service.PlayerLoginService;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
@@ -81,18 +81,18 @@ public final class PlayerDataLifecycleFixture {
     // ------------------------------------------------------------ typical starting points
 
     /** Pre-login finished: data is loaded, the player has not joined yet. */
-    public PreparedLogin loadedLogin(UUID player) {
-        PreparedLogin login = logins.begin(player);
-        logins.prepareLogin(login).join();
-        return login;
+    public void loadedLogin(UUID player) {
+        if (logins.loadBeforeJoin(player) != LoginResult.LOADED) {
+            throw new IllegalStateException("login of " + player + " did not load");
+        }
     }
 
     /** Pre-login, join and unlock finished: the player is in the world and {@code READY}. */
     public PlayerLoadCoordinator.Session onlinePlayer(UUID player) {
-        PreparedLogin login = loadedLogin(player);
+        loadedLogin(player);
         logins.join(player);
         scheduler.runPlayerTasks();
-        return session(login);
+        return coordinator.currentSession(player).orElseThrow();
     }
 
     /** The player left; the logout's save and unload ran. */
@@ -102,9 +102,5 @@ public final class PlayerDataLifecycleFixture {
 
     public PlayerDataReadinessState readiness(UUID player) {
         return coordinator.getReadiness(player).state();
-    }
-
-    public static PlayerLoadCoordinator.Session session(PreparedLogin login) {
-        return new PlayerLoadCoordinator.Session(login.player(), login.generation());
     }
 }

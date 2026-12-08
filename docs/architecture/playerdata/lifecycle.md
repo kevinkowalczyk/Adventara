@@ -13,7 +13,7 @@ asynchronous work of one login never touches the data of another.
 | `PlayerLoadCoordinator` | Login generations, cache ownership, readiness and guarded cache access. Owns the per-player operation queue. |
 | `PlayerOperationQueue` | Runs asynchronous operations of the same player strictly one after another. |
 | `PlayerDataPersistenceServiceImpl` | Load, save, logout and abandoned-login unload of all parts, each as one queued operation. |
-| `PlayerLoginService` | `PlayerLoginUseCase`: runs load and reconcile during pre-login, gives up logins that fail or never join, continues them on join. |
+| `PlayerLoginService` | `PlayerLoginUseCase`: `loadBeforeJoin` loads and reconciles during pre-login and waits up to 10 s, gives up logins that fail, time out or never join; `join` continues them. |
 | `PlayerDataLoader` | The three load phases: load → reconcile (pre-login) → unlock (after the join). |
 | `PlayerPreLoginListener`, `PlayerJoinListener` | Bukkit adapters in `bukkit.listener`; they only call `PlayerLoginUseCase`. |
 | `PlayerDataUnloader` | Logout flow; waits for pending saves on shutdown. |
@@ -47,7 +47,7 @@ therefore no moment in which a player is in the world without data.
 ```text
 AsyncPlayerPreLoginEvent (HIGHEST)
   │  login already denied by another plugin?            → do nothing
-  │  begin            player still online?               → deny "already logged in"
+  │  loadBeforeJoin   player still online?               → deny "already logged in"
   │                   otherwise generation n, PENDING, LOADING
   │                   (an older pending login is superseded: the newest connection wins)
   │
@@ -60,11 +60,10 @@ AsyncPlayerPreLoginEvent (HIGHEST)
   ├─ 2. Reconcile   (queue, DB executor)
   │     create missing quest/campaign statuses for new definitions, finish achievement load
   │
-  │  the listener waits at most 10 s;  failure or timeout → abandon n, deny the login
+  │  loadBeforeJoin waits at most 10 s;  failure, timeout, interrupt or newer connection
+  │                                       → abandon n, deny the login
   │  success → n stays PENDING; abandoned automatically if no join follows within 60 s
-  │
-AsyncPlayerPreLoginEvent (MONITOR)
-  │  a later listener denied the login anyway?           → abandon n
+  │            (this also covers a login another plugin denies after HIGHEST)
   │
 PlayerJoinEvent
   │  activate         PENDING → ONLINE      no pending login?  → kick "data not loaded"

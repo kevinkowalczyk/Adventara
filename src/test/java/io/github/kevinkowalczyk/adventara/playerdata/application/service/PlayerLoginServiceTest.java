@@ -4,33 +4,47 @@ import static io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerD
 import static io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerDataReadinessState.READY;
 import static io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerDataReadinessState.UNAVAILABLE;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import io.github.kevinkowalczyk.adventara.playerdata.application.model.PreparedLogin;
-import io.github.kevinkowalczyk.adventara.playerdata.domain.exception.AlreadyOnlineException;
-import io.github.kevinkowalczyk.adventara.playerdata.domain.exception.LoginSupersededException;
+import io.github.kevinkowalczyk.adventara.playerdata.application.model.LoginResult;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataLoader;
 import io.github.kevinkowalczyk.adventara.testsupport.FakePlayerDataPart;
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerDataLifecycleFixture;
 import java.time.Duration;
 import java.util.UUID;
-import java.util.concurrent.CompletionException;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.locks.LockSupport;
+import java.util.function.BooleanSupplier;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class PlayerLoginServiceTest {
 
+    private static final Duration SHORT_TIMEOUT = Duration.ofMillis(50);
+
     private final UUID player = UUID.randomUUID();
     private final PlayerDataLifecycleFixture lifecycle = PlayerDataLifecycleFixture.create();
     private final PlayerLoginService logins = lifecycle.logins;
+    private final PlayerLoginService shortTimeoutLogins = new PlayerLoginService(
+            lifecycle.coordinator, lifecycle.persistence, lifecycle.loader, SHORT_TIMEOUT);
     private final FakePlayerDataPart quests = lifecycle.quests;
+    private final ExecutorService background = Executors.newCachedThreadPool();
+
+    @AfterEach
+    void stopBackground() {
+        background.shutdownNow();
+    }
 
     @Nested
     class PreLogin {
 
         @Test
-        void prepareLogin_ShouldLoadAndReconcile_WithoutPuttingThePlayerOnline() {
-            logins.prepareLogin(logins.begin(player)).join();
+        void loadBeforeJoin_ShouldLoadAndReconcile_WithoutPuttingThePlayerOnline() {
+            assertThat(logins.loadBeforeJoin(player)).isEqualTo(LoginResult.LOADED);
 
             assertThat(quests.isLoaded()).isTrue();
             assertThat(lifecycle.readiness(player)).isEqualTo(LOADING);
@@ -38,71 +52,64 @@ class PlayerLoginServiceTest {
         }
 
         @Test
-        void begin_ShouldRefuse_WhilePlayerIsOnline() {
+        void loadBeforeJoin_ShouldRefuse_WhilePlayerIsOnline() {
             lifecycle.onlinePlayer(player);
 
-            assertThatThrownBy(() -> logins.begin(player)).isInstanceOf(AlreadyOnlineException.class);
+            assertThat(logins.loadBeforeJoin(player)).isEqualTo(LoginResult.ALREADY_ONLINE);
         }
 
         @Test
-        void prepareLogin_ShouldFailAndCleanUp_WhenTheLoadFails() {
+        void loadBeforeJoin_ShouldFailAndCleanUp_WhenTheLoadFails() {
             quests.failNextLoad();
 
-            assertThatThrownBy(() -> logins.prepareLogin(logins.begin(player)).join())
-                    .isInstanceOf(CompletionException.class);
+            assertThat(logins.loadBeforeJoin(player)).isEqualTo(LoginResult.FAILED);
 
             assertThat(lifecycle.readiness(player)).isEqualTo(UNAVAILABLE);
             assertThat(quests.isUnloaded()).isTrue();
-            assertThat(logins.begin(player)).as("the player can try again").isNotNull();
+            assertThat(logins.loadBeforeJoin(player)).as("the player can try again")
+                    .isEqualTo(LoginResult.LOADED);
         }
 
         @Test
-        void prepareLogin_ShouldFail_WhenANewerConnectionWon() {
-            FakePlayerDataPart.HeldLoad olderQuests = quests.holdNextLoad();
-            var older = logins.prepareLogin(logins.begin(player));
-            var newer = logins.prepareLogin(logins.begin(player));
+        void loadBeforeJoin_ShouldTimeOutAndDiscardTheLateLoad_WhenLoadingTakesTooLong() {
+            FakePlayerDataPart.HeldLoad slowQuests = quests.holdNextLoad();
 
-            olderQuests.complete();
+            assertThat(shortTimeoutLogins.loadBeforeJoin(player)).isEqualTo(LoginResult.TIMED_OUT);
+            slowQuests.complete();
 
-            assertThatThrownBy(older::join).hasCauseInstanceOf(LoginSupersededException.class);
-            newer.join();
-            assertThat(quests.appliedLoads()).containsExactly(2);
-        }
-
-        @Test
-        void abandonPending_ShouldStopALoadThatIsStillRunning() {
-            FakePlayerDataPart.HeldLoad heldQuests = quests.holdNextLoad();
-            PreparedLogin login = logins.begin(player);
-            var load = logins.prepareLogin(login);
-
-            logins.abandonPending(login);   // e.g. the pre-login listener timed out
-            heldQuests.complete();
-
-            assertThatThrownBy(load::join).hasCauseInstanceOf(LoginSupersededException.class);
-            assertThat(quests.isLoaded()).isFalse();
+            assertThat(quests.isLoaded()).as("late result is discarded").isFalse();
             assertThat(quests.isUnloaded()).isTrue();
-        }
-
-        @Test
-        void abandonPending_ShouldUnloadALoadedLogin() {
-            PreparedLogin login = lifecycle.loadedLogin(player);
-
-            logins.abandonPending(login);
-
-            assertThat(quests.isUnloaded()).isTrue();
-            assertThat(lifecycle.readiness(player)).isEqualTo(UNAVAILABLE);
             assertThat(logins.join(player)).isFalse();
         }
 
         @Test
-        void abandonPending_ShouldNotTouchAPlayerWhoAlreadyJoined() {
-            PreparedLogin login = lifecycle.loadedLogin(player);
-            logins.join(player);
+        void loadBeforeJoin_ShouldFailAndRestoreTheInterruptFlag_WhenTheWaitingThreadIsInterrupted() {
+            quests.holdNextLoad();
+            Thread.currentThread().interrupt();
 
-            logins.abandonPending(login);
+            LoginResult result = shortTimeoutLogins.loadBeforeJoin(player);
 
-            assertThat(quests.isUnloaded()).isFalse();
-            assertThat(lifecycle.coordinator.isOnline(player)).isTrue();
+            assertThat(Thread.interrupted()).as("interrupt flag is restored").isTrue();
+            assertThat(result).isEqualTo(LoginResult.FAILED);
+        }
+
+        @Test
+        void loadBeforeJoin_ShouldFail_WhenANewerConnectionWon() throws Exception {
+            FakePlayerDataPart.HeldLoad olderQuests = quests.holdNextLoad();
+            CompletableFuture<LoginResult> older = CompletableFuture.supplyAsync(
+                    () -> logins.loadBeforeJoin(player), background);
+            awaitTrue(() -> quests.loadsStarted() == 1);
+            long olderGeneration = lifecycle.coordinator.getReadiness(player).generation();
+
+            CompletableFuture<LoginResult> newer = CompletableFuture.supplyAsync(
+                    () -> logins.loadBeforeJoin(player), background);
+            awaitTrue(() -> lifecycle.coordinator.getReadiness(player).generation() != olderGeneration);
+
+            olderQuests.complete();
+
+            assertThat(older.get(5, TimeUnit.SECONDS)).isEqualTo(LoginResult.FAILED);
+            assertThat(newer.get(5, TimeUnit.SECONDS)).isEqualTo(LoginResult.LOADED);
+            assertThat(quests.appliedLoads()).containsExactly(2);
         }
     }
 
@@ -143,6 +150,17 @@ class PlayerLoginServiceTest {
 
             assertThat(quests.isUnloaded()).isFalse();
             assertThat(lifecycle.coordinator.isOnline(player)).isTrue();
+        }
+    }
+
+    /** Waits for background work to reach a state; the test fails instead of hanging. */
+    private static void awaitTrue(BooleanSupplier condition) throws TimeoutException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (!condition.getAsBoolean()) {
+            if (System.nanoTime() > deadline) {
+                throw new TimeoutException("condition not reached within 5 s");
+            }
+            LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(1));
         }
     }
 }

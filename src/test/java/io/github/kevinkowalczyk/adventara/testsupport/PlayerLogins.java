@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
-import io.github.kevinkowalczyk.adventara.playerdata.application.model.PreparedLogin;
+import io.github.kevinkowalczyk.adventara.playerdata.application.model.LoginResult;
 import io.github.kevinkowalczyk.adventara.playerdata.application.port.inbound.PlayerLoginUseCase;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataLoadResult;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
@@ -48,8 +48,9 @@ public final class PlayerLogins {
      * join runs through the context's {@code PlatformTaskScheduler}.
      */
     public static void login(PlayerLoginUseCase logins, UUID player) {
-        PreparedLogin login = logins.begin(player);
-        logins.prepareLogin(login).join();
+        if (logins.loadBeforeJoin(player) != LoginResult.LOADED) {
+            throw new IllegalStateException("login of " + player + " did not load");
+        }
         if (!logins.join(player)) {
             throw new IllegalStateException("login of " + player + " was abandoned before the join");
         }

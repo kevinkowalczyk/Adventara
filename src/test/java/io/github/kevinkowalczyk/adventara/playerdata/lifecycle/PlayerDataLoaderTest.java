@@ -72,7 +72,8 @@ class PlayerDataLoaderTest {
 
         @Test
         void completeJoin_ShouldUnlockInThePlayersContext_ThenBecomeReady() {
-            var login = lifecycle.loadedLogin(player);
+            lifecycle.loadedLogin(player);
+            long generation = lifecycle.coordinator.getReadiness(player).generation();
 
             assertThat(loader.completeJoin(player)).isPresent();
             assertThat(lifecycle.readiness(player)).as("before the player task ran").isEqualTo(LOADING);
@@ -86,7 +87,7 @@ class PlayerDataLoaderTest {
             assertThat(lifecycle.events.eventsOf(PlayerLoadedEvent.class))
                     .singleElement()
                     .extracting(PlayerLoadedEvent::getGeneration)
-                    .isEqualTo(login.generation());
+                    .isEqualTo(generation);
         }
 
         @Test
