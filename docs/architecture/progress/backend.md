@@ -4,12 +4,12 @@
 
 ## `QuestProgress`
 
-`QuestProgress` is the mutable runtime state of one quest for one player. It contains two maps keyed by objective key:
+`QuestProgress` is the mutable runtime state of one quest for one player. It contains two maps keyed by `ObjectiveKey`:
 
 ```text
 QuestProgress
-├── progress:   objective key -> current amount
-└── milestones: objective key -> highest announced milestone
+├── progress:   ObjectiveKey -> current amount
+└── milestones: ObjectiveKey -> highest announced milestone
 ```
 
 The tracker owns mutable maps assembled by its service or DAO. Callers receive scalar values, immutable map copies, or immutable persistence snapshots rather than direct structural access to those maps.

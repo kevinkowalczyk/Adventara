@@ -40,6 +40,11 @@ positive amounts, known NPC and quest IDs, unique objective keys, and other
 cross-definition constraints. The cyclic dependency validator then rejects
 cycles in quest requirements.
 
+Validation works on the raw config strings. Only after it passes does the
+mapper convert identifiers into `QuestId`, `NpcId` and `ObjectiveKey`, so a
+blank or whitespace-only id or objective key is reported as a configuration
+error instead of failing in a value object's constructor.
+
 Only after both validation stages pass does the registry invoke `QuestMapper`.
 This prevents malformed configuration from leaking into services that expect a
 valid domain quest.
