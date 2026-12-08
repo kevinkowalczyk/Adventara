@@ -4,6 +4,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
+import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueId;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueAction;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueChoice;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueNode;
@@ -21,7 +22,7 @@ class DialogueSelectorTest {
             Map.of(QuestId.of("quest"), QuestStatus.COMPLETED), List.of(), Map.of());
 
     private static Dialogue dialogue(String dialogueId, int priority, Condition... conditions) {
-        return new Dialogue(dialogueId, "start", Map.of(), List.of(conditions), priority);
+        return new Dialogue(DialogueId.of(dialogueId), "start", Map.of(), List.of(conditions), priority);
     }
 
     @Test
