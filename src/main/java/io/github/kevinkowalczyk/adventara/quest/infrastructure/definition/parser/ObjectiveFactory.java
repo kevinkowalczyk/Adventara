@@ -4,6 +4,7 @@ import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockTagKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockTagObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.DeliveryObjective;
@@ -29,7 +30,7 @@ public class ObjectiveFactory {
             case DISCOVER_STRUCTURE -> new StructureObjective(config.getKey(), config.getTitle(),
                     StructureType.valueOf(config.getTarget()), config.getAmount());
             case DELIVERY -> new DeliveryObjective(config.getKey(), config.getTitle(),
-                    config.getNpc(), config.getItem(), config.getAmount());
+                    NpcId.of(config.getNpc()), config.getItem(), config.getAmount());
         };
     }
 

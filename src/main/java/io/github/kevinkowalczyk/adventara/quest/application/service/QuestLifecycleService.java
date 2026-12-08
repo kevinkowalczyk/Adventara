@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.application.port.CampaignQuestPlayability;
 import io.github.kevinkowalczyk.adventara.quest.application.port.QuestStatusStore;
@@ -76,7 +77,7 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
     }
 
     @Override
-    public void interactAtNpc(UUID player, QuestId questId, String npcId) {
+    public void interactAtNpc(UUID player, QuestId questId, NpcId npcId) {
         Optional<QuestStatus> current = statusStore.get(player, questId);
 
         if (current.isEmpty()) {
@@ -173,7 +174,7 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
      * LOCKED -> UNLOCKED -> ACTIVE in one interaction when every requirement, including talking
      * to the NPC, is met. The unlock event precedes the activation event.
      */
-    private void unlockAtNpc(UUID player, QuestId questId, String npcId) {
+    private void unlockAtNpc(UUID player, QuestId questId, NpcId npcId) {
         RequirementContext context = requirementContexts.forNpcInteraction(player, npcId);
 
         // A status may outlive its definition after a reload; such quests stay locked.
