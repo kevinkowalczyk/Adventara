@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.delivery.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.delivery.application.port.PlayerItemGateway;
 import io.github.kevinkowalczyk.adventara.delivery.application.port.inbound.QuestDeliveryUseCase;
 import io.github.kevinkowalczyk.adventara.delivery.domain.DeliveryResult;
@@ -31,7 +32,7 @@ public class QuestDeliveryService implements QuestDeliveryUseCase {
     public DeliveryResult deliver(
             UUID playerId,
             String npcId,
-            String questId,
+            QuestId questId,
             String objectiveKey
     ) {
 

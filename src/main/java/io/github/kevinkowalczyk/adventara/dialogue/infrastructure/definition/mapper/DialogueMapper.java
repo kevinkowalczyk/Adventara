@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.mapper;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueChoice;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueNode;
@@ -45,7 +46,7 @@ public class DialogueMapper implements Function<DialogueConfig, Dialogue> {
         List<Condition> conditions = new ArrayList<>();
         if (config.getQuests() != null) {
             config.getQuests().forEach(quest ->
-                    conditions.add(new QuestCondition(quest.getId(), quest.acceptedStatuses().stream()
+                    conditions.add(new QuestCondition(QuestId.of(quest.getId()), quest.acceptedStatuses().stream()
                             .map(QuestStatus::valueOf).collect(Collectors.toSet()))));
         }
         if (config.getSkills() != null) {
@@ -68,7 +69,7 @@ public class DialogueMapper implements Function<DialogueConfig, Dialogue> {
         return new DialogueChoice(
                 config.getText(),
                 config.getNext(),
-                config.getQuest(),
+                config.getQuest() == null ? null : QuestId.of(config.getQuest()),
                 config.getEncounter(),
                 config.getAction() == null
                         ? null
