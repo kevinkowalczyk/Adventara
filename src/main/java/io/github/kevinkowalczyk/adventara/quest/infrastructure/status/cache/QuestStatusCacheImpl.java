@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import lombok.RequiredArgsConstructor;
@@ -15,12 +16,12 @@ import java.util.concurrent.ConcurrentHashMap;
 @RequiredArgsConstructor
 public class QuestStatusCacheImpl implements QuestStatusCache {
 
-    private final Map<UUID, Map<String, QuestStatus>> questStatusCache = new ConcurrentHashMap<>();
+    private final Map<UUID, Map<QuestId, QuestStatus>> questStatusCache = new ConcurrentHashMap<>();
 
     private final PlayerDataCache playerDataCache;
 
     @Override
-    public void put(final UUID player, final String questName, final QuestStatus questStatus) {
+    public void put(final UUID player, final QuestId questName, final QuestStatus questStatus) {
         questStatusCache.computeIfAbsent(player, p -> new ConcurrentHashMap<>())
                 .put(questName, questStatus);
 
@@ -29,13 +30,13 @@ public class QuestStatusCacheImpl implements QuestStatusCache {
     }
 
     @Override
-    public void putAll(UUID player, Map<String, QuestStatus> questStatusMap) {
+    public void putAll(UUID player, Map<QuestId, QuestStatus> questStatusMap) {
         questStatusCache.put(player, new ConcurrentHashMap<>(questStatusMap));
     }
 
     @Override
-    public Optional<QuestStatus> get(UUID player, String questName) {
-        Map<String, QuestStatus> statuses = questStatusCache.get(player);
+    public Optional<QuestStatus> get(UUID player, QuestId questName) {
+        Map<QuestId, QuestStatus> statuses = questStatusCache.get(player);
 
         if (statuses == null) {
             return Optional.empty();
@@ -45,13 +46,13 @@ public class QuestStatusCacheImpl implements QuestStatusCache {
     }
 
     @Override
-    public Map<String, QuestStatus> getAll(UUID player) {
+    public Map<QuestId, QuestStatus> getAll(UUID player) {
         return Map.copyOf(questStatusCache.getOrDefault(player, Map.of()));
     }
 
     @Override
-    public Map<String, QuestStatus> remove(UUID player) {
-        Map<String, QuestStatus> removed = questStatusCache.remove(player);
+    public Map<QuestId, QuestStatus> remove(UUID player) {
+        Map<QuestId, QuestStatus> removed = questStatusCache.remove(player);
 
         if (removed == null) {
             return Map.of();
@@ -61,8 +62,8 @@ public class QuestStatusCacheImpl implements QuestStatusCache {
     }
 
     @Override
-    public Map<UUID, Map<String, QuestStatus>> getAllCached() {
-        Map<UUID, Map<String, QuestStatus>> result = new HashMap<>();
+    public Map<UUID, Map<QuestId, QuestStatus>> getAllCached() {
+        Map<UUID, Map<QuestId, QuestStatus>> result = new HashMap<>();
 
         questStatusCache.forEach((player, statuses) ->
                 result.put(player, Map.copyOf(statuses))

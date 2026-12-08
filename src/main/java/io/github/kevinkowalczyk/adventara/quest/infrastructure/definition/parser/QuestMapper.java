@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.enums.RewardType;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.BuiltInReward;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.ItemReward;
@@ -22,7 +23,7 @@ public class QuestMapper {
 
     public Quest map(QuestConfig config) {
         return Quest.builder()
-                .id(config.getId())
+                .id(QuestId.of(config.getId()))
                 .name(config.getName())
                 .method(config.getMethod())
                 .description(config.getDescription())

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.database;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerRepository;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.ProgressSnapshot;
@@ -26,7 +27,7 @@ public class QuestProgressDaoJooqImpl implements QuestProgressDao {
     private final QuestDefinitionRepository questDefinitionRepository;
 
     @Override
-    public Map<String, QuestProgress> getActiveQuestProgress(final UUID player) {
+    public Map<QuestId, QuestProgress> getActiveQuestProgress(final UUID player) {
         OptionalLong playerId = playerRepository.findId(player);
 
         if (playerId.isEmpty()) {
@@ -48,11 +49,11 @@ public class QuestProgressDaoJooqImpl implements QuestProgressDao {
                 .fetch();
 
         // Group by quest name
-        Map<String, Map<String, Integer>> progressByQuest = new HashMap<>();
-        Map<String, Map<String, QuestProgressMileStone>> milestonesByQuest = new HashMap<>();
+        Map<QuestId, Map<String, Integer>> progressByQuest = new HashMap<>();
+        Map<QuestId, Map<String, QuestProgressMileStone>> milestonesByQuest = new HashMap<>();
 
         for (Record4<String, String, Integer, String> row : rows) {
-            String questId = row.get(QUEST_DEFINITIONS.QUEST_KEY);
+            QuestId questId = QuestId.of(row.get(QUEST_DEFINITIONS.QUEST_KEY));
             String objectiveKey = row.get(QUEST_PROGRESS.OBJECTIVE_KEY);
 
             progressByQuest
@@ -64,8 +65,8 @@ public class QuestProgressDaoJooqImpl implements QuestProgressDao {
                     .put(objectiveKey, QuestProgressMileStone.valueOf(row.get(QUEST_PROGRESS.MILESTONE)));
         }
 
-        Map<String, QuestProgress> questProgressMap = new HashMap<>();
-        for (String questName : progressByQuest.keySet()) {
+        Map<QuestId, QuestProgress> questProgressMap = new HashMap<>();
+        for (QuestId questName : progressByQuest.keySet()) {
             questProgressMap.put(
                     questName,
                     new QuestProgress(
@@ -78,7 +79,7 @@ public class QuestProgressDaoJooqImpl implements QuestProgressDao {
     }
 
     @Override
-    public Optional<QuestProgress> getQuestProgress(final UUID player, final String questId) {
+    public Optional<QuestProgress> getQuestProgress(final UUID player, final QuestId questId) {
         OptionalLong playerId = playerRepository.findId(player);
 
         if (playerId.isEmpty()) {
@@ -128,7 +129,7 @@ public class QuestProgressDaoJooqImpl implements QuestProgressDao {
     }
 
     @Override
-    public void saveQuestProgress(final UUID player, final String questId, final ProgressSnapshot snapshot) {
+    public void saveQuestProgress(final UUID player, final QuestId questId, final ProgressSnapshot snapshot) {
         if (snapshot.progress().isEmpty()) {
             return;
         }
@@ -170,7 +171,7 @@ public class QuestProgressDaoJooqImpl implements QuestProgressDao {
     }
 
     @Override
-    public void removeProgress(UUID player, String questId) {
+    public void removeProgress(UUID player, QuestId questId) {
         OptionalLong playerId = playerRepository.findId(player);
         OptionalLong questDefinitionId = questDefinitionRepository.findIdByKey(questId);
 

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.persistence.QuestDefinitionRecord;
@@ -37,13 +38,13 @@ public class QuestDefinitionSynchronizer {
      * removing definitions according to {@code cleanupMode}.
      */
     public void synchronize(QuestDefinitionCleanupMode cleanupMode) {
-        Map<String, Quest> loadedQuests = questCatalog.allQuests();
+        Map<QuestId, Quest> loadedQuests = questCatalog.allQuests();
         loadedQuests.values().forEach(this::upsert);
 
         applyCleanup(cleanupMode, loadedQuests.keySet());
     }
 
-    private void applyCleanup(QuestDefinitionCleanupMode cleanupMode, Set<String> loadedQuestIds) {
+    private void applyCleanup(QuestDefinitionCleanupMode cleanupMode, Set<QuestId> loadedQuestIds) {
         switch (cleanupMode) {
             case KEEP -> { }
             case DELETE_DEPRECATED -> logDeletedDefinitions(

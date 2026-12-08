@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.application.port.QuestProgressStore;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
 
@@ -10,16 +11,16 @@ import java.util.UUID;
 /** Gameplay progress store plus the bulk operations used by load, save and unload. */
 public interface QuestProgressCache extends QuestProgressStore {
 
-    void putAll(UUID player, Map<String, QuestProgress> progressByQuest);
+    void putAll(UUID player, Map<QuestId, QuestProgress> progressByQuest);
 
-    Map<String, QuestProgress> remove(UUID player);
+    Map<QuestId, QuestProgress> remove(UUID player);
 
-    Map<UUID, Map<String, QuestProgress>> getAllCached();
+    Map<UUID, Map<QuestId, QuestProgress>> getAllCached();
 
     /** @return immutable quest keys whose persisted rows must be deleted by the next save */
-    Set<String> pendingRemovals(UUID player);
+    Set<QuestId> pendingRemovals(UUID player);
 
     /** Forgets removals that a successful save has deleted; newer removals stay pending. */
-    void clearPendingRemovals(UUID player, Set<String> deletedQuestIds);
+    void clearPendingRemovals(UUID player, Set<QuestId> deletedQuestIds);
 
 }

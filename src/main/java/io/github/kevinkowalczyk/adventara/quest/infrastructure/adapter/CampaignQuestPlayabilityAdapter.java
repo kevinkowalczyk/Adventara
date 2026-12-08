@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.adapter;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.PlayerQuestScopeQuery;
 import io.github.kevinkowalczyk.adventara.quest.application.port.CampaignQuestPlayability;
 import java.util.Set;
@@ -15,7 +16,7 @@ public class CampaignQuestPlayabilityAdapter implements CampaignQuestPlayability
     private final PlayerQuestScopeQuery questScope;
 
     @Override
-    public Set<String> playableQuestIds(UUID player) {
+    public Set<QuestId> playableQuestIds(UUID player) {
         return questScope.getAllActiveQuestNames(player);
     }
 }
