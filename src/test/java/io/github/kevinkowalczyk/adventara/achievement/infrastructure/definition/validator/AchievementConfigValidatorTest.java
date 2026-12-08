@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.validator;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
@@ -113,7 +114,7 @@ class AchievementConfigValidatorTest {
 
     @Test
     void validate_ShouldAcceptAnExistingQuestReferenceWithOneCompletion() {
-        when(quests.getQuest("questOne")).thenReturn(Optional.of(mock(Quest.class)));
+        when(quests.getQuest(QuestId.of("questOne"))).thenReturn(Optional.of(mock(Quest.class)));
         validator.validate(parse("""
                 achievements:
                   first:

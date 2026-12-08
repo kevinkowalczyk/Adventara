@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
