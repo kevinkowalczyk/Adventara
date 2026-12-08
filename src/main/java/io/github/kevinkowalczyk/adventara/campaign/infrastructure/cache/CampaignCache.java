@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.CampaignStateStore;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 
@@ -15,13 +16,13 @@ import java.util.UUID;
 public interface CampaignCache extends CampaignStateStore {
 
     /** Removes and returns a player's cached statuses. */
-    Map<String, CampaignStatus> remove(UUID player);
+    Map<CampaignId, CampaignStatus> remove(UUID player);
 
     /** Returns immutable snapshots for every cached player. */
-    Map<UUID, Map<String, CampaignStatus>> getAllCached();
+    Map<UUID, Map<CampaignId, CampaignStatus>> getAllCached();
 
     /** Restores a persisted tracked campaign without marking the player dirty. */
-    void loadTrackedCampaign(UUID playerId, Optional<String> campaignId);
+    void loadTrackedCampaign(UUID playerId, Optional<CampaignId> campaignId);
 
     /** Marks a player dirty without changing a campaign status. */
     void markDirty(UUID player);

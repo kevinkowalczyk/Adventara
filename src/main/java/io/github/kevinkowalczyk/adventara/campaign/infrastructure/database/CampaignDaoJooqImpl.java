@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.infrastructure.database;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerRepository;
 import lombok.RequiredArgsConstructor;
@@ -8,6 +9,7 @@ import org.jooq.Record;
 import org.springframework.stereotype.Repository;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 import static org.jooq.impl.DSL.field;
 import static org.jooq.impl.DSL.table;
@@ -27,42 +29,41 @@ public class CampaignDaoJooqImpl implements CampaignDao {
     private final PlayerRepository playerRepository;
 
     @Override
-    public void savePlayer(UUID player, Map<String, CampaignStatus> statuses) {
+    public void savePlayer(UUID player, Map<CampaignId, CampaignStatus> statuses) {
         OptionalLong playerId = playerRepository.findId(player);
         if (playerId.isEmpty() || statuses.isEmpty()) {
             return;
         }
 
         List<Query> updates = new ArrayList<>(statuses.size());
-        for (Map.Entry<String, CampaignStatus> entry : statuses.entrySet()) {
+        for (Map.Entry<CampaignId, CampaignStatus> entry : statuses.entrySet()) {
             updates.add(dsl.update(PLAYER_CAMPAIGNS)
                     .set(STATUS, entry.getValue().name())
                     .where(PLAYER_ID.eq(playerId.getAsLong()))
-                    .and(CAMPAIGN_ID.eq(entry.getKey())));
+                    .and(CAMPAIGN_ID.eq(entry.getKey().value())));
         }
 
         dsl.batch(updates).execute();
     }
 
     @Override
-    public Set<String> getMissingCampaignIds(UUID player, Set<String> campaignIds) {
+    public Collection<CampaignId> getMissingCampaignIds(UUID player, Collection<CampaignId> campaignIds) {
         OptionalLong playerId = playerRepository.findId(player);
         if (playerId.isEmpty()) {
             return Set.copyOf(campaignIds);
         }
 
-        Set<String> persistedCampaignIds = dsl.select(CAMPAIGN_ID)
+        Set<CampaignId> persistedCampaignIds = fetchCampaignIds(dsl.select(CAMPAIGN_ID)
                 .from(PLAYER_CAMPAIGNS)
-                .where(PLAYER_ID.eq(playerId.getAsLong()))
-                .fetchSet(CAMPAIGN_ID);
+                .where(PLAYER_ID.eq(playerId.getAsLong())));
 
-        Set<String> missingCampaignIds = new LinkedHashSet<>(campaignIds);
+        Set<CampaignId> missingCampaignIds = new LinkedHashSet<>(campaignIds);
         missingCampaignIds.removeAll(persistedCampaignIds);
         return Set.copyOf(missingCampaignIds);
     }
 
     @Override
-    public void insertInitial(UUID player, Collection<String> campaignIds) {
+    public void insertInitial(UUID player, Collection<CampaignId> campaignIds) {
         if (campaignIds.isEmpty()) {
             return;
         }
@@ -70,9 +71,9 @@ public class CampaignDaoJooqImpl implements CampaignDao {
         long playerId = playerRepository.getOrCreate(player);
         List<Query> inserts = new ArrayList<>(campaignIds.size());
 
-        for (String campaignId : campaignIds) {
+        for (CampaignId campaignId : campaignIds) {
             inserts.add(dsl.insertInto(PLAYER_CAMPAIGNS, PLAYER_ID, CAMPAIGN_ID, STATUS)
-                    .values(playerId, campaignId, CampaignStatus.LOCKED.name())
+                    .values(playerId, campaignId.value(), CampaignStatus.LOCKED.name())
                     .onConflict(PLAYER_ID, CAMPAIGN_ID)
                     .doNothing());
         }
@@ -81,7 +82,7 @@ public class CampaignDaoJooqImpl implements CampaignDao {
     }
 
     @Override
-    public Optional<CampaignStatus> getCampaignStatus(UUID player, String campaignId) {
+    public Optional<CampaignStatus> getCampaignStatus(UUID player, CampaignId campaignId) {
         OptionalLong playerId = playerRepository.findId(player);
         if (playerId.isEmpty()) {
             return Optional.empty();
@@ -90,14 +91,14 @@ public class CampaignDaoJooqImpl implements CampaignDao {
         String status = dsl.select(STATUS)
                 .from(PLAYER_CAMPAIGNS)
                 .where(PLAYER_ID.eq(playerId.getAsLong()))
-                .and(CAMPAIGN_ID.eq(campaignId))
+                .and(CAMPAIGN_ID.eq(campaignId.value()))
                 .fetchOne(STATUS);
 
         return Optional.ofNullable(status).map(CampaignStatus::valueOf);
     }
 
     @Override
-    public void setCampaignStatus(UUID player, String campaignId, CampaignStatus status) {
+    public void setCampaignStatus(UUID player, CampaignId campaignId, CampaignStatus status) {
         OptionalLong playerId = playerRepository.findId(player);
         if (playerId.isEmpty()) {
             return;
@@ -106,44 +107,43 @@ public class CampaignDaoJooqImpl implements CampaignDao {
         dsl.update(PLAYER_CAMPAIGNS)
                 .set(STATUS, status.name())
                 .where(PLAYER_ID.eq(playerId.getAsLong()))
-                .and(CAMPAIGN_ID.eq(campaignId))
+                .and(CAMPAIGN_ID.eq(campaignId.value()))
                 .execute();
     }
 
     @Override
-    public Map<String, CampaignStatus> getCampaignStatuses(UUID player) {
+    public Map<CampaignId, CampaignStatus> getCampaignStatuses(UUID player) {
         OptionalLong playerId = playerRepository.findId(player);
         if (playerId.isEmpty()) {
             return Map.of();
         }
 
-        Map<String, CampaignStatus> statuses = new LinkedHashMap<>();
+        Map<CampaignId, CampaignStatus> statuses = new LinkedHashMap<>();
         dsl.select(CAMPAIGN_ID, STATUS)
                 .from(PLAYER_CAMPAIGNS)
                 .where(PLAYER_ID.eq(playerId.getAsLong()))
                 .forEach(record -> statuses.put(
-                        record.get(CAMPAIGN_ID),
+                        CampaignId.of(record.get(CAMPAIGN_ID)),
                         CampaignStatus.valueOf(record.get(STATUS))
                 ));
         return Map.copyOf(statuses);
     }
 
     @Override
-    public Set<String> getCampaignIdsWithStatus(UUID player, CampaignStatus status) {
+    public Collection<CampaignId> getCampaignIdsWithStatus(UUID player, CampaignStatus status) {
         OptionalLong playerId = playerRepository.findId(player);
         if (playerId.isEmpty()) {
             return Set.of();
         }
 
-        return dsl.select(CAMPAIGN_ID)
+        return fetchCampaignIds(dsl.select(CAMPAIGN_ID)
                 .from(PLAYER_CAMPAIGNS)
                 .where(PLAYER_ID.eq(playerId.getAsLong()))
-                .and(STATUS.eq(status.name()))
-                .fetchSet(CAMPAIGN_ID);
+                .and(STATUS.eq(status.name())));
     }
 
     @Override
-    public void saveTrackedCampaign(UUID playerId, Optional<String> campaignId) {
+    public void saveTrackedCampaign(UUID playerId, Optional<CampaignId> campaignId) {
         OptionalLong internalPlayerId = playerRepository.findId(playerId);
         if (internalPlayerId.isEmpty()) {
             return;
@@ -157,24 +157,32 @@ public class CampaignDaoJooqImpl implements CampaignDao {
         }
 
         dsl.insertInto(PLAYER_TRACKED_CAMPAIGN, PLAYER_ID, CAMPAIGN_ID)
-                .values(internalPlayerId.getAsLong(), campaignId.orElseThrow())
+                .values(internalPlayerId.getAsLong(), campaignId.orElseThrow().value())
                 .onConflict(PLAYER_ID)
                 .doUpdate()
-                .set(CAMPAIGN_ID, campaignId.orElseThrow())
+                .set(CAMPAIGN_ID, campaignId.orElseThrow().value())
                 .execute();
     }
 
     @Override
-    public Optional<String> getTrackedCampaignId(UUID playerId) {
+    public Optional<CampaignId> getTrackedCampaignId(UUID playerId) {
         OptionalLong internalPlayerId = playerRepository.findId(playerId);
         if (internalPlayerId.isEmpty()) {
             return Optional.empty();
         }
 
-        return Optional.ofNullable(dsl.select(CAMPAIGN_ID)
+        String campaignId = dsl.select(CAMPAIGN_ID)
                 .from(PLAYER_TRACKED_CAMPAIGN)
                 .where(PLAYER_ID.eq(internalPlayerId.getAsLong()))
-                .fetchOne(CAMPAIGN_ID));
+                .fetchOne(CAMPAIGN_ID);
+        return Optional.ofNullable(campaignId).map(CampaignId::of);
+    }
+
+    /** Reads a single text column of campaign ids into typed identifiers. */
+    private Set<CampaignId> fetchCampaignIds(SelectConditionStep<Record1<String>> query) {
+        return query.fetch(CAMPAIGN_ID).stream()
+                .map(CampaignId::of)
+                .collect(Collectors.toSet());
     }
 
     @Override
