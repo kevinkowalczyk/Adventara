@@ -6,6 +6,7 @@ import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueAction;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueChoice;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueNode;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -24,7 +25,7 @@ class DialogueSessionTest {
     private static DialogueSession session(DialogueInput held, DialogueChoice... choices) {
         DialogueNode node = new DialogueNode("Hello", List.of(choices));
         Dialogue dialogue = new Dialogue("d", "start", Map.of("start", node));
-        return DialogueSession.begin(UUID.randomUUID(), "npc", "Miner", dialogue, node, held);
+        return DialogueSession.begin(UUID.randomUUID(), NpcId.of("npc"), "Miner", dialogue, node, held);
     }
 
     @Test

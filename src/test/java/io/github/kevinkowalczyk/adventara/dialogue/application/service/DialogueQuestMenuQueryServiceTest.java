@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.dialogue.application.service;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -25,7 +26,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 class DialogueQuestMenuQueryServiceTest {
 
-    private static final String NPC = "farmer";
+    private static final NpcId NPC = NpcId.of("farmer");
     private static final ConditionContext EMPTY = new ConditionContext(Map.of(), List.of(), Map.of());
     private final InMemoryDialogueDefinitions definitions = new InMemoryDialogueDefinitions();
     private final DialogueQuestMenuQueryService query = new DialogueQuestMenuQueryService(definitions);
@@ -37,7 +38,7 @@ class DialogueQuestMenuQueryServiceTest {
                 "details", node(choice("start", null), choice(null, DialogueAction.OPEN_QUESTS)))));
 
         assertThat(query.isReachable(EMPTY, NPC)).isTrue();
-        assertThat(query.isReachable(EMPTY, "other_npc")).isFalse();
+        assertThat(query.isReachable(EMPTY, NpcId.of("other_npc"))).isFalse();
     }
 
     @Test
