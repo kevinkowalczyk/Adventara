@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.AdventaraMenu;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.style.MenuFeedback;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
@@ -39,18 +40,18 @@ public class QuestMenuActions {
      * Accepts or claims the quest: through the journal, or at the NPC whose menu is open, where a
      * locked quest is unlocked and accepted at once. Uses the same events as before the rebuild.
      */
-    public void interact(Player player, String questId, Optional<String> npcId, AdventaraMenu menu) {
+    public void interact(Player player, QuestId questId, Optional<String> npcId, AdventaraMenu menu) {
         interact(player, questId, npcId, menu::render);
     }
 
     /** Performs a journal interaction and then invokes the supplied refresh callback. */
-    public void interact(Player player, String questId, Runnable afterAction) {
+    public void interact(Player player, QuestId questId, Runnable afterAction) {
         interact(player, questId, Optional.empty(), afterAction);
     }
 
     private void interact(
             Player player,
-            String questId,
+            QuestId questId,
             Optional<String> npcId,
             Runnable afterAction
     ) {
@@ -74,7 +75,7 @@ public class QuestMenuActions {
     }
 
     /** Pins or unpins the quest and redraws the menu if it is still open. */
-    public void toggleTracking(Player player, String questId, AdventaraMenu menu) {
+    public void toggleTracking(Player player, QuestId questId, AdventaraMenu menu) {
         toggleTracking(player, questId, () -> {
             if (player.getOpenInventory().getTopInventory().getHolder() == menu) {
                 menu.render();
@@ -83,7 +84,7 @@ public class QuestMenuActions {
     }
 
     /** Toggles tracking, shows the outcome, and invokes the supplied refresh callback. */
-    public void toggleTracking(Player player, String questId, Runnable afterAction) {
+    public void toggleTracking(Player player, QuestId questId, Runnable afterAction) {
         trackerService.toggleTracking(player.getUniqueId(), questId, result -> {
             TrackingFeedback.show(feedback, player, result, questName(questId));
             afterAction.run();
@@ -95,7 +96,7 @@ public class QuestMenuActions {
         return trackerService.trackedQuests(player.getUniqueId());
     }
 
-    private String questName(String questId) {
-        return questCatalog.getQuest(questId).map(Quest::name).orElse(questId);
+    private String questName(QuestId questId) {
+        return questCatalog.getQuest(questId).map(Quest::name).orElse(questId.value());
     }
 }

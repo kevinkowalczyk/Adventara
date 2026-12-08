@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.npc;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignCatalogQuery;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.PlayerQuestScopeQuery;
@@ -67,7 +68,7 @@ public class NpcQuestMenuService {
      *
      * @return the distinct outcomes in objective order; empty if nothing was open
      */
-    public Set<DeliveryResult> deliver(UUID player, String npcId, String questId) {
+    public Set<DeliveryResult> deliver(UUID player, String npcId, QuestId questId) {
         return views(player, npcId).stream()
                 .filter(view -> view.quest().id().equals(questId))
                 .flatMap(view -> QuestCardModel.deliveriesTo(view, npcId).stream())
@@ -75,17 +76,17 @@ public class NpcQuestMenuService {
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
-    public String questName(String questId) {
-        return questCatalog.getQuest(questId).map(Quest::name).orElse(questId);
+    public String questName(QuestId questId) {
+        return questCatalog.getQuest(questId).map(Quest::name).orElse(questId.value());
     }
 
     /** Offers and active deliveries of the NPC that are in scope; dialogue offers once accepted. */
     List<QuestView> views(UUID player, String npcId) {
-        Map<String, QuestStatus> statuses = statusQuery.allFor(player);
-        Set<String> visibleQuests = questScope.getCurrentQuestNames(player);
-        Set<String> dialogueQuests = questScope.getDialogueQuestNames(player);
+        Map<QuestId, QuestStatus> statuses = statusQuery.allFor(player);
+        Set<QuestId> visibleQuests = questScope.getCurrentQuestNames(player);
+        Set<QuestId> dialogueQuests = questScope.getDialogueQuestNames(player);
 
-        Map<String, Quest> quests = new LinkedHashMap<>();
+        Map<QuestId, Quest> quests = new LinkedHashMap<>();
         npcQuests.offersFor(npcId).forEach(quest -> quests.put(quest.id(), quest));
         npcQuests.deliveriesFor(npcId).stream()
                 .filter(quest -> {

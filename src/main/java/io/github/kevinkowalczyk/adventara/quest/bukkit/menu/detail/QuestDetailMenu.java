@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.detail;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.AdventaraMenu;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.MenuAction;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.MenuLayout;
@@ -42,12 +43,12 @@ public final class QuestDetailMenu extends AdventaraMenu {
     private static final int REQUIREMENT_ROW = 4;
 
     private final Player viewer;
-    private final String questId;
+    private final QuestId questId;
     private final Optional<String> npcId;
     private final AdventaraMenu parent;
     private final QuestMenus menus;
 
-    public QuestDetailMenu(Player viewer, String questId, Optional<String> npcId, AdventaraMenu parent, QuestMenus menus) {
+    public QuestDetailMenu(Player viewer, QuestId questId, Optional<String> npcId, AdventaraMenu parent, QuestMenus menus) {
         super(Component.text(menus.getJournal().questName(questId)));
         this.viewer = viewer;
         this.questId = questId;

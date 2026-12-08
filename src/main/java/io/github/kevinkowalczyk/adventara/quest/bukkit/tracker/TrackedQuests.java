@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.tracker;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.guidance.SidebarPresence;
 import java.util.Objects;
 import java.util.Set;
@@ -8,7 +9,7 @@ import java.util.Set;
  * The quests on a player's sidebar: manual pins and the tracked story's active quests. The story
  * wins when a quest is both, because the sidebar shows it in the story block.
  */
-public record TrackedQuests(Set<String> pinned, Set<String> story) {
+public record TrackedQuests(Set<QuestId> pinned, Set<QuestId> story) {
 
     public static final TrackedQuests NONE = new TrackedQuests(Set.of(), Set.of());
 
@@ -17,7 +18,7 @@ public record TrackedQuests(Set<String> pinned, Set<String> story) {
         story = Set.copyOf(Objects.requireNonNull(story, "story"));
     }
 
-    public SidebarPresence of(String questId) {
+    public SidebarPresence of(QuestId questId) {
         if (story.contains(questId)) {
             return SidebarPresence.STORY;
         }

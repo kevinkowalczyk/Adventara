@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.card;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.GuiTextFormat;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.guidance.SidebarPresence;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.lore.LoreBuilder;
@@ -53,7 +54,7 @@ public final class QuestDetailModel {
             QuestView view,
             Optional<CampaignSummary> campaign,
             SidebarPresence sidebar,
-            Function<String, String> questNames,
+            Function<QuestId, String> questNames,
             Optional<String> npcId,
             Function<String, Optional<RewardItem>> rewardItems
     ) {

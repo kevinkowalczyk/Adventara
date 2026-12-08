@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.card;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.guidance.SidebarPresence;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.lore.LoreBuilder;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.lore.LoreSegment;
@@ -39,7 +40,7 @@ public final class QuestCardModel {
             QuestView view,
             Optional<CampaignSummary> campaign,
             SidebarPresence sidebar,
-            Function<String, String> questNames
+            Function<QuestId, String> questNames
     ) {
         List<QuestCardAction> actions = new ArrayList<>();
         actions.add(QuestCardAction.OPEN_DETAILS);
@@ -63,7 +64,7 @@ public final class QuestCardModel {
             QuestView view,
             Optional<CampaignSummary> campaign,
             SidebarPresence sidebar,
-            Function<String, String> questNames,
+            Function<QuestId, String> questNames,
             String npcId,
             Map<String, Integer> carried
     ) {
@@ -118,7 +119,7 @@ public final class QuestCardModel {
             QuestView view,
             Optional<CampaignSummary> campaign,
             SidebarPresence sidebar,
-            Function<String, String> questNames,
+            Function<QuestId, String> questNames,
             List<QuestCardAction> actions,
             Map<String, Integer> carried,
             Optional<String> npcId
@@ -182,7 +183,7 @@ public final class QuestCardModel {
         }
     }
 
-    private static void appendUnmetRequirements(LoreBuilder lore, QuestView view, Function<String, String> questNames) {
+    private static void appendUnmetRequirements(LoreBuilder lore, QuestView view, Function<QuestId, String> questNames) {
         List<Requirement> unmet = unmetRequirements(view);
         if (unmet.isEmpty()) {
             return;

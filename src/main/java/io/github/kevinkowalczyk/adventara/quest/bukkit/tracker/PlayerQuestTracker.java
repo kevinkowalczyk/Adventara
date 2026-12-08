@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.tracker;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestProgressQuery;
 import io.github.kevinkowalczyk.adventara.quest.bukkit.tracker.sidebar.QuestSidebar;
@@ -35,27 +36,27 @@ public final class PlayerQuestTracker {
         this.sidebar = new QuestSidebar(player);
     }
 
-    public boolean isPinned(String questId) {
+    public boolean isPinned(QuestId questId) {
         return pins.isPinned(questId);
     }
 
     /** @return the ids of all pinned quests */
-    public Set<String> pinnedQuestIds() {
+    public Set<QuestId> pinnedQuestIds() {
         return pins.questIds();
     }
 
     /** Unpins a pin or pins a known active or ready quest when it fits by itself. */
-    public TrackingResult toggle(String questId, Optional<Quest> definition, boolean trackable) {
+    public TrackingResult toggle(QuestId questId, Optional<Quest> definition, boolean trackable) {
         return pins.toggle(questId, definition, trackable);
     }
 
-    public boolean unpinQuest(String questId) {
+    public boolean unpinQuest(QuestId questId) {
         return pins.unpin(questId);
     }
 
     /** Restores the stored pins once, after the player's quest data has loaded. */
-    void restorePins(List<String> storedQuestIds, Function<String, Optional<Quest>> definitions,
-            Predicate<String> trackable) {
+    void restorePins(List<QuestId> storedQuestIds, Function<QuestId, Optional<Quest>> definitions,
+            Predicate<QuestId> trackable) {
         if (!pinsRestored) {
             pins.restore(storedQuestIds, definitions, trackable);
             pinsRestored = true;
@@ -67,7 +68,7 @@ public final class PlayerQuestTracker {
     }
 
     /** @return the pinned quest ids in pin order, as they are stored */
-    List<String> pinOrder() {
+    List<QuestId> pinOrder() {
         return pins.orderedQuestIds();
     }
 
@@ -98,7 +99,7 @@ public final class PlayerQuestTracker {
      *                  progress is no longer stored then
      */
     List<QuestSidebarLayout.SidebarQuest> pinnedSidebarQuests(
-            QuestCatalogQuery questCatalog, Predicate<String> completed) {
+            QuestCatalogQuery questCatalog, Predicate<QuestId> completed) {
         // Resolve definitions by stable ID, including definitions changed by reload.
         pins.refreshDefinitions(questCatalog::getQuest);
         return pins.quests().stream()
