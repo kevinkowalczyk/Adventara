@@ -16,7 +16,7 @@ import java.util.Objects;
  * @param yaw facing direction in degrees
  */
 public record NpcDefinition(
-        String id,
+        NpcId id,
         String displayName,
         List<String> dialogues,
         String world,
