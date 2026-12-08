@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.npc;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -34,7 +35,7 @@ class NpcQuestMenuMockBukkitTest extends MockBukkitTestBase {
                 .method(Availability.DEFAULT)
                 .questType(QuestType.FARMING)
                 .objectives(List.of(new BlockObjective(
-                        "logs", "Gather logs", BlockKey.minecraft("oak_log"), 3)))
+                        ObjectiveKey.of("logs"), "Gather logs", BlockKey.minecraft("oak_log"), 3)))
                 .requirements(List.of(new TalkToNpcRequirement(NpcId.of("elin"))))
                 .build();
         QuestMenuMockBukkitFixture fixture = new QuestMenuMockBukkitFixture(plugin, List.of(offer));
@@ -70,7 +71,7 @@ class NpcQuestMenuMockBukkitTest extends MockBukkitTestBase {
                 .method(Availability.DEFAULT)
                 .questType(QuestType.FARMING)
                 .objectives(List.of(new DeliveryObjective(
-                        "apples", "Deliver apples", NpcId.of("elin"), "apple", 5)))
+                        ObjectiveKey.of("apples"), "Deliver apples", NpcId.of("elin"), "apple", 5)))
                 .build();
         QuestMenuMockBukkitFixture fixture = new QuestMenuMockBukkitFixture(
                 plugin, List.of(delivery));
@@ -92,7 +93,7 @@ class NpcQuestMenuMockBukkitTest extends MockBukkitTestBase {
         dispatchClick(player, 10, ClickType.SHIFT_LEFT);
         assertThat(fixture.deliveries.calls()).containsExactly(
                 new QuestMenuMockBukkitFixture.DeliveryCall(
-                        player.getUniqueId(), NpcId.of("elin"), QuestId.of("deliver_apples"), "apples"));
+                        player.getUniqueId(), NpcId.of("elin"), QuestId.of("deliver_apples"), ObjectiveKey.of("apples")));
         assertThat(PlainTextComponentSerializer.plainText().serialize(player.nextActionBar()))
                 .isEqualTo("Items delivered.");
         assertThat(openTop(player).getHolder()).isSameAs(menu);

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.npc;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -59,9 +60,9 @@ class NpcQuestMenuServiceTest {
             .requirements(List.of(new TalkToNpcRequirement(NPC))).build();
     private final Quest delivery = Quest.builder().id(QuestId.of("firewood")).name("Firewood for Elin")
             .objectives(List.of(
-                    new DeliveryObjective("logs", "Oak logs", NPC, "oak_log", 12),
-                    new DeliveryObjective("stone", "Stone", NPC, "stone", 4),
-                    new DeliveryObjective("elsewhere", "Coal", NpcId.of("miner"), "coal", 4)))
+                    new DeliveryObjective(ObjectiveKey.of("logs"), "Oak logs", NPC, "oak_log", 12),
+                    new DeliveryObjective(ObjectiveKey.of("stone"), "Stone", NPC, "stone", 4),
+                    new DeliveryObjective(ObjectiveKey.of("elsewhere"), "Coal", NpcId.of("miner"), "coal", 4)))
             .build();
     private final Quest secret = Quest.builder().id(QuestId.of("secret")).name("Secret").method(Availability.DIALOGUE).build();
 
@@ -137,14 +138,14 @@ class NpcQuestMenuServiceTest {
         deliveryQuests.add(delivery);
         statuses.put(player, QuestId.of("firewood"), QuestStatus.ACTIVE);
         when(scope.getCurrentQuestIds(player)).thenReturn(Set.of(QuestId.of("firewood")));
-        when(deliveries.deliver(player, NPC, QuestId.of("firewood"), "logs")).thenReturn(DeliveryResult.SUCCESS);
-        when(deliveries.deliver(player, NPC, QuestId.of("firewood"), "stone")).thenReturn(DeliveryResult.NOT_ENOUGH_ITEMS);
+        when(deliveries.deliver(player, NPC, QuestId.of("firewood"), ObjectiveKey.of("logs"))).thenReturn(DeliveryResult.SUCCESS);
+        when(deliveries.deliver(player, NPC, QuestId.of("firewood"), ObjectiveKey.of("stone"))).thenReturn(DeliveryResult.NOT_ENOUGH_ITEMS);
 
         Set<DeliveryResult> results = service.deliver(player, NPC, QuestId.of("firewood"));
 
         assertThat(results).containsExactly(DeliveryResult.SUCCESS, DeliveryResult.NOT_ENOUGH_ITEMS);
-        verify(deliveries).deliver(player, NPC, QuestId.of("firewood"), "logs");
-        verify(deliveries).deliver(player, NPC, QuestId.of("firewood"), "stone");
+        verify(deliveries).deliver(player, NPC, QuestId.of("firewood"), ObjectiveKey.of("logs"));
+        verify(deliveries).deliver(player, NPC, QuestId.of("firewood"), ObjectiveKey.of("stone"));
         verifyNoMoreInteractions(deliveries);
     }
 }

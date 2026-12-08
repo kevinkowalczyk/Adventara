@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.card;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.delivery.domain.ItemKey;
@@ -50,7 +51,7 @@ class QuestDetailModelTest {
 
     @Test
     void of_ShouldDescribeStoryCampaignAndObjectiveProgress() {
-        QuestDetail detail = QuestDetailModel.of(view(defend(), QuestStatus.ACTIVE, Map.of("zombies", 3)),
+        QuestDetail detail = QuestDetailModel.of(view(defend(), QuestStatus.ACTIVE, Map.of(ObjectiveKey.of("zombies"), 3)),
                 Optional.of(ALARM), SidebarPresence.HIDDEN, NAMES, Optional.empty(), REWARD_ITEM_LOOKUP);
 
         assertThat(detail.name()).isEqualTo("Defend Ashwood");
@@ -131,17 +132,17 @@ class QuestDetailModelTest {
     void objective_ShouldPickIconAndExplainEachObjectiveType() {
         QuestView view = view(defend(), QuestStatus.ACTIVE, Map.of());
 
-        assertThat(QuestDetailModel.objective(view, new BlockObjective("b", "Harvest", new BlockKey("minecraft:wheat"), 10)))
+        assertThat(QuestDetailModel.objective(view, new BlockObjective(ObjectiveKey.of("b"), "Harvest", new BlockKey("minecraft:wheat"), 10)))
                 .extracting(ObjectiveEntry::iconKey, ObjectiveEntry::details)
                 .containsExactly("minecraft:wheat", List.of("Target: Wheat"));
-        assertThat(QuestDetailModel.objective(view, new BlockTagObjective("t", "Chop", new BlockTagKey("minecraft:logs"), 20)))
+        assertThat(QuestDetailModel.objective(view, new BlockTagObjective(ObjectiveKey.of("t"), "Chop", new BlockTagKey("minecraft:logs"), 20)))
                 .extracting(ObjectiveEntry::iconKey, ObjectiveEntry::details)
                 .containsExactly("minecraft:oak_log", List.of("Target: any Logs"));
-        assertThat(QuestDetailModel.objective(view, new BlockTagObjective("c", "Mine", new BlockTagKey("minecraft:coal_ores"), 12)))
+        assertThat(QuestDetailModel.objective(view, new BlockTagObjective(ObjectiveKey.of("c"), "Mine", new BlockTagKey("minecraft:coal_ores"), 12)))
                 .extracting(ObjectiveEntry::iconKey).isEqualTo("minecraft:coal_ore");
-        assertThat(QuestDetailModel.objective(view, new StructureObjective("s", "Find", StructureType.values()[0], 1)))
+        assertThat(QuestDetailModel.objective(view, new StructureObjective(ObjectiveKey.of("s"), "Find", StructureType.values()[0], 1)))
                 .extracting(ObjectiveEntry::iconKey).isEqualTo("minecraft:filled_map");
-        assertThat(QuestDetailModel.objective(view, new DeliveryObjective("d", "Bring logs", NpcId.of("farmer"), "oak_log", 12)))
+        assertThat(QuestDetailModel.objective(view, new DeliveryObjective(ObjectiveKey.of("d"), "Bring logs", NpcId.of("farmer"), "oak_log", 12)))
                 .extracting(ObjectiveEntry::iconKey, ObjectiveEntry::details)
                 .containsExactly("minecraft:chest", List.of("Deliver: 12 Oak Log", "To: Farmer Elin"));
     }
@@ -149,9 +150,9 @@ class QuestDetailModelTest {
     @Test
     void objective_ShouldShowSpawnEggAndAreaOfKillObjectives() {
         QuestView view = view(defend(), QuestStatus.ACTIVE, Map.of());
-        EntityKillObjective named = new EntityKillObjective("k", "Hunt", new EnemyKey("minecraft:spider"), 4,
+        EntityKillObjective named = new EntityKillObjective(ObjectiveKey.of("k"), "Hunt", new EnemyKey("minecraft:spider"), 4,
                 Optional.of(new QuestArea("world", 10, -20, 30, Optional.of("North Treeline"))));
-        EntityKillObjective unnamed = new EntityKillObjective("k", "Hunt", new EnemyKey("minecraft:spider"), 4,
+        EntityKillObjective unnamed = new EntityKillObjective(ObjectiveKey.of("k"), "Hunt", new EnemyKey("minecraft:spider"), 4,
                 Optional.of(new QuestArea("world", 10.5, -20, 30)));
 
         assertThat(QuestDetailModel.objective(view, named))

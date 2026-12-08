@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.view;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcCatalogQuery;
@@ -32,7 +33,7 @@ class QuestViewAssemblerTest {
     private static final UUID PLAYER_ID = UUID.fromString("470bf704-91cd-4381-9439-24fa73510424");
     private static final QuestId QUEST_KEY = QuestId.of("deliver_supplies");
     private static final QuestId COMPLETED_QUEST_KEY = QuestId.of("gather_supplies");
-    private static final String OBJECTIVE_KEY = "logs";
+    private static final ObjectiveKey OBJECTIVE_KEY = ObjectiveKey.of("logs");
     private static final NpcId NPC_ID = NpcId.of("village_guard");
     private static final String NPC_NAME = "Village Guard";
     private static final int DELIVERED_LOGS = 4;

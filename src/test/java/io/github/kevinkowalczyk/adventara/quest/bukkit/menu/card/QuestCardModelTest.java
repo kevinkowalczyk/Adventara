@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.card;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
@@ -39,7 +40,7 @@ class QuestCardModelTest {
 
     @Test
     void journalCard_ShouldShowCampaignTypeProgressAndObjectives() {
-        QuestView view = view(defend(), QuestStatus.ACTIVE, Map.of("zombies", 8, "skeletons", 1));
+        QuestView view = view(defend(), QuestStatus.ACTIVE, Map.of(ObjectiveKey.of("zombies"), 8, ObjectiveKey.of("skeletons"), 1));
 
         QuestCard card = QuestCardModel.journalCard(view, Optional.of(ALARM), SidebarPresence.HIDDEN, NAMES);
 
@@ -127,7 +128,7 @@ class QuestCardModelTest {
     void journalCard_ShouldListAtMostFourObjectivesAndSummarizeTheRest() {
         List<Objective> objectives = IntStream.range(0, 6)
                 .<Objective>mapToObj(index -> new EntityKillObjective(
-                        "o" + index, "Objective " + index, new EnemyKey("minecraft:zombie"), 1))
+                        ObjectiveKey.of("o" + index), "Objective " + index, new EnemyKey("minecraft:zombie"), 1))
                 .toList();
         Quest quest = defend().toBuilder().objectives(objectives).build();
 
@@ -142,10 +143,10 @@ class QuestCardModelTest {
     @Test
     void journalCard_ShouldShortenLongObjectiveTitlesToTheLineWidth() {
         Quest quest = defend().toBuilder().objectives(List.of(new EntityKillObjective(
-                "long", "Defeat every single raider of the Ember Banner", new EnemyKey("minecraft:pillager"), 10)))
+                ObjectiveKey.of("long"), "Defeat every single raider of the Ember Banner", new EnemyKey("minecraft:pillager"), 10)))
                 .build();
 
-        QuestCard card = QuestCardModel.journalCard(view(quest, QuestStatus.ACTIVE, Map.of("long", 3)),
+        QuestCard card = QuestCardModel.journalCard(view(quest, QuestStatus.ACTIVE, Map.of(ObjectiveKey.of("long"), 3)),
                 Optional.empty(), SidebarPresence.HIDDEN, NAMES);
 
         assertThat(card.lore().plainLines()).contains("➜ Defeat every single rai…  3/10");
@@ -179,11 +180,11 @@ class QuestCardModelTest {
     @Test
     void npcCard_ShouldShowCarriedItemsAndOfferDeliveryOnlyWhenSomethingCanBeDelivered() {
         Quest quest = Quest.builder().id(QuestId.of("firewood")).name("Firewood for Elin").questType(QuestType.FARMING)
-                .objectives(List.of(new DeliveryObjective("logs", "Bring oak logs", NpcId.of("farmer"), "oak_log", 12)))
+                .objectives(List.of(new DeliveryObjective(ObjectiveKey.of("logs"), "Bring oak logs", NpcId.of("farmer"), "oak_log", 12)))
                 .build();
-        QuestView view = view(quest, QuestStatus.ACTIVE, Map.of("logs", 4));
+        QuestView view = view(quest, QuestStatus.ACTIVE, Map.of(ObjectiveKey.of("logs"), 4));
 
-        QuestCard carrying = QuestCardModel.npcCard(view, Optional.empty(), SidebarPresence.HIDDEN, NAMES, NpcId.of("farmer"), Map.of("logs", 20));
+        QuestCard carrying = QuestCardModel.npcCard(view, Optional.empty(), SidebarPresence.HIDDEN, NAMES, NpcId.of("farmer"), Map.of(ObjectiveKey.of("logs"), 20));
         QuestCard empty = QuestCardModel.npcCard(view, Optional.empty(), SidebarPresence.HIDDEN, NAMES, NpcId.of("farmer"), Map.of());
 
         assertThat(carrying.lore().plainLines()).contains("You carry 8 / 8 Oak Log", "▸ Shift + Left-click · Deliver");
@@ -195,11 +196,11 @@ class QuestCardModelTest {
     @Test
     void npcCard_ShouldNotOfferDeliveriesMeantForAnotherNpc() {
         Quest quest = Quest.builder().id(QuestId.of("stones")).name("Stones for the Wall")
-                .objectives(List.of(new DeliveryObjective("stone", "Cobblestone", NpcId.of("captain"), "cobblestone", 32)))
+                .objectives(List.of(new DeliveryObjective(ObjectiveKey.of("stone"), "Cobblestone", NpcId.of("captain"), "cobblestone", 32)))
                 .build();
 
         QuestCard card = QuestCardModel.npcCard(view(quest, QuestStatus.ACTIVE, Map.of()),
-                Optional.empty(), SidebarPresence.HIDDEN, NAMES, NpcId.of("farmer"), Map.of("stone", 64));
+                Optional.empty(), SidebarPresence.HIDDEN, NAMES, NpcId.of("farmer"), Map.of(ObjectiveKey.of("stone"), 64));
 
         assertThat(card.actions()).doesNotContain(QuestCardAction.DELIVER);
         assertThat(card.lore().plainLines()).noneMatch(line -> line.startsWith("You carry"));
@@ -212,12 +213,12 @@ class QuestCardModelTest {
                 .description("Raiders gather north of the village.")
                 .questType(QuestType.FIGHTING)
                 .objectives(List.of(
-                        new EntityKillObjective("zombies", "Repel zombies", new EnemyKey("minecraft:zombie"), 8),
-                        new EntityKillObjective("skeletons", "Defeat skeletons", new EnemyKey("minecraft:skeleton"), 4)))
+                        new EntityKillObjective(ObjectiveKey.of("zombies"), "Repel zombies", new EnemyKey("minecraft:zombie"), 8),
+                        new EntityKillObjective(ObjectiveKey.of("skeletons"), "Defeat skeletons", new EnemyKey("minecraft:skeleton"), 4)))
                 .build();
     }
 
-    static QuestView view(Quest quest, QuestStatus status, Map<String, Integer> progress) {
+    static QuestView view(Quest quest, QuestStatus status, Map<ObjectiveKey, Integer> progress) {
         return new QuestView(quest, status, progress,
                 new RequirementContext(Set.of(), List.of(), Optional.empty()),
                 Map.of(NpcId.of("farmer"), "Farmer Elin"));
