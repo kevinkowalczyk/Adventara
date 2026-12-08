@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.kevinkowalczyk.adventara.npc.application.model.NpcPresentation;
 import io.github.kevinkowalczyk.adventara.npc.application.model.NpcPresentationStatus;
 import io.github.kevinkowalczyk.adventara.npc.bukkit.NpcKeys;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.MockBukkitTestBase;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
@@ -20,7 +21,7 @@ class BukkitNpcPresentationAdapterMockBukkitTest extends MockBukkitTestBase {
         // MockBukkit treats the primary test thread as owner of every region.
         assertThat(Bukkit.isOwnedByCurrentRegion(world, 0, 0)).isTrue();
         var adapter = new BukkitNpcPresentationAdapter(plugin);
-        var presentation = new NpcPresentation("farmer", "Farmer Elin", "village", 2.5, 64, 3.5, 90);
+        var presentation = new NpcPresentation(NpcId.of("farmer"), "Farmer Elin", "village", 2.5, 64, 3.5, 90);
 
         var createdStage = adapter.ensurePresent(presentation).toCompletableFuture();
         server.getScheduler().performTicks(1);
@@ -44,12 +45,12 @@ class BukkitNpcPresentationAdapterMockBukkitTest extends MockBukkitTestBase {
                 .isEqualTo("farmer");
         assertThat(villager.getLocation().getYaw()).isEqualTo(90.0f);
 
-        var removalStage = adapter.remove("farmer").toCompletableFuture();
+        var removalStage = adapter.remove(NpcId.of("farmer")).toCompletableFuture();
         server.getScheduler().performTicks(1);
         assertThat(removalStage).isCompleted();
         assertThat(removalStage.join().status())
                 .isEqualTo(NpcPresentationStatus.REMOVED);
-        var repeatedRemovalStage = adapter.remove("farmer").toCompletableFuture();
+        var repeatedRemovalStage = adapter.remove(NpcId.of("farmer")).toCompletableFuture();
         server.getScheduler().performTicks(1);
         assertThat(repeatedRemovalStage).isCompleted();
         assertThat(repeatedRemovalStage.join().status())
@@ -60,14 +61,14 @@ class BukkitNpcPresentationAdapterMockBukkitTest extends MockBukkitTestBase {
     @Test
     void ensureReportsMissingWorldAndRejectsNewCreationAfterShutdown() {
         var adapter = new BukkitNpcPresentationAdapter(plugin);
-        var missingWorld = adapter.ensurePresent(new NpcPresentation("missing", "Missing", "unknown",
+        var missingWorld = adapter.ensurePresent(new NpcPresentation(NpcId.of("missing"), "Missing", "unknown",
                 0, 64, 0, 0)).toCompletableFuture();
         assertThat(missingWorld).isCompleted();
         assertThat(missingWorld.join().status())
                 .isEqualTo(NpcPresentationStatus.WORLD_UNAVAILABLE);
 
         adapter.stopAccepting();
-        var failure = adapter.ensurePresent(new NpcPresentation("late", "Late", "unknown",
+        var failure = adapter.ensurePresent(new NpcPresentation(NpcId.of("late"), "Late", "unknown",
                 0, 64, 0, 0)).toCompletableFuture();
         assertThat(failure).isCompleted();
         var rejected = failure.join();

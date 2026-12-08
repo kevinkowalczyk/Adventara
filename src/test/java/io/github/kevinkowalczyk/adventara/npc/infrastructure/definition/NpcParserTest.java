@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.config.NpcFileConfig;
 import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.exception.NpcException;
 import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.mapper.NpcDefinitionMapper;
@@ -39,7 +40,25 @@ class NpcParserTest {
                 """);
 
         assertThat(definitions).containsExactly(new NpcDefinition(
-                "miner", "Miner", List.of("miner_intro"), "world", 120.5, 64.0, -340.5, 90.0));
+                NpcId.of("miner"), "Miner", List.of("miner_intro"), "world", 120.5, 64.0, -340.5, 90.0));
+    }
+
+    @Test
+    void load_ShouldMapTheYamlIdToAnNpcId() {
+        List<NpcDefinition> definitions = load("""
+                npcs:
+                  - id: farmer
+                    world: world
+                """);
+
+        assertThat(definitions.getFirst().id()).isEqualTo(NpcId.of("farmer"));
+    }
+
+    @Test
+    void load_ShouldReportBlankIdsAsConfigurationErrorsNotIllegalArguments() {
+        assertThatThrownBy(() -> load("npcs:\n  - id: \" \"\n    world: world\n"))
+                .isInstanceOf(NpcException.class).hasMessageContaining("without an id")
+                .isNotInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
