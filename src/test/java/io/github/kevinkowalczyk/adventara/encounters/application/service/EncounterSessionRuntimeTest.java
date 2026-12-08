@@ -19,6 +19,7 @@ import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterWave;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterOutcome;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterSessionState;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -30,7 +31,7 @@ class EncounterSessionRuntimeTest {
                     new EncounterWave(5, List.of(new EncounterEnemy(EnemyKey.minecraft("skeleton"), 1)))),
             180);
     private final EncounterSessionRuntime session =
-            new EncounterSessionRuntime(encounter, UUID.randomUUID(), "farmer", 1);
+            new EncounterSessionRuntime(encounter, UUID.randomUUID(), NpcId.of("farmer"), 1);
     private final UUID entityId = UUID.randomUUID();
     private final TaskHandle delayTask = mock(TaskHandle.class);
 
