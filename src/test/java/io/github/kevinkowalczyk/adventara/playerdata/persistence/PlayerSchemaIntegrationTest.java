@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.playerdata.persistence;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.enums.QuestType;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
@@ -76,7 +77,7 @@ class PlayerSchemaIntegrationTest extends DatabaseIntegrationTest {
     @Test
     void deletingPlayer_ShouldCascadeToAllPlayerOwnedTables() {
         long playerId = playerRepository.getOrCreate(UUID.randomUUID());
-        long questDefinitionId = createQuestDefinition("cascade-quest");
+        long questDefinitionId = createQuestDefinition(QuestId.of("cascade-quest"));
         dsl.execute(
                 "INSERT INTO quest_status(player_id, quest_definition_id, quest_status) "
                         + "VALUES (?, ?, 'LOCKED')",
@@ -106,7 +107,7 @@ class PlayerSchemaIntegrationTest extends DatabaseIntegrationTest {
     void allPlayerDaos_ShouldShareOneInternalPlayerId() {
         UUID player = UUID.randomUUID();
         Quest quest = Quest.builder()
-                .id("shared-player-id")
+                .id(QuestId.of("shared-player-id"))
                 .name("shared-player-id")
                 .questType(QuestType.FARMING)
                 .build();
@@ -163,10 +164,10 @@ class PlayerSchemaIntegrationTest extends DatabaseIntegrationTest {
         return playerId.longValue();
     }
 
-    private long createQuestDefinition(String questId) {
+    private long createQuestDefinition(QuestId questId) {
         return questDefinitionRepository.upsert(new QuestDefinitionRecord(
                         questId,
-                        questId,
+                        questId.value(),
                         QuestType.FARMING,
                         false
                 ))

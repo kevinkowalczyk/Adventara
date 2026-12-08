@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.content;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
@@ -25,7 +26,7 @@ class StoryBalanceTest {
 
     @Test
     void completeCatalogue_ShouldFitThePlannedTwoToThreeHourBudget() {
-        Set<String> mainQuests = content.campaigns.stream().flatMap(campaign -> campaign.getQuests().stream())
+        Set<QuestId> mainQuests = content.campaigns.stream().flatMap(campaign -> campaign.getQuests().stream())
                 .collect(Collectors.toSet());
         var estimate = new StoryTimeEstimate(content);
         assertThat(estimate.minutes(mainQuests)).as("main-story D3 planning minutes").isBetween(120, 200);
@@ -45,12 +46,12 @@ class StoryBalanceTest {
             for (var requirement : gate.requirements()) {
                 if (!(requirement instanceof SkillLevelRequirement level)) { continue; }
                 assertThat(level.skill()).isEqualTo(SkillType.MINING);
-                Set<String> before = new HashSet<>();
+                Set<QuestId> before = new HashSet<>();
                 content.campaigns.stream().filter(campaign -> campaign.getQuests().contains(gate.id()))
                         .forEach(campaign -> addParentCampaignQuests(campaign, before));
                 addPreviousQuests(gate.id(), before);
                 long xp = 0;
-                for (String id : before) {
+                for (QuestId id : before) {
                     var quest = content.quests.get(id);
                     xp += quest.rewards().stream().filter(reward -> reward.name().equals("SKILL_XP_MINING"))
                             .mapToLong(reward -> reward.amount()).sum();
@@ -72,7 +73,7 @@ class StoryBalanceTest {
         }
     }
 
-    private void addParentCampaignQuests(Campaign campaign, Set<String> ids) {
+    private void addParentCampaignQuests(Campaign campaign, Set<QuestId> ids) {
         campaign.getRequirements().forEach(requirement -> {
             Campaign parent = content.campaigns.stream().filter(value -> value.getId().equals(requirement.getCampaign()))
                     .findFirst().orElseThrow();
@@ -81,7 +82,7 @@ class StoryBalanceTest {
         });
     }
 
-    private void addPreviousQuests(String id, Set<String> ids) {
+    private void addPreviousQuests(QuestId id, Set<QuestId> ids) {
         content.quests.get(id).requirements().forEach(requirement -> {
             if (requirement instanceof CompletedQuestRequirement previous && ids.add(previous.quest())) {
                 addPreviousQuests(previous.quest(), ids);

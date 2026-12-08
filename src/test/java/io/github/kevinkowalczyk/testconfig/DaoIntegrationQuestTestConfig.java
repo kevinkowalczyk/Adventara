@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.testconfig;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.inbound.RewardItemCatalogQuery;
 import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import io.github.kevinkowalczyk.adventara.quest.domain.definition.registry.QuestRegistry;
@@ -22,11 +23,11 @@ import java.util.List;
 @Configuration(proxyBeanMethods = false)
 public class DaoIntegrationQuestTestConfig {
 
-    public static final String GATHER_TIMBER_QUEST_ID = "gather_timber_for_the_watch";
-    public static final String DEFEND_WATCH_QUEST_ID = "defend_the_village_watch";
-    public static final String RETIRED_ERRAND_QUEST_ID = "retired_millers_errand";
-    public static final String DISCOVER_ANCIENT_CITY_QUEST_ID = "discover_ancient_echoes";
-    public static final String DELIVER_BARRICADE_SUPPLIES_QUEST_ID = "deliver_barricade_supplies";
+    public static final QuestId GATHER_TIMBER_QUEST_ID = QuestId.of("gather_timber_for_the_watch");
+    public static final QuestId DEFEND_WATCH_QUEST_ID = QuestId.of("defend_the_village_watch");
+    public static final QuestId RETIRED_ERRAND_QUEST_ID = QuestId.of("retired_millers_errand");
+    public static final QuestId DISCOVER_ANCIENT_CITY_QUEST_ID = QuestId.of("discover_ancient_echoes");
+    public static final QuestId DELIVER_BARRICADE_SUPPLIES_QUEST_ID = QuestId.of("deliver_barricade_supplies");
 
     private static final List<String> FIXTURE_RESOURCE_NAMES = List.of(
             "dao-integration/gather_timber_for_the_watch.yml",

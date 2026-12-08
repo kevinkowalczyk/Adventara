@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.content;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.parser.YamlAchievementParserImpl;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.validator.AchievementConfigValidator;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
@@ -60,7 +61,8 @@ class DefaultQuestContentTest {
         assertThat(encounters.validateAll(content.encounters)).isEmpty();
         var dialogues = new DialogueValidatorImpl(List.of(new DialogueIdentityRule(), new DialogueNodesRule(),
                 new DialogueConditionsRule(), new DialogueEncountersRule()));
-        assertThat(dialogues.validateAll(content.dialogueConfigs, content.quests.keySet(),
+        assertThat(dialogues.validateAll(content.dialogueConfigs,
+                content.quests.keySet().stream().map(QuestId::value).collect(Collectors.toSet()),
                 content.encounters.stream().map(EncounterConfig::getId).collect(Collectors.toSet()))).isEmpty();
         var catalogue = InMemoryQuestDefinitions.catalogOf(content.quests.values());
         var campaigns = new YamlCampaignRepositoryImpl(files -> content.campaigns, catalogue, List.of());
@@ -79,7 +81,7 @@ class DefaultQuestContentTest {
             assertThat(campaign.getDescription()).isNotBlank();
             assertThat(campaign.getQuests()).isNotEmpty().isSubsetOf(content.quests.keySet())
                     .contains(campaign.getCompletion().getFinalQuest());
-            campaign.getQuests().forEach(id -> assertThat(owned.add(id)).as("single campaign owner of %s", id).isTrue());
+            campaign.getQuests().forEach(id -> assertThat(owned.add(id.value())).as("single campaign owner of %s", id).isTrue());
             campaign.getRequirements().forEach(req -> assertThat(campaignIds).contains(req.getCampaign()));
             assertThat(campaign.getNextCampaigns()).isSubsetOf(campaignIds);
         }
@@ -114,7 +116,7 @@ class DefaultQuestContentTest {
         for (Campaign campaign : content.campaigns) {
             campaign.getRequirements().forEach(req -> edges.get(req.getCampaign()).add(campaign.getId()));
             assertThat(campaign.getQuests().getLast()).isEqualTo(campaign.getCompletion().getFinalQuest());
-            for (String id : campaign.getQuests()) {
+            for (QuestId id : campaign.getQuests()) {
                 content.quests.get(id).requirements().forEach(req -> {
                     if (req instanceof io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.CompletedQuestRequirement previous
                             && campaign.getQuests().contains(previous.quest())) {

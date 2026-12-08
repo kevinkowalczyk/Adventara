@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.content;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
@@ -35,12 +36,12 @@ class StoryDialogueFlowTest {
 
     @Test
     void dialogueQuests_ShouldHaveSelectedAcceptanceForFreshAndAlreadyUnlockedPlayers() {
-        Set<String> completed = new HashSet<>();
+        Set<QuestId> completed = new HashSet<>();
         for (var campaign : storyOrder()) {
-            for (String id : campaign.getQuests()) {
+            for (QuestId id : campaign.getQuests()) {
                 if (content.quests.get(id).method() == Availability.DIALOGUE) {
                     for (QuestStatus status : List.of(QuestStatus.LOCKED, QuestStatus.UNLOCKED)) {
-                        ConditionContext context = context(completed, id, status, EncounterStatus.INCOMPLETE);
+                        ConditionContext context = context(completed, id.value(), status, EncounterStatus.INCOMPLETE);
                         var offers = new DialogueQuestOfferQueryService(content.npcDialogues(), ignored -> context);
                         assertThat(content.npcs).as("selected acceptance for %s in %s", id, status)
                                 .anySatisfy(npc -> assertThat(offers.findReachableOffers(player, npc.id()))
@@ -54,12 +55,12 @@ class StoryDialogueFlowTest {
 
     @Test
     void everyStoryStage_ShouldKeepNpcMenusReachableIncludingAfterTheFinale() {
-        Set<String> completed = new HashSet<>();
+        Set<QuestId> completed = new HashSet<>();
         var menus = new DialogueQuestMenuQueryService(content.npcDialogues());
         for (var campaign : storyOrder()) {
-            for (String id : campaign.getQuests()) {
+            for (QuestId id : campaign.getQuests()) {
                 for (QuestStatus status : QuestStatus.values()) {
-                    ConditionContext context = context(completed, id, status, EncounterStatus.INCOMPLETE);
+                    ConditionContext context = context(completed, id.value(), status, EncounterStatus.INCOMPLETE);
                     assertThat(content.npcs).allSatisfy(npc ->
                             assertThat(menus.isReachable(context, npc.id()))
                                     .as("NPC menu at %s/%s: %s", id, status, npc.id()).isTrue());
@@ -81,27 +82,27 @@ class StoryDialogueFlowTest {
                             assertThat(choice.getCondition().getQuests()).hasSize(1);
                             var quest = choice.getCondition().getQuests().getFirst();
                             assertThat(quest.getStatus()).isEqualTo("ACTIVE");
-                            assertThat(content.quests).containsKey(quest.getId());
+                            assertThat(content.quests).containsKey(QuestId.of(quest.getId()));
                             String old = encounters.putIfAbsent(quest.getId(), choice.getEncounter());
                             if (old != null) { assertThat(old).isEqualTo(choice.getEncounter()); }
                         })));
         assertThat(encounters.values()).containsExactlyInAnyOrderElementsOf(
                 content.encounters.stream().map(encounter -> encounter.getId()).toList());
-        Set<String> completed = new HashSet<>();
+        Set<QuestId> completed = new HashSet<>();
         for (var campaign : storyOrder()) {
-            for (String id : campaign.getQuests()) {
-                if (encounters.containsKey(id)) {
+            for (QuestId id : campaign.getQuests()) {
+                if (encounters.containsKey(id.value())) {
                     for (EncounterStatus encounterStatus : List.of(EncounterStatus.INCOMPLETE,
                             EncounterStatus.FAILED, EncounterStatus.COMPLETED)) {
                         for (QuestStatus questStatus : List.of(QuestStatus.LOCKED, QuestStatus.UNLOCKED,
                                 QuestStatus.ACTIVE, QuestStatus.READY, QuestStatus.COMPLETED)) {
-                            var context = context(completed, id, questStatus, encounterStatus);
+                            var context = context(completed, id.value(), questStatus, encounterStatus);
                             var starts = content.npcs.stream().flatMap(npc -> choices(npc.id(), context).stream())
                                     .filter(choice -> choice.action() == DialogueAction.START_ENCOUNTER)
                                     .map(DialogueChoice::encounter).toList();
                             if (questStatus == QuestStatus.ACTIVE) {
                                 assertThat(starts).as("battle %s after %s", id, encounterStatus)
-                                        .containsExactly(encounters.get(id));
+                                        .containsExactly(encounters.get(id.value()));
                             } else {
                                 assertThat(starts).as("no premature/reward-ready start for %s/%s", id, questStatus).isEmpty();
                             }
@@ -144,12 +145,12 @@ class StoryDialogueFlowTest {
                 .map(dialogue -> reachability.terminalChoices(dialogue, context)).orElse(List.of());
     }
 
-    private ConditionContext context(Set<String> completed, String current, QuestStatus status,
+    private ConditionContext context(Set<QuestId> completed, String current, QuestStatus status,
             EncounterStatus encounterStatus) {
-        Map<String, QuestStatus> statuses = new HashMap<>();
+        Map<QuestId, QuestStatus> statuses = new HashMap<>();
         content.quests.keySet().forEach(id -> statuses.put(id,
                 completed.contains(id) ? QuestStatus.COMPLETED : QuestStatus.LOCKED));
-        if (!current.isEmpty()) { statuses.put(current, status); }
+        if (!current.isEmpty()) { statuses.put(QuestId.of(current), status); }
         Map<String, EncounterStatus> encounters = new HashMap<>();
         content.encounters.forEach(encounter -> encounters.put(encounter.getId(), encounterStatus));
         var skills = Arrays.stream(SkillType.values()).map(skill -> new SkillSnapshot(100, 0, skill)).toList();
