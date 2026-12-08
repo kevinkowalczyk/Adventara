@@ -29,7 +29,7 @@ class PlayerLoadCoordinatorTest {
 
             assertThat(coordinator.getReadiness(player))
                     .isEqualTo(new PlayerDataReadiness(login.generation(), LOADING));
-            assertThat(coordinator.isOnline(player)).isFalse();
+            assertThat(coordinator.currentSession(player)).isEmpty();
         }
 
         @Test
@@ -64,7 +64,7 @@ class PlayerLoadCoordinatorTest {
             var login = pending();
 
             assertThat(coordinator.activate(player)).contains(login);
-            assertThat(coordinator.isOnline(player)).isTrue();
+            assertThat(coordinator.beginPendingSession(player)).isEmpty();
         }
 
         @Test
@@ -89,7 +89,7 @@ class PlayerLoadCoordinatorTest {
             var login = online();
 
             assertThat(coordinator.abandon(login)).isFalse();
-            assertThat(coordinator.isOnline(player)).isTrue();
+            assertThat(coordinator.activate(player)).isEmpty();
         }
 
         @Test

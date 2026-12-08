@@ -5,6 +5,7 @@ import io.github.kevinkowalczyk.adventara.playerdata.application.port.inbound.Pl
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataLoadResult;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
@@ -25,11 +26,13 @@ public final class PlayerLogins {
      * is still online is ended first (without saving), like a reconnect.
      */
     public static PlayerLoadCoordinator.Session join(PlayerLoadCoordinator coordinator, UUID player) {
-        if (coordinator.isOnline(player)) {
+        // Refused while the player is online; then the old login ends first.
+        Optional<PlayerLoadCoordinator.Session> started = coordinator.beginPendingSession(player);
+        if (started.isEmpty()) {
             leave(coordinator, player);
+            started = coordinator.beginPendingSession(player);
         }
-        PlayerLoadCoordinator.Session session = coordinator.beginPendingSession(player)
-                .orElseThrow();
+        PlayerLoadCoordinator.Session session = started.orElseThrow();
         coordinator.activate(player);
         return session;
     }

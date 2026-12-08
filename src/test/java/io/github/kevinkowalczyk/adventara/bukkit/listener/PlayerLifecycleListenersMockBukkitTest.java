@@ -48,7 +48,7 @@ class PlayerLifecycleListenersMockBukkitTest extends MockBukkitTestBase {
 
         join();
 
-        assertThat(lifecycle.coordinator.isOnline(player.getUniqueId())).isTrue();
+        assertThat(lifecycle.coordinator.currentSession(player.getUniqueId())).isPresent();
     }
 
     @Test

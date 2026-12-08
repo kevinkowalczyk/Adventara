@@ -48,7 +48,7 @@ class PlayerLoginServiceTest {
 
             assertThat(quests.isLoaded()).isTrue();
             assertThat(lifecycle.readiness(player)).isEqualTo(LOADING);
-            assertThat(lifecycle.coordinator.isOnline(player)).isFalse();
+            assertThat(lifecycle.coordinator.currentSession(player)).isEmpty();
         }
 
         @Test
@@ -149,7 +149,7 @@ class PlayerLoginServiceTest {
             lifecycle.scheduler.advanceTimeBy(PlayerDataLoader.JOIN_GRACE_PERIOD.plus(Duration.ofSeconds(1)));
 
             assertThat(quests.isUnloaded()).isFalse();
-            assertThat(lifecycle.coordinator.isOnline(player)).isTrue();
+            assertThat(lifecycle.coordinator.currentSession(player)).isPresent();
         }
     }
 
