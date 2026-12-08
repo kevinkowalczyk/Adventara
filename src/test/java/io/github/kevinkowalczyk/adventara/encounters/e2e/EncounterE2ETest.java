@@ -1,6 +1,8 @@
 package io.github.kevinkowalczyk.adventara.encounters.e2e;
 
 import io.github.kevinkowalczyk.adventara.playerdata.application.service.PlayerLoginService;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
+import io.github.kevinkowalczyk.adventara.testsupport.DatabaseWorkers;
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
 import io.github.kevinkowalczyk.adventara.playerdata.application.port.inbound.PlayerLoginUseCase;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterStartFeedback;
@@ -77,7 +79,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
-import java.util.concurrent.Executor;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.SubscriberExceptionEvent;
@@ -395,9 +396,9 @@ public class EncounterE2ETest extends DatabaseIntegrationTest {
             return new TestEncounterStartFeedback();
         }
 
-        @Bean(name = {"encounterExecutor", "playerDataExecutor"})
-        Executor executor() {
-            return Runnable::run;
+        @Bean
+        DatabaseWorker databaseWorker() {
+            return DatabaseWorkers.inline();
         }
 
         @Bean

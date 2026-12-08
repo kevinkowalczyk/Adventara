@@ -85,24 +85,18 @@ public final class DatabaseWorker implements AutoCloseable {
 
         @Override
         public void run() {
+            // The flag also covers the callbacks of the result: completing it runs them on this thread.
+            boolean outer = running.get();
+            running.set(true);
             try {
                 if (decided.compareAndSet(false, true)) {
-                    result.complete(runAsWorker());
+                    result.complete(work.get());
                 }
             } catch (Throwable failure) {
                 result.completeExceptionally(failure);
             } finally {
-                open.remove(this);
-            }
-        }
-
-        private T runAsWorker() {
-            boolean outer = running.get();
-            running.set(true);
-            try {
-                return work.get();
-            } finally {
                 running.set(outer);
+                open.remove(this);
             }
         }
 

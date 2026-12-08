@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.QuestStatusCache;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.database.QuestStatusDao;
+import io.github.kevinkowalczyk.adventara.testsupport.DatabaseWorkers;
 import java.util.Map;
 import java.util.UUID;
 import org.jooq.exception.DataAccessException;
@@ -25,7 +26,7 @@ class QuestStatusPersistenceServiceTest {
         persistenceService = new QuestStatusPersistenceServiceImpl(
                 statusCache,
                 statusDao,
-                Runnable::run
+                DatabaseWorkers.inline()
         );
     }
 

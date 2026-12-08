@@ -5,6 +5,7 @@ import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillSnapshot;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.SkillCache;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.database.SkillsDao;
+import io.github.kevinkowalczyk.adventara.testsupport.DatabaseWorkers;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -25,7 +26,7 @@ class SkillPersistenceLookupTest {
         SkillCache cache = mock(SkillCache.class);
         SkillsDao dao = mock(SkillsDao.class);
         when(cache.getSkills(playerId)).thenReturn(Optional.of(List.of(new Skill(5, 120, SkillType.MINING))));
-        SkillPersistenceService service = new SkillPersistenceServiceImpl(cache, dao, Runnable::run);
+        SkillPersistenceService service = new SkillPersistenceServiceImpl(cache, dao, DatabaseWorkers.inline());
 
         // Act
         service.savePlayer(playerId);

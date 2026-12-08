@@ -14,7 +14,7 @@ QuestProgress
 
 The tracker owns mutable maps assembled by its service or DAO. Callers receive scalar values, immutable map copies, or immutable persistence snapshots rather than direct structural access to those maps.
 
-Mutation, scalar reads, completion checks, and snapshot creation are synchronized. This matters because gameplay updates the object in its originating region/entity context while persistence may snapshot it on a database executor. A save consequently observes a coherent pair of progress and milestone maps rather than a partially updated `HashMap`. `asMap()` is intended for presentation reads; asynchronous persistence uses `snapshot()`.
+Mutation, scalar reads, completion checks, and snapshot creation are synchronized. This matters because gameplay updates the object in its originating region/entity context while persistence may snapshot it on the database worker. A save consequently observes a coherent pair of progress and milestone maps rather than a partially updated `HashMap`. `asMap()` is intended for presentation reads; asynchronous persistence uses `snapshot()`.
 
 `registerBlockBreak`, `registerEntityKill` and `registerStructureDiscovery` increment
 matching incomplete objectives once, capped at the required amount. Matching uses

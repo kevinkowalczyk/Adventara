@@ -9,7 +9,7 @@ import java.util.concurrent.CompletableFuture;
  * <p>The lifecycle loads, saves and unloads every part together. Preparing a load reads from the
  * database without touching caches; the returned {@link PreparedPlayerDataLoad} is applied later,
  * only if the login it was prepared for is still current. Saving and unloading run on the
- * player-data executor in the player's operation queue.</p>
+ * shared database worker in the player's operation queue.</p>
  */
 public interface PlayerDataPart {
 

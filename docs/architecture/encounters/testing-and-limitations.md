@@ -105,7 +105,7 @@ adapters, and presentation in player-scheduled consumers. Automatic
 retry must reuse the exact-session stop/cleanup path instead of freeing a
 reservation before pending spawning and entity removal have settled.
 
-Encounter persistence tests use controlled executors to cover deferred cache
+Encounter persistence tests use a controlled database worker to cover deferred cache
 publication, stale logins, leave-before-load completion, rejoin during saving,
 read/write failures, dirty snapshots and offline cleanup retries. SQLite integration
 tests exercise the actual join/save/leave/rejoin roundtrip, clean default loading

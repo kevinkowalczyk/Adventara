@@ -127,7 +127,7 @@ change.
 
 AchievementPersistenceService participates in the existing
 PlayerDataPersistenceService lifecycle. Prepared loads query the database on
-the existing player-data executor and defer cache publication until the shared
+the shared `DatabaseWorker` and defer cache publication until the shared
 session-generation check succeeds. All player-data parts must load successfully
 before they are published. Post-load database preparation runs outside the session
 guard so a join or leave cannot wait for database work. The short in-memory

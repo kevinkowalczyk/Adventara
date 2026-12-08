@@ -17,10 +17,9 @@ import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.Qu
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.persistence.QuestProgressPersistenceServiceImpl;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.QuestStatusCacheImpl;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.persistence.QuestStatusPersistenceServiceImpl;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.SkillCacheImpl;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.persistence.SkillPersistenceServiceImpl;
-import java.util.concurrent.Executor;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -57,44 +56,8 @@ public class PlayerDataIntegrationTestConfig {
     }
 
     @Bean
-    @Qualifier("skillExecutor")
-    public Executor skillExecutor() {
-        return Runnable::run;
-    }
-
-    @Bean
-    @Qualifier("progressExecutor")
-    public Executor progressExecutor() {
-        return Runnable::run;
-    }
-
-    @Bean
-    @Qualifier("statusExecutor")
-    public Executor statusExecutor() {
-        return Runnable::run;
-    }
-
-    @Bean
-    @Qualifier("playerDataExecutor")
-    public Executor playerDataExecutor() {
-        return Runnable::run;
-    }
-
-    @Bean
-    @Qualifier("campaignExecutor")
-    public Executor campaignExecutor() {
-        return Runnable::run;
-    }
-
-    @Bean
-    @Qualifier("discoveryExecutor")
-    public Executor playerDiscoveryExecutor() {
-        return Runnable::run;
-    }
-    @Bean
-    @Qualifier("encounterExecutor")
-    public Executor encounterExecutor() {
-        return Runnable::run;
+    public DatabaseWorker databaseWorker() {
+        return DatabaseWorkers.inline();
     }
 
 }

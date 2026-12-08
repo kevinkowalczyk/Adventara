@@ -4,19 +4,18 @@ import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureDisc
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.database.ExplorationDao;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PreparedPlayerDataLoad;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jooq.exception.DataAccessException;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.Executor;
 
 /**
  * Database-backed persistence for the player discovery cache. Queries execute
- * on the dedicated discovery executor, while prepared loads are only applied
+ * on the shared database worker, while prepared loads are only applied
  * by the player-data load coordinator after its generation check succeeds.
  */
 @Slf4j
@@ -27,12 +26,11 @@ public class PlayerDiscoveryPersistenceServiceImpl implements PlayerDiscoveryPer
     private final PlayerDiscoveryCache discoveryCache;
     private final ExplorationDao explorationDao;
 
-    @Qualifier("discoveryExecutor")
-    private final Executor dbExecutor;
+    private final DatabaseWorker worker;
 
     @Override
     public CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player) {
-        return CompletableFuture.supplyAsync(() -> {
+        return worker.submit(() -> {
             try {
                 Map<UUID, Set<StructureDiscovery>> discoveries = explorationDao.getAll(player);
                 return () -> discoveryCache.replaceAll(player, discoveries);
@@ -44,7 +42,7 @@ public class PlayerDiscoveryPersistenceServiceImpl implements PlayerDiscoveryPer
                 );
                 throw e;
             }
-        }, dbExecutor);
+        });
     }
 
     @Override
@@ -71,23 +69,26 @@ public class PlayerDiscoveryPersistenceServiceImpl implements PlayerDiscoveryPer
 
     @Override
     public void saveAll() {
-        Map<UUID, Map<UUID, Set<StructureDiscovery>>> discoveries = discoveryCache.getAllCached();
-        List<Exception> failures = new ArrayList<>();
+        worker.call(() -> {
+            Map<UUID, Map<UUID, Set<StructureDiscovery>>> discoveries = discoveryCache.getAllCached();
+            List<Exception> failures = new ArrayList<>();
 
-        discoveries.forEach((player, ignored) -> {
-            try {
-                savePlayer(player);
-            } catch (Exception e) {
-                log.error(
-                        "Failed to save discoveries for player {}",
-                        player,
-                        e
-                );
-                failures.add(e);
-            }
+            discoveries.forEach((player, ignored) -> {
+                try {
+                    savePlayer(player);
+                } catch (Exception e) {
+                    log.error(
+                            "Failed to save discoveries for player {}",
+                            player,
+                            e
+                    );
+                    failures.add(e);
+                }
+            });
+
+            throwIfAnySaveFailed(failures);
+            return null;
         });
-
-        throwIfAnySaveFailed(failures);
     }
 
     @Override

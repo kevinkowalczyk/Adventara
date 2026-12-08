@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.persistence;
 
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PreparedPlayerDataLoad;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.Skill;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillSnapshot;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
@@ -9,7 +10,6 @@ import io.github.kevinkowalczyk.adventara.skills.infrastructure.database.SkillsD
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jooq.exception.DataAccessException;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -17,7 +17,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.Executor;
 
 @Slf4j
 @Service
@@ -27,12 +26,11 @@ public class SkillPersistenceServiceImpl implements SkillPersistenceService {
     private final SkillCache skillCache;
     private final SkillsDao skillsDao;
 
-    @Qualifier("skillExecutor")
-    private final Executor dbExecutor;
+    private final DatabaseWorker worker;
 
     @Override
     public CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player) {
-        return CompletableFuture.supplyAsync(() -> {
+        return worker.submit(() -> {
             try {
                 Map<SkillType, Skill> skills = skillsDao.getSkills(player);
                 return () -> skillCache.putAll(player, skills);
@@ -44,7 +42,7 @@ public class SkillPersistenceServiceImpl implements SkillPersistenceService {
                 );
                 throw e;
             }
-        }, dbExecutor);
+        });
     }
 
     @Override
@@ -75,23 +73,26 @@ public class SkillPersistenceServiceImpl implements SkillPersistenceService {
 
     @Override
     public void saveAll() {
-        Map<UUID, Map<SkillType, Skill>> skills = skillCache.getAllCached();
-        List<Exception> failures = new ArrayList<>();
+        worker.call(() -> {
+            Map<UUID, Map<SkillType, Skill>> skills = skillCache.getAllCached();
+            List<Exception> failures = new ArrayList<>();
 
-        skills.forEach((player, ignored) -> {
-            try {
-                savePlayer(player);
-            } catch (Exception ex) {
-                log.error(
-                        "Failed to save skills for player {}",
-                        player,
-                        ex
-                );
-                failures.add(ex);
-            }
+            skills.forEach((player, ignored) -> {
+                try {
+                    savePlayer(player);
+                } catch (Exception ex) {
+                    log.error(
+                            "Failed to save skills for player {}",
+                            player,
+                            ex
+                    );
+                    failures.add(ex);
+                }
+            });
+
+            throwIfAnySaveFailed(failures);
+            return null;
         });
-
-        throwIfAnySaveFailed(failures);
     }
 
     @Override

@@ -49,7 +49,7 @@ Status saving updates existing rows rather than inserting them. New rows are cre
 
 ### Load
 
-`prepareLoad` reads statuses and the tracked campaign on `campaignExecutor`, then returns one deferred cache action. The player-data coordinator applies that action only if its login-session generation is still current.
+`prepareLoad` reads statuses and the tracked campaign on the shared `DatabaseWorker`, then returns one deferred cache action. The player-data coordinator applies that action only if its login-session generation is still current.
 
 After all player data is present, the loader:
 

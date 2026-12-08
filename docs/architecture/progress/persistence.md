@@ -77,7 +77,7 @@ Applying `putAll` does not mark the player dirty because loading existing durabl
 
 ### Autosave
 
-The fixed-delay autosave asks the shared service to save dirty players. Per-player saves are queued on the player-data executor. Progress contributes immutable snapshots; it does not independently mark the player clean.
+The fixed-delay autosave asks the shared service to save dirty players. Per-player saves are queued on the shared database worker. Progress contributes immutable snapshots; it does not independently mark the player clean.
 
 Only after every feature save succeeds does the coordinator mark the captured dirty version clean. A failure leaves the player dirty for a later retry, and one player's failure does not prevent attempts for the remaining players.
 

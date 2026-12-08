@@ -8,7 +8,7 @@ import java.util.concurrent.CompletableFuture;
 /** Bridges encounter outcomes to the generation-aware player-data lifecycle. */
 public interface EncounterPersistenceService extends PlayerDataPart {
     /**
-     * Reads statuses on the encounter database executor without changing the cache.
+     * Reads statuses on the shared database worker without changing the cache.
      * The player-data coordinator applies the result only to the current login generation.
      *
      * @param player the player whose persisted outcomes should be loaded

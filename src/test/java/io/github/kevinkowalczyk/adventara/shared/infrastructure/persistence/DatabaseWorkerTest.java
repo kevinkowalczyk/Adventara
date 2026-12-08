@@ -409,6 +409,32 @@ class DatabaseWorkerTest {
 
     @Test
     @Timeout(10)
+    @DisplayName("call throws at once when called from a completion callback of a job")
+    void shouldThrowInsteadOfWaiting_whenCalledFromCompletionCallback() {
+        // Arrange: the job waits until the callback is attached, so the callback runs when the job completes
+        CompletableFuture<Object> seen = new CompletableFuture<>();
+        CountDownLatch attached = new CountDownLatch(1);
+        CompletableFuture<String> job = worker.submit(() -> {
+            await(attached);
+            return "value";
+        });
+        job.whenComplete((ignored, failure) -> {
+            try {
+                seen.complete(worker.call(() -> "never"));
+            } catch (IllegalStateException refused) {
+                seen.completeExceptionally(refused);
+            }
+        });
+        attached.countDown();
+
+        // Act + Assert
+        assertThatThrownBy(() -> seen.orTimeout(5, TimeUnit.SECONDS).join())
+                .isInstanceOf(CompletionException.class)
+                .hasMessageContaining("would wait for itself");
+    }
+
+    @Test
+    @Timeout(10)
     @DisplayName("call throws at once instead of waiting for itself when called from a job")
     void shouldThrowInsteadOfWaitingForItself_whenCalledFromJob() {
         // Arrange

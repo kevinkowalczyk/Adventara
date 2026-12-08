@@ -5,7 +5,7 @@
 ## Execution contexts
 
 Normal quest progress is driven by Bukkit gameplay in the owning Folia player/entity or
-region context. Database loads and saves run on configured executors. greenrobot handlers
+region context. Database loads and saves run on the shared database worker. greenrobot handlers
 use `ThreadMode.POSTING`: every subscriber executes on its publisher's thread, and
 concurrent publishers can enter the same listener simultaneously.
 

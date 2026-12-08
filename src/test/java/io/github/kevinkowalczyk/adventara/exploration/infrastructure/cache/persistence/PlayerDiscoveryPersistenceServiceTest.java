@@ -6,6 +6,7 @@ import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.Playe
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.PlayerDiscoveryCacheImpl;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.database.ExplorationDao;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PreparedPlayerDataLoad;
+import io.github.kevinkowalczyk.adventara.testsupport.DatabaseWorkers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -42,7 +43,7 @@ class PlayerDiscoveryPersistenceServiceTest {
         persistenceService = new PlayerDiscoveryPersistenceServiceImpl(
                 discoveryCache,
                 explorationDao,
-                Runnable::run
+                DatabaseWorkers.inline()
         );
     }
 

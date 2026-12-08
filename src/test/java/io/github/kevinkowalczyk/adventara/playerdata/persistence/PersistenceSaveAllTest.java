@@ -17,6 +17,7 @@ import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.SkillCache
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.persistence.SkillPersistenceService;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.persistence.SkillPersistenceServiceImpl;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.database.SkillsDao;
+import io.github.kevinkowalczyk.adventara.testsupport.DatabaseWorkers;
 import org.jooq.exception.DataAccessException;
 import org.junit.jupiter.api.Test;
 
@@ -41,7 +42,7 @@ class PersistenceSaveAllTest {
         UUID successfulPlayer = UUID.randomUUID();
         SkillCache cache = mock(SkillCache.class);
         SkillsDao dao = mock(SkillsDao.class);
-        SkillPersistenceService service = new SkillPersistenceServiceImpl(cache, dao, Runnable::run);
+        SkillPersistenceService service = new SkillPersistenceServiceImpl(cache, dao, DatabaseWorkers.inline());
         Map<UUID, Map<SkillType, Skill>> cached = new LinkedHashMap<>();
         cached.put(failingPlayer, Map.of(SkillType.COMBAT, skill(SkillType.COMBAT)));
         cached.put(successfulPlayer, Map.of(SkillType.MINING, skill(SkillType.MINING)));
@@ -68,7 +69,7 @@ class PersistenceSaveAllTest {
         QuestProgressCache cache = mock(QuestProgressCache.class);
         QuestProgressDao dao = mock(QuestProgressDao.class);
         QuestProgressPersistenceService service =
-                new QuestProgressPersistenceServiceImpl(dao, cache, Runnable::run);
+                new QuestProgressPersistenceServiceImpl(dao, cache, DatabaseWorkers.inline());
         QuestProgress progress = progress();
         Map<UUID, Map<String, QuestProgress>> cached = new LinkedHashMap<>();
         cached.put(failingPlayer, Map.of("failing-quest", progress));
@@ -100,7 +101,7 @@ class PersistenceSaveAllTest {
         QuestStatusCache cache = mock(QuestStatusCache.class);
         QuestStatusDao dao = mock(QuestStatusDao.class);
         QuestStatusPersistenceService service =
-                new QuestStatusPersistenceServiceImpl(cache, dao, Runnable::run);
+                new QuestStatusPersistenceServiceImpl(cache, dao, DatabaseWorkers.inline());
         Map<UUID, Map<String, QuestStatus>> cached = new LinkedHashMap<>();
         cached.put(failingPlayer, Map.of("failing-quest", QuestStatus.ACTIVE));
         cached.put(successfulPlayer, Map.of("successful-quest", QuestStatus.READY));
