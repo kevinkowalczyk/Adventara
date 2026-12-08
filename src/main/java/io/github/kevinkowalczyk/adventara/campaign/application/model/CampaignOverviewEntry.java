@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.model;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import java.util.List;
 import java.util.Objects;
@@ -7,7 +8,7 @@ import java.util.Optional;
 
 /** Player-specific, platform-neutral data for a configured campaign. */
 public record CampaignOverviewEntry(
-        String campaignId,
+        CampaignId campaignId,
         String name,
         CampaignStatus status,
         boolean tracked,

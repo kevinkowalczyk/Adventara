@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGuidance;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGuidanceAction;
@@ -120,13 +121,13 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
 
     /** Derives steps only from the tracked campaign and the captured cache-backed player state. */
     private CampaignGuidance calculateGuidance(UUID playerId, long generation) {
-        Optional<String> trackedCampaignId = campaignStateReader.getTrackedCampaignId(playerId);
+        Optional<CampaignId> trackedCampaignId = campaignStateReader.getTrackedCampaignId(playerId);
         if (trackedCampaignId.isEmpty()) {
             return new CampaignGuidance(generation, CampaignGuidanceState.NO_TRACKED_CAMPAIGN,
                     Optional.empty(), List.of());
         }
 
-        String campaignId = trackedCampaignId.orElseThrow();
+        CampaignId campaignId = trackedCampaignId.orElseThrow();
         Optional<CampaignStatus> campaignStatus = campaignStateReader
                 .getCampaignStatus(playerId, campaignId);
         if (campaignStatus.orElse(null) != CampaignStatus.IN_PROGRESS

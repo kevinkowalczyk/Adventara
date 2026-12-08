@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.model;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import java.util.List;
 import java.util.Objects;
@@ -12,7 +13,7 @@ import java.util.Objects;
  * @param order zero-based position in the configured campaign list
  * @param questIds the campaign's quests in configured order
  */
-public record CampaignSummary(String campaignId, String name, int order, List<QuestId> questIds) {
+public record CampaignSummary(CampaignId campaignId, String name, int order, List<QuestId> questIds) {
 
     public CampaignSummary {
         Objects.requireNonNull(campaignId, "campaignId");

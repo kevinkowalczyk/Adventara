@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGuidance;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignOverviewEntry;
@@ -44,8 +45,8 @@ public class CampaignOverviewQueryService implements CampaignOverviewQuery {
     @Override
     public List<CampaignOverviewEntry> overviewFor(UUID player) {
         Objects.requireNonNull(player, "player");
-        Optional<String> trackedCampaignId = campaignState.getTrackedCampaignId(player);
-        Map<String, CampaignStatus> campaignStatuses = campaignState.getCampaignStatuses(player);
+        Optional<CampaignId> trackedCampaignId = campaignState.getTrackedCampaignId(player);
+        Map<CampaignId, CampaignStatus> campaignStatuses = campaignState.getCampaignStatuses(player);
         Map<QuestId, QuestStatus> questStatusSnapshot = questStatuses.allFor(player);
         Optional<String> nextGuidanceStep = trackedCampaignId
                 .map(ignored -> guidanceQuery.getGuidance(player))
@@ -60,12 +61,12 @@ public class CampaignOverviewQueryService implements CampaignOverviewQuery {
 
     private CampaignOverviewEntry card(
             Campaign campaign,
-            Optional<String> trackedCampaignId,
-            Map<String, CampaignStatus> campaignStatuses,
+            Optional<CampaignId> trackedCampaignId,
+            Map<CampaignId, CampaignStatus> campaignStatuses,
             Map<QuestId, QuestStatus> questStatusSnapshot,
             Optional<String> nextGuidanceStep
     ) {
-        String campaignId = campaign.getId();
+        CampaignId campaignId = campaign.getId();
         CampaignStatus status = campaignStatuses.getOrDefault(campaignId, CampaignStatus.LOCKED);
         List<QuestId> questIds = campaign.getQuests() == null
                 ? List.of() : List.copyOf(campaign.getQuests());
@@ -94,21 +95,21 @@ public class CampaignOverviewQueryService implements CampaignOverviewQuery {
 
     private List<String> unmetRequirementNames(
             Campaign campaign,
-            Map<String, CampaignStatus> campaignStatuses
+            Map<CampaignId, CampaignStatus> campaignStatuses
     ) {
         return CampaignRequirementEvaluator.unmet(campaign, campaignStatuses).stream()
                 .map(requirement -> campaignName(requirement.getCampaign()))
                 .toList();
     }
 
-    private String campaignName(String campaignId) {
+    private String campaignName(CampaignId campaignId) {
         return campaigns.findById(campaignId)
                 .map(CampaignOverviewQueryService::displayName)
-                .orElse(campaignId);
+                .orElse(campaignId.value());
     }
 
     private static String displayName(Campaign campaign) {
-        return displayQuestName(campaign.getName(), campaign.getId());
+        return displayQuestName(campaign.getName(), campaign.getId().value());
     }
 
     private static String displayQuestName(String name, String fallback) {

@@ -6,6 +6,7 @@ import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.Camp
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignRepository;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -25,8 +26,8 @@ public class CampaignStatusInitializationService implements CampaignStatusInitia
 
     @Override
     public void initializeMissing(UUID playerId) {
-        Set<String> known = store.getAll(playerId).keySet();
-        List<String> missing = campaignRepository.findAll().stream()
+        Set<CampaignId> known = store.getAll(playerId).keySet();
+        List<CampaignId> missing = campaignRepository.findAll().stream()
                 .map(Campaign::getId)
                 .filter(campaignId -> !known.contains(campaignId))
                 .toList();

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.port.inbound;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignPath;
 import java.util.Optional;
 import java.util.UUID;
@@ -8,5 +9,5 @@ import java.util.UUID;
 public interface CampaignPathQuery {
 
     /** @return the ordered path, or empty when the campaign ID is unknown */
-    Optional<CampaignPath> pathOf(UUID player, String campaignId);
+    Optional<CampaignPath> pathOf(UUID player, CampaignId campaignId);
 }

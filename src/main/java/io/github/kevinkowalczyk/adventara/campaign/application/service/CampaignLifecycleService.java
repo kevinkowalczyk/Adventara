@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.CampaignStateStore;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignCompletionUseCase;
@@ -40,7 +41,7 @@ public class CampaignLifecycleService implements CampaignInteractionUseCase, Cam
     private final DomainEventPublisher eventPublisher;
 
     @Override
-    public void interact(UUID playerId, String campaignId) {
+    public void interact(UUID playerId, CampaignId campaignId) {
         store.get(playerId, campaignId).ifPresent(status -> {
             if (status == CampaignStatus.AVAILABLE) {
                 activateCampaign(playerId, campaignId);
@@ -51,7 +52,7 @@ public class CampaignLifecycleService implements CampaignInteractionUseCase, Cam
     }
 
     @Override
-    public void untrack(UUID playerId, String campaignId) {
+    public void untrack(UUID playerId, CampaignId campaignId) {
         store.getTrackedCampaignId(playerId)
                 .filter(campaignId::equals)
                 .ifPresent(ignored -> {
@@ -61,12 +62,12 @@ public class CampaignLifecycleService implements CampaignInteractionUseCase, Cam
     }
 
     /** Tracks an in-progress campaign without changing campaign states. */
-    private void selectCampaign(UUID playerId, String campaignId) {
+    private void selectCampaign(UUID playerId, CampaignId campaignId) {
         if (!hasStatus(playerId, campaignId, CampaignStatus.IN_PROGRESS)) {
             return;
         }
 
-        Optional<String> previousCampaignId = store.getTrackedCampaignId(playerId);
+        Optional<CampaignId> previousCampaignId = store.getTrackedCampaignId(playerId);
         if (previousCampaignId.filter(campaignId::equals).isPresent()) {
             return;
         }
@@ -79,7 +80,7 @@ public class CampaignLifecycleService implements CampaignInteractionUseCase, Cam
     }
 
     /** AVAILABLE -> IN_PROGRESS; tracks it and publishes before unlocking its quests. */
-    private void activateCampaign(UUID playerId, String campaignId) {
+    private void activateCampaign(UUID playerId, CampaignId campaignId) {
         if (!hasStatus(playerId, campaignId, CampaignStatus.AVAILABLE)) {
             return;
         }
@@ -91,7 +92,7 @@ public class CampaignLifecycleService implements CampaignInteractionUseCase, Cam
     }
 
     /** IN_PROGRESS -> COMPLETED; clears own tracking, publishes, then unlocks dependents. */
-    private void completeCampaign(UUID playerId, String campaignId) {
+    private void completeCampaign(UUID playerId, CampaignId campaignId) {
         if (!hasStatus(playerId, campaignId, CampaignStatus.IN_PROGRESS)) {
             return;
         }
@@ -117,7 +118,7 @@ public class CampaignLifecycleService implements CampaignInteractionUseCase, Cam
 
     @Override
     public void unlockEligibleCampaigns(UUID playerId) {
-        Map<String, CampaignStatus> statuses = store.getAll(playerId);
+        Map<CampaignId, CampaignStatus> statuses = store.getAll(playerId);
         List<Campaign> lockedCampaigns = statuses.entrySet().stream()
                 .filter(entry -> entry.getValue() == CampaignStatus.LOCKED)
                 .map(Map.Entry::getKey)
@@ -133,7 +134,7 @@ public class CampaignLifecycleService implements CampaignInteractionUseCase, Cam
                 });
     }
 
-    private boolean hasStatus(UUID playerId, String campaignId, CampaignStatus status) {
+    private boolean hasStatus(UUID playerId, CampaignId campaignId, CampaignStatus status) {
         return store.get(playerId, campaignId).filter(status::equals).isPresent();
     }
 }
