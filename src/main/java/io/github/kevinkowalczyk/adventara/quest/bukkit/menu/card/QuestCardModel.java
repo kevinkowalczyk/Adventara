@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.card;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.guidance.SidebarPresence;
@@ -67,7 +68,7 @@ public final class QuestCardModel {
             SidebarPresence sidebar,
             Function<QuestId, String> questNames,
             NpcId npcId,
-            Map<String, Integer> carriedByObjective
+            Map<ObjectiveKey, Integer> carriedByObjective
     ) {
         List<QuestCardAction> actions = new ArrayList<>();
         actions.add(QuestCardAction.OPEN_DETAILS);
@@ -102,7 +103,7 @@ public final class QuestCardModel {
                 .toList();
     }
 
-    private static int deliverable(QuestView view, DeliveryObjective objective, Map<String, Integer> carriedByObjective) {
+    private static int deliverable(QuestView view, DeliveryObjective objective, Map<ObjectiveKey, Integer> carriedByObjective) {
         int remaining = objective.getAmount() - QuestObjectives.current(view, objective);
         return Math.min(remaining, carriedByObjective.getOrDefault(objective.getKey(), 0));
     }
@@ -122,7 +123,7 @@ public final class QuestCardModel {
             SidebarPresence sidebar,
             Function<QuestId, String> questNames,
             List<QuestCardAction> actions,
-            Map<String, Integer> carriedByObjective,
+            Map<ObjectiveKey, Integer> carriedByObjective,
             Optional<NpcId> npcId
     ) {
         Quest quest = view.quest();
@@ -167,7 +168,7 @@ public final class QuestCardModel {
         }
     }
 
-    private static void appendCarried(LoreBuilder lore, QuestView view, NpcId npcId, Map<String, Integer> carriedByObjective) {
+    private static void appendCarried(LoreBuilder lore, QuestView view, NpcId npcId, Map<ObjectiveKey, Integer> carriedByObjective) {
         if (view.status() != QuestStatus.ACTIVE) {
             return;
         }

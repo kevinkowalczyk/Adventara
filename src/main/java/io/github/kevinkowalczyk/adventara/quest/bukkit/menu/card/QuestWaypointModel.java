@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.card;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.GuidanceLocation;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
@@ -22,7 +23,7 @@ public final class QuestWaypointModel {
     }
 
     public static Optional<Waypoint> of(Quest quest, QuestStatus status,
-            Map<String, Integer> progress, Function<NpcId, Optional<NpcDefinition>> npcs) {
+            Map<ObjectiveKey, Integer> progress, Function<NpcId, Optional<NpcDefinition>> npcs) {
         if (status != QuestStatus.ACTIVE) {
             return Optional.empty();
         }
