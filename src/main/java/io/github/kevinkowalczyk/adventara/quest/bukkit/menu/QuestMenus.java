@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.AdventaraMenu;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.navigation.MenuNavigator;
@@ -38,7 +39,7 @@ public class QuestMenus {
      * @param npcId the NPC whose menu the details were opened from, if any
      * @param parent the menu the back button returns to
      */
-    public void openDetail(Player player, QuestId questId, Optional<String> npcId, AdventaraMenu parent) {
+    public void openDetail(Player player, QuestId questId, Optional<NpcId> npcId, AdventaraMenu parent) {
         new QuestDetailMenu(player, questId, npcId, parent, this).open(player);
     }
 

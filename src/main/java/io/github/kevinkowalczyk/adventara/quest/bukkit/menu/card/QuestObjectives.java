@@ -38,7 +38,7 @@ final class QuestObjectives {
             case SkillLevelRequirement skill -> "Reach " + QuestMenuTexts.keyLabel(skill.skill().name())
                     + " level " + skill.level();
             case TalkToNpcRequirement talk -> QuestMenuTexts.TALK_TO
-                    + view.npcDisplayNames().getOrDefault(talk.npcId(), talk.npcId());
+                    + view.npcDisplayNames().getOrDefault(talk.npcId(), talk.npcId().value());
         };
     }
 }

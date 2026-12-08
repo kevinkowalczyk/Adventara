@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.card;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.GuiTextFormat;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.guidance.SidebarPresence;
@@ -55,7 +56,7 @@ public final class QuestDetailModel {
             Optional<CampaignSummary> campaign,
             SidebarPresence sidebar,
             Function<QuestId, String> questNames,
-            Optional<String> npcId,
+            Optional<NpcId> npcId,
             Function<String, Optional<RewardItem>> rewardItems
     ) {
         boolean unlockableHere = npcId.isPresent() && view.quest().requirements().stream()
@@ -129,7 +130,7 @@ public final class QuestDetailModel {
                 icon = DELIVERY_ICON;
                 fallback = DELIVERY_ICON;
                 details.add("Deliver: " + delivery.getAmount() + " " + QuestMenuTexts.keyLabel(delivery.item()));
-                details.add("To: " + view.npcDisplayNames().getOrDefault(delivery.npcId(), delivery.npcId()));
+                details.add("To: " + view.npcDisplayNames().getOrDefault(delivery.npcId(), delivery.npcId().value()));
             }
             default -> {
                 icon = BLOCK_FALLBACK_ICON;

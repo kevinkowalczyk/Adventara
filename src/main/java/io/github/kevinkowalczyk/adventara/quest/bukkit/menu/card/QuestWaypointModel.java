@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.card;
 
 import io.github.kevinkowalczyk.adventara.campaign.application.model.GuidanceLocation;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.DeliveryObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
@@ -21,7 +22,7 @@ public final class QuestWaypointModel {
     }
 
     public static Optional<Waypoint> of(Quest quest, QuestStatus status,
-            Map<String, Integer> progress, Function<String, Optional<NpcDefinition>> npcs) {
+            Map<String, Integer> progress, Function<NpcId, Optional<NpcDefinition>> npcs) {
         if (status != QuestStatus.ACTIVE) {
             return Optional.empty();
         }
@@ -40,7 +41,7 @@ public final class QuestWaypointModel {
                 if (npc.isPresent()) {
                     NpcDefinition contact = npc.orElseThrow();
                     String label = contact.displayName() == null || contact.displayName().isBlank()
-                            ? contact.id() : contact.displayName();
+                            ? contact.id().value() : contact.displayName();
                     return Optional.of(new Waypoint(new GuidanceLocation(contact.world(),
                             contact.x(), contact.y(), contact.z()), label));
                 }

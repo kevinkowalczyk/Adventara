@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.view;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.RequirementContext;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
@@ -13,7 +14,7 @@ public record QuestView(
         QuestStatus status,
         Map<String, Integer> progress,
         RequirementContext requirementContext,
-        Map<String, String> npcDisplayNames) {
+        Map<NpcId, String> npcDisplayNames) {
 
     public QuestView {
         Objects.requireNonNull(quest, "quest");

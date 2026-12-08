@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.journal;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGuidancePresentation;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignCatalogQuery;
@@ -75,7 +76,7 @@ public class QuestJournalService {
      * @param npcId the NPC whose menu shows the quest, so its talk requirement counts as met
      * @return the quest's details, or empty if the quest has no definition (anymore)
      */
-    public Optional<QuestDetail> detail(UUID player, QuestId questId, TrackedQuests tracked, Optional<String> npcId) {
+    public Optional<QuestDetail> detail(UUID player, QuestId questId, TrackedQuests tracked, Optional<NpcId> npcId) {
         return questCatalog.getQuest(questId).map(quest -> {
             QuestView view = viewAssembler.assemble(player, List.of(quest), statusQuery.allFor(player), npcId)
                     .getFirst();
