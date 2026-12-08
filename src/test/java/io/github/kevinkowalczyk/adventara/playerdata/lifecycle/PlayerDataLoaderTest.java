@@ -13,6 +13,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerLoadedEvent;
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerDataLifecycleFixture;
+import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -126,7 +127,7 @@ class PlayerDataLoaderTest {
         void unlock_ShouldNotRun_WhenThePlayerLeftBeforeTheTask() {
             lifecycle.loadedLogin(player);
             loader.completeJoin(player);
-            coordinator.endCurrentSession(player);
+            PlayerLogins.leave(coordinator, player);
 
             lifecycle.scheduler.runPlayerTasks();
 

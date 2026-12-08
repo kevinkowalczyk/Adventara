@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.playerdata.lifecycle;
 
 import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerLeftEvent;
+import io.github.kevinkowalczyk.adventara.shared.application.async.Futures;
 import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
@@ -26,7 +27,7 @@ public class PlayerDataUnloader {
     @PreDestroy
     public synchronized void awaitPendingSaves() {
         eventSubscriptions.unregister(this);
-        CompletableFuture.allOf(pendingSaves.toArray(new CompletableFuture[0]))
+        Futures.allOf(pendingSaves)
                 .orTimeout(30, TimeUnit.SECONDS)
                 .exceptionally(ex -> {
                     log.warn("Not all player saves completed before shutdown", ex);

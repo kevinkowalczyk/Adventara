@@ -17,6 +17,7 @@ import io.github.kevinkowalczyk.adventara.notification.bukkit.adapter.Notificati
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
+import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
 import java.util.UUID;
 import org.greenrobot.eventbus.EventBus;
 import org.junit.jupiter.api.AfterEach;
@@ -78,7 +79,7 @@ class EncounterNotificationListenerTest {
     void finished_ShouldIgnoreAnOfflinePlayer() {
         // Arrange
         var event = finished(EncounterOutcome.FAILED);
-        playerLoads.endCurrentSession(PLAYER_ID);
+        PlayerLogins.leave(playerLoads, PLAYER_ID);
 
         // Act
         events.post(event);

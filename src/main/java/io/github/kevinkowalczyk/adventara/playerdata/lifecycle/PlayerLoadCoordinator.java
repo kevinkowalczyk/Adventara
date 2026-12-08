@@ -21,52 +21,16 @@ import org.springframework.stereotype.Component;
 /**
  * Keeps asynchronous player-data work from leaking into the wrong login.
  *
- * <h2>Concepts</h2>
- * <ul>
- *   <li><b>Login generation</b> &ndash; every login attempt gets a new, globally increasing number.
- *       Work started for one login carries its {@link Session} and checks it before touching
- *       caches.</li>
- *   <li><b>Presence</b> &ndash; where that login stands:
- *       <ul>
- *         <li>{@link Presence#PENDING PENDING}: the server accepted the connection and the data is
- *             being loaded during pre-login; the player is not in the world yet.</li>
- *         <li>{@link Presence#ONLINE ONLINE}: the player joined the world.</li>
- *         <li>{@link Presence#OFFLINE OFFLINE}: the player left, or the pending login was given
- *             up. The entry stays until its data is saved and unloaded, so a rejoin can find it.</li>
- *       </ul>
- *       A login is <em>current</em> while it is {@code PENDING} or {@code ONLINE}.</li>
- *   <li><b>Cache owner</b> &ndash; the generation whose data is currently in the caches. A new login
- *       becomes owner only when its loaded data is published ({@link #applyLoadedData}); until then
- *       late results of the previous login (e.g. an encounter outcome) still apply to the data
- *       they belong to.</li>
- *   <li><b>Readiness</b> &ndash; {@code LOADING} from pre-login until the post-load checks after
- *       the join, then {@code READY}; {@code FAILED} if those checks failed; {@code UNAVAILABLE}
- *       once offline.</li>
- * </ul>
- *
- * <h2>Typical sequence</h2>
- * <pre>
- * pre-login  beginPendingSession    generation n, PENDING, LOADING, cache owner still n-1
- *            applyLoadedData        caches published, cache owner n
- * join       activate               ONLINE
- *            completePostLoad       unlock checks ran, READY
- * leave      endSessionAndEnqueue   OFFLINE, UNAVAILABLE; save and unload queued
- *            applyIfInactive        caches removed, entry forgotten
- *
- * pre-login denied, timed out or no join follows:
- *            abandon                OFFLINE, UNAVAILABLE; caller queues the unload
- * </pre>
- *
- * <p>All guarded methods check and act inside one per-player map operation, so a concurrent login
- * or leave cannot slip between check and action. Their actions must be short and must not block.
- * Database work belongs in {@link #enqueue}, which runs operations of the same player one after
- * another.</p>
+ * <p>Every login gets a generation; work started for one login checks it before touching caches.
+ * Guarded methods check and act inside one per-player map operation, so they must stay short and
+ * must not block. Database work goes through {@link #enqueue}. Concepts and the login sequence are
+ * described in {@code docs/architecture/playerdata/lifecycle.md}.</p>
  */
 @Component
 public class PlayerLoadCoordinator {
 
     /** Where a login stands between pre-login and logout. */
-    public enum Presence {
+    private enum Presence {
         /** Data is loading during pre-login; the player has not entered the world yet. */
         PENDING,
         /** The player joined the world. */
@@ -141,13 +105,8 @@ public class PlayerLoadCoordinator {
     /**
      * Starts a new pending login unless the player is already online.
      *
-     * <p>An older pending login of the same player (a second connection, or one that never joined)
-     * is superseded: the newest connection wins. Running work of the older login is not cancelled;
-     * its generation checks keep it from publishing. The caches keep their previous owner until this
-     * login publishes or adopts its data.</p>
-     *
-     * <p>Shares the lock with {@link #endSessionAndEnqueue}, so a logout either completes before this
-     * login starts or this login's load queues behind the logout's save &ndash; never in between.</p>
+     * <p>An older pending login of the same player is superseded. Its running work is not cancelled;
+     * its generation checks stop it from publishing.</p>
      *
      * @param player the player who is connecting
      * @return the new login, or empty if the player is still online
@@ -169,11 +128,9 @@ public class PlayerLoadCoordinator {
     }
 
     /**
-     * Moves the player's pending login online after the player entered the world.
+     * Moves the player's pending login online.
      *
-     * @param player the player who joined
-     * @return the login that went online, or empty if there is no pending login (it was abandoned,
-     *         superseded or never started)
+     * @return the login that went online, or empty if there was no pending login to activate
      */
     public Optional<Session> activate(UUID player) {
         Objects.requireNonNull(player, "player");
@@ -186,11 +143,8 @@ public class PlayerLoadCoordinator {
     }
 
     /**
-     * Gives up an exact pending login, e.g. because pre-login was denied, timed out or the player
-     * never joined. An online, offline or newer login is left untouched.
-     *
-     * <p>The entry stays (offline) so the caller can queue the unload through
-     * {@link #applyIfInactive(Session, BooleanSupplier, Runnable)}.</p>
+     * Gives up an exact pending login. The entry stays offline so the caller can queue the unload
+     * through {@link #applyIfInactive(Session, BooleanSupplier, Runnable)}.
      *
      * @return whether the login was pending and is now offline
      */
@@ -201,13 +155,8 @@ public class PlayerLoadCoordinator {
                 SessionState::goOffline);
     }
 
-    /**
-     * Marks the player's current login offline.
-     *
-     * @param player the player who left
-     * @return the login that went offline; used to unload only if no rejoin happened meanwhile
-     */
-    public Session endCurrentSession(UUID player) {
+    /** Marks the player's current login offline. Only {@link #endSessionAndEnqueue} calls this. */
+    private Session endCurrentSession(UUID player) {
         SessionState state = sessions.compute(player, (ignored, current) -> {
             if (current == null) {
                 return new SessionState(generationCounter.incrementAndGet(), Presence.OFFLINE);
@@ -219,13 +168,11 @@ public class PlayerLoadCoordinator {
     }
 
     /**
-     * Ends the current login and queues its follow-up work in one step.
-     *
-     * <p>Shares the lock with {@link #beginPendingSession}, so a new login either starts before the
-     * logout or queues its load behind the logout's work &ndash; never in between.</p>
+     * Ends the current login and queues its follow-up work in one step. Shares the lock with
+     * {@link #beginPendingSession}, so a rejoin never slips in between.
      *
      * @param player the player who left
-     * @param operation the work to queue, e.g. saving and unloading the ended login
+     * @param operation the follow-up work, e.g. saving and unloading the ended login
      * @return the ended login and the queued work's completion
      */
     public synchronized <T> EndedSession<T> endSessionAndEnqueue(
@@ -248,11 +195,7 @@ public class PlayerLoadCoordinator {
         return state != null && state.presence == Presence.ONLINE;
     }
 
-    /**
-     * Captures the online login only after its data has been published.
-     *
-     * @return the loaded online login, or empty while absent, pending, offline or still loading
-     */
+    /** Returns the online login only once its data is published; empty while loading. */
     public Optional<Session> currentSession(UUID player) {
         SessionState state = sessions.get(player);
         return state == null || state.presence != Presence.ONLINE || state.cacheOwner != state.generation
@@ -261,18 +204,14 @@ public class PlayerLoadCoordinator {
 
     // ------------------------------------------------------------ guarded cache access
 
-    /**
-     * Runs the action only if the session is still the player's pending or online login.
-     *
-     * @return whether the action ran
-     */
+    /** Runs the action only if the session is still the player's pending or online login. */
     public boolean applyIfCurrent(Session session, Runnable action) {
         return runIf(session.player(), state -> state.isCurrent(session), state -> action.run());
     }
 
     /**
-     * Publishes or adopts cache data for the current login and makes it the cache owner.
-     * Results of the previous login can no longer touch the caches afterwards.
+     * Publishes or adopts cache data and makes this login the cache owner, after which the previous
+     * login's late results can no longer touch the caches.
      *
      * @return whether the data was published for the still current login
      */
@@ -284,8 +223,7 @@ public class PlayerLoadCoordinator {
     }
 
     /**
-     * Applies a late result to the login whose data is still cached, even if it is already offline.
-     * Never creates or removes an entry.
+     * Applies a late result to the login whose data is still cached, even if that login is offline.
      *
      * @return whether that login still owned the caches and the action ran
      */
@@ -297,10 +235,10 @@ public class PlayerLoadCoordinator {
     // ------------------------------------------------------------ readiness
 
     /**
-     * Reads readiness of the player's latest login; never touches caches or the database.
+     * Reads readiness of the player's latest login, without touching caches or the database.
      *
-     * @return the latest generation and its readiness, or generation 0 and {@code UNAVAILABLE}
-     *         if the player never connected
+     * @return the latest generation and its readiness; generation 0 and {@code UNAVAILABLE} if the
+     *         player never connected
      */
     public PlayerDataReadiness getReadiness(UUID player) {
         Objects.requireNonNull(player, "player");
@@ -316,9 +254,8 @@ public class PlayerLoadCoordinator {
     }
 
     /**
-     * Marks the exact current login failed while it is still loading. A ready login cannot be
-     * downgraded, an offline login stays unloadable, and a stale callback cannot touch a newer
-     * login.
+     * Marks the exact current login failed while it is still loading. A ready or offline login and
+     * a newer login are never touched.
      *
      * @return whether readiness changed from {@code LOADING} to {@code FAILED}
      */
@@ -330,12 +267,9 @@ public class PlayerLoadCoordinator {
     }
 
     /**
-     * Runs the post-load unlock checks for the online, loading login that owns the caches and marks
-     * it {@code READY} on success.
-     *
-     * <p>The caller must already run in the player's context; the action must be short. Readiness
-     * stays {@code LOADING} while it runs. If it throws, the exception propagates and the login
-     * stays loading, so the caller can mark it failed.</p>
+     * Runs the post-load checks for the online login that owns the caches and marks it {@code READY}
+     * on success. Readiness stays {@code LOADING} while the checks run; if they throw, the exception
+     * propagates and the caller marks the login failed.
      *
      * @return whether the checks ran and the login became {@code READY}
      */
@@ -356,44 +290,43 @@ public class PlayerLoadCoordinator {
     // ------------------------------------------------------------ unloading offline players
 
     /**
-     * Unloads an offline player's caches if the condition still allows it, then forgets the entry.
-     * A rejected condition keeps the entry so a later save can retry.
+     * Runs the cleanup of an offline player if the condition allows it, then forgets the entry. A
+     * rejected condition keeps the entry so a later save can retry.
      *
      * @param condition short in-memory check, e.g. "no unsaved changes"
      * @return whether the cleanup ran
      */
     public boolean applyIfInactive(UUID player, BooleanSupplier condition, Runnable cleanup) {
-        return runAndForgetIf(player,
-                state -> state.presence == Presence.OFFLINE && condition.getAsBoolean(),
-                cleanup);
+        return applyIfInactive(player, state -> true, condition, cleanup);
     }
 
-    /**
-     * Like {@link #applyIfInactive(UUID, BooleanSupplier, Runnable)}, but only for the exact login
-     * that ended; a new login in between prevents the cleanup.
-     */
+    /** Like the UUID variant, but only for the exact login that ended; a rejoin prevents it. */
     public boolean applyIfInactive(Session session, BooleanSupplier condition, Runnable cleanup) {
-        return runAndForgetIf(session.player(),
-                state -> state.presence == Presence.OFFLINE && state.is(session)
+        return applyIfInactive(session.player(), state -> state.is(session), condition, cleanup);
+    }
+
+    private boolean applyIfInactive(
+            UUID player,
+            Predicate<SessionState> sameLogin,
+            BooleanSupplier condition,
+            Runnable cleanup
+    ) {
+        return runAndForgetIf(player,
+                state -> state.presence == Presence.OFFLINE && sameLogin.test(state)
                         && condition.getAsBoolean(),
                 cleanup);
     }
 
     // ------------------------------------------------------------ operation queue
 
-    /**
-     * Appends asynchronous work to the player's queue; it starts after the player's previous
-     * operation finished, regardless of that operation's outcome.
-     *
-     * @return the operation's own result or failure
-     */
+    /** Appends work to the player's queue; it starts after the previous operation, whatever its outcome. */
     public <T> CompletableFuture<T> enqueue(UUID player, Supplier<CompletableFuture<T>> operation) {
         return queue.enqueue(player, operation);
     }
 
     // ------------------------------------------------------------ helpers
 
-    /** Checks and acts atomically on the player's entry; keeps the entry. */
+    /** Checks and acts atomically on the player's entry and keeps it. */
     private boolean runIf(UUID player, Predicate<SessionState> guard, Consumer<SessionState> action) {
         AtomicBoolean ran = new AtomicBoolean();
         sessions.computeIfPresent(player, (ignored, state) -> {

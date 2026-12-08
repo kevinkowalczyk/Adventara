@@ -7,6 +7,7 @@ import io.github.kevinkowalczyk.adventara.npc.application.port.NpcPresentationPo
 import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcPresentationUseCase;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
 import io.github.kevinkowalczyk.adventara.npc.application.port.NpcDefinitionSource;
+import io.github.kevinkowalczyk.adventara.shared.application.async.Futures;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -192,8 +193,7 @@ public final class NpcPresentationService implements NpcPresentationUseCase {
     /** Returns an immutable, id-sorted batch after every member has completed. */
     private CompletionStage<Map<String, NpcPresentationResult>> collect(
             Map<String, CompletableFuture<NpcPresentationResult>> results) {
-        CompletableFuture<?>[] futures = results.values().toArray(CompletableFuture[]::new);
-        return CompletableFuture.allOf(futures).thenApply(ignored -> {
+        return Futures.allOf(results.values()).thenApply(ignored -> {
             Map<String, NpcPresentationResult> completedResults = new TreeMap<>();
             results.forEach((id, result) -> completedResults.put(id, result.join()));
             return Collections.unmodifiableMap(completedResults);

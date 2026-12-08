@@ -4,6 +4,7 @@ import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.En
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerDataPart;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PreparedPlayerDataLoad;
+import io.github.kevinkowalczyk.adventara.shared.application.async.Futures;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -15,25 +16,12 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 /**
- * Loads, saves and unloads all {@link PlayerDataPart}s of a player as one unit.
+ * Loads, saves and unloads all {@link PlayerDataPart}s of a player as one unit. Every operation
+ * runs in the player's {@link PlayerLoadCoordinator} queue; the sequence is in
+ * {@code docs/architecture/playerdata/lifecycle.md}.
  *
- * <p>Every operation runs in the player's queue of the {@link PlayerLoadCoordinator}, so a save,
- * a logout and a rejoin for the same player never overlap. Login generations decide whether a
- * result may still touch the caches:</p>
- * <ul>
- *   <li><b>Load:</b> read all parts from the database, then publish them only if the login that
- *       requested them is still current. A rejoin before the previous logout finished unloading
- *       adopts the cached data instead of reading stale rows.</li>
- *   <li><b>Save:</b> write a snapshot of every part and mark the player clean only for the dirty
- *       version captured before writing; changes made meanwhile stay dirty.</li>
- *   <li><b>Logout:</b> end the session, wait until running encounters have applied their results,
- *       then save and unload. Data stays cached if saving fails or the player rejoined.</li>
- *   <li><b>Abandoned login:</b> queued behind the login's own load, so whatever it published is
- *       removed again. Nothing is saved: a pending login has not changed anything yet.</li>
- * </ul>
- *
- * <p>The order of the parts is irrelevant: a failed save keeps the player dirty, so every part
- * is written again on the next attempt.</p>
+ * <p>The order of the parts does not matter: a failed save keeps the player dirty, so the next
+ * attempt writes all of them again.</p>
  */
 @Slf4j
 @Service
@@ -86,7 +74,7 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
         List<CompletableFuture<PreparedPlayerDataLoad>> reads = parts.stream()
                 .map(part -> part.prepareLoad(player))
                 .toList();
-        return CompletableFuture.allOf(reads.toArray(CompletableFuture[]::new))
+        return Futures.allOf(reads)
                 .thenApply(ignored -> {
                     boolean applied = loadCoordinator.applyLoadedData(
                             session, () -> reads.forEach(read -> read.join().apply()));
@@ -135,7 +123,7 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
                 .stream()
                 .map(this::save)
                 .toList();
-        return CompletableFuture.allOf(saves.toArray(CompletableFuture[]::new));
+        return Futures.allOf(saves);
     }
 
     @Override
@@ -186,18 +174,15 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
 
     /** Lets running encounters record their results before the final save captures the data. */
     private void stopEncounters(PlayerLoadCoordinator.Session session, CompletableFuture<Void> outcomesApplied) {
-        try {
-            encounters.stopForPlayer(session.player(), session.generation())
-                    .whenComplete((ignored, failure) -> {
-                        if (failure == null) {
-                            outcomesApplied.complete(null);
-                        } else {
-                            outcomesApplied.completeExceptionally(failure);
-                        }
-                    });
-        } catch (RuntimeException failure) {
-            outcomesApplied.completeExceptionally(failure);
-        }
+        Futures.call(() -> encounters.stopForPlayer(session.player(), session.generation())
+                        .toCompletableFuture())
+                .whenComplete((ignored, failure) -> {
+                    if (failure == null) {
+                        outcomesApplied.complete(null);
+                    } else {
+                        outcomesApplied.completeExceptionally(failure);
+                    }
+                });
     }
 
     /** Saves the finished login after result processing and removes only clean offline data. */

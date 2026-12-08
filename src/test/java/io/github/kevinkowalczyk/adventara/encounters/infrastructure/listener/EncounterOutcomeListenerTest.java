@@ -19,6 +19,7 @@ import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventPub
 import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
+import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -100,7 +101,7 @@ public class EncounterOutcomeListenerTest {
     @Test
     void rejoinBeforeCacheHandover_ShouldStillApplyTheOldResultForItsPendingSave() {
         // Arrange
-        coordinator.endCurrentSession(player);
+        PlayerLogins.leave(coordinator, player);
         var newer = PlayerLogins.join(coordinator, player);
         // Act
         var applied = listener.publish(result(EncounterOutcome.COMPLETED)).toCompletableFuture();
@@ -128,7 +129,7 @@ public class EncounterOutcomeListenerTest {
     @Test
     void unloadedPlayer_ShouldAcknowledgeWithoutRecreatingCacheData() {
         // Arrange
-        coordinator.endCurrentSession(player);
+        PlayerLogins.leave(coordinator, player);
         coordinator.applyIfInactive(login, () -> true, () -> cache.remove(player));
         // Act
         var applied = listener.publish(result(EncounterOutcome.FAILED)).toCompletableFuture();

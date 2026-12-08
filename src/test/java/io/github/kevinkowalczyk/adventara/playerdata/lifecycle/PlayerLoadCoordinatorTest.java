@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerDataReadiness;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerDataReadinessState;
+import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.Nested;
@@ -116,7 +117,7 @@ class PlayerLoadCoordinatorTest {
         @Test
         void applyIfCurrent_ShouldNotRun_AfterLogout() {
             var login = online();
-            coordinator.endCurrentSession(player);
+            PlayerLogins.leave(coordinator, player);
 
             assertThat(coordinator.applyIfCurrent(login, () -> {
                 throw new AssertionError("an offline login must not change data");
@@ -149,7 +150,7 @@ class PlayerLoadCoordinatorTest {
         @Test
         void oldLogin_ShouldOwnTheCache_UntilTheNewLoginPublishes() {
             var first = loadedAndOnline();
-            coordinator.endCurrentSession(player);
+            PlayerLogins.leave(coordinator, player);
             var second = pending();
             assertThat(coordinator.applyIfSameSession(first, () -> { })).isTrue();
 
@@ -162,7 +163,7 @@ class PlayerLoadCoordinatorTest {
         @Test
         void failedPublication_ShouldKeepTheOldOwner() {
             var first = loadedAndOnline();
-            coordinator.endCurrentSession(player);
+            PlayerLogins.leave(coordinator, player);
             var second = pending();
 
             assertThatThrownBy(() -> coordinator.applyLoadedData(second, () -> {
@@ -249,7 +250,7 @@ class PlayerLoadCoordinatorTest {
         @Test
         void markFailed_ShouldNotTouchAnOfflineLogin() {
             var login = loadedAndOnline();
-            coordinator.endCurrentSession(player);
+            PlayerLogins.leave(coordinator, player);
 
             assertThat(coordinator.markFailed(login)).isFalse();
             assertThat(readiness()).isEqualTo(UNAVAILABLE);
@@ -271,7 +272,7 @@ class PlayerLoadCoordinatorTest {
         void getReadiness_ShouldBeUnavailable_AfterLogoutAndForUnknownPlayers() {
             var login = ready();
 
-            coordinator.endCurrentSession(player);
+            PlayerLogins.leave(coordinator, player);
 
             assertThat(coordinator.getReadiness(player))
                     .isEqualTo(new PlayerDataReadiness(login.generation(), UNAVAILABLE));
@@ -295,7 +296,7 @@ class PlayerLoadCoordinatorTest {
         @Test
         void applyIfInactive_ShouldKeepTheEntry_WhenTheConditionRefuses() {
             var login = online();
-            coordinator.endCurrentSession(player);
+            PlayerLogins.leave(coordinator, player);
 
             assertThat(coordinator.applyIfInactive(login, () -> false, failIfRun())).isFalse();
             assertThat(coordinator.getReadiness(player).generation()).isEqualTo(login.generation());
@@ -304,7 +305,7 @@ class PlayerLoadCoordinatorTest {
         @Test
         void applyIfInactive_ShouldNotUnload_WhenANewLoginStartedMeanwhile() {
             var ended = online();
-            coordinator.endCurrentSession(player);
+            PlayerLogins.leave(coordinator, player);
             pending();
 
             assertThat(coordinator.applyIfInactive(ended, () -> true, failIfRun())).isFalse();

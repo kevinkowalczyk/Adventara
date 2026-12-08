@@ -26,12 +26,20 @@ public final class PlayerLogins {
      */
     public static PlayerLoadCoordinator.Session join(PlayerLoadCoordinator coordinator, UUID player) {
         if (coordinator.isOnline(player)) {
-            coordinator.endCurrentSession(player);
+            leave(coordinator, player);
         }
         PlayerLoadCoordinator.Session session = coordinator.beginPendingSession(player)
                 .orElseThrow();
         coordinator.activate(player);
         return session;
+    }
+
+    /**
+     * Ends the player's current login like a logout, without saving. Returns that login.
+     */
+    public static PlayerLoadCoordinator.Session leave(PlayerLoadCoordinator coordinator, UUID player) {
+        return coordinator.endSessionAndEnqueue(player, session -> CompletableFuture.completedFuture(null))
+                .session();
     }
 
     /** Puts the player in the world and loads all player data parts for that login. */

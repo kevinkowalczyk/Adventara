@@ -21,6 +21,7 @@ import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.Encoun
 import io.github.kevinkowalczyk.adventara.encounters.application.model.EncounterStartResult;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
+import io.github.kevinkowalczyk.adventara.shared.application.async.Futures;
 import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventPublisher;
 import jakarta.annotation.PreDestroy;
 import java.time.Duration;
@@ -129,8 +130,8 @@ public class EncounterSessionService implements EncounterStartUseCase, Encounter
                         session.encounter.id(), session.id, failure);
             }
         }));
-        return CompletableFuture.allOf(attempts.stream().map(session -> session.outcomeApplied)
-                .toArray(CompletableFuture<?>[]::new)).minimalCompletionStage();
+        return Futures.allOf(attempts.stream().map(session -> session.outcomeApplied).toList())
+                .minimalCompletionStage();
     }
 
     @Override
@@ -528,10 +529,9 @@ public class EncounterSessionService implements EncounterStartUseCase, Encounter
 
     /** Attempts every tracked removal and waits for all outcomes, including failed removals. */
     private CompletionStage<Void> removeEntities(EncounterSessionRuntime session) {
-        CompletableFuture<?>[] removals = session.snapshot().entityIds().stream()
+        return Futures.allOf(session.snapshot().entityIds().stream()
                 .map(entityId -> removeEntity(session, entityId).toCompletableFuture())
-                .toArray(CompletableFuture<?>[]::new);
-        return CompletableFuture.allOf(removals);
+                .toList());
     }
 
     /** Clears ownership after confirmed removal; failures remain tracked for a cleanup retry. */
