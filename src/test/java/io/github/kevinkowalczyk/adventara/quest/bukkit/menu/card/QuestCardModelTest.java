@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.card;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -31,7 +33,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 class QuestCardModelTest {
 
     static final CampaignSummary ALARM = new CampaignSummary(
-            "alarm", "The Ashwood Alarm", 1, List.of(QuestId.of("timber"), QuestId.of("defend")));
+            CampaignId.of("alarm"), "The Ashwood Alarm", 1, List.of(QuestId.of("timber"), QuestId.of("defend")));
     static final Function<QuestId, String> NAMES = id -> "Name of " + id;
 
     @Test

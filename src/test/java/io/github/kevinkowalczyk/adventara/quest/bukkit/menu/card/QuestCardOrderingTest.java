@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.card;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -18,9 +20,9 @@ import org.junit.jupiter.api.Test;
 class QuestCardOrderingTest {
 
     private static final CampaignSummary PROLOGUE = new CampaignSummary(
-            "prologue", "Arrival", 0, List.of(QuestId.of("harvest"), QuestId.of("firewood")));
+            CampaignId.of("prologue"), "Arrival", 0, List.of(QuestId.of("harvest"), QuestId.of("firewood")));
     private static final CampaignSummary ALARM = new CampaignSummary(
-            "alarm", "Alarm", 1, List.of(QuestId.of("timber"), QuestId.of("defend")));
+            CampaignId.of("alarm"), "Alarm", 1, List.of(QuestId.of("timber"), QuestId.of("defend")));
 
     @Test
     void comparator_ShouldPutReadyBeforeActiveThenTrackedCampaignThenStoryOrderThenName() {
@@ -33,7 +35,7 @@ class QuestCardOrderingTest {
                 entry("harvest", QuestStatus.ACTIVE, Optional.of(PROLOGUE)),
                 entry("ready_side", QuestStatus.READY, Optional.empty())));
 
-        entries.sort(QuestCardOrdering.comparator(Optional.of("alarm")));
+        entries.sort(QuestCardOrdering.comparator(Optional.of(CampaignId.of("alarm"))));
 
         assertThat(entries).extracting(entry -> entry.view().quest().id()).containsExactly(
                 QuestId.of("ready_side"), QuestId.of("timber"), QuestId.of("defend"), QuestId.of("harvest"), QuestId.of("firewood"), QuestId.of("alpha_side"), QuestId.of("zeta_side"));
