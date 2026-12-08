@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.domain.progress.model;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
@@ -15,7 +16,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class QuestProgressTest {
     private final EntityKillObjective objective =
-            new EntityKillObjective("kill", "Goblins", EnemyKey.minecraft("zombie"), 5);
+            new EntityKillObjective(ObjectiveKey.of("kill"), "Goblins", EnemyKey.minecraft("zombie"), 5);
 
     @Test
     void registerEntityKill_ShouldReportAnUnrestrictedProgressChange() {
@@ -27,7 +28,7 @@ class QuestProgressTest {
 
         // Assert
         assertThat(changed).isTrue();
-        assertThat(progress.getProgress("kill")).isEqualTo(1);
+        assertThat(progress.getProgress(ObjectiveKey.of("kill"))).isEqualTo(1);
     }
 
     @ParameterizedTest
@@ -41,7 +42,7 @@ class QuestProgressTest {
 
         // Assert
         assertThat(changed).isFalse();
-        assertThat(progress.getProgress("kill")).isZero();
+        assertThat(progress.getProgress(ObjectiveKey.of("kill"))).isZero();
     }
 
     @Test
@@ -54,7 +55,7 @@ class QuestProgressTest {
 
         // Assert
         assertThat(changed).isFalse();
-        assertThat(progress.getProgress("kill")).isEqualTo(5);
+        assertThat(progress.getProgress(ObjectiveKey.of("kill"))).isEqualTo(5);
     }
 
     @Test
@@ -63,14 +64,14 @@ class QuestProgressTest {
         var progress = tracker(0);
 
         // Act
-        progress.updateMilestone("kill", QuestProgressMileStone.NONE);
+        progress.updateMilestone(ObjectiveKey.of("kill"), QuestProgressMileStone.NONE);
 
         // Assert
         assertThat(progress.snapshot().milestones()).isEmpty();
-        assertThat(progress.getMilestone("kill")).isEqualTo(QuestProgressMileStone.NONE);
+        assertThat(progress.getMilestone(ObjectiveKey.of("kill"))).isEqualTo(QuestProgressMileStone.NONE);
     }
 
     private QuestProgress tracker(int current) {
-        return new QuestProgress(new HashMap<>(Map.of("kill", current)), new HashMap<>());
+        return new QuestProgress(new HashMap<>(Map.of(ObjectiveKey.of("kill"), current)), new HashMap<>());
     }
 }

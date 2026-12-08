@@ -14,7 +14,7 @@ class DeliveryObjectiveTest {
     void construct_ShouldRejectNonPositiveRequiredAmounts(int amount) {
         // Arrange / Act / Assert
         assertThatThrownBy(() -> new DeliveryObjective(
-                "supplies", "Deliver supplies", NpcId.of("farmer"), "minecraft:bread", amount))
+                ObjectiveKey.of("supplies"), "Deliver supplies", NpcId.of("farmer"), "minecraft:bread", amount))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("amount must be positive");
     }
@@ -24,10 +24,10 @@ class DeliveryObjectiveTest {
     void accessors_ShouldExposeTheValidatedDeliveryDefinition(int amount) {
         // Arrange
         var delivery = new DeliveryObjective(
-                "supplies", "Deliver supplies", NpcId.of("farmer"), "minecraft:bread", amount);
+                ObjectiveKey.of("supplies"), "Deliver supplies", NpcId.of("farmer"), "minecraft:bread", amount);
 
         // Act / Assert
-        assertThat(delivery.getKey()).isEqualTo("supplies");
+        assertThat(delivery.getKey()).isEqualTo(ObjectiveKey.of("supplies"));
         assertThat(delivery.getTitle()).isEqualTo("Deliver supplies");
         assertThat(delivery.getAmount()).isEqualTo(amount);
         assertThat(delivery.npcId()).isEqualTo(NpcId.of("farmer"));

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.integration;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -57,9 +58,9 @@ public class QuestProgressServiceIntegrationTest {
     private static final QuestId DISCOVER_ANCIENT_CITY_QUEST_ID =
             DaoIntegrationQuestTestConfig.DISCOVER_ANCIENT_CITY_QUEST_ID;
 
-    private static final String OAK_LOGS_OBJECTIVE_KEY = "oak_logs";
-    private static final String NIGHT_PATROL_OBJECTIVE_KEY = "night_patrol";
-    private static final String ANCIENT_CITY_OBJECTIVE_KEY = "ancient_city_sites";
+    private static final ObjectiveKey OAK_LOGS_OBJECTIVE_KEY = ObjectiveKey.of("oak_logs");
+    private static final ObjectiveKey NIGHT_PATROL_OBJECTIVE_KEY = ObjectiveKey.of("night_patrol");
+    private static final ObjectiveKey ANCIENT_CITY_OBJECTIVE_KEY = ObjectiveKey.of("ancient_city_sites");
     private static final String MINER_NPC_ID = "miner";
 
     private static final int INITIAL_PROGRESS = 0;

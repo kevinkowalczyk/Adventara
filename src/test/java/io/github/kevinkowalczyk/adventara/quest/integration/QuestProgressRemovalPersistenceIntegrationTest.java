@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.integration;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -38,7 +39,7 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 class QuestProgressRemovalPersistenceIntegrationTest {
 
     private static final QuestId QUEST = DaoIntegrationQuestTestConfig.GATHER_TIMBER_QUEST_ID;
-    private static final String OBJECTIVE = "oak_logs";
+    private static final ObjectiveKey OBJECTIVE = ObjectiveKey.of("oak_logs");
     private static final int REQUIRED = 12;
 
     @Autowired
@@ -105,7 +106,7 @@ class QuestProgressRemovalPersistenceIntegrationTest {
                 .containsKey(QuestId.of(QUEST.value()));
     }
 
-    private Map<String, Integer> persistedProgress() {
+    private Map<ObjectiveKey, Integer> persistedProgress() {
         return progressDao.getQuestProgress(player, QuestId.of(QUEST.value())).map(QuestProgress::asMap).orElse(Map.of());
     }
 

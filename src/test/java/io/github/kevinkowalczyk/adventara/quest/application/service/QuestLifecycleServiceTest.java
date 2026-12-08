@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -374,7 +375,7 @@ class QuestLifecycleServiceTest {
                 .method(availability)
                 .requirements(requirements)
                 .objectives(List.<Objective>of(
-                        new BlockTagObjective("logs", "Collect logs", new BlockTagKey("minecraft:logs"), 3)))
+                        new BlockTagObjective(ObjectiveKey.of("logs"), "Collect logs", new BlockTagKey("minecraft:logs"), 3)))
                 .build();
     }
 
