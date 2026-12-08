@@ -177,26 +177,31 @@ details.
 
 ## Identifiers as value objects
 
-Quest identifiers use the record `QuestId` (`quest.domain.model`) instead of `String`. Ports,
-services, caches, events and other features' domain models (campaign quest lists, dialogue
-conditions) all pass `QuestId`, so a quest id cannot be confused with an NPC, campaign or
-objective id.
+Quest identifiers use the record `QuestId` (`quest.domain.model`) and campaign identifiers the
+record `CampaignId` (`campaign.domain.model`) instead of `String`. Ports, services, caches, events
+and other features' models (campaign quest lists, dialogue conditions, quest menus and the
+sidebar) all pass these types, so a quest id cannot be confused with an NPC, campaign or
+objective id, and a campaign id not with a quest id.
 
-Plain strings exist only at the edges, where `QuestId.of(...)` and `value()` convert:
+Plain strings exist only at the edges, where `QuestId.of(...)` / `CampaignId.of(...)` and
+`value()` convert:
 
 | Edge | Where the conversion happens |
 |------|------------------------------|
 | Quest YAML | `QuestMapper` and `RequirementFactory`, after validation. Validators work on the raw config, so a blank id is reported as a configuration error instead of throwing. |
-| Campaign YAML | SnakeYAML builds `QuestId` itself from the generic `List<QuestId>` setter and the single-string constructor. |
-| Database | jOOQ DAOs call `value()` when writing and filtering, `QuestId.of` when reading. |
-| Bukkit | Commands, item/player data (`QuestPinStorage`) and the feature-neutral menu kit (`bukkit.gui`) keep strings; the quest adapters convert. |
-| Achievements, notifications | Their generic string identities stay; listeners pass `value()`. |
+| Campaign YAML | SnakeYAML builds `QuestId` and `CampaignId` itself from the bean's typed fields and generic `List` setters via the single-string constructor. A blank campaign id fails parsing, and the loader logs and skips that file. |
+| Database | jOOQ DAOs call `value()` when writing and filtering, `of` when reading. |
+| Bukkit | Commands, item/player data (`QuestPinStorage`) and the feature-neutral menu kit (`bukkit.gui`, e.g. `StoryMenuOpener.openStory`) keep strings; the quest and campaign adapters convert. |
+| Achievements, notifications | Their generic string identities stay (`AchievementTarget.CampaignId`, notification `subjectId`); listeners pass `value()`. |
 
-`QuestId.toString()` returns the raw value, so log messages and player-facing text are unchanged.
+`toString()` of both records returns the raw value, so log messages and player-facing text are
+unchanged.
 
-Comparing a `QuestId` with a `String` compiles but is always false (`equals`, `contains`,
-`Map.get`). When migrating further identifiers, run Error Prone's `CollectionIncompatibleType`
-and `EqualsIncompatibleType` checks once over main and test code to find such calls.
+Comparing an id record with a `String` compiles but is always false (`equals`, `contains`,
+`Map.get`, AssertJ `isEqualTo`). When migrating further identifiers, run Error Prone's
+`CollectionIncompatibleType` and `EqualsIncompatibleType` checks once over main and test code to
+find such calls, and search tests for assertions against string literals, which Error Prone does
+not see.
 
 ## Architecture checks
 

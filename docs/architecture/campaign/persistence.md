@@ -7,8 +7,8 @@
 `CampaignCacheImpl` keeps two concurrent maps:
 
 ```text
-UUID -> campaign id -> CampaignStatus
-UUID -> tracked campaign id
+UUID -> CampaignId -> CampaignStatus
+UUID -> tracked CampaignId
 ```
 
 Status and tracking are separate because several campaigns may be in progress while only one may be selected for presentation.
@@ -29,7 +29,7 @@ Reads return immutable copies or optionals. `getAllCached` also copies nested st
 
 `player_tracked_campaign` stores at most one campaign per player. Its composite foreign key references the corresponding row in `player_campaigns`, so a tracked campaign cannot exist without player status. Player deletion cascades through both tables.
 
-Campaign IDs remain text because definitions are configuration-owned and no campaign-definition table currently exists. Player UUIDs are resolved to compact numeric IDs through `PlayerRepository`.
+Campaign IDs remain text because definitions are configuration-owned and no campaign-definition table currently exists. The DAO converts at this edge: `CampaignId.value()` when writing and filtering, `CampaignId.of` when reading. Player UUIDs are resolved to compact numeric IDs through `PlayerRepository`.
 
 ## DAO behavior
 
@@ -39,7 +39,7 @@ Campaign IDs remain text because definitions are configuration-owned and no camp
 - batch-updates cached statuses during save;
 - reads status maps without creating unknown players;
 - upserts or deletes the tracked selection independently;
-- exposes focused status and missing-ID queries used by services and tests.
+- exposes focused status and missing-ID queries (`getCampaignIdsWithStatus`, `getMissingCampaignIds`, `getTrackedCampaignId`) used by services and tests.
 
 Status saving updates existing rows rather than inserting them. New rows are created explicitly by `CampaignStatusInitializer.initializeMissing` through `CampaignStatusRepository.insertInitial`, which guarantees a defined initial state.
 
