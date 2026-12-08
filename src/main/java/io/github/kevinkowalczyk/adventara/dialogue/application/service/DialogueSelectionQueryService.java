@@ -5,6 +5,7 @@ import io.github.kevinkowalczyk.adventara.dialogue.application.port.DialogueDefi
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.inbound.DialogueSelectionQuery;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.condition.ConditionContext;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.selection.DialogueSelector;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -23,7 +24,7 @@ public class DialogueSelectionQueryService implements DialogueSelectionQuery {
     }
 
     @Override
-    public boolean hasSelectedDialogue(ConditionContext context, String npcId) {
+    public boolean hasSelectedDialogue(ConditionContext context, NpcId npcId) {
         return selector.select(context, definitions.findByNpcId(npcId)).isPresent();
     }
 }

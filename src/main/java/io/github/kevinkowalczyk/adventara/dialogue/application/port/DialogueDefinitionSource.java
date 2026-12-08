@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.dialogue.application.port;
 
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import java.util.List;
 import java.util.Optional;
 
@@ -17,7 +18,7 @@ public interface DialogueDefinitionSource {
      * @param npcId the stable NPC identifier
      * @return the conversations assigned to the NPC, or an empty list when there are none
      */
-    List<Dialogue> findByNpcId(String npcId);
+    List<Dialogue> findByNpcId(NpcId npcId);
 
     /**
      * Finds a configured conversation by its stable identifier.

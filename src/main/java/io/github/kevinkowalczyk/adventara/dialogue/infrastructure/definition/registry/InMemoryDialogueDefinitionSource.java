@@ -6,6 +6,7 @@ import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.registry.DialogueRegistry;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
 import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcCatalogQuery;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
@@ -14,7 +15,7 @@ import java.util.*;
 public class InMemoryDialogueDefinitionSource implements DialogueDefinitionSource {
 
     private final Map<String, Dialogue> dialoguesById;
-    private final Map<String, List<Dialogue>> dialoguesByNpcId;
+    private final Map<NpcId, List<Dialogue>> dialoguesByNpcId;
 
     public InMemoryDialogueDefinitionSource(DialogueRegistry registry, NpcCatalogQuery npcCatalog) {
         Map<String, Dialogue> byId = new LinkedHashMap<>();
@@ -27,7 +28,7 @@ public class InMemoryDialogueDefinitionSource implements DialogueDefinitionSourc
 
         dialoguesById = Map.copyOf(byId);
 
-        Map<String, List<Dialogue>> byNpcId = new LinkedHashMap<>();
+        Map<NpcId, List<Dialogue>> byNpcId = new LinkedHashMap<>();
         for (NpcDefinition npc : npcCatalog.all()) {
             List<String> dialogueIds = npc.dialogues();
 
@@ -54,7 +55,7 @@ public class InMemoryDialogueDefinitionSource implements DialogueDefinitionSourc
     }
 
     @Override
-    public List<Dialogue> findByNpcId(String npcId) {
+    public List<Dialogue> findByNpcId(NpcId npcId) {
 
         if (npcId == null) {
             return List.of();

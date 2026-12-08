@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.dialogue.application.service;
 
 import io.github.kevinkowalczyk.adventara.encounters.domain.events.EncounterStartRequestedEvent;
 import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcCatalogQuery;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestInteractionUseCase;
 import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.dialogue.application.model.DialogueView;
@@ -67,7 +68,7 @@ public class DialogueConversationService
     }
 
     @Override
-    public boolean start(UUID player, String npcId, DialogueInput heldInput) {
+    public boolean start(UUID player, NpcId npcId, DialogueInput heldInput) {
         List<Dialogue> candidates = definitions.findByNpcId(npcId);
         if (candidates.isEmpty()) {
             return false;
