@@ -4,7 +4,7 @@ import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import java.util.Objects;
 
 /** An objective completed by handing items to an NPC. */
-public record DeliveryObjective(String key, String title, NpcId npcId, String item, int amount)
+public record DeliveryObjective(ObjectiveKey key, String title, NpcId npcId, String item, int amount)
         implements Objective {
 
     public DeliveryObjective {
@@ -19,7 +19,7 @@ public record DeliveryObjective(String key, String title, NpcId npcId, String it
     }
 
     @Override
-    public String getKey() {
+    public ObjectiveKey getKey() {
         return key;
     }
 

@@ -4,7 +4,7 @@ package io.github.kevinkowalczyk.adventara.quest.domain.model.objective;
 public sealed interface Objective permits DeliveryObjective, StructureObjective, BlockTagObjective,
         BlockObjective, EntityKillObjective {
 
-    String getKey();
+    ObjectiveKey getKey();
 
     String getTitle();
 
