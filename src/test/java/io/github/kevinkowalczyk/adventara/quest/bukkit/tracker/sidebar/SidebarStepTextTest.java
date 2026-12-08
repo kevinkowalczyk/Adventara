@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.tracker.sidebar;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -14,7 +15,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 class SidebarStepTextTest {
 
-    private static final CampaignGuidanceContact ELIN = new CampaignGuidanceContact("farmer", "Farmer Elin");
+    private static final CampaignGuidanceContact ELIN = new CampaignGuidanceContact(NpcId.of("farmer"), "Farmer Elin");
 
     @Test
     void of_ShouldOmitStepsTheQuestListAlreadyShows() {

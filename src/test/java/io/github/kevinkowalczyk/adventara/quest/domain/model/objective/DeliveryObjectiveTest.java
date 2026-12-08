@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.domain.model.objective;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -13,7 +14,7 @@ class DeliveryObjectiveTest {
     void construct_ShouldRejectNonPositiveRequiredAmounts(int amount) {
         // Arrange / Act / Assert
         assertThatThrownBy(() -> new DeliveryObjective(
-                "supplies", "Deliver supplies", "farmer", "minecraft:bread", amount))
+                "supplies", "Deliver supplies", NpcId.of("farmer"), "minecraft:bread", amount))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("amount must be positive");
     }
@@ -23,13 +24,13 @@ class DeliveryObjectiveTest {
     void accessors_ShouldExposeTheValidatedDeliveryDefinition(int amount) {
         // Arrange
         var delivery = new DeliveryObjective(
-                "supplies", "Deliver supplies", "farmer", "minecraft:bread", amount);
+                "supplies", "Deliver supplies", NpcId.of("farmer"), "minecraft:bread", amount);
 
         // Act / Assert
         assertThat(delivery.getKey()).isEqualTo("supplies");
         assertThat(delivery.getTitle()).isEqualTo("Deliver supplies");
         assertThat(delivery.getAmount()).isEqualTo(amount);
-        assertThat(delivery.npcId()).isEqualTo("farmer");
+        assertThat(delivery.npcId()).isEqualTo(NpcId.of("farmer"));
         assertThat(delivery.item()).isEqualTo("minecraft:bread");
     }
 }

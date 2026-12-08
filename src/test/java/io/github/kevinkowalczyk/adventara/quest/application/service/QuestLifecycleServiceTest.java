@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -46,6 +47,7 @@ class QuestLifecycleServiceTest {
     private static final QuestId SKILLED_QUEST = QuestId.of("veteran_patrol");
     private static final QuestId OUT_OF_SCOPE_QUEST = QuestId.of("other_campaign_quest");
     private static final QuestId NPC = QuestId.of("miner");
+    private static final NpcId NPC_ID = NpcId.of("miner");
 
     private final UUID player = UUID.randomUUID();
     private final InMemoryQuestStatusStore statuses = new InMemoryQuestStatusStore();
@@ -58,7 +60,7 @@ class QuestLifecycleServiceTest {
     private final QuestCatalogService catalog = InMemoryQuestDefinitions.catalogOf(List.of(
             quest(QUEST.value(), Availability.DEFAULT, List.of()),
             quest(FOLLOW_UP.value(), Availability.DEFAULT, List.of(new CompletedQuestRequirement(QUEST))),
-            quest(NPC_QUEST.value(), Availability.DEFAULT, List.of(new TalkToNpcRequirement(NPC.value()))),
+            quest(NPC_QUEST.value(), Availability.DEFAULT, List.of(new TalkToNpcRequirement(NPC_ID))),
             quest(DIALOGUE_QUEST.value(), Availability.DIALOGUE, List.of()),
             quest(SKILLED_QUEST.value(), Availability.DEFAULT,
                     List.of(new SkillLevelRequirement(SkillType.COMBAT, 3))),
@@ -141,7 +143,7 @@ class QuestLifecycleServiceTest {
     void interactAtNpc_ShouldUnlockAndAcceptLockedQuestInOneClickWhenNpcRequirementIsMet() {
         given(NPC_QUEST, QuestStatus.LOCKED);
 
-        lifecycle.interactAtNpc(player, NPC_QUEST, NPC.value());
+        lifecycle.interactAtNpc(player, NPC_QUEST, NPC_ID);
 
         assertThat(statuses.get(player, NPC_QUEST)).contains(QuestStatus.ACTIVE);
         assertThat(progress.get(player, NPC_QUEST)).isPresent();
@@ -153,14 +155,14 @@ class QuestLifecycleServiceTest {
     @Test
     void interactAtNpc_ShouldKeepQuestLockedWhileOtherRequirementsAreMissing() {
         Quest guarded = quest("guarded", Availability.DEFAULT, List.of(
-                new TalkToNpcRequirement(NPC.value()), new CompletedQuestRequirement(QUEST)));
+                new TalkToNpcRequirement(NPC_ID), new CompletedQuestRequirement(QUEST)));
         QuestCatalogService guardedCatalog = InMemoryQuestDefinitions.catalogOf(List.of(guarded));
         QuestLifecycleService guardedLifecycle = new QuestLifecycleService(guardedCatalog, statuses,
                 new QuestStatusWriter(statuses, events), new QuestProgressService(progress, guardedCatalog, events),
                 requirementContexts, player -> Set.of(QuestId.of("guarded")), events);
         given(QuestId.of("guarded"), QuestStatus.LOCKED);
 
-        guardedLifecycle.interactAtNpc(player, QuestId.of("guarded"), NPC.value());
+        guardedLifecycle.interactAtNpc(player, QuestId.of("guarded"), NPC_ID);
 
         assertThat(statuses.get(player, QuestId.of("guarded"))).contains(QuestStatus.LOCKED);
         assertThat(events.events()).isEmpty();
@@ -170,7 +172,7 @@ class QuestLifecycleServiceTest {
     void interactAtNpc_ShouldKeepQuestLockedForAnotherNpc() {
         given(NPC_QUEST, QuestStatus.LOCKED);
 
-        lifecycle.interactAtNpc(player, NPC_QUEST, "farmer");
+        lifecycle.interactAtNpc(player, NPC_QUEST, NpcId.of("farmer"));
 
         assertThat(statuses.get(player, NPC_QUEST)).contains(QuestStatus.LOCKED);
         assertThat(events.events()).isEmpty();
@@ -180,7 +182,7 @@ class QuestLifecycleServiceTest {
     void interactAtNpc_ShouldKeepLockedQuestWithoutDefinitionLocked() {
         given(QuestId.of("removed_quest"), QuestStatus.LOCKED);
 
-        lifecycle.interactAtNpc(player, QuestId.of("removed_quest"), NPC.value());
+        lifecycle.interactAtNpc(player, QuestId.of("removed_quest"), NPC_ID);
 
         assertThat(statuses.get(player, QuestId.of("removed_quest"))).contains(QuestStatus.LOCKED);
         assertThat(events.events()).isEmpty();
@@ -191,8 +193,8 @@ class QuestLifecycleServiceTest {
         given(NPC_QUEST, QuestStatus.UNLOCKED);
         given(QUEST, QuestStatus.READY);
 
-        lifecycle.interactAtNpc(player, NPC_QUEST, NPC.value());
-        lifecycle.interactAtNpc(player, QUEST, NPC.value());
+        lifecycle.interactAtNpc(player, NPC_QUEST, NPC_ID);
+        lifecycle.interactAtNpc(player, QUEST, NPC_ID);
 
         assertThat(statuses.get(player, NPC_QUEST)).contains(QuestStatus.ACTIVE);
         assertThat(statuses.get(player, QUEST)).contains(QuestStatus.COMPLETED);

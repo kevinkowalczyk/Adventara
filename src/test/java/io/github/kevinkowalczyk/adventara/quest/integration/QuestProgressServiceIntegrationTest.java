@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.integration;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -277,7 +278,7 @@ public class QuestProgressServiceIntegrationTest {
         eventBus.post(new NpcInteractionEvent(
                 player,
                 QuestId.of(GATHER_TIMBER_QUEST_ID.value()),
-                MINER_NPC_ID
+                NpcId.of(MINER_NPC_ID)
         ));
 
         assertThat(statusQuery.statusOf(player, QuestId.of(GATHER_TIMBER_QUEST_ID.value())))

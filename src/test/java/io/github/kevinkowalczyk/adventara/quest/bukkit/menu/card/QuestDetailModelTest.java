@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.card;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.delivery.domain.ItemKey;
 import static io.github.kevinkowalczyk.adventara.quest.bukkit.menu.card.QuestCardModelTest.ALARM;
@@ -88,11 +89,11 @@ class QuestDetailModelTest {
 
     @Test
     void of_ShouldAcceptALockedQuestAtTheNpcWhoseTalkRequirementIsTheLastOneMissing() {
-        Quest quest = defend().toBuilder().requirements(List.of(new TalkToNpcRequirement("farmer"))).build();
+        Quest quest = defend().toBuilder().requirements(List.of(new TalkToNpcRequirement(NpcId.of("farmer")))).build();
         QuestView atNpc = new QuestView(quest, QuestStatus.LOCKED, Map.of(),
-                new RequirementContext(Set.of(), List.of(), Optional.of("farmer")), Map.of("farmer", "Farmer Elin"));
+                new RequirementContext(Set.of(), List.of(), Optional.of(NpcId.of("farmer"))), Map.of(NpcId.of("farmer"), "Farmer Elin"));
 
-        QuestDetail detail = QuestDetailModel.of(atNpc, Optional.empty(), SidebarPresence.HIDDEN, NAMES, Optional.of("farmer"), REWARD_ITEM_LOOKUP);
+        QuestDetail detail = QuestDetailModel.of(atNpc, Optional.empty(), SidebarPresence.HIDDEN, NAMES, Optional.of(NpcId.of("farmer")), REWARD_ITEM_LOOKUP);
 
         assertThat(detail.primaryAction()).contains(QuestCardAction.ACCEPT);
         assertThat(detail.requirements()).containsExactly(new RequirementEntry("Talk to Farmer Elin", true));
@@ -102,9 +103,9 @@ class QuestDetailModelTest {
     @EnumSource(value = QuestStatus.class, names = "LOCKED",
             mode = EnumSource.Mode.EXCLUDE)
     void of_ShouldShowRequirementsAsMetOnceTheQuestWasUnlocked(QuestStatus status) {
-        Quest quest = defend().toBuilder().requirements(List.of(new TalkToNpcRequirement("farmer"))).build();
+        Quest quest = defend().toBuilder().requirements(List.of(new TalkToNpcRequirement(NpcId.of("farmer")))).build();
         QuestView inJournal = new QuestView(quest, status, Map.of(),
-                new RequirementContext(Set.of(), List.of(), Optional.empty()), Map.of("farmer", "Farmer Elin"));
+                new RequirementContext(Set.of(), List.of(), Optional.empty()), Map.of(NpcId.of("farmer"), "Farmer Elin"));
 
         QuestDetail detail = QuestDetailModel.of(inJournal, Optional.empty(), SidebarPresence.HIDDEN, NAMES, Optional.empty(), REWARD_ITEM_LOOKUP);
 
@@ -140,7 +141,7 @@ class QuestDetailModelTest {
                 .extracting(ObjectiveEntry::iconKey).isEqualTo("minecraft:coal_ore");
         assertThat(QuestDetailModel.objective(view, new StructureObjective("s", "Find", StructureType.values()[0], 1)))
                 .extracting(ObjectiveEntry::iconKey).isEqualTo("minecraft:filled_map");
-        assertThat(QuestDetailModel.objective(view, new DeliveryObjective("d", "Bring logs", "farmer", "oak_log", 12)))
+        assertThat(QuestDetailModel.objective(view, new DeliveryObjective("d", "Bring logs", NpcId.of("farmer"), "oak_log", 12)))
                 .extracting(ObjectiveEntry::iconKey, ObjectiveEntry::details)
                 .containsExactly("minecraft:chest", List.of("Deliver: 12 Oak Log", "To: Farmer Elin"));
     }

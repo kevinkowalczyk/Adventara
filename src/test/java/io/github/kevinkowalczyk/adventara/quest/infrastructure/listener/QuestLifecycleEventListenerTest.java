@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.listener;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -43,9 +44,9 @@ class QuestLifecycleEventListenerTest {
 
     @Test
     void onNpcInteraction_ShouldDelegateWithTheNpcIdentity() {
-        listener.onNpcInteraction(new NpcInteractionEvent(PLAYER, QUEST, "miner"));
+        listener.onNpcInteraction(new NpcInteractionEvent(PLAYER, QUEST, NpcId.of("miner")));
 
-        verify(interactions).interactAtNpc(PLAYER, QUEST, "miner");
+        verify(interactions).interactAtNpc(PLAYER, QUEST, NpcId.of("miner"));
     }
 
     @Test

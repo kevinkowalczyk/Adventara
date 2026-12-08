@@ -73,6 +73,18 @@ class ObjectivesRuleTest {
     }
 
     @Test
+    void validate_deliveryWithBlankNpcShouldReportNpc() {
+        testObjective.setType(ObjectiveType.DELIVERY);
+        testObjective.setTarget(null);
+        testObjective.setNpc("   ");
+        testObjective.setItem("oak_log");
+
+        assertThat(validate())
+                .extracting(ValidationResult::message)
+                .containsExactly(ObjectiveValidationMessages.deliveryHasNoNpc(testObjective.getKey()));
+    }
+
+    @Test
     void validate_deliveryWithoutItemShouldReportItem() {
         testObjective.setType(ObjectiveType.DELIVERY);
         testObjective.setTarget(null);

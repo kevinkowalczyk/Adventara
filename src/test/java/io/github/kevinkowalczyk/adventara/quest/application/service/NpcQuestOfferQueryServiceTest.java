@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.lenient;
@@ -49,7 +50,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class NpcQuestOfferQueryServiceTest {
 
     private static final UUID PLAYER_ID = UUID.fromString("73e30a56-aada-4924-8ac3-8935963f75ab");
-    private static final String NPC_ID = "watch_captain";
+    private static final NpcId NPC_ID = NpcId.of("watch_captain");
     private static final QuestId QUEST_ID = QuestId.of("routes_for_the_watch");
 
     @Mock private QuestCatalogQuery questCatalog;
@@ -103,7 +104,7 @@ class NpcQuestOfferQueryServiceTest {
     void findOffers_ShouldKeepLockedQuestHiddenWhenAnyRequirementFails() {
         // Arrange
         Quest wrongNpcQuest = quest("wrong_npc", Availability.DEFAULT,
-                new TalkToNpcRequirement("miner"));
+                new TalkToNpcRequirement(NpcId.of("miner")));
         Quest missingPrerequisiteQuest = quest("missing_prerequisite", Availability.DEFAULT,
                 new CompletedQuestRequirement(QuestId.of("unfinished")));
         Quest insufficientSkillQuest = quest("insufficient_skill", Availability.DEFAULT,
