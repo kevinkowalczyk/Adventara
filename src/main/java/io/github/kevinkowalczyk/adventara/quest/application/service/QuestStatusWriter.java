@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.application.port.QuestStatusStore;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestStatusUpdatedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
@@ -24,7 +25,7 @@ public class QuestStatusWriter {
     }
 
     /** Caches the new status and publishes {@link QuestStatusUpdatedEvent}. */
-    public void write(UUID player, String questId, QuestStatus status) {
+    public void write(UUID player, QuestId questId, QuestStatus status) {
         Objects.requireNonNull(player, "player");
         Objects.requireNonNull(questId, "questId");
         Objects.requireNonNull(status, "status");

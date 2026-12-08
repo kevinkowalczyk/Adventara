@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.port.inbound;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import java.util.Collection;
 import java.util.UUID;
 
@@ -17,5 +18,5 @@ public interface QuestUnlockUseCase {
      * Checks only the supplied quests, e.g. the quests of a campaign that just started, so quests
      * of other campaigns remain untouched.
      */
-    void unlockEligible(UUID player, Collection<String> questIds);
+    void unlockEligible(UUID player, Collection<QuestId> questIds);
 }

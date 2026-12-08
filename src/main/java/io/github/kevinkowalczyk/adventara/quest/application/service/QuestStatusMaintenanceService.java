@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.application.port.QuestStatusRepository;
 import io.github.kevinkowalczyk.adventara.quest.application.port.QuestStatusStore;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
@@ -24,8 +25,8 @@ public class QuestStatusMaintenanceService implements QuestStatusInitializer, Qu
 
     @Override
     public void initializeMissing(UUID player) {
-        Set<String> known = store.getAll(player).keySet();
-        List<String> missing = catalog.playableQuests().keySet().stream()
+        Set<QuestId> known = store.getAll(player).keySet();
+        List<QuestId> missing = catalog.playableQuests().keySet().stream()
                 .filter(questId -> !known.contains(questId))
                 .toList();
 
@@ -38,7 +39,7 @@ public class QuestStatusMaintenanceService implements QuestStatusInitializer, Qu
     }
 
     @Override
-    public boolean forceStatus(UUID player, String questId, QuestStatus status) {
+    public boolean forceStatus(UUID player, QuestId questId, QuestStatus status) {
         if (catalog.getQuest(questId).isEmpty()) {
             return false;
         }

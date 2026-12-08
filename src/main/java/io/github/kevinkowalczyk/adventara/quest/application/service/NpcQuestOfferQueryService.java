@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.PlayerQuestScopeQuery;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.condition.ConditionContext;
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.inbound.DialogueSelectionQuery;
@@ -65,7 +66,7 @@ public class NpcQuestOfferQueryService implements NpcQuestOfferQuery {
         Objects.requireNonNull(npcId, "npcId");
 
         ConditionContext playerState = dialogues.snapshot(playerId);
-        Set<String> visibleQuestIds = questScopeService.getCurrentQuestNames(playerId);
+        Set<QuestId> visibleQuestIds = questScopeService.getCurrentQuestNames(playerId);
         boolean npcMenuReachable = !hasSelectedDialogue(playerState, npcId)
                 || dialogueQuestMenus.isReachable(playerState, npcId);
         RequirementContext requirementContext = new RequirementContext(
@@ -80,7 +81,7 @@ public class NpcQuestOfferQueryService implements NpcQuestOfferQuery {
                 continue;
             }
 
-            String questId = quest.id();
+            QuestId questId = quest.id();
             QuestStatus status = playerState.questStatuses().get(questId);
             if (status == null) {
                 continue;
@@ -128,7 +129,7 @@ public class NpcQuestOfferQueryService implements NpcQuestOfferQuery {
         return dialogues.hasSelectedDialogue(playerState, npcId);
     }
 
-    private Set<String> completedQuestIds(ConditionContext playerState) {
+    private Set<QuestId> completedQuestIds(ConditionContext playerState) {
         // Missing status entries are intentionally excluded rather than treated as locked quests.
         return playerState.questStatuses().entrySet().stream()
                 .filter(entry -> entry.getValue() == QuestStatus.COMPLETED)
@@ -137,7 +138,7 @@ public class NpcQuestOfferQueryService implements NpcQuestOfferQuery {
     }
 
     /** Limits ordinary NPC offers to configured default quests in the current player scope. */
-    private boolean isVisibleDefaultQuest(Quest quest, Set<String> visibleQuestIds) {
+    private boolean isVisibleDefaultQuest(Quest quest, Set<QuestId> visibleQuestIds) {
         return quest != null
                 && quest.id() != null
                 && visibleQuestIds.contains(quest.id())

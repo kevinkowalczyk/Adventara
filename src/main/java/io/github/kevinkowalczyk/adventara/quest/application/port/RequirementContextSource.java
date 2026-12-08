@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.port;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.RequirementContext;
 import java.util.Optional;
 import java.util.Set;
@@ -18,5 +19,5 @@ public interface RequirementContextSource {
      * @param npcId NPC the player is interacting with, or empty outside NPC interactions
      * @return immutable context for one requirement evaluation
      */
-    RequirementContext contextFor(UUID player, Set<String> completedQuests, Optional<String> npcId);
+    RequirementContext contextFor(UUID player, Set<QuestId> completedQuests, Optional<String> npcId);
 }

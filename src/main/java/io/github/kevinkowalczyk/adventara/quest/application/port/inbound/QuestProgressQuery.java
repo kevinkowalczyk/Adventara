@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.port.inbound;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import java.util.Map;
 import java.util.UUID;
 
@@ -10,11 +11,11 @@ import java.util.UUID;
 public interface QuestProgressQuery {
 
     /** @return current objective count, or zero when the quest or objective is not tracked */
-    int currentProgress(UUID player, String questId, String objectiveKey);
+    int currentProgress(UUID player, QuestId questId, String objectiveKey);
 
     /** @return objective counts of one tracked quest, or an empty map when it is not tracked */
-    Map<String, Integer> progressOf(UUID player, String questId);
+    Map<String, Integer> progressOf(UUID player, QuestId questId);
 
     /** @return objective counts of every tracked quest of the player, indexed by quest key */
-    Map<String, Map<String, Integer>> allProgressOf(UUID player);
+    Map<QuestId, Map<String, Integer>> allProgressOf(UUID player);
 }

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.port.inbound;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import java.util.UUID;
 
@@ -17,5 +18,5 @@ public interface QuestStatusAdministration {
      * @param status status to force
      * @return {@code false} if the quest is unknown and nothing was changed
      */
-    boolean forceStatus(UUID player, String questId, QuestStatus status);
+    boolean forceStatus(UUID player, QuestId questId, QuestStatus status);
 }

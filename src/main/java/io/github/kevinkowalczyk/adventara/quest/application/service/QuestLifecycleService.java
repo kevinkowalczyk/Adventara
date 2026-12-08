@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.application.port.CampaignQuestPlayability;
 import io.github.kevinkowalczyk.adventara.quest.application.port.QuestStatusStore;
 import io.github.kevinkowalczyk.adventara.quest.application.port.RequirementContextSource;
@@ -62,7 +63,7 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
     }
 
     @Override
-    public void interact(UUID player, String questId) {
+    public void interact(UUID player, QuestId questId) {
         statusStore.get(player, questId)
                 .flatMap(QuestTransitions::interactionTarget)
                 .ifPresent(target -> {
@@ -75,7 +76,7 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
     }
 
     @Override
-    public void interactAtNpc(UUID player, String questId, String npcId) {
+    public void interactAtNpc(UUID player, QuestId questId, String npcId) {
         Optional<QuestStatus> current = statusStore.get(player, questId);
 
         if (current.isEmpty()) {
@@ -90,7 +91,7 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
     }
 
     @Override
-    public AcceptanceResult acceptFromDialogue(UUID player, String questId) {
+    public AcceptanceResult acceptFromDialogue(UUID player, QuestId questId) {
         Optional<QuestStatus> current = statusStore.get(player, questId);
 
         if (current.isEmpty()) {
@@ -110,7 +111,7 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
     }
 
     @Override
-    public void markReady(UUID player, String questId) {
+    public void markReady(UUID player, QuestId questId) {
         if (!hasStatus(player, questId, QuestStatus.ACTIVE)) {
             return;
         }
@@ -125,9 +126,9 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
     }
 
     @Override
-    public void unlockEligible(UUID player, Collection<String> questIds) {
+    public void unlockEligible(UUID player, Collection<QuestId> questIds) {
         RequirementContext context = requirementContexts.forPlayer(player);
-        Set<String> lockedQuests = statusStore.getAll(player).entrySet().stream()
+        Set<QuestId> lockedQuests = statusStore.getAll(player).entrySet().stream()
                 .filter(entry -> entry.getValue() == QuestStatus.LOCKED)
                 .map(Map.Entry::getKey)
                 .collect(Collectors.toUnmodifiableSet());
@@ -143,7 +144,7 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
     }
 
     /** UNLOCKED -> ACTIVE; starts tracking objective progress. */
-    private void activate(UUID player, String questId) {
+    private void activate(UUID player, QuestId questId) {
         if (!hasStatus(player, questId, QuestStatus.UNLOCKED)) {
             return;
         }
@@ -157,7 +158,7 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
      * READY -> COMPLETED for quests in the playable campaign scope. Completion grants rewards
      * synchronously through the completion event before dependent quests are unlocked.
      */
-    private void complete(UUID player, String questId) {
+    private void complete(UUID player, QuestId questId) {
         if (!campaignPlayability.playableQuestIds(player).contains(questId)
                 || !hasStatus(player, questId, QuestStatus.READY)) {
             return;
@@ -172,7 +173,7 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
      * LOCKED -> UNLOCKED -> ACTIVE in one interaction when every requirement, including talking
      * to the NPC, is met. The unlock event precedes the activation event.
      */
-    private void unlockAtNpc(UUID player, String questId, String npcId) {
+    private void unlockAtNpc(UUID player, QuestId questId, String npcId) {
         RequirementContext context = requirementContexts.forNpcInteraction(player, npcId);
 
         // A status may outlive its definition after a reload; such quests stay locked.
@@ -183,7 +184,7 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
     }
 
     /** LOCKED -> UNLOCKED without checking requirements. */
-    private void unlock(UUID player, String questId) {
+    private void unlock(UUID player, QuestId questId) {
         if (!hasStatus(player, questId, QuestStatus.LOCKED)) {
             return;
         }
@@ -196,7 +197,7 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
         return requirementEvaluator.areMet(quest.requirements(), context);
     }
 
-    private boolean hasStatus(UUID player, String questId, QuestStatus status) {
+    private boolean hasStatus(UUID player, QuestId questId, QuestStatus status) {
         return statusStore.get(player, questId).filter(status::equals).isPresent();
     }
 }

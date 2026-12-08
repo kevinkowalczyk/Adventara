@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.application.port.QuestStatusStore;
 import io.github.kevinkowalczyk.adventara.quest.application.port.RequirementContextSource;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.RequirementContext;
@@ -31,7 +32,7 @@ final class RequirementContextFactory {
         return contextSource.contextFor(player, completedQuests(player), Optional.of(npcId));
     }
 
-    private Set<String> completedQuests(UUID player) {
+    private Set<QuestId> completedQuests(UUID player) {
         return statusStore.getAll(player).entrySet().stream()
                 .filter(entry -> entry.getValue() == QuestStatus.COMPLETED)
                 .map(Map.Entry::getKey)

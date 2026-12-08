@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.port.inbound;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
@@ -37,5 +38,5 @@ public interface QuestProgressRecorder {
      *
      * @param amount positive increment; non-positive amounts are ignored
      */
-    void addDeliveryProgress(UUID player, String questId, String objectiveKey, int amount);
+    void addDeliveryProgress(UUID player, QuestId questId, String objectiveKey, int amount);
 }

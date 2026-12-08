@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.port;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import java.util.Collection;
 import java.util.UUID;
 
@@ -13,5 +14,5 @@ public interface QuestStatusRepository {
      * @param player player owning the rows; created if not persisted yet
      * @param questIds stable keys of known quest definitions; unknown keys are skipped
      */
-    void insertInitial(UUID player, Collection<String> questIds);
+    void insertInitial(UUID player, Collection<QuestId> questIds);
 }

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.port.inbound;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import java.util.Map;
 import java.util.Optional;
@@ -13,11 +14,11 @@ public interface QuestCatalogQuery {
      * @param questId stable quest key; {@code null} is treated as unknown
      * @return the definition, or empty for unknown keys
      */
-    Optional<Quest> getQuest(String questId);
+    Optional<Quest> getQuest(QuestId questId);
 
     /** @return immutable non-deprecated quests indexed by stable quest key */
-    Map<String, Quest> playableQuests();
+    Map<QuestId, Quest> playableQuests();
 
     /** @return immutable quests, including deprecated ones, indexed by stable quest key */
-    Map<String, Quest> allQuests();
+    Map<QuestId, Quest> allQuests();
 }

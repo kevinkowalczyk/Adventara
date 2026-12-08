@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.port;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import java.util.Map;
 import java.util.Optional;
@@ -12,11 +13,11 @@ import java.util.UUID;
 public interface QuestStatusStore {
 
     /** @return the cached status, or empty for unknown quests or players that are not loaded */
-    Optional<QuestStatus> get(UUID player, String questId);
+    Optional<QuestStatus> get(UUID player, QuestId questId);
 
     /** @return an immutable snapshot of all cached statuses of the player, possibly empty */
-    Map<String, QuestStatus> getAll(UUID player);
+    Map<QuestId, QuestStatus> getAll(UUID player);
 
     /** Replaces one cached status and marks the player dirty. */
-    void put(UUID player, String questId, QuestStatus status);
+    void put(UUID player, QuestId questId, QuestStatus status);
 }

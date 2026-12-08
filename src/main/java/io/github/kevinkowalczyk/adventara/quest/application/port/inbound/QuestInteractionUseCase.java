@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.port.inbound;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.lifecycle.AcceptanceResult;
 import java.util.UUID;
 
@@ -14,14 +15,14 @@ public interface QuestInteractionUseCase {
      * Handles a journal interaction: accepts an unlocked quest or hands in a ready quest that
      * belongs to the player's playable campaign scope.
      */
-    void interact(UUID player, String questId);
+    void interact(UUID player, QuestId questId);
 
     /**
      * Handles an interaction with an NPC offering or receiving the quest. Ready quests are handed
      * in, unlocked quests are accepted and locked quests are unlocked and accepted at once if all
      * requirements, including talking to this NPC, are met.
      */
-    void interactAtNpc(UUID player, String questId, String npcId);
+    void interactAtNpc(UUID player, QuestId questId, String npcId);
 
     /**
      * Starts a quest offered by a dialogue choice. Locked quests are unlocked without checking
@@ -29,5 +30,5 @@ public interface QuestInteractionUseCase {
      *
      * @return {@link AcceptanceResult#ACCEPTED} when the quest is active afterwards, otherwise why not
      */
-    AcceptanceResult acceptFromDialogue(UUID player, String questId);
+    AcceptanceResult acceptFromDialogue(UUID player, QuestId questId);
 }
