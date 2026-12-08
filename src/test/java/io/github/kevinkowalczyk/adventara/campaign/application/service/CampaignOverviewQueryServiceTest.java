@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -48,7 +49,7 @@ class CampaignOverviewQueryServiceTest {
         guidance.put(player, new CampaignGuidance(1, CampaignGuidanceState.AVAILABLE,
                 Optional.of(CampaignId.of("alarm")), List.of(new CampaignGuidanceStep(QuestId.of("defend"), "Defend Ashwood",
                         CampaignGuidanceAction.UNLOCK_AT_NPC,
-                        Optional.of(new CampaignGuidanceContact("farmer", "Farmer Elin")), List.of()))));
+                        Optional.of(new CampaignGuidanceContact(NpcId.of("farmer"), "Farmer Elin")), List.of()))));
 
         List<CampaignOverviewEntry> result = query.overviewFor(player);
 

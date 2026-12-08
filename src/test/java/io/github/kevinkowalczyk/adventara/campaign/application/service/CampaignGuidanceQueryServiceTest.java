@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -74,9 +75,9 @@ class CampaignGuidanceQueryServiceTest {
         fixture.statuses.values.putAll(Map.of(QuestId.of("hunt"), QuestStatus.ACTIVE, QuestId.of("offer"), QuestStatus.LOCKED));
         fixture.progress.values.put(QuestId.of("hunt"), Map.of("spiders", 2));
         fixture.npcs.definitions = List.of(new NpcDefinition(
-                "farmer", "Farmer Elin", List.of(), "village", 42, 65, -31, 0));
-        fixture.npcOffers.byNpc.put("farmer", List.of(
-                new NpcQuestOffer("farmer", QuestId.of("offer"), NpcQuestOfferAction.UNLOCK_AT_NPC)));
+                NpcId.of("farmer"), "Farmer Elin", List.of(), "village", 42, 65, -31, 0));
+        fixture.npcOffers.byNpc.put(NpcId.of("farmer"), List.of(
+                new NpcQuestOffer(NpcId.of("farmer"), QuestId.of("offer"), NpcQuestOfferAction.UNLOCK_AT_NPC)));
 
         CampaignGuidance result = fixture.query.getGuidance(PLAYER_ID);
 
@@ -220,23 +221,23 @@ class CampaignGuidanceQueryServiceTest {
         NpcDefinition epsilon = npc("epsilon", "Merchant Sera");
         fixture.npcs.definitions = List.of(
                 zeta, blankName, alpha, duplicateAlpha, emptyName, epsilon);
-        fixture.npcOffers.byNpc.put("beta", List.of(new NpcQuestOffer(
-                "beta", QuestId.of("unlocked"), NpcQuestOfferAction.ACCEPT_AT_NPC)));
-        fixture.npcOffers.byNpc.put("gamma", List.of(new NpcQuestOffer(
-                "gamma", QuestId.of("unlocked"), NpcQuestOfferAction.ACCEPT_AT_NPC)));
-        fixture.npcOffers.byNpc.put("zeta", List.of(
-                new NpcQuestOffer("zeta", QuestId.of("unlocked"), NpcQuestOfferAction.ACCEPT_AT_NPC),
-                new NpcQuestOffer("ghost", QuestId.of("unlocked"), NpcQuestOfferAction.ACCEPT_AT_NPC),
-                new NpcQuestOffer("zeta", QuestId.of("npc_unlock"), NpcQuestOfferAction.UNLOCK_AT_NPC),
-                new NpcQuestOffer("zeta", QuestId.of("missing_status"), NpcQuestOfferAction.UNLOCK_AT_NPC),
-                new NpcQuestOffer("zeta", QuestId.of("missing_definition"), NpcQuestOfferAction.UNLOCK_AT_NPC),
-                new NpcQuestOffer("zeta", QuestId.of("standalone"), NpcQuestOfferAction.UNLOCK_AT_NPC)));
-        fixture.dialogueOffers.byNpc.put("alpha", List.of(
-                new DialogueQuestOffer("alpha", QuestId.of("dialogue_only")),
-                new DialogueQuestOffer("alpha", QuestId.of("npc_unlock")),
-                new DialogueQuestOffer("alpha", QuestId.of("missing_status"))));
-        fixture.dialogueOffers.byNpc.put("epsilon", List.of(
-                new DialogueQuestOffer("epsilon", QuestId.of("dialogue_only"))));
+        fixture.npcOffers.byNpc.put(NpcId.of("beta"), List.of(new NpcQuestOffer(
+                NpcId.of("beta"), QuestId.of("unlocked"), NpcQuestOfferAction.ACCEPT_AT_NPC)));
+        fixture.npcOffers.byNpc.put(NpcId.of("gamma"), List.of(new NpcQuestOffer(
+                NpcId.of("gamma"), QuestId.of("unlocked"), NpcQuestOfferAction.ACCEPT_AT_NPC)));
+        fixture.npcOffers.byNpc.put(NpcId.of("zeta"), List.of(
+                new NpcQuestOffer(NpcId.of("zeta"), QuestId.of("unlocked"), NpcQuestOfferAction.ACCEPT_AT_NPC),
+                new NpcQuestOffer(NpcId.of("ghost"), QuestId.of("unlocked"), NpcQuestOfferAction.ACCEPT_AT_NPC),
+                new NpcQuestOffer(NpcId.of("zeta"), QuestId.of("npc_unlock"), NpcQuestOfferAction.UNLOCK_AT_NPC),
+                new NpcQuestOffer(NpcId.of("zeta"), QuestId.of("missing_status"), NpcQuestOfferAction.UNLOCK_AT_NPC),
+                new NpcQuestOffer(NpcId.of("zeta"), QuestId.of("missing_definition"), NpcQuestOfferAction.UNLOCK_AT_NPC),
+                new NpcQuestOffer(NpcId.of("zeta"), QuestId.of("standalone"), NpcQuestOfferAction.UNLOCK_AT_NPC)));
+        fixture.dialogueOffers.byNpc.put(NpcId.of("alpha"), List.of(
+                new DialogueQuestOffer(NpcId.of("alpha"), QuestId.of("dialogue_only")),
+                new DialogueQuestOffer(NpcId.of("alpha"), QuestId.of("npc_unlock")),
+                new DialogueQuestOffer(NpcId.of("alpha"), QuestId.of("missing_status"))));
+        fixture.dialogueOffers.byNpc.put(NpcId.of("epsilon"), List.of(
+                new DialogueQuestOffer(NpcId.of("epsilon"), QuestId.of("dialogue_only"))));
 
         // Act
         CampaignGuidance guidance = fixture.query.getGuidance(PLAYER_ID);
@@ -257,28 +258,28 @@ class CampaignGuidanceQueryServiceTest {
                 step(QuestId.of("unlocked"), "  Timber for the Barricades  ",
                         CampaignGuidanceAction.ACCEPT_FROM_JOURNAL),
                 contactStep(QuestId.of("unlocked"), "  Timber for the Barricades  ",
-                        CampaignGuidanceAction.ACCEPT_AT_NPC, "beta", "beta"),
+                        CampaignGuidanceAction.ACCEPT_AT_NPC, NpcId.of("beta"), "beta"),
                 contactStep(QuestId.of("unlocked"), "  Timber for the Barricades  ",
-                        CampaignGuidanceAction.ACCEPT_AT_NPC, "gamma", "gamma"),
+                        CampaignGuidanceAction.ACCEPT_AT_NPC, NpcId.of("gamma"), "gamma"),
                 contactStep(QuestId.of("unlocked"), "  Timber for the Barricades  ",
-                        CampaignGuidanceAction.ACCEPT_AT_NPC, "zeta", "Miner Bram"),
+                        CampaignGuidanceAction.ACCEPT_AT_NPC, NpcId.of("zeta"), "Miner Bram"),
                 contactStep(QuestId.of("dialogue_only"), "Dialogue quest",
-                        CampaignGuidanceAction.ACCEPT_IN_DIALOGUE, "alpha", "Farmer Elin  "),
+                        CampaignGuidanceAction.ACCEPT_IN_DIALOGUE, NpcId.of("alpha"), "Farmer Elin  "),
                 contactStep(QuestId.of("dialogue_only"), "Dialogue quest",
-                        CampaignGuidanceAction.ACCEPT_IN_DIALOGUE, "epsilon", "Merchant Sera"),
+                        CampaignGuidanceAction.ACCEPT_IN_DIALOGUE, NpcId.of("epsilon"), "Merchant Sera"),
                 contactStep(QuestId.of("npc_unlock"), "Unlock quest",
-                        CampaignGuidanceAction.ACCEPT_IN_DIALOGUE, "alpha", "Farmer Elin  "),
+                        CampaignGuidanceAction.ACCEPT_IN_DIALOGUE, NpcId.of("alpha"), "Farmer Elin  "),
                 contactStep(QuestId.of("npc_unlock"), "Unlock quest",
-                        CampaignGuidanceAction.UNLOCK_AT_NPC, "zeta", "Miner Bram"));
+                        CampaignGuidanceAction.UNLOCK_AT_NPC, NpcId.of("zeta"), "Miner Bram"));
         assertThat(guidance.highlightedStep())
                 .contains(step(QuestId.of("ready_z"), "Ready Z", CampaignGuidanceAction.CLAIM_REWARD));
         assertThat(fixture.npcOffers.requestedNpcIds)
-                .containsExactly("alpha", "beta", "epsilon", "gamma", "zeta");
+                .containsExactly(NpcId.of("alpha"), NpcId.of("beta"), NpcId.of("epsilon"), NpcId.of("gamma"), NpcId.of("zeta"));
         assertThat(fixture.dialogueOffers.requestedNpcIds)
-                .containsExactly("alpha", "beta", "epsilon", "gamma", "zeta");
+                .containsExactly(NpcId.of("alpha"), NpcId.of("beta"), NpcId.of("epsilon"), NpcId.of("gamma"), NpcId.of("zeta"));
         assertThat(guidance.steps()).noneMatch(step ->
                 step.contact().map(CampaignGuidanceContact::npcId)
-                        .filter("ghost"::equals).isPresent());
+                        .filter(NpcId.of("ghost")::equals).isPresent());
         assertThat(fixture.quests.requestedIds).containsExactly(
                 QuestId.of("unlocked"), QuestId.of("ready_z"), QuestId.of("ready_a"), QuestId.of("active_z"), QuestId.of("active_a"), QuestId.of("dialogue_only"),
                 QuestId.of("npc_unlock"), QuestId.of("completed"), QuestId.of("missing_status"), QuestId.of("missing_definition"));
@@ -310,15 +311,15 @@ class CampaignGuidanceQueryServiceTest {
         fixture.statuses.values.put(QuestId.of("active_goal"), QuestStatus.LOCKED);
         fixture.statuses.values.put(QuestId.of("exploration"), QuestStatus.LOCKED);
         fixture.npcs.definitions = List.of(npc("farmer", "Farmer Elin"));
-        fixture.dialogueOffers.byNpc.put("farmer", List.of(
-                new DialogueQuestOffer("farmer", QuestId.of("first_story"))));
+        fixture.dialogueOffers.byNpc.put(NpcId.of("farmer"), List.of(
+                new DialogueQuestOffer(NpcId.of("farmer"), QuestId.of("first_story"))));
 
         // Act
         CampaignGuidance first = fixture.query.getGuidance(PLAYER_ID);
         fixture.statuses.values.put(QuestId.of("first_story"), QuestStatus.COMPLETED);
         fixture.dialogueOffers.byNpc.clear();
-        fixture.npcOffers.byNpc.put("farmer", List.of(new NpcQuestOffer(
-                "farmer", QuestId.of("exploration"), NpcQuestOfferAction.UNLOCK_AT_NPC)));
+        fixture.npcOffers.byNpc.put(NpcId.of("farmer"), List.of(new NpcQuestOffer(
+                NpcId.of("farmer"), QuestId.of("exploration"), NpcQuestOfferAction.UNLOCK_AT_NPC)));
         CampaignGuidance second = fixture.query.getGuidance(PLAYER_ID);
         fixture.statuses.values.put(QuestId.of("active_goal"), QuestStatus.ACTIVE);
         fixture.progress.values.put(QuestId.of("active_goal"), Map.of("logs", 5));
@@ -327,17 +328,17 @@ class CampaignGuidanceQueryServiceTest {
         // Assert
         assertThat(first.steps()).containsExactly(contactStep(
                 QuestId.of("first_story"), "A New Beginning", CampaignGuidanceAction.ACCEPT_IN_DIALOGUE,
-                "farmer", "Farmer Elin"));
+                NpcId.of("farmer"), "Farmer Elin"));
         assertThat(second.steps()).containsExactly(contactStep(
                 QuestId.of("exploration"), "Explore the old road", CampaignGuidanceAction.UNLOCK_AT_NPC,
-                "farmer", "Farmer Elin"));
+                NpcId.of("farmer"), "Farmer Elin"));
         assertThat(third.steps()).containsExactly(
                 new CampaignGuidanceStep(QuestId.of("active_goal"), "Prepare the village",
                         CampaignGuidanceAction.TRACK_OBJECTIVES, Optional.empty(),
                         List.of(new CampaignGuidanceObjective(
                                 "logs", "Gather oak logs", 5, 8))),
                 contactStep(QuestId.of("exploration"), "Explore the old road",
-                        CampaignGuidanceAction.UNLOCK_AT_NPC, "farmer", "Farmer Elin"));
+                        CampaignGuidanceAction.UNLOCK_AT_NPC, NpcId.of("farmer"), "Farmer Elin"));
         assertThat(first.steps()).noneMatch(step -> step.questId().equals(QuestId.of("exploration")));
         assertThat(second.steps()).noneMatch(step -> step.questId().equals(QuestId.of("first_story")));
     }
@@ -427,8 +428,8 @@ class CampaignGuidanceQueryServiceTest {
         Quest dialogueOnly = quest("dialogue_only", "Dialogue quest", Availability.DIALOGUE);
         fixture.quests.definitions.put(dialogueOnly.id(), dialogueOnly);
         fixture.statuses.values.put(QuestId.of("dialogue_only"), QuestStatus.UNLOCKED);
-        fixture.dialogueOffers.byNpc.put("alpha", List.of(
-                new DialogueQuestOffer("alpha", QuestId.of("dialogue_only"))));
+        fixture.dialogueOffers.byNpc.put(NpcId.of("alpha"), List.of(
+                new DialogueQuestOffer(NpcId.of("alpha"), QuestId.of("dialogue_only"))));
         fixture.npcs.definitions = List.of(npc("alpha", "Farmer Elin"));
 
         // Act
@@ -438,7 +439,7 @@ class CampaignGuidanceQueryServiceTest {
         assertThat(guidance.state()).isEqualTo(CampaignGuidanceState.AVAILABLE);
         assertThat(guidance.steps()).containsExactly(contactStep(
                 QuestId.of("dialogue_only"), "Dialogue quest", CampaignGuidanceAction.ACCEPT_IN_DIALOGUE,
-                "alpha", "Farmer Elin"));
+                NpcId.of("alpha"), "Farmer Elin"));
     }
 
     @Test
@@ -534,7 +535,7 @@ class CampaignGuidanceQueryServiceTest {
             QuestId questId,
             String questName,
             CampaignGuidanceAction action,
-            String npcId,
+            NpcId npcId,
             String displayName
     ) {
         return new CampaignGuidanceStep(
@@ -553,7 +554,7 @@ class CampaignGuidanceQueryServiceTest {
     }
 
     private static NpcDefinition npc(String id, String displayName) {
-        return new NpcDefinition(id, displayName, null, "world", 0, 64, 0, 0);
+        return new NpcDefinition(NpcId.of(id), displayName, null, "world", 0, 64, 0, 0);
     }
 
     private static final class Fixture {
@@ -747,7 +748,7 @@ class CampaignGuidanceQueryServiceTest {
         private int reads;
 
         @Override
-        public Optional<NpcDefinition> find(String npcId) {
+        public Optional<NpcDefinition> find(NpcId npcId) {
             throw new AssertionError("guidance should use loaded NPC definitions");
         }
 
@@ -758,21 +759,21 @@ class CampaignGuidanceQueryServiceTest {
         }
 
         @Override
-        public String displayNameOf(String npcId) {
+        public String displayNameOf(NpcId npcId) {
             return definitions.stream().filter(definition -> definition.id().equals(npcId))
                     .findFirst().map(NpcDefinition::displayName)
-                    .filter(name -> !name.isBlank()).orElse(npcId);
+                    .filter(name -> !name.isBlank()).orElse(npcId.value());
         }
     }
 
     private static final class FakeNpcQuestOfferQuery implements NpcQuestOfferQuery {
 
-        private final Map<String, List<NpcQuestOffer>> byNpc = new HashMap<>();
-        private final List<String> requestedNpcIds = new ArrayList<>();
+        private final Map<NpcId, List<NpcQuestOffer>> byNpc = new HashMap<>();
+        private final List<NpcId> requestedNpcIds = new ArrayList<>();
         private int reads;
 
         @Override
-        public List<NpcQuestOffer> findOffers(UUID playerId, String npcId) {
+        public List<NpcQuestOffer> findOffers(UUID playerId, NpcId npcId) {
             reads++;
             requestedNpcIds.add(npcId);
             return byNpc.getOrDefault(npcId, List.of());
@@ -781,12 +782,12 @@ class CampaignGuidanceQueryServiceTest {
 
     private static final class FakeDialogueQuestOfferQuery implements DialogueQuestOfferQuery {
 
-        private final Map<String, List<DialogueQuestOffer>> byNpc = new HashMap<>();
-        private final List<String> requestedNpcIds = new ArrayList<>();
+        private final Map<NpcId, List<DialogueQuestOffer>> byNpc = new HashMap<>();
+        private final List<NpcId> requestedNpcIds = new ArrayList<>();
         private int reads;
 
         @Override
-        public List<DialogueQuestOffer> findReachableOffers(UUID playerId, String npcId) {
+        public List<DialogueQuestOffer> findReachableOffers(UUID playerId, NpcId npcId) {
             reads++;
             requestedNpcIds.add(npcId);
             return byNpc.getOrDefault(npcId, List.of());

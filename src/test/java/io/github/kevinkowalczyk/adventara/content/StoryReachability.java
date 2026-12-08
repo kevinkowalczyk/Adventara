@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.content;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import io.github.kevinkowalczyk.adventara.campaign.domain.service.CampaignRequirementEvaluator;
@@ -101,7 +102,7 @@ final class StoryReachability {
         return false;
     }
 
-    private boolean met(Quest quest, Optional<String> npcId) {
+    private boolean met(Quest quest, Optional<NpcId> npcId) {
         return requirements.areMet(quest.requirements(), new RequirementContext(completed, skillSnapshots(), npcId));
     }
 
