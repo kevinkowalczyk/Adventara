@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.dialogue.domain.selection;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
@@ -17,7 +18,7 @@ import org.junit.jupiter.api.Test;
 class DialogueSelectorTest {
     private final DialogueSelector selector = new DialogueSelector();
     private final ConditionContext context = new ConditionContext(
-            Map.of("quest", QuestStatus.COMPLETED), List.of(), Map.of());
+            Map.of(QuestId.of("quest"), QuestStatus.COMPLETED), List.of(), Map.of());
 
     private static Dialogue dialogue(String id, int priority, Condition... conditions) {
         return new Dialogue(id, "start", Map.of(), List.of(conditions), priority);
@@ -35,8 +36,8 @@ class DialogueSelectorTest {
 
     @Test
     void select_ShouldIgnoreUnavailableDialoguesEvenWithHigherPriority() {
-        Dialogue unavailable = dialogue("blocked", 9, new QuestCondition("quest", QuestStatus.ACTIVE));
-        Dialogue available = dialogue("open", 1, new QuestCondition("quest", QuestStatus.COMPLETED));
+        Dialogue unavailable = dialogue("blocked", 9, new QuestCondition(QuestId.of("quest"), QuestStatus.ACTIVE));
+        Dialogue available = dialogue("open", 1, new QuestCondition(QuestId.of("quest"), QuestStatus.COMPLETED));
 
         assertThat(selector.select(context, List.of(unavailable, available))).contains(available);
     }
@@ -45,7 +46,7 @@ class DialogueSelectorTest {
     void visibleNode_ShouldKeepTextAndOnlyAvailableChoices() {
         DialogueChoice leave = new DialogueChoice("Leave", null, null, DialogueAction.CLOSE, List.of());
         DialogueChoice hidden = new DialogueChoice("Hidden", null, null, DialogueAction.CLOSE,
-                List.of(new QuestCondition("quest", QuestStatus.LOCKED)));
+                List.of(new QuestCondition(QuestId.of("quest"), QuestStatus.LOCKED)));
 
         DialogueNode visible = selector.visibleNode(context, new DialogueNode("Hello", List.of(hidden, leave)));
 
