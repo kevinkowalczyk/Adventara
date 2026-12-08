@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.bukkit.menu;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.AdventaraMenu;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.guidance.GuidanceSidebarControl;
@@ -69,13 +70,13 @@ public class CampaignMenuController {
     }
 
     public void openTracked(Player player, AdventaraMenu parent) {
-        Optional<String> trackedCampaignId = campaignState.getTrackedCampaignId(player.getUniqueId());
+        Optional<CampaignId> trackedCampaignId = campaignState.getTrackedCampaignId(player.getUniqueId());
         trackedCampaignId.ifPresentOrElse(
                 campaignId -> openStory(player, campaignId, parent),
                 () -> openDetail(player, Optional.empty(), parent));
     }
 
-    public void openStory(Player player, String campaignId, AdventaraMenu parent) {
+    public void openStory(Player player, CampaignId campaignId, AdventaraMenu parent) {
         openDetail(player, Optional.of(campaignId), parent);
     }
 
@@ -98,7 +99,7 @@ public class CampaignMenuController {
         refreshDetail(menu);
     }
 
-    private void changeTracking(Player player, String campaignId, boolean untrack) {
+    private void changeTracking(Player player, CampaignId campaignId, boolean untrack) {
         UUID playerId = player.getUniqueId();
         boolean currentlyTracked = campaignState.getTrackedCampaignId(playerId)
                 .filter(campaignId::equals).isPresent();
@@ -187,7 +188,7 @@ public class CampaignMenuController {
 
     public void prepareDetail(CampaignDetailMenu menu) {
         UUID playerId = menu.viewer().getUniqueId();
-        Optional<String> campaignId = menu.view().campaignId()
+        Optional<CampaignId> campaignId = menu.view().campaignId()
                 .or(() -> campaignState.getTrackedCampaignId(playerId));
         menu.updateView(detailView(playerId, campaignId));
     }
@@ -210,7 +211,7 @@ public class CampaignMenuController {
         return lore.text(CampaignMenuTexts.summary(completed, entries.size(), inProgress)).build();
     }
 
-    private void openDetail(Player player, Optional<String> campaignId, AdventaraMenu parent) {
+    private void openDetail(Player player, Optional<CampaignId> campaignId, AdventaraMenu parent) {
         new CampaignDetailMenu(player, parent, navigator,
                 detailView(player.getUniqueId(), campaignId), this, sidebarControl).open(player);
     }
@@ -222,7 +223,7 @@ public class CampaignMenuController {
         return new CampaignOverviewView(cards);
     }
 
-    private CampaignDetailView detailView(UUID playerId, Optional<String> campaignId) {
+    private CampaignDetailView detailView(UUID playerId, Optional<CampaignId> campaignId) {
         List<CampaignOverviewEntry> entries = overviewQuery.overviewFor(playerId);
         Optional<CampaignOverviewEntry> entry = campaignId.flatMap(id -> entries.stream()
                 .filter(candidate -> candidate.campaignId().equals(id))

@@ -85,6 +85,6 @@ public class CampaignHubBanner implements HubBannerProvider {
 
     private static String displayName(Campaign campaign) {
         String name = campaign.getName();
-        return name == null || name.isBlank() ? campaign.getId() : name;
+        return name == null || name.isBlank() ? campaign.getId().value() : name;
     }
 }
