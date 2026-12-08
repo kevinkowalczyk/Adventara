@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
@@ -44,27 +45,27 @@ public class QuestProgressService implements QuestProgressQuery, QuestProgressRe
     private final DomainEventPublisher eventPublisher;
 
     @Override
-    public int currentProgress(UUID player, QuestId questId, String objectiveKey) {
+    public int currentProgress(UUID player, QuestId questId, ObjectiveKey objectiveKey) {
         return store.get(player, questId)
                 .map(progress -> progress.getProgress(objectiveKey))
                 .orElse(0);
     }
 
     @Override
-    public Map<String, Integer> progressOf(UUID player, QuestId questId) {
+    public Map<ObjectiveKey, Integer> progressOf(UUID player, QuestId questId) {
         return store.get(player, questId)
                 .map(QuestProgress::asMap)
                 .orElse(Map.of());
     }
 
     @Override
-    public Map<QuestId, Map<String, Integer>> allProgressOf(UUID player) {
+    public Map<QuestId, Map<ObjectiveKey, Integer>> allProgressOf(UUID player) {
         return store.getAll(player).entrySet().stream()
                 .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, entry -> entry.getValue().asMap()));
     }
 
     @Override
-    public void addDeliveryProgress(UUID player, QuestId questId, String objectiveKey, int amount) {
+    public void addDeliveryProgress(UUID player, QuestId questId, ObjectiveKey objectiveKey, int amount) {
         Optional<Quest> quest = catalog.getQuest(questId);
 
         if (quest.isEmpty()) {
@@ -123,8 +124,8 @@ public class QuestProgressService implements QuestProgressQuery, QuestProgressRe
      */
     public void startTracking(UUID player, QuestId questId) {
         catalog.getQuest(questId).ifPresent(quest -> {
-            Map<String, Integer> progress = new HashMap<>();
-            Map<String, QuestProgressMileStone> milestones = new HashMap<>();
+            Map<ObjectiveKey, Integer> progress = new HashMap<>();
+            Map<ObjectiveKey, QuestProgressMileStone> milestones = new HashMap<>();
 
             for (Objective objective : quest.objectives()) {
                 progress.put(objective.getKey(), 0);
