@@ -48,6 +48,7 @@ public class CompletedCampaignsProvider implements AchievementRequirementProvide
         };
         return Optional.of(campaigns.getCampaignIdsWithStatus(playerId, CampaignStatus.COMPLETED)
                         .stream()
+                        .map(campaignId -> campaignId.value())
                         .filter(campaignId -> selectedCampaignId == null
                                 || selectedCampaignId.equals(campaignId))
                         .collect(Collectors.toSet()));

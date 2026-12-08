@@ -72,8 +72,8 @@ public class AchievementProgressListener {
     public void campaignCompleted(CampaignCompletedEvent event) {
         achievements.observeSource(event.getPlayer(),
                 new AchievementProgressKey(AchievementRequirementType.CAMPAIGN_COMPLETED,
-                        new AchievementTarget.CampaignId(event.getCampaignId())),
-                event.getCampaignId(), 1);
+                        new AchievementTarget.CampaignId(event.getCampaignId().value())),
+                event.getCampaignId().value(), 1);
     }
 
     @Subscribe

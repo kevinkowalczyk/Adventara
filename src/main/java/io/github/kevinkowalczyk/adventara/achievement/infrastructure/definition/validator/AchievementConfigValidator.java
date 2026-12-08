@@ -9,6 +9,7 @@ import io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.config.AchievementRequirementConfig;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.exception.AchievementValidationException;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignRepository;
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockTagKey;
@@ -137,7 +138,8 @@ public class AchievementConfigValidator {
             errors.add(path + ".amount: a specific ID requires amount 1");
         }
         boolean exists = type == AchievementRequirementType.QUEST_COMPLETED
-                ? !target.isBlank() && quests.getQuest(QuestId.of(target)).isPresent() : campaigns.findById(target).isPresent();
+                ? !target.isBlank() && quests.getQuest(QuestId.of(target)).isPresent()
+                : !target.isBlank() && campaigns.findById(CampaignId.of(target)).isPresent();
         if (!exists) {
             errors.add(path + ".target: unknown "
                     + (type == AchievementRequirementType.QUEST_COMPLETED ? "quest" : "campaign")
