@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
@@ -35,7 +36,7 @@ class CampaignGuidancePresenterTest {
                         new CampaignGuidanceStep(
                                 QuestId.of("active_quest"), "Guard the Northern Road",
                                 CampaignGuidanceAction.TRACK_OBJECTIVES, Optional.empty(),
-                                List.of(new CampaignGuidanceObjective("logs", "Deliver logs", 2, 5))
+                                List.of(new CampaignGuidanceObjective(ObjectiveKey.of("logs"), "Deliver logs", 2, 5))
                         ),
                         new CampaignGuidanceStep(
                                 QuestId.of("journal_quest"), "Supplies for the Watch",

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.integration;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
@@ -305,7 +306,7 @@ public class CampaignEndToEndTest {
                 String objectiveTitle,
                 BlockKey sourceKey
         ) {
-            Objective objective = new BlockObjective(objectiveTitle, objectiveTitle,
+            Objective objective = new BlockObjective(ObjectiveKey.of(objectiveTitle), objectiveTitle,
                     sourceKey, REQUIRED_BLOCKS);
 
             return Quest.builder()

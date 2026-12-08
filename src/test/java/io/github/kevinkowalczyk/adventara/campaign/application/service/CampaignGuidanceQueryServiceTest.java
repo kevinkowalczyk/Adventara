@@ -37,6 +37,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockObje
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.QuestArea;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestProgressQuery;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
@@ -66,14 +67,14 @@ class CampaignGuidanceQueryServiceTest {
         fixture.campaigns.questIds = List.of(QuestId.of("hunt"), QuestId.of("offer"));
         fixture.quests.definitions.put(QuestId.of("hunt"), quest("hunt", "Hunt", Availability.DEFAULT)
                 .toBuilder().objectives(List.of(
-                        new EntityKillObjective("spiders", "Hunt spiders",
+                        new EntityKillObjective(ObjectiveKey.of("spiders"), "Hunt spiders",
                                 new EnemyKey("minecraft:spider"), 4,
                                 Optional.of(new QuestArea("forest", 12.5, -9, 20))),
-                        new BlockObjective("logs", "Gather logs", BlockKey.minecraft("oak_log"), 8)))
+                        new BlockObjective(ObjectiveKey.of("logs"), "Gather logs", BlockKey.minecraft("oak_log"), 8)))
                 .build());
         fixture.quests.definitions.put(QuestId.of("offer"), quest("offer", "Offer", Availability.DEFAULT));
         fixture.statuses.values.putAll(Map.of(QuestId.of("hunt"), QuestStatus.ACTIVE, QuestId.of("offer"), QuestStatus.LOCKED));
-        fixture.progress.values.put(QuestId.of("hunt"), Map.of("spiders", 2));
+        fixture.progress.values.put(QuestId.of("hunt"), Map.of(ObjectiveKey.of("spiders"), 2));
         fixture.npcs.definitions = List.of(new NpcDefinition(
                 NpcId.of("farmer"), "Farmer Elin", List.of(), "village", 42, 65, -31, 0));
         fixture.npcOffers.byNpc.put(NpcId.of("farmer"), List.of(
@@ -185,7 +186,7 @@ class CampaignGuidanceQueryServiceTest {
         Quest readyA = quest("ready_a", "Ready A", Availability.DEFAULT);
         Quest activeZ = quest("active_z", "Active Z", Availability.DEFAULT).toBuilder()
                 .objectives(List.of(
-                        new BlockObjective("logs", "Gather oak logs", BlockKey.minecraft("oak_log"), 8)))
+                        new BlockObjective(ObjectiveKey.of("logs"), "Gather oak logs", BlockKey.minecraft("oak_log"), 8)))
                 .build();
         Quest activeA = quest("active_a", "Active A", Availability.DEFAULT);
         Quest dialogueOnly = quest("dialogue_only", "Dialogue quest", Availability.DIALOGUE);
@@ -211,7 +212,7 @@ class CampaignGuidanceQueryServiceTest {
                 QuestId.of("npc_unlock"), QuestStatus.LOCKED,
                 QuestId.of("completed"), QuestStatus.COMPLETED,
                 QuestId.of("missing_definition"), QuestStatus.LOCKED));
-        fixture.progress.values.put(QuestId.of("active_z"), new HashMap<>(Map.of("logs", 3)));
+        fixture.progress.values.put(QuestId.of("active_z"), new HashMap<>(Map.of(ObjectiveKey.of("logs"), 3)));
 
         NpcDefinition zeta = npc("zeta", "Miner Bram");
         NpcDefinition blankName = npc("beta", null);
@@ -252,7 +253,7 @@ class CampaignGuidanceQueryServiceTest {
                 new CampaignGuidanceStep(QuestId.of("active_z"), "Active Z",
                         CampaignGuidanceAction.TRACK_OBJECTIVES, Optional.empty(),
                         List.of(new CampaignGuidanceObjective(
-                                "logs", "Gather oak logs", 3, 8))),
+                                ObjectiveKey.of("logs"), "Gather oak logs", 3, 8))),
                 new CampaignGuidanceStep(QuestId.of("active_a"), "Active A",
                         CampaignGuidanceAction.TRACK_OBJECTIVES, Optional.empty(), List.of()),
                 step(QuestId.of("unlocked"), "  Timber for the Barricades  ",
@@ -300,7 +301,7 @@ class CampaignGuidanceQueryServiceTest {
         Quest firstStory = quest("first_story", "A New Beginning", Availability.DIALOGUE);
         Quest activeGoal = quest("active_goal", "Prepare the village", Availability.DEFAULT).toBuilder()
                 .objectives(List.of(new BlockObjective(
-                        "logs", "Gather oak logs", BlockKey.minecraft("oak_log"), 8)))
+                        ObjectiveKey.of("logs"), "Gather oak logs", BlockKey.minecraft("oak_log"), 8)))
                 .build();
         Quest exploration = quest(
                 "exploration", "Explore the old road", Availability.DEFAULT);
@@ -322,7 +323,7 @@ class CampaignGuidanceQueryServiceTest {
                 NpcId.of("farmer"), QuestId.of("exploration"), NpcQuestOfferAction.UNLOCK_AT_NPC)));
         CampaignGuidance second = fixture.query.getGuidance(PLAYER_ID);
         fixture.statuses.values.put(QuestId.of("active_goal"), QuestStatus.ACTIVE);
-        fixture.progress.values.put(QuestId.of("active_goal"), Map.of("logs", 5));
+        fixture.progress.values.put(QuestId.of("active_goal"), Map.of(ObjectiveKey.of("logs"), 5));
         CampaignGuidance third = fixture.query.getGuidance(PLAYER_ID);
 
         // Assert
@@ -336,7 +337,7 @@ class CampaignGuidanceQueryServiceTest {
                 new CampaignGuidanceStep(QuestId.of("active_goal"), "Prepare the village",
                         CampaignGuidanceAction.TRACK_OBJECTIVES, Optional.empty(),
                         List.of(new CampaignGuidanceObjective(
-                                "logs", "Gather oak logs", 5, 8))),
+                                ObjectiveKey.of("logs"), "Gather oak logs", 5, 8))),
                 contactStep(QuestId.of("exploration"), "Explore the old road",
                         CampaignGuidanceAction.UNLOCK_AT_NPC, NpcId.of("farmer"), "Farmer Elin"));
         assertThat(first.steps()).noneMatch(step -> step.questId().equals(QuestId.of("exploration")));
@@ -349,13 +350,13 @@ class CampaignGuidanceQueryServiceTest {
         Fixture fixture = new Fixture();
         fixture.campaigns.questIds = List.of(QuestId.of("active"));
         List<Objective> activeObjectives = new ArrayList<>(List.of(
-                new BlockObjective("logs", "Gather oak logs", BlockKey.minecraft("oak_log"), 8)));
+                new BlockObjective(ObjectiveKey.of("logs"), "Gather oak logs", BlockKey.minecraft("oak_log"), 8)));
         Quest active = quest("active", "Active quest", Availability.DEFAULT).toBuilder()
                 .objectives(activeObjectives)
                 .build();
         fixture.quests.definitions.put(active.id(), active);
         fixture.statuses.values.put(QuestId.of("active"), QuestStatus.ACTIVE);
-        fixture.progress.values.put(QuestId.of("active"), new HashMap<>(Map.of("logs", 3)));
+        fixture.progress.values.put(QuestId.of("active"), new HashMap<>(Map.of(ObjectiveKey.of("logs"), 3)));
 
         // Act
         CampaignGuidance guidance = fixture.query.getGuidance(PLAYER_ID);
@@ -364,14 +365,14 @@ class CampaignGuidanceQueryServiceTest {
         CampaignGuidanceStep activeStep = guidance.highlightedStep().orElseThrow();
         assertThat(activeStep.objectives())
                 .containsExactly(new CampaignGuidanceObjective(
-                        "logs", "Gather oak logs", 3, 8));
+                        ObjectiveKey.of("logs"), "Gather oak logs", 3, 8));
         activeObjectives.clear();
         fixture.progress.values.get(QuestId.of("active")).clear();
         fixture.statuses.values.clear();
         assertThat(activeStep.questName()).isEqualTo("Active quest");
         assertThat(activeStep.objectives())
                 .containsExactly(new CampaignGuidanceObjective(
-                        "logs", "Gather oak logs", 3, 8));
+                        ObjectiveKey.of("logs"), "Gather oak logs", 3, 8));
         assertThatThrownBy(() -> guidance.steps().clear())
                 .isInstanceOf(UnsupportedOperationException.class);
         assertThatThrownBy(() -> activeStep.objectives().clear())
@@ -722,22 +723,22 @@ class CampaignGuidanceQueryServiceTest {
 
     private static final class FakeQuestProgressService implements QuestProgressQuery {
 
-        private final Map<QuestId, Map<String, Integer>> values = new HashMap<>();
+        private final Map<QuestId, Map<ObjectiveKey, Integer>> values = new HashMap<>();
         private int reads;
 
         @Override
-        public int currentProgress(UUID player, QuestId questId, String objectiveKey) {
+        public int currentProgress(UUID player, QuestId questId, ObjectiveKey objectiveKey) {
             throw new AssertionError("guidance should copy one progress snapshot");
         }
 
         @Override
-        public Map<String, Integer> progressOf(UUID player, QuestId questId) {
+        public Map<ObjectiveKey, Integer> progressOf(UUID player, QuestId questId) {
             reads++;
             return values.getOrDefault(questId, Map.of());
         }
 
         @Override
-        public Map<QuestId, Map<String, Integer>> allProgressOf(UUID player) {
+        public Map<QuestId, Map<ObjectiveKey, Integer>> allProgressOf(UUID player) {
             throw new AssertionError("guidance reads progress of selected quests only");
         }
     }
