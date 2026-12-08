@@ -88,8 +88,8 @@ class InMemoryDialogueDefinitionSourceTest {
         assertThat(npcDialogues).as("a null NPC ID should have no match").isEmpty();
     }
 
-    private Dialogue dialogue(String id) {
-        return new Dialogue(id, "greeting", Map.of());
+    private Dialogue dialogue(String dialogueId) {
+        return new Dialogue(dialogueId, "greeting", Map.of());
     }
 
     private NpcDefinition npc(String id, String dialogueId) {

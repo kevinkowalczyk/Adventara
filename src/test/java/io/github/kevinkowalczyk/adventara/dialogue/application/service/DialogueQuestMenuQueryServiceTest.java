@@ -113,8 +113,8 @@ class DialogueQuestMenuQueryServiceTest {
         return Stream.of(DialogueAction.values());
     }
 
-    private static Dialogue dialogue(String id, int priority, Map<String, DialogueNode> nodes) {
-        return new Dialogue(id, "start", nodes, List.of(), priority);
+    private static Dialogue dialogue(String dialogueId, int priority, Map<String, DialogueNode> nodes) {
+        return new Dialogue(dialogueId, "start", nodes, List.of(), priority);
     }
 
     private static DialogueNode node(DialogueChoice... choices) {

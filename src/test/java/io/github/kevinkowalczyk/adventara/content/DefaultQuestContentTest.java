@@ -87,7 +87,7 @@ class DefaultQuestContentTest {
             campaign.getRequirements().forEach(req -> assertThat(campaignIds).contains(req.getCampaign()));
             assertThat(campaign.getNextCampaigns()).isSubsetOf(campaignIds);
         }
-        assertThat(content.npcs).allSatisfy(npc -> assertThat(npc.dialogues()).isSubsetOf(content.dialogues.keySet()));
+        assertThat(content.npcs).allSatisfy(npc -> assertThat(npc.dialogueIds()).isSubsetOf(content.dialogues.keySet()));
         Set<String> npcIds = content.npcs.stream().map(npc -> npc.id().value()).collect(Collectors.toSet());
         content.questConfigs.forEach(quest -> {
             quest.getRequirements().stream().filter(req -> req.getType() == RequirementType.TALK_TO_NPC)
@@ -99,7 +99,7 @@ class DefaultQuestContentTest {
 
     @Test
     void allDialogues_ShouldBelongToAnNpc() {
-        assertThat(content.npcs.stream().flatMap(npc -> npc.dialogues().stream()).toList())
+        assertThat(content.npcs.stream().flatMap(npc -> npc.dialogueIds().stream()).toList())
                 .doesNotHaveDuplicates()
                 .containsExactlyInAnyOrderElementsOf(content.dialogues.keySet());
     }

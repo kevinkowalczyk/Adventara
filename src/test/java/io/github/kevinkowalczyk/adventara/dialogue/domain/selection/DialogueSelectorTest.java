@@ -20,8 +20,8 @@ class DialogueSelectorTest {
     private final ConditionContext context = new ConditionContext(
             Map.of(QuestId.of("quest"), QuestStatus.COMPLETED), List.of(), Map.of());
 
-    private static Dialogue dialogue(String id, int priority, Condition... conditions) {
-        return new Dialogue(id, "start", Map.of(), List.of(conditions), priority);
+    private static Dialogue dialogue(String dialogueId, int priority, Condition... conditions) {
+        return new Dialogue(dialogueId, "start", Map.of(), List.of(conditions), priority);
     }
 
     @Test

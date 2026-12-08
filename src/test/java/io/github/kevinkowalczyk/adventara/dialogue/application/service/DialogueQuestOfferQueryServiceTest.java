@@ -249,19 +249,19 @@ class DialogueQuestOfferQueryServiceTest {
         when(encounterStatusService.allFor(PLAYER_ID)).thenReturn(encounterStatuses);
     }
 
-    private static Dialogue dialogue(String id, int priority, Map<String, DialogueNode> nodes) {
-        return dialogue(id, priority, nodes, null);
+    private static Dialogue dialogue(String dialogueId, int priority, Map<String, DialogueNode> nodes) {
+        return dialogue(dialogueId, priority, nodes, null);
     }
 
     private static Dialogue dialogue(
-            String id,
+            String dialogueId,
             int priority,
             Map<String, DialogueNode> nodes,
             Condition condition
     ) {
         List<Condition> conditions =
                 condition == null ? List.of() : List.of(condition);
-        return new Dialogue(id, "start", nodes, conditions, priority);
+        return new Dialogue(dialogueId, "start", nodes, conditions, priority);
     }
 
     private static DialogueNode node(DialogueChoice... choices) {

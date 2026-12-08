@@ -342,8 +342,8 @@ class PlayerProgressConditionSourceTest {
                 java.util.Arrays.stream(skills).map(Skill::snapshot).toList());
     }
 
-    private static Dialogue dialogue(String id, int priority, Condition... conditions) {
-        return new Dialogue(id, "greeting", Map.of(), List.of(conditions), priority);
+    private static Dialogue dialogue(String dialogueId, int priority, Condition... conditions) {
+        return new Dialogue(dialogueId, "greeting", Map.of(), List.of(conditions), priority);
     }
 
     private static DialogueNode node(DialogueChoice... choices) {

@@ -86,7 +86,7 @@ public final class BundledContent {
 
     InMemoryDialogueDefinitions npcDialogues() {
         var result = new InMemoryDialogueDefinitions();
-        npcs.forEach(npc -> result.put(npc.id(), npc.dialogues().stream()
+        npcs.forEach(npc -> result.put(npc.id(), npc.dialogueIds().stream()
                 .map(dialogues::get).toArray(Dialogue[]::new)));
         return result;
     }

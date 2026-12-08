@@ -69,7 +69,7 @@ class NpcParserTest {
                     world: world
                 """);
 
-        assertThat(definitions.getFirst().dialogues()).isEmpty();
+        assertThat(definitions.getFirst().dialogueIds()).isEmpty();
     }
 
     @Test

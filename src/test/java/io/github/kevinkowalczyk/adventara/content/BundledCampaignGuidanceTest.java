@@ -155,7 +155,7 @@ class BundledCampaignGuidanceTest {
         Map<String, Dialogue> dialogueDefinitions = loadDialogues();
         dialogues = new InMemoryDialogueDefinitions();
         npcDefinitions.forEach(npc -> dialogues.put(npc.id(),
-                npc.dialogues().stream().map(dialogueDefinitions::get).toArray(Dialogue[]::new)));
+                npc.dialogueIds().stream().map(dialogueDefinitions::get).toArray(Dialogue[]::new)));
         SkillSnapshotQuery skills = mock(SkillSnapshotQuery.class);
         when(skills.snapshotsOf(PLAYER)).thenReturn(java.util.Arrays.stream(
                 SkillType.values()).map(type ->

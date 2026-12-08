@@ -30,7 +30,7 @@ public class InMemoryDialogueDefinitionSource implements DialogueDefinitionSourc
 
         Map<NpcId, List<Dialogue>> byNpcId = new LinkedHashMap<>();
         for (NpcDefinition npc : npcCatalog.all()) {
-            List<String> dialogueIds = npc.dialogues();
+            List<String> dialogueIds = npc.dialogueIds();
 
             if (dialogueIds == null) {
                 continue;
