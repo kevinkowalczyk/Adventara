@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.database;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
@@ -145,8 +146,8 @@ class QuestProgressDaoTest extends DatabaseIntegrationTest {
 
     private QuestProgress progressWithAmount(int amount) {
         return new QuestProgress(
-                Map.of("collect_wheat", amount),
-                Map.of("collect_wheat", QuestProgressMileStone.NONE)
+                Map.of(ObjectiveKey.of("collect_wheat"), amount),
+                Map.of(ObjectiveKey.of("collect_wheat"), QuestProgressMileStone.NONE)
         );
     }
 }

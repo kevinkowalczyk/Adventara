@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.playerdata.persistence;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
@@ -239,8 +240,8 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
 
     private QuestProgress progress(int amount) {
         return new QuestProgress(
-                Map.of("objective", amount),
-                Map.of("objective", QuestProgressMileStone.NONE)
+                Map.of(ObjectiveKey.of("objective"), amount),
+                Map.of(ObjectiveKey.of("objective"), QuestProgressMileStone.NONE)
         );
     }
 }

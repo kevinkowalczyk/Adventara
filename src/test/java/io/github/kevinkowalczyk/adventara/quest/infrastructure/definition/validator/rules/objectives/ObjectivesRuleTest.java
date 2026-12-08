@@ -96,6 +96,23 @@ class ObjectivesRuleTest {
     }
 
     @Test
+    void validate_objectiveWithWhitespaceOnlyKeyShouldReportTheSameErrorAsEmptyKey() {
+        testObjective.setKey("");
+        List<ValidationResult> emptyKeyErrors = validate();
+
+        testObjective.setKey("   ");
+        List<ValidationResult> blankKeyErrors = validate();
+
+        assertThat(emptyKeyErrors)
+                .singleElement()
+                .extracting(ValidationResult::message)
+                .isEqualTo(ObjectiveValidationMessages.objectiveHasNoKey());
+        assertThat(blankKeyErrors)
+                .as("a whitespace-only key is no key and must be rejected like an empty one")
+                .isEqualTo(emptyKeyErrors);
+    }
+
+    @Test
     void validate_objectiveWithoutTitleShouldReturnValidationError() {
         testObjective.setTitle("");
 

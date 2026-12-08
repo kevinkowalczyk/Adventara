@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.playerdata.persistence;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
@@ -121,8 +122,8 @@ class PersistenceSaveAllTest {
 
     private QuestProgress progress() {
         return new QuestProgress(
-                Map.of("objective", 4),
-                Map.of("objective", QuestProgressMileStone.NONE)
+                Map.of(ObjectiveKey.of("objective"), 4),
+                Map.of(ObjectiveKey.of("objective"), QuestProgressMileStone.NONE)
         );
     }
 

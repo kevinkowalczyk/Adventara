@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.playerdata.persistence;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.enums.QuestType;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
@@ -118,8 +119,8 @@ class PlayerSchemaIntegrationTest extends DatabaseIntegrationTest {
                 player,
                 quest.id(),
                 new ProgressSnapshot(
-                        java.util.Map.of("objective", 3),
-                        java.util.Map.of("objective", QuestProgressMileStone.NONE)
+                        java.util.Map.of(ObjectiveKey.of("objective"), 3),
+                        java.util.Map.of(ObjectiveKey.of("objective"), QuestProgressMileStone.NONE)
                 )
         );
         skillsDao.saveSkills(player, Set.of(new SkillSnapshot(2, 40, SkillType.MINING)));
