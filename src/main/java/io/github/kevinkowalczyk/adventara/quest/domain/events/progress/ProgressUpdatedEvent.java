@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.domain.events.progress;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.debug.DebuggableEvent;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerEvent;
 import lombok.Getter;
@@ -11,7 +12,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ProgressUpdatedEvent implements PlayerEvent, DebuggableEvent {
     private final UUID player;
-    private final String questId;
+    private final QuestId questId;
 
     @Override
     public String debugDescription() {

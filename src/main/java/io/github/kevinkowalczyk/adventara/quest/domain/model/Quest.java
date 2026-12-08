@@ -12,7 +12,7 @@ import java.util.List;
  * threads; use {@link #toBuilder()} to derive a modified copy.
  */
 public record Quest(
-        String id,
+        QuestId id,
         String name,
         String description,
         Availability method,
@@ -25,7 +25,7 @@ public record Quest(
 
     @Builder(toBuilder = true)
     public Quest(
-            String id,
+            QuestId id,
             String name,
             String description,
             Availability method,
