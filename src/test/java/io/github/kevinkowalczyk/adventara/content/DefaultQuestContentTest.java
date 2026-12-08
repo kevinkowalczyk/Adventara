@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.content;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 
+import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.parser.YamlAchievementParserImpl;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.validator.AchievementConfigValidator;
@@ -87,7 +88,8 @@ class DefaultQuestContentTest {
             campaign.getRequirements().forEach(req -> assertThat(campaignIds).contains(req.getCampaign()));
             assertThat(campaign.getNextCampaigns()).isSubsetOf(campaignIds);
         }
-        assertThat(content.npcs).allSatisfy(npc -> assertThat(npc.dialogueIds()).isSubsetOf(content.dialogues.keySet()));
+        assertThat(content.npcs).allSatisfy(npc -> assertThat(npc.dialogueIds().stream().map(DialogueId::of).toList())
+                .isSubsetOf(content.dialogues.keySet()));
         Set<String> npcIds = content.npcs.stream().map(npc -> npc.id().value()).collect(Collectors.toSet());
         content.questConfigs.forEach(quest -> {
             quest.getRequirements().stream().filter(req -> req.getType() == RequirementType.TALK_TO_NPC)
@@ -99,7 +101,7 @@ class DefaultQuestContentTest {
 
     @Test
     void allDialogues_ShouldBelongToAnNpc() {
-        assertThat(content.npcs.stream().flatMap(npc -> npc.dialogueIds().stream()).toList())
+        assertThat(content.npcs.stream().flatMap(npc -> npc.dialogueIds().stream()).map(DialogueId::of).toList())
                 .doesNotHaveDuplicates()
                 .containsExactlyInAnyOrderElementsOf(content.dialogues.keySet());
     }

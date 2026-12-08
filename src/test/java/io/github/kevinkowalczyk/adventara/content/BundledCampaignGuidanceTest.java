@@ -23,6 +23,7 @@ import io.github.kevinkowalczyk.adventara.dialogue.application.service.DialogueQ
 import io.github.kevinkowalczyk.adventara.dialogue.application.service.DialogueQuestOfferQueryService;
 import io.github.kevinkowalczyk.adventara.dialogue.application.service.DialogueSelectionQueryService;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
+import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueId;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueAction;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueChoice;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueNode;
@@ -152,10 +153,11 @@ class BundledCampaignGuidanceTest {
             npcDefinitions = new NpcDefinitionMapper().map("npcs.yml", npcParser.parse(input));
         }
         npcs = new NpcCatalogQueryService(new InMemoryNpcDefinitionSource(npcDefinitions));
-        Map<String, Dialogue> dialogueDefinitions = loadDialogues();
+        Map<DialogueId, Dialogue> dialogueDefinitions = loadDialogues();
         dialogues = new InMemoryDialogueDefinitions();
         npcDefinitions.forEach(npc -> dialogues.put(npc.id(),
-                npc.dialogueIds().stream().map(dialogueDefinitions::get).toArray(Dialogue[]::new)));
+                npc.dialogueIds().stream().map(id -> dialogueDefinitions.get(DialogueId.of(id)))
+                        .toArray(Dialogue[]::new)));
         SkillSnapshotQuery skills = mock(SkillSnapshotQuery.class);
         when(skills.snapshotsOf(PLAYER)).thenReturn(java.util.Arrays.stream(
                 SkillType.values()).map(type ->
@@ -268,7 +270,7 @@ class BundledCampaignGuidanceTest {
                 TalkToNpcRequirement)
                 .map(req -> ((TalkToNpcRequirement) req).npcId()).findFirst().orElseThrow();
         var npc = npcDefinitions.stream().filter(value -> value.id().equals(npcId)).findFirst().orElseThrow();
-        dialogues.put(npcId, new Dialogue("menu_fixture", "start", Map.of("start",
+        dialogues.put(npcId, new Dialogue(DialogueId.of("menu_fixture"), "start", Map.of("start",
                 new DialogueNode("A village needs a hand.", List.of(
                         new DialogueChoice("Show me the work.", null, null, null,
                                 DialogueAction.OPEN_QUESTS, List.of())))), List.of(), 0));
@@ -372,8 +374,8 @@ class BundledCampaignGuidanceTest {
         return result;
     }
 
-    private Map<String, Dialogue> loadDialogues() throws Exception {
-        Map<String, Dialogue> result = new LinkedHashMap<>();
+    private Map<DialogueId, Dialogue> loadDialogues() throws Exception {
+        Map<DialogueId, Dialogue> result = new LinkedHashMap<>();
         for (String file : DefaultDefinitionConfig.DIALOGUE_FILES) {
             try (InputStream input = resource("dialogues/" + file)) {
                 Dialogue dialogue = dialogueMapper.apply(dialogueParser.parse(input));

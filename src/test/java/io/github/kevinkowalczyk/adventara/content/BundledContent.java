@@ -11,6 +11,7 @@ import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignRepository;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.parser.YamlCampaignParserImpl;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
+import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueId;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.config.DialogueConfig;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.mapper.DialogueMapper;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.parser.DialogueParserYamlImpl;
@@ -54,7 +55,7 @@ public final class BundledContent {
                     new RewardDefinitionValidator(TestRewardItemTypeCatalog.vanilla()), new RewardItemMapper())
                     .getAll().keySet());
     final Map<QuestId, Quest> quests = new LinkedHashMap<>();
-    final Map<String, Dialogue> dialogues = new LinkedHashMap<>();
+    final Map<DialogueId, Dialogue> dialogues = new LinkedHashMap<>();
 
     public BundledContent() {
         QuestMapper mapper = new QuestMapper(new ObjectiveFactory(), new RequirementFactory());
@@ -87,7 +88,7 @@ public final class BundledContent {
     InMemoryDialogueDefinitions npcDialogues() {
         var result = new InMemoryDialogueDefinitions();
         npcs.forEach(npc -> result.put(npc.id(), npc.dialogueIds().stream()
-                .map(dialogues::get).toArray(Dialogue[]::new)));
+                .map(id -> dialogues.get(DialogueId.of(id))).toArray(Dialogue[]::new)));
         return result;
     }
 
