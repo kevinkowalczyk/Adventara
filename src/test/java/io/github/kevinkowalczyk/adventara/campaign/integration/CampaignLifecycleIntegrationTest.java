@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.campaign.integration;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -55,9 +57,9 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 })
 class CampaignLifecycleIntegrationTest {
 
-    private static final String START_CAMPAIGN_ID = "starter_campaign";
-    private static final String SECOND_CAMPAIGN_ID = "second_campaign";
-    private static final String FOLLOW_UP_CAMPAIGN_ID = "follow_up_campaign";
+    private static final CampaignId START_CAMPAIGN_ID = CampaignId.of("starter_campaign");
+    private static final CampaignId SECOND_CAMPAIGN_ID = CampaignId.of("second_campaign");
+    private static final CampaignId FOLLOW_UP_CAMPAIGN_ID = CampaignId.of("follow_up_campaign");
     private static final QuestId START_QUEST = QuestId.of("Starter Quest");
     private static final QuestId SECOND_QUEST = QuestId.of("Second Quest");
     private static final QuestId FOLLOW_UP_QUEST = QuestId.of("Follow-up Quest");
@@ -346,7 +348,7 @@ class CampaignLifecycleIntegrationTest {
      * Activates the given campaign, then activates and readies the given quest,
      * so a test can jump straight to exercising quest completion.
      */
-    private void progressQuestToReady(String campaignId, String questName) {
+    private void progressQuestToReady(CampaignId campaignId, String questName) {
         campaignLifecycleService.interact(playerId, campaignId);
         questLifecycleService.interact(playerId, QuestId.of(questName));
         questLifecycleService.markReady(playerId, QuestId.of(questName));

@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.campaign.bukkit.menu;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -85,7 +87,7 @@ class CampaignMenusMockBukkitTest extends MockBukkitMenuTestBase {
                 .mapToObj(index -> step("quest_" + index, actionFor(index)))
                 .toList();
         CampaignDetailView view = new CampaignDetailView(
-                Optional.of("story"), Optional.of("Main Story"),
+                Optional.of(CampaignId.of("story")), Optional.of("Main Story"),
                 Optional.of(CampaignStatus.IN_PROGRESS), true, List.of(),
                 Optional.of(new CampaignPathView("Chapter I", nodes)), steps, Optional.empty());
         CampaignDetailMenu menu = new CampaignDetailMenu(player, null, navigator, view,
@@ -131,7 +133,7 @@ class CampaignMenusMockBukkitTest extends MockBukkitMenuTestBase {
             case LOCKED -> "Locked story";
         };
         return new CampaignCardModel(
-                id, title, status, "minecraft:filled_map", List.of("A short tale."),
+                CampaignId.of(id), title, status, "minecraft:filled_map", List.of("A short tale."),
                 1, 3, "1 / 3 quests", Optional.of("Next quest"), List.of(), tracked);
     }
 

@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.persistence;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.CampaignCache;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.database.CampaignDao;
@@ -20,7 +22,7 @@ import static org.mockito.Mockito.*;
 class CampaignPersistenceServiceTest {
 
     private static final UUID PLAYER_ID = UUID.fromString("65df69dc-8a9d-4e9f-9356-5826a52e00f1");
-    private static final String CAMPAIGN_ID = "main_story";
+    private static final CampaignId CAMPAIGN_ID = CampaignId.of("main_story");
 
     private CampaignCache campaignCache;
     private CampaignDao campaignDao;
@@ -40,7 +42,7 @@ class CampaignPersistenceServiceTest {
     @Test
     void prepareLoad_ShouldOnlyApplyLoadedStatusesWhenRequested() {
         // Arrange
-        Map<String, CampaignStatus> persistedStatuses = Map.of(
+        Map<CampaignId, CampaignStatus> persistedStatuses = Map.of(
                 CAMPAIGN_ID,
                 CampaignStatus.IN_PROGRESS
         );
@@ -65,7 +67,7 @@ class CampaignPersistenceServiceTest {
     @Test
     void savePlayer_ShouldPersistCacheSnapshot() {
         // Arrange
-        Map<String, CampaignStatus> cachedStatuses = Map.of(
+        Map<CampaignId, CampaignStatus> cachedStatuses = Map.of(
                 CAMPAIGN_ID,
                 CampaignStatus.COMPLETED
         );
@@ -83,7 +85,7 @@ class CampaignPersistenceServiceTest {
     @Test
     void savePlayer_ShouldPropagateDatabaseFailure() {
         // Arrange
-        Map<String, CampaignStatus> cachedStatuses = Map.of(
+        Map<CampaignId, CampaignStatus> cachedStatuses = Map.of(
                 CAMPAIGN_ID,
                 CampaignStatus.COMPLETED
         );
@@ -103,7 +105,7 @@ class CampaignPersistenceServiceTest {
     @Test
     void savePlayer_ShouldPropagateTrackedCampaignDatabaseFailure() {
         // Arrange
-        Optional<String> trackedCampaignId = Optional.of(CAMPAIGN_ID);
+        Optional<CampaignId> trackedCampaignId = Optional.of(CAMPAIGN_ID);
         DataAccessException failure = new DataAccessException("database unavailable");
         when(campaignCache.getAll(PLAYER_ID)).thenReturn(Map.of());
         when(campaignCache.getTrackedCampaignId(PLAYER_ID)).thenReturn(trackedCampaignId);
@@ -131,7 +133,7 @@ class CampaignPersistenceServiceTest {
     void saveAll_ShouldPersistEveryCachedPlayer() {
         // Arrange
         UUID secondPlayerId = UUID.randomUUID();
-        Map<UUID, Map<String, CampaignStatus>> cached = new LinkedHashMap<>();
+        Map<UUID, Map<CampaignId, CampaignStatus>> cached = new LinkedHashMap<>();
         cached.put(PLAYER_ID, Map.of(CAMPAIGN_ID, CampaignStatus.COMPLETED));
         cached.put(secondPlayerId, Map.of(CAMPAIGN_ID, CampaignStatus.IN_PROGRESS));
         when(campaignCache.getAllCached()).thenReturn(cached);
@@ -154,7 +156,7 @@ class CampaignPersistenceServiceTest {
     void saveAll_ShouldContinueAndAggregateFailures() {
         // Arrange
         UUID secondPlayerId = UUID.randomUUID();
-        Map<UUID, Map<String, CampaignStatus>> cached = new LinkedHashMap<>();
+        Map<UUID, Map<CampaignId, CampaignStatus>> cached = new LinkedHashMap<>();
         cached.put(PLAYER_ID, Map.of());
         cached.put(secondPlayerId, Map.of());
         when(campaignCache.getAllCached()).thenReturn(cached);

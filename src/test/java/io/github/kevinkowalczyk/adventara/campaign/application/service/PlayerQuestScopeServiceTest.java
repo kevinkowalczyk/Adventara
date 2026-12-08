@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignRepository;
@@ -25,7 +27,7 @@ import static org.mockito.Mockito.when;
 class PlayerQuestScopeServiceTest {
 
     private static final UUID PLAYER_ID = UUID.fromString("6f88088a-e08e-4d36-b681-a33800f97ab0");
-    private static final String CAMPAIGN_ID = "ashwood_alarm";
+    private static final CampaignId CAMPAIGN_ID = CampaignId.of("ashwood_alarm");
     private static final QuestId STANDALONE_QUEST = QuestId.of("A Lumberjack's Day");
     private static final QuestId CAMPAIGN_QUEST = QuestId.of("Defend Ashwood");
 
@@ -80,9 +82,9 @@ class PlayerQuestScopeServiceTest {
         // Arrange
         when(campaignRepository.getStandaloneQuestIds()).thenReturn(Set.of(STANDALONE_QUEST));
         when(campaignState.getCampaignIdsWithStatus(PLAYER_ID, CampaignStatus.IN_PROGRESS))
-                .thenReturn(Set.of(CAMPAIGN_ID, "untracked_story"));
+                .thenReturn(Set.of(CAMPAIGN_ID, CampaignId.of("untracked_story")));
         when(campaignRepository.getQuestIds(CAMPAIGN_ID)).thenReturn(List.of(CAMPAIGN_QUEST));
-        when(campaignRepository.getQuestIds("untracked_story")).thenReturn(List.of(QuestId.of("Second Story Quest")));
+        when(campaignRepository.getQuestIds(CampaignId.of("untracked_story"))).thenReturn(List.of(QuestId.of("Second Story Quest")));
 
         // Act
         Collection<QuestId> questIds = scopeService.getAllActiveQuestIds(PLAYER_ID);

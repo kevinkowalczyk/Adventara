@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.testsupport.mockbukkit;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.AdventaraMenu;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.guidance.SidebarPresence;
@@ -36,7 +38,7 @@ public final class RecordingCampaignMenuController extends CampaignMenuControlle
     }
 
     @Override
-    public void openStory(Player player, String campaignId, AdventaraMenu parent) {
+    public void openStory(Player player, CampaignId campaignId, AdventaraMenu parent) {
         actions.add("openStory:" + campaignId);
     }
 

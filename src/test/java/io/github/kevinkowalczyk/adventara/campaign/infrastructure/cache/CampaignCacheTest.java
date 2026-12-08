@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
@@ -15,8 +17,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CampaignCacheTest {
 
     private static final UUID PLAYER_ID = UUID.fromString("65df69dc-8a9d-4e9f-9356-5826a52e00f3");
-    private static final String STORY_CAMPAIGN_ID = "main_story";
-    private static final String PLAYTEST_CAMPAIGN_ID = "school_playtest";
+    private static final CampaignId STORY_CAMPAIGN_ID = CampaignId.of("main_story");
+    private static final CampaignId PLAYTEST_CAMPAIGN_ID = CampaignId.of("school_playtest");
 
     private PlayerDataCache playerDataCache;
     private CampaignCache campaignCache;
@@ -30,7 +32,7 @@ class CampaignCacheTest {
     @Test
     void putAll_ShouldInitializeStatusesWithoutMarkingPlayerDirty() {
         // Arrange
-        Map<String, CampaignStatus> loadedStatuses = Map.of(
+        Map<CampaignId, CampaignStatus> loadedStatuses = Map.of(
                 STORY_CAMPAIGN_ID,
                 CampaignStatus.LOCKED
         );

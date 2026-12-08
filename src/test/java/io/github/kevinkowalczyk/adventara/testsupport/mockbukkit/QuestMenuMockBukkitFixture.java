@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.testsupport.mockbukkit;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.bukkit.BukkitPlatformTaskScheduler;
 import io.github.kevinkowalczyk.adventara.bukkit.actionbar.ActionbarArbiter;
@@ -144,7 +146,7 @@ public final class QuestMenuMockBukkitFixture {
         }
 
         @Override
-        public Optional<CampaignSummary> campaign(String campaignId) {
+        public Optional<CampaignSummary> campaign(CampaignId campaignId) {
             return Optional.empty();
         }
     }

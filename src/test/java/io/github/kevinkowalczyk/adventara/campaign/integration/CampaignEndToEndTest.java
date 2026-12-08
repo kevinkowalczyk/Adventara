@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.campaign.integration;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -61,9 +63,9 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 })
 public class CampaignEndToEndTest {
 
-    private static final String FOREST_CAMPAIGN_ID = "forest_campaign";
-    private static final String BUILDER_CAMPAIGN_ID = "builder_campaign";
-    private static final String FOLLOW_UP_CAMPAIGN_ID = "village_campaign";
+    private static final CampaignId FOREST_CAMPAIGN_ID = CampaignId.of("forest_campaign");
+    private static final CampaignId BUILDER_CAMPAIGN_ID = CampaignId.of("builder_campaign");
+    private static final CampaignId FOLLOW_UP_CAMPAIGN_ID = CampaignId.of("village_campaign");
     private static final QuestId FOREST_QUEST = QuestId.of("Gather Timber");
     private static final QuestId BUILDER_QUEST = QuestId.of("Gather Building Timber");
     private static final QuestId FOLLOW_UP_QUEST = QuestId.of("Repair the Village");
@@ -230,7 +232,7 @@ public class CampaignEndToEndTest {
     }
 
     /** Starts a campaign and activates its unlocked quest through the real interaction event. */
-    private void activateCampaignQuest(String campaignId, QuestId questId) {
+    private void activateCampaignQuest(CampaignId campaignId, QuestId questId) {
         campaignLifecycleService.interact(playerId, campaignId);
         eventBus.post(new QuestInteractionEvent(playerId, questId));
     }
@@ -282,7 +284,7 @@ public class CampaignEndToEndTest {
         }
 
         private static Campaign campaign(
-                String campaignId,
+                CampaignId campaignId,
                 QuestId finalQuest,
                 List<CampaignRequirement> requirements
         ) {
@@ -291,7 +293,7 @@ public class CampaignEndToEndTest {
 
             Campaign campaign = new Campaign();
             campaign.setId(campaignId);
-            campaign.setName(campaignId);
+            campaign.setName(campaignId.value());
             campaign.setQuests(List.of(finalQuest));
             campaign.setRequirements(requirements);
             campaign.setCompletion(completion);

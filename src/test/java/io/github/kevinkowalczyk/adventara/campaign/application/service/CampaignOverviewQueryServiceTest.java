@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -40,11 +42,11 @@ class CampaignOverviewQueryServiceTest {
 
     @Test
     void countsCompletedQuestsAndShowsActionOnlyOnTheTrackedStory() {
-        campaigns.put(player, "alarm", CampaignStatus.IN_PROGRESS);
-        campaigns.setTrackedCampaign(player, "alarm");
+        campaigns.put(player, CampaignId.of("alarm"), CampaignStatus.IN_PROGRESS);
+        campaigns.setTrackedCampaign(player, CampaignId.of("alarm"));
         quests.put(player, QuestId.of("timber"), QuestStatus.COMPLETED);
         guidance.put(player, new CampaignGuidance(1, CampaignGuidanceState.AVAILABLE,
-                Optional.of("alarm"), List.of(new CampaignGuidanceStep(QuestId.of("defend"), "Defend Ashwood",
+                Optional.of(CampaignId.of("alarm")), List.of(new CampaignGuidanceStep(QuestId.of("defend"), "Defend Ashwood",
                         CampaignGuidanceAction.UNLOCK_AT_NPC,
                         Optional.of(new CampaignGuidanceContact("farmer", "Farmer Elin")), List.of()))));
 
@@ -62,19 +64,19 @@ class CampaignOverviewQueryServiceTest {
     void resolvesMissingPrerequisitesByCampaignNameAndDoesNotMutateState() {
         CampaignRequirement requirement = new CampaignRequirement();
         requirement.setType(CampaignType.CAMPAIGN_COMPLETED);
-        requirement.setCampaign("alarm");
+        requirement.setCampaign(CampaignId.of("alarm"));
         sequel.setRequirements(List.of(requirement));
 
         assertThat(query.overviewFor(player).get(1).unmetRequirements())
                 .containsExactly("The Ashwood Alarm");
         assertThat(campaigns.isDirty(player)).isFalse();
-        campaigns.put(player, "alarm", CampaignStatus.COMPLETED);
+        campaigns.put(player, CampaignId.of("alarm"), CampaignStatus.COMPLETED);
         assertThat(query.overviewFor(player).get(1).unmetRequirements()).isEmpty();
     }
 
     private static Campaign campaign(String id, String name, List<QuestId> questIds) {
         Campaign campaign = new Campaign();
-        campaign.setId(id);
+        campaign.setId(CampaignId.of(id));
         campaign.setName(name);
         campaign.setQuests(questIds);
         return campaign;

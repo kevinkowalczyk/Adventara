@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.campaign.integration;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
@@ -52,9 +54,9 @@ import org.junit.jupiter.params.provider.EnumSource;
 class CampaignQuestLifecycleIntegrationTest {
 
     private static final UUID PLAYER_ID = UUID.fromString("502d2e0d-b8a6-42d1-917f-fcbe720d8724");
-    private static final String ACTIVE_CAMPAIGN_ID = "active_campaign";
-    private static final String INACTIVE_CAMPAIGN_ID = "inactive_campaign";
-    private static final String COMPLETED_CAMPAIGN_ID = "completed_campaign";
+    private static final CampaignId ACTIVE_CAMPAIGN_ID = CampaignId.of("active_campaign");
+    private static final CampaignId INACTIVE_CAMPAIGN_ID = CampaignId.of("inactive_campaign");
+    private static final CampaignId COMPLETED_CAMPAIGN_ID = CampaignId.of("completed_campaign");
     private static final QuestId ACTIVE_CAMPAIGN_QUEST = QuestId.of("Active Campaign Quest");
     private static final QuestId INACTIVE_CAMPAIGN_QUEST = QuestId.of("Inactive Campaign Quest");
     private static final QuestId COMPLETED_CAMPAIGN_QUEST = QuestId.of("Completed Campaign Quest");
@@ -312,7 +314,7 @@ class CampaignQuestLifecycleIntegrationTest {
         }
     }
 
-    private Campaign campaign(String id, QuestId questName, QuestId finalQuest) {
+    private Campaign campaign(CampaignId id, QuestId questName, QuestId finalQuest) {
         Campaign campaign = new Campaign();
         campaign.setId(id);
         campaign.setQuests(List.of(questName));

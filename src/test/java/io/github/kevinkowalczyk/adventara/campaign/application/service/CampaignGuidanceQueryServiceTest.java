@@ -16,6 +16,7 @@ import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.Camp
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignRepository;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.dialogue.application.model.DialogueQuestOffer;
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.inbound.DialogueQuestOfferQuery;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
@@ -56,7 +57,7 @@ class CampaignGuidanceQueryServiceTest {
 
     private static final UUID PLAYER_ID = UUID.fromString(
             "76980c44-c48b-4799-b264-8a32bc538f9a");
-    private static final String CAMPAIGN_ID = "ashwood_alarm";
+    private static final CampaignId CAMPAIGN_ID = CampaignId.of("ashwood_alarm");
 
     @Test
     void getGuidanceCopiesConfiguredContactAndHorizontalObjectiveLocations() {
@@ -444,7 +445,7 @@ class CampaignGuidanceQueryServiceTest {
     void getGuidance_ShouldFollowTheCurrentTrackedCampaignOnEachRead() {
         // Arrange
         Fixture fixture = new Fixture();
-        fixture.campaigns.definitions.put("side_story", campaign("side_story"));
+        fixture.campaigns.definitions.put(CampaignId.of("side_story"), campaign("side_story"));
         fixture.campaigns.questIds = List.of(QuestId.of("first_quest"));
         fixture.quests.definitions.put(
                 QuestId.of("first_quest"), quest("first_quest", "First quest", Availability.DEFAULT));
@@ -455,14 +456,14 @@ class CampaignGuidanceQueryServiceTest {
 
         // Act
         CampaignGuidance first = fixture.query.getGuidance(PLAYER_ID);
-        fixture.campaignState.trackedCampaignId = Optional.of("side_story");
+        fixture.campaignState.trackedCampaignId = Optional.of(CampaignId.of("side_story"));
         fixture.campaigns.questIds = List.of(QuestId.of("second_quest"));
         CampaignGuidance second = fixture.query.getGuidance(PLAYER_ID);
 
         // Assert
         assertThat(first.campaignId()).contains(CAMPAIGN_ID);
         assertThat(first.highlightedStep().orElseThrow().questId()).isEqualTo(QuestId.of("first_quest"));
-        assertThat(second.campaignId()).contains("side_story");
+        assertThat(second.campaignId()).contains(CampaignId.of("side_story"));
         assertThat(second.highlightedStep().orElseThrow().questId()).isEqualTo(QuestId.of("second_quest"));
         assertThat(fixture.campaignState.trackedReads).isEqualTo(2);
         assertThat(fixture.campaignState.statusReads).isEqualTo(2);
@@ -572,13 +573,13 @@ class CampaignGuidanceQueryServiceTest {
                 npcs, npcOffers, dialogueOffers);
 
         private Fixture() {
-            campaigns.definitions.put(CAMPAIGN_ID, campaign(CAMPAIGN_ID));
+            campaigns.definitions.put(CAMPAIGN_ID, campaign(CAMPAIGN_ID.value()));
         }
     }
 
     private static Campaign campaign(String id) {
         Campaign campaign = new Campaign();
-        campaign.setId(id);
+        campaign.setId(CampaignId.of(id));
         campaign.setName(id);
         return campaign;
     }
@@ -602,37 +603,37 @@ class CampaignGuidanceQueryServiceTest {
 
     private static final class FakeCampaignState implements PlayerCampaignStateReader {
 
-        private Optional<String> trackedCampaignId = Optional.of(CAMPAIGN_ID);
+        private Optional<CampaignId> trackedCampaignId = Optional.of(CAMPAIGN_ID);
         private Optional<CampaignStatus> campaignStatus = Optional.of(CampaignStatus.IN_PROGRESS);
         private int trackedReads;
         private int statusReads;
 
         @Override
-        public Optional<String> getTrackedCampaignId(UUID playerId) {
+        public Optional<CampaignId> getTrackedCampaignId(UUID playerId) {
             trackedReads++;
             return trackedCampaignId;
         }
 
         @Override
-        public Optional<CampaignStatus> getCampaignStatus(UUID playerId, String campaignId) {
+        public Optional<CampaignStatus> getCampaignStatus(UUID playerId, CampaignId campaignId) {
             statusReads++;
             return campaignStatus;
         }
 
         @Override
-        public Map<String, CampaignStatus> getCampaignStatuses(UUID playerId) {
+        public Map<CampaignId, CampaignStatus> getCampaignStatuses(UUID playerId) {
             throw new AssertionError("guidance reads the tracked campaign status only");
         }
 
         @Override
-        public Set<String> getCampaignIdsWithStatus(UUID playerId, CampaignStatus status) {
+        public Collection<CampaignId> getCampaignIdsWithStatus(UUID playerId, CampaignStatus status) {
             throw new AssertionError("guidance reads the tracked campaign status only");
         }
     }
 
     private static final class FakeCampaignRepository implements CampaignRepository {
 
-        private final Map<String, Campaign> definitions = new LinkedHashMap<>();
+        private final Map<CampaignId, Campaign> definitions = new LinkedHashMap<>();
         private List<QuestId> questIds = List.of();
         private int reads;
 
@@ -643,19 +644,19 @@ class CampaignGuidanceQueryServiceTest {
         }
 
         @Override
-        public Optional<Campaign> findById(String campaignId) {
+        public Optional<Campaign> findById(CampaignId campaignId) {
             reads++;
             return Optional.ofNullable(definitions.get(campaignId));
         }
 
         @Override
-        public List<QuestId> getQuestIds(String campaignId) {
+        public List<QuestId> getQuestIds(CampaignId campaignId) {
             reads++;
             return questIds;
         }
 
         @Override
-        public Optional<String> findCampaignIdForQuest(QuestId questId) {
+        public Optional<CampaignId> findCampaignIdForQuest(QuestId questId) {
             reads++;
             return Optional.empty();
         }

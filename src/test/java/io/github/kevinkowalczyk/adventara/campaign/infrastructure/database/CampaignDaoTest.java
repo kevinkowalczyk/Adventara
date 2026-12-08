@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.campaign.infrastructure.database;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import io.github.kevinkowalczyk.adventara.testsupport.DatabaseIntegrationTest;
 import io.github.kevinkowalczyk.adventara.testsupport.DatabaseIntegrationTestConfig;
@@ -18,9 +20,9 @@ class CampaignDaoTest extends DatabaseIntegrationTest {
 
     private static final UUID PLAYER_ID = UUID.fromString("65df69dc-8a9d-4e9f-9356-5826a52e00e1");
     private static final UUID OTHER_PLAYER_ID = UUID.fromString("65df69dc-8a9d-4e9f-9356-5826a52e00e2");
-    private static final String STORY_CAMPAIGN_ID = "main_story";
-    private static final String PLAYTEST_CAMPAIGN_ID = "school_playtest";
-    private static final String UNKNOWN_CAMPAIGN_ID = "unknown";
+    private static final CampaignId STORY_CAMPAIGN_ID = CampaignId.of("main_story");
+    private static final CampaignId PLAYTEST_CAMPAIGN_ID = CampaignId.of("school_playtest");
+    private static final CampaignId UNKNOWN_CAMPAIGN_ID = CampaignId.of("unknown");
 
     @Autowired
     private CampaignDao campaignDao;
@@ -28,7 +30,7 @@ class CampaignDaoTest extends DatabaseIntegrationTest {
     @Test
     void insertCampaignStatuses_ShouldCreateLockedStatuses() {
         // Arrange
-        List<String> campaignIds = List.of(STORY_CAMPAIGN_ID, PLAYTEST_CAMPAIGN_ID);
+        List<CampaignId> campaignIds = List.of(STORY_CAMPAIGN_ID, PLAYTEST_CAMPAIGN_ID);
 
         // Act
         campaignDao.insertInitial(
@@ -85,7 +87,7 @@ class CampaignDaoTest extends DatabaseIntegrationTest {
         campaignDao.insertInitial(OTHER_PLAYER_ID, List.of(UNKNOWN_CAMPAIGN_ID));
 
         // Act
-        Map<String, CampaignStatus> statuses = campaignDao.getCampaignStatuses(PLAYER_ID);
+        Map<CampaignId, CampaignStatus> statuses = campaignDao.getCampaignStatuses(PLAYER_ID);
 
         // Assert
         assertThat(statuses)
@@ -106,8 +108,8 @@ class CampaignDaoTest extends DatabaseIntegrationTest {
         campaignDao.setCampaignStatus(PLAYER_ID, STORY_CAMPAIGN_ID, CampaignStatus.AVAILABLE);
 
         // Act
-        Set<String> lockedCampaignIds = campaignDao.getCampaignIdsWithStatus(PLAYER_ID, CampaignStatus.LOCKED);
-        Set<String> availableCampaignIds = campaignDao.getCampaignIdsWithStatus(PLAYER_ID, CampaignStatus.AVAILABLE);
+        Collection<CampaignId> lockedCampaignIds = campaignDao.getCampaignIdsWithStatus(PLAYER_ID, CampaignStatus.LOCKED);
+        Collection<CampaignId> availableCampaignIds = campaignDao.getCampaignIdsWithStatus(PLAYER_ID, CampaignStatus.AVAILABLE);
 
         // Assert
         assertThat(lockedCampaignIds)
@@ -124,7 +126,7 @@ class CampaignDaoTest extends DatabaseIntegrationTest {
         campaignDao.insertInitial(PLAYER_ID, List.of(STORY_CAMPAIGN_ID));
 
         // Act
-        Set<String> missing = campaignDao.getMissingCampaignIds(
+        Collection<CampaignId> missing = campaignDao.getMissingCampaignIds(
                 PLAYER_ID,
                 Set.of(STORY_CAMPAIGN_ID, PLAYTEST_CAMPAIGN_ID)
         );
@@ -138,7 +140,7 @@ class CampaignDaoTest extends DatabaseIntegrationTest {
     @Test
     void savePlayer_ShouldUpdateAllPersistedStatuses() {
         // Arrange
-        Map<String, CampaignStatus> expected = Map.of(
+        Map<CampaignId, CampaignStatus> expected = Map.of(
                 STORY_CAMPAIGN_ID, CampaignStatus.COMPLETED,
                 PLAYTEST_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS
         );
