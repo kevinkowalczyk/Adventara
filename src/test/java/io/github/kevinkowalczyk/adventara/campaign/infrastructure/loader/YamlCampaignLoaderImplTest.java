@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.infrastructure.loader;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.parser.YamlCampaignParserImpl;
 import org.junit.jupiter.api.BeforeEach;
@@ -81,7 +82,7 @@ class YamlCampaignLoaderImplTest {
                 .containsExactly(FIRST_CAMPAIGN_ID, SECOND_CAMPAIGN_ID);
         assertThat(campaigns.getFirst().getCompletion().getFinalQuest())
                 .as("the completion definition should be mapped from YAML")
-                .isEqualTo(FIRST_QUEST_NAME);
+                .isEqualTo(QuestId.of(FIRST_QUEST_NAME));
         assertThat(campaigns.getFirst().getNextCampaigns())
                 .as("the following campaign should be mapped from YAML")
                 .containsExactly(SECOND_CAMPAIGN_ID);

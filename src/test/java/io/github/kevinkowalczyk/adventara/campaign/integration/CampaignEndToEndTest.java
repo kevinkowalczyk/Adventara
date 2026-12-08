@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.integration;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.TestConfig;
@@ -35,6 +36,7 @@ import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestSt
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignRepository;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestDefinitions;
 import java.util.*;
+import java.util.stream.Stream;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 import org.junit.jupiter.api.AfterEach;
@@ -62,10 +64,10 @@ public class CampaignEndToEndTest {
     private static final String FOREST_CAMPAIGN_ID = "forest_campaign";
     private static final String BUILDER_CAMPAIGN_ID = "builder_campaign";
     private static final String FOLLOW_UP_CAMPAIGN_ID = "village_campaign";
-    private static final String FOREST_QUEST = "Gather Timber";
-    private static final String BUILDER_QUEST = "Gather Building Timber";
-    private static final String FOLLOW_UP_QUEST = "Repair the Village";
-    private static final String STANDALONE_QUEST = "Mine Daily Stone";
+    private static final QuestId FOREST_QUEST = QuestId.of("Gather Timber");
+    private static final QuestId BUILDER_QUEST = QuestId.of("Gather Building Timber");
+    private static final QuestId FOLLOW_UP_QUEST = QuestId.of("Repair the Village");
+    private static final QuestId STANDALONE_QUEST = QuestId.of("Mine Daily Stone");
     private static final String FOREST_OBJECTIVE = "Break one log";
     private static final String BUILDER_OBJECTIVE = "Collect one building log";
     private static final String FOLLOW_UP_OBJECTIVE = "Mine one stone block";
@@ -228,9 +230,9 @@ public class CampaignEndToEndTest {
     }
 
     /** Starts a campaign and activates its unlocked quest through the real interaction event. */
-    private void activateCampaignQuest(String campaignId, String questName) {
+    private void activateCampaignQuest(String campaignId, QuestId questId) {
         campaignLifecycleService.interact(playerId, campaignId);
-        eventBus.post(new QuestInteractionEvent(playerId, questName));
+        eventBus.post(new QuestInteractionEvent(playerId, questId));
     }
 
     private void postBlockBroken(BlockKey sourceKey) {
@@ -281,23 +283,23 @@ public class CampaignEndToEndTest {
 
         private static Campaign campaign(
                 String campaignId,
-                String finalQuestName,
+                QuestId finalQuest,
                 List<CampaignRequirement> requirements
         ) {
             Completion completion = new Completion();
-            completion.setFinalQuest(finalQuestName);
+            completion.setFinalQuest(finalQuest);
 
             Campaign campaign = new Campaign();
             campaign.setId(campaignId);
             campaign.setName(campaignId);
-            campaign.setQuests(List.of(finalQuestName));
+            campaign.setQuests(List.of(finalQuest));
             campaign.setRequirements(requirements);
             campaign.setCompletion(completion);
             return campaign;
         }
 
         private static Quest quest(
-                String questName,
+                QuestId questId,
                 String objectiveTitle,
                 BlockKey sourceKey
         ) {
@@ -305,8 +307,8 @@ public class CampaignEndToEndTest {
                     sourceKey, REQUIRED_BLOCKS);
 
             return Quest.builder()
-                    .id(questName)
-                    .name(questName)
+                    .id(questId)
+                    .name(questId.value())
                     .questType(QuestType.FARMING)
                     .objectives(List.of(objective))
                     .requirements(List.of())
