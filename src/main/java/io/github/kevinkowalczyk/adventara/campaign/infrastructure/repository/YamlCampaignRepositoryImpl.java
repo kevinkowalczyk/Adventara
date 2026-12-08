@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.infrastructure.repository;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignRepository;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.exceptions.CampaignException;
@@ -20,9 +21,9 @@ public class YamlCampaignRepositoryImpl implements CampaignRepository {
 
     private final List<Campaign> campaigns;
     private final Map<String, Campaign> campaignsById;
-    private final Map<String, List<String>> questNamesByCampaignId;
-    private final Map<String, String> campaignIdByQuestName;
-    private final Set<String> standaloneQuestNames;
+    private final Map<String, List<QuestId>> questNamesByCampaignId;
+    private final Map<QuestId, String> campaignIdByQuestName;
+    private final Set<QuestId> standaloneQuestNames;
 
     public YamlCampaignRepositoryImpl(
             CampaignLoader campaignLoader,
@@ -31,8 +32,8 @@ public class YamlCampaignRepositoryImpl implements CampaignRepository {
     ) {
         List<Campaign> campaigns = loadCampaigns(campaignLoader, resourceNames);
         Map<String, Campaign> campaignsById = new LinkedHashMap<>();
-        Map<String, List<String>> questNamesByCampaignId = new LinkedHashMap<>();
-        Map<String, String> campaignIdByQuestId = new LinkedHashMap<>();
+        Map<String, List<QuestId>> questNamesByCampaignId = new LinkedHashMap<>();
+        Map<QuestId, String> campaignIdByQuestId = new LinkedHashMap<>();
 
         for (Campaign campaign : campaigns) {
             String campaignId = requireText(campaign.getId(), "Campaign id");
@@ -40,13 +41,14 @@ public class YamlCampaignRepositoryImpl implements CampaignRepository {
                 throw new CampaignException("Duplicate campaign id: " + campaignId);
             }
 
-            List<String> questNames = campaign.getQuests() == null
-                    ? List.of()
-                    : List.copyOf(campaign.getQuests());
+            List<QuestId> configuredQuests = campaign.getQuests() == null ? List.of() : campaign.getQuests();
+            if (configuredQuests.stream().anyMatch(Objects::isNull)) {
+                throw new CampaignException("Quest name in campaign " + campaignId + " must not be blank");
+            }
+            List<QuestId> questNames = List.copyOf(configuredQuests);
             questNamesByCampaignId.put(campaignId, questNames);
 
-            for (String questName : questNames) {
-                requireText(questName, "Quest name in campaign " + campaignId);
+            for (QuestId questName : questNames) {
                 String previousCampaignId = campaignIdByQuestId.putIfAbsent(questName, campaignId);
                 if (previousCampaignId != null) {
                     throw new CampaignException(
@@ -57,7 +59,7 @@ public class YamlCampaignRepositoryImpl implements CampaignRepository {
             }
         }
 
-        Set<String> standaloneQuestNames = new LinkedHashSet<>(questCatalog.playableQuests().keySet());
+        Set<QuestId> standaloneQuestNames = new LinkedHashSet<>(questCatalog.playableQuests().keySet());
         standaloneQuestNames.removeAll(campaignIdByQuestId.keySet());
 
         this.campaignsById = Map.copyOf(campaignsById);
@@ -78,17 +80,17 @@ public class YamlCampaignRepositoryImpl implements CampaignRepository {
     }
 
     @Override
-    public List<String> getQuestIds(String campaignId) {
+    public List<QuestId> getQuestIds(String campaignId) {
         return questNamesByCampaignId.getOrDefault(campaignId, List.of());
     }
 
     @Override
-    public Optional<String> findCampaignIdForQuest(String questId) {
+    public Optional<String> findCampaignIdForQuest(QuestId questId) {
         return Optional.ofNullable(campaignIdByQuestName.get(questId));
     }
 
     @Override
-    public Set<String> getStandaloneQuestNames() {
+    public Set<QuestId> getStandaloneQuestNames() {
         return standaloneQuestNames;
     }
 

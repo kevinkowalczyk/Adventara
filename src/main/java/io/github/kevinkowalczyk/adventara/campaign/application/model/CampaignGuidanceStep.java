@@ -1,12 +1,13 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.model;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
 /** One concrete action derived from the tracked campaign's current quest state. */
 public record CampaignGuidanceStep(
-        String questId,
+        QuestId questId,
         String questName,
         CampaignGuidanceAction action,
         Optional<CampaignGuidanceContact> contact,

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.bukkit.menu;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.AdventaraMenu;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.hub.HubBanner;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.hub.HubBannerProvider;
@@ -53,8 +54,8 @@ public class CampaignHubBanner implements HubBannerProvider {
         }
 
         Campaign campaign = tracked.get();
-        List<String> quests = campaign.getQuests() == null ? List.of() : campaign.getQuests();
-        Map<String, QuestStatus> statuses = questStatuses.allFor(player);
+        List<QuestId> quests = campaign.getQuests() == null ? List.of() : campaign.getQuests();
+        Map<QuestId, QuestStatus> statuses = questStatuses.allFor(player);
         int completed = (int) quests.stream()
                 .filter(quest -> statuses.get(quest) == QuestStatus.COMPLETED)
                 .count();

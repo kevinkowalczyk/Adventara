@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.bukkit.menu;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.AdventaraMenu;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.guidance.GuidanceSidebarControl;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.guidance.QuestGuidanceActions;
@@ -78,9 +79,9 @@ public class CampaignMenuController {
         openDetail(player, Optional.of(campaignId), parent);
     }
 
-    public void openQuest(Player player, String questId, AdventaraMenu parent) {
+    public void openQuest(Player player, QuestId questId, AdventaraMenu parent) {
         Optional.ofNullable(questDetailOpeners.getIfAvailable()).ifPresentOrElse(
-                opener -> opener.openDetail(player, questId, parent),
+                opener -> opener.openDetail(player, questId.value(), parent),
                 () -> feedback.error(player, MenuFeedback.UNAVAILABLE));
     }
 
@@ -134,11 +135,11 @@ public class CampaignMenuController {
         switch (step.action()) {
             case CLAIM_REWARD, ACCEPT_FROM_JOURNAL -> Optional.ofNullable(questActions.getIfAvailable())
                     .ifPresentOrElse(
-                            actions -> actions.interact(player, step.questId(), refresh),
+                            actions -> actions.interact(player, step.questId().value(), refresh),
                             () -> feedback.error(player, MenuFeedback.UNAVAILABLE));
             case TRACK_OBJECTIVES -> Optional.ofNullable(questActions.getIfAvailable())
                     .ifPresentOrElse(
-                            actions -> actions.toggleTracking(player, step.questId(), refresh),
+                            actions -> actions.toggleTracking(player, step.questId().value(), refresh),
                             () -> feedback.error(player, MenuFeedback.UNAVAILABLE));
             case UNLOCK_AT_NPC, ACCEPT_AT_NPC, ACCEPT_IN_DIALOGUE -> step.location()
                     .ifPresentOrElse(
@@ -164,9 +165,9 @@ public class CampaignMenuController {
         feedback.info(player, message);
     }
 
-    public SidebarPresence sidebarPresence(Player player, String questId) {
+    public SidebarPresence sidebarPresence(Player player, QuestId questId) {
         return Optional.ofNullable(questActions.getIfAvailable())
-                .map(actions -> actions.sidebarPresence(player, questId))
+                .map(actions -> actions.sidebarPresence(player, questId.value()))
                 .orElse(SidebarPresence.HIDDEN);
     }
 

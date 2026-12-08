@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignPath;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignPathNode;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignPathQuery;
@@ -42,9 +43,9 @@ public class CampaignPathQueryService implements CampaignPathQuery {
     }
 
     private CampaignPath toPath(UUID player, Campaign campaign) {
-        List<String> questIds = campaign.getQuests() == null
+        List<QuestId> questIds = campaign.getQuests() == null
                 ? List.of() : List.copyOf(campaign.getQuests());
-        Map<String, QuestStatus> statuses = questStatuses.allFor(player);
+        Map<QuestId, QuestStatus> statuses = questStatuses.allFor(player);
         List<CampaignPathNode> nodes = questIds.stream()
                 .map(questId -> node(questId, statuses))
                 .toList();
@@ -52,10 +53,10 @@ public class CampaignPathQueryService implements CampaignPathQuery {
         return new CampaignPath(campaign.getId(), name, name, nodes);
     }
 
-    private CampaignPathNode node(String questId, Map<String, QuestStatus> statuses) {
+    private CampaignPathNode node(QuestId questId, Map<QuestId, QuestStatus> statuses) {
         Optional<Quest> definition = quests.getQuest(questId)
                 .filter(quest -> questId.equals(quest.id()));
-        String questName = definition.map(quest -> nonBlank(quest.name(), questId)).orElse(questId);
+        String questName = definition.map(quest -> nonBlank(quest.name(), questId.value())).orElse(questId.value());
         QuestStatus status = definition.isPresent()
                 ? statuses.getOrDefault(questId, QuestStatus.LOCKED)
                 : QuestStatus.LOCKED;

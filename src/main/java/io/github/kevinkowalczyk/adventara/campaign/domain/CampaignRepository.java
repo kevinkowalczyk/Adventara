@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.domain;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
 
 import java.util.List;
@@ -19,11 +20,11 @@ public interface CampaignRepository {
     Optional<Campaign> findById(String campaignId);
 
     /** Returns the quest names assigned to a campaign, or an empty list if it is unknown. */
-    List<String> getQuestIds(String campaignId);
+    List<QuestId> getQuestIds(String campaignId);
 
     /** Returns the campaign that owns a quest, if the quest is not standalone. */
-    Optional<String> findCampaignIdForQuest(String questId);
+    Optional<String> findCampaignIdForQuest(QuestId questId);
 
     /** Returns quests that do not belong to any campaign. */
-    Set<String> getStandaloneQuestNames();
+    Set<QuestId> getStandaloneQuestNames();
 }

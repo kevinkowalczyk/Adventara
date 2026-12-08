@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.port.inbound;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import java.util.Set;
 import java.util.UUID;
 
@@ -15,7 +16,7 @@ public interface PlayerQuestScopeQuery {
      * @param playerId the player whose visible quest scope is read
      * @return the stable quest identifiers visible in the current scope
      */
-    Set<String> getCurrentQuestNames(UUID playerId);
+    Set<QuestId> getCurrentQuestNames(UUID playerId);
 
     /**
      * Returns only quests from the player's tracked campaign, or an empty set when none is tracked.
@@ -26,7 +27,7 @@ public interface PlayerQuestScopeQuery {
      * @param playerId the player whose tracked campaign is read
      * @return quest identifiers from the tracked campaign
      */
-    Set<String> getTrackedCampaignQuestNames(UUID playerId);
+    Set<QuestId> getTrackedCampaignQuestNames(UUID playerId);
 
     /**
      * Returns standalone quests plus quests from every in-progress campaign.
@@ -37,7 +38,7 @@ public interface PlayerQuestScopeQuery {
      * @param playerId the player whose active campaign scopes are read
      * @return quest identifiers from standalone and in-progress campaign scopes
      */
-    Set<String> getAllActiveQuestNames(UUID playerId);
+    Set<QuestId> getAllActiveQuestNames(UUID playerId);
 
     /**
      * Returns every quest that is not assigned to a campaign.
@@ -46,7 +47,7 @@ public interface PlayerQuestScopeQuery {
      *
      * @return stable identifiers of standalone quests
      */
-    Set<String> getStandaloneQuestNames();
+    Set<QuestId> getStandaloneQuestNames();
 
     /**
      * Returns dialogue quests the player has started, readied, or completed.
@@ -56,5 +57,5 @@ public interface PlayerQuestScopeQuery {
      * @param playerId the player whose dialogue quest visibility is read
      * @return stable identifiers of visible dialogue quests
      */
-    Set<String> getDialogueQuestNames(UUID playerId);
+    Set<QuestId> getDialogueQuestNames(UUID playerId);
 }

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGuidance;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignOverviewEntry;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignGuidanceQuery;
@@ -45,7 +46,7 @@ public class CampaignOverviewQueryService implements CampaignOverviewQuery {
         Objects.requireNonNull(player, "player");
         Optional<String> trackedCampaign = campaignState.getTrackedCampaign(player);
         Map<String, CampaignStatus> campaignStatuses = campaignState.getCampaignStatuses(player);
-        Map<String, QuestStatus> questStatusSnapshot = questStatuses.allFor(player);
+        Map<QuestId, QuestStatus> questStatusSnapshot = questStatuses.allFor(player);
         Optional<String> nextGuidanceStep = trackedCampaign
                 .map(ignored -> guidanceQuery.getGuidance(player))
                 .map(guidancePresenter::present)
@@ -61,12 +62,12 @@ public class CampaignOverviewQueryService implements CampaignOverviewQuery {
             Campaign campaign,
             Optional<String> trackedCampaign,
             Map<String, CampaignStatus> campaignStatuses,
-            Map<String, QuestStatus> questStatusSnapshot,
+            Map<QuestId, QuestStatus> questStatusSnapshot,
             Optional<String> nextGuidanceStep
     ) {
         String campaignId = campaign.getId();
         CampaignStatus status = campaignStatuses.getOrDefault(campaignId, CampaignStatus.LOCKED);
-        List<String> questIds = campaign.getQuests() == null
+        List<QuestId> questIds = campaign.getQuests() == null
                 ? List.of() : List.copyOf(campaign.getQuests());
         int completedCount = (int) questIds.stream()
                 .filter(questId -> questStatusSnapshot.get(questId) == QuestStatus.COMPLETED)

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignRepository;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.PlayerQuestScopeQuery;
@@ -28,14 +29,14 @@ public class PlayerQuestScopeService implements PlayerQuestScopeQuery {
     private final QuestCatalogQuery questCatalog;
 
     @Override
-    public Set<String> getCurrentQuestNames(UUID playerId) {
-        Set<String> questNames = new LinkedHashSet<>(getStandaloneQuestNames());
+    public Set<QuestId> getCurrentQuestNames(UUID playerId) {
+        Set<QuestId> questNames = new LinkedHashSet<>(getStandaloneQuestNames());
         questNames.addAll(getTrackedCampaignQuestNames(playerId));
         return Set.copyOf(questNames);
     }
 
     @Override
-    public Set<String> getTrackedCampaignQuestNames(UUID playerId) {
+    public Set<QuestId> getTrackedCampaignQuestNames(UUID playerId) {
         return campaignState.getTrackedCampaign(playerId)
                 .map(campaignRepository::getQuestIds)
                 .map(Set::copyOf)
@@ -43,8 +44,8 @@ public class PlayerQuestScopeService implements PlayerQuestScopeQuery {
     }
 
     @Override
-    public Set<String> getAllActiveQuestNames(UUID playerId) {
-        Set<String> questNames = new LinkedHashSet<>(getStandaloneQuestNames());
+    public Set<QuestId> getAllActiveQuestNames(UUID playerId) {
+        Set<QuestId> questNames = new LinkedHashSet<>(getStandaloneQuestNames());
         campaignState.getCampaignIdsWithStatus(playerId, CampaignStatus.IN_PROGRESS).stream()
                 .map(campaignRepository::getQuestIds)
                 .forEach(questNames::addAll);
@@ -52,13 +53,13 @@ public class PlayerQuestScopeService implements PlayerQuestScopeQuery {
     }
 
     @Override
-    public Set<String> getStandaloneQuestNames() {
+    public Set<QuestId> getStandaloneQuestNames() {
         return campaignRepository.getStandaloneQuestNames();
     }
 
     @Override
-    public Set<String> getDialogueQuestNames(UUID playerId) {
-        Set<String> startedQuests = new LinkedHashSet<>(
+    public Set<QuestId> getDialogueQuestNames(UUID playerId) {
+        Set<QuestId> startedQuests = new LinkedHashSet<>(
                 statusQuery.keysWithStatus(playerId, QuestStatus.ACTIVE));
         startedQuests.addAll(statusQuery.keysWithStatus(playerId, QuestStatus.READY));
         startedQuests.addAll(statusQuery.keysWithStatus(playerId, QuestStatus.COMPLETED));

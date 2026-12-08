@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.CampaignStateStore;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignCompletionUseCase;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignInteractionUseCase;
@@ -106,7 +107,7 @@ public class CampaignLifecycleService implements CampaignInteractionUseCase, Cam
     }
 
     @Override
-    public void completeCampaignForFinalQuest(UUID playerId, String questId) {
+    public void completeCampaignForFinalQuest(UUID playerId, QuestId questId) {
         campaignRepository.findCampaignIdForQuest(questId)
                 .flatMap(campaignRepository::findById)
                 .filter(campaign -> campaign.getCompletion() != null)

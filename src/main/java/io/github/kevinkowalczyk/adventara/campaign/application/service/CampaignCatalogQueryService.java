@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignSummary;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignCatalogQuery;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignRepository;
@@ -17,7 +18,7 @@ public class CampaignCatalogQueryService implements CampaignCatalogQuery {
     private final CampaignRepository campaigns;
 
     @Override
-    public Optional<CampaignSummary> campaignOfQuest(String questId) {
+    public Optional<CampaignSummary> campaignOfQuest(QuestId questId) {
         return campaigns.findCampaignIdForQuest(questId).flatMap(this::campaign);
     }
 
@@ -36,7 +37,7 @@ public class CampaignCatalogQueryService implements CampaignCatalogQuery {
     private static CampaignSummary summary(Campaign campaign, int order) {
         String name = campaign.getName() == null || campaign.getName().isBlank()
                 ? campaign.getId() : campaign.getName();
-        List<String> quests = campaign.getQuests() == null ? List.of() : campaign.getQuests();
+        List<QuestId> quests = campaign.getQuests() == null ? List.of() : campaign.getQuests();
         return new CampaignSummary(campaign.getId(), name, order, quests);
     }
 }
