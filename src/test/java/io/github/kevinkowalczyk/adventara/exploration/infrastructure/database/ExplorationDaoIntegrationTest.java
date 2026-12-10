@@ -134,7 +134,7 @@ class ExplorationDaoIntegrationTest extends DatabaseIntegrationTest {
         explorationDao.insert(OTHER_PLAYER_ID, OVERWORLD_ID, VILLAGE);
 
         // Act
-        Map<UUID, Set<StructureDiscovery>> discoveriesByWorld = explorationDao.getAll(PLAYER_ID);
+        Map<UUID, Set<StructureDiscovery>> discoveriesByWorld = explorationDao.getAll(PLAYER_ID).byWorld();
 
         // Assert
         assertThat(discoveriesByWorld)
@@ -183,7 +183,7 @@ class ExplorationDaoIntegrationTest extends DatabaseIntegrationTest {
                 ANCIENT_CITY.structureKey()
         );
         Set<StructureDiscovery> discoveries = explorationDao.getAll(PLAYER_ID, OVERWORLD_ID);
-        Map<UUID, Set<StructureDiscovery>> discoveriesByWorld = explorationDao.getAll(PLAYER_ID);
+        Map<UUID, Set<StructureDiscovery>> discoveriesByWorld = explorationDao.getAll(PLAYER_ID).byWorld();
 
         // Assert
         assertThat(discovery)

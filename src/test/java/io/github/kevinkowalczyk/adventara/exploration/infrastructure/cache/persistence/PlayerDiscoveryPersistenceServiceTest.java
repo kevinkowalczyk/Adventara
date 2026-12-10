@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.persistence;
 
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureDiscovery;
+import io.github.kevinkowalczyk.adventara.exploration.domain.model.PlayerDiscoveries;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
@@ -52,7 +53,7 @@ class PlayerDiscoveryPersistenceServiceTest {
         // Arrange
         discoveryCache.add(PLAYER_ID, OVERWORLD_ID, ANCIENT_CITY);
         when(explorationDao.getAll(PLAYER_ID))
-                .thenReturn(Map.of(OTHER_WORLD_ID, Set.of(VILLAGE)));
+                .thenReturn(new PlayerDiscoveries(PLAYER_ID, Map.of(OTHER_WORLD_ID, Set.of(VILLAGE))));
 
         // Act
         PreparedPlayerDataLoad preparedLoad = persistenceService.prepareLoad(PLAYER_ID).join();

@@ -43,8 +43,8 @@ public class PlayerDiscoveryPersistenceService implements PlayerDataPart {
     public CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player) {
         return worker.submit(() -> {
             try {
-                Map<UUID, Set<StructureDiscovery>> discoveries = explorationDao.getAll(player);
-                return () -> discoveryCache.replaceAll(new PlayerDiscoveries(player, discoveries));
+                PlayerDiscoveries discoveries = explorationDao.getAll(player);
+                return () -> discoveryCache.replaceAll(discoveries);
             } catch (Exception e) {
                 log.error(
                         "Failed to load discoveries for player {}",
