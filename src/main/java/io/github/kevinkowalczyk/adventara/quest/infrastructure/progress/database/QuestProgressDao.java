@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.database;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
+import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.PlayerQuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.ProgressSnapshot;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
 
@@ -13,9 +14,9 @@ public interface QuestProgressDao {
     /** Loads QuestProgresses for given Player, does NOT load progress for quests that are deprecated
      *
      * @param player Player to look for
-     * @return all stable quest keys with their progress
+     * @return snapshot of all stable quest keys with their progress, empty when none are stored
      */
-    Map<QuestId, QuestProgress> getActiveQuestProgress(UUID player);
+    PlayerQuestProgress getActiveQuestProgress(UUID player);
 
 
     /** Get QuestProgress for given Quest and Player.

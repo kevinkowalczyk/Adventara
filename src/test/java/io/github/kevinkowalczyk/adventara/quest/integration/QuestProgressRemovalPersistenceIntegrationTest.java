@@ -105,7 +105,7 @@ class QuestProgressRemovalPersistenceIntegrationTest {
         progressPersistence.savePlayer(player);
 
         assertThat(persistedProgress()).containsEntry(OBJECTIVE, 3);
-        assertThat(progressDao.getActiveQuestProgress(player))
+        assertThat(progressDao.getActiveQuestProgress(player).quests())
                 .as("the next login loads the restarted tracker")
                 .containsKey(QuestId.of(QUEST.value()));
     }

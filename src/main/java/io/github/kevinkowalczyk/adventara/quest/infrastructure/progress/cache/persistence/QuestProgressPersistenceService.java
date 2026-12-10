@@ -60,8 +60,8 @@ public class QuestProgressPersistenceService implements PlayerDataPart {
     public CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player) {
         return worker.submit(() -> {
             try {
-                Map<QuestId, QuestProgress> progress = progressDao.getActiveQuestProgress(player);
-                return () -> progressCache.putAll(new PlayerQuestProgress(player, progress));
+                PlayerQuestProgress progress = progressDao.getActiveQuestProgress(player);
+                return () -> progressCache.putAll(progress);
             } catch (DataAccessException e) {
                 log.error(
                         "Failed to load quest progress for player {}",
