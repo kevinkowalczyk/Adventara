@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.ma
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
+import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueId;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueChoice;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueNode;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.condition.Condition;
@@ -34,7 +35,7 @@ public class DialogueMapper implements Function<DialogueConfig, Dialogue> {
         config.getNodes()
                 .forEach((key, node) -> nodes.put(key, mapNode(node)));
 
-        return new Dialogue(config.getId(), config.getStart(), nodes,
+        return new Dialogue(DialogueId.of(config.getId()), config.getStart(), nodes,
                 mapConditions(config.getCondition()), config.getPriority());
     }
 

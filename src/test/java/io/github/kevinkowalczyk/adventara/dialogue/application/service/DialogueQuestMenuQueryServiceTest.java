@@ -5,6 +5,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
+import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueId;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueAction;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueChoice;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueNode;
@@ -54,7 +55,7 @@ class DialogueQuestMenuQueryServiceTest {
 
     @Test
     void isReachable_ShouldRespectDialogueConditions() {
-        definitions.put(NPC, new Dialogue("restricted", "start", Map.of(
+        definitions.put(NPC, new Dialogue(DialogueId.of("restricted"), "start", Map.of(
                 "start", node(choice(null, DialogueAction.OPEN_QUESTS))),
                 List.of(new QuestCondition(QuestId.of("timber"), QuestStatus.COMPLETED)), 0));
 
@@ -113,8 +114,8 @@ class DialogueQuestMenuQueryServiceTest {
         return Stream.of(DialogueAction.values());
     }
 
-    private static Dialogue dialogue(String id, int priority, Map<String, DialogueNode> nodes) {
-        return new Dialogue(id, "start", nodes, List.of(), priority);
+    private static Dialogue dialogue(String dialogueId, int priority, Map<String, DialogueNode> nodes) {
+        return new Dialogue(DialogueId.of(dialogueId), "start", nodes, List.of(), priority);
     }
 
     private static DialogueNode node(DialogueChoice... choices) {

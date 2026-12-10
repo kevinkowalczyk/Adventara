@@ -20,6 +20,7 @@ import io.github.kevinkowalczyk.adventara.testsupport.RecordingDomainEventPublis
 import io.github.kevinkowalczyk.adventara.dialogue.application.model.LockResult;
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.NpcQuestMenuPort;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
+import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueId;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueAction;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueChoice;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueNode;
@@ -69,7 +70,7 @@ class DialogueConversationServiceTest {
     }
 
     private Dialogue givenDialogue(DialogueChoice... choices) {
-        Dialogue dialogue = new Dialogue("intro", "start",
+        Dialogue dialogue = new Dialogue(DialogueId.of("intro"), "start",
                 Map.of("start", new DialogueNode("Hello", List.of(choices))));
         definitions.put(NPC, dialogue);
         return dialogue;
@@ -79,7 +80,7 @@ class DialogueConversationServiceTest {
     void start_ShouldReturnFalseWithoutDialoguesOrAvailableDialogue() {
         assertThat(service.start(PLAYER, NPC, NONE)).isFalse();
 
-        definitions.put(NPC, new Dialogue("locked", "start",
+        definitions.put(NPC, new Dialogue(DialogueId.of("locked"), "start",
                 Map.of("start", new DialogueNode("Hi", List.of())),
                 List.of(new QuestCondition(QuestId.of("q"), QuestStatus.COMPLETED)), 0));
         assertThat(service.start(PLAYER, NPC, NONE)).isFalse();
@@ -261,7 +262,7 @@ class DialogueConversationServiceTest {
         DialogueChoice hidden = new DialogueChoice("Hidden", null, null, null, DialogueAction.CLOSE,
                 List.of(new QuestCondition(QuestId.of("q"), QuestStatus.COMPLETED)));
         DialogueChoice visible = close("Visible");
-        Dialogue dialogue = new Dialogue("intro", "start", Map.of(
+        Dialogue dialogue = new Dialogue(DialogueId.of("intro"), "start", Map.of(
                 "start", new DialogueNode("Hello", List.of(new DialogueChoice("Next", "follow", null, null))),
                 "follow", new DialogueNode("Next", List.of(hidden, visible))));
         definitions.put(NPC, dialogue);

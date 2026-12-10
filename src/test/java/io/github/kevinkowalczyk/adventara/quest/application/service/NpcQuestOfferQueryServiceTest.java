@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.PlayerQuestScopeQuery;
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.DialogueDefinitionSource;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
+import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueId;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.condition.QuestCondition;
 import io.github.kevinkowalczyk.adventara.dialogue.application.service.DialogueSelectionQueryService;
 import io.github.kevinkowalczyk.adventara.dialogue.application.service.DialogueQuestMenuQueryService;
@@ -206,7 +207,7 @@ class NpcQuestOfferQueryServiceTest {
     void findOffers_ShouldKeepJournalActionButHideNpcFallbackWhenDialogueIsSelected() {
         // Arrange
         Quest quest = quest(QUEST_ID.value(), Availability.DEFAULT);
-        Dialogue selectedDialogue = new Dialogue("selected", "start", Map.of());
+        Dialogue selectedDialogue = new Dialogue(DialogueId.of("selected"), "start", Map.of());
         givenQueryState(
                 List.of(quest),
                 Map.of(QUEST_ID, QuestStatus.UNLOCKED),
@@ -226,8 +227,7 @@ class NpcQuestOfferQueryServiceTest {
     void findOffers_ShouldAllowNpcFallbackWhenConfiguredDialogueConditionsAreNotMet() {
         // Arrange
         Quest quest = quest(QUEST_ID.value(), Availability.DEFAULT);
-        Dialogue unavailableDialogue = new Dialogue(
-                "after_completion",
+        Dialogue unavailableDialogue = new Dialogue(DialogueId.of("after_completion"),
                 "start",
                 Map.of(),
                 List.of(new QuestCondition(QuestId.of("prerequisite"), QuestStatus.COMPLETED)),
@@ -251,7 +251,7 @@ class NpcQuestOfferQueryServiceTest {
     void findOffers_ShouldReturnEmptyWhenSelectedDialogueHasNoJournalFallback() {
         // Arrange
         Quest quest = quest(QUEST_ID.value(), Availability.DEFAULT);
-        Dialogue selectedDialogue = new Dialogue("selected", "start", Map.of());
+        Dialogue selectedDialogue = new Dialogue(DialogueId.of("selected"), "start", Map.of());
         givenQueryState(
                 List.of(quest),
                 Map.of(QUEST_ID, QuestStatus.LOCKED),

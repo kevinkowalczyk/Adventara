@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.testsupport;
 
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.DialogueDefinitionSource;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
+import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueId;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import java.util.HashMap;
 import java.util.List;
@@ -22,7 +23,7 @@ public final class InMemoryDialogueDefinitions implements DialogueDefinitionSour
     }
 
     @Override
-    public Optional<Dialogue> find(String dialogueId) {
+    public Optional<Dialogue> find(DialogueId dialogueId) {
         return byNpc.values().stream().flatMap(List::stream)
                 .filter(dialogue -> dialogue.id().equals(dialogueId)).findFirst();
     }

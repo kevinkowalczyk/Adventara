@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
 
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
+import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueId;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueChoice;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueNode;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.condition.Condition;
@@ -342,8 +343,8 @@ class PlayerProgressConditionSourceTest {
                 java.util.Arrays.stream(skills).map(Skill::snapshot).toList());
     }
 
-    private static Dialogue dialogue(String id, int priority, Condition... conditions) {
-        return new Dialogue(id, "greeting", Map.of(), List.of(conditions), priority);
+    private static Dialogue dialogue(String dialogueId, int priority, Condition... conditions) {
+        return new Dialogue(DialogueId.of(dialogueId), "greeting", Map.of(), List.of(conditions), priority);
     }
 
     private static DialogueNode node(DialogueChoice... choices) {
