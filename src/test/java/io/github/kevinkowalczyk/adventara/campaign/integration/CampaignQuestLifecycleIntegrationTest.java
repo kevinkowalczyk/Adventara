@@ -14,13 +14,13 @@ import io.github.kevinkowalczyk.adventara.campaign.domain.model.Completion;
 import io.github.kevinkowalczyk.adventara.campaign.application.service.CampaignLifecycleService;
 import io.github.kevinkowalczyk.adventara.campaign.application.service.CampaignLifecycleService;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.CampaignCache;
-import io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.CampaignCacheImpl;
+import io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.CampaignCache;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.listener.CampaignListener;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
 import io.github.kevinkowalczyk.adventara.campaign.application.service.CampaignStateQueryService;
 import io.github.kevinkowalczyk.adventara.campaign.application.service.PlayerQuestScopeService;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
-import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
+import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestLifecycleService;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Availability;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
@@ -34,7 +34,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.Require
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.adapter.CampaignQuestPlayabilityAdapter;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.listener.QuestLifecycleEventListener;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.QuestStatusCache;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.QuestStatusCacheImpl;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.QuestStatusCache;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
@@ -77,11 +77,11 @@ class CampaignQuestLifecycleIntegrationTest {
     @BeforeEach
     void setUp() {
         eventBus = new EventBus();
-        PlayerDataCache playerDataCache = new PlayerDataCacheImpl();
+        PlayerDataCache playerDataCache = new PlayerDataCache();
         campaignRepository = mock(CampaignRepository.class);
         questService = mock(QuestCatalogQuery.class);
-        campaignCache = new CampaignCacheImpl(playerDataCache);
-        questStatusCache = new QuestStatusCacheImpl(playerDataCache);
+        campaignCache = new CampaignCache(playerDataCache);
+        questStatusCache = new QuestStatusCache(playerDataCache);
 
         campaignState = new CampaignStateQueryService(campaignCache);
         questStatuses = new QuestStatusQueryService(questStatusCache);

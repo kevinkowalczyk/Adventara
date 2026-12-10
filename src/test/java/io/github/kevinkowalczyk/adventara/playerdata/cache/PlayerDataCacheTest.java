@@ -20,7 +20,7 @@ class PlayerDataCacheTest {
 
     @BeforeEach
     void setup() {
-        cache = new PlayerDataCacheImpl();
+        cache = new PlayerDataCache();
     }
 
     @Test

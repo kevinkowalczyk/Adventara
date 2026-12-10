@@ -134,7 +134,7 @@ and encounter definition key. `put` marks the existing `PlayerDataCache` dirty o
 when a status changes. `putAll` merges loaded data without overwriting cached
 values or creating a dirty mark; empty loads do not create a player entry.
 
-`EncounterCacheImpl` serializes mutations per player with `ConcurrentMap.compute`
+`EncounterCache` serializes mutations per player with `ConcurrentMap.compute`
 and publishes immutable inner maps. Reads and removal return detached immutable
 snapshots, and `getAllCached` also freezes the outer map. Each player's snapshot is
 consistent, but the combined snapshot is not globally atomic across players.

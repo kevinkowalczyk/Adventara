@@ -23,7 +23,7 @@ import io.github.kevinkowalczyk.adventara.encounters.infrastructure.database.Enc
 import io.github.kevinkowalczyk.adventara.encounters.domain.events.EncounterFinishedEvent;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatus;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterOutcome;
-import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.EncounterCacheImpl;
+import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.EncounterCache;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceService;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.listener.EncounterOutcomeListener;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.mapper.EncounterMapper;
@@ -36,7 +36,7 @@ import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.v
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.rules.EncounterWavesRule;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceService;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
-import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
+import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerLeftEvent;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
@@ -82,7 +82,7 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
 
     @Autowired
     private PlayerLoadCoordinator playerLoads;
-    @Autowired private EncounterCacheImpl cache;
+    @Autowired private EncounterCache cache;
     @Autowired private EncounterDao dao;
     @Autowired private EncounterDefinitionRegistrar registrar;
     @Autowired private EventBus events;
@@ -210,8 +210,8 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
 
     @Profile("encounter-outcomes-test")
     @Configuration(proxyBeanMethods = false)
-    @Import({DatabaseIntegrationTestConfig.class, PlayerDataCacheImpl.class,
-            PlayerLoadCoordinator.class, EncounterCacheImpl.class,
+    @Import({DatabaseIntegrationTestConfig.class, PlayerDataCache.class,
+            PlayerLoadCoordinator.class, EncounterCache.class,
             EncounterDefinitionRegistrar.class, EncounterPersistenceService.class,
             EncounterOutcomeService.class, EncounterStatusQueryService.class,
             EncounterOutcomeListener.class, EncounterSessionService.class,

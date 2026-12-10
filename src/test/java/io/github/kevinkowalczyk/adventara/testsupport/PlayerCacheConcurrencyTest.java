@@ -8,15 +8,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureDiscovery;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
-import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.PlayerDiscoveryCacheImpl;
-import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
+import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
+import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.QuestProgressCacheImpl;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.Skill;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.SkillCache;
-import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.SkillCacheImpl;
+import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.SkillCache;
 import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.UUID;
@@ -31,7 +31,7 @@ class PlayerCacheConcurrencyTest {
     @Test
     void questProgressSnapshots_ShouldNotExposeLivePlayerMaps() {
         // Arrange
-        QuestProgressCache cache = new QuestProgressCacheImpl(new PlayerDataCacheImpl());
+        QuestProgressCache cache = new QuestProgressCache(new PlayerDataCache());
         QuestProgress progress = new QuestProgress(Map.of(), Map.of());
         cache.put(PLAYER_ID, QuestId.of("first"), progress);
 
@@ -52,7 +52,7 @@ class PlayerCacheConcurrencyTest {
     @Test
     void skillSnapshots_ShouldNotExposeLivePlayerMaps() {
         // Arrange
-        SkillCache cache = new SkillCacheImpl(new PlayerDataCacheImpl());
+        SkillCache cache = new SkillCache(new PlayerDataCache());
         cache.saveSkill(PLAYER_ID, Skill.createDefault(SkillType.MINING));
 
         // Act
@@ -72,7 +72,7 @@ class PlayerCacheConcurrencyTest {
     @Test
     void questProgressReads_ShouldTolerateConcurrentPlayerRemoval() throws Exception {
         // Arrange
-        QuestProgressCache cache = new QuestProgressCacheImpl(new PlayerDataCacheImpl());
+        QuestProgressCache cache = new QuestProgressCache(new PlayerDataCache());
         QuestProgress progress = new QuestProgress(Map.of(), Map.of());
         AtomicInteger reads = new AtomicInteger();
 
@@ -99,7 +99,7 @@ class PlayerCacheConcurrencyTest {
     @Test
     void discoveries_ShouldReportOnlyOneConcurrentFirstDiscovery() throws Exception {
         // Arrange
-        PlayerDiscoveryCache cache = new PlayerDiscoveryCacheImpl(new io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl());
+        PlayerDiscoveryCache cache = new PlayerDiscoveryCache(new io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache());
         StructureDiscovery discovery = new StructureDiscovery(StructureType.VILLAGE, 123);
         AtomicInteger firstDiscoveries = new AtomicInteger();
         Runnable discover = () -> {

@@ -15,12 +15,12 @@ import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.A
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.AchievementTarget;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.QuestRequirements;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.SkillRequirements;
-import io.github.kevinkowalczyk.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
+import io.github.kevinkowalczyk.adventara.achievement.infrastructure.cache.AchievementCache;
 import io.github.kevinkowalczyk.adventara.achievement.application.port.outbound.AchievementDefinitionSource;
 import io.github.kevinkowalczyk.adventara.achievement.application.port.outbound.AchievementStateStore;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
-import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
+import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
 import io.github.kevinkowalczyk.adventara.testsupport.ConcurrentTestActions;
@@ -40,8 +40,8 @@ import org.junit.jupiter.api.Test;
 public class AchievementProgressServiceTest {
     private final UUID player = UUID.randomUUID();
     private final Instant time = Instant.parse("2026-10-05T12:00:00Z");
-    private final PlayerDataCacheImpl dirty = new PlayerDataCacheImpl();
-    private final AchievementCacheImpl cache = new AchievementCacheImpl(dirty);
+    private final PlayerDataCache dirty = new PlayerDataCache();
+    private final AchievementCache cache = new AchievementCache(dirty);
     private final FakeAchievementSources sourceValues = new FakeAchievementSources();
     private final AchievementSourceProgress sources =
             new AchievementSourceProgress(sourceValues.providers());

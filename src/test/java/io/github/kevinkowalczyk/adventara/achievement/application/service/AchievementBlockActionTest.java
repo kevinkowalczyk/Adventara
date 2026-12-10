@@ -14,7 +14,7 @@ import io.github.kevinkowalczyk.adventara.achievement.domain.model.progress.Acti
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.AchievementTarget;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.ActionStatisticTarget;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.BlockRequirements;
-import io.github.kevinkowalczyk.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
+import io.github.kevinkowalczyk.adventara.achievement.infrastructure.cache.AchievementCache;
 import io.github.kevinkowalczyk.adventara.achievement.application.port.outbound.AchievementDefinitionSource;
 import io.github.kevinkowalczyk.adventara.achievement.application.port.outbound.AchievementStateStore;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.registry.AchievementRegistry;
@@ -23,7 +23,7 @@ import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockTagKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
-import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
+import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.EntityKillEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.WorldPosition;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
@@ -46,8 +46,8 @@ public class AchievementBlockActionTest {
     private final BlockTagKey logs = BlockTagKey.minecraft("logs");
     private final BlockTagKey oakLogs = BlockTagKey.minecraft("oak_logs");
     private final BlockSource source = new BlockSource(oak, Set.of(logs, oakLogs));
-    private final PlayerDataCacheImpl playerData = new PlayerDataCacheImpl();
-    private final AchievementCacheImpl cache = new AchievementCacheImpl(playerData);
+    private final PlayerDataCache playerData = new PlayerDataCache();
+    private final AchievementCache cache = new AchievementCache(playerData);
     private final EventBus bus = new EventBus();
     private final AchievementRegistry registry = new AchievementRegistry(Map.of(
             "exact", new Achievement("Oak", "Break oak", AchievementRank.BRONZE,

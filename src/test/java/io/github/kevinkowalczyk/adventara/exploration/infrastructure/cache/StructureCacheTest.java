@@ -31,7 +31,7 @@ class StructureCacheTest {
 
     @BeforeEach
     void setUp() {
-        cache = new StructureCacheImpl();
+        cache = new StructureCache();
     }
 
     @Test

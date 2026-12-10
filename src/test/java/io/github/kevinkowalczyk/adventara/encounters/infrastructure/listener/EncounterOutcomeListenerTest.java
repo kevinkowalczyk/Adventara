@@ -12,8 +12,8 @@ import io.github.kevinkowalczyk.adventara.encounters.domain.events.EncounterFini
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatus;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterOutcome;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterOutcomeRecorder;
-import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.EncounterCacheImpl;
-import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
+import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.EncounterCache;
+import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
@@ -33,8 +33,8 @@ import org.springframework.context.annotation.AnnotationConfigApplicationContext
 public class EncounterOutcomeListenerTest {
     private final UUID player = UUID.randomUUID();
     private final PlayerLoadCoordinator coordinator = new PlayerLoadCoordinator();
-    private final PlayerDataCacheImpl dirty = new PlayerDataCacheImpl();
-    private final EncounterCacheImpl cache = new EncounterCacheImpl(dirty);
+    private final PlayerDataCache dirty = new PlayerDataCache();
+    private final EncounterCache cache = new EncounterCache(dirty);
     private final EventBus events = new EventBus();
     private final EventBus failingEvents = new EventBus();
     private final EncounterOutcomeRecorder lifecycle = new EncounterOutcomeService(cache, new GreenrobotDomainEventPublisher(events));
