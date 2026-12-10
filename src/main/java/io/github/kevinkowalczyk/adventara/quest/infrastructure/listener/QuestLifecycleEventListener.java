@@ -5,7 +5,7 @@ import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestRe
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.NpcInteractionEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestInteractionEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestReadyEvent;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;

@@ -35,7 +35,7 @@ import io.github.kevinkowalczyk.adventara.quest.infrastructure.adapter.CampaignQ
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.listener.QuestLifecycleEventListener;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.QuestStatusCache;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.QuestStatusCacheImpl;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import java.util.*;

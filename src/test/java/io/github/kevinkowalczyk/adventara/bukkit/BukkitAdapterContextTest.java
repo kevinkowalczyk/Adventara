@@ -20,7 +20,7 @@ import io.github.kevinkowalczyk.adventara.quest.rewards.bukkit.adapter.BukkitInv
 import io.github.kevinkowalczyk.adventara.quest.rewards.bukkit.adapter.BukkitRewardItemFactory;
 import io.github.kevinkowalczyk.adventara.quest.rewards.bukkit.adapter.BukkitRewardItemTypeCatalog;
 import io.github.kevinkowalczyk.adventara.quest.rewards.domain.RewardItem;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventPublisher;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.skills.bukkit.registries.entity.DamageFeedbackService;
 import io.github.kevinkowalczyk.adventara.testsupport.RecordingDomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.MockBukkitTestBase;

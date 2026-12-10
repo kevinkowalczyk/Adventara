@@ -7,7 +7,7 @@ import io.github.kevinkowalczyk.adventara.bootstrap.config.AppConfig;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterStartUseCase;
 import io.github.kevinkowalczyk.adventara.encounters.domain.events.EncounterStartRequestedEvent;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.listener.EncounterStartListener;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.event.AdventaraSubscriberIndex;
 import org.greenrobot.eventbus.EventBus;
 import org.junit.jupiter.api.Test;

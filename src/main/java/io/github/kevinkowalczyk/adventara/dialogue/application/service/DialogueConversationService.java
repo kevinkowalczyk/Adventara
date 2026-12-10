@@ -4,7 +4,7 @@ import io.github.kevinkowalczyk.adventara.encounters.domain.events.EncounterStar
 import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestInteractionUseCase;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventPublisher;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.dialogue.application.model.DialogueView;
 import io.github.kevinkowalczyk.adventara.dialogue.application.model.LockResult;
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.DialogueConditionSource;

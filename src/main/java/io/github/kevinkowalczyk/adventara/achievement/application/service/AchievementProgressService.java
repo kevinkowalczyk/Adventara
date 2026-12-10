@@ -14,7 +14,7 @@ import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.A
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.AchievementTarget;
 import io.github.kevinkowalczyk.adventara.achievement.domain.service.AchievementEvaluator;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventPublisher;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;

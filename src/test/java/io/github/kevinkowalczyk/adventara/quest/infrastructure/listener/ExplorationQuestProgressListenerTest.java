@@ -6,7 +6,7 @@ import static org.mockito.Mockito.mock;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.exploration.domain.events.StructureDiscoveredEvent;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestProgressRecorder;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import java.util.UUID;
 import org.greenrobot.eventbus.EventBus;

@@ -23,7 +23,7 @@ import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.outboun
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.service.RewardGrantService;
 import io.github.kevinkowalczyk.adventara.quest.rewards.domain.RewardItem;
 import io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.listener.RewardsListener;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.SkillExperienceRecorder;

@@ -15,8 +15,8 @@ import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.En
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.EncounterCacheImpl;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventPublisher;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;

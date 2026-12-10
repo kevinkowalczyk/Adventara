@@ -32,8 +32,8 @@ import org.springframework.stereotype.Service;
 class PortsAndAdaptersRulesTest {
 
     private static final Set<String> EVENT_CONTRACTS = Set.of(
-            LayerDependencyRulesTest.BASE_PACKAGE + ".shared.application.port.DomainEventPublisher",
-            LayerDependencyRulesTest.BASE_PACKAGE + ".shared.application.port.DomainEventSubscriptions");
+            LayerDependencyRulesTest.BASE_PACKAGE + ".shared.application.port.outbound.DomainEventPublisher",
+            LayerDependencyRulesTest.BASE_PACKAGE + ".shared.application.port.outbound.DomainEventSubscriptions");
 
     private static final DescribedPredicate<JavaClass> APPLICATION_PORTS =
             new DescribedPredicate<>("application port contracts") {

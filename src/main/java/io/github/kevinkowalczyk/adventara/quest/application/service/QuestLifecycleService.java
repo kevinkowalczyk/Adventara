@@ -19,7 +19,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.RequirementContext;
 import io.github.kevinkowalczyk.adventara.quest.domain.service.QuestRequirementEvaluator;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventPublisher;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;

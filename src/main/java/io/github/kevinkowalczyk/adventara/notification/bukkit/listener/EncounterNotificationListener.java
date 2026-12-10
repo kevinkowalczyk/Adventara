@@ -5,7 +5,7 @@ import io.github.kevinkowalczyk.adventara.encounters.domain.events.EncounterFini
 import io.github.kevinkowalczyk.adventara.notification.application.service.NotificationFactory;
 import io.github.kevinkowalczyk.adventara.notification.bukkit.adapter.NotificationManager;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;

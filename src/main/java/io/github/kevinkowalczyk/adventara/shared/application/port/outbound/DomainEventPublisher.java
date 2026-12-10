@@ -1,4 +1,4 @@
-package io.github.kevinkowalczyk.adventara.shared.application.port;
+package io.github.kevinkowalczyk.adventara.shared.application.port.outbound;
 
 import io.github.kevinkowalczyk.adventara.shared.domain.DomainEvent;
 

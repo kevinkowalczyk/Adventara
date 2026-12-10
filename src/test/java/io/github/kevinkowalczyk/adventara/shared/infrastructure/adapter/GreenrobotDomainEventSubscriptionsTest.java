@@ -2,7 +2,7 @@ package io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.shared.domain.DomainEvent;
 import java.util.ArrayList;
 import java.util.List;

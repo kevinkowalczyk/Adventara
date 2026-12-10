@@ -7,7 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.mojang.brigadier.CommandDispatcher;
 import io.github.kevinkowalczyk.adventara.debug.PlayerDebugLogger;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.MockBukkitTestBase;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import org.junit.jupiter.api.BeforeEach;

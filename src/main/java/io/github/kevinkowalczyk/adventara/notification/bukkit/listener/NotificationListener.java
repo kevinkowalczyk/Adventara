@@ -10,7 +10,7 @@ import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerLoadedE
 import io.github.kevinkowalczyk.adventara.notification.application.port.inbound.ReadyQuestWelcome;
 import io.github.kevinkowalczyk.adventara.quest.bukkit.menu.QuestDisplayNameResolver;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.ObjectiveProgressMilestoneEvent;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.skills.domain.events.AbilityUpgradeEvent;
 import io.github.kevinkowalczyk.adventara.skills.domain.events.LevelUpEvent;
 import jakarta.annotation.PostConstruct;

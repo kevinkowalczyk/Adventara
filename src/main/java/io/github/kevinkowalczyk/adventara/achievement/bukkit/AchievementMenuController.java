@@ -9,7 +9,7 @@ import io.github.kevinkowalczyk.adventara.achievement.domain.events.AchievementP
 import io.github.kevinkowalczyk.adventara.achievement.domain.events.AchievementUnlockedEvent;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.navigation.MenuNavigator;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerLeftEvent;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import java.time.Duration;

@@ -2,7 +2,7 @@ package io.github.kevinkowalczyk.adventara.quest.bukkit.tracker.sidebar;
 
 import io.github.kevinkowalczyk.adventara.bukkit.gui.guidance.GuidanceSidebarControl;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.tracking.GuidanceSidebarPreferenceChangedEvent;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventPublisher;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
 import java.util.Objects;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;

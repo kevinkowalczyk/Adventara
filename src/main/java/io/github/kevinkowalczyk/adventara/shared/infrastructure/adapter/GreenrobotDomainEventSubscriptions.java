@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter;
 
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import java.util.Objects;
 import org.greenrobot.eventbus.EventBus;
 import org.springframework.stereotype.Component;

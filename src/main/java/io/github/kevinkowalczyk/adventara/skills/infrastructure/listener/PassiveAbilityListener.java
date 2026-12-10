@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.skills.infrastructure.listener;
 
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.skills.application.model.PassiveEffectResult;
 import io.github.kevinkowalczyk.adventara.skills.application.model.PassiveEffectStatus;
 import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.PassiveAbilityUseCase;

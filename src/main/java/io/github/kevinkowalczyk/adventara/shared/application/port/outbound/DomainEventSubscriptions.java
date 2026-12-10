@@ -1,4 +1,4 @@
-package io.github.kevinkowalczyk.adventara.shared.application.port;
+package io.github.kevinkowalczyk.adventara.shared.application.port.outbound;
 
 /**
  * Controls registration of objects that declare domain-event subscriber methods.

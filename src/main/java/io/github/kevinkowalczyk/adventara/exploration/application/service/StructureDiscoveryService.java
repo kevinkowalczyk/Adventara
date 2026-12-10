@@ -6,7 +6,7 @@ import io.github.kevinkowalczyk.adventara.exploration.application.port.inbound.S
 import io.github.kevinkowalczyk.adventara.exploration.domain.events.StructureDiscoveredEvent;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureDiscovery;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureLocation;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventPublisher;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

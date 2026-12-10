@@ -4,7 +4,7 @@ import io.github.kevinkowalczyk.adventara.bukkit.actionbar.ActionbarArbiter;
 import io.github.kevinkowalczyk.adventara.bukkit.actionbar.ActionbarPriority;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.guidance.GuidanceDisplaySnapshot;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.guidance.GuidanceDisplayStatusQuery;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventPublisher;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.shared.domain.events.GuidanceDisplayStatusChangedEvent;
 import io.papermc.paper.threadedregions.scheduler.EntityScheduler;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;

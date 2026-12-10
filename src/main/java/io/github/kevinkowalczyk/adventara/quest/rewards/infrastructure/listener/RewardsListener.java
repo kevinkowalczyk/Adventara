@@ -7,7 +7,7 @@ import io.github.kevinkowalczyk.adventara.quest.rewards.application.model.Reward
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.model.RewardGrantEntry;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.model.RewardGrantReport;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.inbound.RewardGrantUseCase;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import java.util.Optional;

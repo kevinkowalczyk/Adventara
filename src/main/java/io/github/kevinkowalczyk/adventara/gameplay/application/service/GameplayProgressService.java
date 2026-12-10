@@ -6,7 +6,7 @@ import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.BlockBrokenEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.EntityKillEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.WorldPosition;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventPublisher;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.BlockSkillRewardQuery;
 import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.EnemySkillRewardQuery;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillExperienceReward;

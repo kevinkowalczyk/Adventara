@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.skills.application.service;
 
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventPublisher;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.skills.application.model.ActivationOutcome;
 import io.github.kevinkowalczyk.adventara.skills.application.model.ActivationResult;
 import io.github.kevinkowalczyk.adventara.skills.application.port.AbilityCooldownStore;

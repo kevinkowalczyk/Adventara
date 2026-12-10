@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.bukkit.listener;
 
 import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerLeftEvent;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventPublisher;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.event.EventHandler;
