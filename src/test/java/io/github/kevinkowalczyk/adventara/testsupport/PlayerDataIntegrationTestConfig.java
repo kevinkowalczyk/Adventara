@@ -9,7 +9,7 @@ import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.En
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.EncounterCacheImpl;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceService;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.PlayerDiscoveryCacheImpl;
-import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceServiceImpl;
+import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceService;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceServiceImpl;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
@@ -39,7 +39,7 @@ import org.springframework.context.annotation.Profile;
         QuestProgressPersistenceServiceImpl.class,
         QuestStatusPersistenceServiceImpl.class,
         CampaignPersistenceService.class,
-        PlayerDiscoveryPersistenceServiceImpl.class,
+        PlayerDiscoveryPersistenceService.class,
         AchievementDaoJooqImpl.class,
         AchievementCacheImpl.class,
         AchievementPersistenceService.class,

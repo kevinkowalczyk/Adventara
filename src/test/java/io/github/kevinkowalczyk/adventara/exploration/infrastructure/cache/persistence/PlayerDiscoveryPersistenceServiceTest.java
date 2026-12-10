@@ -40,7 +40,7 @@ class PlayerDiscoveryPersistenceServiceTest {
     void setUp() {
         discoveryCache = new PlayerDiscoveryCacheImpl(new io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl());
         explorationDao = mock(ExplorationDao.class);
-        persistenceService = new PlayerDiscoveryPersistenceServiceImpl(
+        persistenceService = new PlayerDiscoveryPersistenceService(
                 discoveryCache,
                 explorationDao,
                 DatabaseWorkers.inline()
