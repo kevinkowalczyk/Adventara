@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.registry;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.application.port.QuestDefinitionSource;
 import io.github.kevinkowalczyk.adventara.quest.domain.definition.registry.QuestRegistry;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
@@ -12,7 +13,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class InMemoryQuestDefinitionSource implements QuestDefinitionSource {
 
-    private final Map<String, Quest> quests;
+    private final Map<QuestId, Quest> quests;
 
     public InMemoryQuestDefinitionSource(QuestRegistry registry) {
         quests = registry.loadValidatedQuests().stream()
@@ -20,7 +21,7 @@ public class InMemoryQuestDefinitionSource implements QuestDefinitionSource {
     }
 
     @Override
-    public Map<String, Quest> getAll() {
+    public Map<QuestId, Quest> getAll() {
         return quests;
     }
 }

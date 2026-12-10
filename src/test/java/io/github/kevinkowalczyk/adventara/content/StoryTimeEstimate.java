@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.content;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.ObjectiveConfig;
 import java.util.HashMap;
 import java.util.Map;
@@ -20,10 +21,10 @@ final class StoryTimeEstimate {
                                 .forEach(quest -> encounterByQuest.put(quest.getId(), choice.getEncounter())))));
     }
 
-    int minutes(Set<String> questIds) {
+    int minutes(Set<QuestId> questIds) {
         int total = 0;
         for (var quest : content.questConfigs) {
-            if (!questIds.contains(quest.getId())) { continue; }
+            if (!questIds.contains(QuestId.of(quest.getId()))) { continue; }
             String encounterId = encounterByQuest.get(quest.getId());
             if (encounterId != null) {
                 var encounter = content.encounters.stream().filter(value -> encounterId.equals(value.getId()))

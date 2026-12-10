@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.notification.bukkit.listener;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.exploration.domain.events.StructureDiscoveredEvent;
 import io.github.kevinkowalczyk.adventara.notification.application.service.NotificationFactory;
 import io.github.kevinkowalczyk.adventara.notification.bukkit.adapter.NotificationManager;
@@ -81,20 +83,20 @@ public class NotificationListener {
     public void onMilestoneReached(ObjectiveProgressMilestoneEvent event) {
         notificationManager.enqueue(event.getPlayer(),
                 notificationFactory.milestoneReached(
-                        questKeyToName(event.getQuestKey()),
-                        objectiveKeyToName(event.getQuestKey(), event.getObjectiveKey()),
+                        questIdToName(event.getQuestId()),
+                        objectiveKeyToName(event.getQuestId(), event.getObjectiveKey()),
                         event.getCurrentProgress(),
                         event.getRequiredProgress(),
                         event.getQuestProgressMileStone())
         );
     }
 
-    private String questKeyToName(String questKey) {
-        return displayNameResolver.resolveKey(questKey);
+    private String questIdToName(QuestId questId) {
+        return displayNameResolver.resolveKey(questId);
     }
 
-    private String objectiveKeyToName(String questKey, String objectiveKey) {
-        return displayNameResolver.resolveObjective(questKey, objectiveKey);
+    private String objectiveKeyToName(QuestId questId, ObjectiveKey objectiveKey) {
+        return displayNameResolver.resolveObjective(questId, objectiveKey);
     }
 
     @PreDestroy

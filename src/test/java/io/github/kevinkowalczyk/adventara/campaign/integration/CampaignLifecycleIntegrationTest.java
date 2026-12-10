@@ -2,6 +2,8 @@ package io.github.kevinkowalczyk.adventara.campaign.integration;
 
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.campaign.application.service.CampaignLifecycleService;
@@ -56,13 +58,13 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 })
 class CampaignLifecycleIntegrationTest {
 
-    private static final String START_CAMPAIGN_ID = "starter_campaign";
-    private static final String SECOND_CAMPAIGN_ID = "second_campaign";
-    private static final String FOLLOW_UP_CAMPAIGN_ID = "follow_up_campaign";
-    private static final String START_QUEST = "Starter Quest";
-    private static final String SECOND_QUEST = "Second Quest";
-    private static final String FOLLOW_UP_QUEST = "Follow-up Quest";
-    private static final String STANDALONE_QUEST = "Standalone Quest";
+    private static final CampaignId START_CAMPAIGN_ID = CampaignId.of("starter_campaign");
+    private static final CampaignId SECOND_CAMPAIGN_ID = CampaignId.of("second_campaign");
+    private static final CampaignId FOLLOW_UP_CAMPAIGN_ID = CampaignId.of("follow_up_campaign");
+    private static final QuestId START_QUEST = QuestId.of("Starter Quest");
+    private static final QuestId SECOND_QUEST = QuestId.of("Second Quest");
+    private static final QuestId FOLLOW_UP_QUEST = QuestId.of("Follow-up Quest");
+    private static final QuestId STANDALONE_QUEST = QuestId.of("Standalone Quest");
 
     @Autowired
     private CampaignLifecycleService campaignLifecycleService;
@@ -136,7 +138,7 @@ class CampaignLifecycleIntegrationTest {
         assertThat(campaignState.getCampaignStatus(playerId, START_CAMPAIGN_ID))
                 .as("previous campaign should remain in progress")
                 .contains(CampaignStatus.IN_PROGRESS);
-        assertThat(campaignState.getTrackedCampaign(playerId))
+        assertThat(campaignState.getTrackedCampaignId(playerId))
                 .as("most recently activated campaign should be tracked")
                 .contains(SECOND_CAMPAIGN_ID);
     }
@@ -160,7 +162,7 @@ class CampaignLifecycleIntegrationTest {
         campaignLifecycleService.interact(playerId, START_CAMPAIGN_ID);
 
         // Assert
-        assertThat(campaignState.getTrackedCampaign(playerId))
+        assertThat(campaignState.getTrackedCampaignId(playerId))
                 .as("selected in-progress campaign should be tracked")
                 .contains(START_CAMPAIGN_ID);
         assertThat(campaignState.getCampaignStatus(playerId, START_CAMPAIGN_ID))
@@ -187,7 +189,7 @@ class CampaignLifecycleIntegrationTest {
         campaignLifecycleService.interact(playerId, FOLLOW_UP_CAMPAIGN_ID);
 
         // Assert
-        assertThat(campaignState.getTrackedCampaign(playerId))
+        assertThat(campaignState.getTrackedCampaignId(playerId))
                 .as("invalid selection should preserve the currently tracked campaign")
                 .contains(START_CAMPAIGN_ID);
         assertThat(campaignState.getCampaignStatus(playerId, FOLLOW_UP_CAMPAIGN_ID))
@@ -210,7 +212,7 @@ class CampaignLifecycleIntegrationTest {
         PlayerLogins.joinAndLoad(playerLoads, playerDataPersistenceService, playerId).join();
 
         // Assert
-        assertThat(campaignState.getTrackedCampaign(playerId))
+        assertThat(campaignState.getTrackedCampaignId(playerId))
                 .as("tracked campaign after reloading player data")
                 .contains(START_CAMPAIGN_ID);
         assertThat(campaignState.getCampaignStatus(playerId, START_CAMPAIGN_ID))
@@ -290,7 +292,7 @@ class CampaignLifecycleIntegrationTest {
     void completeFinalQuest_ShouldCompleteCampaignAndMakeDependentCampaignAvailable() {
         // Arrange
         initializePlayerData();
-        progressQuestToReady(START_CAMPAIGN_ID, START_QUEST);
+        progressQuestToReady(START_CAMPAIGN_ID, START_QUEST.value());
 
         // Act
         questLifecycleService.interact(playerId, START_QUEST);
@@ -350,10 +352,10 @@ class CampaignLifecycleIntegrationTest {
      * Activates the given campaign, then activates and readies the given quest,
      * so a test can jump straight to exercising quest completion.
      */
-    private void progressQuestToReady(String campaignId, String questName) {
+    private void progressQuestToReady(CampaignId campaignId, String questName) {
         campaignLifecycleService.interact(playerId, campaignId);
-        questLifecycleService.interact(playerId, questName);
-        questLifecycleService.markReady(playerId, questName);
+        questLifecycleService.interact(playerId, QuestId.of(questName));
+        questLifecycleService.markReady(playerId, QuestId.of(questName));
     }
 
     /**
@@ -376,10 +378,10 @@ class CampaignLifecycleIntegrationTest {
         @Primary
         QuestDefinitionSource questDefinitions() {
             return new InMemoryQuestDefinitions(List.of(
-                    quest(START_QUEST),
-                    quest(SECOND_QUEST),
-                    quest(FOLLOW_UP_QUEST),
-                    quest(STANDALONE_QUEST)
+                    quest(START_QUEST.value()),
+                    quest(SECOND_QUEST.value()),
+                    quest(FOLLOW_UP_QUEST.value()),
+                    quest(STANDALONE_QUEST.value())
             ));
         }
 
@@ -422,7 +424,7 @@ class CampaignLifecycleIntegrationTest {
 
         private static Quest quest(String name) {
             return Quest.builder()
-                    .id(name)
+                    .id(QuestId.of(name))
                     .name(name)
                     .method(Availability.DEFAULT)
                     .questType(QuestType.FARMING)

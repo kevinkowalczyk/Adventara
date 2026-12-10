@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.tracker;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.quest.bukkit.tracker.sidebar.QuestSidebarLayout;
@@ -13,7 +14,7 @@ import org.junit.jupiter.api.Test;
 class SidebarContentTest {
 
     private static final QuestSidebarLayout.SidebarQuest TIMBER = new QuestSidebarLayout.SidebarQuest(
-            "timber", "Timber", false, List.of(new QuestSidebarLayout.SidebarObjective("Cut logs", 3, 20)));
+            QuestId.of("timber"), "Timber", false, List.of(new QuestSidebarLayout.SidebarObjective("Cut logs", 3, 20)));
 
     private static List<String> plain(QuestSidebarLayout.SidebarView view) {
         return view.lines().stream().map(PlainTextComponentSerializer.plainText()::serialize).toList();

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.dialogue.domain.model;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.condition.Condition;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.condition.ConditionContext;
 
@@ -8,7 +9,7 @@ import java.util.List;
 public record DialogueChoice(
         String text,
         String next,
-        String quest,
+        QuestId quest,
         String encounter,
         DialogueAction action,
         List<Condition> conditions
@@ -21,14 +22,14 @@ public record DialogueChoice(
     public DialogueChoice(
             String text,
             String next,
-            String quest,
+            QuestId quest,
             DialogueAction action,
             List<Condition> conditions
     ) {
         this(text, next, quest, null, action, conditions);
     }
 
-    public DialogueChoice(String text, String next, String quest, DialogueAction action) {
+    public DialogueChoice(String text, String next, QuestId quest, DialogueAction action) {
         this(text, next, quest, null, action, List.of());
     }
 

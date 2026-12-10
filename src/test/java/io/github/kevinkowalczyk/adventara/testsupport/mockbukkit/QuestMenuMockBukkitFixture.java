@@ -1,5 +1,9 @@
 package io.github.kevinkowalczyk.adventara.testsupport.mockbukkit;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.bukkit.BukkitPlatformTaskScheduler;
 import io.github.kevinkowalczyk.adventara.bukkit.actionbar.ActionbarArbiter;
 import io.github.kevinkowalczyk.adventara.bukkit.actionbar.ActionbarBlocker;
@@ -23,6 +27,7 @@ import io.github.kevinkowalczyk.adventara.delivery.application.port.inbound.Ques
 import io.github.kevinkowalczyk.adventara.delivery.domain.DeliveryResult;
 import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusQuery;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestCatalogService;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestStatusQueryService;
@@ -138,12 +143,12 @@ public final class QuestMenuMockBukkitFixture {
     public static final class EmptyCampaignCatalogQuery implements CampaignCatalogQuery {
 
         @Override
-        public Optional<CampaignSummary> campaignOfQuest(String questId) {
+        public Optional<CampaignSummary> campaignOfQuest(QuestId questId) {
             return Optional.empty();
         }
 
         @Override
-        public Optional<CampaignSummary> campaign(String campaignId) {
+        public Optional<CampaignSummary> campaign(CampaignId campaignId) {
             return Optional.empty();
         }
     }
@@ -151,34 +156,34 @@ public final class QuestMenuMockBukkitFixture {
     /** Fixed standalone/current scope for the immutable definitions supplied to a test. */
     public static final class InMemoryQuestScope implements PlayerQuestScopeQuery {
 
-        private final Set<String> questIds;
+        private final Set<QuestId> questIds;
 
-        public InMemoryQuestScope(Collection<String> questIds) {
+        public InMemoryQuestScope(Collection<QuestId> questIds) {
             this.questIds = Set.copyOf(questIds);
         }
 
         @Override
-        public Set<String> getCurrentQuestNames(UUID playerId) {
+        public Collection<QuestId> getCurrentQuestIds(UUID playerId) {
             return questIds;
         }
 
         @Override
-        public Set<String> getTrackedCampaignQuestNames(UUID playerId) {
+        public Collection<QuestId> getTrackedCampaignQuestIds(UUID playerId) {
             return Set.of();
         }
 
         @Override
-        public Set<String> getAllActiveQuestNames(UUID playerId) {
+        public Collection<QuestId> getAllActiveQuestIds(UUID playerId) {
             return questIds;
         }
 
         @Override
-        public Set<String> getStandaloneQuestNames() {
+        public Collection<QuestId> getStandaloneQuestIds() {
             return questIds;
         }
 
         @Override
-        public Set<String> getDialogueQuestNames(UUID playerId) {
+        public Collection<QuestId> getDialogueQuestIds(UUID playerId) {
             return Set.of();
         }
     }
@@ -209,14 +214,14 @@ public final class QuestMenuMockBukkitFixture {
     /** Mutable NPC definitions shared by the quest detail waypoint and NPC display-name queries. */
     public static final class InMemoryNpcCatalog implements NpcCatalogQuery {
 
-        private final Map<String, NpcDefinition> definitions = new HashMap<>();
+        private final Map<NpcId, NpcDefinition> definitions = new HashMap<>();
 
         public void put(NpcDefinition definition) {
             definitions.put(definition.id(), definition);
         }
 
         @Override
-        public Optional<NpcDefinition> find(String npcId) {
+        public Optional<NpcDefinition> find(NpcId npcId) {
             return Optional.ofNullable(definitions.get(npcId));
         }
 
@@ -226,10 +231,10 @@ public final class QuestMenuMockBukkitFixture {
         }
 
         @Override
-        public String displayNameOf(String npcId) {
+        public String displayNameOf(NpcId npcId) {
             return find(npcId).map(NpcDefinition::displayName)
                     .filter(name -> name != null && !name.isBlank())
-                    .orElse(npcId);
+                    .orElse(npcId.value());
         }
     }
 
@@ -252,10 +257,10 @@ public final class QuestMenuMockBukkitFixture {
     public static final class RecordingQuestDeliveryUseCase implements QuestDeliveryUseCase {
 
         private final List<DeliveryCall> calls = new ArrayList<>();
-        private final Map<String, DeliveryResult> results = new HashMap<>();
+        private final Map<ObjectiveKey, DeliveryResult> results = new HashMap<>();
 
         public void resultFor(String objectiveKey, DeliveryResult result) {
-            results.put(objectiveKey, result);
+            results.put(ObjectiveKey.of(objectiveKey), result);
         }
 
         public List<DeliveryCall> calls() {
@@ -264,12 +269,12 @@ public final class QuestMenuMockBukkitFixture {
 
         @Override
         public DeliveryResult deliver(
-                UUID playerId, String npcId, String questKey, String objectiveKey) {
-            calls.add(new DeliveryCall(playerId, npcId, questKey, objectiveKey));
+                UUID playerId, NpcId npcId, QuestId questId, ObjectiveKey objectiveKey) {
+            calls.add(new DeliveryCall(playerId, npcId, questId, objectiveKey));
             return results.getOrDefault(objectiveKey, DeliveryResult.NOT_ENOUGH_ITEMS);
         }
     }
 
-    public record DeliveryCall(UUID playerId, String npcId, String questKey, String objectiveKey) {
+    public record DeliveryCall(UUID playerId, NpcId npcId, QuestId questId, ObjectiveKey objectiveKey) {
     }
 }

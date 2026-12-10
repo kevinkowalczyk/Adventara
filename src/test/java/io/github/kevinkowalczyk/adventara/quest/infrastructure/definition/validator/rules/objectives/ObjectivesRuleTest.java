@@ -73,6 +73,18 @@ class ObjectivesRuleTest {
     }
 
     @Test
+    void validate_deliveryWithBlankNpcShouldReportNpc() {
+        testObjective.setType(ObjectiveType.DELIVERY);
+        testObjective.setTarget(null);
+        testObjective.setNpc("   ");
+        testObjective.setItem("oak_log");
+
+        assertThat(validate())
+                .extracting(ValidationResult::message)
+                .containsExactly(ObjectiveValidationMessages.deliveryHasNoNpc(testObjective.getKey()));
+    }
+
+    @Test
     void validate_deliveryWithoutItemShouldReportItem() {
         testObjective.setType(ObjectiveType.DELIVERY);
         testObjective.setTarget(null);
@@ -84,6 +96,23 @@ class ObjectivesRuleTest {
     }
 
     @Test
+    void validate_objectiveWithWhitespaceOnlyKeyShouldReportTheSameErrorAsEmptyKey() {
+        testObjective.setKey("");
+        List<ValidationResult> emptyKeyErrors = validate();
+
+        testObjective.setKey("   ");
+        List<ValidationResult> blankKeyErrors = validate();
+
+        assertThat(emptyKeyErrors)
+                .singleElement()
+                .extracting(ValidationResult::message)
+                .isEqualTo(ObjectiveValidationMessages.objectiveHasNoKey());
+        assertThat(blankKeyErrors)
+                .as("a whitespace-only key is no key and must be rejected like an empty one")
+                .isEqualTo(emptyKeyErrors);
+    }
+
+    @Test
     void validate_objectiveWithoutTitleShouldReturnValidationError() {
         testObjective.setTitle("");
 
@@ -92,7 +121,7 @@ class ObjectivesRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questKey())
+                    assertThat(error.questId())
                             .isEqualTo(QUEST_NAME);
                     assertThat(error.message())
                             .isEqualTo(ObjectiveValidationMessages.objectiveHasNoTitle());
@@ -108,7 +137,7 @@ class ObjectivesRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questKey())
+                    assertThat(error.questId())
                             .isEqualTo(QUEST_NAME);
                     assertThat(error.message())
                             .isEqualTo("Objective \"\" has no title");
@@ -124,7 +153,7 @@ class ObjectivesRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questKey())
+                    assertThat(error.questId())
                             .isEqualTo(QUEST_NAME);
                     assertThat(error.message())
                             .isEqualTo(
@@ -142,7 +171,7 @@ class ObjectivesRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questKey())
+                    assertThat(error.questId())
                             .isEqualTo(QUEST_NAME);
                     assertThat(error.message())
                             .isEqualTo(
@@ -161,7 +190,7 @@ class ObjectivesRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questKey())
+                    assertThat(error.questId())
                             .isEqualTo(QUEST_NAME);
                     assertThat(error.message())
                             .isEqualTo(
@@ -190,7 +219,7 @@ class ObjectivesRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questKey())
+                    assertThat(error.questId())
                             .isEqualTo(QUEST_NAME);
                     assertThat(error.message())
                             .isEqualTo("Quest has no objectives!");
@@ -206,7 +235,7 @@ class ObjectivesRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questKey())
+                    assertThat(error.questId())
                             .isEqualTo(QUEST_NAME);
                     assertThat(error.message())
                             .isEqualTo("Quest has no objectives!");
@@ -254,7 +283,7 @@ class ObjectivesRuleTest {
 
         assertThat(errors)
                 .allSatisfy(error ->
-                        assertThat(error.questKey())
+                        assertThat(error.questId())
                                 .isEqualTo(QUEST_NAME)
                 );
     }

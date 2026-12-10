@@ -23,15 +23,15 @@ public class DialogueLoaderYamlImpl implements DialogueLoader {
     private final Path dialogueDirectory;
 
     @Override
-    public List<DialogueConfig> loadAll(List<String> dialogueNames) throws IOException {
+    public List<DialogueConfig> loadAll(List<String> resourceNames) throws IOException {
         List<DialogueConfig> dialogueConfigs = new ArrayList<>();
 
-        for (String dialogueName : dialogueNames) {
-            if (!dialogueName.endsWith(".yml") && !dialogueName.endsWith(".yaml")) {
+        for (String resourceName : resourceNames) {
+            if (!resourceName.endsWith(".yml") && !resourceName.endsWith(".yaml")) {
                 continue;
             }
 
-            Path file = dialogueDirectory.resolve("dialogues").resolve(dialogueName);
+            Path file = dialogueDirectory.resolve("dialogues").resolve(resourceName);
 
             try (InputStream inputStream = Files.newInputStream(file)) {
                 DialogueConfig config = dialogueParser.parse(inputStream);
@@ -39,7 +39,7 @@ public class DialogueLoaderYamlImpl implements DialogueLoader {
             } catch (DialogueParseException e) {
                 log.error(
                         "Failed to parse dialogue from {}",
-                        dialogueName,
+                        resourceName,
                         e
                 );
             }

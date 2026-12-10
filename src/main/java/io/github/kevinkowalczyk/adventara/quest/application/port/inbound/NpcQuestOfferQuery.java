@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.port.inbound;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.application.model.NpcQuestOffer;
 import java.util.List;
 import java.util.UUID;
@@ -20,5 +21,5 @@ public interface NpcQuestOfferQuery {
      * @return actionable offers in the NPC index's stable order, or an empty list when none qualify
      * @throws NullPointerException if the player or NPC identifier is {@code null}
      */
-    List<NpcQuestOffer> findOffers(UUID playerId, String npcId);
+    List<NpcQuestOffer> findOffers(UUID playerId, NpcId npcId);
 }

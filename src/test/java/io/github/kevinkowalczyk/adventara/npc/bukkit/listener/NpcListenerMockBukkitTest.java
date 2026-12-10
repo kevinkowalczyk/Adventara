@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.inbound.DialogueSessionQuery;
 import io.github.kevinkowalczyk.adventara.npc.bukkit.NpcKeys;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryNpcCatalogQuery;
 import io.github.kevinkowalczyk.adventara.testsupport.RecordingDialogueConversationUseCase;
 import io.github.kevinkowalczyk.adventara.testsupport.RecordingNpcQuestMenuPort;
@@ -26,7 +27,7 @@ class NpcListenerMockBukkitTest extends MockBukkitTestBase {
         var npcKey = NpcKeys.npcId(plugin);
         villager.getPersistentDataContainer().set(npcKey, PersistentDataType.STRING, "farmer");
         var catalog = new InMemoryNpcCatalogQuery(new NpcDefinition(
-                "farmer", "Farmer Elin", null, "village", 1, 64, 1, 0));
+                NpcId.of("farmer"), "Farmer Elin", null, "village", 1, 64, 1, 0));
         DialogueSessionQuery active = id -> id.equals(player.getUniqueId());
         var conversations = new RecordingDialogueConversationUseCase();
         var menus = new RecordingNpcQuestMenuPort();
@@ -90,7 +91,7 @@ class NpcListenerMockBukkitTest extends MockBukkitTestBase {
         var villager = world.spawnEntity(new org.bukkit.Location(world, 1, 64, 1), EntityType.VILLAGER);
         villager.getPersistentDataContainer().set(NpcKeys.npcId(plugin), PersistentDataType.STRING, "farmer");
         var catalog = new InMemoryNpcCatalogQuery(new NpcDefinition(
-                "farmer", "Farmer Elin", null, "village", 1, 64, 1, 0));
+                NpcId.of("farmer"), "Farmer Elin", null, "village", 1, 64, 1, 0));
         var conversations = new RecordingDialogueConversationUseCase();
         var menus = new RecordingNpcQuestMenuPort();
         var listener = new NpcListener(plugin, menus, catalog, conversations, id -> false);

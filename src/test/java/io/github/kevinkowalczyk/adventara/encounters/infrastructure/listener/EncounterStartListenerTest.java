@@ -6,6 +6,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterStartUseCase;
 import io.github.kevinkowalczyk.adventara.encounters.domain.events.EncounterStartRequestedEvent;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
 import java.util.UUID;
 import org.greenrobot.eventbus.EventBus;
@@ -19,7 +20,7 @@ class EncounterStartListenerTest {
     private final EncounterStartListener listener =
             new EncounterStartListener(mock(DomainEventSubscriptions.class), starts);
     private final EncounterStartRequestedEvent request = new EncounterStartRequestedEvent(
-            UUID.randomUUID(), "farmer", "rescue");
+            UUID.randomUUID(), NpcId.of("farmer"), "rescue");
 
     @BeforeEach
     void setUp() {

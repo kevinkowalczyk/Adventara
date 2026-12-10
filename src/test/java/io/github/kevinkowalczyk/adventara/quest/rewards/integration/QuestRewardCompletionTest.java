@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.rewards.integration;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
@@ -44,7 +45,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class QuestRewardCompletionTest {
 
     private final UUID player = UUID.randomUUID();
-    private final String questId = "reward_order";
+    private final QuestId questId = QuestId.of("reward_order");
     private final List<String> effects = new ArrayList<>();
     private final EventBus eventBus = new EventBus();
     private final Quest quest = rewardQuest();
@@ -102,7 +103,7 @@ class QuestRewardCompletionTest {
     @Test
     void listener_ShouldGrantNothingForQuestWithoutLoadedDefinition() {
         // Act
-        eventBus.post(new QuestCompletedEvent(player, "removed_quest"));
+        eventBus.post(new QuestCompletedEvent(player, QuestId.of("removed_quest")));
 
         // Assert
         assertThat(effects).isEmpty();
@@ -134,18 +135,18 @@ class QuestRewardCompletionTest {
         private final InMemoryQuestStatusStore delegate = new InMemoryQuestStatusStore();
 
         @Override
-        public Optional<QuestStatus> get(UUID playerId, String questKey) {
-            return delegate.get(playerId, questKey);
+        public Optional<QuestStatus> get(UUID playerId, QuestId questId) {
+            return delegate.get(playerId, questId);
         }
 
         @Override
-        public Map<String, QuestStatus> getAll(UUID playerId) {
+        public Map<QuestId, QuestStatus> getAll(UUID playerId) {
             return delegate.getAll(playerId);
         }
 
         @Override
-        public void put(UUID playerId, String questKey, QuestStatus status) {
-            delegate.put(playerId, questKey, status);
+        public void put(UUID playerId, QuestId questId, QuestStatus status) {
+            delegate.put(playerId, questId, status);
             if (status == QuestStatus.COMPLETED) {
                 effects.add("completed");
             }

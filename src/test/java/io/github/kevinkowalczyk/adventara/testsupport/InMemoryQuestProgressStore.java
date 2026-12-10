@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.application.port.QuestProgressStore;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
 import java.util.HashMap;
@@ -12,35 +13,35 @@ import java.util.UUID;
 /** Map-backed progress store that records dirty players and removed trackers. */
 public final class InMemoryQuestProgressStore implements QuestProgressStore {
 
-    private final Map<UUID, Map<String, QuestProgress>> progress = new HashMap<>();
+    private final Map<UUID, Map<QuestId, QuestProgress>> progress = new HashMap<>();
     private final Set<UUID> dirtyPlayers = new HashSet<>();
-    private final Map<UUID, Set<String>> pendingRemovals = new HashMap<>();
+    private final Map<UUID, Set<QuestId>> pendingRemovals = new HashMap<>();
 
     @Override
-    public Optional<QuestProgress> get(UUID player, String questKey) {
-        return Optional.ofNullable(progress.getOrDefault(player, Map.of()).get(questKey));
+    public Optional<QuestProgress> get(UUID player, QuestId questId) {
+        return Optional.ofNullable(progress.getOrDefault(player, Map.of()).get(questId));
     }
 
     @Override
-    public Map<String, QuestProgress> getAll(UUID player) {
+    public Map<QuestId, QuestProgress> getAll(UUID player) {
         return Map.copyOf(progress.getOrDefault(player, Map.of()));
     }
 
     @Override
-    public void put(UUID player, String questKey, QuestProgress questProgress) {
-        progress.computeIfAbsent(player, ignored -> new HashMap<>()).put(questKey, questProgress);
+    public void put(UUID player, QuestId questId, QuestProgress questProgress) {
+        progress.computeIfAbsent(player, ignored -> new HashMap<>()).put(questId, questProgress);
         dirtyPlayers.add(player);
     }
 
     @Override
-    public void removeProgress(UUID player, String questKey) {
-        progress.getOrDefault(player, new HashMap<>()).remove(questKey);
-        pendingRemovals.computeIfAbsent(player, ignored -> new HashSet<>()).add(questKey);
+    public void removeProgress(UUID player, QuestId questId) {
+        progress.getOrDefault(player, new HashMap<>()).remove(questId);
+        pendingRemovals.computeIfAbsent(player, ignored -> new HashSet<>()).add(questId);
         dirtyPlayers.add(player);
     }
 
     /** @return quest keys whose persisted rows a real store would delete on the next save */
-    public Set<String> pendingRemovals(UUID player) {
+    public Set<QuestId> pendingRemovals(UUID player) {
         return Set.copyOf(pendingRemovals.getOrDefault(player, Set.of()));
     }
 

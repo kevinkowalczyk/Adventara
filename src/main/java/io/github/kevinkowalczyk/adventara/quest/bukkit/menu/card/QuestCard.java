@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.card;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.lore.Lore;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.style.StatusStyle;
 import java.util.List;
@@ -18,7 +19,7 @@ import java.util.Objects;
  * @param fallbackIconKey item key used when {@code iconKey} names no item
  */
 public record QuestCard(
-        String questId,
+        QuestId questId,
         String title,
         StatusStyle style,
         boolean glint,

@@ -175,6 +175,40 @@ an in-progress dispatch snapshot; shutdown coordinates remaining producers.
 See [Domain event transport](./domain-events.md) for usage, index generation and lifecycle
 details.
 
+## Identifiers as value objects
+
+Quest identifiers use the record `QuestId` (`quest.domain.model`), campaign identifiers the
+record `CampaignId` (`campaign.domain.model`), NPC identifiers the record `NpcId`
+(`npc.domain.model`), objective keys the record `ObjectiveKey`
+(`quest.domain.model.objective`) and dialogue identifiers the record `DialogueId`
+(`dialogue.domain.model`) instead of `String`. An objective key is unique only within its
+quest, so it is used together with a `QuestId`, for example as the key of the per-quest progress
+and milestone maps. Ports, services, caches, events and other features'
+models (campaign quest lists, quest requirements and objectives, dialogue sessions, encounters,
+deliveries, guidance, quest menus and the sidebar) all pass these types, so one kind of id cannot
+be confused with another or with an objective, item or dialogue id.
+
+Plain strings exist only at the edges, where `of(...)` and `value()` convert:
+
+| Edge | Where the conversion happens |
+|------|------------------------------|
+| Quest YAML | `QuestMapper`, `RequirementFactory` and `ObjectiveFactory` (quest ids, objective keys and the `npc` property), after validation. Validators work on the raw config, so a blank id is reported as a configuration error instead of throwing. |
+| NPC YAML | `NpcDefinitionMapper` converts `id` after checking for blank and duplicate ids on the raw `NpcEntryConfig`. An NPC's `dialogues` references stay strings in `NpcDefinition` (npc must not depend on the dialogue domain); `InMemoryDialogueDefinitionSource` converts them to `DialogueId`. |
+| Dialogue YAML | `DialogueMapper` converts `id` after validation. |
+| Campaign YAML | SnakeYAML builds `QuestId` and `CampaignId` itself from the bean's typed fields and generic `List` setters via the single-string constructor. A blank campaign id fails parsing, and the loader logs and skips that file. |
+| Database | jOOQ DAOs call `value()` when writing and filtering, `of` when reading. |
+| Bukkit | Commands, item/player data (`QuestPinStorage`), the NPC entity marker (`NpcKeys.npcId`, kept as string inside `BukkitNpcPresentationAdapter`) and the feature-neutral menu kit (`bukkit.gui`, e.g. `StoryMenuOpener.openStory`) keep strings; the quest, campaign and NPC adapters convert. |
+| Achievements, notifications | Their generic string identities stay (`AchievementTarget.CampaignId`, notification `subjectId`); listeners pass `value()`. |
+
+`toString()` of both records returns the raw value, so log messages and player-facing text are
+unchanged.
+
+Comparing an id record with a `String` compiles but is always false (`equals`, `contains`,
+`Map.get`, AssertJ `isEqualTo`). When migrating further identifiers, run Error Prone's
+`CollectionIncompatibleType` and `EqualsIncompatibleType` checks once over main and test code to
+find such calls, and search tests for assertions against string literals, which Error Prone does
+not see.
+
 ## Architecture checks
 
 `PortsAndAdaptersRulesTest` checks:

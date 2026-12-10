@@ -10,6 +10,7 @@ import io.github.kevinkowalczyk.adventara.dialogue.domain.model.condition.Condit
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.DialogueConditionSource;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.selection.DialogueSelector;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.selection.DialogueReachability;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
@@ -41,7 +42,7 @@ public class DialogueQuestOfferQueryService implements DialogueQuestOfferQuery {
     }
 
     @Override
-    public List<DialogueQuestOffer> findReachableOffers(UUID playerId, String npcId) {
+    public List<DialogueQuestOffer> findReachableOffers(UUID playerId, NpcId npcId) {
         Objects.requireNonNull(playerId, "playerId");
         Objects.requireNonNull(npcId, "npcId");
 
@@ -62,7 +63,7 @@ public class DialogueQuestOfferQueryService implements DialogueQuestOfferQuery {
     private List<DialogueQuestOffer> findReachableOffers(
             Dialogue dialogue,
             ConditionContext context,
-            String npcId
+            NpcId npcId
     ) {
         Set<DialogueQuestOffer> offers = new LinkedHashSet<>();
         for (DialogueChoice choice : reachability.terminalChoices(dialogue, context)) {

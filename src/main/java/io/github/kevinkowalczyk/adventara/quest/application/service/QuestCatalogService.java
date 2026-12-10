@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.application.port.QuestDefinitionSource;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.NpcQuestDirectory;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
@@ -24,10 +26,10 @@ import org.springframework.stereotype.Service;
 @Service
 public class QuestCatalogService implements QuestCatalogQuery, NpcQuestDirectory {
 
-    private final Map<String, Quest> quests;
-    private final Map<String, Quest> playableQuests;
-    private final Map<String, List<Quest>> offersByNpc;
-    private final Map<String, List<Quest>> deliveriesByNpc;
+    private final Map<QuestId, Quest> quests;
+    private final Map<QuestId, Quest> playableQuests;
+    private final Map<NpcId, List<Quest>> offersByNpc;
+    private final Map<NpcId, List<Quest>> deliveriesByNpc;
 
     public QuestCatalogService(QuestDefinitionSource definitions) {
         quests = Map.copyOf(definitions.getAll());
@@ -42,38 +44,37 @@ public class QuestCatalogService implements QuestCatalogQuery, NpcQuestDirectory
     }
 
     @Override
-    public Optional<Quest> getQuest(String questKey) {
-        return questKey == null ? Optional.empty() : Optional.ofNullable(quests.get(questKey));
+    public Optional<Quest> getQuest(QuestId questId) {
+        return questId == null ? Optional.empty() : Optional.ofNullable(quests.get(questId));
     }
 
     @Override
-    public Map<String, Quest> playableQuests() {
+    public Map<QuestId, Quest> playableQuests() {
         return playableQuests;
     }
 
     @Override
-    public Map<String, Quest> allQuests() {
+    public Map<QuestId, Quest> allQuests() {
         return quests;
     }
 
     @Override
-    public List<Quest> offersFor(String npcId) {
+    public List<Quest> offersFor(NpcId npcId) {
         return npcId == null ? List.of() : offersByNpc.getOrDefault(npcId, List.of());
     }
 
     @Override
-    public List<Quest> deliveriesFor(String npcId) {
+    public List<Quest> deliveriesFor(NpcId npcId) {
         return npcId == null ? List.of() : deliveriesByNpc.getOrDefault(npcId, List.of());
     }
 
-    private Map<String, List<Quest>> indexByNpc(
+    private Map<NpcId, List<Quest>> indexByNpc(
             Collection<Quest> quests,
-            Function<Quest, Stream<String>> npcIds
+            Function<Quest, Stream<NpcId>> npcIds
     ) {
         return quests.stream()
                 .flatMap(quest -> npcIds.apply(quest)
                         .filter(Objects::nonNull)
-                        .filter(id -> !id.isBlank())
                         .distinct()
                         .map(id -> new AbstractMap.SimpleImmutableEntry<>(id, quest)))
                 .collect(Collectors.groupingBy(
@@ -86,17 +87,17 @@ public class QuestCatalogService implements QuestCatalogQuery, NpcQuestDirectory
                 ));
     }
 
-    private Stream<String> offerNpcIds(Quest quest) {
+    private Stream<NpcId> offerNpcIds(Quest quest) {
         return quest.requirements().stream()
                 .filter(TalkToNpcRequirement.class::isInstance)
                 .map(TalkToNpcRequirement.class::cast)
-                .map(TalkToNpcRequirement::npc);
+                .map(TalkToNpcRequirement::npcId);
     }
 
-    private Stream<String> deliveryNpcIds(Quest quest) {
+    private Stream<NpcId> deliveryNpcIds(Quest quest) {
         return quest.objectives().stream()
                 .filter(DeliveryObjective.class::isInstance)
                 .map(DeliveryObjective.class::cast)
-                .map(DeliveryObjective::npc);
+                .map(DeliveryObjective::npcId);
     }
 }

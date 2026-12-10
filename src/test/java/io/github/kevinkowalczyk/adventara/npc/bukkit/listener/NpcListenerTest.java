@@ -11,6 +11,7 @@ import io.github.kevinkowalczyk.adventara.dialogue.application.port.inbound.Dial
 import io.github.kevinkowalczyk.adventara.npc.application.port.NpcQuestMenuPort;
 import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import java.util.Optional;
 import java.util.UUID;
 import org.bukkit.Input;
@@ -55,9 +56,9 @@ class NpcListenerTest {
     private void givenNpc(String displayName) {
         when(data.get(any(NamespacedKey.class), any(PersistentDataType.class))).thenReturn("miner");
         NpcDefinition definition = new NpcDefinition(
-                "miner", displayName, null, "world", 0, 64, 0, 0);
-        when(catalog.find("miner")).thenReturn(Optional.of(definition));
-        when(catalog.displayNameOf("miner")).thenReturn(displayName);
+                NpcId.of("miner"), displayName, null, "world", 0, 64, 0, 0);
+        when(catalog.find(NpcId.of("miner"))).thenReturn(Optional.of(definition));
+        when(catalog.displayNameOf(NpcId.of("miner"))).thenReturn(displayName);
     }
 
     @Test
@@ -77,6 +78,6 @@ class NpcListenerTest {
 
         listener.onNpcClick(event);
 
-        verify(menus).open(playerId, "miner", "Miner");
+        verify(menus).open(playerId, NpcId.of("miner"), "Miner");
     }
 }

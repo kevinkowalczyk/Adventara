@@ -35,7 +35,7 @@ The model contains:
 | `name`                   | Player-facing display name                                |
 | `description`            | Player-facing summary                                     |
 | `requirements`           | Conditions for moving from `LOCKED` to `AVAILABLE`        |
-| `quests`                 | Ordered quest keys belonging to the campaign              |
+| `quests`                 | Ordered quest ids belonging to the campaign               |
 | `completion.final-quest` | Quest whose completion completes the campaign             |
 | `next-campaigns`         | Declarative relationship to conceptual successors         |
 
@@ -46,6 +46,8 @@ The currently supported requirement type is `CAMPAIGN_COMPLETED`.
 ## Parser and loader
 
 `YamlCampaignParserImpl` uses SnakeYAML and maps kebab-case properties such as `final-quest` to Java bean properties such as `finalQuest`. It has no Bukkit dependency, so parser behavior can be tested without a Minecraft server.
+
+SnakeYAML builds the identifiers itself: `id`, every `next-campaigns` entry and `requirements[].campaign` become `CampaignId`, and `quests` entries and `final-quest` become `QuestId`, through their single-string constructors. A blank campaign id therefore fails while parsing (`CampaignParseException`), so the loader logs and skips that file like any other malformed definition.
 
 `YamlCampaignLoaderImpl`:
 
@@ -62,13 +64,13 @@ Skipping one malformed definition allows unrelated campaigns to remain usable. T
 `YamlCampaignRepositoryImpl` loads definitions once and builds immutable indexes:
 
 ```text
-campaign id ─────────► Campaign
-campaign id ─────────► ordered quest keys
-quest key ───────────► owning campaign id
-playable quest keys ─► minus assigned keys ─► standalone quest keys
+CampaignId ──────────► Campaign
+CampaignId ──────────► ordered quest ids      (questIdsByCampaignId)
+QuestId ─────────────► owning CampaignId      (campaignIdByQuestId)
+playable quest ids ──► minus assigned ids ──► standalone quest ids
 ```
 
-The reverse quest index enforces that a quest belongs to at most one campaign. Duplicate campaign IDs and blank campaign or quest keys fail repository construction.
+The reverse quest index enforces that a quest belongs to at most one campaign. Duplicate campaign IDs, a missing campaign id and blank quest ids fail repository construction.
 
 Standalone quests are derived rather than explicitly configured: every playable quest not present in the quest-to-campaign index is standalone.
 
@@ -78,7 +80,7 @@ Standalone quests are derived rather than explicitly configured: every playable 
 
 ## Stable keys
 
-Campaign and quest keys cross YAML, cache, events, and database boundaries. Display names are not identifiers. Renaming a display name is harmless; changing an ID changes identity and can leave previous player rows unrelated to the new definition.
+Campaign and quest ids (`CampaignId`, `QuestId`) cross YAML, cache, events, and database boundaries. Display names are not identifiers. Renaming a display name is harmless; changing an ID changes identity and can leave previous player rows unrelated to the new definition.
 
 The repository does not store per-player state. This boundary prevents accidental mutation of shared campaign definitions when one player's status changes.
 

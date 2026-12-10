@@ -60,7 +60,7 @@ class RequirementTypeRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questKey())
+                    assertThat(error.questId())
                             .isEqualTo(QUEST_A);
 
                     assertThat(error.message())
@@ -100,7 +100,7 @@ class RequirementTypeRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questKey())
+                    assertThat(error.questId())
                             .isEqualTo(QUEST_A);
 
                     assertThat(error.message())
@@ -127,7 +127,7 @@ class RequirementTypeRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questKey())
+                    assertThat(error.questId())
                             .isEqualTo(QUEST_A);
 
                     assertThat(error.message())
@@ -154,7 +154,7 @@ class RequirementTypeRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questKey())
+                    assertThat(error.questId())
                             .isEqualTo(QUEST_A);
 
                     assertThat(error.message())
@@ -195,7 +195,7 @@ class RequirementTypeRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questKey())
+                    assertThat(error.questId())
                             .isEqualTo(QUEST_A);
 
                     assertThat(error.message())
@@ -219,7 +219,7 @@ class RequirementTypeRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questKey())
+                    assertThat(error.questId())
                             .isEqualTo(QUEST_A);
 
                     assertThat(error.message())
@@ -245,7 +245,7 @@ class RequirementTypeRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questKey())
+                    assertThat(error.questId())
                             .isEqualTo(QUEST_A);
 
                     assertThat(error.message())
@@ -273,7 +273,7 @@ class RequirementTypeRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questKey())
+                    assertThat(error.questId())
                             .isEqualTo(QUEST_A);
 
                     assertThat(error.message())
@@ -314,7 +314,7 @@ class RequirementTypeRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questKey())
+                    assertThat(error.questId())
                             .isEqualTo(QUEST_A);
 
                     assertThat(error.message())
@@ -341,7 +341,7 @@ class RequirementTypeRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questKey())
+                    assertThat(error.questId())
                             .isEqualTo(QUEST_A);
 
                     assertThat(error.message())
@@ -368,7 +368,7 @@ class RequirementTypeRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questKey())
+                    assertThat(error.questId())
                             .isEqualTo(QUEST_A);
 
                     assertThat(error.message())
@@ -414,7 +414,7 @@ class RequirementTypeRuleTest {
 
         assertThat(errors)
                 .allSatisfy(error ->
-                        assertThat(error.questKey())
+                        assertThat(error.questId())
                                 .isEqualTo(QUEST_A)
                 );
     }
@@ -440,7 +440,7 @@ class RequirementTypeRuleTest {
         assertThat(errors)
                 .singleElement()
                 .satisfies(error -> {
-                    assertThat(error.questKey())
+                    assertThat(error.questId())
                             .isEqualTo(QUEST_A);
 
                     assertThat(error.message())

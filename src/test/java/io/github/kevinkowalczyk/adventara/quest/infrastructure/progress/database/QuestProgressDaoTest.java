@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.database;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
@@ -89,10 +91,10 @@ class QuestProgressDaoTest extends DatabaseIntegrationTest {
         QuestProgress progress = progressWithAmount(4);
 
         // Act
-        questProgressDao.saveQuestProgress(player, "unknown-quest", progress.snapshot());
+        questProgressDao.saveQuestProgress(player, QuestId.of("unknown-quest"), progress.snapshot());
 
         // Assert
-        assertThat(questProgressDao.getQuestProgress(player, "unknown-quest"))
+        assertThat(questProgressDao.getQuestProgress(player, QuestId.of("unknown-quest")))
                 .as("progress without a matching quest definition must not be persisted")
                 .isEmpty();
 
@@ -105,14 +107,14 @@ class QuestProgressDaoTest extends DatabaseIntegrationTest {
     void removeProgress_ShouldDeleteExistingPlayerQuestProgress() {
         // Arrange
         UUID playerId = UUID.randomUUID();
-        String questKey = DaoIntegrationQuestTestConfig.DEFEND_WATCH_QUEST_ID;
-        questProgressDao.saveQuestProgress(playerId, questKey, progressWithAmount(5).snapshot());
+        QuestId questId = DaoIntegrationQuestTestConfig.DEFEND_WATCH_QUEST_ID;
+        questProgressDao.saveQuestProgress(playerId, questId, progressWithAmount(5).snapshot());
 
         // Act
-        questProgressDao.removeProgress(playerId, questKey);
+        questProgressDao.removeProgress(playerId, questId);
 
         // Assert
-        assertThat(questProgressDao.getQuestProgress(playerId, questKey))
+        assertThat(questProgressDao.getQuestProgress(playerId, questId))
                 .as("removing progress should delete the matching database row")
                 .isEmpty();
     }
@@ -121,14 +123,14 @@ class QuestProgressDaoTest extends DatabaseIntegrationTest {
     void removeProgress_ShouldIgnoreMissingPlayerOrQuestDefinition() {
         // Arrange
         UUID knownPlayerId = UUID.randomUUID();
-        String questKey = DaoIntegrationQuestTestConfig.DEFEND_WATCH_QUEST_ID;
-        questProgressDao.saveQuestProgress(knownPlayerId, questKey, progressWithAmount(5).snapshot());
+        QuestId questId = DaoIntegrationQuestTestConfig.DEFEND_WATCH_QUEST_ID;
+        questProgressDao.saveQuestProgress(knownPlayerId, questId, progressWithAmount(5).snapshot());
 
         // Act
         Throwable missingPlayerError = catchThrowable(
-                () -> questProgressDao.removeProgress(UUID.randomUUID(), questKey));
+                () -> questProgressDao.removeProgress(UUID.randomUUID(), questId));
         Throwable missingQuestError = catchThrowable(
-                () -> questProgressDao.removeProgress(knownPlayerId, "unknown_quest"));
+                () -> questProgressDao.removeProgress(knownPlayerId, QuestId.of("unknown_quest")));
 
         // Assert
         assertThat(missingPlayerError)
@@ -137,15 +139,15 @@ class QuestProgressDaoTest extends DatabaseIntegrationTest {
         assertThat(missingQuestError)
                 .as("a missing quest definition should not cause a database deletion error")
                 .isNull();
-        assertThat(questProgressDao.getQuestProgress(knownPlayerId, questKey))
+        assertThat(questProgressDao.getQuestProgress(knownPlayerId, questId))
                 .as("invalid removal requests should leave existing progress intact")
                 .isPresent();
     }
 
     private QuestProgress progressWithAmount(int amount) {
         return new QuestProgress(
-                Map.of("collect_wheat", amount),
-                Map.of("collect_wheat", QuestProgressMileStone.NONE)
+                Map.of(ObjectiveKey.of("collect_wheat"), amount),
+                Map.of(ObjectiveKey.of("collect_wheat"), QuestProgressMileStone.NONE)
         );
     }
 }

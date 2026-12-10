@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.bukkit.menu;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.AdventaraMenu;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.hub.HubBanner;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.hub.HubBannerProvider;
@@ -47,14 +48,14 @@ public class CampaignHubBanner implements HubBannerProvider {
 
     @Override
     public HubBanner banner(UUID player) {
-        Optional<Campaign> tracked = campaignState.getTrackedCampaign(player).flatMap(campaigns::findById);
+        Optional<Campaign> tracked = campaignState.getTrackedCampaignId(player).flatMap(campaigns::findById);
         if (tracked.isEmpty()) {
             return new HubBanner(NO_STORY_TITLE, new LoreBuilder().text(NO_STORY_TEXT).build(), false);
         }
 
         Campaign campaign = tracked.get();
-        List<String> quests = campaign.getQuests() == null ? List.of() : campaign.getQuests();
-        Map<String, QuestStatus> statuses = questStatuses.allFor(player);
+        List<QuestId> quests = campaign.getQuests() == null ? List.of() : campaign.getQuests();
+        Map<QuestId, QuestStatus> statuses = questStatuses.allFor(player);
         int completed = (int) quests.stream()
                 .filter(quest -> statuses.get(quest) == QuestStatus.COMPLETED)
                 .count();
@@ -84,6 +85,6 @@ public class CampaignHubBanner implements HubBannerProvider {
 
     private static String displayName(Campaign campaign) {
         String name = campaign.getName();
-        return name == null || name.isBlank() ? campaign.getId() : name;
+        return name == null || name.isBlank() ? campaign.getId().value() : name;
     }
 }

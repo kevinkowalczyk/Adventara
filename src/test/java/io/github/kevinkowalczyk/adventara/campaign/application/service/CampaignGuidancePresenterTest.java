@@ -1,5 +1,10 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGuidance;
@@ -17,38 +22,38 @@ class CampaignGuidancePresenterTest {
     @Test
     void present_ShouldFormatAllActionsAndPreserveConfiguredNames() {
         // Arrange
-        CampaignGuidanceContact elin = new CampaignGuidanceContact("farmer_elin", "Farmer Elin");
+        CampaignGuidanceContact elin = new CampaignGuidanceContact(NpcId.of("farmer_elin"), "Farmer Elin");
         CampaignGuidance guidance = new CampaignGuidance(
                 4,
                 CampaignGuidanceState.AVAILABLE,
-                Optional.of("ashwood"),
+                Optional.of(CampaignId.of("ashwood")),
                 List.of(
                         new CampaignGuidanceStep(
-                                "ready_quest", "The Last Timber",
+                                QuestId.of("ready_quest"), "The Last Timber",
                                 CampaignGuidanceAction.CLAIM_REWARD,
                                 Optional.empty(), List.of()
                         ),
                         new CampaignGuidanceStep(
-                                "active_quest", "Guard the Northern Road",
+                                QuestId.of("active_quest"), "Guard the Northern Road",
                                 CampaignGuidanceAction.TRACK_OBJECTIVES, Optional.empty(),
-                                List.of(new CampaignGuidanceObjective("logs", "Deliver logs", 2, 5))
+                                List.of(new CampaignGuidanceObjective(ObjectiveKey.of("logs"), "Deliver logs", 2, 5))
                         ),
                         new CampaignGuidanceStep(
-                                "journal_quest", "Supplies for the Watch",
+                                QuestId.of("journal_quest"), "Supplies for the Watch",
                                 CampaignGuidanceAction.ACCEPT_FROM_JOURNAL,
                                 Optional.empty(), List.of()
                         ),
                         new CampaignGuidanceStep(
-                                "unlock_quest", "Repair the Barricade",
+                                QuestId.of("unlock_quest"), "Repair the Barricade",
                                 CampaignGuidanceAction.UNLOCK_AT_NPC, Optional.of(elin), List.of()
                         ),
                         new CampaignGuidanceStep(
-                                "menu_quest", "Meet the Watch",
+                                QuestId.of("menu_quest"), "Meet the Watch",
                                 CampaignGuidanceAction.ACCEPT_AT_NPC,
                                 Optional.of(elin), List.of()
                         ),
                         new CampaignGuidanceStep(
-                                "dialogue_quest", "A Word with the Farmer",
+                                QuestId.of("dialogue_quest"), "A Word with the Farmer",
                                 CampaignGuidanceAction.ACCEPT_IN_DIALOGUE,
                                 Optional.of(elin), List.of()
                         )

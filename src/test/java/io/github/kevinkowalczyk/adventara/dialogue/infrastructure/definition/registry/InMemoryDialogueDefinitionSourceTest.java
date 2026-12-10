@@ -3,9 +3,11 @@ package io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.re
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.DialogueDefinitionSource;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.exception.DialogueException;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
+import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueId;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.registry.DialogueRegistry;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
 import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcCatalogQuery;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -30,8 +32,8 @@ class InMemoryDialogueDefinitionSourceTest {
         DialogueDefinitionSource repository = new InMemoryDialogueDefinitionSource(registry, npcRepository);
 
         // Act
-        var found = repository.find("miner_intro");
-        var missing = repository.find("unknown");
+        var found = repository.find(DialogueId.of("miner_intro"));
+        var missing = repository.find(DialogueId.of("unknown"));
 
         // Assert
         assertThat(found).as("known IDs should resolve to their dialogue").contains(dialogue);
@@ -47,8 +49,8 @@ class InMemoryDialogueDefinitionSourceTest {
         DialogueDefinitionSource repository = new InMemoryDialogueDefinitionSource(registry, npcRepository);
 
         // Act
-        List<Dialogue> minerDialogues = repository.findByNpcId("miner");
-        List<Dialogue> farmerDialogues = repository.findByNpcId("farmer");
+        List<Dialogue> minerDialogues = repository.findByNpcId(NpcId.of("miner"));
+        List<Dialogue> farmerDialogues = repository.findByNpcId(NpcId.of("farmer"));
 
         // Assert
         assertThat(minerDialogues).as("an NPC should resolve its configured dialogue").containsExactly(dialogue);
@@ -72,6 +74,22 @@ class InMemoryDialogueDefinitionSourceTest {
     }
 
     @Test
+    void constructor_ShouldRejectBlankNpcDialogueReference() {
+        // Arrange
+        when(registry.loadValidatedDialogues()).thenReturn(List.of(dialogue("miner_intro")));
+        when(npcRepository.all()).thenReturn(List.of(npc("farmer", " ")));
+
+        // Act
+        Throwable thrown = catchThrowable(() -> new InMemoryDialogueDefinitionSource(registry, npcRepository));
+
+        // Assert
+        assertThat(thrown).as("blank NPC dialogue references should be reported as dialogue config errors")
+                .isInstanceOf(DialogueException.class)
+                .isNotInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("blank dialogue id");
+    }
+
+    @Test
     void find_ShouldReturnEmptyForNullKeys() {
         // Arrange
         when(registry.loadValidatedDialogues()).thenReturn(List.of(dialogue("miner_intro")));
@@ -87,12 +105,12 @@ class InMemoryDialogueDefinitionSourceTest {
         assertThat(npcDialogues).as("a null NPC ID should have no match").isEmpty();
     }
 
-    private Dialogue dialogue(String id) {
-        return new Dialogue(id, "greeting", Map.of());
+    private Dialogue dialogue(String dialogueId) {
+        return new Dialogue(DialogueId.of(dialogueId), "greeting", Map.of());
     }
 
     private NpcDefinition npc(String id, String dialogueId) {
-        return new NpcDefinition(id, null, dialogueId == null ? List.of() : List.of(dialogueId),
+        return new NpcDefinition(NpcId.of(id), null, dialogueId == null ? List.of() : List.of(dialogueId),
                 "world", 0, 64, 0, 0);
     }
 }

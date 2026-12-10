@@ -1,5 +1,8 @@
 package io.github.kevinkowalczyk.adventara.delivery.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.delivery.application.port.PlayerItemGateway;
 import io.github.kevinkowalczyk.adventara.delivery.application.port.inbound.QuestDeliveryUseCase;
 import io.github.kevinkowalczyk.adventara.delivery.domain.DeliveryResult;
@@ -30,16 +33,16 @@ public class QuestDeliveryService implements QuestDeliveryUseCase {
     @Override
     public DeliveryResult deliver(
             UUID playerId,
-            String npcId,
-            String questKey,
-            String objectiveKey
+            NpcId npcId,
+            QuestId questId,
+            ObjectiveKey objectiveKey
     ) {
 
-        if (!statusQuery.isActive(playerId, questKey)) {
+        if (!statusQuery.isActive(playerId, questId)) {
             return DeliveryResult.QUEST_NOT_ACTIVE;
         }
 
-        Optional<Quest> definition = questCatalog.getQuest(questKey);
+        Optional<Quest> definition = questCatalog.getQuest(questId);
 
         if (definition.isEmpty()) {
             return DeliveryResult.QUEST_NOT_FOUND;
@@ -57,15 +60,15 @@ public class QuestDeliveryService implements QuestDeliveryUseCase {
             return DeliveryResult.OBJECTIVE_NOT_FOUND;
         }
 
-        if (!delivery.npc().equals(npcId)) {
+        if (!delivery.npcId().equals(npcId)) {
             return DeliveryResult.WRONG_NPC;
         }
 
-        if (!progressQuery.progressOf(playerId, questKey).containsKey(objectiveKey)) {
+        if (!progressQuery.progressOf(playerId, questId).containsKey(objectiveKey)) {
             return DeliveryResult.QUEST_NOT_ACTIVE;
         }
 
-        int current = progressQuery.currentProgress(playerId, questKey, objectiveKey);
+        int current = progressQuery.currentProgress(playerId, questId, objectiveKey);
         int remaining = delivery.amount() - current;
 
         if (remaining <= 0) {
@@ -91,7 +94,7 @@ public class QuestDeliveryService implements QuestDeliveryUseCase {
             return mapRemovalFailure(removal);
         }
 
-        progressRecorder.addDeliveryProgress(playerId, questKey, objectiveKey, toDeliver);
+        progressRecorder.addDeliveryProgress(playerId, questId, objectiveKey, toDeliver);
 
         return DeliveryResult.SUCCESS;
     }

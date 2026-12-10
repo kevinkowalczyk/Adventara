@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.content;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.bootstrap.config.DefaultDefinitionConfig;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGuidanceAction;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.GuidanceLocation;
@@ -21,6 +23,7 @@ import io.github.kevinkowalczyk.adventara.dialogue.application.service.DialogueQ
 import io.github.kevinkowalczyk.adventara.dialogue.application.service.DialogueQuestOfferQueryService;
 import io.github.kevinkowalczyk.adventara.dialogue.application.service.DialogueSelectionQueryService;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
+import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueId;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueAction;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueChoice;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueNode;
@@ -102,7 +105,7 @@ class BundledCampaignGuidanceTest {
     private List<Campaign> campaignDefinitions;
     private List<NpcDefinition> npcDefinitions;
     private final PlayerDataReadinessQuery readiness = mock(PlayerDataReadinessQuery.class);
-    private final Map<String, Quest> quests = new LinkedHashMap<>();
+    private final Map<QuestId, Quest> quests = new LinkedHashMap<>();
     private final PlayerDataCacheImpl playerData = new PlayerDataCacheImpl();
     private final CampaignCacheImpl campaignCache = new CampaignCacheImpl(playerData);
     private final QuestStatusCacheImpl questStatuses = new QuestStatusCacheImpl(playerData);
@@ -150,10 +153,11 @@ class BundledCampaignGuidanceTest {
             npcDefinitions = new NpcDefinitionMapper().map("npcs.yml", npcParser.parse(input));
         }
         npcs = new NpcCatalogQueryService(new InMemoryNpcDefinitionSource(npcDefinitions));
-        Map<String, Dialogue> dialogueDefinitions = loadDialogues();
+        Map<DialogueId, Dialogue> dialogueDefinitions = loadDialogues();
         dialogues = new InMemoryDialogueDefinitions();
         npcDefinitions.forEach(npc -> dialogues.put(npc.id(),
-                npc.dialogues().stream().map(dialogueDefinitions::get).toArray(Dialogue[]::new)));
+                npc.dialogueIds().stream().map(id -> dialogueDefinitions.get(DialogueId.of(id)))
+                        .toArray(Dialogue[]::new)));
         SkillSnapshotQuery skills = mock(SkillSnapshotQuery.class);
         when(skills.snapshotsOf(PLAYER)).thenReturn(java.util.Arrays.stream(
                 SkillType.values()).map(type ->
@@ -216,7 +220,7 @@ class BundledCampaignGuidanceTest {
         for (Campaign campaign : campaignDefinitions) {
             reset(campaign);
             campaignLifecycle.interact(PLAYER, campaign.getId());
-            for (String id : campaign.getQuests()) {
+            for (QuestId id : campaign.getQuests()) {
                 // Apply production lifecycle rules after prior rewards have been claimed.
                 questLifecycle.unlockEligible(PLAYER);
                 assertThat(guidanceQuery.getGuidance(PLAYER).steps())
@@ -231,25 +235,25 @@ class BundledCampaignGuidanceTest {
                 var acceptance = guidanceQuery.getGuidance(PLAYER).steps().stream()
                         .filter(step -> step.questId().equals(id)).findFirst().orElseThrow();
                 switch (acceptance.action()) {
-                    case ACCEPT_IN_DIALOGUE -> questLifecycle.acceptFromDialogue(PLAYER, id);
-                    case UNLOCK_AT_NPC, ACCEPT_AT_NPC -> questLifecycle.interactAtNpc(PLAYER, id,
+                    case ACCEPT_IN_DIALOGUE -> questLifecycle.acceptFromDialogue(PLAYER, QuestId.of(id.value()));
+                    case UNLOCK_AT_NPC, ACCEPT_AT_NPC -> questLifecycle.interactAtNpc(PLAYER, QuestId.of(id.value()),
                             acceptance.contact().orElseThrow().npcId());
-                    case ACCEPT_FROM_JOURNAL -> questLifecycle.interact(PLAYER, id);
+                    case ACCEPT_FROM_JOURNAL -> questLifecycle.interact(PLAYER, QuestId.of(id.value()));
                     default -> throw new AssertionError("Expected an acceptance step: " + acceptance);
                 }
-                assertThat(questStatuses.get(PLAYER, id)).contains(QuestStatus.ACTIVE);
+                assertThat(questStatuses.get(PLAYER, QuestId.of(id.value()))).contains(QuestStatus.ACTIVE);
                 assertThat(guidanceQuery.getGuidance(PLAYER).steps()).anySatisfy(step -> {
                     assertThat(step.questId()).isEqualTo(id);
                     assertThat(step.action()).isEqualTo(CampaignGuidanceAction.TRACK_OBJECTIVES);
                     assertThat(step.objectives()).hasSize(quests.get(id).objectives().size());
                 });
-                questLifecycle.markReady(PLAYER, id);
+                questLifecycle.markReady(PLAYER, QuestId.of(id.value()));
                 assertThat(guidanceQuery.getGuidance(PLAYER).steps()).anySatisfy(step -> {
                     assertThat(step.questId()).isEqualTo(id);
                     assertThat(step.action()).isEqualTo(CampaignGuidanceAction.CLAIM_REWARD);
                 });
-                questLifecycle.interact(PLAYER, id);
-                assertThat(questStatuses.get(PLAYER, id)).contains(QuestStatus.COMPLETED);
+                questLifecycle.interact(PLAYER, QuestId.of(id.value()));
+                assertThat(questStatuses.get(PLAYER, QuestId.of(id.value()))).contains(QuestStatus.COMPLETED);
             }
         }
     }
@@ -262,11 +266,11 @@ class BundledCampaignGuidanceTest {
                 .filter(value -> campaigns.findCampaignIdForQuest(value.id()).isPresent()).findFirst().orElseThrow();
         var campaign = campaigns.findById(campaigns.findCampaignIdForQuest(quest.id()).orElseThrow()).orElseThrow();
         reset(campaign);
-        String npcId = quest.requirements().stream().filter(req -> req instanceof
+        NpcId npcId = quest.requirements().stream().filter(req -> req instanceof
                 TalkToNpcRequirement)
-                .map(req -> ((TalkToNpcRequirement) req).npc()).findFirst().orElseThrow();
+                .map(req -> ((TalkToNpcRequirement) req).npcId()).findFirst().orElseThrow();
         var npc = npcDefinitions.stream().filter(value -> value.id().equals(npcId)).findFirst().orElseThrow();
-        dialogues.put(npcId, new Dialogue("menu_fixture", "start", Map.of("start",
+        dialogues.put(npcId, new Dialogue(DialogueId.of("menu_fixture"), "start", Map.of("start",
                 new DialogueNode("A village needs a hand.", List.of(
                         new DialogueChoice("Show me the work.", null, null, null,
                                 DialogueAction.OPEN_QUESTS, List.of())))), List.of(), 0));
@@ -304,9 +308,9 @@ class BundledCampaignGuidanceTest {
         campaignCache.put(PLAYER, campaign.getId(), CampaignStatus.IN_PROGRESS);
         campaignCache.setTrackedCampaign(PLAYER, campaign.getId());
         campaign.getQuests().forEach(id -> questStatuses.put(PLAYER, id, QuestStatus.COMPLETED));
-        String finalQuest = campaign.getCompletion().getFinalQuest();
-        questStatuses.put(PLAYER, finalQuest, QuestStatus.READY);
-        questLifecycle.interact(PLAYER, finalQuest);
+        QuestId finalQuest = campaign.getCompletion().getFinalQuest();
+        questStatuses.put(PLAYER, QuestId.of(finalQuest.value()), QuestStatus.READY);
+        questLifecycle.interact(PLAYER, QuestId.of(finalQuest.value()));
         assertThat(notifications).isEmpty();
         scheduler.advanceTimeBy(Duration.ofMillis(50));
         assertThat(campaignState.getCampaignStatus(PLAYER, campaign.getId())).contains(CampaignStatus.COMPLETED);
@@ -370,8 +374,8 @@ class BundledCampaignGuidanceTest {
         return result;
     }
 
-    private Map<String, Dialogue> loadDialogues() throws Exception {
-        Map<String, Dialogue> result = new LinkedHashMap<>();
+    private Map<DialogueId, Dialogue> loadDialogues() throws Exception {
+        Map<DialogueId, Dialogue> result = new LinkedHashMap<>();
         for (String file : DefaultDefinitionConfig.DIALOGUE_FILES) {
             try (InputStream input = resource("dialogues/" + file)) {
                 Dialogue dialogue = dialogueMapper.apply(dialogueParser.parse(input));

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.bukkit.menu;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.AdventaraMenu;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.lore.Lore;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.navigation.MenuOpener;
@@ -39,6 +40,6 @@ public class CampaignMenuOpener implements MenuOpener, StoryMenuOpener {
 
     @Override
     public void openStory(Player player, String campaignId, AdventaraMenu parent) {
-        controller.openStory(player, campaignId, parent);
+        controller.openStory(player, CampaignId.of(campaignId), parent);
     }
 }

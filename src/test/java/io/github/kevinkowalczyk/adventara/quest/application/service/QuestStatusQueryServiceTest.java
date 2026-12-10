@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -17,21 +18,21 @@ class QuestStatusQueryServiceTest {
 
     @BeforeEach
     void setUp() {
-        store.put(player, "active_quest", QuestStatus.ACTIVE);
-        store.put(player, "done_quest", QuestStatus.COMPLETED);
-        store.put(player, "other_done_quest", QuestStatus.COMPLETED);
+        store.put(player, QuestId.of("active_quest"), QuestStatus.ACTIVE);
+        store.put(player, QuestId.of("done_quest"), QuestStatus.COMPLETED);
+        store.put(player, QuestId.of("other_done_quest"), QuestStatus.COMPLETED);
     }
 
     @Test
     void statusOf_ShouldReturnCachedStatusOrEmpty() {
-        assertThat(query.statusOf(player, "active_quest")).contains(QuestStatus.ACTIVE);
-        assertThat(query.statusOf(player, "missing_quest")).isEmpty();
-        assertThat(query.statusOf(UUID.randomUUID(), "active_quest")).isEmpty();
+        assertThat(query.statusOf(player, QuestId.of("active_quest"))).contains(QuestStatus.ACTIVE);
+        assertThat(query.statusOf(player, QuestId.of("missing_quest"))).isEmpty();
+        assertThat(query.statusOf(UUID.randomUUID(), QuestId.of("active_quest"))).isEmpty();
     }
 
     @Test
     void allFor_ShouldReturnImmutableSnapshotOfThePlayer() {
-        assertThat(query.allFor(player)).containsOnlyKeys("active_quest", "done_quest", "other_done_quest");
+        assertThat(query.allFor(player)).containsOnlyKeys(QuestId.of("active_quest"), QuestId.of("done_quest"), QuestId.of("other_done_quest"));
         assertThat(query.allFor(UUID.randomUUID())).isEmpty();
         assertThatThrownBy(() -> query.allFor(player).clear())
                 .isInstanceOf(UnsupportedOperationException.class);
@@ -40,14 +41,14 @@ class QuestStatusQueryServiceTest {
     @Test
     void keysWithStatus_ShouldFilterByStatus() {
         assertThat(query.keysWithStatus(player, QuestStatus.COMPLETED))
-                .containsExactlyInAnyOrder("done_quest", "other_done_quest");
+                .containsExactlyInAnyOrder(QuestId.of("done_quest"), QuestId.of("other_done_quest"));
         assertThat(query.keysWithStatus(player, QuestStatus.READY)).isEmpty();
     }
 
     @Test
     void isActive_ShouldDistinguishActiveFromOtherStatuses() {
-        assertThat(query.isActive(player, "active_quest")).isTrue();
-        assertThat(query.isActive(player, "done_quest")).isFalse();
-        assertThat(query.isActive(player, "missing_quest")).isFalse();
+        assertThat(query.isActive(player, QuestId.of("active_quest"))).isTrue();
+        assertThat(query.isActive(player, QuestId.of("done_quest"))).isFalse();
+        assertThat(query.isActive(player, QuestId.of("missing_quest"))).isFalse();
     }
 }

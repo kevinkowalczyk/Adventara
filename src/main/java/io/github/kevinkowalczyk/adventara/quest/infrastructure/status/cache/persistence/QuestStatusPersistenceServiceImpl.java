@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.persistence;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PreparedPlayerDataLoad;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.QuestStatusCache;
@@ -32,10 +33,10 @@ public class QuestStatusPersistenceServiceImpl implements QuestStatusPersistence
     public CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player) {
         return worker.submit(() -> {
             try {
-                Map<String, QuestStatus> statuses = statusDao.getQuestStatuses(player)
+                Map<QuestId, QuestStatus> statuses = statusDao.getQuestStatuses(player)
                         .stream()
                         .collect(Collectors.toMap(
-                                QuestStatusSqlRecord::questKey,
+                                QuestStatusSqlRecord::questId,
                                 QuestStatusSqlRecord::questStatus
                         ));
 
@@ -53,7 +54,7 @@ public class QuestStatusPersistenceServiceImpl implements QuestStatusPersistence
     @Override
     public void savePlayer(UUID player) {
         try {
-            Map<String, QuestStatus> statusMap = statusCache.getAll(player);
+            Map<QuestId, QuestStatus> statusMap = statusCache.getAll(player);
             statusDao.savePlayer(player, statusMap);
         } catch (DataAccessException e) {
             log.error(
@@ -68,7 +69,7 @@ public class QuestStatusPersistenceServiceImpl implements QuestStatusPersistence
     @Override
     public void saveAll() {
         worker.call(() -> {
-            Map<UUID, Map<String, QuestStatus>> statusMap = statusCache.getAllCached();
+            Map<UUID, Map<QuestId, QuestStatus>> statusMap = statusCache.getAllCached();
 
             if (statusMap.isEmpty()) {
                 return null;

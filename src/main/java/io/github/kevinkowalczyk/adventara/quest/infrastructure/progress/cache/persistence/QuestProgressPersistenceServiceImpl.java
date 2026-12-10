@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.persistence;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PreparedPlayerDataLoad;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
@@ -31,7 +32,7 @@ public class QuestProgressPersistenceServiceImpl implements QuestProgressPersist
     public CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player) {
         return worker.submit(() -> {
             try {
-                Map<String, QuestProgress> progress = progressDao.getActiveQuestProgress(player);
+                Map<QuestId, QuestProgress> progress = progressDao.getActiveQuestProgress(player);
                 return () -> progressCache.putAll(player, progress);
             } catch (DataAccessException e) {
                 log.error(
@@ -48,10 +49,10 @@ public class QuestProgressPersistenceServiceImpl implements QuestProgressPersist
     public void savePlayer(UUID player) {
         try {
             // Deletions first: a quest restarted after its removal is written again below.
-            Set<String> removedQuests = progressCache.pendingRemovals(player);
-            removedQuests.forEach(questKey -> progressDao.removeProgress(player, questKey));
+            Set<QuestId> removedQuests = progressCache.pendingRemovals(player);
+            removedQuests.forEach(questId -> progressDao.removeProgress(player, questId));
 
-            Map<String, QuestProgress> progresses = progressCache.getAll(player);
+            Map<QuestId, QuestProgress> progresses = progressCache.getAll(player);
             progresses.forEach((name, progress) ->
                     progressDao.saveQuestProgress(player, name, progress.snapshot())
             );
@@ -70,7 +71,7 @@ public class QuestProgressPersistenceServiceImpl implements QuestProgressPersist
     @Override
     public void saveAll() {
         worker.call(() -> {
-            Map<UUID, Map<String, QuestProgress>> cached = progressCache.getAllCached();
+            Map<UUID, Map<QuestId, QuestProgress>> cached = progressCache.getAllCached();
 
             if (cached.isEmpty()) {
                 return null;

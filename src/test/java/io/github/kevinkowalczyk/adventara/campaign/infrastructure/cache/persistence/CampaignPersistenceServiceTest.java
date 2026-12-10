@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.persistence;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.CampaignCache;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.database.CampaignDao;
@@ -21,7 +23,7 @@ import static org.mockito.Mockito.*;
 class CampaignPersistenceServiceTest {
 
     private static final UUID PLAYER_ID = UUID.fromString("65df69dc-8a9d-4e9f-9356-5826a52e00f1");
-    private static final String CAMPAIGN_ID = "main_story";
+    private static final CampaignId CAMPAIGN_ID = CampaignId.of("main_story");
 
     private CampaignCache campaignCache;
     private CampaignDao campaignDao;
@@ -41,12 +43,12 @@ class CampaignPersistenceServiceTest {
     @Test
     void prepareLoad_ShouldOnlyApplyLoadedStatusesWhenRequested() {
         // Arrange
-        Map<String, CampaignStatus> persistedStatuses = Map.of(
+        Map<CampaignId, CampaignStatus> persistedStatuses = Map.of(
                 CAMPAIGN_ID,
                 CampaignStatus.IN_PROGRESS
         );
         when(campaignDao.getCampaignStatuses(PLAYER_ID)).thenReturn(persistedStatuses);
-        when(campaignDao.getTrackedCampaign(PLAYER_ID)).thenReturn(Optional.of(CAMPAIGN_ID));
+        when(campaignDao.getTrackedCampaignId(PLAYER_ID)).thenReturn(Optional.of(CAMPAIGN_ID));
 
         // Act
         PreparedPlayerDataLoad preparedLoad = persistenceService.prepareLoad(PLAYER_ID).join();
@@ -66,12 +68,12 @@ class CampaignPersistenceServiceTest {
     @Test
     void savePlayer_ShouldPersistCacheSnapshot() {
         // Arrange
-        Map<String, CampaignStatus> cachedStatuses = Map.of(
+        Map<CampaignId, CampaignStatus> cachedStatuses = Map.of(
                 CAMPAIGN_ID,
                 CampaignStatus.COMPLETED
         );
         when(campaignCache.getAll(PLAYER_ID)).thenReturn(cachedStatuses);
-        when(campaignCache.getTrackedCampaign(PLAYER_ID)).thenReturn(Optional.of(CAMPAIGN_ID));
+        when(campaignCache.getTrackedCampaignId(PLAYER_ID)).thenReturn(Optional.of(CAMPAIGN_ID));
 
         // Act
         persistenceService.savePlayer(PLAYER_ID);
@@ -84,7 +86,7 @@ class CampaignPersistenceServiceTest {
     @Test
     void savePlayer_ShouldPropagateDatabaseFailure() {
         // Arrange
-        Map<String, CampaignStatus> cachedStatuses = Map.of(
+        Map<CampaignId, CampaignStatus> cachedStatuses = Map.of(
                 CAMPAIGN_ID,
                 CampaignStatus.COMPLETED
         );
@@ -104,10 +106,10 @@ class CampaignPersistenceServiceTest {
     @Test
     void savePlayer_ShouldPropagateTrackedCampaignDatabaseFailure() {
         // Arrange
-        Optional<String> trackedCampaignId = Optional.of(CAMPAIGN_ID);
+        Optional<CampaignId> trackedCampaignId = Optional.of(CAMPAIGN_ID);
         DataAccessException failure = new DataAccessException("database unavailable");
         when(campaignCache.getAll(PLAYER_ID)).thenReturn(Map.of());
-        when(campaignCache.getTrackedCampaign(PLAYER_ID)).thenReturn(trackedCampaignId);
+        when(campaignCache.getTrackedCampaignId(PLAYER_ID)).thenReturn(trackedCampaignId);
         doThrow(failure).when(campaignDao).saveTrackedCampaign(PLAYER_ID, trackedCampaignId);
 
         // Act
@@ -132,14 +134,14 @@ class CampaignPersistenceServiceTest {
     void saveAll_ShouldPersistEveryCachedPlayer() {
         // Arrange
         UUID secondPlayerId = UUID.randomUUID();
-        Map<UUID, Map<String, CampaignStatus>> cached = new LinkedHashMap<>();
+        Map<UUID, Map<CampaignId, CampaignStatus>> cached = new LinkedHashMap<>();
         cached.put(PLAYER_ID, Map.of(CAMPAIGN_ID, CampaignStatus.COMPLETED));
         cached.put(secondPlayerId, Map.of(CAMPAIGN_ID, CampaignStatus.IN_PROGRESS));
         when(campaignCache.getAllCached()).thenReturn(cached);
         when(campaignCache.getAll(PLAYER_ID)).thenReturn(cached.get(PLAYER_ID));
         when(campaignCache.getAll(secondPlayerId)).thenReturn(cached.get(secondPlayerId));
-        when(campaignCache.getTrackedCampaign(PLAYER_ID)).thenReturn(Optional.empty());
-        when(campaignCache.getTrackedCampaign(secondPlayerId)).thenReturn(Optional.of(CAMPAIGN_ID));
+        when(campaignCache.getTrackedCampaignId(PLAYER_ID)).thenReturn(Optional.empty());
+        when(campaignCache.getTrackedCampaignId(secondPlayerId)).thenReturn(Optional.of(CAMPAIGN_ID));
 
         // Act
         persistenceService.saveAll();
@@ -155,7 +157,7 @@ class CampaignPersistenceServiceTest {
     void saveAll_ShouldContinueAndAggregateFailures() {
         // Arrange
         UUID secondPlayerId = UUID.randomUUID();
-        Map<UUID, Map<String, CampaignStatus>> cached = new LinkedHashMap<>();
+        Map<UUID, Map<CampaignId, CampaignStatus>> cached = new LinkedHashMap<>();
         cached.put(PLAYER_ID, Map.of());
         cached.put(secondPlayerId, Map.of());
         when(campaignCache.getAllCached()).thenReturn(cached);

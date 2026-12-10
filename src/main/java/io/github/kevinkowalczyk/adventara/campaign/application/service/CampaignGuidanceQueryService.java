@@ -1,5 +1,9 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGuidance;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGuidanceAction;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGuidanceContact;
@@ -119,13 +123,13 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
 
     /** Derives steps only from the tracked campaign and the captured cache-backed player state. */
     private CampaignGuidance calculateGuidance(UUID playerId, long generation) {
-        Optional<String> trackedCampaignId = campaignStateReader.getTrackedCampaign(playerId);
+        Optional<CampaignId> trackedCampaignId = campaignStateReader.getTrackedCampaignId(playerId);
         if (trackedCampaignId.isEmpty()) {
             return new CampaignGuidance(generation, CampaignGuidanceState.NO_TRACKED_CAMPAIGN,
                     Optional.empty(), List.of());
         }
 
-        String campaignId = trackedCampaignId.orElseThrow();
+        CampaignId campaignId = trackedCampaignId.orElseThrow();
         Optional<CampaignStatus> campaignStatus = campaignStateReader
                 .getCampaignStatus(playerId, campaignId);
         if (campaignStatus.orElse(null) != CampaignStatus.IN_PROGRESS
@@ -134,18 +138,18 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
                     Optional.of(campaignId), List.of());
         }
 
-        List<String> questIds = List.copyOf(
-                new LinkedHashSet<>(campaignRepository.getQuestKeys(campaignId))
+        List<QuestId> questIds = List.copyOf(
+                new LinkedHashSet<>(campaignRepository.getQuestIds(campaignId))
         );
-        Map<String, QuestStatus> statuses = questStatuses.allFor(playerId);
-        Map<String, Quest> questsById = loadCampaignQuests(questIds);
+        Map<QuestId, QuestStatus> statuses = questStatuses.allFor(playerId);
+        Map<QuestId, Quest> questsById = loadCampaignQuests(questIds);
         List<NpcDefinition> npcs = loadKnownNpcs();
 
-        Map<String, List<CampaignGuidanceStep>> offersByQuest = collectOffers(
+        Map<QuestId, List<CampaignGuidanceStep>> offersByQuest = collectOffers(
                 playerId, npcs, questsById, statuses
         );
         List<CampaignGuidanceStep> steps = new ArrayList<>();
-        for (String questId : questIds) {
+        for (QuestId questId : questIds) {
             Quest quest = questsById.get(questId);
             QuestStatus status = statuses.get(questId);
             if (quest == null || status == null) {
@@ -175,9 +179,9 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
     }
 
     /** Indexes loaded campaign quest definitions by their stable identifiers. */
-    private Map<String, Quest> loadCampaignQuests(List<String> questIds) {
-        Map<String, Quest> quests = new HashMap<>();
-        for (String questId : questIds) {
+    private Map<QuestId, Quest> loadCampaignQuests(List<QuestId> questIds) {
+        Map<QuestId, Quest> quests = new HashMap<>();
+        for (QuestId questId : questIds) {
             questCatalog.getQuest(questId)
                     .filter(quest -> questId.equals(quest.id()))
                     .ifPresent(quest -> quests.put(questId, quest));
@@ -187,9 +191,9 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
 
     /** Deduplicates loaded NPC definitions and orders their IDs before any offer query runs. */
     private List<NpcDefinition> loadKnownNpcs() {
-        Map<String, NpcDefinition> definitionsById = new TreeMap<>();
+        Map<NpcId, NpcDefinition> definitionsById = new TreeMap<>();
         for (NpcDefinition npc : npcCatalog.all()) {
-            if (npc != null && !npc.id().isBlank()) {
+            if (npc != null) {
                 definitionsById.putIfAbsent(npc.id(), npc);
             }
         }
@@ -197,13 +201,13 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
     }
 
     /** Queries each known NPC once and limits all reported offers to the tracked campaign. */
-    private Map<String, List<CampaignGuidanceStep>> collectOffers(
+    private Map<QuestId, List<CampaignGuidanceStep>> collectOffers(
             UUID playerId,
             List<NpcDefinition> npcs,
-            Map<String, Quest> questsById,
-            Map<String, QuestStatus> statuses
+            Map<QuestId, Quest> questsById,
+            Map<QuestId, QuestStatus> statuses
     ) {
-        Map<String, List<CampaignGuidanceStep>> offersByQuest = new LinkedHashMap<>();
+        Map<QuestId, List<CampaignGuidanceStep>> offersByQuest = new LinkedHashMap<>();
         for (NpcDefinition npc : npcs) {
             CampaignGuidanceContact contact = npcContact(npc);
             for (NpcQuestOffer offer : npcQuestOfferQuery.findOffers(playerId, npc.id())) {
@@ -237,11 +241,11 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
 
     /** Keeps only the normal NPC action that matches the copied quest status. */
     private void addNormalNpcOffer(
-            Map<String, List<CampaignGuidanceStep>> offersByQuest,
+            Map<QuestId, List<CampaignGuidanceStep>> offersByQuest,
             NpcQuestOffer offer,
             CampaignGuidanceContact contact,
-            Map<String, Quest> questsById,
-            Map<String, QuestStatus> statuses
+            Map<QuestId, Quest> questsById,
+            Map<QuestId, QuestStatus> statuses
     ) {
         Quest quest = questsById.get(offer.questId());
         QuestStatus status = statuses.get(offer.questId());
@@ -266,11 +270,11 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
 
     /** Keeps reachable dialogue offers for both states accepted by the dialogue action. */
     private void addDialogueOffer(
-            Map<String, List<CampaignGuidanceStep>> offersByQuest,
+            Map<QuestId, List<CampaignGuidanceStep>> offersByQuest,
             DialogueQuestOffer offer,
             CampaignGuidanceContact contact,
-            Map<String, Quest> questsById,
-            Map<String, QuestStatus> statuses
+            Map<QuestId, Quest> questsById,
+            Map<QuestId, QuestStatus> statuses
     ) {
         Quest quest = questsById.get(offer.questId());
         QuestStatus status = statuses.get(offer.questId());
@@ -284,7 +288,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
 
     /** Deduplicates the same quest and NPC action while retaining discovery order. */
     private void addOffer(
-            Map<String, List<CampaignGuidanceStep>> offersByQuest,
+            Map<QuestId, List<CampaignGuidanceStep>> offersByQuest,
             CampaignGuidanceStep step
     ) {
         List<CampaignGuidanceStep> questOffers = offersByQuest.computeIfAbsent(
@@ -302,7 +306,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
 
     /** Copies existing objective text and progress for one active quest. */
     private List<CampaignGuidanceObjective> objectiveProgress(UUID playerId, Quest quest) {
-        Map<String, Integer> progress = Map.copyOf(
+        Map<ObjectiveKey, Integer> progress = Map.copyOf(
                 questProgress.progressOf(playerId, quest.id())
         );
         return quest.objectives().stream()
@@ -313,7 +317,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
     /** Builds one objective value from its definition and copied progress map. */
     private CampaignGuidanceObjective objectiveSnapshot(
             Objective objective,
-            Map<String, Integer> progress
+            Map<ObjectiveKey, Integer> progress
     ) {
         return new CampaignGuidanceObjective(
                 objective.getKey(),
@@ -346,8 +350,8 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
     }
 
     /** Sorts result steps by action class, campaign order, journal preference and NPC ID. */
-    private Comparator<CampaignGuidanceStep> stepComparator(List<String> questIds) {
-        Map<String, Integer> questOrder = new HashMap<>();
+    private Comparator<CampaignGuidanceStep> stepComparator(List<QuestId> questIds) {
+        Map<QuestId, Integer> questOrder = new HashMap<>();
         for (int index = 0; index < questIds.size(); index++) {
             questOrder.putIfAbsent(questIds.get(index), index);
         }
@@ -357,7 +361,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
                 ))
                 .thenComparingInt(step -> sameQuestPriority(step.action()))
                 .thenComparing(step -> step.contact()
-                        .map(CampaignGuidanceContact::npcId)
+                        .map(contact -> contact.npcId().value())
                         .orElse(""))
                 .thenComparingInt(step -> actionTieBreak(step.action()));
     }

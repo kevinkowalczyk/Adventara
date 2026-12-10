@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.AdventaraMenu;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.guidance.QuestGuidanceActions;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.guidance.SidebarPresence;
@@ -21,21 +22,21 @@ public class QuestMenuAdapter implements QuestDetailOpener, QuestGuidanceActions
 
     @Override
     public void openDetail(Player player, String questId, AdventaraMenu parent) {
-        menus.openDetail(player, questId, Optional.empty(), parent);
+        menus.openDetail(player, QuestId.of(questId), Optional.empty(), parent);
     }
 
     @Override
     public void interact(Player player, String questId, Runnable afterAction) {
-        actions.interact(player, questId, afterAction);
+        actions.interact(player, QuestId.of(questId), afterAction);
     }
 
     @Override
     public void toggleTracking(Player player, String questId, Runnable afterAction) {
-        actions.toggleTracking(player, questId, afterAction);
+        actions.toggleTracking(player, QuestId.of(questId), afterAction);
     }
 
     @Override
     public SidebarPresence sidebarPresence(Player player, String questId) {
-        return actions.trackedQuests(player).of(questId);
+        return actions.trackedQuests(player).of(QuestId.of(questId));
     }
 }

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.bukkit.menu.card;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignOverviewEntry;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import java.util.ArrayList;
@@ -9,7 +10,7 @@ import java.util.Optional;
 
 /** Bukkit-free, display-ready campaign card with a vanilla icon key. */
 public record CampaignCardModel(
-        String campaignId,
+        CampaignId campaignId,
         String title,
         CampaignStatus status,
         String iconKey,

@@ -1,5 +1,8 @@
 package io.github.kevinkowalczyk.adventara.campaign.bukkit.menu.card;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGuidanceAction;
@@ -33,13 +36,13 @@ class CampaignGuidanceStepCardTest {
         GuidanceLocation completedArea = new GuidanceLocation("world", 1, 0, 1);
         GuidanceLocation currentArea = new GuidanceLocation("world", 12, 0, -4);
         CampaignGuidanceStepCard card = CampaignGuidanceStepCard.from(new CampaignGuidanceStep(
-                "hunt", "Hunt", CampaignGuidanceAction.TRACK_OBJECTIVES,
+                QuestId.of("hunt"), "Hunt", CampaignGuidanceAction.TRACK_OBJECTIVES,
                 Optional.empty(), List.of(
-                        new CampaignGuidanceObjective("first", "First", 3, 3,
+                        new CampaignGuidanceObjective(ObjectiveKey.of("first"), "First", 3, 3,
                                 Optional.of(completedArea)),
-                        new CampaignGuidanceObjective("second", "Second", 1, 4,
+                        new CampaignGuidanceObjective(ObjectiveKey.of("second"), "Second", 1, 4,
                                 Optional.of(currentArea)),
-                        new CampaignGuidanceObjective("third", "Third", 0, 2,
+                        new CampaignGuidanceObjective(ObjectiveKey.of("third"), "Third", 0, 2,
                                 Optional.of(new GuidanceLocation("world", 30, 0, 30))))));
 
         assertThat(card.location()).contains(currentArea);
@@ -54,9 +57,9 @@ class CampaignGuidanceStepCardTest {
     void from_ShouldPreferContactLocationAndName() {
         GuidanceLocation contactLocation = new GuidanceLocation("village", 42, 64, 18);
         CampaignGuidanceStepCard card = CampaignGuidanceStepCard.from(new CampaignGuidanceStep(
-                "quest", "Quest", CampaignGuidanceAction.ACCEPT_AT_NPC,
+                QuestId.of("quest"), "Quest", CampaignGuidanceAction.ACCEPT_AT_NPC,
                 Optional.of(new CampaignGuidanceContact(
-                        "farmer", "Farmer Elin", Optional.of(contactLocation))),
+                        NpcId.of("farmer"), "Farmer Elin", Optional.of(contactLocation))),
                 List.of()));
 
         assertThat(card.location()).contains(contactLocation);
@@ -70,8 +73,8 @@ class CampaignGuidanceStepCardTest {
             boolean glint
     ) {
         CampaignGuidanceStepCard card = CampaignGuidanceStepCard.from(new CampaignGuidanceStep(
-                "quest", "Timber", action,
-                Optional.of(new CampaignGuidanceContact("farmer", "Farmer")), List.of()));
+                QuestId.of("quest"), "Timber", action,
+                Optional.of(new CampaignGuidanceContact(NpcId.of("farmer"), "Farmer")), List.of()));
 
         assertThat(card.iconKey()).isEqualTo(iconKey);
         assertThat(card.title()).isEqualTo(title);

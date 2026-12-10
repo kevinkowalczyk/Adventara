@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
 import io.github.kevinkowalczyk.adventara.npc.application.port.NpcQuestMenuPort;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -10,7 +11,7 @@ public final class RecordingNpcQuestMenuPort implements NpcQuestMenuPort {
     private final List<Open> opens = new ArrayList<>();
 
     @Override
-    public void open(UUID player, String npcId, String displayName) {
+    public void open(UUID player, NpcId npcId, String displayName) {
         opens.add(new Open(player, npcId, displayName));
     }
 
@@ -18,5 +19,5 @@ public final class RecordingNpcQuestMenuPort implements NpcQuestMenuPort {
         return List.copyOf(opens);
     }
 
-    public record Open(UUID player, String npcId, String displayName) {}
+    public record Open(UUID player, NpcId npcId, String displayName) {}
 }

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.domain.events.status;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.debug.DebuggableEvent;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerEvent;
 import lombok.Getter;
@@ -16,11 +17,11 @@ import java.util.UUID;
 public class QuestCompletedEvent implements PlayerEvent, DebuggableEvent {
 
     private final UUID player;
-    private final String questKey;
+    private final QuestId questId;
 
     @Override
     public String debugDescription() {
         return "quest=%s"
-                .formatted(questKey);
+                .formatted(questId);
     }
 }

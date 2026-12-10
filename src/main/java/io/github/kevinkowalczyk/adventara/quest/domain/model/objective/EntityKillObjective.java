@@ -7,11 +7,11 @@ import java.util.Objects;
 
 /** A validated objective matching an exact platform-independent enemy key. */
 public record EntityKillObjective(
-        String key, String title, EnemyKey target, int amount, Optional<QuestArea> area
+        ObjectiveKey key, String title, EnemyKey target, int amount, Optional<QuestArea> area
 )
         implements Objective {
 
-    public EntityKillObjective(String key, String title, EnemyKey target, int amount) {
+    public EntityKillObjective(ObjectiveKey key, String title, EnemyKey target, int amount) {
         this(key, title, target, amount, Optional.empty());
     }
 
@@ -38,7 +38,7 @@ public record EntityKillObjective(
     }
 
     @Override
-    public String getKey() {
+    public ObjectiveKey getKey() {
         return key;
     }
 

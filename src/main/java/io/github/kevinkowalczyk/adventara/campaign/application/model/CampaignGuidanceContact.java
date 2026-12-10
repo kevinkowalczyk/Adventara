@@ -1,16 +1,17 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.model;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import java.util.Objects;
 import java.util.Optional;
 
 /** The configured NPC through which a campaign guidance action is available. */
 public record CampaignGuidanceContact(
-        String npcId,
+        NpcId npcId,
         String displayName,
         Optional<GuidanceLocation> location
 ) {
 
-    public CampaignGuidanceContact(String npcId, String displayName) {
+    public CampaignGuidanceContact(NpcId npcId, String displayName) {
         this(npcId, displayName, Optional.empty());
     }
 

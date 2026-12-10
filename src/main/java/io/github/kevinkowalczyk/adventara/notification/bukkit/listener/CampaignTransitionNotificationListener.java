@@ -35,42 +35,42 @@ public class CampaignTransitionNotificationListener {
 
     @Subscribe
     public void onCampaignActivated(CampaignActivatedEvent event) {
-        record(event.getPlayer(), Kind.CAMPAIGN_ACTIVATED, event.getCampaignId());
+        record(event.getPlayer(), Kind.CAMPAIGN_ACTIVATED, event.getCampaignId().value());
     }
 
     @Subscribe
     public void onCampaignCompleted(CampaignCompletedEvent event) {
-        record(event.getPlayer(), Kind.CAMPAIGN_COMPLETED, event.getCampaignId());
+        record(event.getPlayer(), Kind.CAMPAIGN_COMPLETED, event.getCampaignId().value());
     }
 
     @Subscribe
     public void onCampaignAvailable(CampaignAvailableEvent event) {
-        record(event.getPlayer(), Kind.CAMPAIGN_AVAILABLE, event.getCampaignId());
+        record(event.getPlayer(), Kind.CAMPAIGN_AVAILABLE, event.getCampaignId().value());
     }
 
     @Subscribe
     public void onCampaignTrackingChanged(CampaignTrackingChangedEvent event) {
-        record(event.getPlayer(), Kind.TRACKING_CHANGED, event.getCampaignId());
+        record(event.getPlayer(), Kind.TRACKING_CHANGED, event.getCampaignId().value());
     }
 
     @Subscribe
     public void onQuestReady(QuestReadyEvent event) {
-        record(event.getPlayer(), Kind.QUEST_READY, event.getQuestKey());
+        record(event.getPlayer(), Kind.QUEST_READY, event.getQuestId().value());
     }
 
     @Subscribe
     public void onQuestCompleted(QuestCompletedEvent event) {
-        record(event.getPlayer(), Kind.QUEST_COMPLETED, event.getQuestKey());
+        record(event.getPlayer(), Kind.QUEST_COMPLETED, event.getQuestId().value());
     }
 
     @Subscribe
     public void onQuestUnlocked(QuestUnlockedEvent event) {
-        record(event.getPlayer(), Kind.QUEST_UNLOCKED, event.getQuestKey());
+        record(event.getPlayer(), Kind.QUEST_UNLOCKED, event.getQuestId().value());
     }
 
     @Subscribe
     public void onQuestActivated(QuestActivatedEvent event) {
-        record(event.getPlayer(), Kind.QUEST_ACTIVATED, event.getQuestKey());
+        record(event.getPlayer(), Kind.QUEST_ACTIVATED, event.getQuestId().value());
     }
 
     @Subscribe

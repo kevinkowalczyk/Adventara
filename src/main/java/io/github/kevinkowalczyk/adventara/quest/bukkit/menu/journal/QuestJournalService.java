@@ -1,5 +1,8 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.journal;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGuidancePresentation;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignCatalogQuery;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignGuidanceQuery;
@@ -55,15 +58,15 @@ public class QuestJournalService {
      */
     public List<QuestCard> cards(UUID player, QuestJournalScope scope, QuestJournalTab tab, TrackedQuests tracked) {
         Objects.requireNonNull(player, "player");
-        Map<String, QuestStatus> statuses = statusQuery.allFor(player);
+        Map<QuestId, QuestStatus> statuses = statusQuery.allFor(player);
         List<Quest> quests = visibleQuests(player, scope).stream()
                 .filter(quest -> tab.shows(statuses.getOrDefault(quest.id(), QuestStatus.LOCKED)))
                 .toList();
-        Optional<String> trackedCampaign = campaignState.getTrackedCampaign(player);
+        Optional<CampaignId> trackedCampaignId = campaignState.getTrackedCampaignId(player);
 
         return viewAssembler.assemble(player, quests, statuses, Optional.empty()).stream()
                 .map(view -> new QuestCardOrdering.Entry(view, campaignCatalog.campaignOfQuest(view.quest().id())))
-                .sorted(QuestCardOrdering.comparator(trackedCampaign))
+                .sorted(QuestCardOrdering.comparator(trackedCampaignId))
                 .map(entry -> QuestCardModel.journalCard(entry.view(), entry.campaign(),
                         tracked.of(entry.view().quest().id()), this::questName))
                 .toList();
@@ -73,7 +76,7 @@ public class QuestJournalService {
      * @param npcId the NPC whose menu shows the quest, so its talk requirement counts as met
      * @return the quest's details, or empty if the quest has no definition (anymore)
      */
-    public Optional<QuestDetail> detail(UUID player, String questId, TrackedQuests tracked, Optional<String> npcId) {
+    public Optional<QuestDetail> detail(UUID player, QuestId questId, TrackedQuests tracked, Optional<NpcId> npcId) {
         return questCatalog.getQuest(questId).map(quest -> {
             QuestView view = viewAssembler.assemble(player, List.of(quest), statusQuery.allFor(player), npcId)
                     .getFirst();
@@ -87,31 +90,31 @@ public class QuestJournalService {
         return guidancePresenter.present(guidanceQuery.getGuidance(player));
     }
 
-    public Optional<QuestStatus> status(UUID player, String questId) {
+    public Optional<QuestStatus> status(UUID player, QuestId questId) {
         return statusQuery.statusOf(player, questId);
     }
 
-    public String questName(String questId) {
-        return questCatalog.getQuest(questId).map(Quest::name).orElse(questId);
+    public String questName(QuestId questId) {
+        return questCatalog.getQuest(questId).map(Quest::name).orElse(questId.value());
     }
 
     /** Resolves the scope's ids in order; unaccepted dialogue quests stay hidden. */
     private List<Quest> visibleQuests(UUID player, QuestJournalScope scope) {
-        Set<String> dialogueQuests = questScope.getDialogueQuestNames(player);
+        Collection<QuestId> dialogueQuests = questScope.getDialogueQuestIds(player);
         return scopeIds(player, scope).stream()
                 .flatMap(questId -> questCatalog.getQuest(questId).stream())
                 .filter(quest -> quest.method() != Availability.DIALOGUE || dialogueQuests.contains(quest.id()))
                 .toList();
     }
 
-    private Collection<String> scopeIds(UUID player, QuestJournalScope scope) {
+    private Collection<QuestId> scopeIds(UUID player, QuestJournalScope scope) {
         return switch (scope) {
-            case EVERYTHING -> questScope.getAllActiveQuestNames(player);
-            case STORY -> questScope.getTrackedCampaignQuestNames(player);
-            case SIDE_QUESTS -> questScope.getStandaloneQuestNames();
+            case EVERYTHING -> questScope.getAllActiveQuestIds(player);
+            case STORY -> questScope.getTrackedCampaignQuestIds(player);
+            case SIDE_QUESTS -> questScope.getStandaloneQuestIds();
             case ALL_CAMPAIGNS -> {
-                Set<String> campaignQuests = new LinkedHashSet<>(questScope.getAllActiveQuestNames(player));
-                campaignQuests.removeAll(questScope.getStandaloneQuestNames());
+                Set<QuestId> campaignQuests = new LinkedHashSet<>(questScope.getAllActiveQuestIds(player));
+                campaignQuests.removeAll(questScope.getStandaloneQuestIds());
                 yield campaignQuests;
             }
         };

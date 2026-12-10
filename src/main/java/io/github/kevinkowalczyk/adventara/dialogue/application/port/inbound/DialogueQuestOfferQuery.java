@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.dialogue.application.port.inbound;
 
 import io.github.kevinkowalczyk.adventara.dialogue.application.model.DialogueQuestOffer;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import java.util.List;
 import java.util.UUID;
 
@@ -19,5 +20,5 @@ public interface DialogueQuestOfferQuery {
      * @param npcId the NPC whose selected conversation is searched
      * @return reachable acceptance offers in dialogue traversal order, deduplicated by NPC and quest
      */
-    List<DialogueQuestOffer> findReachableOffers(UUID playerId, String npcId);
+    List<DialogueQuestOffer> findReachableOffers(UUID playerId, NpcId npcId);
 }

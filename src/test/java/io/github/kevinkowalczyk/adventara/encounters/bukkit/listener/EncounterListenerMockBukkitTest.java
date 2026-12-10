@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterSession;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterSessionState;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterWaveProgress;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryEncounterSessionQuery;
 import io.github.kevinkowalczyk.adventara.testsupport.RecordingEncounterSessionControl;
 import io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.MockBukkitTestBase;
@@ -26,7 +27,7 @@ import org.mockbukkit.mockbukkit.entity.ZombieMock;
 class EncounterListenerMockBukkitTest extends MockBukkitTestBase {
     private EncounterSession session(UUID sessionId, UUID playerId, UUID enemyId,
                                      EncounterSessionState state, String encounter) {
-        return new EncounterSession(sessionId, playerId, "npc", encounter, state, Set.of(enemyId),
+        return new EncounterSession(sessionId, playerId, NpcId.of("npc"), encounter, state, Set.of(enemyId),
                 new EncounterWaveProgress(2, 3, 4, 0, 0));
     }
 

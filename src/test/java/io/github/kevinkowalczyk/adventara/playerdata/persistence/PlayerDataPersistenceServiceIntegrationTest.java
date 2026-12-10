@@ -2,6 +2,9 @@ package io.github.kevinkowalczyk.adventara.playerdata.persistence;
 
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -53,7 +56,7 @@ import org.springframework.test.context.ActiveProfiles;
 @ContextConfiguration(classes = PlayerDataIntegrationTestConfig.class)
 class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTest {
 
-    private static final String CAMPAIGN_ID = "main_story";
+    private static final CampaignId CAMPAIGN_ID = CampaignId.of("main_story");
 
     @Autowired
     private PlayerDataPersistenceService persistenceService;
@@ -226,7 +229,7 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
 
     private Quest quest(String name) {
         Quest quest = Quest.builder()
-                .id(name)
+                .id(QuestId.of(name))
                 .name(name)
                 .questType(QuestType.FARMING)
                 .build();
@@ -241,8 +244,8 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
 
     private QuestProgress progress(int amount) {
         return new QuestProgress(
-                Map.of("objective", amount),
-                Map.of("objective", QuestProgressMileStone.NONE)
+                Map.of(ObjectiveKey.of("objective"), amount),
+                Map.of(ObjectiveKey.of("objective"), QuestProgressMileStone.NONE)
         );
     }
 }

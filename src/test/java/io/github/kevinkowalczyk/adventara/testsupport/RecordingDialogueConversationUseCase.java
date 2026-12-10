@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.testsupport;
 
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.inbound.DialogueConversationUseCase;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.session.DialogueInput;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -18,7 +19,7 @@ public final class RecordingDialogueConversationUseCase implements DialogueConve
     }
 
     @Override
-    public boolean start(UUID player, String npcId, DialogueInput heldInput) {
+    public boolean start(UUID player, NpcId npcId, DialogueInput heldInput) {
         starts.add(new Start(player, npcId, heldInput));
         return startResult;
     }
@@ -45,7 +46,7 @@ public final class RecordingDialogueConversationUseCase implements DialogueConve
         return List.copyOf(ended);
     }
 
-    public record Start(UUID player, String npcId, DialogueInput heldInput) {}
+    public record Start(UUID player, NpcId npcId, DialogueInput heldInput) {}
 
     public record InputCall(UUID player, DialogueInput input) {}
 }

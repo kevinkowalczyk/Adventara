@@ -47,6 +47,7 @@ import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.v
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.rules.EncounterWavesRule;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceService;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerLeftEvent;
@@ -145,7 +146,7 @@ public class EncounterE2ETest extends DatabaseIntegrationTest {
         assertThat(dirty.isDirty(player)).isFalse();
 
         // When the owner requests the YAML-defined encounter.
-        events.post(new EncounterStartRequestedEvent(player, "farmer", ENCOUNTER));
+        events.post(new EncounterStartRequestedEvent(player, NpcId.of("farmer"), ENCOUNTER));
         // Then the configured delay and asynchronous spawning gate start feedback.
         EncounterSession reserved = encounters.findSession(ENCOUNTER).orElseThrow();
         assertThat(reserved.playerId()).isEqualTo(player);
@@ -161,7 +162,7 @@ public class EncounterE2ETest extends DatabaseIntegrationTest {
         assertThat(spawner.requests).hasSize(2).allSatisfy(request -> {
             assertThat(request.session.id()).isEqualTo(reserved.id());
             assertThat(request.session.playerId()).isEqualTo(player);
-            assertThat(request.session.npcId()).isEqualTo("farmer");
+            assertThat(request.session.npcId()).isEqualTo(NpcId.of("farmer"));
             assertThat(request.target).isEqualTo(EnemyKey.minecraft("zombie"));
             assertThat(request.spawn).isEqualTo(new EncounterSpawn("world",
                     new EncounterCenter(10, 20), 8));
@@ -176,7 +177,7 @@ public class EncounterE2ETest extends DatabaseIntegrationTest {
                 .contains(running));
 
         // When another loaded player requests the reserved encounter.
-        events.post(new EncounterStartRequestedEvent(contender, "other-farmer", ENCOUNTER));
+        events.post(new EncounterStartRequestedEvent(contender, NpcId.of("other-farmer"), ENCOUNTER));
         assertThat(feedback.messages()).containsExactly(
                 new TestEncounterStartFeedback.Message(player, EncounterStartResult.STARTED),
                 new TestEncounterStartFeedback.Message(
@@ -215,7 +216,7 @@ public class EncounterE2ETest extends DatabaseIntegrationTest {
         // Given a running attempt whose external entity cleanup will remain pending.
         PlayerLogins.login(logins, player);
         long oldGeneration = loads.currentSession(player).orElseThrow().generation();
-        events.post(new EncounterStartRequestedEvent(player, "farmer", ENCOUNTER));
+        events.post(new EncounterStartRequestedEvent(player, NpcId.of("farmer"), ENCOUNTER));
         scheduler.advanceTimeBy(Duration.ofSeconds(2));
         spawner.completeSpawns();
         EncounterSession old = encounters.findSession(ENCOUNTER).orElseThrow();
@@ -253,7 +254,7 @@ public class EncounterE2ETest extends DatabaseIntegrationTest {
 
         // Start a new attempt late enough that the old timeout would precede its timeout.
         scheduler.advanceTimeBy(Duration.ofSeconds(1));
-        events.post(new EncounterStartRequestedEvent(player, "farmer", ENCOUNTER));
+        events.post(new EncounterStartRequestedEvent(player, NpcId.of("farmer"), ENCOUNTER));
         scheduler.advanceTimeBy(Duration.ofSeconds(2));
         spawner.completeSpawns();
         EncounterSession replacement = encounters.findSession(ENCOUNTER).orElseThrow();

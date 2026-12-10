@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.bukkit;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.PlatformTaskScheduler;
@@ -60,8 +61,8 @@ class BukkitAdapterContextTest extends MockBukkitTestBase {
                     .isEqualTo(3);
             assertThat(context.getBean(EconomyRewardPort.class).deposit(player.getUniqueId(), 10)
                     .status()).isEqualTo(RewardDeliveryStatus.ECONOMY_UNAVAILABLE);
-            context.getBean(QuestPinStorage.class).save(player, List.of("quest"));
-            assertThat(context.getBean(QuestPinStorage.class).load(player)).containsExactly("quest");
+            context.getBean(QuestPinStorage.class).save(player, List.of(QuestId.of("quest")));
+            assertThat(context.getBean(QuestPinStorage.class).load(player)).containsExactly(QuestId.of("quest"));
             context.getBean(GuidanceSidebarPreference.class).setEnabled(player, false);
             assertThat(events.events()).hasSize(1);
             assertThat(context.getBean(DamageFeedbackService.class)).isNotNull();

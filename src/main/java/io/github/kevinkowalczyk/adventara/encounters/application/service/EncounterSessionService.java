@@ -20,6 +20,7 @@ import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.Encoun
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterSession;
 import io.github.kevinkowalczyk.adventara.encounters.application.model.EncounterStartResult;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import io.github.kevinkowalczyk.adventara.shared.application.async.Futures;
 import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventPublisher;
@@ -137,11 +138,11 @@ public class EncounterSessionService implements EncounterStartUseCase, Encounter
     @Override
     public CompletionStage<EncounterStartResult> start(
             UUID playerId,
-            String npcId,
+            NpcId npcId,
             String encounterId
     ) {
         Objects.requireNonNull(playerId, "playerId");
-        requireIdentifier(npcId, "npcId");
+        Objects.requireNonNull(npcId, "npcId");
         requireIdentifier(encounterId, "encounterId");
 
         Encounter encounter = registry.getAll().get(encounterId);
@@ -178,7 +179,7 @@ public class EncounterSessionService implements EncounterStartUseCase, Encounter
     }
 
     @Override
-    public void requestStart(UUID playerId, String npcId, String encounterId) {
+    public void requestStart(UUID playerId, NpcId npcId, String encounterId) {
         try {
             start(playerId, npcId, encounterId).whenComplete((result, failure) -> {
                 if (failure != null) {
@@ -192,7 +193,7 @@ public class EncounterSessionService implements EncounterStartUseCase, Encounter
         }
     }
 
-    private void reportStartFailure(UUID playerId, String npcId, String encounterId,
+    private void reportStartFailure(UUID playerId, NpcId npcId, String encounterId,
                                     Throwable failure) {
         log.error("Cannot start encounter {} for player {} via NPC {}",
                 encounterId, playerId, npcId, failure);

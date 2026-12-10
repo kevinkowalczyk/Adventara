@@ -6,6 +6,7 @@ import io.github.kevinkowalczyk.adventara.dialogue.application.port.inbound.Dial
 import io.github.kevinkowalczyk.adventara.dialogue.domain.session.DialogueInput;
 import io.github.kevinkowalczyk.adventara.npc.application.port.NpcQuestMenuPort;
 import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcCatalogQuery;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import org.bukkit.Input;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Entity;
@@ -46,11 +47,11 @@ public class NpcListener implements Listener {
         String npcId = clicked.getPersistentDataContainer()
                 .get(npcIdKey, PersistentDataType.STRING);
 
-        if (npcId == null) {
+        if (npcId == null || npcId.isBlank()) {
             return; // no Quest-NPC, normal Villager
         }
 
-        npcCatalog.find(npcId).ifPresent(def -> {
+        npcCatalog.find(NpcId.of(npcId)).ifPresent(def -> {
             event.setCancelled(true);
 
             if (dialogueSessions.isActive(event.getPlayer().getUniqueId())) {

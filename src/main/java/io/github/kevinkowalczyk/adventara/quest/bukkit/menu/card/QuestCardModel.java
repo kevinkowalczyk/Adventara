@@ -1,5 +1,8 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.card;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.guidance.SidebarPresence;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.lore.LoreBuilder;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.lore.LoreSegment;
@@ -39,7 +42,7 @@ public final class QuestCardModel {
             QuestView view,
             Optional<CampaignSummary> campaign,
             SidebarPresence sidebar,
-            Function<String, String> questNames
+            Function<QuestId, String> questNames
     ) {
         List<QuestCardAction> actions = new ArrayList<>();
         actions.add(QuestCardAction.OPEN_DETAILS);
@@ -57,15 +60,15 @@ public final class QuestCardModel {
      * A card in the menu of the NPC {@code npcId}. Locked quests this NPC can unlock are accepted
      * in one click; deliveries show how much of the item the player carries.
      *
-     * @param carried per delivery objective key: matching items in the player's inventory
+     * @param carriedByObjective per delivery objective key: matching items in the player's inventory
      */
     public static QuestCard npcCard(
             QuestView view,
             Optional<CampaignSummary> campaign,
             SidebarPresence sidebar,
-            Function<String, String> questNames,
-            String npcId,
-            Map<String, Integer> carried
+            Function<QuestId, String> questNames,
+            NpcId npcId,
+            Map<ObjectiveKey, Integer> carriedByObjective
     ) {
         List<QuestCardAction> actions = new ArrayList<>();
         actions.add(QuestCardAction.OPEN_DETAILS);
@@ -80,29 +83,29 @@ public final class QuestCardModel {
             case READY -> actions.add(QuestCardAction.CLAIM);
             case ACTIVE -> {
                 if (deliveriesTo(view, npcId).stream()
-                        .anyMatch(objective -> deliverable(view, objective, carried) > 0)) {
+                        .anyMatch(objective -> deliverable(view, objective, carriedByObjective) > 0)) {
                     actions.add(QuestCardAction.DELIVER);
                 }
             }
             default -> {
             }
         }
-        return card(view, campaign, sidebar, questNames, actions, carried, Optional.of(npcId));
+        return card(view, campaign, sidebar, questNames, actions, carriedByObjective, Optional.of(npcId));
     }
 
     /** Delivery objectives assigned to this NPC that still need items. */
-    public static List<DeliveryObjective> deliveriesTo(QuestView view, String npcId) {
+    public static List<DeliveryObjective> deliveriesTo(QuestView view, NpcId npcId) {
         return view.quest().objectives().stream()
                 .filter(DeliveryObjective.class::isInstance)
                 .map(DeliveryObjective.class::cast)
-                .filter(objective -> objective.npc().equals(npcId))
+                .filter(objective -> objective.npcId().equals(npcId))
                 .filter(objective -> QuestObjectives.current(view, objective) < objective.getAmount())
                 .toList();
     }
 
-    private static int deliverable(QuestView view, DeliveryObjective objective, Map<String, Integer> carried) {
+    private static int deliverable(QuestView view, DeliveryObjective objective, Map<ObjectiveKey, Integer> carriedByObjective) {
         int remaining = objective.getAmount() - QuestObjectives.current(view, objective);
-        return Math.min(remaining, carried.getOrDefault(objective.getKey(), 0));
+        return Math.min(remaining, carriedByObjective.getOrDefault(objective.getKey(), 0));
     }
 
     /** Story quests are shown automatically, so only manual pins can be toggled. */
@@ -118,10 +121,10 @@ public final class QuestCardModel {
             QuestView view,
             Optional<CampaignSummary> campaign,
             SidebarPresence sidebar,
-            Function<String, String> questNames,
+            Function<QuestId, String> questNames,
             List<QuestCardAction> actions,
-            Map<String, Integer> carried,
-            Optional<String> npcId
+            Map<ObjectiveKey, Integer> carriedByObjective,
+            Optional<NpcId> npcId
     ) {
         Quest quest = view.quest();
         StatusStyle style = QuestMenuTexts.style(view.status());
@@ -136,7 +139,7 @@ public final class QuestCardModel {
             lore.progress(QuestObjectives.currentTotal(view), QuestObjectives.requiredTotal(view));
         }
         appendObjectives(lore, view);
-        npcId.ifPresent(npc -> appendCarried(lore, view, npc, carried));
+        npcId.ifPresent(npc -> appendCarried(lore, view, npc, carriedByObjective));
         if (view.status() == QuestStatus.LOCKED) {
             appendUnmetRequirements(lore, view, questNames);
         }
@@ -165,7 +168,7 @@ public final class QuestCardModel {
         }
     }
 
-    private static void appendCarried(LoreBuilder lore, QuestView view, String npcId, Map<String, Integer> carried) {
+    private static void appendCarried(LoreBuilder lore, QuestView view, NpcId npcId, Map<ObjectiveKey, Integer> carriedByObjective) {
         if (view.status() != QuestStatus.ACTIVE) {
             return;
         }
@@ -176,13 +179,13 @@ public final class QuestCardModel {
         lore.blank();
         for (DeliveryObjective objective : deliveries) {
             int remaining = objective.getAmount() - QuestObjectives.current(view, objective);
-            int have = carried.getOrDefault(objective.getKey(), 0);
+            int have = carriedByObjective.getOrDefault(objective.getKey(), 0);
             lore.text(QuestMenuTexts.CARRY.formatted(Math.min(have, remaining), remaining,
                     QuestMenuTexts.keyLabel(objective.item())), have > 0 ? MenuColor.DONE : MenuColor.LOCKED);
         }
     }
 
-    private static void appendUnmetRequirements(LoreBuilder lore, QuestView view, Function<String, String> questNames) {
+    private static void appendUnmetRequirements(LoreBuilder lore, QuestView view, Function<QuestId, String> questNames) {
         List<Requirement> unmet = unmetRequirements(view);
         if (unmet.isEmpty()) {
             return;

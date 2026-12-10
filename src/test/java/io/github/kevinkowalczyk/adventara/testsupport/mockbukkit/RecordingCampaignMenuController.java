@@ -1,5 +1,8 @@
 package io.github.kevinkowalczyk.adventara.testsupport.mockbukkit;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.AdventaraMenu;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.guidance.SidebarPresence;
 import io.github.kevinkowalczyk.adventara.campaign.bukkit.menu.CampaignMenuController;
@@ -35,12 +38,12 @@ public final class RecordingCampaignMenuController extends CampaignMenuControlle
     }
 
     @Override
-    public void openStory(Player player, String campaignId, AdventaraMenu parent) {
+    public void openStory(Player player, CampaignId campaignId, AdventaraMenu parent) {
         actions.add("openStory:" + campaignId);
     }
 
     @Override
-    public void openQuest(Player player, String questId, AdventaraMenu parent) {
+    public void openQuest(Player player, QuestId questId, AdventaraMenu parent) {
         actions.add("openQuest:" + questId);
     }
 
@@ -70,7 +73,7 @@ public final class RecordingCampaignMenuController extends CampaignMenuControlle
     }
 
     @Override
-    public SidebarPresence sidebarPresence(Player player, String questId) {
+    public SidebarPresence sidebarPresence(Player player, QuestId questId) {
         return sidebarPresence;
     }
 

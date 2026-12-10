@@ -1,5 +1,8 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockTagKey;
@@ -9,6 +12,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.ItemReward;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockTagObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.DeliveryObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.CompletedQuestRequirement;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.SkillLevelRequirement;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.TalkToNpcRequirement;
@@ -22,9 +26,9 @@ import org.junit.jupiter.api.Test;
 class QuestMapperTest {
 
     private static final String QUEST_KEY = "supply_run";
-    private static final String PROGRESS_KEY = "gather_wood";
-    private static final String DELIVERY_KEY = "deliver_wood";
-    private static final String NPC_KEY = "watchman";
+    private static final ObjectiveKey PROGRESS_KEY = ObjectiveKey.of("gather_wood");
+    private static final ObjectiveKey DELIVERY_KEY = ObjectiveKey.of("deliver_wood");
+    private static final String NPC_ID = "watchman";
     private static final String ITEM_KEY = "oak_log";
     private static final int REQUIRED_AMOUNT = 8;
 
@@ -63,7 +67,7 @@ class QuestMapperTest {
                   - type: TALK_TO_NPC
                     npc: %s
                 """.formatted(QUEST_KEY, PROGRESS_KEY, REQUIRED_AMOUNT,
-                DELIVERY_KEY, NPC_KEY, ITEM_KEY, REQUIRED_AMOUNT, NPC_KEY);
+                DELIVERY_KEY, NpcId.of(NPC_ID), ITEM_KEY, REQUIRED_AMOUNT, NPC_ID);
 
         QuestConfig config = new YamlQuestParserImpl().parse(
                 new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8)));
@@ -75,11 +79,14 @@ class QuestMapperTest {
 
         assertThat(quest.objectives()).containsExactly(
                 new BlockTagObjective(PROGRESS_KEY, "Gather logs", new BlockTagKey("minecraft:logs"), REQUIRED_AMOUNT),
-                new DeliveryObjective(DELIVERY_KEY, "Deliver logs", NPC_KEY, ITEM_KEY, REQUIRED_AMOUNT));
+                new DeliveryObjective(DELIVERY_KEY, "Deliver logs", NpcId.of(NPC_ID), ITEM_KEY, REQUIRED_AMOUNT));
+        assertThat(quest.objectives())
+                .extracting(Objective::getKey)
+                .containsExactly(ObjectiveKey.of("gather_wood"), ObjectiveKey.of("deliver_wood"));
         assertThat(quest.requirements()).containsExactly(
-                new CompletedQuestRequirement("earlier_quest"),
+                new CompletedQuestRequirement(QuestId.of("earlier_quest")),
                 new SkillLevelRequirement(io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType.WOODCUTTING, 2),
-                new TalkToNpcRequirement(NPC_KEY));
+                new TalkToNpcRequirement(NpcId.of(NPC_ID)));
         assertThat(quest.rewards()).containsExactly(
                 new BuiltInReward(RewardType.MONEY, 10),
                 new BuiltInReward(RewardType.SKILL_XP_MINING, 20),

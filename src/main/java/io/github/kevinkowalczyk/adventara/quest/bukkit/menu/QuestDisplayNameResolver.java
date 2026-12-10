@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.GuiTextFormat;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
@@ -24,22 +26,22 @@ public class QuestDisplayNameResolver {
             case CompletedQuestRequirement completedQuest -> "Quest: " + resolveKey(completedQuest.quest());
             case SkillLevelRequirement skillLevel -> GuiTextFormat.formatEnumName(skillLevel.skill().name())
                     + " Level: " + skillLevel.level();
-            case TalkToNpcRequirement talkToNpc -> talkToNpc.npc();
+            case TalkToNpcRequirement talkToNpc -> talkToNpc.npcId().value();
         };
     }
 
-    public String resolveObjective(String questKey, String objectiveKey) {
-        return questCatalog.getQuest(questKey).stream()
+    public String resolveObjective(QuestId questId, ObjectiveKey objectiveKey) {
+        return questCatalog.getQuest(questId).stream()
                 .flatMap(quest -> quest.objectives().stream())
                 .filter(o -> o.getKey().equals(objectiveKey))
                 .findFirst()
                 .map(Objective::getTitle)
-                .orElse(objectiveKey);
+                .orElse(objectiveKey.value());
     }
 
-    public String resolveKey(String questKey) {
-        return questCatalog.getQuest(questKey)
+    public String resolveKey(QuestId questId) {
+        return questCatalog.getQuest(questId)
                 .map(Quest::name)
-                .orElse(questKey);
+                .orElse(questId.value());
     }
 }

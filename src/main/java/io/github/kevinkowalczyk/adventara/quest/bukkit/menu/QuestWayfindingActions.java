@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.bukkit.wayfinding.WayfinderService;
 import io.github.kevinkowalczyk.adventara.bukkit.wayfinding.WayfindingTarget;
 import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcCatalogQuery;
@@ -26,13 +27,13 @@ public class QuestWayfindingActions {
     private final NpcCatalogQuery npcs;
     private final WayfinderService wayfinder;
 
-    public Optional<Waypoint> target(UUID player, String questId) {
+    public Optional<Waypoint> target(UUID player, QuestId questId) {
         return catalog.getQuest(questId).flatMap(quest -> QuestWaypointModel.of(quest,
                 statuses.statusOf(player, questId).orElse(QuestStatus.LOCKED),
                 progress.progressOf(player, questId), npcs::find));
     }
 
-    public void showWay(Player player, String questId) {
+    public void showWay(Player player, QuestId questId) {
         target(player.getUniqueId(), questId).ifPresent(target ->
                 wayfinder.startWayfinding(player, new WayfindingTarget(target.location().world(),
                         target.location().x(), target.location().z()), target.label()));

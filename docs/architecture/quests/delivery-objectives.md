@@ -11,7 +11,7 @@ NPC menu click
     │
     ▼
 NpcQuestMenu → NpcQuestMenuService (quest.bukkit.menu.npc)
-    │ QuestDeliveryUseCase.deliver(player, npc, quest, objective)
+    │ QuestDeliveryUseCase.deliver(player, npcId, quest, objective)
     ▼
 QuestDeliveryService
     ├─ verify quest is active (QuestStatusQuery) and tracked (QuestProgressQuery)

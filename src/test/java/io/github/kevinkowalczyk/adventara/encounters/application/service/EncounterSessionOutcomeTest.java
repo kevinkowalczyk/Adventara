@@ -28,6 +28,7 @@ import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.Encoun
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.listener.EncounterOutcomeListener;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterDefinitionSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
@@ -95,7 +96,7 @@ public class EncounterSessionOutcomeTest {
     void allWavesDefeated_ShouldPublishCompletionOnceAndCancelTimeout() {
         // Arrange
         when(registry.getAll()).thenReturn(Map.of("rescue", definition(List.of(wave(0), wave(5)))));
-        encounters.start(player, "farmer", "rescue").toCompletableFuture().join();
+        encounters.start(player, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
         UUID sessionId = encounters.findSession("rescue").orElseThrow().id();
         // Act
         defeatCurrentWave();
@@ -121,7 +122,7 @@ public class EncounterSessionOutcomeTest {
         // Arrange
         cache.remove(player);
         cache.putAll(player, Map.of("rescue", status));
-        encounters.start(player, "farmer", "rescue").toCompletableFuture().join();
+        encounters.start(player, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
         UUID sessionId = encounters.findSession("rescue").orElseThrow().id();
         // Act
         encounters.stop(sessionId).toCompletableFuture().join();
@@ -141,7 +142,7 @@ public class EncounterSessionOutcomeTest {
         // Arrange
         doThrow(new IllegalStateException("spawn failed")).when(spawner).spawn(any(), any(), any());
         // Act
-        var result = encounters.start(player, "farmer", "rescue").toCompletableFuture().join();
+        var result = encounters.start(player, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
         // Assert
         assertThat(result).isEqualTo(EncounterStartResult.FAILED);
         assertThat(results).isEmpty();
@@ -154,7 +155,7 @@ public class EncounterSessionOutcomeTest {
     void laterWaveSpawnFailure_ShouldFailTheStartedAttempt() {
         // Arrange
         when(registry.getAll()).thenReturn(Map.of("rescue", definition(List.of(wave(0), wave(0)))));
-        encounters.start(player, "farmer", "rescue").toCompletableFuture().join();
+        encounters.start(player, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
         doThrow(new IllegalStateException("second wave failed"))
                 .when(spawner).spawn(any(), any(), any());
         // Act
@@ -169,7 +170,7 @@ public class EncounterSessionOutcomeTest {
     @Test
     void timeout_ShouldFailTheAttemptAtItsConfiguredDeadline() {
         // Arrange
-        encounters.start(player, "farmer", "rescue").toCompletableFuture().join();
+        encounters.start(player, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
         // Act
         scheduler.advanceTimeBy(Duration.ofSeconds(179));
         var before = cache.get(player, "rescue");
@@ -187,7 +188,7 @@ public class EncounterSessionOutcomeTest {
         when(failingScheduler.scheduleAsync(any(), any()))
                 .thenThrow(new IllegalStateException("scheduler unavailable"));
         // Act
-        var result = timeoutFailingService.start(player, "farmer", "rescue")
+        var result = timeoutFailingService.start(player, NpcId.of("farmer"), "rescue")
                 .toCompletableFuture().join();
         // Assert
         assertThat(result).isEqualTo(EncounterStartResult.FAILED);
@@ -201,7 +202,7 @@ public class EncounterSessionOutcomeTest {
     @Test
     void cleanupFailure_ShouldPublishBeforeRemovalAndRetryWithoutAnotherOutcome() {
         // Arrange
-        encounters.start(player, "farmer", "rescue").toCompletableFuture().join();
+        encounters.start(player, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
         UUID sessionId = encounters.findSession("rescue").orElseThrow().id();
         doThrow(new IllegalStateException("remove failed")).when(spawner).remove(any());
         // Act
@@ -222,7 +223,7 @@ public class EncounterSessionOutcomeTest {
         // Arrange
         CompletableFuture<UUID> spawn = new CompletableFuture<>();
         doReturn(spawn).when(spawner).spawn(any(), any(), any());
-        var start = encounters.start(player, "farmer", "rescue").toCompletableFuture();
+        var start = encounters.start(player, NpcId.of("farmer"), "rescue").toCompletableFuture();
         // Act
         var applied = encounters.stopForPlayer(player, login.generation()).toCompletableFuture();
         // Assert
@@ -237,7 +238,7 @@ public class EncounterSessionOutcomeTest {
     @Test
     void simultaneousCompletionAndAbort_ShouldCommitExactlyOneTerminalResult() throws Exception {
         // Arrange
-        encounters.start(player, "farmer", "rescue").toCompletableFuture().join();
+        encounters.start(player, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
         var session = encounters.findSession("rescue").orElseThrow();
         // Act
         ConcurrentTestActions.runConcurrently(
@@ -257,7 +258,7 @@ public class EncounterSessionOutcomeTest {
         // Arrange
         PlayerLogins.join(playerLoads, player);
         // Act
-        var result = encounters.start(player, "farmer", "rescue").toCompletableFuture().join();
+        var result = encounters.start(player, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
         // Assert
         assertThat(result).isEqualTo(EncounterStartResult.FAILED);
         assertThat(spawner.spawnedEntities()).isEmpty();

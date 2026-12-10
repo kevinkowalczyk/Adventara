@@ -1,5 +1,9 @@
 package io.github.kevinkowalczyk.adventara.content;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
+import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueId;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.parser.YamlAchievementParserImpl;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.validator.AchievementConfigValidator;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
@@ -60,7 +64,8 @@ class DefaultQuestContentTest {
         assertThat(encounters.validateAll(content.encounters)).isEmpty();
         var dialogues = new DialogueValidatorImpl(List.of(new DialogueIdentityRule(), new DialogueNodesRule(),
                 new DialogueConditionsRule(), new DialogueEncountersRule()));
-        assertThat(dialogues.validateAll(content.dialogueConfigs, content.quests.keySet(),
+        assertThat(dialogues.validateAll(content.dialogueConfigs,
+                content.quests.keySet().stream().map(QuestId::value).collect(Collectors.toSet()),
                 content.encounters.stream().map(EncounterConfig::getId).collect(Collectors.toSet()))).isEmpty();
         var catalogue = InMemoryQuestDefinitions.catalogOf(content.quests.values());
         var campaigns = new YamlCampaignRepositoryImpl(files -> content.campaigns, catalogue, List.of());
@@ -71,7 +76,7 @@ class DefaultQuestContentTest {
 
     @Test
     void linkedReferences_ShouldExistAndFinalQuestsShouldBelongToTheirCampaign() {
-        Set<String> campaignIds = content.campaigns.stream().map(Campaign::getId).collect(Collectors.toSet());
+        Set<CampaignId> campaignIds = content.campaigns.stream().map(Campaign::getId).collect(Collectors.toSet());
         Set<String> owned = new HashSet<>();
         assertThat(campaignIds).hasSize(content.campaigns.size());
         for (Campaign campaign : content.campaigns) {
@@ -79,12 +84,13 @@ class DefaultQuestContentTest {
             assertThat(campaign.getDescription()).isNotBlank();
             assertThat(campaign.getQuests()).isNotEmpty().isSubsetOf(content.quests.keySet())
                     .contains(campaign.getCompletion().getFinalQuest());
-            campaign.getQuests().forEach(id -> assertThat(owned.add(id)).as("single campaign owner of %s", id).isTrue());
+            campaign.getQuests().forEach(id -> assertThat(owned.add(id.value())).as("single campaign owner of %s", id).isTrue());
             campaign.getRequirements().forEach(req -> assertThat(campaignIds).contains(req.getCampaign()));
             assertThat(campaign.getNextCampaigns()).isSubsetOf(campaignIds);
         }
-        assertThat(content.npcs).allSatisfy(npc -> assertThat(npc.dialogues()).isSubsetOf(content.dialogues.keySet()));
-        Set<String> npcIds = content.npcs.stream().map(NpcDefinition::id).collect(Collectors.toSet());
+        assertThat(content.npcs).allSatisfy(npc -> assertThat(npc.dialogueIds().stream().map(DialogueId::of).toList())
+                .isSubsetOf(content.dialogues.keySet()));
+        Set<String> npcIds = content.npcs.stream().map(npc -> npc.id().value()).collect(Collectors.toSet());
         content.questConfigs.forEach(quest -> {
             quest.getRequirements().stream().filter(req -> req.getType() == RequirementType.TALK_TO_NPC)
                     .forEach(req -> assertThat(npcIds).contains(req.getNpc()));
@@ -95,7 +101,7 @@ class DefaultQuestContentTest {
 
     @Test
     void allDialogues_ShouldBelongToAnNpc() {
-        assertThat(content.npcs.stream().flatMap(npc -> npc.dialogues().stream()).toList())
+        assertThat(content.npcs.stream().flatMap(npc -> npc.dialogueIds().stream()).map(DialogueId::of).toList())
                 .doesNotHaveDuplicates()
                 .containsExactlyInAnyOrderElementsOf(content.dialogues.keySet());
     }
@@ -109,12 +115,12 @@ class DefaultQuestContentTest {
 
     @Test
     void campaignPaths_ShouldRespectPrerequisiteOrderAndBeCycleFree() {
-        Map<String, Set<String>> edges = new java.util.HashMap<>();
+        Map<CampaignId, Set<CampaignId>> edges = new java.util.HashMap<>();
         content.campaigns.forEach(campaign -> edges.put(campaign.getId(), new HashSet<>(campaign.getNextCampaigns())));
         for (Campaign campaign : content.campaigns) {
             campaign.getRequirements().forEach(req -> edges.get(req.getCampaign()).add(campaign.getId()));
             assertThat(campaign.getQuests().getLast()).isEqualTo(campaign.getCompletion().getFinalQuest());
-            for (String id : campaign.getQuests()) {
+            for (QuestId id : campaign.getQuests()) {
                 content.quests.get(id).requirements().forEach(req -> {
                     if (req instanceof io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.CompletedQuestRequirement previous
                             && campaign.getQuests().contains(previous.quest())) {
@@ -123,11 +129,11 @@ class DefaultQuestContentTest {
                 });
             }
         }
-        Set<String> visited = new HashSet<>();
+        Set<CampaignId> visited = new HashSet<>();
         edges.keySet().forEach(id -> visit(id, edges, new HashSet<>(), visited));
     }
 
-    private static void visit(String id, Map<String, Set<String>> edges, Set<String> path, Set<String> visited) {
+    private static void visit(CampaignId id, Map<CampaignId, Set<CampaignId>> edges, Set<CampaignId> path, Set<CampaignId> visited) {
         if (visited.contains(id)) { return; }
         assertThat(path.add(id)).as("campaign dependency cycle at %s", id).isTrue();
         edges.get(id).forEach(next -> visit(next, edges, path, visited));

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.enums.QuestType;
 import java.util.Objects;
 

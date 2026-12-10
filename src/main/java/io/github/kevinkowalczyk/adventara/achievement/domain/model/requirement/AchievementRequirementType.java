@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
+
 /** Semantic sources understood by achievement progress providers. */
 public enum AchievementRequirementType {
     FIGHTING_QUEST_COMPLETED,

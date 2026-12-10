@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.port;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import java.util.Map;
 
@@ -12,5 +13,5 @@ public interface QuestDefinitionSource {
      *
      * @return immutable, non-null catalogue indexed by stable quest key
      */
-    Map<String, Quest> getAll();
+    Map<QuestId, Quest> getAll();
 }

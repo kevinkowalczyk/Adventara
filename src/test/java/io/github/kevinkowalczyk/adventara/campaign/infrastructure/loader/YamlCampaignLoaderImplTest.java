@@ -1,5 +1,8 @@
 package io.github.kevinkowalczyk.adventara.campaign.infrastructure.loader;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.parser.YamlCampaignParserImpl;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,9 +26,9 @@ class YamlCampaignLoaderImplTest {
     private static final String MISSING_CAMPAIGN_FILE = "missing.yml";
     private static final String MALFORMED_CAMPAIGN_FILE = "broken.yml";
     private static final String VALID_CAMPAIGN_FILE = "valid.yml";
-    private static final String VALID_CAMPAIGN_ID = "valid";
-    private static final String FIRST_CAMPAIGN_ID = "first";
-    private static final String SECOND_CAMPAIGN_ID = "second";
+    private static final CampaignId VALID_CAMPAIGN_ID = CampaignId.of("valid");
+    private static final CampaignId FIRST_CAMPAIGN_ID = CampaignId.of("first");
+    private static final CampaignId SECOND_CAMPAIGN_ID = CampaignId.of("second");
     private static final String FIRST_QUEST_NAME = "Quest One";
     private static final String SECOND_QUEST_NAME = "Quest Two";
 
@@ -81,7 +84,7 @@ class YamlCampaignLoaderImplTest {
                 .containsExactly(FIRST_CAMPAIGN_ID, SECOND_CAMPAIGN_ID);
         assertThat(campaigns.getFirst().getCompletion().getFinalQuest())
                 .as("the completion definition should be mapped from YAML")
-                .isEqualTo(FIRST_QUEST_NAME);
+                .isEqualTo(QuestId.of(FIRST_QUEST_NAME));
         assertThat(campaigns.getFirst().getNextCampaigns())
                 .as("the following campaign should be mapped from YAML")
                 .containsExactly(SECOND_CAMPAIGN_ID);

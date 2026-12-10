@@ -4,12 +4,12 @@
 
 ## `QuestProgress`
 
-`QuestProgress` is the mutable runtime state of one quest for one player. It contains two maps keyed by objective key:
+`QuestProgress` is the mutable runtime state of one quest for one player. It contains two maps keyed by `ObjectiveKey`:
 
 ```text
 QuestProgress
-├── progress:   objective key -> current amount
-└── milestones: objective key -> highest announced milestone
+├── progress:   ObjectiveKey -> current amount
+└── milestones: ObjectiveKey -> highest announced milestone
 ```
 
 The tracker owns mutable maps assembled by its service or DAO. Callers receive scalar values, immutable map copies, or immutable persistence snapshots rather than direct structural access to those maps.
@@ -64,7 +64,7 @@ not part of any port.
 
 ### Creating progress
 
-`startTracking(player, questKey)` retrieves the quest definition and creates zero-valued counters with `NONE` milestones for all objectives. The lifecycle calls it after changing an `UNLOCKED` quest to `ACTIVE`. Unknown quests are ignored.
+`startTracking(player, questId)` retrieves the quest definition and creates zero-valued counters with `NONE` milestones for all objectives. The lifecycle calls it after changing an `UNLOCKED` quest to `ACTIVE`. Unknown quests are ignored.
 
 The store insertion marks aggregate player data dirty. The new tracker is saved by the next autosave or logout save.
 

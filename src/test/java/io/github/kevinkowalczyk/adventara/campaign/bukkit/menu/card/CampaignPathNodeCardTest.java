@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.bukkit.menu.card;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignPathNode;
@@ -11,7 +12,7 @@ class CampaignPathNodeCardTest {
     @Test
     void from_ShouldHideLockedQuestDetails() {
         CampaignPathNodeCard card = CampaignPathNodeCard.from(
-                new CampaignPathNode("secret_final_quest", "The Hidden Finale", QuestStatus.LOCKED), true);
+                new CampaignPathNode(QuestId.of("secret_final_quest"), "The Hidden Finale", QuestStatus.LOCKED), true);
 
         assertThat(card.questId()).isEmpty();
         assertThat(card.title()).isEqualTo("???");
@@ -22,9 +23,9 @@ class CampaignPathNodeCardTest {
 
     @Test
     void from_ShouldMapCompletedCurrentAndUpcomingNodes() {
-        CampaignPathNode completed = new CampaignPathNode("done", "Completed Quest", QuestStatus.COMPLETED);
-        CampaignPathNode current = new CampaignPathNode("active", "Current Quest", QuestStatus.ACTIVE);
-        CampaignPathNode upcoming = new CampaignPathNode("next", "Next Quest", QuestStatus.UNLOCKED);
+        CampaignPathNode completed = new CampaignPathNode(QuestId.of("done"), "Completed Quest", QuestStatus.COMPLETED);
+        CampaignPathNode current = new CampaignPathNode(QuestId.of("active"), "Current Quest", QuestStatus.ACTIVE);
+        CampaignPathNode upcoming = new CampaignPathNode(QuestId.of("next"), "Next Quest", QuestStatus.UNLOCKED);
 
         assertThat(CampaignPathNodeCard.from(completed, false))
                 .extracting(CampaignPathNodeCard::iconKey, CampaignPathNodeCard::symbol)

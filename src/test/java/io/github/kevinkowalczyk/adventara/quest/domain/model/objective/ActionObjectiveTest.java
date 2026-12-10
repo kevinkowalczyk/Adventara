@@ -16,14 +16,14 @@ class ActionObjectiveTest {
     @Test
     void accessors_ShouldExposeTheCommonObjectiveContractForTagsAndStructures() {
         // Arrange
-        Objective tag = new BlockTagObjective("logs", "Gather logs", logs, 8);
-        Objective structure = new StructureObjective("village", "Find a village", StructureType.VILLAGE, 1);
+        Objective tag = new BlockTagObjective(ObjectiveKey.of("logs"), "Gather logs", logs, 8);
+        Objective structure = new StructureObjective(ObjectiveKey.of("village"), "Find a village", StructureType.VILLAGE, 1);
 
         // Act / Assert
-        assertThat(tag.getKey()).isEqualTo("logs");
+        assertThat(tag.getKey()).isEqualTo(ObjectiveKey.of("logs"));
         assertThat(tag.getTitle()).isEqualTo("Gather logs");
         assertThat(tag.getAmount()).isEqualTo(8);
-        assertThat(structure.getKey()).isEqualTo("village");
+        assertThat(structure.getKey()).isEqualTo(ObjectiveKey.of("village"));
         assertThat(structure.getTitle()).isEqualTo("Find a village");
         assertThat(structure.getAmount()).isEqualTo(1);
     }
@@ -32,9 +32,9 @@ class ActionObjectiveTest {
     @ValueSource(ints = {0, -1})
     void construct_ShouldRejectNonPositiveAmounts(int amount) {
         // Arrange / Act / Assert
-        assertThatThrownBy(() -> new BlockTagObjective("key", "title", logs, amount))
+        assertThatThrownBy(() -> new BlockTagObjective(ObjectiveKey.of("key"), "title", logs, amount))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new StructureObjective("key", "title", StructureType.VILLAGE, amount))
+        assertThatThrownBy(() -> new StructureObjective(ObjectiveKey.of("key"), "title", StructureType.VILLAGE, amount))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -43,15 +43,15 @@ class ActionObjectiveTest {
         // Arrange / Act / Assert
         assertThatThrownBy(() -> new BlockTagObjective(null, "title", logs, 1))
                 .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new BlockTagObjective("key", null, logs, 1))
+        assertThatThrownBy(() -> new BlockTagObjective(ObjectiveKey.of("key"), null, logs, 1))
                 .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new BlockTagObjective("key", "title", null, 1))
+        assertThatThrownBy(() -> new BlockTagObjective(ObjectiveKey.of("key"), "title", null, 1))
                 .isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> new StructureObjective(null, "title", StructureType.VILLAGE, 1))
                 .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new StructureObjective("key", null, StructureType.VILLAGE, 1))
+        assertThatThrownBy(() -> new StructureObjective(ObjectiveKey.of("key"), null, StructureType.VILLAGE, 1))
                 .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new StructureObjective("key", "title", null, 1))
+        assertThatThrownBy(() -> new StructureObjective(ObjectiveKey.of("key"), "title", null, 1))
                 .isInstanceOf(NullPointerException.class);
     }
 }

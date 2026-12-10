@@ -8,7 +8,7 @@ import java.util.Objects;
  *
  * @param id unique NPC identity
  * @param displayName name shown for the NPC; may be blank, see the catalogue for the ID fallback
- * @param dialogues IDs of the dialogues this NPC can run; never null
+ * @param dialogueIds IDs of the dialogues this NPC can run; never null
  * @param world name of the world the NPC stands in
  * @param x block X coordinate
  * @param y block Y coordinate
@@ -16,9 +16,9 @@ import java.util.Objects;
  * @param yaw facing direction in degrees
  */
 public record NpcDefinition(
-        String id,
+        NpcId id,
         String displayName,
-        List<String> dialogues,
+        List<String> dialogueIds,
         String world,
         double x,
         double y,
@@ -28,6 +28,6 @@ public record NpcDefinition(
     public NpcDefinition {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(world, "world");
-        dialogues = dialogues == null ? List.of() : List.copyOf(dialogues);
+        dialogueIds = dialogueIds == null ? List.of() : List.copyOf(dialogueIds);
     }
 }

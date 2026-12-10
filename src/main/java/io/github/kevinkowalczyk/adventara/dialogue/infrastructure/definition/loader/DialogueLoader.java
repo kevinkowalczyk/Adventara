@@ -7,6 +7,6 @@ import java.util.List;
 
 public interface DialogueLoader {
 
-    List<DialogueConfig> loadAll(List<String> dialogueNames) throws IOException;
+    List<DialogueConfig> loadAll(List<String> resourceNames) throws IOException;
 
 }

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.achievement.infrastructure.requirement;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.AchievementProgressKey;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import io.github.kevinkowalczyk.adventara.achievement.application.port.AchievementRequirementProvider;
@@ -44,11 +45,12 @@ public class CompletedWoodQuestsProvider implements AchievementRequirementProvid
         Set<String> completedQuestIds = questStatuses.keysWithStatus(
                 playerId, QuestStatus.COMPLETED).stream()
                 .filter(this::requiresWood)
+                .map(QuestId::value)
                 .collect(Collectors.toSet());
         return Optional.of(completedQuestIds);
     }
 
-    private boolean requiresWood(String questId) {
+    private boolean requiresWood(QuestId questId) {
         return questCatalog.getQuest(questId)
                 .filter(QuestAchievementTraits::requiresWood)
                 .isPresent();

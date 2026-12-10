@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -27,9 +28,9 @@ class QuestProgressCacheTest {
         UUID player = UUID.randomUUID();
         QuestProgress progress = new QuestProgress(Map.of(), Map.of());
 
-        cache.put(player, "TestQuest", progress);
+        cache.put(player, QuestId.of("TestQuest"), progress);
 
-        assertThat(cache.get(player, "TestQuest"))
+        assertThat(cache.get(player, QuestId.of("TestQuest")))
                 .contains(progress);
     }
 
@@ -40,9 +41,9 @@ class QuestProgressCacheTest {
         QuestProgress progress1 = new QuestProgress(Map.of(), Map.of());
         QuestProgress progress2 = new QuestProgress(Map.of(), Map.of());
 
-        Map<String, QuestProgress> progress = Map.of(
-                "Quest-1", progress1,
-                "Quest-2", progress2
+        Map<QuestId, QuestProgress> progress = Map.of(
+                QuestId.of("Quest-1"), progress1,
+                QuestId.of("Quest-2"), progress2
         );
 
         cache.putAll(player, progress);
@@ -55,7 +56,7 @@ class QuestProgressCacheTest {
     void get_ShouldReturnEmpty_WhenQuestDoesNotExist() {
         UUID player = UUID.randomUUID();
 
-        assertThat(cache.get(player, "UnknownQuest"))
+        assertThat(cache.get(player, QuestId.of("UnknownQuest")))
                 .isEmpty();
     }
 
@@ -71,12 +72,12 @@ class QuestProgressCacheTest {
     void remove_ShouldRemovePlayerFromCache() {
         UUID player = UUID.randomUUID();
 
-        cache.put(player, "TestQuest", new QuestProgress(Map.of(), Map.of()));
+        cache.put(player, QuestId.of("TestQuest"), new QuestProgress(Map.of(), Map.of()));
 
         assertThat(cache.getAll(player))
                 .isNotEmpty();
 
-        Map<String, QuestProgress> removed = cache.remove(player);
+        Map<QuestId, QuestProgress> removed = cache.remove(player);
 
         assertThat(removed).hasSize(1);
         assertThat(cache.getAll(player))
@@ -88,8 +89,8 @@ class QuestProgressCacheTest {
         UUID player1 = UUID.randomUUID();
         UUID player2 = UUID.randomUUID();
 
-        cache.put(player1, "Quest-1", new QuestProgress(Map.of(), Map.of()));
-        cache.put(player2, "Quest-2", new QuestProgress(Map.of(), Map.of()));
+        cache.put(player1, QuestId.of("Quest-1"), new QuestProgress(Map.of(), Map.of()));
+        cache.put(player2, QuestId.of("Quest-2"), new QuestProgress(Map.of(), Map.of()));
 
         assertThat(cache.getAllCached())
                 .hasSize(2)
@@ -100,12 +101,12 @@ class QuestProgressCacheTest {
     void getAll_ShouldReturnUnmodifiableMap() {
         UUID player = UUID.randomUUID();
 
-        cache.put(player, "TestQuest", new QuestProgress(Map.of(), Map.of()));
+        cache.put(player, QuestId.of("TestQuest"), new QuestProgress(Map.of(), Map.of()));
 
-        Map<String, QuestProgress> result = cache.getAll(player);
+        Map<QuestId, QuestProgress> result = cache.getAll(player);
 
         assertThatThrownBy(() ->
-                result.put("AnotherQuest", new QuestProgress(Map.of(), Map.of()))
+                result.put(QuestId.of("AnotherQuest"), new QuestProgress(Map.of(), Map.of()))
         ).isInstanceOf(UnsupportedOperationException.class);
     }
 
@@ -114,30 +115,30 @@ class QuestProgressCacheTest {
         PlayerDataCache playerDataCache = new PlayerDataCacheImpl();
         QuestProgressCache dirtyAwareCache = new QuestProgressCacheImpl(playerDataCache);
         UUID player = UUID.randomUUID();
-        dirtyAwareCache.putAll(player, Map.of("TestQuest", new QuestProgress(Map.of(), Map.of())));
+        dirtyAwareCache.putAll(player, Map.of(QuestId.of("TestQuest"), new QuestProgress(Map.of(), Map.of())));
 
-        dirtyAwareCache.removeProgress(player, "TestQuest");
+        dirtyAwareCache.removeProgress(player, QuestId.of("TestQuest"));
 
-        assertThat(dirtyAwareCache.get(player, "TestQuest")).isEmpty();
-        assertThat(dirtyAwareCache.pendingRemovals(player)).containsExactly("TestQuest");
+        assertThat(dirtyAwareCache.get(player, QuestId.of("TestQuest"))).isEmpty();
+        assertThat(dirtyAwareCache.pendingRemovals(player)).containsExactly(QuestId.of("TestQuest"));
         assertThat(playerDataCache.getDirtyPlayers()).contains(player);
     }
 
     @Test
     void clearPendingRemovals_ShouldOnlyForgetRemovalsThatWereSaved() {
         UUID player = UUID.randomUUID();
-        cache.removeProgress(player, "Saved");
-        cache.removeProgress(player, "RemovedDuringSave");
+        cache.removeProgress(player, QuestId.of("Saved"));
+        cache.removeProgress(player, QuestId.of("RemovedDuringSave"));
 
-        cache.clearPendingRemovals(player, Set.of("Saved"));
+        cache.clearPendingRemovals(player, Set.of(QuestId.of("Saved")));
 
-        assertThat(cache.pendingRemovals(player)).containsExactly("RemovedDuringSave");
+        assertThat(cache.pendingRemovals(player)).containsExactly(QuestId.of("RemovedDuringSave"));
     }
 
     @Test
     void remove_ShouldDropPendingRemovalsWhenThePlayerIsUnloaded() {
         UUID player = UUID.randomUUID();
-        cache.removeProgress(player, "TestQuest");
+        cache.removeProgress(player, QuestId.of("TestQuest"));
 
         cache.remove(player);
 

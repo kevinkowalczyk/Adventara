@@ -48,7 +48,7 @@ Only an `IN_PROGRESS` campaign can complete. Completion:
 
 ## Quest playability
 
-`PlayerQuestScopeQuery.getAllActiveQuestNames(player)` returns:
+`PlayerQuestScopeQuery.getAllActiveQuestIds(player)` returns:
 
 ```text
 all standalone quests

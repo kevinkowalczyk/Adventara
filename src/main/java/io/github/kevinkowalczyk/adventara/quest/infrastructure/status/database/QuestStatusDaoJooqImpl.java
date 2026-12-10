@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.status.database;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerRepository;
 import io.github.kevinkowalczyk.adventara.quest.domain.enums.QuestType;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
@@ -24,7 +25,7 @@ public class QuestStatusDaoJooqImpl implements QuestStatusDao {
     private final QuestDefinitionRepository questDefinitionRepository;
 
     @Override
-    public void savePlayer(UUID player, Map<String, QuestStatus> statuses) {
+    public void savePlayer(UUID player, Map<QuestId, QuestStatus> statuses) {
         OptionalLong playerId = playerRepository.findId(player);
 
         if (playerId.isEmpty() || statuses.isEmpty()) {
@@ -33,7 +34,7 @@ public class QuestStatusDaoJooqImpl implements QuestStatusDao {
 
         List<Query> queries = new ArrayList<>();
 
-        for (Map.Entry<String, QuestStatus> entry : statuses.entrySet()) {
+        for (Map.Entry<QuestId, QuestStatus> entry : statuses.entrySet()) {
             OptionalLong questDefinitionId =
                     questDefinitionRepository.findIdByKey(entry.getKey());
 
@@ -55,8 +56,8 @@ public class QuestStatusDaoJooqImpl implements QuestStatusDao {
     }
 
     @Override
-    public void insertInitial(UUID player, Collection<String> questKeys) {
-        if (questKeys.isEmpty()) {
+    public void insertInitial(UUID player, Collection<QuestId> questIds) {
+        if (questIds.isEmpty()) {
             return;
         }
 
@@ -64,9 +65,9 @@ public class QuestStatusDaoJooqImpl implements QuestStatusDao {
 
         List<Query> queries = new ArrayList<>();
 
-        for (String questKey : questKeys) {
+        for (QuestId questId : questIds) {
             OptionalLong questDefinitionId =
-                    questDefinitionRepository.findIdByKey(questKey);
+                    questDefinitionRepository.findIdByKey(questId);
 
             if (questDefinitionId.isEmpty()) {
                 continue;
@@ -111,7 +112,7 @@ public class QuestStatusDaoJooqImpl implements QuestStatusDao {
                 .where(QUEST_STATUS.PLAYER_ID.eq(playerId.getAsLong()))
                 .fetch(record -> new QuestStatusSqlRecord(
                         player,
-                        record.get(QUEST_DEFINITIONS.QUEST_KEY),
+                        QuestId.of(record.get(QUEST_DEFINITIONS.QUEST_KEY)),
                         QuestStatus.valueOf(record.get(QUEST_STATUS.QUEST_STATUS_)),
                         QuestType.valueOf(record.get(QUEST_DEFINITIONS.QUEST_TYPE))
                 )));
@@ -120,7 +121,7 @@ public class QuestStatusDaoJooqImpl implements QuestStatusDao {
     @Override
     public QuestStatus getQuestStatus(
             UUID player,
-            String questKey
+            QuestId questId
     ) {
         OptionalLong playerId = playerRepository.findId(player);
 
@@ -129,7 +130,7 @@ public class QuestStatusDaoJooqImpl implements QuestStatusDao {
         }
 
         OptionalLong questDefinitionId =
-                questDefinitionRepository.findIdByKey(questKey);
+                questDefinitionRepository.findIdByKey(questId);
 
         if (questDefinitionId.isEmpty()) {
             return null;

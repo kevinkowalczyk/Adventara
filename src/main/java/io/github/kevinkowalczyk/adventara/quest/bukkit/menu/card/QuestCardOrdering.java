@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.card;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignSummary;
 import io.github.kevinkowalczyk.adventara.quest.bukkit.menu.view.QuestView;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
@@ -25,7 +26,7 @@ public final class QuestCardOrdering {
     private QuestCardOrdering() {
     }
 
-    public static Comparator<Entry> comparator(Optional<String> trackedCampaignId) {
+    public static Comparator<Entry> comparator(Optional<CampaignId> trackedCampaignId) {
         return Comparator.<Entry>comparingInt(entry -> statusRank(entry.view().status()))
                 .thenComparingInt(entry -> entry.campaign()
                         .filter(campaign -> trackedCampaignId.filter(campaign.campaignId()::equals).isPresent())

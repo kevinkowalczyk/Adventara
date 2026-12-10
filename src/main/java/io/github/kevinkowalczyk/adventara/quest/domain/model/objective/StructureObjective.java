@@ -4,7 +4,7 @@ import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType
 import java.util.Objects;
 
 /** A validated objective for discovering one structure type. */
-public record StructureObjective(String key, String title, StructureType target, int amount)
+public record StructureObjective(ObjectiveKey key, String title, StructureType target, int amount)
         implements Objective {
 
     public StructureObjective {
@@ -17,7 +17,7 @@ public record StructureObjective(String key, String title, StructureType target,
     }
 
     @Override
-    public String getKey() {
+    public ObjectiveKey getKey() {
         return key;
     }
 
