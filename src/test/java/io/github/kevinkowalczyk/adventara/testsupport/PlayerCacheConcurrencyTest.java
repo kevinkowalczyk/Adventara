@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
+import io.github.kevinkowalczyk.adventara.skills.domain.model.PlayerSkills;
 import static io.github.kevinkowalczyk.adventara.testsupport.ConcurrentTestActions.runConcurrently;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -59,16 +60,17 @@ class PlayerCacheConcurrencyTest {
         cache.saveSkill(PLAYER_ID, Skill.createDefault(SkillType.MINING));
 
         // Act
-        Map<UUID, Map<SkillType, Skill>> snapshot = cache.getAllCached();
+        List<PlayerSkills> snapshot = cache.getAllCached();
         cache.saveSkill(PLAYER_ID, Skill.createDefault(SkillType.COMBAT));
-        Map<SkillType, Skill> removed = cache.remove(PLAYER_ID);
+        PlayerSkills removed = cache.remove(PLAYER_ID);
 
         // Assert
-        assertThat(snapshot.get(PLAYER_ID)).as("later skills must not alter an earlier structural snapshot")
+        PlayerSkills cached = snapshot.getFirst();
+        assertThat(cached.skills()).as("later skills must not alter an earlier structural snapshot")
                 .containsOnlyKeys(SkillType.MINING);
-        assertThatThrownBy(() -> snapshot.get(PLAYER_ID).clear()).as("inner skill maps must be immutable")
+        assertThatThrownBy(() -> cached.skills().clear()).as("skill maps must be immutable")
                 .isInstanceOf(UnsupportedOperationException.class);
-        assertThatThrownBy(removed::clear).as("removed skill maps must be immutable")
+        assertThatThrownBy(() -> removed.skills().clear()).as("removed skill maps must be immutable")
                 .isInstanceOf(UnsupportedOperationException.class);
     }
 

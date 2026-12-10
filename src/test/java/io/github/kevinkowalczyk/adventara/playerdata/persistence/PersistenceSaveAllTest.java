@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.playerdata.persistence;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
+import io.github.kevinkowalczyk.adventara.skills.domain.model.PlayerSkills;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.PlayerQuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
@@ -50,7 +51,9 @@ class PersistenceSaveAllTest {
         Map<UUID, Map<SkillType, Skill>> cached = new LinkedHashMap<>();
         cached.put(failingPlayer, Map.of(SkillType.COMBAT, skill(SkillType.COMBAT)));
         cached.put(successfulPlayer, Map.of(SkillType.MINING, skill(SkillType.MINING)));
-        when(cache.getAllCached()).thenReturn(cached);
+        when(cache.getAllCached()).thenReturn(cached.entrySet().stream()
+                .map(entry -> new PlayerSkills(entry.getKey(), entry.getValue()))
+                .toList());
         when(cache.getSkills(failingPlayer))
                 .thenReturn(Optional.of(List.copyOf(cached.get(failingPlayer).values())));
         when(cache.getSkills(successfulPlayer))

@@ -2,13 +2,13 @@ package io.github.kevinkowalczyk.adventara.skills.infrastructure.cache;
 
 import io.github.kevinkowalczyk.adventara.skills.application.port.outbound.SkillStore;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
+import io.github.kevinkowalczyk.adventara.skills.domain.model.PlayerSkills;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.Skill;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -69,11 +69,10 @@ public final class SkillCache implements SkillStore {
      * <p>Existing cached skills for the player are replaced by the provided
      * skills.</p>
      *
-     * @param player the UUID of the player whose skills should be cached
-     * @param skills the skills to store, indexed by their {@link SkillType}
+     * @param snapshot the player and the skills to store, indexed by their {@link SkillType}
      */
-    public void putAll(UUID player, Map<SkillType, Skill> skills) {
-        cache.put(player, new ConcurrentHashMap<>(skills));
+    public void putAll(PlayerSkills snapshot) {
+        cache.put(snapshot.player(), new ConcurrentHashMap<>(snapshot.skills()));
     }
 
     @Override
@@ -95,15 +94,14 @@ public final class SkillCache implements SkillStore {
     /**
      * Returns all currently cached player skills.
      *
-     * <p>The returned map contains an entry for each cached player and maps
-     * their UUID to their cached skills, indexed by {@link SkillType}.</p>
+     * <p>The returned list contains one snapshot per cached player.</p>
      *
-     * @return a map containing all currently cached players and their skills
+     * @return an immutable list with the skills of every currently cached player
      */
-    public Map<UUID, Map<SkillType, Skill>> getAllCached() {
-        Map<UUID, Map<SkillType, Skill>> snapshot = new HashMap<>();
-        cache.forEach((player, skills) -> snapshot.put(player, Map.copyOf(skills)));
-        return Map.copyOf(snapshot);
+    public List<PlayerSkills> getAllCached() {
+        return List.copyOf(cache.entrySet().stream()
+                .map(entry -> snapshotOf(entry.getKey(), entry.getValue()))
+                .toList());
     }
 
     /**
@@ -111,16 +109,16 @@ public final class SkillCache implements SkillStore {
      *
      * @param player the UUID of the player whose skills should be removed
      * @return the skills that were cached for the player,
-     *         or an empty map if the player was not cached
+     *         or an empty snapshot if the player was not cached
      */
-    public Map<SkillType, Skill> remove(UUID player) {
-        Map<SkillType, Skill> removed = cache.remove(player);
+    public PlayerSkills remove(UUID player) {
+        return snapshotOf(player, cache.remove(player));
+    }
 
-        if (removed == null) {
-            return Map.of();
-        }
-
-        return Map.copyOf(removed);
+    private static PlayerSkills snapshotOf(UUID player, Map<SkillType, Skill> skills) {
+        return skills == null
+                ? PlayerSkills.empty(player)
+                : new PlayerSkills(player, skills);
     }
 
     @Override

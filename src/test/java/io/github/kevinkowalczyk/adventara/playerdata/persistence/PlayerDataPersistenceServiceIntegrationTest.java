@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.playerdata.persistence;
 
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
+import io.github.kevinkowalczyk.adventara.skills.domain.model.PlayerSkills;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
@@ -103,7 +104,7 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
     @BeforeEach
     void setup() {
         playerDataCache.clear();
-        skillCache.getAllCached().keySet().forEach(skillCache::remove);
+        skillCache.getAllCached().forEach(snapshot -> skillCache.remove(snapshot.player()));
         progressCache.getAllCached().forEach(snapshot -> progressCache.remove(snapshot.player()));
         statusCache.empty();
         campaignCache.getAllCached().forEach(snapshot -> campaignCache.remove(snapshot.player()));
@@ -124,7 +125,7 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
         progressCache.put(dirtyPlayer, quest.id(), dirtyProgress);
         statusCache.put(dirtyPlayer, quest.id(), QuestStatus.ACTIVE);
         campaignCache.put(dirtyPlayer, CAMPAIGN_ID, CampaignStatus.IN_PROGRESS);
-        skillCache.putAll(cleanPlayer, Map.of(SkillType.MINING, cleanSkill));
+        skillCache.putAll(new PlayerSkills(cleanPlayer, Map.of(SkillType.MINING, cleanSkill)));
 
         persistenceService.saveDirtyPlayers().join();
 

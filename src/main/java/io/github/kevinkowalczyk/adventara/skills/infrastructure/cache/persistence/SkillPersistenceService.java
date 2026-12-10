@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.persistence;
 
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerDataPart;
+import io.github.kevinkowalczyk.adventara.skills.domain.model.PlayerSkills;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PreparedPlayerDataLoad;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.Skill;
@@ -55,7 +56,7 @@ public class SkillPersistenceService implements PlayerDataPart {
         return worker.submit(() -> {
             try {
                 Map<SkillType, Skill> skills = skillsDao.getSkills(player);
-                return () -> skillCache.putAll(player, skills);
+                return () -> skillCache.putAll(new PlayerSkills(player, skills));
             } catch (DataAccessException e) {
                 log.error(
                         "Failed to load skills for player {}",
@@ -112,10 +113,10 @@ public class SkillPersistenceService implements PlayerDataPart {
      */
     public void saveAll() {
         worker.call(() -> {
-            Map<UUID, Map<SkillType, Skill>> skills = skillCache.getAllCached();
+            List<UUID> players = skillCache.getAllCached().stream().map(PlayerSkills::player).toList();
             List<Exception> failures = new ArrayList<>();
 
-            skills.forEach((player, ignored) -> {
+            players.forEach(player -> {
                 try {
                     savePlayer(player);
                 } catch (Exception ex) {
