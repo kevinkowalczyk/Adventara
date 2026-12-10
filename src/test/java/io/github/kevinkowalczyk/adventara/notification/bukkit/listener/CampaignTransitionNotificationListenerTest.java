@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.notification.bukkit.listener;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -72,10 +74,10 @@ class CampaignTransitionNotificationListenerTest {
 
     private static Stream<Arguments> transitions() {
         return Stream.of(
-                Arguments.of(new CampaignActivatedEvent(PLAYER, SUBJECT.value()), Kind.CAMPAIGN_ACTIVATED),
-                Arguments.of(new CampaignAvailableEvent(PLAYER, SUBJECT.value()), Kind.CAMPAIGN_AVAILABLE),
-                Arguments.of(new CampaignCompletedEvent(PLAYER, SUBJECT.value()), Kind.CAMPAIGN_COMPLETED),
-                Arguments.of(new CampaignTrackingChangedEvent(PLAYER, Optional.empty(), SUBJECT.value()),
+                Arguments.of(new CampaignActivatedEvent(PLAYER, CampaignId.of(SUBJECT.value())), Kind.CAMPAIGN_ACTIVATED),
+                Arguments.of(new CampaignAvailableEvent(PLAYER, CampaignId.of(SUBJECT.value())), Kind.CAMPAIGN_AVAILABLE),
+                Arguments.of(new CampaignCompletedEvent(PLAYER, CampaignId.of(SUBJECT.value())), Kind.CAMPAIGN_COMPLETED),
+                Arguments.of(new CampaignTrackingChangedEvent(PLAYER, Optional.empty(), CampaignId.of(SUBJECT.value())),
                         Kind.TRACKING_CHANGED),
                 Arguments.of(new QuestActivatedEvent(PLAYER, SUBJECT), Kind.QUEST_ACTIVATED),
                 Arguments.of(new QuestUnlockedEvent(PLAYER, SUBJECT), Kind.QUEST_UNLOCKED),

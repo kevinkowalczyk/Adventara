@@ -13,7 +13,7 @@ import java.util.List;
 @Getter @Setter
 public class Campaign {
 
-    private String id;
+    private CampaignId id;
     private String name;
     private String description;
 
@@ -26,6 +26,6 @@ public class Campaign {
     private List<QuestId> quests;
 
     /** Campaign ids that can conceptually follow this campaign. */
-    private List<String> nextCampaigns;
+    private List<CampaignId> nextCampaigns;
 
 }

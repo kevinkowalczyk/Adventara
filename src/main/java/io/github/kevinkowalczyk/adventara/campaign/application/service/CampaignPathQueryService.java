@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignPath;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignPathNode;
@@ -36,7 +37,7 @@ public class CampaignPathQueryService implements CampaignPathQuery {
     }
 
     @Override
-    public Optional<CampaignPath> pathOf(UUID player, String campaignId) {
+    public Optional<CampaignPath> pathOf(UUID player, CampaignId campaignId) {
         Objects.requireNonNull(player, "player");
         Objects.requireNonNull(campaignId, "campaignId");
         return campaigns.findById(campaignId).map(campaign -> toPath(player, campaign));
@@ -65,7 +66,7 @@ public class CampaignPathQueryService implements CampaignPathQuery {
     }
 
     private static String displayName(Campaign campaign) {
-        return nonBlank(campaign.getName(), campaign.getId());
+        return nonBlank(campaign.getName(), campaign.getId().value());
     }
 
     private static String nonBlank(String value, String fallback) {

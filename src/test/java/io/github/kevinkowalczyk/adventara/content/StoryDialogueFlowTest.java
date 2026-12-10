@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.content;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -129,7 +131,7 @@ class StoryDialogueFlowTest {
     private List<Campaign> storyOrder() {
         var remaining = new java.util.ArrayList<>(content.campaigns);
         var ordered = new java.util.ArrayList<Campaign>();
-        Map<String, CampaignStatus> states = new HashMap<>();
+        Map<CampaignId, CampaignStatus> states = new HashMap<>();
         while (!remaining.isEmpty()) {
             Campaign next = remaining.stream().filter(campaign ->
                     CampaignRequirementEvaluator.areMet(campaign, states)).findFirst().orElseThrow();

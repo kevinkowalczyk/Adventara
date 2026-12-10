@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -22,8 +24,8 @@ import org.junit.jupiter.api.Test;
 
 class CampaignStatusInitializationServiceTest {
 
-    private static final String STORY = "main_story";
-    private static final String PLAYTEST = "school_playtest";
+    private static final CampaignId STORY = CampaignId.of("main_story");
+    private static final CampaignId PLAYTEST = CampaignId.of("school_playtest");
 
     private final UUID player = UUID.randomUUID();
     private final CampaignRepository campaigns = mock(CampaignRepository.class);
@@ -73,7 +75,7 @@ class CampaignStatusInitializationServiceTest {
         assertThat(store.getAll(player)).isEmpty();
     }
 
-    private static Campaign campaign(String id) {
+    private static Campaign campaign(CampaignId id) {
         Campaign campaign = new Campaign();
         campaign.setId(id);
         return campaign;

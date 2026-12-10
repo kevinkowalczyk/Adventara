@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.notification.application.service;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -62,19 +64,19 @@ class CampaignTransitionNotificationServiceTest {
                 new PlayerDataReadiness(3, PlayerDataReadinessState.READY));
         when(guidanceQuery.getGuidance(PLAYER)).thenReturn(guidance(
                 3, CampaignGuidanceState.NO_STEPS));
-        when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.empty());
+        when(campaignRepository.findById(CampaignId.of(CAMPAIGN_ID))).thenReturn(Optional.empty());
     }
 
     @Test
     void finalQuestAndCampaignCompletion_ShouldProduceOneCombinedCompletionNotice() {
         // Arrange
         Campaign campaign = new Campaign();
-        campaign.setId(CAMPAIGN_ID);
+        campaign.setId(CampaignId.of(CAMPAIGN_ID));
         campaign.setName("Ashwood Alarm");
         Completion completion = new Completion();
         completion.setFinalQuest(QuestId.of("last_watch"));
         campaign.setCompletion(completion);
-        when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(campaign));
+        when(campaignRepository.findById(CampaignId.of(CAMPAIGN_ID))).thenReturn(Optional.of(campaign));
         Quest finalQuest = Quest.builder()
                 .id(QuestId.of("last_watch"))
                 .name("The Last Watch")

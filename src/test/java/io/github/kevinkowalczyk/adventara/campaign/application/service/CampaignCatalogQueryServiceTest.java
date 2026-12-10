@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -24,7 +26,7 @@ class CampaignCatalogQueryServiceTest {
     void campaignOfQuest_ShouldReturnTheOwningCampaignWithItsConfiguredOrder() {
         CampaignSummary summary = catalog.campaignOfQuest(QuestId.of("defend")).orElseThrow();
 
-        assertThat(summary.campaignId()).isEqualTo("alarm");
+        assertThat(summary.campaignId()).isEqualTo(CampaignId.of("alarm"));
         assertThat(summary.name()).isEqualTo("The Ashwood Alarm");
         assertThat(summary.order()).isEqualTo(1);
         assertThat(summary.questIds()).containsExactly(QuestId.of("timber"), QuestId.of("defend"));
@@ -39,14 +41,14 @@ class CampaignCatalogQueryServiceTest {
 
     @Test
     void campaign_ShouldFallBackToTheIdentifierForBlankNames() {
-        assertThat(catalog.campaign("unnamed")).get()
+        assertThat(catalog.campaign(CampaignId.of("unnamed"))).get()
                 .extracting(CampaignSummary::name).isEqualTo("unnamed");
-        assertThat(catalog.campaign("missing")).isEmpty();
+        assertThat(catalog.campaign(CampaignId.of("missing"))).isEmpty();
     }
 
     private static Campaign campaign(String id, String name, List<String> quests) {
         Campaign campaign = new Campaign();
-        campaign.setId(id);
+        campaign.setId(CampaignId.of(id));
         campaign.setName(name);
         campaign.setQuests(quests.stream().map(QuestId::of).toList());
         return campaign;

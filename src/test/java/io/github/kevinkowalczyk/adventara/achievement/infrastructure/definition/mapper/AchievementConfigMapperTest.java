@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.mapper;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -126,7 +128,7 @@ class AchievementConfigMapperTest {
         fileConfig.setAchievements(Map.of("configured", definitionConfig));
 
         when(quests.getQuest(QuestId.of("first"))).thenReturn(Optional.of(mock(Quest.class)));
-        when(campaigns.findById("first")).thenReturn(Optional.of(mock(Campaign.class)));
+        when(campaigns.findById(CampaignId.of("first"))).thenReturn(Optional.of(mock(Campaign.class)));
         validator.validate(fileConfig);
 
         assertThat(mapper.map(fileConfig).get("configured").requirement()).isEqualTo(expected);

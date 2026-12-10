@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.port;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import java.util.Collection;
 import java.util.UUID;
 
@@ -13,5 +14,5 @@ public interface CampaignStatusRepository {
      * @param playerId player owning the rows; created if not persisted yet
      * @param campaignIds identifiers of configured campaigns
      */
-    void insertInitial(UUID playerId, Collection<String> campaignIds);
+    void insertInitial(UUID playerId, Collection<CampaignId> campaignIds);
 }

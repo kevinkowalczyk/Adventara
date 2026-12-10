@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.content;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.parser.YamlAchievementParserImpl;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.validator.AchievementConfigValidator;
@@ -73,7 +75,7 @@ class DefaultQuestContentTest {
 
     @Test
     void linkedReferences_ShouldExistAndFinalQuestsShouldBelongToTheirCampaign() {
-        Set<String> campaignIds = content.campaigns.stream().map(Campaign::getId).collect(Collectors.toSet());
+        Set<CampaignId> campaignIds = content.campaigns.stream().map(Campaign::getId).collect(Collectors.toSet());
         Set<String> owned = new HashSet<>();
         assertThat(campaignIds).hasSize(content.campaigns.size());
         for (Campaign campaign : content.campaigns) {
@@ -111,7 +113,7 @@ class DefaultQuestContentTest {
 
     @Test
     void campaignPaths_ShouldRespectPrerequisiteOrderAndBeCycleFree() {
-        Map<String, Set<String>> edges = new java.util.HashMap<>();
+        Map<CampaignId, Set<CampaignId>> edges = new java.util.HashMap<>();
         content.campaigns.forEach(campaign -> edges.put(campaign.getId(), new HashSet<>(campaign.getNextCampaigns())));
         for (Campaign campaign : content.campaigns) {
             campaign.getRequirements().forEach(req -> edges.get(req.getCampaign()).add(campaign.getId()));
@@ -125,11 +127,11 @@ class DefaultQuestContentTest {
                 });
             }
         }
-        Set<String> visited = new HashSet<>();
+        Set<CampaignId> visited = new HashSet<>();
         edges.keySet().forEach(id -> visit(id, edges, new HashSet<>(), visited));
     }
 
-    private static void visit(String id, Map<String, Set<String>> edges, Set<String> path, Set<String> visited) {
+    private static void visit(CampaignId id, Map<CampaignId, Set<CampaignId>> edges, Set<CampaignId> path, Set<CampaignId> visited) {
         if (visited.contains(id)) { return; }
         assertThat(path.add(id)).as("campaign dependency cycle at %s", id).isTrue();
         edges.get(id).forEach(next -> visit(next, edges, path, visited));

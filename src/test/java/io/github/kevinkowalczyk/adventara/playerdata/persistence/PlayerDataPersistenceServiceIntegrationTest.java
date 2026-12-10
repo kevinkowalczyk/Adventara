@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.playerdata.persistence;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -52,7 +54,7 @@ import org.springframework.test.context.ActiveProfiles;
 @ContextConfiguration(classes = PlayerDataIntegrationTestConfig.class)
 class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTest {
 
-    private static final String CAMPAIGN_ID = "main_story";
+    private static final CampaignId CAMPAIGN_ID = CampaignId.of("main_story");
 
     @Autowired
     private PlayerDataPersistenceService persistenceService;

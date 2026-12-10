@@ -38,7 +38,7 @@ public class PlayerQuestScopeService implements PlayerQuestScopeQuery {
 
     @Override
     public Collection<QuestId> getTrackedCampaignQuestIds(UUID playerId) {
-        return campaignState.getTrackedCampaign(playerId)
+        return campaignState.getTrackedCampaignId(playerId)
                 .map(campaignRepository::getQuestIds)
                 .map(Set::copyOf)
                 .orElseGet(Set::of);

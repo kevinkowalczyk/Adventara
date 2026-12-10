@@ -48,7 +48,7 @@ public class CampaignHubBanner implements HubBannerProvider {
 
     @Override
     public HubBanner banner(UUID player) {
-        Optional<Campaign> tracked = campaignState.getTrackedCampaign(player).flatMap(campaigns::findById);
+        Optional<Campaign> tracked = campaignState.getTrackedCampaignId(player).flatMap(campaigns::findById);
         if (tracked.isEmpty()) {
             return new HubBanner(NO_STORY_TITLE, new LoreBuilder().text(NO_STORY_TEXT).build(), false);
         }
@@ -85,6 +85,6 @@ public class CampaignHubBanner implements HubBannerProvider {
 
     private static String displayName(Campaign campaign) {
         String name = campaign.getName();
-        return name == null || name.isBlank() ? campaign.getId() : name;
+        return name == null || name.isBlank() ? campaign.getId().value() : name;
     }
 }

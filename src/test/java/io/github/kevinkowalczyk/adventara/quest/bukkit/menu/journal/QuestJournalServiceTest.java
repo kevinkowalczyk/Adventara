@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.journal;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.service.RewardItemCatalogQueryService;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -79,7 +81,7 @@ class QuestJournalServiceTest {
         lenient().when(scope.getTrackedCampaignQuestIds(player))
                 .thenReturn(Set.of(QuestId.of("timber"), QuestId.of("defend"), QuestId.of("npc_offer"), QuestId.of("secret")));
         lenient().when(scope.getDialogueQuestIds(player)).thenReturn(Set.of());
-        campaignStates.setTrackedCampaign(player, "alarm");
+        campaignStates.setTrackedCampaign(player, CampaignId.of("alarm"));
 
         statuses.put(player, QuestId.of("harvest"), QuestStatus.ACTIVE);
         statuses.put(player, QuestId.of("firewood"), QuestStatus.UNLOCKED);
@@ -141,7 +143,7 @@ class QuestJournalServiceTest {
         QuestDetail inJournal = journal.detail(player, QuestId.of("npc_offer"), TrackedQuests.NONE, Optional.empty()).orElseThrow();
         QuestDetail atNpc = journal.detail(player, QuestId.of("npc_offer"), TrackedQuests.NONE, Optional.of("farmer")).orElseThrow();
 
-        assertThat(inJournal.campaign()).get().extracting(summary -> summary.campaignId()).isEqualTo("alarm");
+        assertThat(inJournal.campaign()).get().extracting(summary -> summary.campaignId()).isEqualTo(CampaignId.of("alarm"));
         assertThat(inJournal.primaryAction()).isEmpty();
         assertThat(atNpc.primaryAction()).contains(QuestCardAction.ACCEPT);
         assertThat(journal.detail(player, QuestId.of("missing"), TrackedQuests.NONE, Optional.empty())).isEmpty();
@@ -153,7 +155,7 @@ class QuestJournalServiceTest {
 
     private static Campaign campaign(String id, List<String> quests) {
         Campaign campaign = new Campaign();
-        campaign.setId(id);
+        campaign.setId(CampaignId.of(id));
         campaign.setName(id + " name");
         campaign.setQuests(quests.stream().map(QuestId::of).toList());
         return campaign;

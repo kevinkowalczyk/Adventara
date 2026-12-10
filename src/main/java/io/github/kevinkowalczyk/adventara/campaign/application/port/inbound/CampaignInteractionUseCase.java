@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.port.inbound;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import java.util.UUID;
 
 /**
@@ -13,5 +14,5 @@ public interface CampaignInteractionUseCase {
      * Starts an available campaign (tracking it and then unlocking its quests) or tracks an
      * in-progress one. Locked and completed campaigns and unknown statuses are ignored.
      */
-    void interact(UUID playerId, String campaignId);
+    void interact(UUID playerId, CampaignId campaignId);
 }

@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.campaign.infrastructure.listener;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -19,7 +21,7 @@ import org.junit.jupiter.api.Test;
 class CampaignListenerTest {
 
     private static final UUID PLAYER_ID = UUID.fromString("9fc3adf0-1585-4c74-aed2-dc48af403c0e");
-    private static final String CAMPAIGN_ID = "school_playtest";
+    private static final CampaignId CAMPAIGN_ID = CampaignId.of("school_playtest");
     private static final QuestId QUEST = QuestId.of("VillageTrial");
 
     private final DomainEventSubscriptions subscriptions = mock(DomainEventSubscriptions.class);

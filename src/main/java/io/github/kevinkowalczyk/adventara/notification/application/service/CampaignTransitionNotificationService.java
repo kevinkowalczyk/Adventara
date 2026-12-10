@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.notification.application.service;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.TaskHandle;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGuidance;
@@ -305,7 +306,7 @@ public class CampaignTransitionNotificationService implements CampaignTransition
                 .filter(transition -> transition.kind() == Kind.CAMPAIGN_COMPLETED)
                 .toList();
         for (CampaignTransition completedCampaign : completedCampaigns) {
-            QuestId finalQuest = campaignRepository.findById(completedCampaign.subjectId())
+            QuestId finalQuest = campaignRepository.findById(CampaignId.of(completedCampaign.subjectId()))
                     .map(Campaign::getCompletion)
                     .map(completion -> completion.getFinalQuest()).orElse(null);
             if (finalQuest != null) {
@@ -321,8 +322,8 @@ public class CampaignTransitionNotificationService implements CampaignTransition
     /** Builds one concise next-step hint, with a combined finale message where appropriate. */
     private String guidanceFor(CampaignTransition foreground, CampaignGuidance guidance) {
         if (foreground.kind() == Kind.CAMPAIGN_COMPLETED) {
-            String campaign = campaignName(foreground.subjectId());
-            QuestId finalQuestId = campaignRepository.findById(foreground.subjectId())
+            String campaign = campaignName(CampaignId.of(foreground.subjectId()));
+            QuestId finalQuestId = campaignRepository.findById(CampaignId.of(foreground.subjectId()))
                     .map(Campaign::getCompletion)
                     .map(completion -> completion.getFinalQuest()).orElse(null);
             String quest = finalQuestId == null ? "The final quest" : questName(finalQuestId.value());
@@ -354,7 +355,7 @@ public class CampaignTransitionNotificationService implements CampaignTransition
     /** Preserves the configured title and adds one separately rendered guidance line. */
     private Notification guided(CampaignTransition transition, String hint) {
         String subject = isCampaign(transition.kind())
-                ? campaignName(transition.subjectId()) : questName(transition.subjectId());
+                ? campaignName(CampaignId.of(transition.subjectId())) : questName(transition.subjectId());
         return notificationFactory.guidedTitle(notificationKey(transition.kind()),
                 subjectType(transition.kind()), subject, hint, priority(transition.kind()));
     }
@@ -362,7 +363,7 @@ public class CampaignTransitionNotificationService implements CampaignTransition
     /** Preserves ordinary transition feedback when its hint is already known. */
     private Notification base(CampaignTransition transition) {
         String subject = isCampaign(transition.kind())
-                ? campaignName(transition.subjectId()) : questName(transition.subjectId());
+                ? campaignName(CampaignId.of(transition.subjectId())) : questName(transition.subjectId());
         return switch (transition.kind()) {
             case CAMPAIGN_ACTIVATED -> notificationFactory.campaignActivated(subject);
             case CAMPAIGN_COMPLETED -> notificationFactory.campaignCompleted(subject);
@@ -383,11 +384,11 @@ public class CampaignTransitionNotificationService implements CampaignTransition
     }
 
     /** Resolves a configured campaign name with a readable identifier fallback. */
-    private String campaignName(String campaignId) {
+    private String campaignName(CampaignId campaignId) {
         return campaignRepository.findById(campaignId)
                 .map(Campaign::getName)
                 .filter(name -> !name.isBlank())
-                .orElse(campaignId);
+                .orElse(campaignId.value());
     }
 
     /** Excludes guidance snapshots whose player data cannot yet be trusted. */

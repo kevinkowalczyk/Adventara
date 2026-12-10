@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.campaign.domain;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.exceptions.CampaignException;
@@ -24,9 +26,9 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class YamlCampaignRepositoryImplTest {
 
-    private static final String STORY_CAMPAIGN_ID = "story";
-    private static final String FIRST_CAMPAIGN_ID = "first";
-    private static final String SECOND_CAMPAIGN_ID = "second";
+    private static final CampaignId STORY_CAMPAIGN_ID = CampaignId.of("story");
+    private static final CampaignId FIRST_CAMPAIGN_ID = CampaignId.of("first");
+    private static final CampaignId SECOND_CAMPAIGN_ID = CampaignId.of("second");
     private static final String STORY_CAMPAIGN_FILE = "story.yml";
     private static final String CAMPAIGNS_FILE = "campaigns.yml";
     private static final QuestId CAMPAIGN_QUEST_NAME = QuestId.of("Campaign Quest");
@@ -43,7 +45,7 @@ class YamlCampaignRepositoryImplTest {
     void constructor_ShouldBuildCampaignAndQuestIndexes() throws IOException {
         // Arrange
         givenConfiguredQuests();
-        Campaign storyCampaign = campaign(STORY_CAMPAIGN_ID, CAMPAIGN_QUEST_NAME);
+        Campaign storyCampaign = campaign(STORY_CAMPAIGN_ID.value(), CAMPAIGN_QUEST_NAME);
         when(campaignLoader.loadAll(List.of(STORY_CAMPAIGN_FILE)))
                 .thenReturn(List.of(storyCampaign));
 
@@ -86,10 +88,10 @@ class YamlCampaignRepositoryImplTest {
         );
 
         // Assert
-        assertThat(repository.findById(UNKNOWN_ID.value()))
+        assertThat(repository.findById(CampaignId.of(UNKNOWN_ID.value())))
                 .as("unknown campaigns should not resolve to a definition")
                 .isEmpty();
-        assertThat(repository.getQuestIds(UNKNOWN_ID.value()))
+        assertThat(repository.getQuestIds(CampaignId.of(UNKNOWN_ID.value())))
                 .as("unknown campaigns should not expose quest names")
                 .isEmpty();
         assertThat(repository.findCampaignIdForQuest(UNKNOWN_ID))
@@ -100,8 +102,8 @@ class YamlCampaignRepositoryImplTest {
     @Test
     void constructor_ShouldRejectQuestAssignedToMultipleCampaigns() throws IOException {
         // Arrange
-        Campaign first = campaign(FIRST_CAMPAIGN_ID, CAMPAIGN_QUEST_NAME);
-        Campaign second = campaign(SECOND_CAMPAIGN_ID, CAMPAIGN_QUEST_NAME);
+        Campaign first = campaign(FIRST_CAMPAIGN_ID.value(), CAMPAIGN_QUEST_NAME);
+        Campaign second = campaign(SECOND_CAMPAIGN_ID.value(), CAMPAIGN_QUEST_NAME);
         when(campaignLoader.loadAll(List.of(CAMPAIGNS_FILE))).thenReturn(List.of(first, second));
 
         // Act
@@ -140,7 +142,7 @@ class YamlCampaignRepositoryImplTest {
 
     private Campaign campaign(String id, QuestId... questNames) {
         Campaign campaign = new Campaign();
-        campaign.setId(id);
+        campaign.setId(CampaignId.of(id));
         campaign.setQuests(List.of(questNames));
         return campaign;
     }

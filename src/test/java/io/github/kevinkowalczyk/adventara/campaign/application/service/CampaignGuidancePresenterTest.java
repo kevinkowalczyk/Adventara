@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -22,7 +24,7 @@ class CampaignGuidancePresenterTest {
         CampaignGuidance guidance = new CampaignGuidance(
                 4,
                 CampaignGuidanceState.AVAILABLE,
-                Optional.of("ashwood"),
+                Optional.of(CampaignId.of("ashwood")),
                 List.of(
                         new CampaignGuidanceStep(
                                 QuestId.of("ready_quest"), "The Last Timber",

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.journal;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGuidancePresentation;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignCatalogQuery;
@@ -60,11 +61,11 @@ public class QuestJournalService {
         List<Quest> quests = visibleQuests(player, scope).stream()
                 .filter(quest -> tab.shows(statuses.getOrDefault(quest.id(), QuestStatus.LOCKED)))
                 .toList();
-        Optional<String> trackedCampaign = campaignState.getTrackedCampaign(player);
+        Optional<CampaignId> trackedCampaignId = campaignState.getTrackedCampaignId(player);
 
         return viewAssembler.assemble(player, quests, statuses, Optional.empty()).stream()
                 .map(view -> new QuestCardOrdering.Entry(view, campaignCatalog.campaignOfQuest(view.quest().id())))
-                .sorted(QuestCardOrdering.comparator(trackedCampaign))
+                .sorted(QuestCardOrdering.comparator(trackedCampaignId))
                 .map(entry -> QuestCardModel.journalCard(entry.view(), entry.campaign(),
                         tracked.of(entry.view().quest().id()), this::questName))
                 .toList();

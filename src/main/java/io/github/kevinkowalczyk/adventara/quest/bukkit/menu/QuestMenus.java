@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.AdventaraMenu;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.navigation.MenuNavigator;
@@ -47,9 +48,9 @@ public class QuestMenus {
                 () -> navigator.open(player, MenuTarget.CAMPAIGNS));
     }
 
-    public void openCampaign(Player player, String campaignId, AdventaraMenu parent) {
+    public void openCampaign(Player player, CampaignId campaignId, AdventaraMenu parent) {
         storyOpeners.stream().findFirst().ifPresentOrElse(
-                opener -> opener.openStory(player, campaignId, parent),
+                opener -> opener.openStory(player, campaignId.value(), parent),
                 () -> navigator.open(player, MenuTarget.CAMPAIGNS));
     }
 }

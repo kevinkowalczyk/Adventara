@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.content;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import io.github.kevinkowalczyk.adventara.campaign.domain.service.CampaignRequirementEvaluator;
@@ -30,7 +32,7 @@ import java.util.UUID;
 final class StoryReachability {
     private final BundledContent content;
     private final Set<QuestId> completed = new HashSet<>();
-    private final Map<String, CampaignStatus> campaigns = new HashMap<>();
+    private final Map<CampaignId, CampaignStatus> campaigns = new HashMap<>();
     private final Map<SkillType, Integer> skills = new EnumMap<>(SkillType.class);
     private final QuestRequirementEvaluator requirements = new QuestRequirementEvaluator();
     private final DialogueQuestOfferQueryService offers;
@@ -76,8 +78,8 @@ final class StoryReachability {
         return Set.copyOf(completed);
     }
 
-    Set<String> completedCampaigns() {
-        Set<String> result = new HashSet<>();
+    Set<CampaignId> completedCampaigns() {
+        Set<CampaignId> result = new HashSet<>();
         campaigns.forEach((id, status) -> { if (status == CampaignStatus.COMPLETED) { result.add(id); } });
         return result;
     }
