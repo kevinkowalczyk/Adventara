@@ -19,7 +19,7 @@ public class QuestStatusCacheTest {
     @BeforeEach
     public void setUp() {
         PlayerDataCache playerDataCache = new PlayerDataCache();
-        cache = new QuestStatusCacheImpl(playerDataCache);
+        cache = new QuestStatusCache(playerDataCache);
     }
 
     @Test
