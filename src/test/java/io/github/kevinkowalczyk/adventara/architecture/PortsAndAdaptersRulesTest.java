@@ -229,7 +229,7 @@ class PortsAndAdaptersRulesTest {
                 @Override
                 public void check(JavaClass type, ConditionEvents events) {
                     String packageName = type.getPackageName();
-                    boolean valid = packageName.endsWith(".application.port")
+                    boolean valid = packageName.endsWith(".application.port.outbound")
                             || packageName.endsWith(".application.port.inbound");
                     events.add(new SimpleConditionEvent(type, valid,
                             type.getName() + " has no supported port direction"));
@@ -283,7 +283,9 @@ class PortsAndAdaptersRulesTest {
 
     /** Distinguishes capabilities implemented by adapters from incoming use cases. */
     private static boolean isOutboundPort(JavaClass type) {
-        return isPort(type) && !type.getPackageName().contains(".port.inbound")
+        String packageName = type.getPackageName();
+        return (packageName.endsWith(".application.port.outbound")
+                || packageName.contains(".application.port.outbound."))
                 && !type.getSimpleName().equals("package-info");
     }
 

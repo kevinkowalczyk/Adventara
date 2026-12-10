@@ -24,7 +24,7 @@ class DialogueBoundaryRulesTest {
                     "dialogue application services, outbound ports, infrastructure or platform adapters",
                     type -> {
                         String packageName = type.getPackageName();
-                        return packageName.equals(DIALOGUE + ".application.port")
+                        return packageName.equals(DIALOGUE + ".application.port.outbound")
                                 || packageName.startsWith(DIALOGUE + ".application.service")
                                 || packageName.startsWith(DIALOGUE + ".infrastructure")
                                 || packageName.startsWith(DIALOGUE + ".bukkit");

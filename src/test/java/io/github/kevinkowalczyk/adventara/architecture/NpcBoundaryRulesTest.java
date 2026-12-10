@@ -24,7 +24,7 @@ class NpcBoundaryRulesTest {
                     "NPC application services, outbound ports, infrastructure or platform code",
                     type -> {
                         String packageName = type.getPackageName();
-                        return packageName.equals(NPC + ".application.port")
+                        return packageName.equals(NPC + ".application.port.outbound")
                                 || packageName.startsWith(NPC + ".application.service")
                                 || packageName.startsWith(NPC + ".infrastructure")
                                 || packageName.startsWith(NPC + ".bukkit");

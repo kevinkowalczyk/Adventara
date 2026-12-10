@@ -31,7 +31,7 @@ class CampaignBoundaryRulesTest {
             DescribedPredicate.describe("campaign application services, outbound ports or infrastructure",
                     type -> {
                         String packageName = type.getPackageName();
-                        return packageName.equals(CAMPAIGN + ".application.port")
+                        return packageName.equals(CAMPAIGN + ".application.port.outbound")
                                 || packageName.startsWith(CAMPAIGN + ".infrastructure")
                                 || (packageName.startsWith(CAMPAIGN + ".application.service")
                                         && !type.getName().equals(GUIDANCE_PRESENTER));

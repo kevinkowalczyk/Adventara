@@ -28,7 +28,7 @@ class SkillBoundaryRulesTest {
             DescribedPredicate.describe("skill application services, outbound ports or infrastructure",
                     type -> {
                         String packageName = type.getPackageName();
-                        return packageName.equals(SKILLS + ".application.port")
+                        return packageName.equals(SKILLS + ".application.port.outbound")
                                 || packageName.startsWith(SKILLS + ".application.service")
                                 || packageName.startsWith(SKILLS + ".infrastructure");
                     });

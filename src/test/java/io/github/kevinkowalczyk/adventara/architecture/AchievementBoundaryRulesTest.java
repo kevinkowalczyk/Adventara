@@ -28,7 +28,7 @@ class AchievementBoundaryRulesTest {
             DescribedPredicate.describe("achievement application services, outbound ports or infrastructure",
                     type -> {
                         String packageName = type.getPackageName();
-                        return packageName.equals(ACHIEVEMENT + ".application.port")
+                        return packageName.equals(ACHIEVEMENT + ".application.port.outbound")
                                 || packageName.startsWith(ACHIEVEMENT + ".application.service")
                                 || packageName.startsWith(ACHIEVEMENT + ".infrastructure");
                     });

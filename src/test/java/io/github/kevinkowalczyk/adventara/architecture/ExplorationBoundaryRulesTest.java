@@ -29,7 +29,7 @@ class ExplorationBoundaryRulesTest {
                     "exploration application services, outbound ports, infrastructure or platform code",
                     type -> {
                         String packageName = type.getPackageName();
-                        return packageName.equals(EXPLORATION + ".application.port")
+                        return packageName.equals(EXPLORATION + ".application.port.outbound")
                                 || packageName.startsWith(EXPLORATION + ".application.service")
                                 || packageName.startsWith(EXPLORATION + ".infrastructure")
                                 || packageName.startsWith(EXPLORATION + ".bukkit");
@@ -48,7 +48,7 @@ class ExplorationBoundaryRulesTest {
             .that().resideInAPackage(EXPLORATION + ".bukkit.listener..")
             .should().dependOnClassesThat().resideInAnyPackage(
                     EXPLORATION + ".infrastructure..", EXPLORATION + ".application.service..",
-                    EXPLORATION + ".application.port")
+                    EXPLORATION + ".application.port.outbound")
             .because("listeners capture platform values and call inbound ports");
 
     @ArchTest

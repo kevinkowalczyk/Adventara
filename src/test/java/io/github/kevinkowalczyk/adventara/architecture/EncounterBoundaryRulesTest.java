@@ -35,7 +35,7 @@ class EncounterBoundaryRulesTest {
                     "encounter application services, outbound ports, infrastructure or platform code",
                     type -> {
                         String packageName = type.getPackageName();
-                        return packageName.equals(ENCOUNTERS + ".application.port")
+                        return packageName.equals(ENCOUNTERS + ".application.port.outbound")
                                 || packageName.startsWith(ENCOUNTERS + ".application.service")
                                 || packageName.startsWith(ENCOUNTERS + ".infrastructure")
                                 || packageName.startsWith(ENCOUNTERS + ".bukkit");
