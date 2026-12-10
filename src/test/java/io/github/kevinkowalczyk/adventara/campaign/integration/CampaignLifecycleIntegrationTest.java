@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.integration;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.campaign.application.service.CampaignLifecycleService;
@@ -57,10 +58,10 @@ class CampaignLifecycleIntegrationTest {
     private static final String START_CAMPAIGN_ID = "starter_campaign";
     private static final String SECOND_CAMPAIGN_ID = "second_campaign";
     private static final String FOLLOW_UP_CAMPAIGN_ID = "follow_up_campaign";
-    private static final String START_QUEST = "Starter Quest";
-    private static final String SECOND_QUEST = "Second Quest";
-    private static final String FOLLOW_UP_QUEST = "Follow-up Quest";
-    private static final String STANDALONE_QUEST = "Standalone Quest";
+    private static final QuestId START_QUEST = QuestId.of("Starter Quest");
+    private static final QuestId SECOND_QUEST = QuestId.of("Second Quest");
+    private static final QuestId FOLLOW_UP_QUEST = QuestId.of("Follow-up Quest");
+    private static final QuestId STANDALONE_QUEST = QuestId.of("Standalone Quest");
 
     @Autowired
     private CampaignLifecycleService campaignLifecycleService;
@@ -285,7 +286,7 @@ class CampaignLifecycleIntegrationTest {
     void completeFinalQuest_ShouldCompleteCampaignAndMakeDependentCampaignAvailable() {
         // Arrange
         initializePlayerData();
-        progressQuestToReady(START_CAMPAIGN_ID, START_QUEST);
+        progressQuestToReady(START_CAMPAIGN_ID, START_QUEST.value());
 
         // Act
         questLifecycleService.interact(playerId, START_QUEST);
@@ -347,8 +348,8 @@ class CampaignLifecycleIntegrationTest {
      */
     private void progressQuestToReady(String campaignId, String questName) {
         campaignLifecycleService.interact(playerId, campaignId);
-        questLifecycleService.interact(playerId, questName);
-        questLifecycleService.markReady(playerId, questName);
+        questLifecycleService.interact(playerId, QuestId.of(questName));
+        questLifecycleService.markReady(playerId, QuestId.of(questName));
     }
 
     /**
@@ -371,10 +372,10 @@ class CampaignLifecycleIntegrationTest {
         @Primary
         QuestDefinitionSource questDefinitions() {
             return new InMemoryQuestDefinitions(List.of(
-                    quest(START_QUEST),
-                    quest(SECOND_QUEST),
-                    quest(FOLLOW_UP_QUEST),
-                    quest(STANDALONE_QUEST)
+                    quest(START_QUEST.value()),
+                    quest(SECOND_QUEST.value()),
+                    quest(FOLLOW_UP_QUEST.value()),
+                    quest(STANDALONE_QUEST.value())
             ));
         }
 
@@ -417,7 +418,7 @@ class CampaignLifecycleIntegrationTest {
 
         private static Quest quest(String name) {
             return Quest.builder()
-                    .id(name)
+                    .id(QuestId.of(name))
                     .name(name)
                     .method(Availability.DEFAULT)
                     .questType(QuestType.FARMING)

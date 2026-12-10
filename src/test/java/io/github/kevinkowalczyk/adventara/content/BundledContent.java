@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.content;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.definition.mapper.RewardItemMapper;
 import io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.definition.parser.RewardsParserYamlImpl;
 import io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.definition.registry.InMemoryRewardItemDefinitionSource;
@@ -52,7 +53,7 @@ public final class BundledContent {
             new InMemoryRewardItemDefinitionSource(() -> new RewardsParserYamlImpl().parse(input),
                     new RewardDefinitionValidator(TestRewardItemTypeCatalog.vanilla()), new RewardItemMapper())
                     .getAll().keySet());
-    final Map<String, Quest> quests = new LinkedHashMap<>();
+    final Map<QuestId, Quest> quests = new LinkedHashMap<>();
     final Map<String, Dialogue> dialogues = new LinkedHashMap<>();
 
     public BundledContent() {

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.delivery.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.delivery.domain.ItemKey;
 import io.github.kevinkowalczyk.adventara.delivery.domain.RemovalResult;
 import io.github.kevinkowalczyk.adventara.delivery.application.port.PlayerItemGateway;
@@ -28,7 +29,7 @@ import static org.mockito.Mockito.*;
 class QuestDeliveryServiceTest {
 
     private static final String NPC = "village_warden";
-    private static final String QUEST = "supplies_for_the_watch";
+    private static final QuestId QUEST = QuestId.of("supplies_for_the_watch");
     private static final String OBJECTIVE = "deliver_logs";
     private static final ItemKey ITEM = ItemKey.parse("oak_log");
     private static final int REQUIRED = 16;

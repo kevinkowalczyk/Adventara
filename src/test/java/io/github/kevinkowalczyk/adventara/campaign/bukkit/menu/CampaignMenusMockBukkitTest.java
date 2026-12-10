@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.bukkit.menu;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.bukkit.gui.guidance.GuidanceSidebarControl;
@@ -137,13 +138,14 @@ class CampaignMenusMockBukkitTest extends MockBukkitMenuTestBase {
     private static CampaignPathNodeCard node(String id, String title, String symbol,
             boolean glint, boolean hidden) {
         String icon = hidden ? "minecraft:gray_stained_glass_pane" : "minecraft:compass";
-        return new CampaignPathNodeCard(id, title, icon, symbol, glint, hidden);
+        return new CampaignPathNodeCard(
+                hidden ? Optional.empty() : Optional.of(QuestId.of(id)), title, icon, symbol, glint, hidden);
     }
 
     private static CampaignGuidanceStepCard step(String quest, CampaignGuidanceAction action) {
         String title = action == CampaignGuidanceAction.CLAIM_REWARD
                 ? "Claim rewards of " + quest : "Accept " + quest;
-        return new CampaignGuidanceStepCard(quest, action, "minecraft:chest", title,
+        return new CampaignGuidanceStepCard(QuestId.of(quest), action, "minecraft:chest", title,
                 List.of(), action == CampaignGuidanceAction.CLAIM_REWARD,
                 action == CampaignGuidanceAction.TRACK_OBJECTIVES
                         ? Optional.of(new GuidanceLocation("world", 12, 64, 14))

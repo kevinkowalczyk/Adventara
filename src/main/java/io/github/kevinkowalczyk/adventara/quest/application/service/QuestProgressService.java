@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
@@ -43,28 +44,28 @@ public class QuestProgressService implements QuestProgressQuery, QuestProgressRe
     private final DomainEventPublisher eventPublisher;
 
     @Override
-    public int currentProgress(UUID player, String questKey, String objectiveKey) {
-        return store.get(player, questKey)
+    public int currentProgress(UUID player, QuestId questId, String objectiveKey) {
+        return store.get(player, questId)
                 .map(progress -> progress.getProgress(objectiveKey))
                 .orElse(0);
     }
 
     @Override
-    public Map<String, Integer> progressOf(UUID player, String questKey) {
-        return store.get(player, questKey)
+    public Map<String, Integer> progressOf(UUID player, QuestId questId) {
+        return store.get(player, questId)
                 .map(QuestProgress::asMap)
                 .orElse(Map.of());
     }
 
     @Override
-    public Map<String, Map<String, Integer>> allProgressOf(UUID player) {
+    public Map<QuestId, Map<String, Integer>> allProgressOf(UUID player) {
         return store.getAll(player).entrySet().stream()
                 .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, entry -> entry.getValue().asMap()));
     }
 
     @Override
-    public void addDeliveryProgress(UUID player, String questKey, String objectiveKey, int amount) {
-        Optional<Quest> quest = catalog.getQuest(questKey);
+    public void addDeliveryProgress(UUID player, QuestId questId, String objectiveKey, int amount) {
+        Optional<Quest> quest = catalog.getQuest(questId);
 
         if (quest.isEmpty()) {
             return;
@@ -78,10 +79,10 @@ public class QuestProgressService implements QuestProgressQuery, QuestProgressRe
             return;
         }
 
-        store.get(player, questKey).ifPresent(progress ->
+        store.get(player, questId).ifPresent(progress ->
                 applyProgressChange(
                         player,
-                        questKey,
+                        questId,
                         quest.get(),
                         progress,
                         () -> progress.increaseProgress(objective.get(), amount)
@@ -92,8 +93,8 @@ public class QuestProgressService implements QuestProgressQuery, QuestProgressRe
     @Override
     public void onBlockBreak(UUID player, BlockSource source) {
         Objects.requireNonNull(source, "source");
-        store.getAll(player).forEach((questKey, progress) ->
-                updateQuestProgress(player, questKey, progress,
+        store.getAll(player).forEach((questId, progress) ->
+                updateQuestProgress(player, questId, progress,
                         (quest, tracker) -> tracker.registerBlockBreak(source, quest.objectives())));
     }
 
@@ -101,8 +102,8 @@ public class QuestProgressService implements QuestProgressQuery, QuestProgressRe
     public void onEntityKill(UUID player, EnemyKey source, WorldPosition deathPosition) {
         Objects.requireNonNull(source, "source");
         Objects.requireNonNull(deathPosition, "deathPosition");
-        store.getAll(player).forEach((questKey, progress) ->
-                updateQuestProgress(player, questKey, progress,
+        store.getAll(player).forEach((questId, progress) ->
+                updateQuestProgress(player, questId, progress,
                         (quest, tracker) -> tracker.registerEntityKill(
                                 source, quest.objectives(), deathPosition)));
     }
@@ -110,8 +111,8 @@ public class QuestProgressService implements QuestProgressQuery, QuestProgressRe
     @Override
     public void onStructureDiscovery(UUID player, StructureType structure) {
         Objects.requireNonNull(structure, "structure");
-        store.getAll(player).forEach((questKey, progress) ->
-                updateQuestProgress(player, questKey, progress,
+        store.getAll(player).forEach((questId, progress) ->
+                updateQuestProgress(player, questId, progress,
                         (quest, tracker) -> tracker.registerStructureDiscovery(
                                 structure, quest.objectives())));
     }
@@ -120,8 +121,8 @@ public class QuestProgressService implements QuestProgressQuery, QuestProgressRe
      * Creates an empty tracker for every objective of a quest that was just activated.
      * Unknown quests are ignored.
      */
-    public void startTracking(UUID player, String questKey) {
-        catalog.getQuest(questKey).ifPresent(quest -> {
+    public void startTracking(UUID player, QuestId questId) {
+        catalog.getQuest(questId).ifPresent(quest -> {
             Map<String, Integer> progress = new HashMap<>();
             Map<String, QuestProgressMileStone> milestones = new HashMap<>();
 
@@ -130,7 +131,7 @@ public class QuestProgressService implements QuestProgressQuery, QuestProgressRe
                 milestones.put(objective.getKey(), QuestProgressMileStone.NONE);
             }
 
-            store.put(player, questKey, new QuestProgress(progress, milestones));
+            store.put(player, questId, new QuestProgress(progress, milestones));
         });
     }
 
@@ -138,27 +139,27 @@ public class QuestProgressService implements QuestProgressQuery, QuestProgressRe
      * Drops the tracker of a quest that is no longer active. The persisted rows are deleted by
      * the next player save, ordered before any tracker that is started again for the same quest.
      */
-    public void stopTracking(UUID player, String questKey) {
-        store.removeProgress(player, questKey);
+    public void stopTracking(UUID player, QuestId questId) {
+        store.removeProgress(player, questId);
     }
 
     /** Updates one tracked quest and preserves its shared dirty, milestone and readiness rules. */
-    private void updateQuestProgress(UUID player, String questKey, QuestProgress progress,
+    private void updateQuestProgress(UUID player, QuestId questId, QuestProgress progress,
                                      BiPredicate<Quest, QuestProgress> update) {
-        Optional<Quest> quest = catalog.getQuest(questKey);
+        Optional<Quest> quest = catalog.getQuest(questId);
 
         if (quest.isEmpty()) {
             log.warn(
                     "Skipping progress for player {} because quest definition '{}' no longer exists",
                     player,
-                    questKey
+                    questId
             );
             return;
         }
 
         applyProgressChange(
                 player,
-                questKey,
+                questId,
                 quest.get(),
                 progress,
                 () -> update.test(quest.get(), progress)
@@ -168,7 +169,7 @@ public class QuestProgressService implements QuestProgressQuery, QuestProgressRe
     /** Publishes progress and readiness once after applying one quest-level update. */
     private void applyProgressChange(
             UUID player,
-            String questKey,
+            QuestId questId,
             Quest quest,
             QuestProgress progress,
             BooleanSupplier update
@@ -184,11 +185,11 @@ public class QuestProgressService implements QuestProgressQuery, QuestProgressRe
         }
 
         if (changed) {
-            eventPublisher.publish(new ProgressUpdatedEvent(player, questKey));
+            eventPublisher.publish(new ProgressUpdatedEvent(player, questId));
         }
 
         if (!wasCompleted && isCompleted) {
-            eventPublisher.publish(new QuestReadyEvent(player, questKey));
+            eventPublisher.publish(new QuestReadyEvent(player, questId));
         }
     }
 

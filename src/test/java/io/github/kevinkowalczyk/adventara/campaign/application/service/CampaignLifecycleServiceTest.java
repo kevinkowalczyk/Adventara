@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -35,8 +36,8 @@ class CampaignLifecycleServiceTest {
     private static final String CAMPAIGN = "school_playtest";
     private static final String OTHER_CAMPAIGN = "main_story";
     private static final String NEXT_CAMPAIGN = "follow_up";
-    private static final String START_QUEST = "WelcomeToTheVillage";
-    private static final String FINAL_QUEST = "VillageTrial";
+    private static final QuestId START_QUEST = QuestId.of("WelcomeToTheVillage");
+    private static final QuestId FINAL_QUEST = QuestId.of("VillageTrial");
 
     /** Events and quest unlocks in the order they happened. */
     private final List<Object> timeline = new ArrayList<>();
@@ -50,8 +51,8 @@ class CampaignLifecycleServiceTest {
         }
 
         @Override
-        public void unlockEligible(UUID playerId, Collection<String> questKeys) {
-            timeline.add("unlock " + questKeys);
+        public void unlockEligible(UUID playerId, Collection<QuestId> questIds) {
+            timeline.add("unlock " + questIds);
         }
     };
     private final CampaignLifecycleService lifecycle =
@@ -69,7 +70,7 @@ class CampaignLifecycleServiceTest {
         when(campaigns.findById(CAMPAIGN)).thenReturn(Optional.of(campaign));
         when(campaigns.findById(OTHER_CAMPAIGN)).thenReturn(Optional.of(campaign(OTHER_CAMPAIGN)));
         when(campaigns.findById(NEXT_CAMPAIGN)).thenReturn(Optional.of(next));
-        when(campaigns.getQuestKeys(CAMPAIGN)).thenReturn(List.of(START_QUEST, FINAL_QUEST));
+        when(campaigns.getQuestIds(CAMPAIGN)).thenReturn(List.of(START_QUEST, FINAL_QUEST));
         when(campaigns.findCampaignIdForQuest(START_QUEST)).thenReturn(Optional.of(CAMPAIGN));
         when(campaigns.findCampaignIdForQuest(FINAL_QUEST)).thenReturn(Optional.of(CAMPAIGN));
     }
@@ -259,7 +260,7 @@ class CampaignLifecycleServiceTest {
 
     @Test
     void completeCampaignForFinalQuest_ShouldIgnoreStandaloneQuests() {
-        lifecycle.completeCampaignForFinalQuest(PLAYER, "DailyChallenge");
+        lifecycle.completeCampaignForFinalQuest(PLAYER, QuestId.of("DailyChallenge"));
 
         assertThat(timeline).isEmpty();
     }
@@ -267,11 +268,11 @@ class CampaignLifecycleServiceTest {
     @Test
     void completeCampaignForFinalQuest_ShouldIgnoreMissingDefinitionOrCompletionRule() {
         given(OTHER_CAMPAIGN, CampaignStatus.IN_PROGRESS);
-        when(campaigns.findCampaignIdForQuest("orphan")).thenReturn(Optional.of("removed"));
-        when(campaigns.findCampaignIdForQuest("no_rule")).thenReturn(Optional.of(OTHER_CAMPAIGN));
+        when(campaigns.findCampaignIdForQuest(QuestId.of("orphan"))).thenReturn(Optional.of("removed"));
+        when(campaigns.findCampaignIdForQuest(QuestId.of("no_rule"))).thenReturn(Optional.of(OTHER_CAMPAIGN));
 
-        lifecycle.completeCampaignForFinalQuest(PLAYER, "orphan");
-        lifecycle.completeCampaignForFinalQuest(PLAYER, "no_rule");
+        lifecycle.completeCampaignForFinalQuest(PLAYER, QuestId.of("orphan"));
+        lifecycle.completeCampaignForFinalQuest(PLAYER, QuestId.of("no_rule"));
 
         assertThat(store.get(PLAYER, OTHER_CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
         assertThat(timeline).isEmpty();

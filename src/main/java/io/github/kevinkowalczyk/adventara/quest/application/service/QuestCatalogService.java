@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.application.port.QuestDefinitionSource;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.NpcQuestDirectory;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
@@ -24,8 +25,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class QuestCatalogService implements QuestCatalogQuery, NpcQuestDirectory {
 
-    private final Map<String, Quest> quests;
-    private final Map<String, Quest> playableQuests;
+    private final Map<QuestId, Quest> quests;
+    private final Map<QuestId, Quest> playableQuests;
     private final Map<String, List<Quest>> offersByNpc;
     private final Map<String, List<Quest>> deliveriesByNpc;
 
@@ -42,17 +43,17 @@ public class QuestCatalogService implements QuestCatalogQuery, NpcQuestDirectory
     }
 
     @Override
-    public Optional<Quest> getQuest(String questKey) {
-        return questKey == null ? Optional.empty() : Optional.ofNullable(quests.get(questKey));
+    public Optional<Quest> getQuest(QuestId questId) {
+        return questId == null ? Optional.empty() : Optional.ofNullable(quests.get(questId));
     }
 
     @Override
-    public Map<String, Quest> playableQuests() {
+    public Map<QuestId, Quest> playableQuests() {
         return playableQuests;
     }
 
     @Override
-    public Map<String, Quest> allQuests() {
+    public Map<QuestId, Quest> allQuests() {
         return quests;
     }
 

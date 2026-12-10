@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.card;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.guidance.SidebarPresence;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.lore.Lore;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.style.StatusStyle;
@@ -25,7 +26,7 @@ import java.util.Optional;
  * @param sidebar whether the quest is on the sidebar, pinned or through the tracked story
  */
 public record QuestDetail(
-        String questId,
+        QuestId questId,
         String name,
         StatusStyle style,
         String statusLabel,

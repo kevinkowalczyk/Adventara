@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.CampaignStateStore;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignCompletionUseCase;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignInteractionUseCase;
@@ -86,7 +87,7 @@ public class CampaignLifecycleService implements CampaignInteractionUseCase, Cam
         store.put(playerId, campaignId, CampaignStatus.IN_PROGRESS);
         store.setTrackedCampaign(playerId, campaignId);
         eventPublisher.publish(new CampaignActivatedEvent(playerId, campaignId));
-        questUnlocks.unlockEligible(playerId, campaignRepository.getQuestKeys(campaignId));
+        questUnlocks.unlockEligible(playerId, campaignRepository.getQuestIds(campaignId));
     }
 
     /** IN_PROGRESS -> COMPLETED; clears own tracking, publishes, then unlocks dependents. */
@@ -106,11 +107,11 @@ public class CampaignLifecycleService implements CampaignInteractionUseCase, Cam
     }
 
     @Override
-    public void completeCampaignForFinalQuest(UUID playerId, String questKey) {
-        campaignRepository.findCampaignIdForQuest(questKey)
+    public void completeCampaignForFinalQuest(UUID playerId, QuestId questId) {
+        campaignRepository.findCampaignIdForQuest(questId)
                 .flatMap(campaignRepository::findById)
                 .filter(campaign -> campaign.getCompletion() != null)
-                .filter(campaign -> questKey.equals(campaign.getCompletion().getFinalQuest()))
+                .filter(campaign -> questId.equals(campaign.getCompletion().getFinalQuest()))
                 .ifPresent(campaign -> completeCampaign(playerId, campaign.getId()));
     }
 

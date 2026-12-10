@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.integration;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
@@ -46,7 +47,7 @@ import org.junit.jupiter.api.Test;
 
 public class QuestSourceProgressIntegrationTest {
 
-    private static final String QUEST_ID = "source_targets";
+    private static final QuestId QUEST_ID = QuestId.of("source_targets");
     private final UUID player = UUID.randomUUID();
     private final EventBus eventBus = new EventBus();
     private final SkillExperienceRecorder skills = mock(SkillExperienceRecorder.class);

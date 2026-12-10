@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.tracker.sidebar;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGuidanceAction;
@@ -36,13 +37,13 @@ class SidebarStepTextTest {
 
     @Test
     void of_ShouldShortenLongQuestNames() {
-        CampaignGuidanceStep step = new CampaignGuidanceStep("long", "The Extremely Long Quest Name of Ashwood",
+        CampaignGuidanceStep step = new CampaignGuidanceStep(QuestId.of("long"), "The Extremely Long Quest Name of Ashwood",
                 CampaignGuidanceAction.CLAIM_REWARD, Optional.empty(), List.of());
 
         assertThat(SidebarStepText.of(step)).contains("Claim: The Extremely Long…");
     }
 
     private static CampaignGuidanceStep step(CampaignGuidanceAction action, Optional<CampaignGuidanceContact> contact) {
-        return new CampaignGuidanceStep("defend", "Defend Ashwood", action, contact, List.of());
+        return new CampaignGuidanceStep(QuestId.of("defend"), "Defend Ashwood", action, contact, List.of());
     }
 }

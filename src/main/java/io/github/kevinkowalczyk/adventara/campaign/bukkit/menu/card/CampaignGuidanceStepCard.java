@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.bukkit.menu.card;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGuidanceAction;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGuidanceContact;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGuidanceObjective;
@@ -11,7 +12,7 @@ import java.util.Optional;
 
 /** Bukkit-free card content for one structured guidance action. */
 public record CampaignGuidanceStepCard(
-        String questId,
+        QuestId questId,
         CampaignGuidanceAction action,
         String iconKey,
         String title,

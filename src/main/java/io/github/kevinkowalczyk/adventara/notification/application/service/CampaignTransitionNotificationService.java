@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.notification.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.TaskHandle;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGuidance;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGuidanceAction;
@@ -304,7 +305,7 @@ public class CampaignTransitionNotificationService implements CampaignTransition
                 .filter(transition -> transition.kind() == Kind.CAMPAIGN_COMPLETED)
                 .toList();
         for (CampaignTransition completedCampaign : completedCampaigns) {
-            String finalQuest = campaignRepository.findById(completedCampaign.subjectId())
+            QuestId finalQuest = campaignRepository.findById(completedCampaign.subjectId())
                     .map(Campaign::getCompletion)
                     .map(completion -> completion.getFinalQuest()).orElse(null);
             if (finalQuest != null) {
@@ -321,10 +322,10 @@ public class CampaignTransitionNotificationService implements CampaignTransition
     private String guidanceFor(CampaignTransition foreground, CampaignGuidance guidance) {
         if (foreground.kind() == Kind.CAMPAIGN_COMPLETED) {
             String campaign = campaignName(foreground.subjectId());
-            String finalQuestId = campaignRepository.findById(foreground.subjectId())
+            QuestId finalQuestId = campaignRepository.findById(foreground.subjectId())
                     .map(Campaign::getCompletion)
                     .map(completion -> completion.getFinalQuest()).orElse(null);
-            String quest = finalQuestId == null ? "The final quest" : questName(finalQuestId);
+            String quest = finalQuestId == null ? "The final quest" : questName(finalQuestId.value());
             return quest + " and the " + campaign
                     + " campaign are complete. Open Campaigns to choose your next adventure.";
         }
@@ -376,7 +377,7 @@ public class CampaignTransitionNotificationService implements CampaignTransition
 
     /** Resolves a display name, retaining the identifier if the definition disappeared. */
     private String questName(String questId) {
-        return questCatalog.getQuest(questId)
+        return questCatalog.getQuest(QuestId.of(questId))
                 .map(quest -> quest.name())
                 .orElse(questId);
     }

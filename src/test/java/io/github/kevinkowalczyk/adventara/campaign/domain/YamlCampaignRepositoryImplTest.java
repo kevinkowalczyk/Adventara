@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.domain;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.exceptions.CampaignException;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.loader.CampaignLoader;
@@ -13,6 +14,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.stream.Stream;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -27,9 +29,9 @@ class YamlCampaignRepositoryImplTest {
     private static final String SECOND_CAMPAIGN_ID = "second";
     private static final String STORY_CAMPAIGN_FILE = "story.yml";
     private static final String CAMPAIGNS_FILE = "campaigns.yml";
-    private static final String CAMPAIGN_QUEST_NAME = "Campaign Quest";
-    private static final String STANDALONE_QUEST_NAME = "Standalone Quest";
-    private static final String UNKNOWN_ID = "missing";
+    private static final QuestId CAMPAIGN_QUEST_NAME = QuestId.of("Campaign Quest");
+    private static final QuestId STANDALONE_QUEST_NAME = QuestId.of("Standalone Quest");
+    private static final QuestId UNKNOWN_ID = QuestId.of("missing");
 
     @Mock
     private CampaignLoader campaignLoader;
@@ -59,13 +61,13 @@ class YamlCampaignRepositoryImplTest {
         assertThat(repository.findAll())
                 .as("all loaded campaign definitions should be retained")
                 .containsExactly(storyCampaign);
-        assertThat(repository.getQuestKeys(STORY_CAMPAIGN_ID))
+        assertThat(repository.getQuestIds(STORY_CAMPAIGN_ID))
                 .as("the campaign should retain its assigned quest names")
                 .containsExactly(CAMPAIGN_QUEST_NAME);
         assertThat(repository.findCampaignIdForQuest(CAMPAIGN_QUEST_NAME))
                 .as("a campaign quest should resolve to its owning campaign")
                 .contains(STORY_CAMPAIGN_ID);
-        assertThat(repository.getStandaloneQuestNames())
+        assertThat(repository.getStandaloneQuestIds())
                 .as("quests not assigned to a campaign should remain standalone")
                 .containsExactly(STANDALONE_QUEST_NAME);
     }
@@ -84,10 +86,10 @@ class YamlCampaignRepositoryImplTest {
         );
 
         // Assert
-        assertThat(repository.findById(UNKNOWN_ID))
+        assertThat(repository.findById(UNKNOWN_ID.value()))
                 .as("unknown campaigns should not resolve to a definition")
                 .isEmpty();
-        assertThat(repository.getQuestKeys(UNKNOWN_ID))
+        assertThat(repository.getQuestIds(UNKNOWN_ID.value()))
                 .as("unknown campaigns should not expose quest names")
                 .isEmpty();
         assertThat(repository.findCampaignIdForQuest(UNKNOWN_ID))
@@ -136,7 +138,7 @@ class YamlCampaignRepositoryImplTest {
                 .hasCause(cause);
     }
 
-    private Campaign campaign(String id, String... questNames) {
+    private Campaign campaign(String id, QuestId... questNames) {
         Campaign campaign = new Campaign();
         campaign.setId(id);
         campaign.setQuests(List.of(questNames));

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.view;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.DeliveryObjective;
@@ -34,10 +35,10 @@ public final class QuestViewAssembler {
     public List<QuestView> assemble(
             UUID player,
             Collection<Quest> quests,
-            Map<String, QuestStatus> statuses,
+            Map<QuestId, QuestStatus> statuses,
             Optional<String> activatedViaNpc
     ) {
-        Set<String> completedQuests = statuses.entrySet().stream()
+        Set<QuestId> completedQuests = statuses.entrySet().stream()
                 .filter(entry -> entry.getValue() == QuestStatus.COMPLETED)
                 .map(Map.Entry::getKey)
                 .collect(Collectors.toSet());
@@ -47,7 +48,7 @@ public final class QuestViewAssembler {
                 skills.snapshotsOf(player),
                 activatedViaNpc
         );
-        Map<String, Map<String, Integer>> progress = progressQuery.allProgressOf(player);
+        Map<QuestId, Map<String, Integer>> progress = progressQuery.allProgressOf(player);
         Map<String, String> npcNames = new HashMap<>();
 
         return quests.stream()

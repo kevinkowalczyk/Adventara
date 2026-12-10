@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.dialogue.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -62,7 +63,7 @@ class DialogueConversationServiceTest {
         return new DialogueChoice(text, null, null, DialogueAction.CLOSE);
     }
 
-    private static ConditionContext context(Map<String, QuestStatus> quests) {
+    private static ConditionContext context(Map<QuestId, QuestStatus> quests) {
         return new ConditionContext(quests, List.of(), Map.of());
     }
 
@@ -79,7 +80,7 @@ class DialogueConversationServiceTest {
 
         definitions.put(NPC, new Dialogue("locked", "start",
                 Map.of("start", new DialogueNode("Hi", List.of())),
-                List.of(new QuestCondition("q", QuestStatus.COMPLETED)), 0));
+                List.of(new QuestCondition(QuestId.of("q"), QuestStatus.COMPLETED)), 0));
         assertThat(service.start(PLAYER, NPC, NONE)).isFalse();
         assertThat(service.isActive(PLAYER)).isFalse();
         assertThat(presenter.views()).isEmpty();
@@ -183,14 +184,14 @@ class DialogueConversationServiceTest {
 
     @Test
     void handleInput_ShouldLeaveBeforeConfirmingAndEndTheSession() {
-        givenDialogue(new DialogueChoice("Help", null, "q", null, DialogueAction.ACCEPT_QUEST, List.of()));
+        givenDialogue(new DialogueChoice("Help", null, QuestId.of("q"), null, DialogueAction.ACCEPT_QUEST, List.of()));
         service.start(PLAYER, NPC, NONE);
 
         service.handleInput(PLAYER, new DialogueInput(false, false, true, true));
 
         assertThat(service.isActive(PLAYER)).isFalse();
         assertThat(lock.isLocked(PLAYER)).isFalse();
-        verify(quests, never()).acceptFromDialogue(PLAYER, "q");
+        verify(quests, never()).acceptFromDialogue(PLAYER, QuestId.of("q"));
     }
 
     @Test
@@ -228,12 +229,12 @@ class DialogueConversationServiceTest {
 
     @Test
     void confirm_ShouldAcceptTheQuestOnlyAfterTheSessionEnded() {
-        givenDialogue(new DialogueChoice("Accept", null, "visible", null, DialogueAction.ACCEPT_QUEST, List.of()));
+        givenDialogue(new DialogueChoice("Accept", null, QuestId.of("visible"), null, DialogueAction.ACCEPT_QUEST, List.of()));
         service.start(PLAYER, NPC, NONE);
 
         service.handleInput(PLAYER, JUMP);
 
-        verify(quests).acceptFromDialogue(PLAYER, "visible");
+        verify(quests).acceptFromDialogue(PLAYER, QuestId.of("visible"));
         assertThat(service.isActive(PLAYER)).isFalse();
         assertThat(presenter.closedSessions()).hasSize(1);
     }
@@ -257,7 +258,7 @@ class DialogueConversationServiceTest {
     @Test
     void confirm_ShouldAdvanceToTheNextNodeWithItsAvailableChoices() {
         DialogueChoice hidden = new DialogueChoice("Hidden", null, null, null, DialogueAction.CLOSE,
-                List.of(new QuestCondition("q", QuestStatus.COMPLETED)));
+                List.of(new QuestCondition(QuestId.of("q"), QuestStatus.COMPLETED)));
         DialogueChoice visible = close("Visible");
         Dialogue dialogue = new Dialogue("intro", "start", Map.of(
                 "start", new DialogueNode("Hello", List.of(new DialogueChoice("Next", "follow", null, null))),
@@ -275,26 +276,26 @@ class DialogueConversationServiceTest {
 
     @Test
     void confirm_ShouldRefreshWithoutActingWhenTheChoiceBecameUnavailable() {
-        DialogueChoice offer = new DialogueChoice("Accept", null, "quest", null,
-                DialogueAction.ACCEPT_QUEST, List.of(new QuestCondition("gate", QuestStatus.COMPLETED)));
+        DialogueChoice offer = new DialogueChoice("Accept", null, QuestId.of("quest"), null,
+                DialogueAction.ACCEPT_QUEST, List.of(new QuestCondition(QuestId.of("gate"), QuestStatus.COMPLETED)));
         givenDialogue(offer);
-        conditions.set(context(Map.of("gate", QuestStatus.COMPLETED)));
+        conditions.set(context(Map.of(QuestId.of("gate"), QuestStatus.COMPLETED)));
         service.start(PLAYER, NPC, NONE);
-        conditions.set(context(Map.of("gate", QuestStatus.ACTIVE)));
+        conditions.set(context(Map.of(QuestId.of("gate"), QuestStatus.ACTIVE)));
 
         service.handleInput(PLAYER, JUMP);
 
         assertThat(service.isActive(PLAYER)).isTrue();
-        verify(quests, never()).acceptFromDialogue(PLAYER, "quest");
+        verify(quests, never()).acceptFromDialogue(PLAYER, QuestId.of("quest"));
         assertThat(presenter.lastView().choiceTexts()).isEmpty();
         assertThat(presenter.views()).hasSize(2);
     }
 
     @Test
     void start_ShouldShowOnlyAvailableChoicesAndConfirmThroughTheVisibleIndex() {
-        DialogueChoice hidden = new DialogueChoice("Hidden", null, "hidden_quest", null,
-                DialogueAction.ACCEPT_QUEST, List.of(new QuestCondition("gate", QuestStatus.COMPLETED)));
-        DialogueChoice visible = new DialogueChoice("Accept", null, "visible_quest", null,
+        DialogueChoice hidden = new DialogueChoice("Hidden", null, QuestId.of("hidden_quest"), null,
+                DialogueAction.ACCEPT_QUEST, List.of(new QuestCondition(QuestId.of("gate"), QuestStatus.COMPLETED)));
+        DialogueChoice visible = new DialogueChoice("Accept", null, QuestId.of("visible_quest"), null,
                 DialogueAction.ACCEPT_QUEST, List.of());
         givenDialogue(hidden, visible);
 
@@ -302,8 +303,8 @@ class DialogueConversationServiceTest {
         service.handleInput(PLAYER, JUMP);
 
         assertThat(presenter.views().getFirst().choiceTexts()).containsExactly("Accept");
-        verify(quests).acceptFromDialogue(PLAYER, "visible_quest");
-        verify(quests, never()).acceptFromDialogue(PLAYER, "hidden_quest");
+        verify(quests).acceptFromDialogue(PLAYER, QuestId.of("visible_quest"));
+        verify(quests, never()).acceptFromDialogue(PLAYER, QuestId.of("hidden_quest"));
     }
 
     @Test

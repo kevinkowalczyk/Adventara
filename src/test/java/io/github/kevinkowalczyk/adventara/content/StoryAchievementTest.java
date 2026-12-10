@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.content;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.definition.Achievement;
@@ -27,14 +28,14 @@ class StoryAchievementTest {
     void groupedAchievements_ShouldCoverExactlyTheStoryCampaignsAndOptionalJobs() {
         Set<String> campaignIds = content.campaigns.stream().map(campaign -> campaign.getId())
                 .collect(Collectors.toSet());
-        Set<String> sideIds = new HashSet<>(content.quests.keySet());
+        Set<QuestId> sideIds = new HashSet<>(content.quests.keySet());
         content.campaigns.forEach(campaign -> sideIds.removeAll(campaign.getQuests()));
         assertThat(groups().values()).anySatisfy(group -> assertThat(targets(group))
                 .containsExactlyInAnyOrderElementsOf(campaignIds.stream()
                         .map(AchievementTarget.CampaignId::new).toList()));
         assertThat(groups().values()).anySatisfy(group -> assertThat(targets(group))
                 .containsExactlyInAnyOrderElementsOf(sideIds.stream()
-                        .map(AchievementTarget.QuestId::new).toList()));
+                        .map(id -> new AchievementTarget.QuestId(id.value())).toList()));
     }
 
     @Test

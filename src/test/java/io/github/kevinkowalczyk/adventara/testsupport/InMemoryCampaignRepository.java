@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignRepository;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
 
@@ -10,12 +11,12 @@ import java.util.stream.Collectors;
 public final class InMemoryCampaignRepository implements CampaignRepository {
 
     private final Map<String, Campaign> campaigns;
-    private final Map<String, String> campaignByQuest;
-    private final Set<String> standaloneQuests;
+    private final Map<QuestId, String> campaignByQuest;
+    private final Set<QuestId> standaloneQuests;
 
     public InMemoryCampaignRepository(
             Collection<Campaign> campaigns,
-            Set<String> standaloneQuests
+            Set<QuestId> standaloneQuests
     ) {
         // Keeps the configured order like the YAML repository.
         this.campaigns = Collections.unmodifiableMap(campaigns.stream()
@@ -48,19 +49,19 @@ public final class InMemoryCampaignRepository implements CampaignRepository {
     }
 
     @Override
-    public List<String> getQuestKeys(String campaignId) {
+    public List<QuestId> getQuestIds(String campaignId) {
         return findById(campaignId)
                 .map(Campaign::getQuests)
                 .orElseGet(List::of);
     }
 
     @Override
-    public Optional<String> findCampaignIdForQuest(String questName) {
+    public Optional<String> findCampaignIdForQuest(QuestId questName) {
         return Optional.ofNullable(campaignByQuest.get(questName));
     }
 
     @Override
-    public Set<String> getStandaloneQuestNames() {
+    public Collection<QuestId> getStandaloneQuestIds() {
         return standaloneQuests;
     }
 }

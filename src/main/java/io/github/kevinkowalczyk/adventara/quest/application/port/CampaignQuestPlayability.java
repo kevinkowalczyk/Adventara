@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.port;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import java.util.Set;
 import java.util.UUID;
 
@@ -11,5 +12,5 @@ public interface CampaignQuestPlayability {
      *
      * @return keys of standalone quests and quests of campaigns in progress
      */
-    Set<String> playableQuestKeys(UUID player);
+    Set<QuestId> playableQuestIds(UUID player);
 }

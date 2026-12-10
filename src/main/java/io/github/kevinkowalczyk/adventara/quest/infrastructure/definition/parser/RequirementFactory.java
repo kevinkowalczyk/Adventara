@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.CompletedQuestRequirement;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.Requirement;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.SkillLevelRequirement;
@@ -12,7 +13,7 @@ import org.springframework.stereotype.Component;
 public class RequirementFactory {
     public Requirement create(RequirementConfig config) {
         return switch (config.getType()) {
-            case QUEST -> new CompletedQuestRequirement(config.getQuest());
+            case QUEST -> new CompletedQuestRequirement(QuestId.of(config.getQuest()));
             case SKILL -> new SkillLevelRequirement(config.getSkill(), config.getLevel());
             case TALK_TO_NPC -> new TalkToNpcRequirement(config.getNpc());
         };

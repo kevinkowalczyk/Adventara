@@ -99,7 +99,7 @@ public final class CampaignDetailMenu extends AdventaraMenu {
                 MenuAction action = card.spoilerHidden()
                         ? new MenuAction(Map.of())
                         : MenuAction.builder().left(CampaignMenuTexts.OPEN_QUEST,
-                                () -> controller.openQuest(viewer, card.questId(), this)).build();
+                                () -> controller.openQuest(viewer, card.questId().orElseThrow(), this)).build();
                 set(MenuLayout.slot(1, column), pathItem(card, action), action);
                 if (index + 1 < end) {
                     set(MenuLayout.slot(1, column + 1), MenuItems.hidden(material("minecraft:iron_chain")));

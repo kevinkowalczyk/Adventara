@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.port.inbound;
 
-import java.util.Set;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
+import java.util.Collection;
 import java.util.UUID;
 
 /** Reads cached quest scopes exposed to a player-facing campaign or quest use case. */
@@ -15,10 +16,10 @@ public interface PlayerQuestScopeQuery {
      * @param playerId the player whose visible quest scope is read
      * @return the stable quest identifiers visible in the current scope
      */
-    Set<String> getCurrentQuestNames(UUID playerId);
+    Collection<QuestId> getCurrentQuestIds(UUID playerId);
 
     /**
-     * Returns only quests from the player's tracked campaign, or an empty set when none is tracked.
+     * Returns only quests from the player's tracked campaign, or an empty collection when none is tracked.
      *
      * <p>This synchronous cache query may run on any thread and does not mutate campaign or quest
      * state.</p>
@@ -26,7 +27,7 @@ public interface PlayerQuestScopeQuery {
      * @param playerId the player whose tracked campaign is read
      * @return quest identifiers from the tracked campaign
      */
-    Set<String> getTrackedCampaignQuestNames(UUID playerId);
+    Collection<QuestId> getTrackedCampaignQuestIds(UUID playerId);
 
     /**
      * Returns standalone quests plus quests from every in-progress campaign.
@@ -37,7 +38,7 @@ public interface PlayerQuestScopeQuery {
      * @param playerId the player whose active campaign scopes are read
      * @return quest identifiers from standalone and in-progress campaign scopes
      */
-    Set<String> getAllActiveQuestNames(UUID playerId);
+    Collection<QuestId> getAllActiveQuestIds(UUID playerId);
 
     /**
      * Returns every quest that is not assigned to a campaign.
@@ -46,7 +47,7 @@ public interface PlayerQuestScopeQuery {
      *
      * @return stable identifiers of standalone quests
      */
-    Set<String> getStandaloneQuestNames();
+    Collection<QuestId> getStandaloneQuestIds();
 
     /**
      * Returns dialogue quests the player has started, readied, or completed.
@@ -56,5 +57,5 @@ public interface PlayerQuestScopeQuery {
      * @param playerId the player whose dialogue quest visibility is read
      * @return stable identifiers of visible dialogue quests
      */
-    Set<String> getDialogueQuestNames(UUID playerId);
+    Collection<QuestId> getDialogueQuestIds(UUID playerId);
 }

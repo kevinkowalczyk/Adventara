@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.tracker;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.bukkit.coalescing.PlayerTaskCoalescer;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.guidance.GuidanceDisplayStatusQuery;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.guidance.GuidanceSidebarControl;
@@ -57,7 +58,7 @@ public class QuestTrackerService {
      *
      * @param onResult called in the player's context unless the player left before execution
      */
-    public void toggleTracking(UUID playerId, String questId, Consumer<TrackingResult> onResult) {
+    public void toggleTracking(UUID playerId, QuestId questId, Consumer<TrackingResult> onResult) {
         schedulePlayerAction(playerId, player -> {
             PlayerQuestTracker tracker = playerTrackers.computeIfAbsent(
                     playerId, ignored -> new PlayerQuestTracker(player, progressQuery));
@@ -92,7 +93,7 @@ public class QuestTrackerService {
     }
 
     /** The tracked story's active and ready quests, if the player shows story guidance. */
-    private Set<String> storyQuestIds(Player player) {
+    private Set<QuestId> storyQuestIds(Player player) {
         if (!sidebarControl.enabled(player)) {
             return Set.of();
         }
@@ -104,7 +105,7 @@ public class QuestTrackerService {
                 .orElse(Set.of());
     }
 
-    public void untrackQuest(UUID playerId, String questId) {
+    public void untrackQuest(UUID playerId, QuestId questId) {
         schedulePlayerAction(playerId, player -> {
             PlayerQuestTracker tracker = playerTrackers.get(playerId);
 
@@ -123,7 +124,7 @@ public class QuestTrackerService {
         schedulePlayerAction(playerId, player -> {
             PlayerQuestTracker tracker = playerTrackers.computeIfAbsent(
                     playerId, ignored -> new PlayerQuestTracker(player, progressQuery));
-            List<String> stored = pinStorage.load(player);
+            List<QuestId> stored = pinStorage.load(player);
             tracker.restorePins(stored, questCatalog::getQuest,
                     questId -> isTrackableQuest(playerId, questId));
             if (!tracker.pinOrder().equals(stored)) {
@@ -162,13 +163,13 @@ public class QuestTrackerService {
         });
     }
 
-    private boolean isTrackableQuest(UUID playerId, String questId) {
+    private boolean isTrackableQuest(UUID playerId, QuestId questId) {
         return statusQuery.statusOf(playerId, questId)
                 .map(QuestTrackerService::isTrackableStatus)
                 .orElse(false);
     }
 
-    private boolean isReady(UUID playerId, String questId) {
+    private boolean isReady(UUID playerId, QuestId questId) {
         return statusQuery.statusOf(playerId, questId).filter(QuestStatus.READY::equals).isPresent();
     }
 
@@ -215,7 +216,7 @@ public class QuestTrackerService {
         List<QuestSidebarLayout.SidebarQuest> storyQuests = path
                 .map(value -> activeCampaignQuests(value, tracker))
                 .orElse(List.of());
-        Set<String> storyQuestIds = storyQuests.stream()
+        Set<QuestId> storyQuestIds = storyQuests.stream()
                 .map(QuestSidebarLayout.SidebarQuest::id)
                 .collect(Collectors.toUnmodifiableSet());
         Optional<String> nextStep = campaignGuidanceQuery.getGuidance(playerId)

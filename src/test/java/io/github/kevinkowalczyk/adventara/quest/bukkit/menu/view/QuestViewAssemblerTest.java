@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.view;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.DeliveryObjective;
@@ -28,8 +29,8 @@ import static org.mockito.Mockito.when;
 class QuestViewAssemblerTest {
 
     private static final UUID PLAYER_ID = UUID.fromString("470bf704-91cd-4381-9439-24fa73510424");
-    private static final String QUEST_KEY = "deliver_supplies";
-    private static final String COMPLETED_QUEST_KEY = "gather_supplies";
+    private static final QuestId QUEST_KEY = QuestId.of("deliver_supplies");
+    private static final QuestId COMPLETED_QUEST_KEY = QuestId.of("gather_supplies");
     private static final String OBJECTIVE_KEY = "logs";
     private static final String NPC_ID = "village_guard";
     private static final String NPC_NAME = "Village Guard";
@@ -97,7 +98,7 @@ class QuestViewAssemblerTest {
         when(progressQuery.allProgressOf(PLAYER_ID)).thenReturn(Map.of());
         QuestViewAssembler assembler =
                 new QuestViewAssembler(progressQuery, skillService, npcRepository);
-        Map<String, QuestStatus> statuses = Map.of(QUEST_KEY, QuestStatus.READY);
+        Map<QuestId, QuestStatus> statuses = Map.of(QUEST_KEY, QuestStatus.READY);
 
         // Act
         QuestView journal = assembler.assemble(

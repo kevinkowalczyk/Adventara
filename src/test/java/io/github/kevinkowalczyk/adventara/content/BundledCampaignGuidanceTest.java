@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.content;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.bootstrap.config.DefaultDefinitionConfig;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGuidanceAction;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.GuidanceLocation;
@@ -102,7 +103,7 @@ class BundledCampaignGuidanceTest {
     private List<Campaign> campaignDefinitions;
     private List<NpcDefinition> npcDefinitions;
     private final PlayerDataReadinessQuery readiness = mock(PlayerDataReadinessQuery.class);
-    private final Map<String, Quest> quests = new LinkedHashMap<>();
+    private final Map<QuestId, Quest> quests = new LinkedHashMap<>();
     private final PlayerDataCacheImpl playerData = new PlayerDataCacheImpl();
     private final CampaignCacheImpl campaignCache = new CampaignCacheImpl(playerData);
     private final QuestStatusCacheImpl questStatuses = new QuestStatusCacheImpl(playerData);
@@ -216,7 +217,7 @@ class BundledCampaignGuidanceTest {
         for (Campaign campaign : campaignDefinitions) {
             reset(campaign);
             campaignLifecycle.interact(PLAYER, campaign.getId());
-            for (String id : campaign.getQuests()) {
+            for (QuestId id : campaign.getQuests()) {
                 // Apply production lifecycle rules after prior rewards have been claimed.
                 questLifecycle.unlockEligible(PLAYER);
                 assertThat(guidanceQuery.getGuidance(PLAYER).steps())
@@ -231,25 +232,25 @@ class BundledCampaignGuidanceTest {
                 var acceptance = guidanceQuery.getGuidance(PLAYER).steps().stream()
                         .filter(step -> step.questId().equals(id)).findFirst().orElseThrow();
                 switch (acceptance.action()) {
-                    case ACCEPT_IN_DIALOGUE -> questLifecycle.acceptFromDialogue(PLAYER, id);
-                    case UNLOCK_AT_NPC, ACCEPT_AT_NPC -> questLifecycle.interactAtNpc(PLAYER, id,
+                    case ACCEPT_IN_DIALOGUE -> questLifecycle.acceptFromDialogue(PLAYER, QuestId.of(id.value()));
+                    case UNLOCK_AT_NPC, ACCEPT_AT_NPC -> questLifecycle.interactAtNpc(PLAYER, QuestId.of(id.value()),
                             acceptance.contact().orElseThrow().npcId());
-                    case ACCEPT_FROM_JOURNAL -> questLifecycle.interact(PLAYER, id);
+                    case ACCEPT_FROM_JOURNAL -> questLifecycle.interact(PLAYER, QuestId.of(id.value()));
                     default -> throw new AssertionError("Expected an acceptance step: " + acceptance);
                 }
-                assertThat(questStatuses.get(PLAYER, id)).contains(QuestStatus.ACTIVE);
+                assertThat(questStatuses.get(PLAYER, QuestId.of(id.value()))).contains(QuestStatus.ACTIVE);
                 assertThat(guidanceQuery.getGuidance(PLAYER).steps()).anySatisfy(step -> {
                     assertThat(step.questId()).isEqualTo(id);
                     assertThat(step.action()).isEqualTo(CampaignGuidanceAction.TRACK_OBJECTIVES);
                     assertThat(step.objectives()).hasSize(quests.get(id).objectives().size());
                 });
-                questLifecycle.markReady(PLAYER, id);
+                questLifecycle.markReady(PLAYER, QuestId.of(id.value()));
                 assertThat(guidanceQuery.getGuidance(PLAYER).steps()).anySatisfy(step -> {
                     assertThat(step.questId()).isEqualTo(id);
                     assertThat(step.action()).isEqualTo(CampaignGuidanceAction.CLAIM_REWARD);
                 });
-                questLifecycle.interact(PLAYER, id);
-                assertThat(questStatuses.get(PLAYER, id)).contains(QuestStatus.COMPLETED);
+                questLifecycle.interact(PLAYER, QuestId.of(id.value()));
+                assertThat(questStatuses.get(PLAYER, QuestId.of(id.value()))).contains(QuestStatus.COMPLETED);
             }
         }
     }
@@ -304,9 +305,9 @@ class BundledCampaignGuidanceTest {
         campaignCache.put(PLAYER, campaign.getId(), CampaignStatus.IN_PROGRESS);
         campaignCache.setTrackedCampaign(PLAYER, campaign.getId());
         campaign.getQuests().forEach(id -> questStatuses.put(PLAYER, id, QuestStatus.COMPLETED));
-        String finalQuest = campaign.getCompletion().getFinalQuest();
-        questStatuses.put(PLAYER, finalQuest, QuestStatus.READY);
-        questLifecycle.interact(PLAYER, finalQuest);
+        QuestId finalQuest = campaign.getCompletion().getFinalQuest();
+        questStatuses.put(PLAYER, QuestId.of(finalQuest.value()), QuestStatus.READY);
+        questLifecycle.interact(PLAYER, QuestId.of(finalQuest.value()));
         assertThat(notifications).isEmpty();
         scheduler.advanceTimeBy(Duration.ofMillis(50));
         assertThat(campaignState.getCampaignStatus(PLAYER, campaign.getId())).contains(CampaignStatus.COMPLETED);

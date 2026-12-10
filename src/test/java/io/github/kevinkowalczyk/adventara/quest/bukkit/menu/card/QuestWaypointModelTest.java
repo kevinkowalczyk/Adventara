@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.card;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.campaign.application.model.GuidanceLocation;
@@ -18,7 +19,7 @@ import org.junit.jupiter.api.Test;
 
 class QuestWaypointModelTest {
 
-    private final Quest quest = Quest.builder().id("hunt").name("Hunt").objectives(List.of(
+    private final Quest quest = Quest.builder().id(QuestId.of("hunt")).name("Hunt").objectives(List.of(
             new EntityKillObjective("kill", "Hunt spiders", new EnemyKey("minecraft:spider"), 4,
                     Optional.of(new QuestArea("world", 10, -20, 8, Optional.of("Treeline")))),
             new DeliveryObjective("deliver", "Bring logs", "farmer", "minecraft:oak_log", 12)))

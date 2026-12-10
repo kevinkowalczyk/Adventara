@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.tracker.sidebar;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.quest.bukkit.tracker.sidebar.QuestSidebarLayout.Header;
@@ -120,7 +121,7 @@ class QuestSidebarLayoutTest {
     }
 
     private static SidebarQuest quest(String id, String name, boolean ready, SidebarObjective... goals) {
-        return new SidebarQuest(id, name, ready, List.of(goals));
+        return new SidebarQuest(QuestId.of(id), name, ready, List.of(goals));
     }
 
     private static SidebarObjective[] goals(int count) {

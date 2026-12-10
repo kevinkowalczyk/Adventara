@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.playerdata.persistence;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -221,7 +222,7 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
 
     private Quest quest(String name) {
         Quest quest = Quest.builder()
-                .id(name)
+                .id(QuestId.of(name))
                 .name(name)
                 .questType(QuestType.FARMING)
                 .build();

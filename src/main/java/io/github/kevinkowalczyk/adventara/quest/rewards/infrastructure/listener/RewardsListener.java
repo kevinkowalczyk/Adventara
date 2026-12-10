@@ -35,11 +35,11 @@ public class RewardsListener {
 
     @Subscribe
     public void onQuestCompleted(QuestCompletedEvent event) {
-        Optional<Quest> quest = questCatalog.getQuest(event.getQuestKey());
+        Optional<Quest> quest = questCatalog.getQuest(event.getQuestId());
 
         if (quest.isEmpty()) {
             log.warn("No rewards granted to player {}: quest definition {} is not loaded",
-                    event.getPlayer(), event.getQuestKey());
+                    event.getPlayer(), event.getQuestId());
             return;
         }
 
@@ -48,7 +48,7 @@ public class RewardsListener {
             logIncompleteEntries(event, report);
         } catch (RuntimeException exception) {
             log.error("Reward coordination failed for player {} and quest {}; no automatic retry",
-                    event.getPlayer(), event.getQuestKey(), exception);
+                    event.getPlayer(), event.getQuestId(), exception);
         }
     }
 
@@ -60,7 +60,7 @@ public class RewardsListener {
             }
             log.warn("Reward delivery {}: player {}, quest {}, entry {} ({} x{}), primary {}: {}, "
                             + "gold-nugget fallback {}; no automatic retry",
-                    report.status(), event.getPlayer(), event.getQuestKey(), entry.index(),
+                    report.status(), event.getPlayer(), event.getQuestId(), entry.index(),
                     entry.reward().name(), entry.reward().amount(), entry.result().status(),
                     entry.result().detail(), entry.fallback());
         }

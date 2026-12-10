@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.model;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import java.util.Objects;
 
 /**
@@ -9,7 +10,7 @@ import java.util.Objects;
  * @param questId the stable identifier of the quest
  * @param action the explicit interaction currently available to the player
  */
-public record NpcQuestOffer(String npcId, String questId, NpcQuestOfferAction action) {
+public record NpcQuestOffer(String npcId, QuestId questId, NpcQuestOfferAction action) {
 
     public NpcQuestOffer {
         Objects.requireNonNull(npcId, "npcId");

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockTagKey;
@@ -38,30 +39,30 @@ import org.junit.jupiter.params.provider.EnumSource;
 /** Exercises the lifecycle against in-memory ports instead of the event bus, caches or database. */
 class QuestLifecycleServiceTest {
 
-    private static final String QUEST = "gather_timber";
-    private static final String FOLLOW_UP = "build_barricade";
-    private static final String NPC_QUEST = "talk_to_the_miner";
-    private static final String DIALOGUE_QUEST = "secret_errand";
-    private static final String SKILLED_QUEST = "veteran_patrol";
-    private static final String OUT_OF_SCOPE_QUEST = "other_campaign_quest";
-    private static final String NPC = "miner";
+    private static final QuestId QUEST = QuestId.of("gather_timber");
+    private static final QuestId FOLLOW_UP = QuestId.of("build_barricade");
+    private static final QuestId NPC_QUEST = QuestId.of("talk_to_the_miner");
+    private static final QuestId DIALOGUE_QUEST = QuestId.of("secret_errand");
+    private static final QuestId SKILLED_QUEST = QuestId.of("veteran_patrol");
+    private static final QuestId OUT_OF_SCOPE_QUEST = QuestId.of("other_campaign_quest");
+    private static final QuestId NPC = QuestId.of("miner");
 
     private final UUID player = UUID.randomUUID();
     private final InMemoryQuestStatusStore statuses = new InMemoryQuestStatusStore();
     private final InMemoryQuestProgressStore progress = new InMemoryQuestProgressStore();
     private final RecordingDomainEventPublisher events = new RecordingDomainEventPublisher();
-    private final Set<String> playableQuests = new HashSet<>(
+    private final Set<QuestId> playableQuests = new HashSet<>(
             Set.of(QUEST, FOLLOW_UP, NPC_QUEST, DIALOGUE_QUEST, SKILLED_QUEST));
     private List<SkillSnapshot> skills = List.of();
 
     private final QuestCatalogService catalog = InMemoryQuestDefinitions.catalogOf(List.of(
-            quest(QUEST, Availability.DEFAULT, List.of()),
-            quest(FOLLOW_UP, Availability.DEFAULT, List.of(new CompletedQuestRequirement(QUEST))),
-            quest(NPC_QUEST, Availability.DEFAULT, List.of(new TalkToNpcRequirement(NPC))),
-            quest(DIALOGUE_QUEST, Availability.DIALOGUE, List.of()),
-            quest(SKILLED_QUEST, Availability.DEFAULT,
+            quest(QUEST.value(), Availability.DEFAULT, List.of()),
+            quest(FOLLOW_UP.value(), Availability.DEFAULT, List.of(new CompletedQuestRequirement(QUEST))),
+            quest(NPC_QUEST.value(), Availability.DEFAULT, List.of(new TalkToNpcRequirement(NPC.value()))),
+            quest(DIALOGUE_QUEST.value(), Availability.DIALOGUE, List.of()),
+            quest(SKILLED_QUEST.value(), Availability.DEFAULT,
                     List.of(new SkillLevelRequirement(SkillType.COMBAT, 3))),
-            quest(OUT_OF_SCOPE_QUEST, Availability.DEFAULT, List.of())));
+            quest(OUT_OF_SCOPE_QUEST.value(), Availability.DEFAULT, List.of())));
 
     private final RequirementContextSource requirementContexts = (player, completed, npcId) ->
             new RequirementContext(completed, skills, npcId);
@@ -99,7 +100,7 @@ class QuestLifecycleServiceTest {
         assertThat(statuses.get(player, QUEST)).contains(QuestStatus.COMPLETED);
         assertThat(statuses.get(player, FOLLOW_UP)).contains(QuestStatus.UNLOCKED);
         assertThat(events.eventsOf(QuestCompletedEvent.class)).singleElement()
-                .satisfies(event -> assertThat(event.getQuestKey()).isEqualTo(QUEST));
+                .satisfies(event -> assertThat(event.getQuestId()).isEqualTo(QUEST));
         assertThat(events.events()).extracting(Object::getClass).containsSubsequence(
                 QuestCompletedEvent.class, QuestUnlockedEvent.class);
     }
@@ -128,7 +129,7 @@ class QuestLifecycleServiceTest {
 
     @Test
     void interact_ShouldIgnoreQuestWithoutStatus() {
-        lifecycle.interact(player, "missing_quest");
+        lifecycle.interact(player, QuestId.of("missing_quest"));
 
         assertThat(statuses.getAll(player)).isEmpty();
         assertThat(events.events()).isEmpty();
@@ -140,7 +141,7 @@ class QuestLifecycleServiceTest {
     void interactAtNpc_ShouldUnlockAndAcceptLockedQuestInOneClickWhenNpcRequirementIsMet() {
         given(NPC_QUEST, QuestStatus.LOCKED);
 
-        lifecycle.interactAtNpc(player, NPC_QUEST, NPC);
+        lifecycle.interactAtNpc(player, NPC_QUEST, NPC.value());
 
         assertThat(statuses.get(player, NPC_QUEST)).contains(QuestStatus.ACTIVE);
         assertThat(progress.get(player, NPC_QUEST)).isPresent();
@@ -152,16 +153,16 @@ class QuestLifecycleServiceTest {
     @Test
     void interactAtNpc_ShouldKeepQuestLockedWhileOtherRequirementsAreMissing() {
         Quest guarded = quest("guarded", Availability.DEFAULT, List.of(
-                new TalkToNpcRequirement(NPC), new CompletedQuestRequirement(QUEST)));
+                new TalkToNpcRequirement(NPC.value()), new CompletedQuestRequirement(QUEST)));
         QuestCatalogService guardedCatalog = InMemoryQuestDefinitions.catalogOf(List.of(guarded));
         QuestLifecycleService guardedLifecycle = new QuestLifecycleService(guardedCatalog, statuses,
                 new QuestStatusWriter(statuses, events), new QuestProgressService(progress, guardedCatalog, events),
-                requirementContexts, player -> Set.of("guarded"), events);
-        given("guarded", QuestStatus.LOCKED);
+                requirementContexts, player -> Set.of(QuestId.of("guarded")), events);
+        given(QuestId.of("guarded"), QuestStatus.LOCKED);
 
-        guardedLifecycle.interactAtNpc(player, "guarded", NPC);
+        guardedLifecycle.interactAtNpc(player, QuestId.of("guarded"), NPC.value());
 
-        assertThat(statuses.get(player, "guarded")).contains(QuestStatus.LOCKED);
+        assertThat(statuses.get(player, QuestId.of("guarded"))).contains(QuestStatus.LOCKED);
         assertThat(events.events()).isEmpty();
     }
 
@@ -177,11 +178,11 @@ class QuestLifecycleServiceTest {
 
     @Test
     void interactAtNpc_ShouldKeepLockedQuestWithoutDefinitionLocked() {
-        given("removed_quest", QuestStatus.LOCKED);
+        given(QuestId.of("removed_quest"), QuestStatus.LOCKED);
 
-        lifecycle.interactAtNpc(player, "removed_quest", NPC);
+        lifecycle.interactAtNpc(player, QuestId.of("removed_quest"), NPC.value());
 
-        assertThat(statuses.get(player, "removed_quest")).contains(QuestStatus.LOCKED);
+        assertThat(statuses.get(player, QuestId.of("removed_quest"))).contains(QuestStatus.LOCKED);
         assertThat(events.events()).isEmpty();
     }
 
@@ -190,8 +191,8 @@ class QuestLifecycleServiceTest {
         given(NPC_QUEST, QuestStatus.UNLOCKED);
         given(QUEST, QuestStatus.READY);
 
-        lifecycle.interactAtNpc(player, NPC_QUEST, NPC);
-        lifecycle.interactAtNpc(player, QUEST, NPC);
+        lifecycle.interactAtNpc(player, NPC_QUEST, NPC.value());
+        lifecycle.interactAtNpc(player, QUEST, NPC.value());
 
         assertThat(statuses.get(player, NPC_QUEST)).contains(QuestStatus.ACTIVE);
         assertThat(statuses.get(player, QUEST)).contains(QuestStatus.COMPLETED);
@@ -242,7 +243,7 @@ class QuestLifecycleServiceTest {
 
     @Test
     void acceptFromDialogue_ShouldReportUnknownQuest() {
-        assertThat(lifecycle.acceptFromDialogue(player, "missing_quest"))
+        assertThat(lifecycle.acceptFromDialogue(player, QuestId.of("missing_quest")))
                 .isEqualTo(AcceptanceResult.QUEST_NOT_FOUND);
         assertThat(events.events()).isEmpty();
     }
@@ -283,7 +284,7 @@ class QuestLifecycleServiceTest {
 
         assertThat(statuses.get(player, FOLLOW_UP)).contains(QuestStatus.UNLOCKED);
         assertThat(events.eventsOf(QuestUnlockedEvent.class))
-                .extracting(QuestUnlockedEvent::getQuestKey)
+                .extracting(QuestUnlockedEvent::getQuestId)
                 .containsExactly(FOLLOW_UP);
     }
 
@@ -360,13 +361,13 @@ class QuestLifecycleServiceTest {
         assertThat(events.events()).isEmpty();
     }
 
-    private void given(String questKey, QuestStatus status) {
-        statuses.put(player, questKey, status);
+    private void given(QuestId questId, QuestStatus status) {
+        statuses.put(player, questId, status);
     }
 
     private static Quest quest(String key, Availability availability, List<Requirement> requirements) {
         return Quest.builder()
-                .id(key)
+                .id(QuestId.of(key))
                 .name(key)
                 .method(availability)
                 .requirements(requirements)

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.status.database;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -52,7 +53,7 @@ class QuestStatusDaoTest extends DatabaseIntegrationTest {
 
     @Test
     void shouldInsertQuestStatuses() {
-        questStatusDao.insertInitial(player, allQuestKeys());
+        questStatusDao.insertInitial(player, allQuestIds());
 
         assertEquals(
                 QuestStatus.LOCKED,
@@ -77,8 +78,8 @@ class QuestStatusDaoTest extends DatabaseIntegrationTest {
 
     @Test
     void shouldReturnAllQuestStatusesForPlayer() {
-        questStatusDao.insertInitial(player, allQuestKeys());
-        questStatusDao.insertInitial(player2, allQuestKeys());
+        questStatusDao.insertInitial(player, allQuestIds());
+        questStatusDao.insertInitial(player2, allQuestIds());
 
         Set<QuestStatusSqlRecord> statuses = questStatusDao.getQuestStatuses(player);
 
@@ -97,32 +98,32 @@ class QuestStatusDaoTest extends DatabaseIntegrationTest {
 
     @Test
     void shouldSavePlayerStatuses() {
-        Map<String, QuestStatus> expected = Map.of(
+        Map<QuestId, QuestStatus> expected = Map.of(
                 quest.id(), QuestStatus.COMPLETED,
                 quest2.id(), QuestStatus.COMPLETED
         );
 
-        questStatusDao.insertInitial(player, allQuestKeys());
+        questStatusDao.insertInitial(player, allQuestIds());
 
         questStatusDao.savePlayer(player, expected);
 
-        Map<String, QuestStatus> actual = questStatusDao.getQuestStatuses(player)
+        Map<QuestId, QuestStatus> actual = questStatusDao.getQuestStatuses(player)
                 .stream()
                 .collect(Collectors.toMap(
-                        QuestStatusSqlRecord::questKey,
+                        QuestStatusSqlRecord::questId,
                         QuestStatusSqlRecord::questStatus));
 
         assertThat(actual)
                 .containsExactlyInAnyOrderEntriesOf(expected);
     }
 
-    private List<String> allQuestKeys() {
+    private List<QuestId> allQuestIds() {
         return List.of(quest.id(), quest2.id());
     }
 
     private Quest createQuest(String id, String name, QuestType type) {
         return Quest.builder()
-                .id(id)
+                .id(QuestId.of(id))
                 .name(name)
                 .questType(type)
                 .build();

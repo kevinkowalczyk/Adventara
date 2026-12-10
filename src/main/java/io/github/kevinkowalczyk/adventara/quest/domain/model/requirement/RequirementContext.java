@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.domain.model.requirement;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillSnapshot;
 import java.util.List;
 import java.util.Objects;
@@ -14,7 +15,7 @@ import java.util.Set;
  * @param activatedViaNpc NPC identity for an NPC interaction, or empty for non-NPC evaluation
  */
 public record RequirementContext(
-        Set<String> completedQuests,
+        Set<QuestId> completedQuests,
         List<SkillSnapshot> skills,
         Optional<String> activatedViaNpc
 ) {

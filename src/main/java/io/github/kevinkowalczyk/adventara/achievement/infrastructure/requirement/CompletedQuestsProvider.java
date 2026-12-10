@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.achievement.infrastructure.requirement;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.AchievementProgressKey;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.AchievementTarget;
@@ -9,6 +10,7 @@ import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestSt
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -38,7 +40,9 @@ public class CompletedQuestsProvider implements AchievementRequirementProvider {
     @Override
     public Optional<Set<String>> getDistinctIdentities(
             UUID playerId, AchievementProgressKey key) {
-        var completed = questStatuses.keysWithStatus(playerId, QuestStatus.COMPLETED);
+        Set<String> completed = questStatuses.keysWithStatus(playerId, QuestStatus.COMPLETED).stream()
+                .map(QuestId::value)
+                .collect(Collectors.toUnmodifiableSet());
         return switch (key.target()) {
             case AchievementTarget.All ignored -> Optional.of(completed);
             case AchievementTarget.QuestId quest ->

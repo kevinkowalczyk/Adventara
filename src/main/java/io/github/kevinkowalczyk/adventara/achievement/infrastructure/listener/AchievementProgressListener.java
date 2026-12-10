@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.achievement.infrastructure.listener;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.progress.AchievementStatisticKey;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.progress.ActionStatisticType;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.AchievementProgressKey;
@@ -38,32 +39,32 @@ public class AchievementProgressListener {
 
     @Subscribe
     public void questCompleted(QuestCompletedEvent event) {
-        String questId = event.getQuestKey();
+        QuestId questId = event.getQuestId();
         achievements.observeSource(
                 event.getPlayer(),
                 new AchievementProgressKey(AchievementRequirementType.QUEST_COMPLETED,
-                        new AchievementTarget.QuestId(questId)), questId, 1);
+                        new AchievementTarget.QuestId(questId.value())), questId.value(), 1);
         questCatalog.getQuest(questId).ifPresent(quest -> observeQuestTraits(event.getPlayer(), quest));
     }
 
     /** Category, fighting and wood achievements depend on the completed quest's definition. */
     private void observeQuestTraits(UUID player, Quest quest) {
-        String questId = quest.id();
+        QuestId questId = quest.id();
         if (quest.questType() != null) {
             achievements.observeSource(player,
                     new AchievementProgressKey(AchievementRequirementType.QUEST_CATEGORY_COMPLETED,
-                            new AchievementTarget.QuestCategory(quest.questType())), questId, 1);
+                            new AchievementTarget.QuestCategory(quest.questType())), questId.value(), 1);
         }
         if (QuestAchievementTraits.isFighting(quest)) {
             achievements.observeSource(player,
                     new AchievementProgressKey(AchievementRequirementType.FIGHTING_QUEST_COMPLETED,
-                            AchievementTarget.All.INSTANCE), questId, 1);
+                            AchievementTarget.All.INSTANCE), questId.value(), 1);
         }
         if (QuestAchievementTraits.requiresWood(quest)) {
             achievements.observeSource(
                     player,
                     new AchievementProgressKey(AchievementRequirementType.WOOD_QUEST_COMPLETED,
-                            AchievementTarget.All.INSTANCE), questId, 1);
+                            AchievementTarget.All.INSTANCE), questId.value(), 1);
         }
     }
 

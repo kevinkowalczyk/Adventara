@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.testsupport.mockbukkit;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.bukkit.BukkitPlatformTaskScheduler;
 import io.github.kevinkowalczyk.adventara.bukkit.actionbar.ActionbarArbiter;
 import io.github.kevinkowalczyk.adventara.bukkit.actionbar.ActionbarBlocker;
@@ -138,7 +139,7 @@ public final class QuestMenuMockBukkitFixture {
     public static final class EmptyCampaignCatalogQuery implements CampaignCatalogQuery {
 
         @Override
-        public Optional<CampaignSummary> campaignOfQuest(String questId) {
+        public Optional<CampaignSummary> campaignOfQuest(QuestId questId) {
             return Optional.empty();
         }
 
@@ -151,34 +152,34 @@ public final class QuestMenuMockBukkitFixture {
     /** Fixed standalone/current scope for the immutable definitions supplied to a test. */
     public static final class InMemoryQuestScope implements PlayerQuestScopeQuery {
 
-        private final Set<String> questIds;
+        private final Set<QuestId> questIds;
 
-        public InMemoryQuestScope(Collection<String> questIds) {
+        public InMemoryQuestScope(Collection<QuestId> questIds) {
             this.questIds = Set.copyOf(questIds);
         }
 
         @Override
-        public Set<String> getCurrentQuestNames(UUID playerId) {
+        public Collection<QuestId> getCurrentQuestIds(UUID playerId) {
             return questIds;
         }
 
         @Override
-        public Set<String> getTrackedCampaignQuestNames(UUID playerId) {
+        public Collection<QuestId> getTrackedCampaignQuestIds(UUID playerId) {
             return Set.of();
         }
 
         @Override
-        public Set<String> getAllActiveQuestNames(UUID playerId) {
+        public Collection<QuestId> getAllActiveQuestIds(UUID playerId) {
             return questIds;
         }
 
         @Override
-        public Set<String> getStandaloneQuestNames() {
+        public Collection<QuestId> getStandaloneQuestIds() {
             return questIds;
         }
 
         @Override
-        public Set<String> getDialogueQuestNames(UUID playerId) {
+        public Collection<QuestId> getDialogueQuestIds(UUID playerId) {
             return Set.of();
         }
     }
@@ -264,12 +265,12 @@ public final class QuestMenuMockBukkitFixture {
 
         @Override
         public DeliveryResult deliver(
-                UUID playerId, String npcId, String questKey, String objectiveKey) {
-            calls.add(new DeliveryCall(playerId, npcId, questKey, objectiveKey));
+                UUID playerId, String npcId, QuestId questId, String objectiveKey) {
+            calls.add(new DeliveryCall(playerId, npcId, questId, objectiveKey));
             return results.getOrDefault(objectiveKey, DeliveryResult.NOT_ENOUGH_ITEMS);
         }
     }
 
-    public record DeliveryCall(UUID playerId, String npcId, String questKey, String objectiveKey) {
+    public record DeliveryCall(UUID playerId, String npcId, QuestId questId, String objectiveKey) {
     }
 }

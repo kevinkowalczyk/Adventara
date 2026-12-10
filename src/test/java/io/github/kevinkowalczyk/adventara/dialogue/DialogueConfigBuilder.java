@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.dialogue;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueAction;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.config.DialogueChoiceConfig;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.config.DialogueConfig;
@@ -66,9 +67,9 @@ public final class DialogueConfigBuilder {
         return choice;
     }
 
-    public static DialogueChoiceConfig acceptQuestChoice(String text, String questId) {
+    public static DialogueChoiceConfig acceptQuestChoice(String text, QuestId questId) {
         DialogueChoiceConfig choice = actionChoice(text, DialogueAction.ACCEPT_QUEST);
-        choice.setQuest(questId);
+        choice.setQuest(questId.value());
         return choice;
     }
     public static DialogueChoiceConfig startEncounterChoice(String text, String encounterId) {

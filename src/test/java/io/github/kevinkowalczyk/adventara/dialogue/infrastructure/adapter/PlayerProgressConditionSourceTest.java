@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.dialogue.infrastructure.adapter;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
@@ -38,8 +39,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class PlayerProgressConditionSourceTest {
 
     private static final UUID PLAYER_ID = UUID.fromString("20c5d22b-2f4c-42fa-97db-e8dd2eb22152");
-    private static final String MATERIALS_QUEST = "miners_materials";
-    private static final String TOOLS_QUEST = "the_miners_spare_tools";
+    private static final QuestId MATERIALS_QUEST = QuestId.of("miners_materials");
+    private static final QuestId TOOLS_QUEST = QuestId.of("the_miners_spare_tools");
 
     @Mock private SkillSnapshotQuery skillService;
     @Mock private QuestStatusQuery statusService;
@@ -335,7 +336,7 @@ class PlayerProgressConditionSourceTest {
         return selector.select(conditions.snapshot(PLAYER_ID), candidates);
     }
 
-    private void givenPlayerProgress(Map<String, QuestStatus> questStatuses, Skill... skills) {
+    private void givenPlayerProgress(Map<QuestId, QuestStatus> questStatuses, Skill... skills) {
         when(statusService.allFor(PLAYER_ID)).thenReturn(questStatuses);
         when(skillService.snapshotsOf(PLAYER_ID)).thenAnswer(call ->
                 java.util.Arrays.stream(skills).map(Skill::snapshot).toList());
@@ -353,7 +354,7 @@ class PlayerProgressConditionSourceTest {
         return new DialogueChoice(text, null, null, DialogueAction.CLOSE, List.of(conditions));
     }
 
-    private static QuestCondition questStatus(String questId, QuestStatus status) {
+    private static QuestCondition questStatus(QuestId questId, QuestStatus status) {
         return new QuestCondition(questId, status);
     }
 

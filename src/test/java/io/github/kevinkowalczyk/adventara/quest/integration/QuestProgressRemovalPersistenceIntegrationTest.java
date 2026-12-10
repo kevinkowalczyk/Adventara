@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.integration;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.TestConfig;
@@ -35,7 +36,7 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 @ContextConfiguration(classes = {TestConfig.class, DaoIntegrationQuestTestConfig.class})
 class QuestProgressRemovalPersistenceIntegrationTest {
 
-    private static final String QUEST = DaoIntegrationQuestTestConfig.GATHER_TIMBER_QUEST_ID;
+    private static final QuestId QUEST = DaoIntegrationQuestTestConfig.GATHER_TIMBER_QUEST_ID;
     private static final String OBJECTIVE = "oak_logs";
     private static final int REQUIRED = 12;
 
@@ -61,9 +62,9 @@ class QuestProgressRemovalPersistenceIntegrationTest {
 
         player = UUID.randomUUID();
         eventBus.post(new PlayerJoinedEvent(player));
-        eventBus.post(new NpcInteractionEvent(player, QUEST, "miner"));
-        eventBus.post(new QuestInteractionEvent(player, QUEST));
-        assertThat(statusQuery.statusOf(player, QUEST)).contains(QuestStatus.ACTIVE);
+        eventBus.post(new NpcInteractionEvent(player, QuestId.of(QUEST.value()), "miner"));
+        eventBus.post(new QuestInteractionEvent(player, QuestId.of(QUEST.value())));
+        assertThat(statusQuery.statusOf(player, QuestId.of(QUEST.value()))).contains(QuestStatus.ACTIVE);
     }
 
     @Test
@@ -73,14 +74,14 @@ class QuestProgressRemovalPersistenceIntegrationTest {
         assertThat(persistedProgress()).containsEntry(OBJECTIVE, 4);
 
         breakLogs(REQUIRED - 4);
-        assertThat(statusQuery.statusOf(player, QUEST)).contains(QuestStatus.READY);
+        assertThat(statusQuery.statusOf(player, QuestId.of(QUEST.value()))).contains(QuestStatus.READY);
         assertThat(persistedProgress())
                 .as("the database is only changed by the next save")
                 .containsEntry(OBJECTIVE, 4);
 
         progressPersistence.savePlayer(player);
 
-        assertThat(progressDao.getQuestProgress(player, QUEST)).isEmpty();
+        assertThat(progressDao.getQuestProgress(player, QuestId.of(QUEST.value()))).isEmpty();
     }
 
     @Test
@@ -90,8 +91,8 @@ class QuestProgressRemovalPersistenceIntegrationTest {
         breakLogs(REQUIRED - 4);
 
         // The quest is reset and accepted again before the removal reached the database.
-        statusAdministration.forceStatus(player, QUEST, QuestStatus.UNLOCKED);
-        eventBus.post(new QuestInteractionEvent(player, QUEST));
+        statusAdministration.forceStatus(player, QuestId.of(QUEST.value()), QuestStatus.UNLOCKED);
+        eventBus.post(new QuestInteractionEvent(player, QuestId.of(QUEST.value())));
         breakLogs(3);
 
         progressPersistence.savePlayer(player);
@@ -100,11 +101,11 @@ class QuestProgressRemovalPersistenceIntegrationTest {
         assertThat(persistedProgress()).containsEntry(OBJECTIVE, 3);
         assertThat(progressDao.getActiveQuestProgress(player))
                 .as("the next login loads the restarted tracker")
-                .containsKey(QUEST);
+                .containsKey(QuestId.of(QUEST.value()));
     }
 
     private Map<String, Integer> persistedProgress() {
-        return progressDao.getQuestProgress(player, QUEST).map(QuestProgress::asMap).orElse(Map.of());
+        return progressDao.getQuestProgress(player, QuestId.of(QUEST.value())).map(QuestProgress::asMap).orElse(Map.of());
     }
 
     private void breakLogs(int amount) {

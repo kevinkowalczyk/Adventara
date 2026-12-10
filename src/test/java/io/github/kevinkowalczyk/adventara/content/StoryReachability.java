@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.content;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import io.github.kevinkowalczyk.adventara.campaign.domain.service.CampaignRequirementEvaluator;
 import io.github.kevinkowalczyk.adventara.dialogue.application.service.DialogueQuestMenuQueryService;
@@ -28,7 +29,7 @@ import java.util.UUID;
 /** Fixed-point reachability using production requirements and selected, visible dialogue routes. */
 final class StoryReachability {
     private final BundledContent content;
-    private final Set<String> completed = new HashSet<>();
+    private final Set<QuestId> completed = new HashSet<>();
     private final Map<String, CampaignStatus> campaigns = new HashMap<>();
     private final Map<SkillType, Integer> skills = new EnumMap<>(SkillType.class);
     private final QuestRequirementEvaluator requirements = new QuestRequirementEvaluator();
@@ -46,7 +47,7 @@ final class StoryReachability {
         for (SkillType skill : SkillType.values()) { skills.put(skill, 1); }
     }
 
-    Set<String> completeReachable() {
+    Set<QuestId> completeReachable() {
         boolean changed;
         do {
             changed = false;
@@ -107,7 +108,7 @@ final class StoryReachability {
     }
 
     private ConditionContext snapshot() {
-        Map<String, QuestStatus> statuses = new HashMap<>();
+        Map<QuestId, QuestStatus> statuses = new HashMap<>();
         content.quests.keySet().forEach(id -> statuses.put(id, completed.contains(id)
                 ? QuestStatus.COMPLETED : QuestStatus.LOCKED));
         Map<String, EncounterStatus> encounters = new HashMap<>();

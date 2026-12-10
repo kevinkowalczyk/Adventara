@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.application.port.QuestStatusStore;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusQuery;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
@@ -19,17 +20,17 @@ public class QuestStatusQueryService implements QuestStatusQuery {
     private final QuestStatusStore store;
 
     @Override
-    public Optional<QuestStatus> statusOf(UUID player, String questKey) {
-        return store.get(player, questKey);
+    public Optional<QuestStatus> statusOf(UUID player, QuestId questId) {
+        return store.get(player, questId);
     }
 
     @Override
-    public Map<String, QuestStatus> allFor(UUID player) {
+    public Map<QuestId, QuestStatus> allFor(UUID player) {
         return Map.copyOf(store.getAll(player));
     }
 
     @Override
-    public Set<String> keysWithStatus(UUID player, QuestStatus status) {
+    public Set<QuestId> keysWithStatus(UUID player, QuestStatus status) {
         return store.getAll(player).entrySet().stream()
                 .filter(entry -> entry.getValue() == status)
                 .map(Map.Entry::getKey)
@@ -37,7 +38,7 @@ public class QuestStatusQueryService implements QuestStatusQuery {
     }
 
     @Override
-    public boolean isActive(UUID player, String questKey) {
-        return store.get(player, questKey).filter(status -> status == QuestStatus.ACTIVE).isPresent();
+    public boolean isActive(UUID player, QuestId questId) {
+        return store.get(player, questId).filter(status -> status == QuestStatus.ACTIVE).isPresent();
     }
 }

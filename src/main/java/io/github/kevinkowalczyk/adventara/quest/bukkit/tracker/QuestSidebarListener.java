@@ -62,7 +62,7 @@ public class QuestSidebarListener {
 
     @Subscribe
     public void onQuestCompletedEvent(QuestCompletedEvent event) {
-        trackerService.untrackQuest(event.getPlayer(), event.getQuestKey());
+        trackerService.untrackQuest(event.getPlayer(), event.getQuestId());
     }
 
     @Subscribe

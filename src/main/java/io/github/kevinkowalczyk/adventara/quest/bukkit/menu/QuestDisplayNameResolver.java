@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.GuiTextFormat;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
@@ -28,8 +29,8 @@ public class QuestDisplayNameResolver {
         };
     }
 
-    public String resolveObjective(String questKey, String objectiveKey) {
-        return questCatalog.getQuest(questKey).stream()
+    public String resolveObjective(QuestId questId, String objectiveKey) {
+        return questCatalog.getQuest(questId).stream()
                 .flatMap(quest -> quest.objectives().stream())
                 .filter(o -> o.getKey().equals(objectiveKey))
                 .findFirst()
@@ -37,9 +38,9 @@ public class QuestDisplayNameResolver {
                 .orElse(objectiveKey);
     }
 
-    public String resolveKey(String questKey) {
-        return questCatalog.getQuest(questKey)
+    public String resolveKey(QuestId questId) {
+        return questCatalog.getQuest(questId)
                 .map(Quest::name)
-                .orElse(questKey);
+                .orElse(questId.value());
     }
 }

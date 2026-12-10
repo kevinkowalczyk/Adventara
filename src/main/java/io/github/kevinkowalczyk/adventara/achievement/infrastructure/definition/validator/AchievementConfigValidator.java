@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.validator;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.definition.AchievementRank;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import io.github.kevinkowalczyk.adventara.achievement.application.port.AchievementRequirementProvider;
@@ -136,7 +137,7 @@ public class AchievementConfigValidator {
             errors.add(path + ".amount: a specific ID requires amount 1");
         }
         boolean exists = type == AchievementRequirementType.QUEST_COMPLETED
-                ? quests.getQuest(target).isPresent() : campaigns.findById(target).isPresent();
+                ? !target.isBlank() && quests.getQuest(QuestId.of(target)).isPresent() : campaigns.findById(target).isPresent();
         if (!exists) {
             errors.add(path + ".target: unknown "
                     + (type == AchievementRequirementType.QUEST_COMPLETED ? "quest" : "campaign")

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -86,9 +87,9 @@ class QuestKillAreaProgressUnitTest {
                 .build();
 
         var secondProgress = new QuestProgress(new HashMap<>(), new HashMap<>());
-        when(cache.getAll(player)).thenReturn(Map.of("first", progress, "second", secondProgress));
-        when(quests.getQuest("first")).thenReturn(Optional.of(quest));
-        when(quests.getQuest("second")).thenReturn(Optional.of(secondQuest));
+        when(cache.getAll(player)).thenReturn(Map.of(QuestId.of("first"), progress, QuestId.of("second"), secondProgress));
+        when(quests.getQuest(QuestId.of("first"))).thenReturn(Optional.of(quest));
+        when(quests.getQuest(QuestId.of("second"))).thenReturn(Optional.of(secondQuest));
 
         // Act
         bus.post(new EntityKillEvent(player, EnemyKey.minecraft("zombie"),

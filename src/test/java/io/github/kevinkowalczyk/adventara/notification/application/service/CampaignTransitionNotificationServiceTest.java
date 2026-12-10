@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.notification.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.Mockito.doAnswer;
@@ -71,14 +72,14 @@ class CampaignTransitionNotificationServiceTest {
         campaign.setId(CAMPAIGN_ID);
         campaign.setName("Ashwood Alarm");
         Completion completion = new Completion();
-        completion.setFinalQuest("last_watch");
+        completion.setFinalQuest(QuestId.of("last_watch"));
         campaign.setCompletion(completion);
         when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(campaign));
         Quest finalQuest = Quest.builder()
-                .id("last_watch")
+                .id(QuestId.of("last_watch"))
                 .name("The Last Watch")
                 .build();
-        when(questService.getQuest("last_watch")).thenReturn(Optional.of(finalQuest));
+        when(questService.getQuest(QuestId.of("last_watch"))).thenReturn(Optional.of(finalQuest));
         String hint = "The Last Watch and the Ashwood Alarm campaign are complete. "
                 + "Open Campaigns to choose your next adventure.";
         Notification.GuidedTitle expected = new Notification.GuidedTitle(
@@ -102,8 +103,8 @@ class CampaignTransitionNotificationServiceTest {
         // Arrange
         Quest first = quest("first", "First Quest");
         Quest second = quest("second", "Second Quest");
-        when(questService.getQuest("first")).thenReturn(Optional.of(first));
-        when(questService.getQuest("second")).thenReturn(Optional.of(second));
+        when(questService.getQuest(QuestId.of("first"))).thenReturn(Optional.of(first));
+        when(questService.getQuest(QuestId.of("second"))).thenReturn(Optional.of(second));
         Notification secondNotice = new Notification.ConfiguredTitle(
                 "second", "quest", "Second Quest", NotificationPriority.HIGH);
         String hint = "Open your Quest Journal and complete the quest to claim your rewards.";
@@ -189,7 +190,7 @@ class CampaignTransitionNotificationServiceTest {
             RecordingOutput recordingOutput = new RecordingOutput();
             CampaignTransitionNotificationService subject = coordinator(
                     tasks, new NotificationFactory(), recordingOutput);
-            when(questService.getQuest("shared_quest")).thenReturn(Optional.of(
+            when(questService.getQuest(QuestId.of("shared_quest"))).thenReturn(Optional.of(
                     quest("shared_quest", "Shared Quest")));
 
             // Act
@@ -321,7 +322,7 @@ class CampaignTransitionNotificationServiceTest {
 
     private Quest quest(String id, String name) {
         return Quest.builder()
-                .id(id)
+                .id(QuestId.of(id))
                 .name(name)
                 .build();
     }

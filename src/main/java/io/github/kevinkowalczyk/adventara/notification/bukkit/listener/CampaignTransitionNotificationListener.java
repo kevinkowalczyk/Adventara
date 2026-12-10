@@ -55,22 +55,22 @@ public class CampaignTransitionNotificationListener {
 
     @Subscribe
     public void onQuestReady(QuestReadyEvent event) {
-        record(event.getPlayer(), Kind.QUEST_READY, event.getQuestKey());
+        record(event.getPlayer(), Kind.QUEST_READY, event.getQuestId().value());
     }
 
     @Subscribe
     public void onQuestCompleted(QuestCompletedEvent event) {
-        record(event.getPlayer(), Kind.QUEST_COMPLETED, event.getQuestKey());
+        record(event.getPlayer(), Kind.QUEST_COMPLETED, event.getQuestId().value());
     }
 
     @Subscribe
     public void onQuestUnlocked(QuestUnlockedEvent event) {
-        record(event.getPlayer(), Kind.QUEST_UNLOCKED, event.getQuestKey());
+        record(event.getPlayer(), Kind.QUEST_UNLOCKED, event.getQuestId().value());
     }
 
     @Subscribe
     public void onQuestActivated(QuestActivatedEvent event) {
-        record(event.getPlayer(), Kind.QUEST_ACTIVATED, event.getQuestKey());
+        record(event.getPlayer(), Kind.QUEST_ACTIVATED, event.getQuestId().value());
     }
 
     @Subscribe

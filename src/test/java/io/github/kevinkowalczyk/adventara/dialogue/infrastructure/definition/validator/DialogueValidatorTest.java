@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static io.github.kevinkowalczyk.adventara.dialogue.DialogueConfigBuilder.acceptQuestChoice;
 import static io.github.kevinkowalczyk.adventara.dialogue.DialogueConfigBuilder.actionChoice;
 import static io.github.kevinkowalczyk.adventara.dialogue.DialogueConfigBuilder.dialogue;
@@ -123,7 +124,7 @@ class DialogueValidatorTest {
         // Arrange
         DialogueConfig dialogue = dialogue("miner_intro")
                 .startingAt("greeting")
-                .node("greeting", "Hello.", acceptQuestChoice("I'll help", "miners_materials"))
+                .node("greeting", "Hello.", acceptQuestChoice("I'll help", QuestId.of("miners_materials")))
                 .build();
 
         // Act
@@ -140,7 +141,7 @@ class DialogueValidatorTest {
         // Arrange
         DialogueConfig dialogue = dialogue("miner_intro")
                 .startingAt("greeting")
-                .node("greeting", "Hello.", acceptQuestChoice("I'll help", "missing_quest"))
+                .node("greeting", "Hello.", acceptQuestChoice("I'll help", QuestId.of("missing_quest")))
                 .build();
 
         // Act

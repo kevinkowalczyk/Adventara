@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -19,21 +20,21 @@ import org.junit.jupiter.api.Test;
 
 class QuestCatalogServiceTest {
 
-    private static final String OFFERED_QUEST_ID = "offered_quest";
-    private static final String DELIVERY_QUEST_ID = "delivery_quest";
-    private static final String RETIRED_QUEST_ID = "retired_quest";
+    private static final QuestId OFFERED_QUEST_ID = QuestId.of("offered_quest");
+    private static final QuestId DELIVERY_QUEST_ID = QuestId.of("delivery_quest");
+    private static final QuestId RETIRED_QUEST_ID = QuestId.of("retired_quest");
     private static final String NPC_ID = "miner";
 
     private QuestCatalogService catalog;
 
     @BeforeEach
     void setUp() {
-        Map<String, Quest> quests = Stream.of(
-                        quest(OFFERED_QUEST_ID, List.of(), List.of(new TalkToNpcRequirement(NPC_ID)), false),
-                        quest(DELIVERY_QUEST_ID,
+        Map<QuestId, Quest> quests = Stream.of(
+                        quest(OFFERED_QUEST_ID.value(), List.of(), List.of(new TalkToNpcRequirement(NPC_ID)), false),
+                        quest(DELIVERY_QUEST_ID.value(),
                                 List.of(new DeliveryObjective("logs", "Deliver logs", NPC_ID, "oak_log", 3)),
                                 List.of(), false),
-                        quest(RETIRED_QUEST_ID, List.of(), List.of(new TalkToNpcRequirement(NPC_ID)), true))
+                        quest(RETIRED_QUEST_ID.value(), List.of(), List.of(new TalkToNpcRequirement(NPC_ID)), true))
                 .collect(Collectors.toMap(Quest::id, Function.identity()));
         catalog = new QuestCatalogService(() -> quests);
     }
@@ -52,7 +53,7 @@ class QuestCatalogServiceTest {
     @Test
     void getQuest_ShouldResolveKnownKeysAndTreatUnknownOrNullKeysAsAbsent() {
         assertThat(catalog.getQuest(RETIRED_QUEST_ID)).isPresent();
-        assertThat(catalog.getQuest("unknown_quest")).isEmpty();
+        assertThat(catalog.getQuest(QuestId.of("unknown_quest"))).isEmpty();
         assertThat(catalog.getQuest(null)).isEmpty();
     }
 
@@ -90,7 +91,7 @@ class QuestCatalogServiceTest {
             boolean deprecated
     ) {
         return Quest.builder()
-                .id(key)
+                .id(QuestId.of(key))
                 .name(key)
                 .questType(QuestType.FARMING)
                 .objectives(objectives)

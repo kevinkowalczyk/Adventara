@@ -175,6 +175,29 @@ an in-progress dispatch snapshot; shutdown coordinates remaining producers.
 See [Domain event transport](./domain-events.md) for usage, index generation and lifecycle
 details.
 
+## Identifiers as value objects
+
+Quest identifiers use the record `QuestId` (`quest.domain.model`) instead of `String`. Ports,
+services, caches, events and other features' domain models (campaign quest lists, dialogue
+conditions) all pass `QuestId`, so a quest id cannot be confused with an NPC, campaign or
+objective id.
+
+Plain strings exist only at the edges, where `QuestId.of(...)` and `value()` convert:
+
+| Edge | Where the conversion happens |
+|------|------------------------------|
+| Quest YAML | `QuestMapper` and `RequirementFactory`, after validation. Validators work on the raw config, so a blank id is reported as a configuration error instead of throwing. |
+| Campaign YAML | SnakeYAML builds `QuestId` itself from the generic `List<QuestId>` setter and the single-string constructor. |
+| Database | jOOQ DAOs call `value()` when writing and filtering, `QuestId.of` when reading. |
+| Bukkit | Commands, item/player data (`QuestPinStorage`) and the feature-neutral menu kit (`bukkit.gui`) keep strings; the quest adapters convert. |
+| Achievements, notifications | Their generic string identities stay; listeners pass `value()`. |
+
+`QuestId.toString()` returns the raw value, so log messages and player-facing text are unchanged.
+
+Comparing a `QuestId` with a `String` compiles but is always false (`equals`, `contains`,
+`Map.get`). When migrating further identifiers, run Error Prone's `CollectionIncompatibleType`
+and `EqualsIncompatibleType` checks once over main and test code to find such calls.
+
 ## Architecture checks
 
 `PortsAndAdaptersRulesTest` checks:

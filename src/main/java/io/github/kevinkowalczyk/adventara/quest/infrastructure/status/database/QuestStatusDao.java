@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.status.database;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.application.port.QuestStatusRepository;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.database.model.QuestStatusSqlRecord;
@@ -15,15 +16,15 @@ public interface QuestStatusDao extends QuestStatusRepository {
      * @param player to update
      * @param statuses to update
      */
-    void savePlayer(UUID player, Map<String, QuestStatus> statuses);
+    void savePlayer(UUID player, Map<QuestId, QuestStatus> statuses);
 
     /** Get Status of current Quest
      *
      * @param player to search for
-     * @param questKey stable external key of the quest
+     * @param questId stable external key of the quest
      * @return QuestStatus
      */
-    QuestStatus getQuestStatus(UUID player, String questKey);
+    QuestStatus getQuestStatus(UUID player, QuestId questId);
 
     /** Deletes all QuestStatuses
      *

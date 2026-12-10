@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.integration;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 import static org.mockito.Mockito.mock;
@@ -36,6 +37,7 @@ import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSub
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import java.util.*;
+import java.util.stream.Stream;
 import org.greenrobot.eventbus.EventBus;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -53,10 +55,10 @@ class CampaignQuestLifecycleIntegrationTest {
     private static final String ACTIVE_CAMPAIGN_ID = "active_campaign";
     private static final String INACTIVE_CAMPAIGN_ID = "inactive_campaign";
     private static final String COMPLETED_CAMPAIGN_ID = "completed_campaign";
-    private static final String ACTIVE_CAMPAIGN_QUEST = "Active Campaign Quest";
-    private static final String INACTIVE_CAMPAIGN_QUEST = "Inactive Campaign Quest";
-    private static final String COMPLETED_CAMPAIGN_QUEST = "Completed Campaign Quest";
-    private static final String STANDALONE_QUEST = "Standalone Quest";
+    private static final QuestId ACTIVE_CAMPAIGN_QUEST = QuestId.of("Active Campaign Quest");
+    private static final QuestId INACTIVE_CAMPAIGN_QUEST = QuestId.of("Inactive Campaign Quest");
+    private static final QuestId COMPLETED_CAMPAIGN_QUEST = QuestId.of("Completed Campaign Quest");
+    private static final QuestId STANDALONE_QUEST = QuestId.of("Standalone Quest");
 
     private CampaignRepository campaignRepository;
     private QuestCatalogQuery questService;
@@ -131,7 +133,7 @@ class CampaignQuestLifecycleIntegrationTest {
                 INACTIVE_CAMPAIGN_QUEST
         );
         stubCampaigns(activeCampaign, inactiveCampaign);
-        when(campaignRepository.getStandaloneQuestNames()).thenReturn(Set.of());
+        when(campaignRepository.getStandaloneQuestIds()).thenReturn(Set.of());
         when(questService.getQuest(ACTIVE_CAMPAIGN_QUEST))
                 .thenReturn(Optional.of(quest(ACTIVE_CAMPAIGN_QUEST)));
         campaignCache.putAll(PLAYER_ID, Map.of(
@@ -174,7 +176,7 @@ class CampaignQuestLifecycleIntegrationTest {
                 INACTIVE_CAMPAIGN_QUEST
         );
         stubCampaigns(campaign);
-        when(campaignRepository.getStandaloneQuestNames()).thenReturn(Set.of());
+        when(campaignRepository.getStandaloneQuestIds()).thenReturn(Set.of());
         campaignCache.putAll(PLAYER_ID, Map.of(INACTIVE_CAMPAIGN_ID, campaignStatus));
         questStatusCache.putAll(
                 PLAYER_ID,
@@ -197,7 +199,7 @@ class CampaignQuestLifecycleIntegrationTest {
     @Test
     void completeQuest_ShouldAllowStandaloneQuest() {
         // Arrange
-        when(campaignRepository.getStandaloneQuestNames()).thenReturn(Set.of(STANDALONE_QUEST));
+        when(campaignRepository.getStandaloneQuestIds()).thenReturn(Set.of(STANDALONE_QUEST));
         when(questService.getQuest(STANDALONE_QUEST)).thenReturn(Optional.of(quest(STANDALONE_QUEST)));
         questStatusCache.putAll(PLAYER_ID, Map.of(STANDALONE_QUEST, QuestStatus.READY));
 
@@ -222,7 +224,7 @@ class CampaignQuestLifecycleIntegrationTest {
         );
         stubCampaigns(activeCampaign, inactiveCampaign, completedCampaign);
         stubQuestDefinitions(ACTIVE_CAMPAIGN_QUEST, STANDALONE_QUEST);
-        when(campaignRepository.getStandaloneQuestNames()).thenReturn(Set.of(STANDALONE_QUEST));
+        when(campaignRepository.getStandaloneQuestIds()).thenReturn(Set.of(STANDALONE_QUEST));
         campaignCache.putAll(PLAYER_ID, Map.of(
                 ACTIVE_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS,
                 INACTIVE_CAMPAIGN_ID, CampaignStatus.AVAILABLE,
@@ -294,9 +296,9 @@ class CampaignQuestLifecycleIntegrationTest {
         for (Campaign campaign : campaigns) {
             when(campaignRepository.findById(campaign.getId()))
                     .thenReturn(Optional.of(campaign));
-            when(campaignRepository.getQuestKeys(campaign.getId()))
+            when(campaignRepository.getQuestIds(campaign.getId()))
                     .thenReturn(campaign.getQuests());
-            for (String questName : campaign.getQuests()) {
+            for (QuestId questName : campaign.getQuests()) {
                 when(campaignRepository.findCampaignIdForQuest(questName))
                         .thenReturn(Optional.of(campaign.getId()));
             }
@@ -304,13 +306,13 @@ class CampaignQuestLifecycleIntegrationTest {
     }
 
     /** Supplies real definitions for candidates the automatic unlock path is allowed to inspect. */
-    private void stubQuestDefinitions(String... questKeys) {
-        for (String questKey : questKeys) {
-            doReturn(Optional.of(quest(questKey))).when(questService).getQuest(questKey);
+    private void stubQuestDefinitions(QuestId... questIds) {
+        for (QuestId questId : questIds) {
+            doReturn(Optional.of(quest(questId))).when(questService).getQuest(questId);
         }
     }
 
-    private Campaign campaign(String id, String questName, String finalQuest) {
+    private Campaign campaign(String id, QuestId questName, QuestId finalQuest) {
         Campaign campaign = new Campaign();
         campaign.setId(id);
         campaign.setQuests(List.of(questName));
@@ -322,10 +324,10 @@ class CampaignQuestLifecycleIntegrationTest {
         return campaign;
     }
 
-    private Quest quest(String questName) {
+    private Quest quest(QuestId questId) {
         return Quest.builder()
-                .id(questName)
-                .name(questName)
+                .id(questId)
+                .name(questId.value())
                 .method(Availability.DEFAULT)
                 .build();
     }

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockTagKey;
@@ -77,7 +78,7 @@ class QuestMapperTest {
                 new BlockTagObjective(PROGRESS_KEY, "Gather logs", new BlockTagKey("minecraft:logs"), REQUIRED_AMOUNT),
                 new DeliveryObjective(DELIVERY_KEY, "Deliver logs", NPC_KEY, ITEM_KEY, REQUIRED_AMOUNT));
         assertThat(quest.requirements()).containsExactly(
-                new CompletedQuestRequirement("earlier_quest"),
+                new CompletedQuestRequirement(QuestId.of("earlier_quest")),
                 new SkillLevelRequirement(io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType.WOODCUTTING, 2),
                 new TalkToNpcRequirement(NPC_KEY));
         assertThat(quest.rewards()).containsExactly(

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.card;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.bukkit.gui.guidance.SidebarPresence;
@@ -30,8 +31,8 @@ import org.junit.jupiter.params.provider.EnumSource;
 class QuestCardModelTest {
 
     static final CampaignSummary ALARM = new CampaignSummary(
-            "alarm", "The Ashwood Alarm", 1, List.of("timber", "defend"));
-    static final Function<String, String> NAMES = id -> "Name of " + id;
+            "alarm", "The Ashwood Alarm", 1, List.of(QuestId.of("timber"), QuestId.of("defend")));
+    static final Function<QuestId, String> NAMES = id -> "Name of " + id;
 
     @Test
     void journalCard_ShouldShowCampaignTypeProgressAndObjectives() {
@@ -110,7 +111,7 @@ class QuestCardModelTest {
     @Test
     void journalCard_ShouldNameUnmetRequirementsOfLockedQuests() {
         Quest quest = defend().toBuilder()
-                .requirements(List.of(new CompletedQuestRequirement("timber"), new TalkToNpcRequirement("farmer")))
+                .requirements(List.of(new CompletedQuestRequirement(QuestId.of("timber")), new TalkToNpcRequirement("farmer")))
                 .build();
 
         QuestCard card = QuestCardModel.journalCard(
@@ -162,7 +163,7 @@ class QuestCardModelTest {
     @Test
     void npcCard_ShouldNotAcceptLockedQuestsWithOtherUnmetRequirements() {
         Quest quest = defend().toBuilder().requirements(List.of(
-                new TalkToNpcRequirement("farmer"), new CompletedQuestRequirement("timber"))).build();
+                new TalkToNpcRequirement("farmer"), new CompletedQuestRequirement(QuestId.of("timber")))).build();
         QuestView atNpc = new QuestView(quest, QuestStatus.LOCKED, Map.of(),
                 new RequirementContext(Set.of(), List.of(), Optional.of("farmer")), Map.of());
 
@@ -174,7 +175,7 @@ class QuestCardModelTest {
 
     @Test
     void npcCard_ShouldShowCarriedItemsAndOfferDeliveryOnlyWhenSomethingCanBeDelivered() {
-        Quest quest = Quest.builder().id("firewood").name("Firewood for Elin").questType(QuestType.FARMING)
+        Quest quest = Quest.builder().id(QuestId.of("firewood")).name("Firewood for Elin").questType(QuestType.FARMING)
                 .objectives(List.of(new DeliveryObjective("logs", "Bring oak logs", "farmer", "oak_log", 12)))
                 .build();
         QuestView view = view(quest, QuestStatus.ACTIVE, Map.of("logs", 4));
@@ -190,7 +191,7 @@ class QuestCardModelTest {
 
     @Test
     void npcCard_ShouldNotOfferDeliveriesMeantForAnotherNpc() {
-        Quest quest = Quest.builder().id("stones").name("Stones for the Wall")
+        Quest quest = Quest.builder().id(QuestId.of("stones")).name("Stones for the Wall")
                 .objectives(List.of(new DeliveryObjective("stone", "Cobblestone", "captain", "cobblestone", 32)))
                 .build();
 
@@ -203,7 +204,7 @@ class QuestCardModelTest {
 
     static Quest defend() {
         return Quest.builder()
-                .id("defend")
+                .id(QuestId.of("defend"))
                 .name("Defend Ashwood")
                 .description("Raiders gather north of the village.")
                 .questType(QuestType.FIGHTING)

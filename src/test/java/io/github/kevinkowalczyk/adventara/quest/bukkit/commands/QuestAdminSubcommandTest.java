@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.commands;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.CommandTestSupport.accepts;
 import static io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.CommandTestSupport.adventara;
 import static io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.CommandTestSupport.messages;
@@ -43,7 +44,7 @@ class QuestAdminSubcommandTest extends MockBukkitTestBase {
         assertThat(run(dispatcher, "adventara admin quest steve timber ready", console)).isEqualTo(1);
 
         assertThat(administration.calls).containsExactly(new RecordingCommandPorts.QuestAdministration.Call(
-                steve.getUniqueId(), "timber", QuestStatus.READY));
+                steve.getUniqueId(), QuestId.of("timber"), QuestStatus.READY));
         assertThat(messages(console)).containsExactly("Set timber to READY for Steve.");
     }
 
@@ -80,6 +81,6 @@ class QuestAdminSubcommandTest extends MockBukkitTestBase {
     }
 
     private static Quest quest(String id) {
-        return Quest.builder().id(id).name(id).build();
+        return Quest.builder().id(QuestId.of(id)).name(id).build();
     }
 }

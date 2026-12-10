@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -41,7 +42,7 @@ class QuestProgressServiceUnitTest {
 
     private static final WorldPosition DEATH_POSITION = new WorldPosition("world", 0, 0);
 
-    private static final String QUEST_KEY = "defend_the_village_watch";
+    private static final QuestId QUEST_KEY = QuestId.of("defend_the_village_watch");
     private static final String OBJECTIVE_KEY = "night_patrol";
     private static final int REQUIRED_PROGRESS = 10;
     private static final int INITIAL_PROGRESS = 0;
@@ -327,7 +328,7 @@ class QuestProgressServiceUnitTest {
         when(questProgressCache.getAll(playerId)).thenReturn(Map.of(QUEST_KEY, tracker));
 
         // Act
-        Map<String, Map<String, Integer>> progress = questProgressService.allProgressOf(playerId);
+        Map<QuestId, Map<String, Integer>> progress = questProgressService.allProgressOf(playerId);
 
         // Assert
         assertThat(progress).as("all cached quest trackers should be returned as snapshots")

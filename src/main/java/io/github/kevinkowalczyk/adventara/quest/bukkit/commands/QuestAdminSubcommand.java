@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.commands;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -50,7 +51,8 @@ public class QuestAdminSubcommand implements AdventaraSubcommand {
                         .executes(context -> CommandReplies.usage(context.getSource().getSender(), USAGE))
                         .then(Commands.argument("quest", StringArgumentType.word())
                                 .suggests((context, builder) ->
-                                        CommandReplies.suggest(builder, questCatalog.allQuests().keySet()))
+                                        CommandReplies.suggest(builder,
+                                        questCatalog.allQuests().keySet().stream().map(QuestId::value).toList()))
                                 .executes(context -> CommandReplies.usage(context.getSource().getSender(), USAGE))
                                 .then(Commands.argument("status", StringArgumentType.word())
                                         .suggests((context, builder) -> CommandReplies.suggest(builder,
@@ -60,7 +62,7 @@ public class QuestAdminSubcommand implements AdventaraSubcommand {
 
     private int forceStatus(CommandContext<CommandSourceStack> context) {
         CommandSender sender = context.getSource().getSender();
-        String questId = StringArgumentType.getString(context, "quest");
+        QuestId questId = QuestId.of(StringArgumentType.getString(context, "quest"));
         String rawStatus = StringArgumentType.getString(context, "status");
         Optional<QuestStatus> status = parse(rawStatus);
         if (status.isEmpty()) {

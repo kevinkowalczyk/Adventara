@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.journal;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
@@ -92,8 +93,8 @@ class QuestJournalMenuMockBukkitTest extends MockBukkitTestBase {
         dispatchClick(player, 48, ClickType.LEFT);
         dispatchClick(player, 10, ClickType.SHIFT_LEFT);
         assertThat(fixture.events.eventsOf(QuestInteractionEvent.class))
-                .extracting(QuestInteractionEvent::getQuestKey)
-                .containsExactly("claim_logs");
+                .extracting(QuestInteractionEvent::getQuestId)
+                .containsExactly(QuestId.of("claim_logs"));
 
         dispatchClick(player, 2, ClickType.LEFT);
         assertThat(plainName(openTop(player).getItem(1))).contains("Ready & Active");
@@ -102,8 +103,8 @@ class QuestJournalMenuMockBukkitTest extends MockBukkitTestBase {
         assertThat(plainName(openTop(player).getItem(10))).contains("Available Quest");
         dispatchClick(player, 10, ClickType.SHIFT_LEFT);
         assertThat(fixture.events.eventsOf(QuestInteractionEvent.class))
-                .extracting(QuestInteractionEvent::getQuestKey)
-                .containsExactly("claim_logs", "accept_logs");
+                .extracting(QuestInteractionEvent::getQuestId)
+                .containsExactly(QuestId.of("claim_logs"), QuestId.of("accept_logs"));
     }
 
     @Disabled(
@@ -137,7 +138,7 @@ class QuestJournalMenuMockBukkitTest extends MockBukkitTestBase {
 
     private static Quest quest(String id, String name, int requiredLogs) {
         return Quest.builder()
-                .id(id)
+                .id(QuestId.of(id))
                 .name(name)
                 .method(Availability.DEFAULT)
                 .questType(QuestType.FARMING)
