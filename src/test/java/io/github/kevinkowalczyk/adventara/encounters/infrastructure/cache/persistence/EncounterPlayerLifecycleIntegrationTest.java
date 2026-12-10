@@ -51,7 +51,7 @@ class EncounterPlayerLifecycleIntegrationTest extends DatabaseIntegrationTest {
     @Test
     void joinLeaveRejoin_ShouldRoundTripUpdatedOutcomeThroughDatabase() {
         // Arrange
-        dao.savePlayer(player, Map.of("rescue", EncounterStatus.FAILED));
+        dao.savePlayer(new PlayerEncounterStatuses(player, Map.of("rescue", EncounterStatus.FAILED)));
         // Act
         var initialLoad = PlayerLogins.joinAndLoad(playerLoads, lifecycle, player).join();
         Map<String, EncounterStatus> initialStatuses = cache.getAll(player).statuses();
@@ -93,7 +93,7 @@ class EncounterPlayerLifecycleIntegrationTest extends DatabaseIntegrationTest {
         // Act
         lifecycle.saveDirtyPlayers().join();
         // Assert
-        assertThat(dao.readPlayerEncounters(player)).containsEntry("rescue", EncounterStatus.COMPLETED);
+        assertThat(dao.readPlayerEncounters(player).statuses()).containsEntry("rescue", EncounterStatus.COMPLETED);
         assertThat(cache.get(player, "rescue")).contains(EncounterStatus.COMPLETED);
         assertThat(dirty.isDirty(player)).isFalse();
     }

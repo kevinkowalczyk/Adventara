@@ -40,7 +40,7 @@ class EncounterPersistenceServiceTest {
     @Test
     void prepareLoad_ShouldUseDatabaseWorkerAndDeferCacheApplication() {
         // Arrange
-        when(dao.readPlayerEncounters(player)).thenReturn(Map.of("rescue", EncounterStatus.FAILED));
+        when(dao.readPlayerEncounters(player)).thenReturn(new PlayerEncounterStatuses(player, Map.of("rescue", EncounterStatus.FAILED)));
         // Act
         var prepared = queuedService.prepareLoad(player);
         // Assert
@@ -72,14 +72,14 @@ class EncounterPersistenceServiceTest {
         cache.put(player, "rescue", EncounterStatus.FAILED);
         doAnswer(invocation -> {
             cache.put(player, "rescue", EncounterStatus.COMPLETED);
-            Map<String, EncounterStatus> snapshot = invocation.getArgument(1);
-            assertThat(snapshot).containsEntry("rescue", EncounterStatus.FAILED);
+            PlayerEncounterStatuses snapshot = invocation.getArgument(0);
+            assertThat(snapshot.statuses()).containsEntry("rescue", EncounterStatus.FAILED);
             return null;
-        }).when(dao).savePlayer(any(), any());
+        }).when(dao).savePlayer(any(PlayerEncounterStatuses.class));
         // Act
         service.savePlayer(player);
         // Assert
-        verify(dao).savePlayer(player, Map.of("rescue", EncounterStatus.FAILED));
+        verify(dao).savePlayer(new PlayerEncounterStatuses(player, Map.of("rescue", EncounterStatus.FAILED)));
         assertThat(cache.get(player, "rescue")).contains(EncounterStatus.COMPLETED);
         assertThat(dirty.isDirty(player)).isTrue();
     }
@@ -89,7 +89,7 @@ class EncounterPersistenceServiceTest {
         // Arrange
         cache.put(player, "rescue", EncounterStatus.COMPLETED);
         var failure = new DataAccessException("write failed");
-        doThrow(failure).when(dao).savePlayer(any(), any());
+        doThrow(failure).when(dao).savePlayer(any(PlayerEncounterStatuses.class));
         // Act / Assert
         assertThatThrownBy(() -> service.savePlayer(player)).isSameAs(failure);
         assertThat(cache.get(player, "rescue")).contains(EncounterStatus.COMPLETED);
@@ -102,11 +102,11 @@ class EncounterPersistenceServiceTest {
         cache.putAll(new PlayerEncounterStatuses(player, Map.of("rescue", EncounterStatus.COMPLETED)));
         cache.putAll(new PlayerEncounterStatuses(otherPlayer, Map.of("guard", EncounterStatus.FAILED)));
         var failure = new DataAccessException("write failed");
-        doThrow(failure).when(dao).savePlayer(player, cache.getAll(player).statuses());
+        doThrow(failure).when(dao).savePlayer(new PlayerEncounterStatuses(player, cache.getAll(player).statuses()));
         // Act / Assert
         assertThatThrownBy(service::saveAll).isInstanceOf(IllegalStateException.class)
                 .satisfies(error -> assertThat(error.getSuppressed()).containsExactly(failure));
-        verify(dao).savePlayer(otherPlayer, Map.of("guard", EncounterStatus.FAILED));
+        verify(dao).savePlayer(new PlayerEncounterStatuses(otherPlayer, Map.of("guard", EncounterStatus.FAILED)));
         assertThat(cache.getAllCached()).hasSize(2);
     }
 
@@ -118,8 +118,8 @@ class EncounterPersistenceServiceTest {
         // Act
         service.saveAll();
         // Assert
-        verify(dao).savePlayer(player, cache.getAll(player).statuses());
-        verify(dao).savePlayer(otherPlayer, cache.getAll(otherPlayer).statuses());
+        verify(dao).savePlayer(new PlayerEncounterStatuses(player, cache.getAll(player).statuses()));
+        verify(dao).savePlayer(new PlayerEncounterStatuses(otherPlayer, cache.getAll(otherPlayer).statuses()));
         assertThat(cache.getAllCached()).hasSize(2);
     }
 

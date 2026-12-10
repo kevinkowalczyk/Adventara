@@ -231,7 +231,7 @@ public class EncounterE2ETest extends DatabaseIntegrationTest {
         assertThat(encounters.findSession(ENCOUNTER).orElseThrow().state())
                 .isEqualTo(EncounterSessionState.STOPPING);
         assertThat(spawner.entities).hasSize(2);
-        assertThat(dao.readPlayerEncounters(player)).containsExactlyEntriesOf(
+        assertThat(dao.readPlayerEncounters(player).statuses()).containsExactlyEntriesOf(
                 Map.of(ENCOUNTER, EncounterStatus.FAILED));
         assertThat(cache.getAll(player).statuses()).isEmpty();
         assertThat(loads.currentSession(player)).isEmpty();

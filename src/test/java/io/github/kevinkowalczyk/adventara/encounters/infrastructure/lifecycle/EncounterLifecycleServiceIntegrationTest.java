@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.encounters.infrastructure.lifecycle;
 
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import io.github.kevinkowalczyk.adventara.encounters.application.service.EncounterOutcomeService;
 import io.github.kevinkowalczyk.adventara.encounters.application.service.EncounterStatusQueryService;
@@ -65,7 +66,7 @@ class EncounterLifecycleServiceIntegrationTest extends DatabaseIntegrationTest {
         // Act
         boolean failed = lifecycle.failEncounter(player, "rescue");
         persistence.saveDirtyPlayers().join();
-        var failedPersisted = dao.readPlayerEncounters(player);
+        var failedPersisted = dao.readPlayerEncounters(player).statuses();
         boolean completed = lifecycle.completeEncounter(player, "rescue");
         persistence.saveAndRemove(player).join();
         PlayerLogins.joinAndLoad(playerLoads, persistence, player).join();
@@ -77,7 +78,7 @@ class EncounterLifecycleServiceIntegrationTest extends DatabaseIntegrationTest {
         assertThat(downgraded).isFalse();
         assertThat(statuses.allFor(player).statuses()).containsExactly(
                 java.util.Map.entry("rescue", EncounterStatus.COMPLETED));
-        assertThat(dao.readPlayerEncounters(player)).containsEntry("rescue", EncounterStatus.COMPLETED);
+        assertThat(dao.readPlayerEncounters(player).statuses()).containsEntry("rescue", EncounterStatus.COMPLETED);
     }
 
     @Test

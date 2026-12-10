@@ -115,7 +115,7 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
         // Assert
         assertThat(initial).contains(EncounterStatus.INCOMPLETE);
         assertThat(cache.get(player, "rescue")).contains(EncounterStatus.COMPLETED);
-        assertThat(dao.readPlayerEncounters(player))
+        assertThat(dao.readPlayerEncounters(player).statuses())
                 .containsEntry("rescue", EncounterStatus.COMPLETED);
     }
 
@@ -128,7 +128,7 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
         events.post(new PlayerLeftEvent(player));
         // Assert
         assertThat(cache.getAll(player).statuses()).isEmpty();
-        assertThat(dao.readPlayerEncounters(player))
+        assertThat(dao.readPlayerEncounters(player).statuses())
                 .containsEntry("rescue", EncounterStatus.FAILED);
         assertThat(spawner.spawnedEntities()).isEmpty();
     }
@@ -145,7 +145,7 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
         assertThat(leave).isCompleted();
         assertThat(rejoin.join()).isTrue();
         assertThat(cache.get(player, "rescue")).contains(EncounterStatus.FAILED);
-        assertThat(dao.readPlayerEncounters(player))
+        assertThat(dao.readPlayerEncounters(player).statuses())
                 .containsEntry("rescue", EncounterStatus.FAILED);
     }
 
@@ -163,7 +163,7 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
                 old.generation(), EncounterOutcome.COMPLETED));
         // Assert
         assertThat(cache.get(player, "rescue")).contains(EncounterStatus.FAILED);
-        assertThat(dao.readPlayerEncounters(player))
+        assertThat(dao.readPlayerEncounters(player).statuses())
                 .containsEntry("rescue", EncounterStatus.FAILED);
     }
 
@@ -195,7 +195,7 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
         shutdown.preDestroy();
         // Assert
         assertThat(removal).isNotDone();
-        assertThat(dao.readPlayerEncounters(player))
+        assertThat(dao.readPlayerEncounters(player).statuses())
                 .containsEntry("rescue", EncounterStatus.FAILED);
         assertThat(cache.get(player, "rescue")).contains(EncounterStatus.FAILED);
         removal.complete(null);

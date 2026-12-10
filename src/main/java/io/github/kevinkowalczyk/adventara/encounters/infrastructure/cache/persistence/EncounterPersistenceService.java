@@ -38,8 +38,8 @@ public class EncounterPersistenceService implements PlayerDataPart {
         Objects.requireNonNull(player, "player");
         return worker.submit(() -> {
             try {
-                Map<String, EncounterStatus> statuses = Map.copyOf(dao.readPlayerEncounters(player));
-                return () -> cache.putAll(new PlayerEncounterStatuses(player, statuses));
+                PlayerEncounterStatuses statuses = dao.readPlayerEncounters(player);
+                return () -> cache.putAll(statuses);
             } catch (RuntimeException failure) {
                 log.error("Failed to load encounter outcomes for player {}", player, failure);
                 throw failure;
@@ -57,7 +57,7 @@ public class EncounterPersistenceService implements PlayerDataPart {
     @Override
     public void savePlayer(UUID player) {
         Objects.requireNonNull(player, "player");
-        persist(player, cache.getAll(player).statuses());
+        persist(cache.getAll(player));
     }
 
     /**
@@ -79,7 +79,7 @@ public class EncounterPersistenceService implements PlayerDataPart {
         List<RuntimeException> failures = new ArrayList<>();
         cache.getAllCached().forEach(snapshot -> {
             try {
-                persist(snapshot.player(), snapshot.statuses());
+                persist(snapshot);
             } catch (RuntimeException failure) {
                 failures.add(failure);
             }
@@ -104,11 +104,11 @@ public class EncounterPersistenceService implements PlayerDataPart {
     }
 
     /** Reports the failing player and propagates the error without discarding cached data. */
-    private void persist(UUID player, Map<String, EncounterStatus> statuses) {
+    private void persist(PlayerEncounterStatuses outcomes) {
         try {
-            dao.savePlayer(player, statuses);
+            dao.savePlayer(outcomes);
         } catch (RuntimeException failure) {
-            log.error("Failed to save encounter outcomes for player {}", player, failure);
+            log.error("Failed to save encounter outcomes for player {}", outcomes.player(), failure);
             throw failure;
         }
     }
