@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.encounters.application.service;
 
-import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterStartFeedback;
+import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterStartFeedback;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -21,7 +21,7 @@ import static org.mockito.Mockito.when;
 
 import io.github.kevinkowalczyk.adventara.PlatformTaskScheduler;
 import io.github.kevinkowalczyk.adventara.TaskHandle;
-import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterEntitySpawner;
+import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterEntitySpawner;
 import io.github.kevinkowalczyk.adventara.encounters.application.service.EncounterSessionService;
 import io.github.kevinkowalczyk.adventara.encounters.domain.events.EncounterSessionLifecycleEvent;
 import io.github.kevinkowalczyk.adventara.encounters.domain.exception.EncounterSpawnException;
@@ -33,7 +33,7 @@ import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterWave;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterSession;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterSessionState;
 import io.github.kevinkowalczyk.adventara.encounters.application.model.EncounterStartResult;
-import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterDefinitionSource;
+import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterDefinitionSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
 import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.testsupport.EncounterTestSupport;

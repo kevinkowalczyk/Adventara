@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.encounters.application.service;
 
-import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterStatusStore;
+import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterStatusStore;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterOutcomeRecorder;
 import io.github.kevinkowalczyk.adventara.encounters.domain.events.EncounterStatusUpdatedEvent;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatus;

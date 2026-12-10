@@ -13,9 +13,9 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import io.github.kevinkowalczyk.adventara.encounters.application.model.EncounterStartResult;
-import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterDefinitionSource;
-import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterEntitySpawner;
-import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterStartFeedback;
+import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterDefinitionSource;
+import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterEntitySpawner;
+import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterStartFeedback;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.Encounter;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterCenter;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterEnemy;

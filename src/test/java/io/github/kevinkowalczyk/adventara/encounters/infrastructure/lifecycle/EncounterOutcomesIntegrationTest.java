@@ -3,7 +3,7 @@ package io.github.kevinkowalczyk.adventara.encounters.infrastructure.lifecycle;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
 import io.github.kevinkowalczyk.adventara.testsupport.DatabaseWorkers;
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
-import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterStartFeedback;
+import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterStartFeedback;
 import io.github.kevinkowalczyk.adventara.encounters.application.service.EncounterOutcomeService;
 import io.github.kevinkowalczyk.adventara.encounters.application.service.EncounterStatusQueryService;
 import static org.assertj.core.api.Assertions.assertThat;

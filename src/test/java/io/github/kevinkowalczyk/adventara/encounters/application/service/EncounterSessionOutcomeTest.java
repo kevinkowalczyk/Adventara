@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.encounters.application.service;
 
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
-import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterStartFeedback;
+import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterStartFeedback;
 import io.github.kevinkowalczyk.adventara.encounters.application.service.EncounterOutcomeService;
 import io.github.kevinkowalczyk.adventara.encounters.application.service.EncounterStatusQueryService;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -26,7 +26,7 @@ import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.Encoun
 import io.github.kevinkowalczyk.adventara.encounters.application.model.EncounterStartResult;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.EncounterCacheImpl;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.listener.EncounterOutcomeListener;
-import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterDefinitionSource;
+import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterDefinitionSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;

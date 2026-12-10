@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
-import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterEntitySpawner;
+import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterEntitySpawner;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterSpawn;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterSession;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;

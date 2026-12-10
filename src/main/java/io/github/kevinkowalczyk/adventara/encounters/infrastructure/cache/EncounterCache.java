@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache;
 
-import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterStatusStore;
+import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterStatusStore;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatus;
 import java.util.Map;
 import java.util.Optional;

@@ -1,4 +1,4 @@
-package io.github.kevinkowalczyk.adventara.encounters.application.port;
+package io.github.kevinkowalczyk.adventara.encounters.application.port.outbound;
 
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.Encounter;
 import java.util.Map;

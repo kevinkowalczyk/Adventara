@@ -2,7 +2,7 @@ package io.github.kevinkowalczyk.adventara.encounters.infrastructure.adapter;
 
 import io.github.kevinkowalczyk.adventara.encounters.application.model.EncounterStartAnsweredEvent;
 import io.github.kevinkowalczyk.adventara.encounters.application.model.EncounterStartResult;
-import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterStartFeedback;
+import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterStartFeedback;
 import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventPublisher;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

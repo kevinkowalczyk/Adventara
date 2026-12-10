@@ -55,7 +55,7 @@ class EncounterBoundaryRulesTest {
             .should().dependOnClassesThat().resideInAnyPackage(
                     ENCOUNTERS + ".infrastructure..", ENCOUNTERS + ".application.service..")
             .orShould().dependOnClassesThat().haveFullyQualifiedName(
-                    ENCOUNTERS + ".application.port.EncounterStartFeedback")
+                    ENCOUNTERS + ".application.port.outbound.EncounterStartFeedback")
             .because("platform listeners translate events into inbound port calls; feedback is the "
                     + "use case's responsibility");
 

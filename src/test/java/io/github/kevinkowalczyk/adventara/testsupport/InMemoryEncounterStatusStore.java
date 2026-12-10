@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
-import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterStatusStore;
+import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterStatusStore;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatus;
 import java.util.HashMap;
 import java.util.Map;

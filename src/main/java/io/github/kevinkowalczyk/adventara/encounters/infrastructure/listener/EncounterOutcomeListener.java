@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.encounters.infrastructure.listener;
 
-import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterOutcomePublisher;
+import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterOutcomePublisher;
 import io.github.kevinkowalczyk.adventara.encounters.domain.events.EncounterFinishedEvent;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterOutcomeRecorder;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;

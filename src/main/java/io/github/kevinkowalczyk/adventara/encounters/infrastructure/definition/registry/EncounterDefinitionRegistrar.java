@@ -2,7 +2,7 @@ package io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.
 
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.database.EncounterDefinitionRepository;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.database.EncounterDefinitionRecord;
-import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterDefinitionSource;
+import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterDefinitionSource;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

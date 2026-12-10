@@ -2,10 +2,10 @@ package io.github.kevinkowalczyk.adventara.encounters.application.service;
 
 import io.github.kevinkowalczyk.adventara.PlatformTaskScheduler;
 import io.github.kevinkowalczyk.adventara.TaskHandle;
-import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterDefinitionSource;
-import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterEntitySpawner;
-import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterOutcomePublisher;
-import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterStartFeedback;
+import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterDefinitionSource;
+import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterEntitySpawner;
+import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterOutcomePublisher;
+import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterStartFeedback;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterSessionControl;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterSessionQuery;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterSessionTermination;
