@@ -2,34 +2,59 @@ package io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache;
 
 import io.github.kevinkowalczyk.adventara.exploration.application.port.StructureLocationStore;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureLocation;
+import org.springframework.stereotype.Component;
 
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
-public interface StructureCache extends StructureLocationStore {
+import static io.github.kevinkowalczyk.adventara.shared.domain.ChunkKeys.of;
+
+@Component
+public final class StructureCache implements StructureLocationStore {
+
+    // Immutable geometry lets movement readers use non-blocking map lookups.
+    private final Map<UUID, Map<Long, Set<StructureLocation>>> structuresByWorld =
+            new ConcurrentHashMap<>();
 
 
-    /**
-     * Returns all relevant structures in the chunk, or an empty set when the
-     * chunk is not cached or contains no relevant structures.
-     */
-    Set<StructureLocation> getStructures(UUID worldId, int chunkX, int chunkZ);
+    @Override
+    public Set<StructureLocation> getStructures(UUID worldId, int chunkX, int chunkZ) {
+        Map<Long, Set<StructureLocation>> chunks = structuresByWorld.get(worldId);
+        if (chunks == null) {
+            return Set.of();
+        }
 
-    /**
-     * Stores the complete scan result for a chunk. Empty results are cached as
-     * well, preventing repeated structure scans while the chunk remains loaded.
-     */
-    void putStructures(
+        return chunks.getOrDefault(of(chunkX, chunkZ), Set.of());
+    }
+
+    @Override
+    public void putStructures(
             UUID worldId,
             int chunkX,
             int chunkZ,
             Set<StructureLocation> structures
-    );
+    ) {
+        Objects.requireNonNull(worldId, "worldId");
+        Objects.requireNonNull(structures, "structures");
 
-    /**
-     * Removes a chunk's scan result when the chunk is unloaded.
-     */
-    void removeChunk(UUID worldId, int chunkX, int chunkZ);
+        Set<StructureLocation> snapshot = Set.copyOf(structures);
+
+        structuresByWorld.compute(worldId, (ignored, chunks) -> {
+            if (chunks == null) {
+                chunks = new ConcurrentHashMap<>();
+            }
+            chunks.put(of(chunkX, chunkZ), snapshot);
+            return chunks;
+        });
+    }
+
+    @Override
+    public void removeChunk(UUID worldId, int chunkX, int chunkZ) {
+        structuresByWorld.computeIfPresent(worldId, (ignored, chunks) -> {
+            chunks.remove(of(chunkX, chunkZ));
+            return chunks.isEmpty() ? null : chunks;
+        });
+    }
 
 
 }
