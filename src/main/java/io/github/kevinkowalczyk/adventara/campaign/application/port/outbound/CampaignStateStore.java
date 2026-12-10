@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.campaign.application.port.outbound;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.PlayerCampaignStatuses;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -15,8 +16,8 @@ public interface CampaignStateStore {
     /** @return the cached status, or empty for unknown campaigns or players that are not loaded */
     Optional<CampaignStatus> get(UUID playerId, CampaignId campaignId);
 
-    /** @return immutable snapshot of all cached statuses of the player */
-    Map<CampaignId, CampaignStatus> getAll(UUID playerId);
+    /** @return immutable snapshot of all cached statuses of the player, empty if none are cached */
+    PlayerCampaignStatuses getAll(UUID playerId);
 
     /** Stores one changed status and marks the player dirty. */
     void put(UUID playerId, CampaignId campaignId, CampaignStatus status);
@@ -25,7 +26,7 @@ public interface CampaignStateStore {
      * Adds statuses that are not cached yet without overwriting existing ones. The player is not
      * marked dirty because the caller has already persisted these statuses.
      */
-    void putAll(UUID playerId, Map<CampaignId, CampaignStatus> statuses);
+    void putAll(PlayerCampaignStatuses snapshot);
 
     /** @return the campaign currently tracked by the player */
     Optional<CampaignId> getTrackedCampaignId(UUID playerId);

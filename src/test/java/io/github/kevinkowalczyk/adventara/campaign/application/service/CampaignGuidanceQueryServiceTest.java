@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.PlayerCampaignStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.PlayerQuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
@@ -625,7 +626,7 @@ class CampaignGuidanceQueryServiceTest {
         }
 
         @Override
-        public Map<CampaignId, CampaignStatus> getCampaignStatuses(UUID playerId) {
+        public PlayerCampaignStatuses getCampaignStatuses(UUID playerId) {
             throw new AssertionError("guidance reads the tracked campaign status only");
         }
 

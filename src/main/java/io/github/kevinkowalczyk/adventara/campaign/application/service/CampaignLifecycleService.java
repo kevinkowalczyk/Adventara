@@ -118,7 +118,7 @@ public class CampaignLifecycleService implements CampaignInteractionUseCase, Cam
 
     @Override
     public void unlockEligibleCampaigns(UUID playerId) {
-        Map<CampaignId, CampaignStatus> statuses = store.getAll(playerId);
+        Map<CampaignId, CampaignStatus> statuses = store.getAll(playerId).statuses();
         List<Campaign> lockedCampaigns = statuses.entrySet().stream()
                 .filter(entry -> entry.getValue() == CampaignStatus.LOCKED)
                 .map(Map.Entry::getKey)

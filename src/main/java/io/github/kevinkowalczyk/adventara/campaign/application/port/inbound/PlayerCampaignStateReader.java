@@ -2,8 +2,8 @@ package io.github.kevinkowalczyk.adventara.campaign.application.port.inbound;
 
 import java.util.Collection;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.PlayerCampaignStatuses;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -33,7 +33,7 @@ public interface PlayerCampaignStateReader {
      * @param playerId the player whose statuses are read
      * @return immutable snapshot of all cached statuses indexed by campaign identifier
      */
-    Map<CampaignId, CampaignStatus> getCampaignStatuses(UUID playerId);
+    PlayerCampaignStatuses getCampaignStatuses(UUID playerId);
 
     /**
      * @param playerId the player whose statuses are read

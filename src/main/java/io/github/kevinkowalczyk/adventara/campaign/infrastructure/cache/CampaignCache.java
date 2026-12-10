@@ -3,12 +3,13 @@ package io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.outbound.CampaignStateStore;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.PlayerCampaignStatuses;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.Map;
-import java.util.HashMap;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -39,12 +40,12 @@ public final class CampaignCache implements CampaignStateStore {
     }
 
     @Override
-    public void putAll(UUID player, Map<CampaignId, CampaignStatus> campaignStatusMap) {
-        cache.compute(player, (ignored, campaigns) -> {
+    public void putAll(PlayerCampaignStatuses snapshot) {
+        cache.compute(snapshot.player(), (ignored, campaigns) -> {
             if (campaigns == null) {
                 campaigns = new PlayerCampaigns();
             }
-            campaignStatusMap.forEach(campaigns.statuses::putIfAbsent);
+            snapshot.statuses().forEach(campaigns.statuses::putIfAbsent);
             return campaigns;
         });
     }
@@ -63,26 +64,26 @@ public final class CampaignCache implements CampaignStateStore {
     }
 
     @Override
-    public Map<CampaignId, CampaignStatus> getAll(UUID player) {
-        PlayerCampaigns campaigns = cache.get(player);
-        return campaigns == null ? Map.of() : Map.copyOf(campaigns.statuses);
+    public PlayerCampaignStatuses getAll(UUID player) {
+        return snapshotOf(player, cache.get(player));
     }
 
     /** Removes and returns a player's cached statuses. */
-    public Map<CampaignId, CampaignStatus> remove(UUID player) {
-        PlayerCampaigns removed = cache.remove(player);
-        if (removed == null) {
-            return Map.of();
-        }
-
-        return Map.copyOf(removed.statuses);
+    public PlayerCampaignStatuses remove(UUID player) {
+        return snapshotOf(player, cache.remove(player));
     }
 
     /** Returns immutable snapshots for every cached player. */
-    public Map<UUID, Map<CampaignId, CampaignStatus>> getAllCached() {
-        Map<UUID, Map<CampaignId, CampaignStatus>> snapshot = new HashMap<>();
-        cache.forEach((player, campaigns) -> snapshot.put(player, Map.copyOf(campaigns.statuses)));
-        return Map.copyOf(snapshot);
+    public List<PlayerCampaignStatuses> getAllCached() {
+        return List.copyOf(cache.entrySet().stream()
+                .map(entry -> snapshotOf(entry.getKey(), entry.getValue()))
+                .toList());
+    }
+
+    private static PlayerCampaignStatuses snapshotOf(UUID player, PlayerCampaigns campaigns) {
+        return campaigns == null
+                ? PlayerCampaignStatuses.empty(player)
+                : new PlayerCampaignStatuses(player, campaigns.statuses);
     }
 
     @Override

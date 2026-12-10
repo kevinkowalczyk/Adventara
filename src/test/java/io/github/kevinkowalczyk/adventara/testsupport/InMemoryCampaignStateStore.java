@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
 import io.github.kevinkowalczyk.adventara.campaign.application.port.outbound.CampaignStateStore;
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.PlayerCampaignStatuses;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import java.util.HashMap;
@@ -23,8 +24,8 @@ public final class InMemoryCampaignStateStore implements CampaignStateStore {
     }
 
     @Override
-    public Map<CampaignId, CampaignStatus> getAll(UUID playerId) {
-        return Map.copyOf(statuses.getOrDefault(playerId, Map.of()));
+    public PlayerCampaignStatuses getAll(UUID playerId) {
+        return new PlayerCampaignStatuses(playerId, statuses.getOrDefault(playerId, Map.of()));
     }
 
     @Override
@@ -34,9 +35,9 @@ public final class InMemoryCampaignStateStore implements CampaignStateStore {
     }
 
     @Override
-    public void putAll(UUID playerId, Map<CampaignId, CampaignStatus> newStatuses) {
-        Map<CampaignId, CampaignStatus> current = statuses.computeIfAbsent(playerId, ignored -> new HashMap<>());
-        newStatuses.forEach(current::putIfAbsent);
+    public void putAll(PlayerCampaignStatuses snapshot) {
+        Map<CampaignId, CampaignStatus> current = statuses.computeIfAbsent(snapshot.player(), ignored -> new HashMap<>());
+        snapshot.statuses().forEach(current::putIfAbsent);
     }
 
     @Override

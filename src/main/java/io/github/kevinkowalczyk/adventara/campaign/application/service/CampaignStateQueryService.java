@@ -5,6 +5,7 @@ import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.outbound.CampaignStateStore;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.PlayerCampaignStatuses;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -31,13 +32,13 @@ public class CampaignStateQueryService implements PlayerCampaignStateReader {
     }
 
     @Override
-    public Map<CampaignId, CampaignStatus> getCampaignStatuses(UUID playerId) {
-        return Map.copyOf(store.getAll(playerId));
+    public PlayerCampaignStatuses getCampaignStatuses(UUID playerId) {
+        return store.getAll(playerId);
     }
 
     @Override
     public Collection<CampaignId> getCampaignIdsWithStatus(UUID playerId, CampaignStatus status) {
-        return store.getAll(playerId).entrySet().stream()
+        return store.getAll(playerId).statuses().entrySet().stream()
                 .filter(entry -> entry.getValue() == status)
                 .map(Map.Entry::getKey)
                 .collect(Collectors.toUnmodifiableSet());

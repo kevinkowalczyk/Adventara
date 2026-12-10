@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.persist
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.PlayerCampaignStatuses;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.CampaignCache;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.database.CampaignDao;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerDataPart;
@@ -44,7 +45,7 @@ public class CampaignPersistenceService implements PlayerDataPart {
                 Map<CampaignId, CampaignStatus> statuses = campaignDao.getCampaignStatuses(player);
                 Optional<CampaignId> trackedCampaignId = campaignDao.getTrackedCampaignId(player);
                 return () -> {
-                    campaignCache.putAll(player, statuses);
+                    campaignCache.putAll(new PlayerCampaignStatuses(player, statuses));
                     campaignCache.loadTrackedCampaign(player, trackedCampaignId);
                 };
             } catch (DataAccessException exception) {
@@ -58,7 +59,7 @@ public class CampaignPersistenceService implements PlayerDataPart {
     @Override
     public void savePlayer(UUID player) {
         try {
-            campaignDao.savePlayer(player, campaignCache.getAll(player));
+            campaignDao.savePlayer(player, campaignCache.getAll(player).statuses());
             campaignDao.saveTrackedCampaign(player, campaignCache.getTrackedCampaignId(player));
         } catch (DataAccessException exception) {
             log.error("Failed to save campaign data for player {}", player, exception);
@@ -70,7 +71,7 @@ public class CampaignPersistenceService implements PlayerDataPart {
     public void saveAll() {
         worker.call(() -> {
             List<Exception> failures = new ArrayList<>();
-            campaignCache.getAllCached().keySet().forEach(player -> {
+            campaignCache.getAllCached().stream().map(PlayerCampaignStatuses::player).forEach(player -> {
                 try {
                     savePlayer(player);
                 } catch (Exception exception) {

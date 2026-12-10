@@ -46,7 +46,7 @@ public class CampaignOverviewQueryService implements CampaignOverviewQuery {
     public List<CampaignOverviewEntry> overviewFor(UUID player) {
         Objects.requireNonNull(player, "player");
         Optional<CampaignId> trackedCampaignId = campaignState.getTrackedCampaignId(player);
-        Map<CampaignId, CampaignStatus> campaignStatuses = campaignState.getCampaignStatuses(player);
+        Map<CampaignId, CampaignStatus> campaignStatuses = campaignState.getCampaignStatuses(player).statuses();
         Map<QuestId, QuestStatus> questStatusSnapshot = questStatuses.allFor(player).statuses();
         Optional<String> nextGuidanceStep = trackedCampaignId
                 .map(ignored -> guidanceQuery.getGuidance(player))
