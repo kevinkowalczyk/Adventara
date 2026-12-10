@@ -96,7 +96,7 @@ class PlacedBlockRepositoryJooqImplTest extends DatabaseIntegrationTest {
     @Test
     void find_ShouldReadRowsStoredWithTheLegacyFormat() {
         // Arrange: world id and chunk key as written by earlier versions
-        int worldId = worldRepository.getOrCreate(WORLD.value());
+        int worldId = worldRepository.getOrCreate(WORLD);
         byte[] data = ByteBuffer.allocate(Integer.BYTES * 3)
                 .putInt(2).putInt(17).putInt(16384).array();
         dsl.execute("INSERT INTO placed_blocks (world_id, chunk_key, blocks) VALUES (?, ?, ?)",

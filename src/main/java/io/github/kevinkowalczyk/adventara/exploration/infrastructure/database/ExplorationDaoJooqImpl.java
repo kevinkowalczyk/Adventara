@@ -34,7 +34,7 @@ public class ExplorationDaoJooqImpl implements ExplorationDao {
 
         List<Query> queries = new ArrayList<>();
         long playerId = playerRepository.getOrCreate(player);
-        long worldKey = worldRepository.getOrCreate(worldId.value());
+        long worldKey = worldRepository.getOrCreate(worldId);
 
         for (StructureDiscovery discovery : discoveries) {
             queries.add(
@@ -53,7 +53,7 @@ public class ExplorationDaoJooqImpl implements ExplorationDao {
     @Override
     public void insert(UUID player, WorldId worldId, StructureDiscovery discovery) {
         long playerId = playerRepository.getOrCreate(player);
-        long worldKey = worldRepository.getOrCreate(worldId.value());
+        long worldKey = worldRepository.getOrCreate(worldId);
 
         dsl.insertInto(PLAYER_DISCOVERED_STRUCTURES)
                 .set(PLAYER_DISCOVERED_STRUCTURES.WORLD_ID, worldKey)
@@ -72,7 +72,7 @@ public class ExplorationDaoJooqImpl implements ExplorationDao {
             return Optional.empty();
         }
 
-        OptionalInt worldKey = worldRepository.findId(worldId.value());
+        OptionalInt worldKey = worldRepository.findId(worldId);
         if (worldKey.isEmpty()) {
             return Optional.empty();
         }
@@ -100,7 +100,7 @@ public class ExplorationDaoJooqImpl implements ExplorationDao {
             return Set.of();
         }
 
-        OptionalInt worldKey = worldRepository.findId(worldId.value());
+        OptionalInt worldKey = worldRepository.findId(worldId);
         if (worldKey.isEmpty()) {
             return Set.of();
         }

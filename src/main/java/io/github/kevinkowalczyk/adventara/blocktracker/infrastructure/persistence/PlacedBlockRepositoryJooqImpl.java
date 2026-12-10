@@ -52,7 +52,7 @@ public class PlacedBlockRepositoryJooqImpl implements PlacedBlockRepository {
 
     @Override
     public void save(WorldId world, long chunkKey, IntSet blocks) {
-        int worldId = worldIds.computeIfAbsent(world, id -> worldRepository.getOrCreate(id.value()));
+        int worldId = worldIds.computeIfAbsent(world, worldRepository::getOrCreate);
         byte[] data = BlockSetSerializer.serialize(blocks);
 
         dsl.insertInto(PLACED_BLOCKS)
@@ -82,7 +82,7 @@ public class PlacedBlockRepositoryJooqImpl implements PlacedBlockRepository {
         if (known != null) {
             return OptionalInt.of(known);
         }
-        OptionalInt found = worldRepository.findId(world.value());
+        OptionalInt found = worldRepository.findId(world);
         found.ifPresent(id -> worldIds.put(world, id));
         return found;
     }
