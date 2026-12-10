@@ -16,7 +16,7 @@ import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.Qu
 import io.github.kevinkowalczyk.adventara.skills.domain.model.Skill;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.SkillCache;
-import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.SkillCacheImpl;
+import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.SkillCache;
 import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.UUID;
@@ -52,7 +52,7 @@ class PlayerCacheConcurrencyTest {
     @Test
     void skillSnapshots_ShouldNotExposeLivePlayerMaps() {
         // Arrange
-        SkillCache cache = new SkillCacheImpl(new PlayerDataCache());
+        SkillCache cache = new SkillCache(new PlayerDataCache());
         cache.saveSkill(PLAYER_ID, Skill.createDefault(SkillType.MINING));
 
         // Act
