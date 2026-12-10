@@ -1,4 +1,4 @@
-package io.github.kevinkowalczyk.adventara.quest.application.port;
+package io.github.kevinkowalczyk.adventara.quest.application.port.outbound;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import java.util.Collection;

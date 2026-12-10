@@ -9,7 +9,7 @@ import io.github.kevinkowalczyk.adventara.bukkit.commands.AdventaraPermissions;
 import io.github.kevinkowalczyk.adventara.bukkit.commands.AdventaraSubcommand;
 import io.github.kevinkowalczyk.adventara.bukkit.commands.CommandReplies;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
-import io.github.kevinkowalczyk.adventara.quest.application.port.QuestSourceCatalog;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestSourceCatalog;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import java.util.Arrays;

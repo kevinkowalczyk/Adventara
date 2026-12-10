@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
-import io.github.kevinkowalczyk.adventara.quest.application.port.QuestStatusStore;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestStatusStore;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 
 import java.util.Map;

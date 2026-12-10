@@ -23,10 +23,10 @@ import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestReadyE
 import io.github.kevinkowalczyk.adventara.quest.domain.model.WorldPosition;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
-import io.github.kevinkowalczyk.adventara.quest.application.port.QuestProgressStore;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestProgressStore;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestProgressService;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
-import io.github.kevinkowalczyk.adventara.quest.application.port.QuestStatusStore;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestStatusStore;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusQuery;
 import io.github.kevinkowalczyk.testconfig.DaoIntegrationQuestTestConfig;
 import java.util.*;

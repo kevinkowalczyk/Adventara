@@ -32,7 +32,7 @@ import io.github.kevinkowalczyk.adventara.quest.application.service.QuestLifecyc
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
-import io.github.kevinkowalczyk.adventara.quest.application.port.QuestDefinitionSource;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestDefinitionSource;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusInitializer;

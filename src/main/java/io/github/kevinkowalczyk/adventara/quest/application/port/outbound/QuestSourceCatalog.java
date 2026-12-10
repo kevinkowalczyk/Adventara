@@ -1,4 +1,4 @@
-package io.github.kevinkowalczyk.adventara.quest.application.port;
+package io.github.kevinkowalczyk.adventara.quest.application.port.outbound;
 
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;

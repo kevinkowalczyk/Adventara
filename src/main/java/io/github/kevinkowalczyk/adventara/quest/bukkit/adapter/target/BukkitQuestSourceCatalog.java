@@ -3,7 +3,7 @@ package io.github.kevinkowalczyk.adventara.quest.bukkit.adapter.target;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockTagKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
-import io.github.kevinkowalczyk.adventara.quest.application.port.QuestSourceCatalog;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestSourceCatalog;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;

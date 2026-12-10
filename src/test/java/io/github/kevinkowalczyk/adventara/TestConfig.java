@@ -24,7 +24,7 @@ import io.github.kevinkowalczyk.adventara.notification.application.port.outbound
 import io.github.kevinkowalczyk.adventara.notification.application.port.outbound.GuidanceNotificationOutput;
 import io.github.kevinkowalczyk.adventara.notification.application.port.outbound.NotificationSender;
 import io.github.kevinkowalczyk.adventara.notification.application.port.inbound.NotificationCoordinator;
-import io.github.kevinkowalczyk.adventara.quest.application.port.QuestSourceCatalog;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestSourceCatalog;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.QuestDefinitionSynchronizer;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.model.RewardDeliveryResult;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.EconomyRewardPort;

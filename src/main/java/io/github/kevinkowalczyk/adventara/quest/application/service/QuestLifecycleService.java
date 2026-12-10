@@ -2,9 +2,9 @@ package io.github.kevinkowalczyk.adventara.quest.application.service;
 
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
-import io.github.kevinkowalczyk.adventara.quest.application.port.CampaignQuestPlayability;
-import io.github.kevinkowalczyk.adventara.quest.application.port.QuestStatusStore;
-import io.github.kevinkowalczyk.adventara.quest.application.port.RequirementContextSource;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.CampaignQuestPlayability;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestStatusStore;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.RequirementContextSource;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestInteractionUseCase;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestReadinessUseCase;

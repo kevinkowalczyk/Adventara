@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.registry;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
-import io.github.kevinkowalczyk.adventara.quest.application.port.QuestDefinitionSource;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestDefinitionSource;
 import io.github.kevinkowalczyk.adventara.quest.domain.definition.registry.QuestRegistry;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import java.util.Map;

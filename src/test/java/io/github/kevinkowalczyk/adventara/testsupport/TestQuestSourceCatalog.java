@@ -3,7 +3,7 @@ package io.github.kevinkowalczyk.adventara.testsupport;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockTagKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
-import io.github.kevinkowalczyk.adventara.quest.application.port.QuestSourceCatalog;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestSourceCatalog;
 import java.util.Set;
 
 /** Explicit platform fixtures for tests running without Minecraft registries. */

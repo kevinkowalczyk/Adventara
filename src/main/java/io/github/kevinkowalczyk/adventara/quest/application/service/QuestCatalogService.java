@@ -2,7 +2,7 @@ package io.github.kevinkowalczyk.adventara.quest.application.service;
 
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
-import io.github.kevinkowalczyk.adventara.quest.application.port.QuestDefinitionSource;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestDefinitionSource;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.NpcQuestDirectory;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;

@@ -9,7 +9,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-import io.github.kevinkowalczyk.adventara.quest.application.port.QuestStatusRepository;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestStatusRepository;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestStatusUpdatedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;

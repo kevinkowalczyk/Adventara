@@ -4,7 +4,7 @@ import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.c
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.config.WaveConfig;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.EncounterValidationResult;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
-import io.github.kevinkowalczyk.adventara.quest.application.port.QuestSourceCatalog;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestSourceCatalog;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;

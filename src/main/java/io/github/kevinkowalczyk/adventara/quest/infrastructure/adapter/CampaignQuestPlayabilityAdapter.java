@@ -2,7 +2,7 @@ package io.github.kevinkowalczyk.adventara.quest.infrastructure.adapter;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.PlayerQuestScopeQuery;
-import io.github.kevinkowalczyk.adventara.quest.application.port.CampaignQuestPlayability;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.CampaignQuestPlayability;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

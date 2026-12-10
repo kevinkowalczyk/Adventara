@@ -6,7 +6,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockTagKey;
-import io.github.kevinkowalczyk.adventara.quest.application.port.RequirementContextSource;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.RequirementContextSource;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestActivatedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestCompletedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestStatusUpdatedEvent;
