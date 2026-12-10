@@ -16,7 +16,7 @@ import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordin
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.QuestProgressCacheImpl;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.persistence.QuestProgressPersistenceServiceImpl;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.QuestStatusCacheImpl;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.persistence.QuestStatusPersistenceServiceImpl;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.persistence.QuestStatusPersistenceService;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.SkillCacheImpl;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.persistence.SkillPersistenceService;
@@ -37,7 +37,7 @@ import org.springframework.context.annotation.Profile;
         PlayerDiscoveryCacheImpl.class,
         SkillPersistenceService.class,
         QuestProgressPersistenceServiceImpl.class,
-        QuestStatusPersistenceServiceImpl.class,
+        QuestStatusPersistenceService.class,
         CampaignPersistenceService.class,
         PlayerDiscoveryPersistenceService.class,
         AchievementDaoJooqImpl.class,
