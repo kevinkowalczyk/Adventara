@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.encounters.application.service;
 
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterStartFeedback;
 import io.github.kevinkowalczyk.adventara.encounters.application.service.EncounterOutcomeService;
 import io.github.kevinkowalczyk.adventara.encounters.application.service.EncounterStatusQueryService;
@@ -81,8 +82,7 @@ public class EncounterSessionOutcomeTest {
         events.register(listener);
         events.register(this);
         login = PlayerLogins.join(playerLoads, player);
-        playerLoads.applyLoadedData(login, () -> cache.putAll(player,
-                Map.of("rescue", EncounterStatus.INCOMPLETE)));
+        playerLoads.applyLoadedData(login, () -> cache.putAll(new PlayerEncounterStatuses(player, Map.of("rescue", EncounterStatus.INCOMPLETE))));
         when(registry.getAll()).thenReturn(Map.of("rescue", definition(List.of(wave(0)))));
     }
 
@@ -120,8 +120,8 @@ public class EncounterSessionOutcomeTest {
     @EnumSource(EncounterStatus.class)
     void explicitStop_ShouldFailStartedAttemptAndPreserveCompletedStatus(EncounterStatus status) {
         // Arrange
-        cache.remove(player);
-        cache.putAll(player, Map.of("rescue", status));
+        cache.remove(player).statuses();
+        cache.putAll(new PlayerEncounterStatuses(player, Map.of("rescue", status)));
         encounters.start(player, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
         UUID sessionId = encounters.findSession("rescue").orElseThrow().id();
         // Act

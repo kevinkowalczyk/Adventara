@@ -5,6 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterDefinitionSource;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.Encounter;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatus;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterStatusStore;
@@ -18,9 +19,9 @@ class EncounterQueryServicesTest {
     @Test
     void statusQuery_ShouldReturnTheStatusesOfThePlayer() {
         EncounterStatusStore statuses = mock(EncounterStatusStore.class);
-        when(statuses.getAll(player)).thenReturn(Map.of("boss", EncounterStatus.COMPLETED));
+        when(statuses.getAll(player)).thenReturn(new PlayerEncounterStatuses(player, Map.of("boss", EncounterStatus.COMPLETED)));
 
-        assertThat(new EncounterStatusQueryService(statuses).allFor(player))
+        assertThat(new EncounterStatusQueryService(statuses).allFor(player).statuses())
                 .containsExactly(Map.entry("boss", EncounterStatus.COMPLETED));
     }
 

@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.encounters.e2e;
 
 import io.github.kevinkowalczyk.adventara.playerdata.application.service.PlayerLoginService;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
 import io.github.kevinkowalczyk.adventara.testsupport.DatabaseWorkers;
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
@@ -232,7 +233,7 @@ public class EncounterE2ETest extends DatabaseIntegrationTest {
         assertThat(spawner.entities).hasSize(2);
         assertThat(dao.readPlayerEncounters(player)).containsExactlyEntriesOf(
                 Map.of(ENCOUNTER, EncounterStatus.FAILED));
-        assertThat(cache.getAll(player)).isEmpty();
+        assertThat(cache.getAll(player).statuses()).isEmpty();
         assertThat(loads.currentSession(player)).isEmpty();
         assertThat(dirty.isDirty(player)).isFalse();
         assertThat(finished).containsExactly(new EncounterFinishedEvent(old.id(), player,

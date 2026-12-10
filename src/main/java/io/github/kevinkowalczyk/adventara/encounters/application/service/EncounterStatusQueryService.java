@@ -2,8 +2,7 @@ package io.github.kevinkowalczyk.adventara.encounters.application.service;
 
 import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterStatusStore;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterStatusQuery;
-import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatus;
-import java.util.Map;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -15,7 +14,7 @@ public class EncounterStatusQueryService implements EncounterStatusQuery {
     private final EncounterStatusStore statuses;
 
     @Override
-    public Map<String, EncounterStatus> allFor(UUID player) {
+    public PlayerEncounterStatuses allFor(UUID player) {
         return statuses.getAll(player);
     }
 }

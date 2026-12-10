@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.encounters.infrastructure.lifecycle;
 
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
 import io.github.kevinkowalczyk.adventara.testsupport.DatabaseWorkers;
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterStartFeedback;
@@ -126,7 +127,7 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
         // Act
         events.post(new PlayerLeftEvent(player));
         // Assert
-        assertThat(cache.getAll(player)).isEmpty();
+        assertThat(cache.getAll(player).statuses()).isEmpty();
         assertThat(dao.readPlayerEncounters(player))
                 .containsEntry("rescue", EncounterStatus.FAILED);
         assertThat(spawner.spawnedEntities()).isEmpty();

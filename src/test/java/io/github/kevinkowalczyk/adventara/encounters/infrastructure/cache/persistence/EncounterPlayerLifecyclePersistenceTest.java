@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.persistence;
 
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
 import io.github.kevinkowalczyk.adventara.testsupport.DatabaseWorkers;
 import io.github.kevinkowalczyk.adventara.testsupport.ManualExecutor;
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
@@ -83,7 +84,7 @@ class EncounterPlayerLifecyclePersistenceTest {
         var load = PlayerLogins.joinAndLoad(coordinator, lifecycle, player);
         // Assert
         assertThat(load).isNotDone();
-        assertThat(cache.getAll(player)).isEmpty();
+        assertThat(cache.getAll(player).statuses()).isEmpty();
         runDatabase();
         assertThat(load.join()).isTrue();
         assertThat(cache.get(player, "rescue")).contains(EncounterStatus.INCOMPLETE);
@@ -100,7 +101,7 @@ class EncounterPlayerLifecyclePersistenceTest {
         // Assert
         assertThat(load.join()).isFalse();
         assertThat(leave).isCompleted();
-        assertThat(cache.getAll(player)).isEmpty();
+        assertThat(cache.getAll(player).statuses()).isEmpty();
         verify(dao, never()).savePlayer(any(), any());
     }
 
@@ -150,7 +151,7 @@ class EncounterPlayerLifecyclePersistenceTest {
         // Assert
         assertThatThrownBy(load::join).isInstanceOf(CompletionException.class).hasCause(failure);
         assertThat(leave).isCompleted();
-        assertThat(cache.getAll(player)).isEmpty();
+        assertThat(cache.getAll(player).statuses()).isEmpty();
         verify(dao, never()).savePlayer(any(), any());
         verify(achievements).loadFailed(player);
     }
@@ -173,7 +174,7 @@ class EncounterPlayerLifecyclePersistenceTest {
         runDatabase();
         assertThat(retry).isCompleted();
         assertThat(dirty.isDirty(player)).isFalse();
-        assertThat(cache.getAll(player)).isEmpty();
+        assertThat(cache.getAll(player).statuses()).isEmpty();
     }
 
     @Test
@@ -197,7 +198,7 @@ class EncounterPlayerLifecyclePersistenceTest {
         runDatabase();
         assertThat(retry.join()).isTrue();
         verify(dao).savePlayer(player, Map.of("rescue", EncounterStatus.COMPLETED));
-        assertThat(cache.getAll(player)).isEmpty();
+        assertThat(cache.getAll(player).statuses()).isEmpty();
     }
 
     @Test
@@ -223,7 +224,7 @@ class EncounterPlayerLifecyclePersistenceTest {
         var finalRetry = lifecycle.save(player);
         runDatabase();
         assertThat(finalRetry.join()).isTrue();
-        assertThat(cache.getAll(player)).isEmpty();
+        assertThat(cache.getAll(player).statuses()).isEmpty();
         assertThat(dirty.isDirty(player)).isFalse();
     }
 
@@ -240,7 +241,7 @@ class EncounterPlayerLifecyclePersistenceTest {
         // Assert
         assertThatThrownBy(load::join).isInstanceOf(CompletionException.class);
         assertThat(leave).isCompleted();
-        assertThat(cache.getAll(player)).isEmpty();
+        assertThat(cache.getAll(player).statuses()).isEmpty();
         verify(dao, never()).savePlayer(any(), any());
     }
 
@@ -251,13 +252,13 @@ class EncounterPlayerLifecyclePersistenceTest {
         runDatabase();
         load.join();
         UUID otherPlayer = UUID.randomUUID();
-        cache.putAll(otherPlayer, Map.of("guard", EncounterStatus.FAILED));
+        cache.putAll(new PlayerEncounterStatuses(otherPlayer, Map.of("guard", EncounterStatus.FAILED)));
         // Act
         var leave = lifecycle.saveAndRemove(player);
         runDatabase();
         // Assert
         assertThat(leave).isCompleted();
-        assertThat(cache.getAll(player)).isEmpty();
+        assertThat(cache.getAll(player).statuses()).isEmpty();
         assertThat(cache.get(otherPlayer, "guard")).contains(EncounterStatus.FAILED);
         verify(dao, never()).savePlayer(any(), any());
     }

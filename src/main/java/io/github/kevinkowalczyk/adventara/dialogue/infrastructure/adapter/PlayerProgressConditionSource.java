@@ -22,6 +22,6 @@ public class PlayerProgressConditionSource implements DialogueConditionSource {
         return new ConditionContext(
                 questStatuses.allFor(player).statuses(),
                 skillSnapshots.snapshotsOf(player),
-                encounterStatuses.allFor(player));
+                encounterStatuses.allFor(player).statuses());
     }
 }

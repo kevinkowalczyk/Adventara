@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -303,7 +304,7 @@ class NpcQuestOfferQueryServiceTest {
         when(dialogueRepository.findByNpcId(NPC_ID)).thenReturn(dialogues);
         when(statusService.allFor(PLAYER_ID)).thenReturn(new PlayerQuestStatuses(PLAYER_ID, questStatuses));
         when(skillService.snapshotsOf(PLAYER_ID)).thenReturn(List.copyOf(skills));
-        when(encounterStatusService.allFor(PLAYER_ID)).thenReturn(Map.<String, EncounterStatus>of());
+        when(encounterStatusService.allFor(PLAYER_ID)).thenReturn(new PlayerEncounterStatuses(PLAYER_ID, Map.<String, EncounterStatus>of()));
     }
 
     private static Quest quest(String id, Availability method, Requirement... requirements) {

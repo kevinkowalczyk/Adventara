@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.encounters.infrastructure.listener;
 
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
 import io.github.kevinkowalczyk.adventara.encounters.application.service.EncounterOutcomeService;
 import io.github.kevinkowalczyk.adventara.encounters.application.service.EncounterStatusQueryService;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -77,7 +78,7 @@ public class EncounterOutcomeListenerTest {
         events.register(listener);
         login = PlayerLogins.join(coordinator, player);
         coordinator.applyLoadedData(login,
-                () -> cache.putAll(player, Map.of("rescue", EncounterStatus.INCOMPLETE)));
+                () -> cache.putAll(new PlayerEncounterStatuses(player, Map.of("rescue", EncounterStatus.INCOMPLETE))));
     }
 
     @AfterEach

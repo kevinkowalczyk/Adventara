@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
 import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterStatusStore;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatus;
 import java.util.HashMap;
 import java.util.Map;
@@ -27,8 +28,8 @@ public final class InMemoryEncounterStatusStore implements EncounterStatusStore 
     }
 
     @Override
-    public Map<String, EncounterStatus> getAll(UUID player) {
-        return Map.copyOf(statuses.getOrDefault(player, Map.of()));
+    public PlayerEncounterStatuses getAll(UUID player) {
+        return new PlayerEncounterStatuses(player, statuses.getOrDefault(player, Map.of()));
     }
 
     @Override

@@ -2,8 +2,10 @@ package io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache;
 
 import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterStatusStore;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatus;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -80,16 +82,14 @@ public final class EncounterCache implements EncounterStatusStore {
 
     /**
      * Adds loaded statuses without replacing existing values or marking the player dirty.
-     * Invalid input is rejected before any mutation; an empty map creates no cache entry.
+     * Invalid input is rejected before any mutation; an empty snapshot creates no cache entry.
      *
-     * @param player the nonnull player UUID
-     * @param statuses loaded outcomes with nonblank keys and nonnull values
+     * @param snapshot the loaded outcomes of one player, with nonblank keys and nonnull values
      */
-    public void putAll(UUID player, Map<String, EncounterStatus> statuses) {
-        Objects.requireNonNull(player, "player");
-        Map<String, EncounterStatus> loaded = Map.copyOf(
-                Objects.requireNonNull(statuses, "statuses")
-        );
+    public void putAll(PlayerEncounterStatuses snapshot) {
+        Objects.requireNonNull(snapshot, "snapshot");
+        UUID player = snapshot.player();
+        Map<String, EncounterStatus> loaded = snapshot.statuses();
 
         loaded.keySet().forEach(EncounterCache::requireEncounterId);
         if (loaded.isEmpty()) {
@@ -107,12 +107,13 @@ public final class EncounterCache implements EncounterStatusStore {
     public Optional<EncounterStatus> get(UUID player, String encounterId) {
         Objects.requireNonNull(player, "player");
         requireEncounterId(encounterId);
-        return Optional.ofNullable(getAll(player).get(encounterId));
+        return getAll(player).statusOf(encounterId);
     }
 
     @Override
-    public Map<String, EncounterStatus> getAll(UUID player) {
-        return cache.getOrDefault(Objects.requireNonNull(player, "player"), Map.of());
+    public PlayerEncounterStatuses getAll(UUID player) {
+        Objects.requireNonNull(player, "player");
+        return snapshotOf(player, cache.get(player));
     }
 
     /**
@@ -120,22 +121,29 @@ public final class EncounterCache implements EncounterStatusStore {
      * Saving and player lifecycle coordination remain the caller's responsibility.
      *
      * @param player the nonnull player UUID
-     * @return an immutable snapshot of removed outcomes, or an empty map if absent
+     * @return an immutable snapshot of removed outcomes, or an empty snapshot if absent
      */
-    public Map<String, EncounterStatus> remove(UUID player) {
-        Map<String, EncounterStatus> removed = cache.remove(
-                Objects.requireNonNull(player, "player"));
-        return removed == null ? Map.of() : removed;
+    public PlayerEncounterStatuses remove(UUID player) {
+        Objects.requireNonNull(player, "player");
+        return snapshotOf(player, cache.remove(player));
     }
 
     /**
-     * Captures cached players with immutable outer and inner maps. Each player's values
-     * are consistent; concurrent changes across players need not share one instant.
+     * Captures cached players as immutable snapshots. Each player's values are consistent;
+     * concurrent changes across players need not share one instant.
      *
      * @return detached snapshots of all observed player outcomes
      */
-    public Map<UUID, Map<String, EncounterStatus>> getAllCached() {
-        return Map.copyOf(cache);
+    public List<PlayerEncounterStatuses> getAllCached() {
+        return List.copyOf(cache.entrySet().stream()
+                .map(entry -> snapshotOf(entry.getKey(), entry.getValue()))
+                .toList());
+    }
+
+    private static PlayerEncounterStatuses snapshotOf(UUID player, Map<String, EncounterStatus> statuses) {
+        return statuses == null
+                ? PlayerEncounterStatuses.empty(player)
+                : new PlayerEncounterStatuses(player, statuses);
     }
 
     /**

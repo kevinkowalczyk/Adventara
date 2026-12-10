@@ -54,7 +54,7 @@ class EncounterLifecycleServiceIntegrationTest extends DatabaseIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        cache.getAllCached().keySet().forEach(persistence::remove);
+        cache.getAllCached().forEach(snapshot -> persistence.remove(snapshot.player()));
         definitions.upsert(new EncounterDefinitionRecord("rescue"));
     }
 
@@ -75,7 +75,7 @@ class EncounterLifecycleServiceIntegrationTest extends DatabaseIntegrationTest {
         assertThat(failedPersisted).containsEntry("rescue", EncounterStatus.FAILED);
         assertThat(completed).isTrue();
         assertThat(downgraded).isFalse();
-        assertThat(statuses.allFor(player)).containsExactly(
+        assertThat(statuses.allFor(player).statuses()).containsExactly(
                 java.util.Map.entry("rescue", EncounterStatus.COMPLETED));
         assertThat(dao.readPlayerEncounters(player)).containsEntry("rescue", EncounterStatus.COMPLETED);
     }
@@ -89,7 +89,7 @@ class EncounterLifecycleServiceIntegrationTest extends DatabaseIntegrationTest {
         boolean completed = lifecycle.completeEncounter(player, "rescue");
         // Assert
         assertThat(completed).isFalse();
-        assertThat(statuses.allFor(player)).isEmpty();
+        assertThat(statuses.allFor(player).statuses()).isEmpty();
         assertThat(dsl.fetchCount(dsl.selectFrom("encounter_status"))).isZero();
     }
 
