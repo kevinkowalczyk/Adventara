@@ -32,7 +32,7 @@ import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.Encoun
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterSession;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterSessionState;
 import io.github.kevinkowalczyk.adventara.encounters.application.model.EncounterStartResult;
-import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.EncounterCacheImpl;
+import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.EncounterCache;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceServiceImpl;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.listener.EncounterOutcomeListener;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.listener.EncounterStartListener;
@@ -107,7 +107,7 @@ public class EncounterE2ETest extends DatabaseIntegrationTest {
 
     @Autowired private EventBus events;
     @Autowired private EncounterSessionService encounters;
-    @Autowired private EncounterCacheImpl cache;
+    @Autowired private EncounterCache cache;
     @Autowired private EncounterDao dao;
     @Autowired private EncounterDefinitionRegistrar registrar;
     @Autowired private PlayerLoadCoordinator loads;
@@ -345,7 +345,7 @@ public class EncounterE2ETest extends DatabaseIntegrationTest {
     @Profile("encounter-e2e-test")
     @Configuration(proxyBeanMethods = false)
     @Import({DatabaseIntegrationTestConfig.class, PlayerDataCache.class,
-            PlayerLoadCoordinator.class, EncounterCacheImpl.class,
+            PlayerLoadCoordinator.class, EncounterCache.class,
             EncounterDefinitionRegistrar.class, EncounterPersistenceServiceImpl.class,
             EncounterOutcomeService.class, EncounterStatusQueryService.class,
             EncounterOutcomeListener.class, EncounterSessionService.class, EncounterStartListener.class,

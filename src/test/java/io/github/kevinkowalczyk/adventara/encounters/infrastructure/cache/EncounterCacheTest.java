@@ -24,7 +24,7 @@ class EncounterCacheTest {
     private static final String FARMER = "farmer_rescue";
     private static final String GUARD = "guard_rescue";
     private final PlayerDataCache playerDataCache = new PlayerDataCache();
-    private final EncounterCache cache = new EncounterCacheImpl(playerDataCache);
+    private final EncounterCache cache = new EncounterCache(playerDataCache);
 
     @Test
     void compareAndSet_ShouldChangeOnlyTheExpectedExistingValue() {

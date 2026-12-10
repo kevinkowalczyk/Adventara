@@ -24,7 +24,7 @@ import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatu
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterWave;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterOutcome;
 import io.github.kevinkowalczyk.adventara.encounters.application.model.EncounterStartResult;
-import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.EncounterCacheImpl;
+import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.EncounterCache;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.listener.EncounterOutcomeListener;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterDefinitionSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
@@ -56,7 +56,7 @@ public class EncounterSessionOutcomeTest {
     private final EventBus events = new EventBus();
     private final PlayerLoadCoordinator playerLoads = new PlayerLoadCoordinator();
     private final PlayerDataCache dirty = new PlayerDataCache();
-    private final EncounterCacheImpl cache = new EncounterCacheImpl(dirty);
+    private final EncounterCache cache = new EncounterCache(dirty);
     private final EncounterDefinitionSource registry = mock(EncounterDefinitionSource.class);
     private final TestEncounterEntitySpawner spawner = spy(new TestEncounterEntitySpawner());
     private final TestPlatformTaskScheduler scheduler = new TestPlatformTaskScheduler();

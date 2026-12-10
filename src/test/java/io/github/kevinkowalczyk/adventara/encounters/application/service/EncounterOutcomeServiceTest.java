@@ -9,7 +9,7 @@ import static org.mockito.Mockito.verify;
 import io.github.kevinkowalczyk.adventara.encounters.domain.events.EncounterStatusUpdatedEvent;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatus;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.EncounterCache;
-import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.EncounterCacheImpl;
+import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.EncounterCache;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.testsupport.ConcurrentTestActions;
@@ -29,7 +29,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 public class EncounterOutcomeServiceTest {
     private final UUID player = UUID.randomUUID();
     private final PlayerDataCache dirty = new PlayerDataCache();
-    private final EncounterCache cache = spy(new EncounterCacheImpl(dirty));
+    private final EncounterCache cache = spy(new EncounterCache(dirty));
     private final EventBus events = new EventBus();
     private final Queue<EncounterStatusUpdatedEvent> updates = new ConcurrentLinkedQueue<>();
     private final EncounterOutcomeService lifecycle =
