@@ -11,12 +11,12 @@ visibility and client-side NPCs remain separate features.
 |---|---|
 | `npc.domain.model.NpcId` | NPC identifier value object; other features refer to NPCs only through it |
 | `npc.domain.model.NpcDefinition` | Immutable record of identity (`NpcId`), display name, dialogue IDs and position |
-| `npc.application.port.NpcDefinitionSource` | Outgoing catalogue indexed by `NpcId` and chunk, implemented by `InMemoryNpcDefinitionSource` |
+| `npc.application.port.outbound.NpcDefinitionSource` | Outgoing catalogue indexed by `NpcId` and chunk, implemented by `InMemoryNpcDefinitionSource` |
 | `npc.application.port.inbound.NpcCatalogQuery` | Read-only catalogue for campaign, dialogue and quest, including `find(NpcId)` and `displayNameOf(NpcId)` (blank or unknown name falls back to the raw ID) |
 | `npc.application.model.NpcPresentation` | Immutable identity, display name and position snapshot |
-| `npc.application.port.NpcPresentationPort` | Ensure/remove contract with actual asynchronous outcomes, plus `stopAccepting` for shutdown |
+| `npc.application.port.outbound.NpcPresentationPort` | Ensure/remove contract with actual asynchronous outcomes, plus `stopAccepting` for shutdown |
 | `npc.application.service.NpcPresentationService` | Chunk-level definition selection, per-ID request ordering and the shutdown order (`NpcPresentationUseCase`) |
-| `npc.application.port.NpcQuestMenuPort` | Outgoing capability to open the NPC quest menu (`"<Name> · Quests"`); implemented by `QuestNpcMenuAdapter` |
+| `npc.application.port.outbound.NpcQuestMenuPort` | Outgoing capability to open the NPC quest menu (`"<Name> · Quests"`); implemented by `QuestNpcMenuAdapter` |
 | `npc.infrastructure.definition` | `npcs.yml` loading: raw `NpcEntryConfig`/`NpcFileConfig`, parser, `NpcDefinitionMapper` validation, loader |
 | `npc.bukkit.adapter.BukkitNpcPresentationAdapter` | Live entity association and owner-context operations |
 | `npc.bukkit.listener.NpcSpawner` | Startup and incoming chunk lifecycle binding |

@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
 import io.github.kevinkowalczyk.adventara.npc.application.model.NpcPresentation;
-import io.github.kevinkowalczyk.adventara.npc.application.port.NpcPresentationPort;
+import io.github.kevinkowalczyk.adventara.npc.application.port.outbound.NpcPresentationPort;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.npc.application.model.NpcPresentationResult;
 import java.util.Set;

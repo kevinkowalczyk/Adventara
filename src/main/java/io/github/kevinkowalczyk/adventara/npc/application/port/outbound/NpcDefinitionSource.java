@@ -1,4 +1,4 @@
-package io.github.kevinkowalczyk.adventara.npc.application.port;
+package io.github.kevinkowalczyk.adventara.npc.application.port.outbound;
 
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;

@@ -16,7 +16,7 @@ import io.github.kevinkowalczyk.adventara.delivery.application.port.outbound.Pla
 import io.github.kevinkowalczyk.adventara.delivery.domain.ItemKey;
 import io.github.kevinkowalczyk.adventara.delivery.domain.RemovalResult;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.registry.EncounterDefinitionRegistrar;
-import io.github.kevinkowalczyk.adventara.npc.application.port.NpcPresentationPort;
+import io.github.kevinkowalczyk.adventara.npc.application.port.outbound.NpcPresentationPort;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
 import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.loader.NpcLoader;
 import io.github.kevinkowalczyk.adventara.notification.application.model.NotificationDeliveryResult;

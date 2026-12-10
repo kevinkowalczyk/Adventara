@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.npc.bukkit.adapter;
 
 import io.github.kevinkowalczyk.adventara.npc.application.model.NpcPresentation;
-import io.github.kevinkowalczyk.adventara.npc.application.port.NpcPresentationPort;
+import io.github.kevinkowalczyk.adventara.npc.application.port.outbound.NpcPresentationPort;
 import io.github.kevinkowalczyk.adventara.npc.application.model.NpcPresentationResult;
 import io.github.kevinkowalczyk.adventara.npc.bukkit.NpcKeys;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;

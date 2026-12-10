@@ -6,9 +6,9 @@ import io.github.kevinkowalczyk.adventara.npc.application.model.NpcPresentation;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import io.github.kevinkowalczyk.adventara.npc.application.port.NpcPresentationPort;
+import io.github.kevinkowalczyk.adventara.npc.application.port.outbound.NpcPresentationPort;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
-import io.github.kevinkowalczyk.adventara.npc.application.port.NpcDefinitionSource;
+import io.github.kevinkowalczyk.adventara.npc.application.port.outbound.NpcDefinitionSource;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.testsupport.ConcurrentTestActions;
 import java.util.ArrayList;
