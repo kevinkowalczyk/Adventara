@@ -3,17 +3,14 @@ package io.github.kevinkowalczyk.adventara.quest.infrastructure.status.database;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerRepository;
-import io.github.kevinkowalczyk.adventara.quest.domain.enums.QuestType;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.persistence.QuestDefinitionRepository;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.database.model.QuestStatusSqlRecord;
 import lombok.RequiredArgsConstructor;
 import org.jooq.DSLContext;
 import org.jooq.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 import static io.github.kevinkowalczyk.adventara.jooq.generated.tables.QuestDefinitions.QUEST_DEFINITIONS;
 import static io.github.kevinkowalczyk.adventara.jooq.generated.tables.QuestStatus.QUEST_STATUS;
@@ -99,36 +96,24 @@ public class QuestStatusDaoJooqImpl implements QuestStatusDao {
 
     @Override
     public PlayerQuestStatuses getPlayerStatuses(UUID player) {
-        Map<QuestId, QuestStatus> statuses = getQuestStatuses(player).stream()
-                .collect(Collectors.toMap(
-                        QuestStatusSqlRecord::questId,
-                        QuestStatusSqlRecord::questStatus));
-        return new PlayerQuestStatuses(player, statuses);
-    }
-
-    @Override
-    public Set<QuestStatusSqlRecord> getQuestStatuses(UUID player) {
         OptionalLong playerId = playerRepository.findId(player);
 
         if (playerId.isEmpty()) {
-            return Set.of();
+            return PlayerQuestStatuses.empty(player);
         }
 
-        return new HashSet<>(dsl.select(
+        Map<QuestId, QuestStatus> statuses = dsl.select(
                         QUEST_DEFINITIONS.QUEST_KEY,
-                        QUEST_STATUS.QUEST_STATUS_,
-                        QUEST_DEFINITIONS.QUEST_TYPE
+                        QUEST_STATUS.QUEST_STATUS_
                 )
                 .from(QUEST_STATUS)
                 .join(QUEST_DEFINITIONS)
                 .on(QUEST_STATUS.QUEST_DEFINITION_ID.eq(QUEST_DEFINITIONS.ID))
                 .where(QUEST_STATUS.PLAYER_ID.eq(playerId.getAsLong()))
-                .fetch(record -> new QuestStatusSqlRecord(
-                        player,
-                        QuestId.of(record.get(QUEST_DEFINITIONS.QUEST_KEY)),
-                        QuestStatus.valueOf(record.get(QUEST_STATUS.QUEST_STATUS_)),
-                        QuestType.valueOf(record.get(QUEST_DEFINITIONS.QUEST_TYPE))
-                )));
+                .fetchMap(
+                        record -> QuestId.of(record.get(QUEST_DEFINITIONS.QUEST_KEY)),
+                        record -> QuestStatus.valueOf(record.get(QUEST_STATUS.QUEST_STATUS_)));
+        return new PlayerQuestStatuses(player, statuses);
     }
 
     @Override
