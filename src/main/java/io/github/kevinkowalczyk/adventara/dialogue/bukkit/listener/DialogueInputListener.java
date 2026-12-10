@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.dialogue.bukkit.listener;
 
 import com.destroystokyo.paper.event.player.PlayerJumpEvent;
-import io.github.kevinkowalczyk.adventara.dialogue.application.port.DialogueMovementLock;
+import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.DialogueMovementLock;
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.inbound.DialogueConversationUseCase;
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.inbound.DialogueSessionQuery;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.session.DialogueInput;

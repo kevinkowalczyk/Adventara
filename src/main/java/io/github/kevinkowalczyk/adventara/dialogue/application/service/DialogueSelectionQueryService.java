@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.dialogue.application.service;
 
-import io.github.kevinkowalczyk.adventara.dialogue.application.port.DialogueConditionSource;
-import io.github.kevinkowalczyk.adventara.dialogue.application.port.DialogueDefinitionSource;
+import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.DialogueConditionSource;
+import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.DialogueDefinitionSource;
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.inbound.DialogueSelectionQuery;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.condition.ConditionContext;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.selection.DialogueSelector;

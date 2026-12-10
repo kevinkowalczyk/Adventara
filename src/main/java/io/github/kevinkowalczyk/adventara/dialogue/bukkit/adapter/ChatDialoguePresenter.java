@@ -3,7 +3,7 @@ package io.github.kevinkowalczyk.adventara.dialogue.bukkit.adapter;
 import io.github.kevinkowalczyk.adventara.bukkit.actionbar.ActionbarArbiter;
 import io.github.kevinkowalczyk.adventara.bukkit.actionbar.ActionbarPriority;
 import io.github.kevinkowalczyk.adventara.dialogue.application.model.DialogueView;
-import io.github.kevinkowalczyk.adventara.dialogue.application.port.DialoguePresenter;
+import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.DialoguePresenter;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;

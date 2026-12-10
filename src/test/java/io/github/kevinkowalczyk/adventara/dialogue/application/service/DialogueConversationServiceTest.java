@@ -18,7 +18,7 @@ import io.github.kevinkowalczyk.adventara.testsupport.InMemoryDialogueDefinition
 import io.github.kevinkowalczyk.adventara.testsupport.RecordingDialoguePresenter;
 import io.github.kevinkowalczyk.adventara.testsupport.RecordingDomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.dialogue.application.model.LockResult;
-import io.github.kevinkowalczyk.adventara.dialogue.application.port.NpcQuestMenuPort;
+import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.NpcQuestMenuPort;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueId;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueAction;

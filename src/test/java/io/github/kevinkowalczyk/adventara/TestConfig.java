@@ -1,8 +1,8 @@
 package io.github.kevinkowalczyk.adventara;
 
-import io.github.kevinkowalczyk.adventara.dialogue.application.port.DialogueMovementLock;
-import io.github.kevinkowalczyk.adventara.dialogue.application.port.DialoguePresenter;
-import io.github.kevinkowalczyk.adventara.dialogue.application.port.NpcQuestMenuPort;
+import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.DialogueMovementLock;
+import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.DialoguePresenter;
+import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.NpcQuestMenuPort;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
 import io.github.kevinkowalczyk.adventara.testsupport.DatabaseWorkers;
 import io.github.kevinkowalczyk.adventara.testsupport.FakeDialogueMovementLock;

@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.dialogue.bukkit.adapter;
 
 import io.github.kevinkowalczyk.adventara.dialogue.application.model.LockResult;
-import io.github.kevinkowalczyk.adventara.dialogue.application.port.DialogueMovementLock;
+import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.DialogueMovementLock;
 import jakarta.annotation.PreDestroy;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;

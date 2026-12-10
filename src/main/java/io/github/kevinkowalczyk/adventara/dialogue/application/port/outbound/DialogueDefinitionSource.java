@@ -1,4 +1,4 @@
-package io.github.kevinkowalczyk.adventara.dialogue.application.port;
+package io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound;
 
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueId;

@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
 import io.github.kevinkowalczyk.adventara.dialogue.application.model.LockResult;
-import io.github.kevinkowalczyk.adventara.dialogue.application.port.DialogueMovementLock;
+import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.DialogueMovementLock;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;

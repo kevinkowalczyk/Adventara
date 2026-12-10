@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.dialogue.infrastructure.adapter;
 
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterStatusQuery;
-import io.github.kevinkowalczyk.adventara.dialogue.application.port.DialogueConditionSource;
+import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.DialogueConditionSource;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.condition.ConditionContext;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusQuery;
 import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.SkillSnapshotQuery;

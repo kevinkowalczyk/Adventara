@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
 import io.github.kevinkowalczyk.adventara.dialogue.application.model.DialogueView;
-import io.github.kevinkowalczyk.adventara.dialogue.application.port.DialoguePresenter;
+import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.DialoguePresenter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
