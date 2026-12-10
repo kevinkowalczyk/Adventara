@@ -1,10 +1,13 @@
 package io.github.kevinkowalczyk.adventara.delivery.application.service;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.delivery.domain.ItemKey;
 import io.github.kevinkowalczyk.adventara.delivery.domain.RemovalResult;
 import io.github.kevinkowalczyk.adventara.delivery.application.port.PlayerItemGateway;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.DeliveryObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestProgressQuery;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestProgressRecorder;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
@@ -27,9 +30,9 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class QuestDeliveryServiceTest {
 
-    private static final String NPC = "village_warden";
-    private static final String QUEST = "supplies_for_the_watch";
-    private static final String OBJECTIVE = "deliver_logs";
+    private static final NpcId NPC = NpcId.of("village_warden");
+    private static final QuestId QUEST = QuestId.of("supplies_for_the_watch");
+    private static final ObjectiveKey OBJECTIVE = ObjectiveKey.of("deliver_logs");
     private static final ItemKey ITEM = ItemKey.parse("oak_log");
     private static final int REQUIRED = 16;
     private static final int FIRST_DELIVERY = 4;
@@ -122,7 +125,7 @@ class QuestDeliveryServiceTest {
     void deliver_ShouldSelectRequestedObjectiveAmongSeveral() {
         // Arrange
         UUID playerId = UUID.randomUUID();
-        String secondObjective = "deliver_stone";
+        ObjectiveKey secondObjective = ObjectiveKey.of("deliver_stone");
         ItemKey stone = ItemKey.parse("stone");
         Quest singleDelivery = quest();
         Quest quest = singleDelivery.toBuilder()
@@ -182,7 +185,7 @@ class QuestDeliveryServiceTest {
         givenActiveQuest(playerId);
 
         // Act
-        var result = deliveryService.deliver(playerId, NPC, QUEST, "missing_objective");
+        var result = deliveryService.deliver(playerId, NPC, QUEST, ObjectiveKey.of("missing_objective"));
 
         // Assert
         assertThat(result).as("an unknown objective cannot receive deliveries")
@@ -197,7 +200,7 @@ class QuestDeliveryServiceTest {
         givenActiveQuest(playerId);
 
         // Act
-        var result = deliveryService.deliver(playerId, "other_npc", QUEST, OBJECTIVE);
+        var result = deliveryService.deliver(playerId, NpcId.of("other_npc"), QUEST, OBJECTIVE);
 
         // Assert
         assertThat(result).as("items must be delivered to the objective's NPC")
@@ -232,7 +235,7 @@ class QuestDeliveryServiceTest {
         givenActiveDelivery(player, Map.of(OBJECTIVE, 0));
     }
 
-    private void givenActiveDelivery(UUID player, Map<String, Integer> progress) {
+    private void givenActiveDelivery(UUID player, Map<ObjectiveKey, Integer> progress) {
         when(statusService.isActive(player, QUEST)).thenReturn(true);
         when(questService.getQuest(QUEST)).thenReturn(Optional.of(quest()));
         when(progressQuery.progressOf(player, QUEST)).thenReturn(progress);

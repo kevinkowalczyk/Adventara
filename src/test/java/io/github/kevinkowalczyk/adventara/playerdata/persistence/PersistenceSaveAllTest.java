@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.playerdata.persistence;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
@@ -70,16 +72,16 @@ class PersistenceSaveAllTest {
         QuestProgressPersistenceService service =
                 new QuestProgressPersistenceServiceImpl(dao, cache, Runnable::run);
         QuestProgress progress = progress();
-        Map<UUID, Map<String, QuestProgress>> cached = new LinkedHashMap<>();
-        cached.put(failingPlayer, Map.of("failing-quest", progress));
-        cached.put(successfulPlayer, Map.of("successful-quest", progress));
+        Map<UUID, Map<QuestId, QuestProgress>> cached = new LinkedHashMap<>();
+        cached.put(failingPlayer, Map.of(QuestId.of("failing-quest"), progress));
+        cached.put(successfulPlayer, Map.of(QuestId.of("successful-quest"), progress));
         when(cache.getAllCached()).thenReturn(cached);
         when(cache.getAll(failingPlayer)).thenReturn(cached.get(failingPlayer));
         when(cache.getAll(successfulPlayer)).thenReturn(cached.get(successfulPlayer));
         DataAccessException failure = new DataAccessException("progress save failed");
         doThrow(failure).when(dao).saveQuestProgress(
                 failingPlayer,
-                "failing-quest",
+                QuestId.of("failing-quest"),
                 progress.snapshot()
         );
 
@@ -88,7 +90,7 @@ class PersistenceSaveAllTest {
         assertAggregatedFailure(thrown, failure);
         verify(dao).saveQuestProgress(
                 successfulPlayer,
-                "successful-quest",
+                QuestId.of("successful-quest"),
                 progress.snapshot()
         );
     }
@@ -101,9 +103,9 @@ class PersistenceSaveAllTest {
         QuestStatusDao dao = mock(QuestStatusDao.class);
         QuestStatusPersistenceService service =
                 new QuestStatusPersistenceServiceImpl(cache, dao, Runnable::run);
-        Map<UUID, Map<String, QuestStatus>> cached = new LinkedHashMap<>();
-        cached.put(failingPlayer, Map.of("failing-quest", QuestStatus.ACTIVE));
-        cached.put(successfulPlayer, Map.of("successful-quest", QuestStatus.READY));
+        Map<UUID, Map<QuestId, QuestStatus>> cached = new LinkedHashMap<>();
+        cached.put(failingPlayer, Map.of(QuestId.of("failing-quest"), QuestStatus.ACTIVE));
+        cached.put(successfulPlayer, Map.of(QuestId.of("successful-quest"), QuestStatus.READY));
         when(cache.getAllCached()).thenReturn(cached);
         DataAccessException failure = new DataAccessException("status save failed");
         doThrow(failure).when(dao).savePlayer(failingPlayer, cached.get(failingPlayer));
@@ -120,8 +122,8 @@ class PersistenceSaveAllTest {
 
     private QuestProgress progress() {
         return new QuestProgress(
-                Map.of("objective", 4),
-                Map.of("objective", QuestProgressMileStone.NONE)
+                Map.of(ObjectiveKey.of("objective"), 4),
+                Map.of(ObjectiveKey.of("objective"), QuestProgressMileStone.NONE)
         );
     }
 

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.model;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -8,7 +9,7 @@ import java.util.Optional;
 public record CampaignGuidance(
         long generation,
         CampaignGuidanceState state,
-        Optional<String> campaignId,
+        Optional<CampaignId> campaignId,
         List<CampaignGuidanceStep> steps
 ) {
 

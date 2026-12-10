@@ -2,6 +2,9 @@ package io.github.kevinkowalczyk.adventara.quest.integration;
 
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
 import io.github.kevinkowalczyk.adventara.playerdata.application.port.inbound.PlayerLoginUseCase;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.TestConfig;
@@ -47,18 +50,18 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 })
 public class QuestProgressServiceIntegrationTest {
 
-    private static final String GATHER_TIMBER_QUEST_ID =
+    private static final QuestId GATHER_TIMBER_QUEST_ID =
             DaoIntegrationQuestTestConfig.GATHER_TIMBER_QUEST_ID;
 
-    private static final String DEFEND_WATCH_QUEST_ID =
+    private static final QuestId DEFEND_WATCH_QUEST_ID =
             DaoIntegrationQuestTestConfig.DEFEND_WATCH_QUEST_ID;
 
-    private static final String DISCOVER_ANCIENT_CITY_QUEST_ID =
+    private static final QuestId DISCOVER_ANCIENT_CITY_QUEST_ID =
             DaoIntegrationQuestTestConfig.DISCOVER_ANCIENT_CITY_QUEST_ID;
 
-    private static final String OAK_LOGS_OBJECTIVE_KEY = "oak_logs";
-    private static final String NIGHT_PATROL_OBJECTIVE_KEY = "night_patrol";
-    private static final String ANCIENT_CITY_OBJECTIVE_KEY = "ancient_city_sites";
+    private static final ObjectiveKey OAK_LOGS_OBJECTIVE_KEY = ObjectiveKey.of("oak_logs");
+    private static final ObjectiveKey NIGHT_PATROL_OBJECTIVE_KEY = ObjectiveKey.of("night_patrol");
+    private static final ObjectiveKey ANCIENT_CITY_OBJECTIVE_KEY = ObjectiveKey.of("ancient_city_sites");
     private static final String MINER_NPC_ID = "miner";
 
     private static final int INITIAL_PROGRESS = 0;
@@ -112,9 +115,9 @@ public class QuestProgressServiceIntegrationTest {
 
     @Test
     void createProgress_ShouldCreateProgressWithZeroProgress() {
-        progressService.startTracking(player, DEFEND_WATCH_QUEST_ID);
+        progressService.startTracking(player, QuestId.of(DEFEND_WATCH_QUEST_ID.value()));
 
-        assertThat(progressService.progressOf(player, DEFEND_WATCH_QUEST_ID))
+        assertThat(progressService.progressOf(player, QuestId.of(DEFEND_WATCH_QUEST_ID.value())))
                 .as("progress should have been created with zero progress")
                 .containsExactlyInAnyOrderEntriesOf(Map.of(
                         NIGHT_PATROL_OBJECTIVE_KEY, INITIAL_PROGRESS
@@ -125,7 +128,7 @@ public class QuestProgressServiceIntegrationTest {
     void questInteraction_ShouldActivateQuestAndCreateProgress() {
         activateTimberQuest();
 
-        assertThat(progressService.progressOf(player, GATHER_TIMBER_QUEST_ID))
+        assertThat(progressService.progressOf(player, QuestId.of(GATHER_TIMBER_QUEST_ID.value())))
                 .containsExactlyInAnyOrderEntriesOf(Map.of(
                         OAK_LOGS_OBJECTIVE_KEY, INITIAL_PROGRESS
                 ));
@@ -137,13 +140,13 @@ public class QuestProgressServiceIntegrationTest {
 
         entityProgress(EnemyKey.minecraft("zombie"), UPDATED_PATROL_PROGRESS);
 
-        assertThat(progressService.progressOf(player, DEFEND_WATCH_QUEST_ID))
+        assertThat(progressService.progressOf(player, QuestId.of(DEFEND_WATCH_QUEST_ID.value())))
                 .containsExactlyInAnyOrderEntriesOf(Map.of(
                         NIGHT_PATROL_OBJECTIVE_KEY, UPDATED_PATROL_PROGRESS
                 ));
 
         assertThat(eventListener.getProgressUpdatedEvents())
-                .extracting(ProgressUpdatedEvent::getQuestKey)
+                .extracting(ProgressUpdatedEvent::getQuestId)
                 .containsExactly(DEFEND_WATCH_QUEST_ID, DEFEND_WATCH_QUEST_ID);
     }
 
@@ -153,11 +156,11 @@ public class QuestProgressServiceIntegrationTest {
 
         blockProgress(new BlockTagKey("minecraft:logs"), REQUIRED_TIMBER_PROGRESS);
 
-        assertThat(progressService.progressOf(player, GATHER_TIMBER_QUEST_ID)).isEmpty();
-        assertThat(statusQuery.statusOf(player, GATHER_TIMBER_QUEST_ID))
+        assertThat(progressService.progressOf(player, QuestId.of(GATHER_TIMBER_QUEST_ID.value()))).isEmpty();
+        assertThat(statusQuery.statusOf(player, QuestId.of(GATHER_TIMBER_QUEST_ID.value())))
                 .contains(QuestStatus.READY);
         assertThat(eventListener.getReadyEvents())
-                .extracting(QuestReadyEvent::getQuestKey)
+                .extracting(QuestReadyEvent::getQuestId)
                 .containsExactly(GATHER_TIMBER_QUEST_ID);
     }
 
@@ -168,7 +171,7 @@ public class QuestProgressServiceIntegrationTest {
         blockProgress(new BlockTagKey("minecraft:logs"), HALF_TIMBER_PROGRESS);
 
         QuestProgress questProgress = progressStore
-                .get(player, GATHER_TIMBER_QUEST_ID)
+                .get(player, QuestId.of(GATHER_TIMBER_QUEST_ID.value()))
                 .orElseThrow();
 
         assertThat(questProgress.hasReachedMilestone(
@@ -187,9 +190,9 @@ public class QuestProgressServiceIntegrationTest {
 
         entityProgress(EnemyKey.minecraft("zombie"), PARTIAL_PATROL_PROGRESS);
 
-        assertThat(statusQuery.statusOf(player, DEFEND_WATCH_QUEST_ID))
+        assertThat(statusQuery.statusOf(player, QuestId.of(DEFEND_WATCH_QUEST_ID.value())))
                 .contains(QuestStatus.ACTIVE);
-        assertThat(progressService.progressOf(player, DEFEND_WATCH_QUEST_ID))
+        assertThat(progressService.progressOf(player, QuestId.of(DEFEND_WATCH_QUEST_ID.value())))
                 .containsEntry(NIGHT_PATROL_OBJECTIVE_KEY, PARTIAL_PATROL_PROGRESS);
         assertThat(eventListener.getReadyEvents()).isEmpty();
     }
@@ -198,7 +201,7 @@ public class QuestProgressServiceIntegrationTest {
     void progressEvent_ShouldNotCreateProgressForQuestThatIsNotActive() {
         blockProgress(new BlockTagKey("minecraft:logs"), PARTIAL_TIMBER_PROGRESS);
 
-        assertThat(progressService.progressOf(player, GATHER_TIMBER_QUEST_ID)).isEmpty();
+        assertThat(progressService.progressOf(player, QuestId.of(GATHER_TIMBER_QUEST_ID.value()))).isEmpty();
         assertThat(eventListener.getProgressUpdatedEvents()).isEmpty();
         assertThat(eventListener.getReadyEvents()).isEmpty();
     }
@@ -206,21 +209,21 @@ public class QuestProgressServiceIntegrationTest {
     @Test
     void structureDiscovery_ShouldProgressRealExplorationQuestForMatchingTargetOnly() {
         // Arrange
-        questStatusStore.put(player, DISCOVER_ANCIENT_CITY_QUEST_ID, QuestStatus.ACTIVE);
-        progressService.startTracking(player, DISCOVER_ANCIENT_CITY_QUEST_ID);
+        questStatusStore.put(player, QuestId.of(DISCOVER_ANCIENT_CITY_QUEST_ID.value()), QuestStatus.ACTIVE);
+        progressService.startTracking(player, QuestId.of(DISCOVER_ANCIENT_CITY_QUEST_ID.value()));
 
         // Act
         postDiscovery(StructureType.ANCIENT_CITY, FIRST_STRUCTURE_KEY);
         postDiscovery(StructureType.VILLAGE, SECOND_STRUCTURE_KEY);
 
         // Assert
-        assertThat(progressService.progressOf(player, DISCOVER_ANCIENT_CITY_QUEST_ID))
+        assertThat(progressService.progressOf(player, QuestId.of(DISCOVER_ANCIENT_CITY_QUEST_ID.value())))
                 .as("only the matching structure type should advance the YAML exploration quest")
                 .containsExactlyEntriesOf(Map.of(
                         ANCIENT_CITY_OBJECTIVE_KEY,
                         FIRST_DISCOVERY_PROGRESS
                 ));
-        assertThat(statusQuery.statusOf(player, DISCOVER_ANCIENT_CITY_QUEST_ID))
+        assertThat(statusQuery.statusOf(player, QuestId.of(DISCOVER_ANCIENT_CITY_QUEST_ID.value())))
                 .as("one of two required ancient cities should leave the quest active")
                 .contains(QuestStatus.ACTIVE);
 
@@ -228,11 +231,11 @@ public class QuestProgressServiceIntegrationTest {
         postDiscovery(StructureType.ANCIENT_CITY, SECOND_STRUCTURE_KEY);
 
         // Assert
-        assertThat(statusQuery.statusOf(player, DISCOVER_ANCIENT_CITY_QUEST_ID))
+        assertThat(statusQuery.statusOf(player, QuestId.of(DISCOVER_ANCIENT_CITY_QUEST_ID.value())))
                 .as("the second matching discovery should make the exploration quest ready")
                 .contains(QuestStatus.READY);
         assertThat(eventListener.getReadyEvents())
-                .extracting(QuestReadyEvent::getQuestKey)
+                .extracting(QuestReadyEvent::getQuestId)
                 .contains(DISCOVER_ANCIENT_CITY_QUEST_ID);
     }
 
@@ -249,10 +252,10 @@ public class QuestProgressServiceIntegrationTest {
                 new WorldPosition(world, x, z));
 
         // Assert
-        assertThat(progressService.currentProgress(player, DEFEND_WATCH_QUEST_ID,
+        assertThat(progressService.currentProgress(player, QuestId.of(DEFEND_WATCH_QUEST_ID.value()),
                 NIGHT_PATROL_OBJECTIVE_KEY)).isEqualTo(expected);
         assertThat(eventListener.getProgressUpdatedEvents()).hasSize(expected);
-        assertThat(statusQuery.statusOf(player, DEFEND_WATCH_QUEST_ID))
+        assertThat(statusQuery.statusOf(player, QuestId.of(DEFEND_WATCH_QUEST_ID.value())))
                 .contains(QuestStatus.ACTIVE);
     }
 
@@ -268,29 +271,29 @@ public class QuestProgressServiceIntegrationTest {
         }
 
         // Assert
-        assertThat(statusQuery.statusOf(player, DEFEND_WATCH_QUEST_ID))
+        assertThat(statusQuery.statusOf(player, QuestId.of(DEFEND_WATCH_QUEST_ID.value())))
                 .contains(QuestStatus.READY);
-        assertThat(progressService.progressOf(player, DEFEND_WATCH_QUEST_ID)).isEmpty();
+        assertThat(progressService.progressOf(player, QuestId.of(DEFEND_WATCH_QUEST_ID.value()))).isEmpty();
         assertThat(eventListener.getProgressUpdatedEvents()).hasSize(6);
-        assertThat(eventListener.getReadyEvents()).extracting(QuestReadyEvent::getQuestKey)
+        assertThat(eventListener.getReadyEvents()).extracting(QuestReadyEvent::getQuestId)
                 .containsExactly(DEFEND_WATCH_QUEST_ID);
     }
 
     private void activateTimberQuest() {
         eventBus.post(new NpcInteractionEvent(
                 player,
-                GATHER_TIMBER_QUEST_ID,
-                MINER_NPC_ID
+                QuestId.of(GATHER_TIMBER_QUEST_ID.value()),
+                NpcId.of(MINER_NPC_ID)
         ));
 
-        assertThat(statusQuery.statusOf(player, GATHER_TIMBER_QUEST_ID))
+        assertThat(statusQuery.statusOf(player, QuestId.of(GATHER_TIMBER_QUEST_ID.value())))
                 .as("the miner should unlock and accept the timber quest in one interaction")
                 .contains(QuestStatus.ACTIVE);
     }
 
     private void prepareActiveDefendQuest() {
-        questStatusStore.put(player, DEFEND_WATCH_QUEST_ID, QuestStatus.ACTIVE);
-        progressService.startTracking(player, DEFEND_WATCH_QUEST_ID);
+        questStatusStore.put(player, QuestId.of(DEFEND_WATCH_QUEST_ID.value()), QuestStatus.ACTIVE);
+        progressService.startTracking(player, QuestId.of(DEFEND_WATCH_QUEST_ID.value()));
     }
 
     private void entityProgress(EnemyKey type, int amount) {

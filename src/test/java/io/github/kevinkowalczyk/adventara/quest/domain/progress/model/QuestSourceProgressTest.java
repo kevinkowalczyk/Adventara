@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.domain.progress.model;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
@@ -32,10 +33,10 @@ class QuestSourceProgressTest {
     void blockBreak_ShouldAdvanceExactAndGroupOnceAndStopAtRequiredAmount() {
         // Arrange
         List<Objective> objectives = List.of(
-                new BlockObjective("exact", "Oak", oak.key(), 1),
-                new BlockTagObjective("group", "Wood", new BlockTagKey("minecraft:logs"), 1),
-                new BlockObjective("other", "Stone", BlockKey.minecraft("stone"), 1),
-                new EntityKillObjective("enemy", "Zombie", zombie, 1, Optional.empty()));
+                new BlockObjective(ObjectiveKey.of("exact"), "Oak", oak.key(), 1),
+                new BlockTagObjective(ObjectiveKey.of("group"), "Wood", new BlockTagKey("minecraft:logs"), 1),
+                new BlockObjective(ObjectiveKey.of("other"), "Stone", BlockKey.minecraft("stone"), 1),
+                new EntityKillObjective(ObjectiveKey.of("enemy"), "Zombie", zombie, 1, Optional.empty()));
         var progress = tracker(objectives);
 
         // Act
@@ -46,14 +47,14 @@ class QuestSourceProgressTest {
         assertThat(firstChange).isTrue();
         assertThat(secondChange).isFalse();
         assertThat(progress.asMap()).containsExactlyInAnyOrderEntriesOf(
-                Map.of("exact", 1, "group", 1, "other", 0, "enemy", 0));
+                Map.of(ObjectiveKey.of("exact"), 1, ObjectiveKey.of("group"), 1, ObjectiveKey.of("other"), 0, ObjectiveKey.of("enemy"), 0));
     }
 
     @Test
     void blockBreak_ShouldIgnoreDifferentBlockIdentities() {
         // Arrange
         List<Objective> objectives = List.of(
-                new BlockObjective("stone", "Stone", BlockKey.minecraft("stone"), 2));
+                new BlockObjective(ObjectiveKey.of("stone"), "Stone", BlockKey.minecraft("stone"), 2));
         var progress = tracker(objectives);
 
         // Act
@@ -61,7 +62,7 @@ class QuestSourceProgressTest {
 
         // Assert
         assertThat(changed).isFalse();
-        assertThat(progress.getProgress("stone")).isZero();
+        assertThat(progress.getProgress(ObjectiveKey.of("stone"))).isZero();
     }
 
     @Test
@@ -69,8 +70,8 @@ class QuestSourceProgressTest {
         // Arrange
         var glass = new BlockSource(BlockKey.minecraft("glass"), false, false);
         List<Objective> objectives = List.of(
-                new BlockObjective("exact", "Glass", glass.key(), 2),
-                new BlockTagObjective("group", "Wood", new BlockTagKey("minecraft:logs"), 2));
+                new BlockObjective(ObjectiveKey.of("exact"), "Glass", glass.key(), 2),
+                new BlockTagObjective(ObjectiveKey.of("group"), "Wood", new BlockTagKey("minecraft:logs"), 2));
         var progress = tracker(objectives);
 
         // Act
@@ -78,7 +79,7 @@ class QuestSourceProgressTest {
 
         // Assert
         assertThat(changed).isTrue();
-        assertThat(progress.asMap()).containsExactlyInAnyOrderEntriesOf(Map.of("exact", 1, "group", 0));
+        assertThat(progress.asMap()).containsExactlyInAnyOrderEntriesOf(Map.of(ObjectiveKey.of("exact"), 1, ObjectiveKey.of("group"), 0));
     }
 
     @ParameterizedTest
@@ -87,10 +88,10 @@ class QuestSourceProgressTest {
                                                             int scopedProgress) {
         // Arrange
         List<Objective> objectives = List.of(
-                new EntityKillObjective("exact", "Zombie", zombie, 2, Optional.of(area)),
-                new EntityKillObjective("group", "Goblin", EnemyKey.minecraft("zombie"), 2, Optional.of(area)),
-                new EntityKillObjective("unrestricted", "Zombie", zombie, 2, Optional.empty()),
-                new BlockObjective("block", "Stone", BlockKey.minecraft("stone"), 2));
+                new EntityKillObjective(ObjectiveKey.of("exact"), "Zombie", zombie, 2, Optional.of(area)),
+                new EntityKillObjective(ObjectiveKey.of("group"), "Goblin", EnemyKey.minecraft("zombie"), 2, Optional.of(area)),
+                new EntityKillObjective(ObjectiveKey.of("unrestricted"), "Zombie", zombie, 2, Optional.empty()),
+                new BlockObjective(ObjectiveKey.of("block"), "Stone", BlockKey.minecraft("stone"), 2));
         var progress = tracker(objectives);
 
         // Act
@@ -100,7 +101,7 @@ class QuestSourceProgressTest {
         // Assert
         assertThat(changed).isTrue();
         assertThat(progress.asMap()).containsExactlyInAnyOrderEntriesOf(
-                Map.of("exact", scopedProgress, "group", scopedProgress, "unrestricted", 1, "block", 0));
+                Map.of(ObjectiveKey.of("exact"), scopedProgress, ObjectiveKey.of("group"), scopedProgress, ObjectiveKey.of("unrestricted"), 1, ObjectiveKey.of("block"), 0));
     }
 
     @Test
@@ -108,8 +109,8 @@ class QuestSourceProgressTest {
         // Arrange
         EnemyKey bat = EnemyKey.minecraft("bat");
         List<Objective> objectives = List.of(
-                new EntityKillObjective("bat", "Bat", bat, 2, Optional.empty()),
-                new EntityKillObjective("zombie", "Zombie", zombie, 2, Optional.empty()));
+                new EntityKillObjective(ObjectiveKey.of("bat"), "Bat", bat, 2, Optional.empty()),
+                new EntityKillObjective(ObjectiveKey.of("zombie"), "Zombie", zombie, 2, Optional.empty()));
         var progress = tracker(objectives);
 
         // Act
@@ -118,17 +119,17 @@ class QuestSourceProgressTest {
 
         // Assert
         assertThat(changed).isTrue();
-        assertThat(progress.asMap()).containsExactlyInAnyOrderEntriesOf(Map.of("bat", 1, "zombie", 0));
+        assertThat(progress.asMap()).containsExactlyInAnyOrderEntriesOf(Map.of(ObjectiveKey.of("bat"), 1, ObjectiveKey.of("zombie"), 0));
     }
 
     @Test
     void structureDiscovery_ShouldAdvanceOnlyItsActionAndStopAtTheRequiredAmount() {
         // Arrange
         List<Objective> objectives = List.of(
-                new StructureObjective("village", "Village", StructureType.VILLAGE, 1),
-                new StructureObjective("city", "Ancient city", StructureType.ANCIENT_CITY, 1),
-                new BlockObjective("block", "Stone", BlockKey.minecraft("stone"), 1),
-                new EntityKillObjective("enemy", "Zombie", zombie, 1));
+                new StructureObjective(ObjectiveKey.of("village"), "Village", StructureType.VILLAGE, 1),
+                new StructureObjective(ObjectiveKey.of("city"), "Ancient city", StructureType.ANCIENT_CITY, 1),
+                new BlockObjective(ObjectiveKey.of("block"), "Stone", BlockKey.minecraft("stone"), 1),
+                new EntityKillObjective(ObjectiveKey.of("enemy"), "Zombie", zombie, 1));
         var progress = tracker(objectives);
 
         // Act
@@ -139,12 +140,12 @@ class QuestSourceProgressTest {
         assertThat(firstChange).isTrue();
         assertThat(secondChange).isFalse();
         assertThat(progress.asMap()).containsExactlyInAnyOrderEntriesOf(
-                Map.of("village", 1, "city", 0, "block", 0, "enemy", 0));
+                Map.of(ObjectiveKey.of("village"), 1, ObjectiveKey.of("city"), 0, ObjectiveKey.of("block"), 0, ObjectiveKey.of("enemy"), 0));
     }
 
     /** Creates the same initialized objective counters used by the progress service. */
     private QuestProgress tracker(List<Objective> objectives) {
-        Map<String, Integer> counters = new HashMap<>();
+        Map<ObjectiveKey, Integer> counters = new HashMap<>();
         objectives.forEach(objective -> counters.put(objective.getKey(), 0));
         return new QuestProgress(counters, new HashMap<>());
     }

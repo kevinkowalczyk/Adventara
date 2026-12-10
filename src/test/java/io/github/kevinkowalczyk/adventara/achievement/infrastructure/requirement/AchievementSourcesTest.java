@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.achievement.infrastructure.requirement;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
 import io.github.kevinkowalczyk.adventara.exploration.application.service.DiscoveredStructureQueryService;
 import io.github.kevinkowalczyk.adventara.skills.application.service.SkillQueryService;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -60,7 +62,7 @@ class AchievementSourcesTest {
     void campaigns_ShouldSupportTotalAndSpecificIdsFromCanonicalStatuses() {
         UUID player = UUID.randomUUID();
         var store = new InMemoryCampaignStateStore();
-        store.putAll(player, Map.of("first", CampaignStatus.COMPLETED, "second",
+        store.putAll(player, Map.of(CampaignId.of("first"), CampaignStatus.COMPLETED, CampaignId.of("second"),
                 CampaignStatus.IN_PROGRESS));
         var provider = new CompletedCampaignsProvider(new CampaignStateQueryService(store));
 

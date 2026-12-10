@@ -6,6 +6,7 @@ import io.github.kevinkowalczyk.adventara.encounters.domain.events.EncounterSess
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterSession;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterSessionState;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterWaveProgress;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryEncounterSessionQuery;
 import io.github.kevinkowalczyk.adventara.testsupport.RecordingDomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.MockBukkitTestBase;
@@ -19,7 +20,7 @@ import org.junit.jupiter.api.Test;
 class EncounterBossBarControllerMockBukkitTest extends MockBukkitTestBase {
     private static EncounterSession session(UUID sessionId, UUID playerId, EncounterSessionState state,
                                             EncounterWaveProgress progress) {
-        return new EncounterSession(sessionId, playerId, "guide", "forest", state, Set.of(), progress);
+        return new EncounterSession(sessionId, playerId, NpcId.of("guide"), "forest", state, Set.of(), progress);
     }
 
     @Test

@@ -1,5 +1,8 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.card;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.delivery.domain.ItemKey;
 import static io.github.kevinkowalczyk.adventara.quest.bukkit.menu.card.QuestCardModelTest.ALARM;
 import static io.github.kevinkowalczyk.adventara.quest.bukkit.menu.card.QuestCardModelTest.NAMES;
@@ -48,7 +51,7 @@ class QuestDetailModelTest {
 
     @Test
     void of_ShouldDescribeStoryCampaignAndObjectiveProgress() {
-        QuestDetail detail = QuestDetailModel.of(view(defend(), QuestStatus.ACTIVE, Map.of("zombies", 3)),
+        QuestDetail detail = QuestDetailModel.of(view(defend(), QuestStatus.ACTIVE, Map.of(ObjectiveKey.of("zombies"), 3)),
                 Optional.of(ALARM), SidebarPresence.HIDDEN, NAMES, Optional.empty(), REWARD_ITEM_LOOKUP);
 
         assertThat(detail.name()).isEqualTo("Defend Ashwood");
@@ -87,11 +90,11 @@ class QuestDetailModelTest {
 
     @Test
     void of_ShouldAcceptALockedQuestAtTheNpcWhoseTalkRequirementIsTheLastOneMissing() {
-        Quest quest = defend().toBuilder().requirements(List.of(new TalkToNpcRequirement("farmer"))).build();
+        Quest quest = defend().toBuilder().requirements(List.of(new TalkToNpcRequirement(NpcId.of("farmer")))).build();
         QuestView atNpc = new QuestView(quest, QuestStatus.LOCKED, Map.of(),
-                new RequirementContext(Set.of(), List.of(), Optional.of("farmer")), Map.of("farmer", "Farmer Elin"));
+                new RequirementContext(Set.of(), List.of(), Optional.of(NpcId.of("farmer"))), Map.of(NpcId.of("farmer"), "Farmer Elin"));
 
-        QuestDetail detail = QuestDetailModel.of(atNpc, Optional.empty(), SidebarPresence.HIDDEN, NAMES, Optional.of("farmer"), REWARD_ITEM_LOOKUP);
+        QuestDetail detail = QuestDetailModel.of(atNpc, Optional.empty(), SidebarPresence.HIDDEN, NAMES, Optional.of(NpcId.of("farmer")), REWARD_ITEM_LOOKUP);
 
         assertThat(detail.primaryAction()).contains(QuestCardAction.ACCEPT);
         assertThat(detail.requirements()).containsExactly(new RequirementEntry("Talk to Farmer Elin", true));
@@ -101,9 +104,9 @@ class QuestDetailModelTest {
     @EnumSource(value = QuestStatus.class, names = "LOCKED",
             mode = EnumSource.Mode.EXCLUDE)
     void of_ShouldShowRequirementsAsMetOnceTheQuestWasUnlocked(QuestStatus status) {
-        Quest quest = defend().toBuilder().requirements(List.of(new TalkToNpcRequirement("farmer"))).build();
+        Quest quest = defend().toBuilder().requirements(List.of(new TalkToNpcRequirement(NpcId.of("farmer")))).build();
         QuestView inJournal = new QuestView(quest, status, Map.of(),
-                new RequirementContext(Set.of(), List.of(), Optional.empty()), Map.of("farmer", "Farmer Elin"));
+                new RequirementContext(Set.of(), List.of(), Optional.empty()), Map.of(NpcId.of("farmer"), "Farmer Elin"));
 
         QuestDetail detail = QuestDetailModel.of(inJournal, Optional.empty(), SidebarPresence.HIDDEN, NAMES, Optional.empty(), REWARD_ITEM_LOOKUP);
 
@@ -113,9 +116,9 @@ class QuestDetailModelTest {
     @Test
     void of_ShouldListRequirementsWithNamesAndWhetherTheyAreMet() {
         Quest quest = defend().toBuilder().requirements(List.of(
-                new CompletedQuestRequirement("timber"), new CompletedQuestRequirement("stones"))).build();
+                new CompletedQuestRequirement(QuestId.of("timber")), new CompletedQuestRequirement(QuestId.of("stones")))).build();
         QuestView view = new QuestView(quest, QuestStatus.LOCKED, Map.of(),
-                new RequirementContext(Set.of("timber"), List.of(), Optional.empty()), Map.of());
+                new RequirementContext(Set.of(QuestId.of("timber")), List.of(), Optional.empty()), Map.of());
 
         QuestDetail detail = QuestDetailModel.of(view, Optional.empty(), SidebarPresence.HIDDEN, NAMES, Optional.empty(), REWARD_ITEM_LOOKUP);
 
@@ -129,17 +132,17 @@ class QuestDetailModelTest {
     void objective_ShouldPickIconAndExplainEachObjectiveType() {
         QuestView view = view(defend(), QuestStatus.ACTIVE, Map.of());
 
-        assertThat(QuestDetailModel.objective(view, new BlockObjective("b", "Harvest", new BlockKey("minecraft:wheat"), 10)))
+        assertThat(QuestDetailModel.objective(view, new BlockObjective(ObjectiveKey.of("b"), "Harvest", new BlockKey("minecraft:wheat"), 10)))
                 .extracting(ObjectiveEntry::iconKey, ObjectiveEntry::details)
                 .containsExactly("minecraft:wheat", List.of("Target: Wheat"));
-        assertThat(QuestDetailModel.objective(view, new BlockTagObjective("t", "Chop", new BlockTagKey("minecraft:logs"), 20)))
+        assertThat(QuestDetailModel.objective(view, new BlockTagObjective(ObjectiveKey.of("t"), "Chop", new BlockTagKey("minecraft:logs"), 20)))
                 .extracting(ObjectiveEntry::iconKey, ObjectiveEntry::details)
                 .containsExactly("minecraft:oak_log", List.of("Target: any Logs"));
-        assertThat(QuestDetailModel.objective(view, new BlockTagObjective("c", "Mine", new BlockTagKey("minecraft:coal_ores"), 12)))
+        assertThat(QuestDetailModel.objective(view, new BlockTagObjective(ObjectiveKey.of("c"), "Mine", new BlockTagKey("minecraft:coal_ores"), 12)))
                 .extracting(ObjectiveEntry::iconKey).isEqualTo("minecraft:coal_ore");
-        assertThat(QuestDetailModel.objective(view, new StructureObjective("s", "Find", StructureType.values()[0], 1)))
+        assertThat(QuestDetailModel.objective(view, new StructureObjective(ObjectiveKey.of("s"), "Find", StructureType.values()[0], 1)))
                 .extracting(ObjectiveEntry::iconKey).isEqualTo("minecraft:filled_map");
-        assertThat(QuestDetailModel.objective(view, new DeliveryObjective("d", "Bring logs", "farmer", "oak_log", 12)))
+        assertThat(QuestDetailModel.objective(view, new DeliveryObjective(ObjectiveKey.of("d"), "Bring logs", NpcId.of("farmer"), "oak_log", 12)))
                 .extracting(ObjectiveEntry::iconKey, ObjectiveEntry::details)
                 .containsExactly("minecraft:chest", List.of("Deliver: 12 Oak Log", "To: Farmer Elin"));
     }
@@ -147,9 +150,9 @@ class QuestDetailModelTest {
     @Test
     void objective_ShouldShowSpawnEggAndAreaOfKillObjectives() {
         QuestView view = view(defend(), QuestStatus.ACTIVE, Map.of());
-        EntityKillObjective named = new EntityKillObjective("k", "Hunt", new EnemyKey("minecraft:spider"), 4,
+        EntityKillObjective named = new EntityKillObjective(ObjectiveKey.of("k"), "Hunt", new EnemyKey("minecraft:spider"), 4,
                 Optional.of(new QuestArea("world", 10, -20, 30, Optional.of("North Treeline"))));
-        EntityKillObjective unnamed = new EntityKillObjective("k", "Hunt", new EnemyKey("minecraft:spider"), 4,
+        EntityKillObjective unnamed = new EntityKillObjective(ObjectiveKey.of("k"), "Hunt", new EnemyKey("minecraft:spider"), 4,
                 Optional.of(new QuestArea("world", 10.5, -20, 30)));
 
         assertThat(QuestDetailModel.objective(view, named))

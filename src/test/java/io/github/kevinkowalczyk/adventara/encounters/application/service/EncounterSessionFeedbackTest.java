@@ -22,6 +22,7 @@ import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterEnemy
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterSpawn;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterWave;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.testsupport.EncounterTestSupport;
 import io.github.kevinkowalczyk.adventara.testsupport.TestPlatformTaskScheduler;
@@ -57,9 +58,9 @@ class EncounterSessionFeedbackTest {
     @ParameterizedTest
     @EnumSource(EncounterStartResult.class)
     void requestStart_ShouldReportEachStartResult(EncounterStartResult result) {
-        doReturn(CompletableFuture.completedStage(result)).when(service).start(PLAYER, "farmer", "rescue");
+        doReturn(CompletableFuture.completedStage(result)).when(service).start(PLAYER, NpcId.of("farmer"), "rescue");
 
-        service.requestStart(PLAYER, "farmer", "rescue");
+        service.requestStart(PLAYER, NpcId.of("farmer"), "rescue");
 
         verify(feedback).send(PLAYER, result);
     }
@@ -69,7 +70,7 @@ class EncounterSessionFeedbackTest {
         CompletableFuture<EncounterStartResult> pending = new CompletableFuture<>();
         doReturn(pending).when(service).start(any(), any(), any());
 
-        service.requestStart(PLAYER, "farmer", "rescue");
+        service.requestStart(PLAYER, NpcId.of("farmer"), "rescue");
 
         verifyNoInteractions(feedback);
         pending.complete(EncounterStartResult.STARTED);
@@ -81,7 +82,7 @@ class EncounterSessionFeedbackTest {
         doReturn(CompletableFuture.failedStage(new IllegalStateException("cleanup failed")))
                 .when(service).start(any(), any(), any());
 
-        service.requestStart(PLAYER, "farmer", "rescue");
+        service.requestStart(PLAYER, NpcId.of("farmer"), "rescue");
 
         verify(feedback).send(PLAYER, EncounterStartResult.FAILED);
     }
@@ -90,7 +91,7 @@ class EncounterSessionFeedbackTest {
     void requestStart_ShouldReportSynchronousFailureAsFailed() {
         doThrow(new IllegalStateException("shutdown")).when(service).start(any(), any(), any());
 
-        service.requestStart(PLAYER, "farmer", "rescue");
+        service.requestStart(PLAYER, NpcId.of("farmer"), "rescue");
 
         verify(feedback).send(PLAYER, EncounterStartResult.FAILED);
     }
@@ -103,8 +104,8 @@ class EncounterSessionFeedbackTest {
                 .thenReturn(pendingSpawn);
         UUID otherPlayer = UUID.randomUUID();
 
-        service.requestStart(PLAYER, "farmer", "rescue");
-        service.requestStart(otherPlayer, "farmer", "rescue");
+        service.requestStart(PLAYER, NpcId.of("farmer"), "rescue");
+        service.requestStart(otherPlayer, NpcId.of("farmer"), "rescue");
 
         verify(feedback).send(otherPlayer, EncounterStartResult.ALREADY_RUNNING);
         assertThat(service.findSession("rescue").orElseThrow().playerId()).isEqualTo(PLAYER);
@@ -118,7 +119,7 @@ class EncounterSessionFeedbackTest {
         UUID entity = UUID.randomUUID();
         when(spawner.spawn(any(), any(), any())).thenReturn(CompletableFuture.completedStage(entity));
         when(spawner.remove(entity)).thenReturn(CompletableFuture.completedStage(null));
-        service.requestStart(PLAYER, "farmer", "rescue");
+        service.requestStart(PLAYER, NpcId.of("farmer"), "rescue");
 
         service.enemyRemoved(entity, "DESPAWN");
 
@@ -133,7 +134,7 @@ class EncounterSessionFeedbackTest {
         when(spawner.spawn(any(), any(), any())).thenReturn(CompletableFuture.completedStage(entity));
         when(spawner.remove(entity)).thenReturn(
                 CompletableFuture.failedStage(new IllegalStateException("cannot remove")));
-        service.requestStart(PLAYER, "farmer", "rescue");
+        service.requestStart(PLAYER, NpcId.of("farmer"), "rescue");
 
         service.enemyRemoved(entity, "UNLOAD");
 

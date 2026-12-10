@@ -32,7 +32,7 @@ public class CampaignListener {
 
     @Subscribe
     public void onQuestCompleted(QuestCompletedEvent event) {
-        completions.completeCampaignForFinalQuest(event.getPlayer(), event.getQuestKey());
+        completions.completeCampaignForFinalQuest(event.getPlayer(), event.getQuestId());
     }
 
     @PreDestroy

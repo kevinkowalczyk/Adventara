@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.npc;
 
 import io.github.kevinkowalczyk.adventara.PlatformTaskScheduler;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.style.MenuFeedback;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.bukkit.menu.QuestMenus;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -29,7 +30,7 @@ public class NpcQuestMenus {
      *
      * @param npcName display name used in the title, e.g. "Farmer Elin · Quests"
      */
-    public void open(UUID playerId, String npcId, String npcName) {
+    public void open(UUID playerId, NpcId npcId, String npcName) {
         taskScheduler.executeForPlayer(playerId, () -> {
             Player player = Bukkit.getPlayer(playerId);
             if (player != null) {

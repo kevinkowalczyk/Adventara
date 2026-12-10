@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.campaign.bukkit.menu;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.AdventaraMenu;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.guidance.GuidanceSidebarControl;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.guidance.QuestGuidanceActions;
@@ -68,19 +70,19 @@ public class CampaignMenuController {
     }
 
     public void openTracked(Player player, AdventaraMenu parent) {
-        Optional<String> trackedCampaign = campaignState.getTrackedCampaign(player.getUniqueId());
-        trackedCampaign.ifPresentOrElse(
+        Optional<CampaignId> trackedCampaignId = campaignState.getTrackedCampaignId(player.getUniqueId());
+        trackedCampaignId.ifPresentOrElse(
                 campaignId -> openStory(player, campaignId, parent),
                 () -> openDetail(player, Optional.empty(), parent));
     }
 
-    public void openStory(Player player, String campaignId, AdventaraMenu parent) {
+    public void openStory(Player player, CampaignId campaignId, AdventaraMenu parent) {
         openDetail(player, Optional.of(campaignId), parent);
     }
 
-    public void openQuest(Player player, String questId, AdventaraMenu parent) {
+    public void openQuest(Player player, QuestId questId, AdventaraMenu parent) {
         Optional.ofNullable(questDetailOpeners.getIfAvailable()).ifPresentOrElse(
-                opener -> opener.openDetail(player, questId, parent),
+                opener -> opener.openDetail(player, questId.value(), parent),
                 () -> feedback.error(player, MenuFeedback.UNAVAILABLE));
     }
 
@@ -97,9 +99,9 @@ public class CampaignMenuController {
         refreshDetail(menu);
     }
 
-    private void changeTracking(Player player, String campaignId, boolean untrack) {
+    private void changeTracking(Player player, CampaignId campaignId, boolean untrack) {
         UUID playerId = player.getUniqueId();
-        boolean currentlyTracked = campaignState.getTrackedCampaign(playerId)
+        boolean currentlyTracked = campaignState.getTrackedCampaignId(playerId)
                 .filter(campaignId::equals).isPresent();
         if (untrack) {
             if (!currentlyTracked) {
@@ -117,7 +119,7 @@ public class CampaignMenuController {
             return;
         }
         interactions.interact(playerId, campaignId);
-        if (campaignState.getTrackedCampaign(playerId).filter(campaignId::equals).isPresent()) {
+        if (campaignState.getTrackedCampaignId(playerId).filter(campaignId::equals).isPresent()) {
             feedback.success(player, status.orElseThrow() == CampaignStatus.AVAILABLE
                     ? CampaignMenuTexts.STARTED : CampaignMenuTexts.TRACKED);
         } else {
@@ -134,11 +136,11 @@ public class CampaignMenuController {
         switch (step.action()) {
             case CLAIM_REWARD, ACCEPT_FROM_JOURNAL -> Optional.ofNullable(questActions.getIfAvailable())
                     .ifPresentOrElse(
-                            actions -> actions.interact(player, step.questId(), refresh),
+                            actions -> actions.interact(player, step.questId().value(), refresh),
                             () -> feedback.error(player, MenuFeedback.UNAVAILABLE));
             case TRACK_OBJECTIVES -> Optional.ofNullable(questActions.getIfAvailable())
                     .ifPresentOrElse(
-                            actions -> actions.toggleTracking(player, step.questId(), refresh),
+                            actions -> actions.toggleTracking(player, step.questId().value(), refresh),
                             () -> feedback.error(player, MenuFeedback.UNAVAILABLE));
             case UNLOCK_AT_NPC, ACCEPT_AT_NPC, ACCEPT_IN_DIALOGUE -> step.location()
                     .ifPresentOrElse(
@@ -164,9 +166,9 @@ public class CampaignMenuController {
         feedback.info(player, message);
     }
 
-    public SidebarPresence sidebarPresence(Player player, String questId) {
+    public SidebarPresence sidebarPresence(Player player, QuestId questId) {
         return Optional.ofNullable(questActions.getIfAvailable())
-                .map(actions -> actions.sidebarPresence(player, questId))
+                .map(actions -> actions.sidebarPresence(player, questId.value()))
                 .orElse(SidebarPresence.HIDDEN);
     }
 
@@ -186,8 +188,8 @@ public class CampaignMenuController {
 
     public void prepareDetail(CampaignDetailMenu menu) {
         UUID playerId = menu.viewer().getUniqueId();
-        Optional<String> campaignId = menu.view().campaignId()
-                .or(() -> campaignState.getTrackedCampaign(playerId));
+        Optional<CampaignId> campaignId = menu.view().campaignId()
+                .or(() -> campaignState.getTrackedCampaignId(playerId));
         menu.updateView(detailView(playerId, campaignId));
     }
 
@@ -209,7 +211,7 @@ public class CampaignMenuController {
         return lore.text(CampaignMenuTexts.summary(completed, entries.size(), inProgress)).build();
     }
 
-    private void openDetail(Player player, Optional<String> campaignId, AdventaraMenu parent) {
+    private void openDetail(Player player, Optional<CampaignId> campaignId, AdventaraMenu parent) {
         new CampaignDetailMenu(player, parent, navigator,
                 detailView(player.getUniqueId(), campaignId), this, sidebarControl).open(player);
     }
@@ -221,7 +223,7 @@ public class CampaignMenuController {
         return new CampaignOverviewView(cards);
     }
 
-    private CampaignDetailView detailView(UUID playerId, Optional<String> campaignId) {
+    private CampaignDetailView detailView(UUID playerId, Optional<CampaignId> campaignId) {
         List<CampaignOverviewEntry> entries = overviewQuery.overviewFor(playerId);
         Optional<CampaignOverviewEntry> entry = campaignId.flatMap(id -> entries.stream()
                 .filter(candidate -> candidate.campaignId().equals(id))

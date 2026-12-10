@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.persistence;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.CampaignCache;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.database.CampaignDao;
@@ -35,8 +36,8 @@ public class CampaignPersistenceServiceImpl implements CampaignPersistenceServic
     public CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player) {
         return CompletableFuture.supplyAsync(() -> {
             try {
-                Map<String, CampaignStatus> statuses = campaignDao.getCampaignStatuses(player);
-                Optional<String> trackedCampaignId = campaignDao.getTrackedCampaign(player);
+                Map<CampaignId, CampaignStatus> statuses = campaignDao.getCampaignStatuses(player);
+                Optional<CampaignId> trackedCampaignId = campaignDao.getTrackedCampaignId(player);
                 return () -> {
                     campaignCache.putAll(player, statuses);
                     campaignCache.loadTrackedCampaign(player, trackedCampaignId);
@@ -52,7 +53,7 @@ public class CampaignPersistenceServiceImpl implements CampaignPersistenceServic
     public void savePlayer(UUID player) {
         try {
             campaignDao.savePlayer(player, campaignCache.getAll(player));
-            campaignDao.saveTrackedCampaign(player, campaignCache.getTrackedCampaign(player));
+            campaignDao.saveTrackedCampaign(player, campaignCache.getTrackedCampaignId(player));
         } catch (DataAccessException exception) {
             log.error("Failed to save campaign data for player {}", player, exception);
             throw exception;

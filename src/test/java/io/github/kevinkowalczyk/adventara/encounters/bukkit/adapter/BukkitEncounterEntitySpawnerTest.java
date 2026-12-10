@@ -9,6 +9,7 @@ import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.Encoun
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterSessionState;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterWaveProgress;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.testsupport.TestPlatformTaskScheduler;
 import io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.MockBukkitTestBase;
 import java.util.Set;
@@ -26,7 +27,7 @@ import org.mockbukkit.mockbukkit.entity.PlayerMock;
 
 class BukkitEncounterEntitySpawnerTest extends MockBukkitTestBase {
     private EncounterSession session(UUID playerId) {
-        return new EncounterSession(UUID.randomUUID(), playerId, "guide", "forest",
+        return new EncounterSession(UUID.randomUUID(), playerId, NpcId.of("guide"), "forest",
                 EncounterSessionState.STARTING, Set.of(), new EncounterWaveProgress(1, 1, 2, 0, 0));
     }
 

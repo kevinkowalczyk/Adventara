@@ -21,14 +21,14 @@ class ConcreteObjectiveTest {
     @Test
     void accessors_ShouldExposeTheCommonObjectiveContract() {
         // Arrange
-        Objective block = new BlockObjective("stone", "Mine stone", stone, 8);
-        Objective enemy = new EntityKillObjective("zombies", "Defeat zombies", zombie, 3);
+        Objective block = new BlockObjective(ObjectiveKey.of("stone"), "Mine stone", stone, 8);
+        Objective enemy = new EntityKillObjective(ObjectiveKey.of("zombies"), "Defeat zombies", zombie, 3);
 
         // Act / Assert
-        assertThat(block.getKey()).isEqualTo("stone");
+        assertThat(block.getKey()).isEqualTo(ObjectiveKey.of("stone"));
         assertThat(block.getTitle()).isEqualTo("Mine stone");
         assertThat(block.getAmount()).isEqualTo(8);
-        assertThat(enemy.getKey()).isEqualTo("zombies");
+        assertThat(enemy.getKey()).isEqualTo(ObjectiveKey.of("zombies"));
         assertThat(enemy.getTitle()).isEqualTo("Defeat zombies");
         assertThat(enemy.getAmount()).isEqualTo(3);
     }
@@ -37,9 +37,9 @@ class ConcreteObjectiveTest {
     @ValueSource(ints = {0, -1, Integer.MIN_VALUE})
     void construct_ShouldRejectNonPositiveAmounts(int amount) {
         // Arrange / Act / Assert
-        assertThatThrownBy(() -> new BlockObjective("key", "title", stone, amount))
+        assertThatThrownBy(() -> new BlockObjective(ObjectiveKey.of("key"), "title", stone, amount))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new EntityKillObjective("key", "title", zombie, amount))
+        assertThatThrownBy(() -> new EntityKillObjective(ObjectiveKey.of("key"), "title", zombie, amount))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -48,17 +48,17 @@ class ConcreteObjectiveTest {
         // Arrange / Act / Assert
         assertThatThrownBy(() -> new BlockObjective(null, "title", stone, 1))
                 .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new BlockObjective("key", null, stone, 1))
+        assertThatThrownBy(() -> new BlockObjective(ObjectiveKey.of("key"), null, stone, 1))
                 .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new BlockObjective("key", "title", null, 1))
+        assertThatThrownBy(() -> new BlockObjective(ObjectiveKey.of("key"), "title", null, 1))
                 .isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> new EntityKillObjective(null, "title", zombie, 1))
                 .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new EntityKillObjective("key", null, zombie, 1))
+        assertThatThrownBy(() -> new EntityKillObjective(ObjectiveKey.of("key"), null, zombie, 1))
                 .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new EntityKillObjective("key", "title", null, 1))
+        assertThatThrownBy(() -> new EntityKillObjective(ObjectiveKey.of("key"), "title", null, 1))
                 .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new EntityKillObjective("key", "title", zombie, 1, null))
+        assertThatThrownBy(() -> new EntityKillObjective(ObjectiveKey.of("key"), "title", zombie, 1, null))
                 .isInstanceOf(NullPointerException.class);
     }
 
@@ -68,7 +68,7 @@ class ConcreteObjectiveTest {
     void matches_ShouldUseTheEnemyDeathSnapshotAndInclusiveArea(
             String world, double x, double z, boolean expected) {
         // Arrange
-        var objective = new EntityKillObjective("key", "title", zombie, 1, Optional.of(area));
+        var objective = new EntityKillObjective(ObjectiveKey.of("key"), "title", zombie, 1, Optional.of(area));
         var position = new WorldPosition(world, x, z);
 
         // Act
@@ -81,8 +81,8 @@ class ConcreteObjectiveTest {
     @Test
     void matches_ShouldRequireTheExactEnemyAndPositionOnlyForScopedObjectives() {
         // Arrange
-        var scoped = new EntityKillObjective("key", "title", zombie, 1, Optional.of(area));
-        var unscoped = new EntityKillObjective("key", "title", zombie, 1);
+        var scoped = new EntityKillObjective(ObjectiveKey.of("key"), "title", zombie, 1, Optional.of(area));
+        var unscoped = new EntityKillObjective(ObjectiveKey.of("key"), "title", zombie, 1);
         var inside = new WorldPosition("world", 10, 20);
 
         // Act / Assert

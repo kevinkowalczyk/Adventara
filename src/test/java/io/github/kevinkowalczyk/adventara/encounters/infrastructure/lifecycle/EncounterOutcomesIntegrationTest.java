@@ -33,6 +33,7 @@ import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.v
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.rules.EncounterSpawnRule;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.rules.EncounterWavesRule;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceService;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerLeftEvent;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
@@ -103,7 +104,7 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
         assertThat(dsl.fetchCount(dsl.selectFrom("encounter_definitions"))).isEqualTo(1);
         PlayerLogins.joinAndLoad(playerLoads, persistence, player).join();
         var initial = cache.get(player, "rescue");
-        encounters.start(player, "farmer", "rescue").toCompletableFuture().join();
+        encounters.start(player, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
         UUID entity = encounters.findSession("rescue").orElseThrow().entityIds().iterator().next();
         // Act
         encounters.enemyDefeated(entity);
@@ -120,7 +121,7 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
     void domainPlayerLeft_ShouldPersistQueuedOutcomeBeforeCacheRemoval() {
         // Arrange
         PlayerLogins.joinAndLoad(playerLoads, persistence, player).join();
-        encounters.start(player, "farmer", "rescue").toCompletableFuture().join();
+        encounters.start(player, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
         // Act
         events.post(new PlayerLeftEvent(player));
         // Assert
@@ -134,7 +135,7 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
     void rejoinWhileResultIsQueued_ShouldSaveOldOutcomeBeforeNewCachePublication() {
         // Arrange
         PlayerLogins.joinAndLoad(playerLoads, persistence, player).join();
-        encounters.start(player, "farmer", "rescue").toCompletableFuture().join();
+        encounters.start(player, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
         // Act
         events.post("leave-and-rejoin");
         // Assert
@@ -151,7 +152,7 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
         // Arrange
         var old = PlayerLogins.join(playerLoads, player);
         PlayerLogins.load(persistence, old).join();
-        encounters.start(player, "farmer", "rescue").toCompletableFuture().join();
+        encounters.start(player, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
         UUID oldSession = encounters.findSession("rescue").orElseThrow().id();
         persistence.saveAndRemove(player).join();
         PlayerLogins.joinAndLoad(playerLoads, persistence, player).join();
@@ -171,7 +172,7 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
         PlayerLogins.load(persistence, old).join();
         persistence.saveAndRemove(player).join();
         PlayerLogins.joinAndLoad(playerLoads, persistence, player).join();
-        encounters.start(player, "farmer", "rescue").toCompletableFuture().join();
+        encounters.start(player, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
         UUID currentSession = encounters.findSession("rescue").orElseThrow().id();
         // Act
         encounters.stopForPlayer(player, old.generation()).toCompletableFuture().join();
@@ -185,7 +186,7 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
     void shutdown_ShouldSaveFailureBeforeWaitingForEntityCleanup() {
         // Arrange
         PlayerLogins.joinAndLoad(playerLoads, persistence, player).join();
-        encounters.start(player, "farmer", "rescue").toCompletableFuture().join();
+        encounters.start(player, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
         CompletableFuture<Void> removal = new CompletableFuture<>();
         doReturn(removal).when(spawner).remove(any());
         // Act

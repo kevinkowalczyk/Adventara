@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.npc.application.port.inbound;
 
 import io.github.kevinkowalczyk.adventara.npc.application.model.NpcPresentationResult;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import java.util.Map;
 import java.util.concurrent.CompletionStage;
 
@@ -19,7 +20,7 @@ public interface NpcPresentationUseCase {
      * @return actual completion with per-NPC outcomes in deterministic iteration order;
      *         callback execution has no implicit region ownership
      */
-    CompletionStage<Map<String, NpcPresentationResult>> initializeChunk(
+    CompletionStage<Map<NpcId, NpcPresentationResult>> initializeChunk(
             String worldName,
             int chunkX,
             int chunkZ
@@ -34,7 +35,7 @@ public interface NpcPresentationUseCase {
      * @return actual completion with per-NPC outcomes in deterministic iteration order;
      *         callback execution has no implicit region ownership
      */
-    CompletionStage<Map<String, NpcPresentationResult>> removeChunk(
+    CompletionStage<Map<NpcId, NpcPresentationResult>> removeChunk(
             String worldName,
             int chunkX,
             int chunkZ
@@ -45,5 +46,5 @@ public interface NpcPresentationUseCase {
      *
      * @return results of the removals, keyed by NPC id, after all in-flight operations finish
      */
-    CompletionStage<Map<String, NpcPresentationResult>> shutdown();
+    CompletionStage<Map<NpcId, NpcPresentationResult>> shutdown();
 }

@@ -4,7 +4,7 @@ import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockTagKey;
 import java.util.Objects;
 
 /** A validated objective for blocks belonging to one platform tag. */
-public record BlockTagObjective(String key, String title, BlockTagKey tag, int amount)
+public record BlockTagObjective(ObjectiveKey key, String title, BlockTagKey tag, int amount)
         implements Objective {
 
     public BlockTagObjective {
@@ -17,7 +17,7 @@ public record BlockTagObjective(String key, String title, BlockTagKey tag, int a
     }
 
     @Override
-    public String getKey() {
+    public ObjectiveKey getKey() {
         return key;
     }
 

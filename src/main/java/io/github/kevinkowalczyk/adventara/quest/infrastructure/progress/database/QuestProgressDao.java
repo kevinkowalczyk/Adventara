@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.database;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.ProgressSnapshot;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
 
@@ -14,7 +15,7 @@ public interface QuestProgressDao {
      * @param player Player to look for
      * @return all stable quest keys with their progress
      */
-    Map<String, QuestProgress> getActiveQuestProgress(UUID player);
+    Map<QuestId, QuestProgress> getActiveQuestProgress(UUID player);
 
 
     /** Get QuestProgress for given Quest and Player.
@@ -23,7 +24,7 @@ public interface QuestProgressDao {
      * @param questId stable external key of a quest to look for
      * @return QuestProgress
      */
-    Optional<QuestProgress> getQuestProgress(UUID player, String questId);
+    Optional<QuestProgress> getQuestProgress(UUID player, QuestId questId);
 
 
     /** Saves the QuestProgress in Database, if the quest is deprecated progress is NOT being saved.
@@ -32,12 +33,12 @@ public interface QuestProgressDao {
      * @param questId stable external key of a quest to look for
      * @param snapshot QuestProgress to save
      */
-    void saveQuestProgress(UUID player, String questId, ProgressSnapshot snapshot);
+    void saveQuestProgress(UUID player, QuestId questId, ProgressSnapshot snapshot);
 
     /** Deletes Progress in Database
      *
      * @param player
      * @param questId stable external key of a quest that should be deleted
      */
-    void removeProgress(UUID player, String questId);
+    void removeProgress(UUID player, QuestId questId);
 }

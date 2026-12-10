@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.dialogue.application.port.inbound;
 
 import io.github.kevinkowalczyk.adventara.dialogue.domain.session.DialogueInput;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import java.util.UUID;
 
 /** Starts, drives and ends a player's conversation with an NPC. */
@@ -15,7 +16,7 @@ public interface DialogueConversationUseCase {
      *         true when the interaction was handled, including when the player is unavailable or
      *         cannot be locked
      */
-    boolean start(UUID player, String npcId, DialogueInput heldInput);
+    boolean start(UUID player, NpcId npcId, DialogueInput heldInput);
 
     /**
      * Applies newly pressed keys to the running conversation; ignored without a locked session.

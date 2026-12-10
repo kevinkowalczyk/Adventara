@@ -80,7 +80,7 @@ public class RequirementValidationRule implements QuestValidationRule {
 
         if (StringUtils.isEmpty(requiredQuest)) {
             errors.add(new ValidationResult(
-                    context.questKey(),
+                    context.questId(),
                     RequirementValidationMessages
                             .questRequirementHasNoQuestName()
             ));
@@ -88,8 +88,8 @@ public class RequirementValidationRule implements QuestValidationRule {
         }
 
         check(errors,
-                !context.questKeys().contains(requiredQuest),
-                context.questKey(),
+                !context.questIds().contains(requiredQuest),
+                context.questId(),
                 RequirementValidationMessages
                         .requiredQuestDoesNotExist(requiredQuest)
         );
@@ -108,7 +108,7 @@ public class RequirementValidationRule implements QuestValidationRule {
 
         check(errors,
                 requirement.getSkill() == null,
-                context.questKey(),
+                context.questId(),
                 RequirementValidationMessages
                         .skillRequirementHasNoSkill()
         );
@@ -117,7 +117,7 @@ public class RequirementValidationRule implements QuestValidationRule {
 
         check(errors,
                 level <= 0,
-                context.questKey(),
+                context.questId(),
                 RequirementValidationMessages
                         .requiredSkillLevelMustBeGreaterThanZero()
         );
@@ -137,7 +137,7 @@ public class RequirementValidationRule implements QuestValidationRule {
 
         if (StringUtils.isEmpty(npcId)) {
             errors.add(new ValidationResult(
-                    context.questKey(),
+                    context.questId(),
                     RequirementValidationMessages
                             .npcRequirementHasNoNpc()
             ));
@@ -146,7 +146,7 @@ public class RequirementValidationRule implements QuestValidationRule {
 
         check(errors,
                 !context.npcIds().contains(npcId),
-                context.questKey(),
+                context.questId(),
                 RequirementValidationMessages
                         .requiredNpcDoesNotExist(npcId)
         );

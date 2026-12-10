@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.application.port.QuestDefinitionSource;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestCatalogService;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
@@ -13,7 +14,7 @@ import java.util.stream.Collectors;
  */
 public final class InMemoryQuestDefinitions implements QuestDefinitionSource {
 
-    private final Map<String, Quest> quests;
+    private final Map<QuestId, Quest> quests;
 
     public InMemoryQuestDefinitions(Collection<Quest> quests) {
         this.quests = quests.stream()
@@ -26,7 +27,7 @@ public final class InMemoryQuestDefinitions implements QuestDefinitionSource {
     }
 
     @Override
-    public Map<String, Quest> getAll() {
+    public Map<QuestId, Quest> getAll() {
         return quests;
     }
 }

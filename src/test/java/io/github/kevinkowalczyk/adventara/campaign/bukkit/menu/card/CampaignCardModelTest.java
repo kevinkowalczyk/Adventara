@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.campaign.bukkit.menu.card;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignOverviewEntry;
@@ -13,7 +15,7 @@ class CampaignCardModelTest {
     @Test
     void from_ShouldUseStatusIconsCountsRequirementsAndTrackedGuidance() {
         CampaignCardModel model = CampaignCardModel.from(new CampaignOverviewEntry(
-                "forest", "Forest Story", CampaignStatus.IN_PROGRESS, true, "A short story.",
+                CampaignId.of("forest"), "Forest Story", CampaignStatus.IN_PROGRESS, true, "A short story.",
                 1, 3, Optional.of("Talk to Farmer Elin."), List.of("Prologue")));
 
         assertThat(model.iconKey()).isEqualTo("minecraft:compass");
@@ -29,7 +31,7 @@ class CampaignCardModelTest {
     void from_ShouldHideNextStepForUntrackedStoriesAndMapAllStatuses() {
         for (CampaignStatus status : CampaignStatus.values()) {
             CampaignCardModel model = CampaignCardModel.from(new CampaignOverviewEntry(
-                    "story", "Story", status, false, "", 0, 0,
+                    CampaignId.of("story"), "Story", status, false, "", 0, 0,
                     Optional.of("secret guidance"), List.of()));
 
             assertThat(model.iconKey()).isEqualTo(CampaignCardModel.iconKeyFor(status));
@@ -44,7 +46,7 @@ class CampaignCardModelTest {
                 + "where the people await their brave protector.";
 
         List<String> teaser = CampaignCardModel.from(new CampaignOverviewEntry(
-                "story", "Story", CampaignStatus.AVAILABLE, false, description,
+                CampaignId.of("story"), "Story", CampaignStatus.AVAILABLE, false, description,
                 0, 2, Optional.empty(), List.of())).teaserLines();
 
         assertThat(teaser).hasSize(2);
@@ -55,7 +57,7 @@ class CampaignCardModelTest {
     @Test
     void from_ShouldBreakAndEllipsizeAnOverlongWord() {
         List<String> teaser = CampaignCardModel.from(new CampaignOverviewEntry(
-                "story", "Story", CampaignStatus.AVAILABLE, false, "x".repeat(100),
+                CampaignId.of("story"), "Story", CampaignStatus.AVAILABLE, false, "x".repeat(100),
                 0, 1, Optional.empty(), List.of())).teaserLines();
 
         assertThat(teaser).singleElement().satisfies(line -> {

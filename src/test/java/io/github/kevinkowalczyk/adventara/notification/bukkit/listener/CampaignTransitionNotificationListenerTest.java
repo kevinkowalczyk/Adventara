@@ -1,5 +1,8 @@
 package io.github.kevinkowalczyk.adventara.notification.bukkit.listener;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
@@ -29,7 +32,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 class CampaignTransitionNotificationListenerTest {
 
     private static final UUID PLAYER = UUID.fromString("34272542-9234-47e7-98cc-dd6050eb6612");
-    private static final String SUBJECT = "fixture";
+    private static final QuestId SUBJECT = QuestId.of("fixture");
     private final CampaignTransitionRecorder coordinator =
             mock(CampaignTransitionRecorder.class);
     private final EventBus eventBus = new EventBus();
@@ -48,7 +51,7 @@ class CampaignTransitionNotificationListenerTest {
             eventBus.post(event);
 
             // Assert
-            verify(coordinator).record(PLAYER, new CampaignTransition(kind, SUBJECT));
+            verify(coordinator).record(PLAYER, new CampaignTransition(kind, SUBJECT.value()));
         } finally {
             listener.unregisterEventHandlers();
         }
@@ -71,10 +74,10 @@ class CampaignTransitionNotificationListenerTest {
 
     private static Stream<Arguments> transitions() {
         return Stream.of(
-                Arguments.of(new CampaignActivatedEvent(PLAYER, SUBJECT), Kind.CAMPAIGN_ACTIVATED),
-                Arguments.of(new CampaignAvailableEvent(PLAYER, SUBJECT), Kind.CAMPAIGN_AVAILABLE),
-                Arguments.of(new CampaignCompletedEvent(PLAYER, SUBJECT), Kind.CAMPAIGN_COMPLETED),
-                Arguments.of(new CampaignTrackingChangedEvent(PLAYER, Optional.empty(), SUBJECT),
+                Arguments.of(new CampaignActivatedEvent(PLAYER, CampaignId.of(SUBJECT.value())), Kind.CAMPAIGN_ACTIVATED),
+                Arguments.of(new CampaignAvailableEvent(PLAYER, CampaignId.of(SUBJECT.value())), Kind.CAMPAIGN_AVAILABLE),
+                Arguments.of(new CampaignCompletedEvent(PLAYER, CampaignId.of(SUBJECT.value())), Kind.CAMPAIGN_COMPLETED),
+                Arguments.of(new CampaignTrackingChangedEvent(PLAYER, Optional.empty(), CampaignId.of(SUBJECT.value())),
                         Kind.TRACKING_CHANGED),
                 Arguments.of(new QuestActivatedEvent(PLAYER, SUBJECT), Kind.QUEST_ACTIVATED),
                 Arguments.of(new QuestUnlockedEvent(PLAYER, SUBJECT), Kind.QUEST_UNLOCKED),

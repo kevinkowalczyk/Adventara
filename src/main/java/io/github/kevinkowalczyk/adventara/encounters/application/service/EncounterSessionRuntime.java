@@ -6,6 +6,7 @@ import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.Encoun
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterSession;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterSessionState;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterWaveProgress;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -23,13 +24,13 @@ final class EncounterSessionRuntime {
     private TaskHandle timeoutTask;
     private EncounterWaveRuntime wave;
     private final UUID playerId;
-    private final String npcId;
+    private final NpcId npcId;
     private final Set<UUID> entities = new LinkedHashSet<>();
     private EncounterSessionState state = EncounterSessionState.STARTING;
     private TaskHandle delayTask;
     private CompletableFuture<Boolean> cleanup;
 
-    EncounterSessionRuntime(Encounter encounter, UUID playerId, String npcId, long playerGeneration) {
+    EncounterSessionRuntime(Encounter encounter, UUID playerId, NpcId npcId, long playerGeneration) {
         this.encounter = encounter;
         this.playerGeneration = playerGeneration;
         this.playerId = playerId;

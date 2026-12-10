@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import io.github.kevinkowalczyk.adventara.dialogue.domain.exception.DialogueException;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
+import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueId;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.condition.EncounterCondition;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueAction;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.config.DialogueConditionConfig;
@@ -171,7 +172,7 @@ class DialogueRegistryTest {
 
         assertThat(dialogue.id())
                 .as("the mapped dialogue should preserve its ID")
-                .isEqualTo("miner_intro");
+                .isEqualTo(DialogueId.of("miner_intro"));
         assertThat(dialogue.start())
                 .as("the mapped dialogue should preserve its start node")
                 .isEqualTo("greeting");

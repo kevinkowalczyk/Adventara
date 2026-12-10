@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.campaign.domain.service;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
@@ -30,7 +32,7 @@ class CampaignRequirementEvaluatorTest {
         CampaignRequirement second = completed("second");
         Campaign campaign = campaign(first, second);
 
-        var statuses = Map.of("first", CampaignStatus.COMPLETED, "second", CampaignStatus.IN_PROGRESS);
+        var statuses = Map.of(CampaignId.of("first"), CampaignStatus.COMPLETED, CampaignId.of("second"), CampaignStatus.IN_PROGRESS);
 
         assertThat(CampaignRequirementEvaluator.areMet(campaign, statuses)).isFalse();
         assertThat(CampaignRequirementEvaluator.unmet(campaign, statuses)).containsExactly(second);
@@ -41,13 +43,13 @@ class CampaignRequirementEvaluatorTest {
     void completedRequirement_ShouldNotBeMetByOtherStatuses(CampaignStatus status) {
         Campaign campaign = campaign(completed("first"));
 
-        assertThat(CampaignRequirementEvaluator.areMet(campaign, Map.of("first", status))).isFalse();
+        assertThat(CampaignRequirementEvaluator.areMet(campaign, Map.of(CampaignId.of("first"), status))).isFalse();
         assertThat(CampaignRequirementEvaluator.areMet(campaign, Map.of())).isFalse();
     }
 
     private static Campaign campaign(CampaignRequirement... requirements) {
         Campaign campaign = new Campaign();
-        campaign.setId("next");
+        campaign.setId(CampaignId.of("next"));
         campaign.setRequirements(List.of(requirements));
         return campaign;
     }
@@ -55,7 +57,7 @@ class CampaignRequirementEvaluatorTest {
     private static CampaignRequirement completed(String campaignId) {
         CampaignRequirement requirement = new CampaignRequirement();
         requirement.setType(CampaignType.CAMPAIGN_COMPLETED);
-        requirement.setCampaign(campaignId);
+        requirement.setCampaign(CampaignId.of(campaignId));
         return requirement;
     }
 }

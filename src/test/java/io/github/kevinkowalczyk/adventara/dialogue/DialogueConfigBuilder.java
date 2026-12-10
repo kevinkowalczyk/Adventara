@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.dialogue;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueAction;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.config.DialogueChoiceConfig;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.config.DialogueConfig;
@@ -12,16 +13,16 @@ public final class DialogueConfigBuilder {
 
     private final DialogueConfig config = new DialogueConfig();
 
-    private DialogueConfigBuilder(String id) {
-        config.setId(id);
+    private DialogueConfigBuilder(String dialogueId) {
+        config.setId(dialogueId);
     }
 
-    public static DialogueConfigBuilder dialogue(String id) {
-        return new DialogueConfigBuilder(id);
+    public static DialogueConfigBuilder dialogue(String dialogueId) {
+        return new DialogueConfigBuilder(dialogueId);
     }
 
-    public static DialogueConfigBuilder validDialogue(String id) {
-        return dialogue(id)
+    public static DialogueConfigBuilder validDialogue(String dialogueId) {
+        return dialogue(dialogueId)
                 .startingAt("greeting")
                 .node("greeting", "Hello.", actionChoice("Quests", DialogueAction.OPEN_QUESTS));
     }
@@ -66,9 +67,9 @@ public final class DialogueConfigBuilder {
         return choice;
     }
 
-    public static DialogueChoiceConfig acceptQuestChoice(String text, String questId) {
+    public static DialogueChoiceConfig acceptQuestChoice(String text, QuestId questId) {
         DialogueChoiceConfig choice = actionChoice(text, DialogueAction.ACCEPT_QUEST);
-        choice.setQuest(questId);
+        choice.setQuest(questId.value());
         return choice;
     }
     public static DialogueChoiceConfig startEncounterChoice(String text, String encounterId) {

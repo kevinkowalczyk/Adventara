@@ -41,15 +41,16 @@ public class CompletedCampaignsProvider implements AchievementRequirementProvide
             UUID playerId,
             AchievementProgressKey key
     ) {
-        String selectedCampaign = switch (key.target()) {
+        String selectedCampaignId = switch (key.target()) {
             case AchievementTarget.All ignored -> null;
             case AchievementTarget.CampaignId campaign -> campaign.value();
             default -> throw new IllegalArgumentException("Not a campaign measurement: " + key);
         };
         return Optional.of(campaigns.getCampaignIdsWithStatus(playerId, CampaignStatus.COMPLETED)
                         .stream()
-                        .filter(campaignId -> selectedCampaign == null
-                                || selectedCampaign.equals(campaignId))
+                        .map(campaignId -> campaignId.value())
+                        .filter(campaignId -> selectedCampaignId == null
+                                || selectedCampaignId.equals(campaignId))
                         .collect(Collectors.toSet()));
     }
 }

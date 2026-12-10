@@ -1,8 +1,11 @@
 package io.github.kevinkowalczyk.adventara.dialogue.application.service;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
+import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueId;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueAction;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueChoice;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueNode;
@@ -24,7 +27,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 class DialogueQuestMenuQueryServiceTest {
 
-    private static final String NPC = "farmer";
+    private static final NpcId NPC = NpcId.of("farmer");
     private static final ConditionContext EMPTY = new ConditionContext(Map.of(), List.of(), Map.of());
     private final InMemoryDialogueDefinitions definitions = new InMemoryDialogueDefinitions();
     private final DialogueQuestMenuQueryService query = new DialogueQuestMenuQueryService(definitions);
@@ -36,7 +39,7 @@ class DialogueQuestMenuQueryServiceTest {
                 "details", node(choice("start", null), choice(null, DialogueAction.OPEN_QUESTS)))));
 
         assertThat(query.isReachable(EMPTY, NPC)).isTrue();
-        assertThat(query.isReachable(EMPTY, "other_npc")).isFalse();
+        assertThat(query.isReachable(EMPTY, NpcId.of("other_npc"))).isFalse();
     }
 
     @Test
@@ -52,13 +55,13 @@ class DialogueQuestMenuQueryServiceTest {
 
     @Test
     void isReachable_ShouldRespectDialogueConditions() {
-        definitions.put(NPC, new Dialogue("restricted", "start", Map.of(
+        definitions.put(NPC, new Dialogue(DialogueId.of("restricted"), "start", Map.of(
                 "start", node(choice(null, DialogueAction.OPEN_QUESTS))),
-                List.of(new QuestCondition("timber", QuestStatus.COMPLETED)), 0));
+                List.of(new QuestCondition(QuestId.of("timber"), QuestStatus.COMPLETED)), 0));
 
         assertThat(query.isReachable(EMPTY, NPC)).isFalse();
         var completed = new ConditionContext(
-                Map.of("timber", QuestStatus.COMPLETED), List.of(), Map.of());
+                Map.of(QuestId.of("timber"), QuestStatus.COMPLETED), List.of(), Map.of());
         assertThat(query.isReachable(completed, NPC)).isTrue();
     }
 
@@ -102,7 +105,7 @@ class DialogueQuestMenuQueryServiceTest {
     }
 
     private static Stream<Condition> unmetConditions() {
-        return Stream.of(new QuestCondition("earlier", QuestStatus.COMPLETED),
+        return Stream.of(new QuestCondition(QuestId.of("earlier"), QuestStatus.COMPLETED),
                 new SkillCondition(SkillType.MINING, 3),
                 new EncounterCondition("farmer_rescue", EncounterStatus.COMPLETED));
     }
@@ -111,8 +114,8 @@ class DialogueQuestMenuQueryServiceTest {
         return Stream.of(DialogueAction.values());
     }
 
-    private static Dialogue dialogue(String id, int priority, Map<String, DialogueNode> nodes) {
-        return new Dialogue(id, "start", nodes, List.of(), priority);
+    private static Dialogue dialogue(String dialogueId, int priority, Map<String, DialogueNode> nodes) {
+        return new Dialogue(DialogueId.of(dialogueId), "start", nodes, List.of(), priority);
     }
 
     private static DialogueNode node(DialogueChoice... choices) {

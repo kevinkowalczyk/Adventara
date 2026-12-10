@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.mapper;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.definition.Achievement;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.definition.AchievementRank;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.AchievementRequirement;

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.registry;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.exception.DialogueException;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.config.DialogueConfig;
@@ -23,20 +24,20 @@ public class DialogueRegistry {
     private final DialogueLoader loader;
     private final DialogueValidator validator;
     private final DialogueMapper mapper;
-    private final List<String> dialogueNames;
+    private final List<String> resourceNames;
     private final QuestCatalogQuery questCatalog;
     private final EncounterCatalogQuery encounterCatalog;
 
     public DialogueRegistry(
             DialogueLoader loader,
             DialogueValidator validator, DialogueMapper mapper,
-            @Qualifier("dialogueResourceNames") List<String> dialogueNames, QuestCatalogQuery questCatalog,
+            @Qualifier("dialogueResourceNames") List<String> resourceNames, QuestCatalogQuery questCatalog,
             EncounterCatalogQuery encounterCatalog
     ) {
         this.loader = loader;
         this.validator = validator;
         this.mapper = mapper;
-        this.dialogueNames = dialogueNames;
+        this.resourceNames = resourceNames;
         this.questCatalog = questCatalog;
         this.encounterCatalog = encounterCatalog;
     }
@@ -44,8 +45,10 @@ public class DialogueRegistry {
     public List<Dialogue> loadValidatedDialogues() {
 
         try {
-            List<DialogueConfig> configs = loader.loadAll(dialogueNames);
-            Set<String> quests = questCatalog.allQuests().keySet();
+            List<DialogueConfig> configs = loader.loadAll(resourceNames);
+            Set<String> quests = questCatalog.allQuests().keySet().stream()
+                    .map(QuestId::value)
+                    .collect(Collectors.toUnmodifiableSet());
             List<DialogueValidationResult> errors = validator.validateAll(
                     configs, quests, encounterCatalog.encounterIds());
 

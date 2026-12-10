@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static io.github.kevinkowalczyk.adventara.testsupport.ConcurrentTestActions.runConcurrently;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -32,15 +33,15 @@ class PlayerCacheConcurrencyTest {
         // Arrange
         QuestProgressCache cache = new QuestProgressCacheImpl(new PlayerDataCacheImpl());
         QuestProgress progress = new QuestProgress(Map.of(), Map.of());
-        cache.put(PLAYER_ID, "first", progress);
+        cache.put(PLAYER_ID, QuestId.of("first"), progress);
 
         // Act
-        Map<UUID, Map<String, QuestProgress>> snapshot = cache.getAllCached();
-        cache.put(PLAYER_ID, "second", progress);
-        Map<String, QuestProgress> removed = cache.remove(PLAYER_ID);
+        Map<UUID, Map<QuestId, QuestProgress>> snapshot = cache.getAllCached();
+        cache.put(PLAYER_ID, QuestId.of("second"), progress);
+        Map<QuestId, QuestProgress> removed = cache.remove(PLAYER_ID);
 
         // Assert
-        assertThat(snapshot.get(PLAYER_ID)).as("snapshots must not grow with later cache writes").containsOnlyKeys("first");
+        assertThat(snapshot.get(PLAYER_ID)).as("snapshots must not grow with later cache writes").containsOnlyKeys(QuestId.of("first"));
         assertThatThrownBy(() -> snapshot.get(PLAYER_ID).clear()).as("inner quest maps must be immutable")
                 .isInstanceOf(UnsupportedOperationException.class);
         assertThatThrownBy(removed::clear).as("removed quest data must also be immutable")
@@ -78,12 +79,12 @@ class PlayerCacheConcurrencyTest {
         // Act
         runConcurrently(() -> {
             for (int iteration = 0; iteration < 10_000; iteration++) {
-                cache.put(PLAYER_ID, "quest", progress);
+                cache.put(PLAYER_ID, QuestId.of("quest"), progress);
                 cache.remove(PLAYER_ID);
             }
         }, () -> {
             for (int iteration = 0; iteration < 10_000; iteration++) {
-                cache.get(PLAYER_ID, "quest");
+                cache.get(PLAYER_ID, QuestId.of("quest"));
                 cache.getAll(PLAYER_ID);
                 reads.incrementAndGet();
             }

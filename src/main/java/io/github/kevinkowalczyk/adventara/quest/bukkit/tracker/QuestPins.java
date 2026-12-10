@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.tracker;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -17,13 +18,13 @@ import java.util.function.Predicate;
 final class QuestPins {
 
     private final int maxLines;
-    private final Map<String, Quest> pinned = new LinkedHashMap<>();
+    private final Map<QuestId, Quest> pinned = new LinkedHashMap<>();
 
     QuestPins(int maxLines) {
         this.maxLines = maxLines;
     }
 
-    boolean isPinned(String questId) {
+    boolean isPinned(QuestId questId) {
         return pinned.containsKey(questId);
     }
 
@@ -35,7 +36,7 @@ final class QuestPins {
      * @param definition the quest's current definition, if any
      * @param trackable whether the quest is currently active or ready
      */
-    TrackingResult toggle(String questId, Optional<Quest> definition, boolean trackable) {
+    TrackingResult toggle(QuestId questId, Optional<Quest> definition, boolean trackable) {
         if (unpin(questId)) {
             return TrackingResult.UNPINNED;
         }
@@ -56,21 +57,21 @@ final class QuestPins {
      * Pins stored quests again in their stored order; unknown, finished or oversized ones are
      * skipped, so the result is always a valid pin set.
      */
-    void restore(List<String> questIds, Function<String, Optional<Quest>> definitions,
-            Predicate<String> trackable) {
-        for (String questId : questIds) {
+    void restore(List<QuestId> questIds, Function<QuestId, Optional<Quest>> definitions,
+            Predicate<QuestId> trackable) {
+        for (QuestId questId : questIds) {
             if (!isPinned(questId)) {
                 toggle(questId, definitions.apply(questId), trackable.test(questId));
             }
         }
     }
 
-    boolean unpin(String questId) {
+    boolean unpin(QuestId questId) {
         return pinned.remove(questId) != null;
     }
 
     /** Replaces definitions by their current version and drops quests whose definition vanished. */
-    void refreshDefinitions(Function<String, Optional<Quest>> definitions) {
+    void refreshDefinitions(Function<QuestId, Optional<Quest>> definitions) {
         pinned.replaceAll((questId, previous) -> definitions.apply(questId).orElse(null));
         pinned.values().removeIf(Objects::isNull);
     }
@@ -83,12 +84,12 @@ final class QuestPins {
         return List.copyOf(pinned.values());
     }
 
-    Set<String> questIds() {
+    Set<QuestId> questIds() {
         return Set.copyOf(pinned.keySet());
     }
 
     /** @return the pinned quest ids in pin order */
-    List<String> orderedQuestIds() {
+    List<QuestId> orderedQuestIds() {
         return List.copyOf(pinned.keySet());
     }
 

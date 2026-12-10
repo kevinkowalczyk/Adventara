@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.tracker.sidebar;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -186,7 +187,7 @@ public final class QuestSidebarLayout {
     }
 
     /** @param ready whether the quest waits for its rewards to be claimed */
-    public record SidebarQuest(String id, String name, boolean ready, List<SidebarObjective> objectives) {
+    public record SidebarQuest(QuestId id, String name, boolean ready, List<SidebarObjective> objectives) {
         public SidebarQuest {
             Objects.requireNonNull(id, "id");
             Objects.requireNonNull(name, "name");

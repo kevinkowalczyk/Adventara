@@ -11,6 +11,7 @@ import io.github.kevinkowalczyk.adventara.bukkit.gui.style.MenuColor;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.style.MenuFeedback;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.style.MenuItems;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.style.MenuSounds;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.bukkit.menu.QuestMenuItems;
 import io.github.kevinkowalczyk.adventara.quest.bukkit.menu.card.QuestCard;
 import io.github.kevinkowalczyk.adventara.quest.bukkit.menu.card.QuestCardAction;
@@ -29,12 +30,12 @@ final class NpcQuestMenu extends AdventaraMenu {
     static final String NOTHING_HERE_HINT = "Come back later.";
 
     private final Player viewer;
-    private final String npcId;
+    private final NpcId npcId;
     private final NpcQuestMenus menus;
     private final Pagination<QuestCard> pagination = new Pagination<>();
     private int page;
 
-    NpcQuestMenu(Player viewer, String npcId, String npcName, NpcQuestMenus menus) {
+    NpcQuestMenu(Player viewer, NpcId npcId, String npcName, NpcQuestMenus menus) {
         super(Component.text(QuestMenuTexts.NPC_MENU_TITLE.formatted(npcName)));
         this.viewer = viewer;
         this.npcId = npcId;

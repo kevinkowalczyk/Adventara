@@ -1,18 +1,19 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.model;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import java.util.Objects;
 import java.util.Optional;
 
 /** Immutable objective text and progress copied from an active quest. */
 public record CampaignGuidanceObjective(
-        String key,
+        ObjectiveKey key,
         String title,
         int current,
         int required,
         Optional<GuidanceLocation> area
 ) {
 
-    public CampaignGuidanceObjective(String key, String title, int current, int required) {
+    public CampaignGuidanceObjective(ObjectiveKey key, String title, int current, int required) {
         this(key, title, current, required, Optional.empty());
     }
 

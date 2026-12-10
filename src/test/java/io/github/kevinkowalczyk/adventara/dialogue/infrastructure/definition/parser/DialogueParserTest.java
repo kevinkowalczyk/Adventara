@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.parser;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
@@ -88,15 +89,15 @@ class DialogueParserTest {
         var choices = mapper.apply(config).nodes().get("greeting").choices();
         DialogueChoice conditional = choices.getFirst();
         ConditionContext eligible = new ConditionContext(
-                Map.of("earlier_quest", QuestStatus.COMPLETED),
+                Map.of(QuestId.of("earlier_quest"), QuestStatus.COMPLETED),
                 List.of(new SkillSnapshot(3, 0, SkillType.COMBAT)),
                 Map.of());
         ConditionContext insufficientSkill = new ConditionContext(
-                Map.of("earlier_quest", QuestStatus.COMPLETED),
+                Map.of(QuestId.of("earlier_quest"), QuestStatus.COMPLETED),
                 List.of(new SkillSnapshot(2, 0, SkillType.COMBAT)),
                 Map.of());
         ConditionContext wrongQuestStatus = new ConditionContext(
-                Map.of("earlier_quest", QuestStatus.ACTIVE),
+                Map.of(QuestId.of("earlier_quest"), QuestStatus.ACTIVE),
                 List.of(new SkillSnapshot(3, 0, SkillType.COMBAT)),
                 Map.of());
 
@@ -383,11 +384,11 @@ class DialogueParserTest {
         assertThat(choice.conditions()).hasSize(3)
                 .contains(new EncounterCondition("farmer_rescue", status));
         assertThat(choice.isAvailable(new ConditionContext(
-                Map.of("invitation", QuestStatus.COMPLETED),
+                Map.of(QuestId.of("invitation"), QuestStatus.COMPLETED),
                 List.of(new SkillSnapshot(3, 0, SkillType.COMBAT)),
                 Map.of("farmer_rescue", status)))).isTrue();
         assertThat(choice.isAvailable(new ConditionContext(
-                Map.of("invitation", QuestStatus.COMPLETED),
+                Map.of(QuestId.of("invitation"), QuestStatus.COMPLETED),
                 List.of(new SkillSnapshot(3, 0, SkillType.COMBAT)), Map.of()))).isFalse();
     }
 

@@ -1,11 +1,12 @@
 package io.github.kevinkowalczyk.adventara.dialogue.domain.model.condition;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import java.util.Objects;
 import java.util.Set;
 
 /** Met while the quest has one of the given statuses; a missing quest counts as locked. */
-public record QuestCondition(String quest, Set<QuestStatus> statuses) implements Condition {
+public record QuestCondition(QuestId quest, Set<QuestStatus> statuses) implements Condition {
 
     public QuestCondition {
         Objects.requireNonNull(quest);
@@ -15,7 +16,7 @@ public record QuestCondition(String quest, Set<QuestStatus> statuses) implements
         }
     }
 
-    public QuestCondition(String quest, QuestStatus status) {
+    public QuestCondition(QuestId quest, QuestStatus status) {
         this(quest, Set.of(Objects.requireNonNull(status)));
     }
 

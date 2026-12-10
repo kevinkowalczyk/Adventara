@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.persistence;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
@@ -32,7 +33,7 @@ class QuestStatusPersistenceServiceTest {
     @Test
     void savePlayer_ShouldPropagateDatabaseFailure() {
         UUID player = UUID.randomUUID();
-        Map<String, QuestStatus> statuses = Map.of("quest", QuestStatus.ACTIVE);
+        Map<QuestId, QuestStatus> statuses = Map.of(QuestId.of("quest"), QuestStatus.ACTIVE);
         DataAccessException failure = new DataAccessException("database unavailable");
         when(statusCache.getAll(player)).thenReturn(statuses);
         doThrow(failure).when(statusDao).savePlayer(player, statuses);

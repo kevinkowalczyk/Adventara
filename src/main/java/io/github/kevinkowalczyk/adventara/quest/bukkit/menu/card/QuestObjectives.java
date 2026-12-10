@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.card;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.bukkit.menu.view.QuestView;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.CompletedQuestRequirement;
@@ -31,13 +32,13 @@ final class QuestObjectives {
         return view.quest().objectives().stream().mapToInt(Objective::getAmount).sum();
     }
 
-    static String requirementLabel(Requirement requirement, QuestView view, Function<String, String> questNames) {
+    static String requirementLabel(Requirement requirement, QuestView view, Function<QuestId, String> questNames) {
         return switch (requirement) {
             case CompletedQuestRequirement completed -> "Complete " + questNames.apply(completed.quest());
             case SkillLevelRequirement skill -> "Reach " + QuestMenuTexts.keyLabel(skill.skill().name())
                     + " level " + skill.level();
             case TalkToNpcRequirement talk -> QuestMenuTexts.TALK_TO
-                    + view.npcDisplayNames().getOrDefault(talk.npc(), talk.npc());
+                    + view.npcDisplayNames().getOrDefault(talk.npcId(), talk.npcId().value());
         };
     }
 }

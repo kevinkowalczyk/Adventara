@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.dialogue.application.service;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
@@ -8,6 +10,7 @@ import static org.mockito.Mockito.when;
 import io.github.kevinkowalczyk.adventara.dialogue.application.model.DialogueQuestOffer;
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.DialogueDefinitionSource;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
+import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueId;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueAction;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueChoice;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueNode;
@@ -36,7 +39,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class DialogueQuestOfferQueryServiceTest {
 
     private static final UUID PLAYER_ID = UUID.fromString("20c5d22b-2f4c-42fa-97db-e8dd2eb22152");
-    private static final String NPC_ID = "farmer";
+    private static final NpcId NPC_ID = NpcId.of("farmer");
 
     @Mock private DialogueDefinitionSource dialogueRepository;
     @Mock private SkillSnapshotQuery skillService;
@@ -55,24 +58,24 @@ class DialogueQuestOfferQueryServiceTest {
     void findReachableOffers_ShouldUseSelectedDialogueAndTraverseVisibleActionFreeChoices() {
         // Arrange
         Dialogue fallback = dialogue("fallback", 0, Map.of(
-                "start", node(accept("wrong_dialogue_quest"))));
+                "start", node(accept(QuestId.of("wrong_dialogue_quest")))));
         Dialogue selected = dialogue("selected", 10, Map.of(
                 "start", node(
                         next("Ask what happened", "details"),
-                        accept("direct_offer"),
+                        accept(QuestId.of("direct_offer")),
                         nextWithAction("Open quests", "unreachable_after_action", DialogueAction.OPEN_QUESTS),
-                        choiceWithConditions("Hidden offer", "hidden_offer",
+                        choiceWithConditions("Hidden offer", QuestId.of("hidden_offer"),
                                 new EncounterCondition("farm_attack", EncounterStatus.COMPLETED))),
                 "details", node(
-                        accept("branch_offer"),
+                        accept(QuestId.of("branch_offer")),
                         next("Back", "start"),
                         next("Continue", "conclusion")),
-                "conclusion", node(accept("branch_offer"), accept("final_offer")),
-                "unreachable_after_action", node(accept("must_not_be_reached"))),
-                new QuestCondition("supplies_quest", QuestStatus.COMPLETED));
+                "conclusion", node(accept(QuestId.of("branch_offer")), accept(QuestId.of("final_offer"))),
+                "unreachable_after_action", node(accept(QuestId.of("must_not_be_reached")))),
+                new QuestCondition(QuestId.of("supplies_quest"), QuestStatus.COMPLETED));
         when(dialogueRepository.findByNpcId(NPC_ID)).thenReturn(List.of(fallback, selected));
         givenPlayerState(
-                Map.of("supplies_quest", QuestStatus.COMPLETED),
+                Map.of(QuestId.of("supplies_quest"), QuestStatus.COMPLETED),
                 List.of(new Skill(4, 0, SkillType.COMBAT)),
                 Map.of("farm_attack", EncounterStatus.FAILED));
 
@@ -83,9 +86,9 @@ class DialogueQuestOfferQueryServiceTest {
         assertThat(offers)
                 .as("only distinct offers reachable in the selected conversation should be returned")
                 .containsExactly(
-                        new DialogueQuestOffer(NPC_ID, "direct_offer"),
-                        new DialogueQuestOffer(NPC_ID, "branch_offer"),
-                        new DialogueQuestOffer(NPC_ID, "final_offer"));
+                        new DialogueQuestOffer(NPC_ID, QuestId.of("direct_offer")),
+                        new DialogueQuestOffer(NPC_ID, QuestId.of("branch_offer")),
+                        new DialogueQuestOffer(NPC_ID, QuestId.of("final_offer")));
         verify(statusService).allFor(PLAYER_ID);
         verify(skillService).snapshotsOf(PLAYER_ID);
         verify(encounterStatusService).allFor(PLAYER_ID);
@@ -96,19 +99,19 @@ class DialogueQuestOfferQueryServiceTest {
         // Arrange
         Dialogue dialogue = dialogue("offers", 0, Map.of(
                 "start", node(
-                        choiceWithConditions("Eligible", "eligible",
-                                new QuestCondition("earlier", QuestStatus.COMPLETED),
+                        choiceWithConditions("Eligible", QuestId.of("eligible"),
+                                new QuestCondition(QuestId.of("earlier"), QuestStatus.COMPLETED),
                                 new SkillCondition(SkillType.MINING, 3),
                                 new EncounterCondition("mine_attack", EncounterStatus.FAILED)),
-                        choiceWithConditions("Wrong quest state", "wrong_quest",
-                                new QuestCondition("earlier", QuestStatus.ACTIVE)),
-                        choiceWithConditions("Insufficient skill", "low_level",
+                        choiceWithConditions("Wrong quest state", QuestId.of("wrong_quest"),
+                                new QuestCondition(QuestId.of("earlier"), QuestStatus.ACTIVE)),
+                        choiceWithConditions("Insufficient skill", QuestId.of("low_level"),
                                 new SkillCondition(SkillType.MINING, 4)),
-                        choiceWithConditions("Wrong encounter result", "wrong_encounter",
+                        choiceWithConditions("Wrong encounter result", QuestId.of("wrong_encounter"),
                                 new EncounterCondition("mine_attack", EncounterStatus.COMPLETED)))));
         when(dialogueRepository.findByNpcId(NPC_ID)).thenReturn(List.of(dialogue));
         givenPlayerState(
-                Map.of("earlier", QuestStatus.COMPLETED),
+                Map.of(QuestId.of("earlier"), QuestStatus.COMPLETED),
                 List.of(new Skill(3, 0, SkillType.MINING)),
                 Map.of("mine_attack", EncounterStatus.FAILED));
 
@@ -116,7 +119,7 @@ class DialogueQuestOfferQueryServiceTest {
         List<DialogueQuestOffer> offers = offerQuery.findReachableOffers(PLAYER_ID, NPC_ID);
 
         // Assert
-        assertThat(offers).containsExactly(new DialogueQuestOffer(NPC_ID, "eligible"));
+        assertThat(offers).containsExactly(new DialogueQuestOffer(NPC_ID, QuestId.of("eligible")));
     }
 
     @Test
@@ -125,18 +128,18 @@ class DialogueQuestOfferQueryServiceTest {
         Dialogue dialogue = dialogue("offers", 0, Map.of(
                 "start", node(
                         nextWithConditions("Quest locked", "quest_branch",
-                                new QuestCondition("earlier", QuestStatus.COMPLETED)),
+                                new QuestCondition(QuestId.of("earlier"), QuestStatus.COMPLETED)),
                         nextWithConditions("Skill too low", "skill_branch",
                                 new SkillCondition(SkillType.MINING, 3)),
                         nextWithConditions("Encounter not finished", "encounter_branch",
                                 new EncounterCondition("mine_attack", EncounterStatus.COMPLETED))),
-                "quest_branch", node(accept("quest_locked_offer")),
-                "skill_branch", node(accept("skill_locked_offer")),
-                "encounter_branch", node(accept("encounter_locked_offer")),
-                "disconnected", node(accept("disconnected_offer"))));
+                "quest_branch", node(accept(QuestId.of("quest_locked_offer"))),
+                "skill_branch", node(accept(QuestId.of("skill_locked_offer"))),
+                "encounter_branch", node(accept(QuestId.of("encounter_locked_offer"))),
+                "disconnected", node(accept(QuestId.of("disconnected_offer")))));
         when(dialogueRepository.findByNpcId(NPC_ID)).thenReturn(List.of(dialogue));
         givenPlayerState(
-                Map.of("earlier", QuestStatus.LOCKED),
+                Map.of(QuestId.of("earlier"), QuestStatus.LOCKED),
                 List.of(new Skill(2, 0, SkillType.MINING)),
                 Map.of("mine_attack", EncounterStatus.FAILED));
 
@@ -153,26 +156,26 @@ class DialogueQuestOfferQueryServiceTest {
     void findReachableOffers_ShouldReturnNpcSpecificOffersWhenDialogueIsShared() {
         // Arrange
         Dialogue sharedDialogue = dialogue("shared", 0, Map.of(
-                "start", node(accept("shared_quest"))));
-        when(dialogueRepository.findByNpcId("farmer")).thenReturn(List.of(sharedDialogue));
-        when(dialogueRepository.findByNpcId("miner")).thenReturn(List.of(sharedDialogue));
+                "start", node(accept(QuestId.of("shared_quest")))));
+        when(dialogueRepository.findByNpcId(NpcId.of("farmer"))).thenReturn(List.of(sharedDialogue));
+        when(dialogueRepository.findByNpcId(NpcId.of("miner"))).thenReturn(List.of(sharedDialogue));
         givenPlayerState(Map.of(), List.of(), Map.of());
 
         // Act
-        List<DialogueQuestOffer> farmerOffers = offerQuery.findReachableOffers(PLAYER_ID, "farmer");
-        List<DialogueQuestOffer> minerOffers = offerQuery.findReachableOffers(PLAYER_ID, "miner");
+        List<DialogueQuestOffer> farmerOffers = offerQuery.findReachableOffers(PLAYER_ID, NpcId.of("farmer"));
+        List<DialogueQuestOffer> minerOffers = offerQuery.findReachableOffers(PLAYER_ID, NpcId.of("miner"));
 
         // Assert
-        assertThat(farmerOffers).containsExactly(new DialogueQuestOffer("farmer", "shared_quest"));
-        assertThat(minerOffers).containsExactly(new DialogueQuestOffer("miner", "shared_quest"));
+        assertThat(farmerOffers).containsExactly(new DialogueQuestOffer(NpcId.of("farmer"), QuestId.of("shared_quest")));
+        assertThat(minerOffers).containsExactly(new DialogueQuestOffer(NpcId.of("miner"), QuestId.of("shared_quest")));
     }
 
     @Test
     void findReachableOffers_ShouldReturnEmptyWhenNoDialogueIsAvailable() {
         // Arrange
         Dialogue restricted = dialogue("restricted", 1, Map.of(
-                "start", node(accept("unavailable_quest"))),
-                new QuestCondition("prerequisite", QuestStatus.COMPLETED));
+                "start", node(accept(QuestId.of("unavailable_quest")))),
+                new QuestCondition(QuestId.of("prerequisite"), QuestStatus.COMPLETED));
         when(dialogueRepository.findByNpcId(NPC_ID)).thenReturn(List.of(restricted));
         givenPlayerState(Map.of(), List.of(), Map.of());
 
@@ -190,7 +193,7 @@ class DialogueQuestOfferQueryServiceTest {
                 "start", node(new DialogueChoice(
                         "Goodbye", null, null, null, DialogueAction.CLOSE, List.of()))));
         Dialogue lowerPriority = dialogue("lower_priority", 0, Map.of(
-                "start", node(accept("unselected_offer"))));
+                "start", node(accept(QuestId.of("unselected_offer")))));
         when(dialogueRepository.findByNpcId(NPC_ID))
                 .thenReturn(List.of(lowerPriority, selected));
         givenPlayerState(Map.of(), List.of(), Map.of());
@@ -223,7 +226,7 @@ class DialogueQuestOfferQueryServiceTest {
     void findReachableOffers_ShouldReturnAnImmutableResult() {
         // Arrange
         Dialogue dialogue = dialogue("offers", 0, Map.of(
-                "start", node(accept("one_offer"))));
+                "start", node(accept(QuestId.of("one_offer")))));
         when(dialogueRepository.findByNpcId(NPC_ID)).thenReturn(List.of(dialogue));
         givenPlayerState(Map.of(), List.of(), Map.of());
 
@@ -231,13 +234,13 @@ class DialogueQuestOfferQueryServiceTest {
         List<DialogueQuestOffer> offers = offerQuery.findReachableOffers(PLAYER_ID, NPC_ID);
 
         // Assert
-        assertThat(offers).containsExactly(new DialogueQuestOffer(NPC_ID, "one_offer"));
-        assertThatThrownBy(() -> offers.add(new DialogueQuestOffer(NPC_ID, "second_offer")))
+        assertThat(offers).containsExactly(new DialogueQuestOffer(NPC_ID, QuestId.of("one_offer")));
+        assertThatThrownBy(() -> offers.add(new DialogueQuestOffer(NPC_ID, QuestId.of("second_offer"))))
                 .isInstanceOf(UnsupportedOperationException.class);
     }
 
     private void givenPlayerState(
-            Map<String, QuestStatus> questStatuses,
+            Map<QuestId, QuestStatus> questStatuses,
             List<Skill> skills,
             Map<String, EncounterStatus> encounterStatuses
     ) {
@@ -247,19 +250,19 @@ class DialogueQuestOfferQueryServiceTest {
         when(encounterStatusService.allFor(PLAYER_ID)).thenReturn(encounterStatuses);
     }
 
-    private static Dialogue dialogue(String id, int priority, Map<String, DialogueNode> nodes) {
-        return dialogue(id, priority, nodes, null);
+    private static Dialogue dialogue(String dialogueId, int priority, Map<String, DialogueNode> nodes) {
+        return dialogue(dialogueId, priority, nodes, null);
     }
 
     private static Dialogue dialogue(
-            String id,
+            String dialogueId,
             int priority,
             Map<String, DialogueNode> nodes,
             Condition condition
     ) {
         List<Condition> conditions =
                 condition == null ? List.of() : List.of(condition);
-        return new Dialogue(id, "start", nodes, conditions, priority);
+        return new Dialogue(DialogueId.of(dialogueId), "start", nodes, conditions, priority);
     }
 
     private static DialogueNode node(DialogueChoice... choices) {
@@ -286,14 +289,14 @@ class DialogueQuestOfferQueryServiceTest {
         return new DialogueChoice(text, nextNode, null, null, null, List.of(conditions));
     }
 
-    private static DialogueChoice accept(String questId) {
+    private static DialogueChoice accept(QuestId questId) {
         return new DialogueChoice("Accept " + questId, null, questId, null,
                 DialogueAction.ACCEPT_QUEST, List.of());
     }
 
     private static DialogueChoice choiceWithConditions(
             String text,
-            String questId,
+            QuestId questId,
             Condition... conditions
     ) {
         return new DialogueChoice(text, null, questId, null,

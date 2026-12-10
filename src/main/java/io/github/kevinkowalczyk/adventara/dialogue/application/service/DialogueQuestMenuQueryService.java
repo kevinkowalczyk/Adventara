@@ -6,6 +6,7 @@ import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueAction;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.condition.ConditionContext;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.selection.DialogueReachability;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.selection.DialogueSelector;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import java.util.Objects;
 import org.springframework.stereotype.Service;
 
@@ -22,7 +23,7 @@ public class DialogueQuestMenuQueryService implements DialogueQuestMenuQuery {
     }
 
     @Override
-    public boolean isReachable(ConditionContext context, String npcId) {
+    public boolean isReachable(ConditionContext context, NpcId npcId) {
         Objects.requireNonNull(context, "context");
         Objects.requireNonNull(npcId, "npcId");
         return selector.select(context, definitions.findByNpcId(npcId))

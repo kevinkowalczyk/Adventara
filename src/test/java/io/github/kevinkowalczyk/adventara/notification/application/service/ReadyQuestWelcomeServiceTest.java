@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.notification.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -46,7 +47,7 @@ class ReadyQuestWelcomeServiceTest {
     void welcome_ShouldSummarizeReadyQuestsOnlyWhenRewardsAreWaiting(int count) {
         // Arrange
         when(statuses.keysWithStatus(PLAYER, QuestStatus.READY)).thenReturn(
-                IntStream.range(0, count).mapToObj(index -> "quest_" + index)
+                IntStream.range(0, count).mapToObj(index -> QuestId.of("quest_" + index))
                         .collect(Collectors.toSet()));
 
         // Act
@@ -90,7 +91,7 @@ class ReadyQuestWelcomeServiceTest {
         when(readiness.getReadiness(PLAYER)).thenReturn(
                 new PlayerDataReadiness(4, PlayerDataReadinessState.READY),
                 new PlayerDataReadiness(5, PlayerDataReadinessState.READY));
-        when(statuses.keysWithStatus(PLAYER, QuestStatus.READY)).thenReturn(Set.of("quest"));
+        when(statuses.keysWithStatus(PLAYER, QuestStatus.READY)).thenReturn(Set.of(QuestId.of("quest")));
 
         // Act
         service.welcome(PLAYER, 4);

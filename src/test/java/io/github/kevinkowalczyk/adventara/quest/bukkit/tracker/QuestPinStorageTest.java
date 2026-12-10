@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.tracker;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.MockBukkitTestBase;
@@ -17,14 +18,14 @@ class QuestPinStorageTest extends MockBukkitTestBase {
         var player = server.addPlayer();
         assertThat(storage.load(player)).isEmpty();
         // MockBukkit retains primitive LIST values by reference instead of serializing them.
-        storage.save(player, List.of("second", "first"));
-        assertThat(storage.load(player)).containsExactly("second", "first");
+        storage.save(player, List.of(QuestId.of("second"), QuestId.of("first")));
+        assertThat(storage.load(player)).containsExactly(QuestId.of("second"), QuestId.of("first"));
     }
 
     @Test
     void emptyPinsRemoveThePersistentKey() {
         var player = server.addPlayer();
-        storage.save(player, List.of("quest"));
+        storage.save(player, List.of(QuestId.of("quest")));
         storage.save(player, List.of());
         assertThat(storage.load(player)).isEmpty();
         assertThat(player.getPersistentDataContainer().has(
@@ -35,10 +36,10 @@ class QuestPinStorageTest extends MockBukkitTestBase {
     @Test
     void pinsSurviveReconnectWithTheSamePersistentContainer() {
         var player = server.addPlayer();
-        storage.save(player, List.of("second", "first"));
+        storage.save(player, List.of(QuestId.of("second"), QuestId.of("first")));
         // MockBukkit reconnect reuses the PlayerMock and its PDC; disk persistence needs Paper.
         assertThat(player.disconnect()).isTrue();
         assertThat(player.reconnect()).isTrue();
-        assertThat(new QuestPinStorage().load(player)).containsExactly("second", "first");
+        assertThat(new QuestPinStorage().load(player)).containsExactly(QuestId.of("second"), QuestId.of("first"));
     }
 }

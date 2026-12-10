@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.port.inbound;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import java.util.List;
 
@@ -13,11 +14,11 @@ public interface NpcQuestDirectory {
      * @param npcId NPC identity; {@code null} yields no quests
      * @return immutable quests that require talking to the NPC, in catalogue order
      */
-    List<Quest> offersFor(String npcId);
+    List<Quest> offersFor(NpcId npcId);
 
     /**
      * @param npcId NPC identity; {@code null} yields no quests
      * @return immutable quests with a delivery objective handed in at the NPC, in catalogue order
      */
-    List<Quest> deliveriesFor(String npcId);
+    List<Quest> deliveriesFor(NpcId npcId);
 }

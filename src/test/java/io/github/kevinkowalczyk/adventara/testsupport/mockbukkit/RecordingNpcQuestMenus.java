@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.testsupport.mockbukkit;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.bukkit.menu.npc.NpcQuestMenus;
 import java.util.ArrayList;
 import java.util.List;
@@ -14,7 +15,7 @@ public final class RecordingNpcQuestMenus extends NpcQuestMenus {
     }
 
     @Override
-    public void open(UUID playerId, String npcId, String npcName) {
+    public void open(UUID playerId, NpcId npcId, String npcName) {
         calls.add(new Open(playerId, npcId, npcName));
     }
 
@@ -22,5 +23,5 @@ public final class RecordingNpcQuestMenus extends NpcQuestMenus {
         return List.copyOf(calls);
     }
 
-    public record Open(UUID playerId, String npcId, String displayName) {}
+    public record Open(UUID playerId, NpcId npcId, String displayName) {}
 }

@@ -1,5 +1,8 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.npc;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignCatalogQuery;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.PlayerQuestScopeQuery;
@@ -19,6 +22,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.Availability;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.DeliveryObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -52,13 +56,13 @@ public class NpcQuestMenuService {
      * @param tracked quests on the player's sidebar, pinned or through the story
      * @return the NPC's offers and open deliveries inside the player's current scope, sorted
      */
-    public List<QuestCard> cards(UUID player, String npcId, TrackedQuests tracked) {
+    public List<QuestCard> cards(UUID player, NpcId npcId, TrackedQuests tracked) {
         return views(player, npcId).stream()
                 .map(view -> new QuestCardOrdering.Entry(view, campaignCatalog.campaignOfQuest(view.quest().id())))
-                .sorted(QuestCardOrdering.comparator(campaignState.getTrackedCampaign(player)))
+                .sorted(QuestCardOrdering.comparator(campaignState.getTrackedCampaignId(player)))
                 .map(entry -> QuestCardModel.npcCard(entry.view(), entry.campaign(),
                         tracked.of(entry.view().quest().id()), this::questName, npcId,
-                        carried(player, entry.view(), npcId)))
+                        carriedByObjective(player, entry.view(), npcId)))
                 .toList();
     }
 
@@ -67,7 +71,7 @@ public class NpcQuestMenuService {
      *
      * @return the distinct outcomes in objective order; empty if nothing was open
      */
-    public Set<DeliveryResult> deliver(UUID player, String npcId, String questId) {
+    public Set<DeliveryResult> deliver(UUID player, NpcId npcId, QuestId questId) {
         return views(player, npcId).stream()
                 .filter(view -> view.quest().id().equals(questId))
                 .flatMap(view -> QuestCardModel.deliveriesTo(view, npcId).stream())
@@ -75,17 +79,17 @@ public class NpcQuestMenuService {
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
-    public String questName(String questId) {
-        return questCatalog.getQuest(questId).map(Quest::name).orElse(questId);
+    public String questName(QuestId questId) {
+        return questCatalog.getQuest(questId).map(Quest::name).orElse(questId.value());
     }
 
     /** Offers and active deliveries of the NPC that are in scope; dialogue offers once accepted. */
-    List<QuestView> views(UUID player, String npcId) {
-        Map<String, QuestStatus> statuses = statusQuery.allFor(player);
-        Set<String> visibleQuests = questScope.getCurrentQuestNames(player);
-        Set<String> dialogueQuests = questScope.getDialogueQuestNames(player);
+    List<QuestView> views(UUID player, NpcId npcId) {
+        Map<QuestId, QuestStatus> statuses = statusQuery.allFor(player);
+        Collection<QuestId> visibleQuests = questScope.getCurrentQuestIds(player);
+        Collection<QuestId> dialogueQuests = questScope.getDialogueQuestIds(player);
 
-        Map<String, Quest> quests = new LinkedHashMap<>();
+        Map<QuestId, Quest> quests = new LinkedHashMap<>();
         npcQuests.offersFor(npcId).forEach(quest -> quests.put(quest.id(), quest));
         npcQuests.deliveriesFor(npcId).stream()
                 .filter(quest -> {
@@ -101,7 +105,7 @@ public class NpcQuestMenuService {
         return viewAssembler.assemble(player, visible, statuses, Optional.of(npcId));
     }
 
-    private Map<String, Integer> carried(UUID player, QuestView view, String npcId) {
+    private Map<ObjectiveKey, Integer> carriedByObjective(UUID player, QuestView view, NpcId npcId) {
         if (view.status() != QuestStatus.ACTIVE) {
             return Map.of();
         }

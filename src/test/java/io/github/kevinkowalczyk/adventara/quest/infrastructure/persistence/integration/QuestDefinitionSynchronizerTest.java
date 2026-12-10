@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.persistence.integration;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
 import io.github.kevinkowalczyk.adventara.TestConfig;
@@ -34,7 +35,7 @@ class QuestDefinitionSynchronizerTest {
 
     private static final String UPDATED_GATHER_TIMBER_QUEST_NAME = "Gather Timber for the Village Guard";
     private static final QuestType UPDATED_GATHER_TIMBER_QUEST_TYPE = QuestType.FIGHTING;
-    private static final String MISSING_QUEST_KEY = "missing_quest";
+    private static final QuestId MISSING_QUEST_KEY = QuestId.of("missing_quest");
 
     private final MutableQuestCatalog service = new MutableQuestCatalog();
 
@@ -216,7 +217,7 @@ class QuestDefinitionSynchronizerTest {
         repository.deleteByKey(MISSING_QUEST_KEY);
     }
 
-    private Quest getQuest(String key) {
+    private Quest getQuest(QuestId key) {
         return registry.loadValidatedQuests().stream()
                 .filter(quest -> quest.id().equals(key))
                 .findFirst()
@@ -234,7 +235,7 @@ class QuestDefinitionSynchronizerTest {
 
     private static final class MutableQuestCatalog implements QuestCatalogQuery {
 
-        private Map<String, Quest> quests = Map.of();
+        private Map<QuestId, Quest> quests = Map.of();
 
         void setQuests(Quest... quests) {
             this.quests = Arrays.stream(quests)
@@ -242,19 +243,19 @@ class QuestDefinitionSynchronizerTest {
         }
 
         @Override
-        public Map<String, Quest> allQuests() {
+        public Map<QuestId, Quest> allQuests() {
             return quests;
         }
 
         @Override
-        public Map<String, Quest> playableQuests() {
+        public Map<QuestId, Quest> playableQuests() {
             return quests.entrySet().stream()
                     .filter(entry -> !entry.getValue().deprecated())
                     .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
         }
 
         @Override
-        public Optional<Quest> getQuest(String key) {
+        public Optional<Quest> getQuest(QuestId key) {
             return Optional.ofNullable(quests.get(key));
         }
     }

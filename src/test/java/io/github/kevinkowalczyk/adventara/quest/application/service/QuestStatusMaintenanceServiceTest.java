@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -39,25 +40,25 @@ class QuestStatusMaintenanceServiceTest {
 
     @Test
     void initializeMissing_ShouldPersistAndCacheLockedStatusForUnknownPlayableQuestsOnly() {
-        store.put(player, "known_quest", QuestStatus.ACTIVE);
+        store.put(player, QuestId.of("known_quest"), QuestStatus.ACTIVE);
 
         service.initializeMissing(player);
 
         @SuppressWarnings("unchecked")
-        ArgumentCaptor<Collection<String>> inserted = ArgumentCaptor.forClass(Collection.class);
+        ArgumentCaptor<Collection<QuestId>> inserted = ArgumentCaptor.forClass(Collection.class);
         verify(repository).insertInitial(eq(player), inserted.capture());
-        assertThat(new ArrayList<>(inserted.getValue())).containsExactly("new_quest");
+        assertThat(new ArrayList<>(inserted.getValue())).containsExactly(QuestId.of("new_quest"));
         assertThat(store.getAll(player))
-                .containsEntry("known_quest", QuestStatus.ACTIVE)
-                .containsEntry("new_quest", QuestStatus.LOCKED)
-                .doesNotContainKey("retired_quest");
+                .containsEntry(QuestId.of("known_quest"), QuestStatus.ACTIVE)
+                .containsEntry(QuestId.of("new_quest"), QuestStatus.LOCKED)
+                .doesNotContainKey(QuestId.of("retired_quest"));
         verifyNoInteractions(eventPublisher);
     }
 
     @Test
     void initializeMissing_ShouldSkipRepositoryWhenNothingIsMissing() {
-        store.put(player, "known_quest", QuestStatus.ACTIVE);
-        store.put(player, "new_quest", QuestStatus.LOCKED);
+        store.put(player, QuestId.of("known_quest"), QuestStatus.ACTIVE);
+        store.put(player, QuestId.of("new_quest"), QuestStatus.LOCKED);
 
         service.initializeMissing(player);
 
@@ -66,20 +67,20 @@ class QuestStatusMaintenanceServiceTest {
 
     @Test
     void forceStatus_ShouldWriteStatusAndPublishUpdate() {
-        boolean changed = service.forceStatus(player, "known_quest", QuestStatus.READY);
+        boolean changed = service.forceStatus(player, QuestId.of("known_quest"), QuestStatus.READY);
 
         assertThat(changed).isTrue();
-        assertThat(store.get(player, "known_quest")).contains(QuestStatus.READY);
+        assertThat(store.get(player, QuestId.of("known_quest"))).contains(QuestStatus.READY);
         ArgumentCaptor<QuestStatusUpdatedEvent> event = ArgumentCaptor.forClass(QuestStatusUpdatedEvent.class);
         verify(eventPublisher).publish(event.capture());
         assertThat(event.getValue().getPlayer()).isEqualTo(player);
-        assertThat(event.getValue().getQuestKey()).isEqualTo("known_quest");
+        assertThat(event.getValue().getQuestId()).isEqualTo(QuestId.of("known_quest"));
         assertThat(event.getValue().getNewStatus()).isEqualTo(QuestStatus.READY);
     }
 
     @Test
     void forceStatus_ShouldRejectUnknownQuest() {
-        boolean changed = service.forceStatus(player, "missing_quest", QuestStatus.READY);
+        boolean changed = service.forceStatus(player, QuestId.of("missing_quest"), QuestStatus.READY);
 
         assertThat(changed).isFalse();
         assertThat(store.getAll(player)).isEmpty();
@@ -88,7 +89,7 @@ class QuestStatusMaintenanceServiceTest {
 
     private static Quest quest(String key, boolean deprecated) {
         return Quest.builder()
-                .id(key)
+                .id(QuestId.of(key))
                 .deprecated(deprecated)
                 .build();
     }

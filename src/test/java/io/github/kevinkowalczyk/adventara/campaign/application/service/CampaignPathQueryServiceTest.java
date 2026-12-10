@@ -1,5 +1,8 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
@@ -26,28 +29,28 @@ class CampaignPathQueryServiceTest {
     private final CampaignPathQueryService query = new CampaignPathQueryService(
             new InMemoryCampaignRepository(List.of(campaign), Set.of()),
             InMemoryQuestDefinitions.catalogOf(List.of(
-                    Quest.builder().id("timber").name("Timber").build(),
-                    Quest.builder().id("defend").name("Defend Ashwood").build(),
-                    Quest.builder().id("nameless").name(" ").build())),
+                    Quest.builder().id(QuestId.of("timber")).name("Timber").build(),
+                    Quest.builder().id(QuestId.of("defend")).name("Defend Ashwood").build(),
+                    Quest.builder().id(QuestId.of("nameless")).name(" ").build())),
             new QuestStatusQueryService(statuses));
 
     @Test
     void preservesConfiguredOrderAndCopiesPlayerStatuses() {
-        statuses.put(player, "timber", QuestStatus.COMPLETED);
-        statuses.put(player, "defend", QuestStatus.ACTIVE);
+        statuses.put(player, QuestId.of("timber"), QuestStatus.COMPLETED);
+        statuses.put(player, QuestId.of("defend"), QuestStatus.ACTIVE);
 
-        CampaignPath path = query.pathOf(player, "alarm").orElseThrow();
+        CampaignPath path = query.pathOf(player, CampaignId.of("alarm")).orElseThrow();
 
-        assertThat(path.campaignId()).isEqualTo("alarm");
+        assertThat(path.campaignId()).isEqualTo(CampaignId.of("alarm"));
         assertThat(path.name()).isEqualTo("The Ashwood Alarm");
         assertThat(path.nodes()).extracting(
                 CampaignPathNode::questId, CampaignPathNode::questName, CampaignPathNode::status)
                 .containsExactly(
-                        tuple("defend", "Defend Ashwood", QuestStatus.ACTIVE),
-                        tuple("timber", "Timber", QuestStatus.COMPLETED),
-                        tuple("missing", "missing", QuestStatus.LOCKED),
-                        tuple("nameless", "nameless", QuestStatus.LOCKED));
-        statuses.put(player, "defend", QuestStatus.COMPLETED);
+                        tuple(QuestId.of("defend"), "Defend Ashwood", QuestStatus.ACTIVE),
+                        tuple(QuestId.of("timber"), "Timber", QuestStatus.COMPLETED),
+                        tuple(QuestId.of("missing"), "missing", QuestStatus.LOCKED),
+                        tuple(QuestId.of("nameless"), "nameless", QuestStatus.LOCKED));
+        statuses.put(player, QuestId.of("defend"), QuestStatus.COMPLETED);
         campaign.getQuests().clear();
         assertThat(path.nodes()).hasSize(4);
         assertThat(path.nodes().getFirst().status()).isEqualTo(QuestStatus.ACTIVE);
@@ -55,24 +58,24 @@ class CampaignPathQueryServiceTest {
 
     @Test
     void missingDefinitionStaysLockedEvenWithStalePlayerStatus() {
-        statuses.put(player, "missing", QuestStatus.ACTIVE);
+        statuses.put(player, QuestId.of("missing"), QuestStatus.ACTIVE);
 
-        assertThat(query.pathOf(player, "alarm").orElseThrow().nodes().get(2).status())
+        assertThat(query.pathOf(player, CampaignId.of("alarm")).orElseThrow().nodes().get(2).status())
                 .isEqualTo(QuestStatus.LOCKED);
     }
 
     @Test
     void unknownCampaignHasNoPathAndMissingNameUsesId() {
-        assertThat(query.pathOf(player, "unknown")).isEmpty();
+        assertThat(query.pathOf(player, CampaignId.of("unknown"))).isEmpty();
         campaign.setName(null);
-        assertThat(query.pathOf(player, "alarm").orElseThrow().name()).isEqualTo("alarm");
+        assertThat(query.pathOf(player, CampaignId.of("alarm")).orElseThrow().name()).isEqualTo("alarm");
     }
 
     private static Campaign campaign() {
         Campaign campaign = new Campaign();
-        campaign.setId("alarm");
+        campaign.setId(CampaignId.of("alarm"));
         campaign.setName("The Ashwood Alarm");
-        campaign.setQuests(new ArrayList<>(List.of("defend", "timber", "missing", "nameless")));
+        campaign.setQuests(new ArrayList<>(List.of(QuestId.of("defend"), QuestId.of("timber"), QuestId.of("missing"), QuestId.of("nameless"))));
         return campaign;
     }
 }

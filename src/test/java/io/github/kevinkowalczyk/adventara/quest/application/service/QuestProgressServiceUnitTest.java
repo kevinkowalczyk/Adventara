@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -17,6 +19,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.WorldPosition;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.DeliveryObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.QuestArea;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
@@ -41,8 +44,8 @@ class QuestProgressServiceUnitTest {
 
     private static final WorldPosition DEATH_POSITION = new WorldPosition("world", 0, 0);
 
-    private static final String QUEST_KEY = "defend_the_village_watch";
-    private static final String OBJECTIVE_KEY = "night_patrol";
+    private static final QuestId QUEST_KEY = QuestId.of("defend_the_village_watch");
+    private static final ObjectiveKey OBJECTIVE_KEY = ObjectiveKey.of("night_patrol");
     private static final int REQUIRED_PROGRESS = 10;
     private static final int INITIAL_PROGRESS = 0;
     private static final int HALF_PROGRESS = REQUIRED_PROGRESS / 2;
@@ -89,7 +92,7 @@ class QuestProgressServiceUnitTest {
         when(questProgressCache.get(playerId, QUEST_KEY)).thenReturn(Optional.of(cachedProgress));
 
         // Act
-        Map<String, Integer> progress = questProgressService.progressOf(playerId, QUEST_KEY);
+        Map<ObjectiveKey, Integer> progress = questProgressService.progressOf(playerId, QUEST_KEY);
 
         // Assert
         assertThat(progress).containsExactlyEntriesOf(Map.of(OBJECTIVE_KEY, HALF_PROGRESS));
@@ -105,7 +108,7 @@ class QuestProgressServiceUnitTest {
         when(questProgressCache.get(playerId, QUEST_KEY)).thenReturn(Optional.empty());
 
         // Act
-        Map<String, Integer> progress = questProgressService.progressOf(playerId, QUEST_KEY);
+        Map<ObjectiveKey, Integer> progress = questProgressService.progressOf(playerId, QUEST_KEY);
 
         // Assert
         assertThat(progress)
@@ -241,7 +244,7 @@ class QuestProgressServiceUnitTest {
         UUID playerId = UUID.randomUUID();
         when(questService.getQuest(QUEST_KEY)).thenReturn(Optional.of(questWithDeliveryObjective()));
 
-        questProgressService.addDeliveryProgress(playerId, QUEST_KEY, "missing_objective", HALF_PROGRESS);
+        questProgressService.addDeliveryProgress(playerId, QUEST_KEY, ObjectiveKey.of("missing_objective"), HALF_PROGRESS);
 
         verify(questProgressCache, never()).markDirty(playerId);
         verifyNoInteractions(eventPublisher);
@@ -255,7 +258,7 @@ class QuestProgressServiceUnitTest {
                 .thenReturn(Optional.of(progressWith(OBJECTIVE_KEY, HALF_PROGRESS)));
 
         // Act
-        int currentProgress = questProgressService.currentProgress(playerId, QUEST_KEY, "missing_objective");
+        int currentProgress = questProgressService.currentProgress(playerId, QUEST_KEY, ObjectiveKey.of("missing_objective"));
 
         // Assert
         assertThat(currentProgress)
@@ -283,7 +286,7 @@ class QuestProgressServiceUnitTest {
     void addDeliveryProgress_ShouldChangeOnlyRequestedObjective() {
         // Arrange
         UUID playerId = UUID.randomUUID();
-        String otherObjectiveKey = "other_delivery";
+        ObjectiveKey otherObjectiveKey = ObjectiveKey.of("other_delivery");
         QuestProgress progress = twoObjectiveProgress(otherObjectiveKey);
         givenTwoDeliveryObjectives(playerId, otherObjectiveKey, progress);
 
@@ -327,7 +330,7 @@ class QuestProgressServiceUnitTest {
         when(questProgressCache.getAll(playerId)).thenReturn(Map.of(QUEST_KEY, tracker));
 
         // Act
-        Map<String, Map<String, Integer>> progress = questProgressService.allProgressOf(playerId);
+        Map<QuestId, Map<ObjectiveKey, Integer>> progress = questProgressService.allProgressOf(playerId);
 
         // Assert
         assertThat(progress).as("all cached quest trackers should be returned as snapshots")
@@ -364,19 +367,19 @@ class QuestProgressServiceUnitTest {
     }
 
     /** Provides two delivery objectives so tests can detect selection of the wrong objective. */
-    private void givenTwoDeliveryObjectives(UUID playerId, String otherObjectiveKey, QuestProgress progress) {
+    private void givenTwoDeliveryObjectives(UUID playerId, ObjectiveKey otherObjectiveKey, QuestProgress progress) {
         Quest deliveryQuest = questWithDeliveryObjective();
         Quest quest = deliveryQuest.toBuilder()
                 .objectives(List.of(
                         deliveryQuest.objectives().getFirst(),
-                        new DeliveryObjective(otherObjectiveKey, "Other delivery", "test_npc", "stone",
+                        new DeliveryObjective(otherObjectiveKey, "Other delivery", NpcId.of("test_npc"), "stone",
                                 REQUIRED_PROGRESS)))
                 .build();
         when(questService.getQuest(QUEST_KEY)).thenReturn(Optional.of(quest));
         when(questProgressCache.get(playerId, QUEST_KEY)).thenReturn(Optional.of(progress));
     }
 
-    private QuestProgress twoObjectiveProgress(String otherObjectiveKey) {
+    private QuestProgress twoObjectiveProgress(ObjectiveKey otherObjectiveKey) {
         return new QuestProgress(
                 new HashMap<>(Map.of(OBJECTIVE_KEY, INITIAL_PROGRESS, otherObjectiveKey, INITIAL_PROGRESS)),
                 new HashMap<>()
@@ -466,7 +469,7 @@ class QuestProgressServiceUnitTest {
         return progress;
     }
 
-    private Quest questWithObjective(String objectiveKey, int requiredProgress, EnemyKey targetType) {
+    private Quest questWithObjective(ObjectiveKey objectiveKey, int requiredProgress, EnemyKey targetType) {
         Objective objective = new EntityKillObjective(objectiveKey, "Test objective", targetType, requiredProgress);
 
         return Quest.builder()
@@ -479,11 +482,11 @@ class QuestProgressServiceUnitTest {
         return Quest.builder()
                 .id(QUEST_KEY)
                 .objectives(List.of(new DeliveryObjective(
-                        OBJECTIVE_KEY, "Deliver items", "test_npc", "oak_log", REQUIRED_PROGRESS)))
+                        OBJECTIVE_KEY, "Deliver items", NpcId.of("test_npc"), "oak_log", REQUIRED_PROGRESS)))
                 .build();
     }
 
-    private QuestProgress progressWith(String objectiveKey, int currentProgress) {
+    private QuestProgress progressWith(ObjectiveKey objectiveKey, int currentProgress) {
         return new QuestProgress(
                 new HashMap<>(Map.of(objectiveKey, currentProgress)),
                 new HashMap<>()

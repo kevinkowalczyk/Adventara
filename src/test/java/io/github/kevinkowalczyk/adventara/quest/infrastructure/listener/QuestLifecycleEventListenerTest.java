@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.listener;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -16,7 +18,7 @@ import org.junit.jupiter.api.Test;
 class QuestLifecycleEventListenerTest {
 
     private static final UUID PLAYER = UUID.randomUUID();
-    private static final String QUEST = "gather_timber";
+    private static final QuestId QUEST = QuestId.of("gather_timber");
 
     private final DomainEventSubscriptions subscriptions = mock(DomainEventSubscriptions.class);
     private final QuestInteractionUseCase interactions = mock(QuestInteractionUseCase.class);
@@ -42,9 +44,9 @@ class QuestLifecycleEventListenerTest {
 
     @Test
     void onNpcInteraction_ShouldDelegateWithTheNpcIdentity() {
-        listener.onNpcInteraction(new NpcInteractionEvent(PLAYER, QUEST, "miner"));
+        listener.onNpcInteraction(new NpcInteractionEvent(PLAYER, QUEST, NpcId.of("miner")));
 
-        verify(interactions).interactAtNpc(PLAYER, QUEST, "miner");
+        verify(interactions).interactAtNpc(PLAYER, QUEST, NpcId.of("miner"));
     }
 
     @Test

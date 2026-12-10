@@ -10,19 +10,19 @@ import java.util.Set;
  *
  * @param quest      the quest currently being validated
  * @param allQuests  all quests available for cross-quest validation
- * @param questKeys  the stable keys of all known quests
+ * @param questIds  the stable keys of all known quests
  * @param npcIds     the IDs of all known NPCs
  * @param rewardItemIds the normalized ids of all items in {@code rewards.yml}
  */
 public record QuestValidationContext(
         QuestConfig quest,
         List<QuestConfig> allQuests,
-        Set<String> questKeys,
+        Set<String> questIds,
         Set<String> npcIds,
         Set<String> rewardItemIds
 ) {
 
-    public String questKey() {
+    public String questId() {
         return quest.getId();
     }
 }

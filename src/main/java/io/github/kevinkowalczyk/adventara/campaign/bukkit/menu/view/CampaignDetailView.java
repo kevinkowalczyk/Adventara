@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.bukkit.menu.view;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.campaign.bukkit.menu.card.CampaignGuidanceStateCard;
 import io.github.kevinkowalczyk.adventara.campaign.bukkit.menu.card.CampaignGuidanceStepCard;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
@@ -9,7 +10,7 @@ import java.util.Optional;
 
 /** Immutable story path and guidance snapshot consumed by the campaign detail renderer. */
 public record CampaignDetailView(
-        Optional<String> campaignId,
+        Optional<CampaignId> campaignId,
         Optional<String> campaignName,
         Optional<CampaignStatus> campaignStatus,
         boolean tracked,

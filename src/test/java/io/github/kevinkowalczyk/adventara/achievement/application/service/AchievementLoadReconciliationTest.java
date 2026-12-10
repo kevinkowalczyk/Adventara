@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.achievement.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.skills.application.service.SkillQueryService;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.listener.AchievementProgressListener;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -57,7 +58,7 @@ class AchievementLoadReconciliationTest {
                         new QuestRequirements.Completed(3))));
         QuestStatusQuery statuses = mock(QuestStatusQuery.class);
         when(statuses.keysWithStatus(player,
-                QuestStatus.COMPLETED)).thenReturn(Set.of("stored", "overlap"));
+                QuestStatus.COMPLETED)).thenReturn(Set.of(QuestId.of("stored"), QuestId.of("overlap")));
         var sources
                 = new AchievementSourceProgress(List.of(new CompletedQuestsProvider(statuses)));
         var service = new AchievementProgressService(cache, registry, sources, Clock.systemUTC(),
@@ -104,7 +105,7 @@ class AchievementLoadReconciliationTest {
         var listener = new AchievementProgressListener(mock(DomainEventSubscriptions.class), service, catalog);
         bus.register(listener);
         bus.post(new LevelUpEvent(player, SkillType.MINING, 9, 10));
-        for (String id : List.of("first", "second")) {
+        for (QuestId id : List.of(QuestId.of("first"), QuestId.of("second"))) {
             var quest = mock(Quest.class);
             when(quest.id()).thenReturn(id);
             when(quest.questType()).thenReturn(QuestType.FIGHTING);

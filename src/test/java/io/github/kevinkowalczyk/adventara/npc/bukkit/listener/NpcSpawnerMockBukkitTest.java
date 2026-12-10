@@ -6,6 +6,7 @@ import io.github.kevinkowalczyk.adventara.npc.application.service.NpcPresentatio
 import io.github.kevinkowalczyk.adventara.npc.bukkit.NpcKeys;
 import io.github.kevinkowalczyk.adventara.npc.bukkit.adapter.BukkitNpcPresentationAdapter;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryNpcCatalog;
 import io.github.kevinkowalczyk.adventara.testsupport.RecordingNpcPresentationUseCase;
 import io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.MockBukkitTestBase;
@@ -44,7 +45,7 @@ class NpcSpawnerMockBukkitTest extends MockBukkitTestBase {
         // MockBukkit treats the primary test thread as owner of every region.
         assertThat(Bukkit.isOwnedByCurrentRegion(world, 0, 0)).isTrue();
         var catalog = new InMemoryNpcCatalog(new NpcDefinition(
-                "farmer", "Farmer Elin", List.of(), "world", 1.5, 64, 1.5, 0));
+                NpcId.of("farmer"), "Farmer Elin", List.of(), "world", 1.5, 64, 1.5, 0));
         var adapter = new BukkitNpcPresentationAdapter(plugin);
         var presentationService = new NpcPresentationService(catalog, adapter);
         var spawner = new NpcSpawner(presentationService);

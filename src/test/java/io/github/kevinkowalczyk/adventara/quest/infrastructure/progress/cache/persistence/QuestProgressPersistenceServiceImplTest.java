@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.persistence;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -20,7 +22,7 @@ import org.junit.jupiter.api.Test;
 
 class QuestProgressPersistenceServiceImplTest {
 
-    private static final String QUEST = "gather_timber";
+    private static final QuestId QUEST = QuestId.of("gather_timber");
 
     private final UUID player = UUID.randomUUID();
     private final QuestProgressDao dao = mock(QuestProgressDao.class);
@@ -32,7 +34,7 @@ class QuestProgressPersistenceServiceImplTest {
     void savePlayer_ShouldDeleteRemovedQuestBeforeWritingItsRestartedTracker() {
         cache.putAll(player, Map.of());
         cache.removeProgress(player, QUEST);
-        cache.put(player, QUEST, new QuestProgress(new HashMap<>(Map.of("logs", 3)), new HashMap<>()));
+        cache.put(player, QUEST, new QuestProgress(new HashMap<>(Map.of(ObjectiveKey.of("logs"), 3)), new HashMap<>()));
 
         persistence.savePlayer(player);
 

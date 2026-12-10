@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.mapper;
 
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.config.NpcEntryConfig;
 import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.config.NpcFileConfig;
 import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.exception.NpcException;
@@ -37,7 +38,7 @@ public class NpcDefinitionMapper {
         if (!ids.add(entry.getId())) {
             throw new NpcException(source + ": duplicate NPC id " + entry.getId());
         }
-        return new NpcDefinition(entry.getId(), entry.getDisplayName(), entry.getDialogues(),
+        return new NpcDefinition(NpcId.of(entry.getId()), entry.getDisplayName(), entry.getDialogues(),
                 entry.getWorld(), entry.getX(), entry.getY(), entry.getZ(), entry.getYaw());
     }
 }

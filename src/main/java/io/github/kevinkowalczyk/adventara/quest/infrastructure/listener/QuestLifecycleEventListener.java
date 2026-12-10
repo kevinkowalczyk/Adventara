@@ -28,17 +28,17 @@ public class QuestLifecycleEventListener {
 
     @Subscribe
     public void onQuestReady(QuestReadyEvent event) {
-        readiness.markReady(event.getPlayer(), event.getQuestKey());
+        readiness.markReady(event.getPlayer(), event.getQuestId());
     }
 
     @Subscribe
     public void onQuestInteraction(QuestInteractionEvent event) {
-        interactions.interact(event.getPlayer(), event.getQuestKey());
+        interactions.interact(event.getPlayer(), event.getQuestId());
     }
 
     @Subscribe
     public void onNpcInteraction(NpcInteractionEvent event) {
-        interactions.interactAtNpc(event.getPlayer(), event.getQuestKey(), event.getNpcId());
+        interactions.interactAtNpc(event.getPlayer(), event.getQuestId(), event.getNpcId());
     }
 
     @PreDestroy

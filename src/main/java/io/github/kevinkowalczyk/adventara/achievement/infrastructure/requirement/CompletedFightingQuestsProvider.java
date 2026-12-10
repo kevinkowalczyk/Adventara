@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.achievement.infrastructure.requirement;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.AchievementProgressKey;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import io.github.kevinkowalczyk.adventara.achievement.application.port.AchievementRequirementProvider;
@@ -45,6 +46,7 @@ public class CompletedFightingQuestsProvider implements AchievementRequirementPr
                 .filter(questId -> questCatalog.getQuest(questId)
                         .filter(QuestAchievementTraits::isFighting)
                         .isPresent())
+                .map(QuestId::value)
                 .collect(Collectors.toSet());
         return Optional.of(completedQuestIds);
     }

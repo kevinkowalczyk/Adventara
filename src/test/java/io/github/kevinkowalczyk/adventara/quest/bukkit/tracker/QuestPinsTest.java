@@ -1,5 +1,8 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.tracker;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.bukkit.gui.style.MenuFeedback;
@@ -19,39 +22,39 @@ class QuestPinsTest {
     void toggle_ShouldPinAnActiveQuestAndUnpinItOnTheNextToggle() {
         Quest quest = quest("defend", 2);
 
-        assertThat(pins.toggle("defend", Optional.of(quest), true)).isEqualTo(TrackingResult.PINNED);
-        assertThat(pins.isPinned("defend")).isTrue();
+        assertThat(pins.toggle(QuestId.of("defend"), Optional.of(quest), true)).isEqualTo(TrackingResult.PINNED);
+        assertThat(pins.isPinned(QuestId.of("defend"))).isTrue();
 
-        assertThat(pins.toggle("defend", Optional.of(quest), true)).isEqualTo(TrackingResult.UNPINNED);
-        assertThat(pins.isPinned("defend")).isFalse();
+        assertThat(pins.toggle(QuestId.of("defend"), Optional.of(quest), true)).isEqualTo(TrackingResult.UNPINNED);
+        assertThat(pins.isPinned(QuestId.of("defend"))).isFalse();
     }
 
     @Test
     void toggle_ShouldUnpinEvenWhenTheQuestIsNoLongerActive() {
-        pins.toggle("defend", Optional.of(quest("defend", 1)), true);
+        pins.toggle(QuestId.of("defend"), Optional.of(quest("defend", 1)), true);
 
-        assertThat(pins.toggle("defend", Optional.empty(), false)).isEqualTo(TrackingResult.UNPINNED);
+        assertThat(pins.toggle(QuestId.of("defend"), Optional.empty(), false)).isEqualTo(TrackingResult.UNPINNED);
     }
 
     @Test
     void toggle_ShouldRejectInactiveAndUnknownQuests() {
-        assertThat(pins.toggle("timber", Optional.of(quest("timber", 1)), false))
+        assertThat(pins.toggle(QuestId.of("timber"), Optional.of(quest("timber", 1)), false))
                 .isEqualTo(TrackingResult.NOT_ACTIVE);
-        assertThat(pins.toggle("removed", Optional.empty(), true))
+        assertThat(pins.toggle(QuestId.of("removed"), Optional.empty(), true))
                 .isEqualTo(TrackingResult.UNKNOWN_QUEST);
         assertThat(pins.isEmpty()).isTrue();
     }
 
     @Test
     void toggle_ShouldRejectPinsThatDoNotFitByThemselves() {
-        assertThat(pins.toggle("first", Optional.of(quest("first", 6)), true))
+        assertThat(pins.toggle(QuestId.of("first"), Optional.of(quest("first", 6)), true))
                 .isEqualTo(TrackingResult.PINNED);
-        assertThat(pins.toggle("second", Optional.of(quest("second", 6)), true))
+        assertThat(pins.toggle(QuestId.of("second"), Optional.of(quest("second", 6)), true))
                 .isEqualTo(TrackingResult.PINNED);
-        assertThat(pins.toggle("third", Optional.of(quest("third", 6)), true))
+        assertThat(pins.toggle(QuestId.of("third"), Optional.of(quest("third", 6)), true))
                 .isEqualTo(TrackingResult.NO_ROOM);
 
-        assertThat(pins.questIds()).containsExactlyInAnyOrder("first", "second");
+        assertThat(pins.questIds()).containsExactlyInAnyOrder(QuestId.of("first"), QuestId.of("second"));
     }
 
     @Test
@@ -60,18 +63,18 @@ class QuestPinsTest {
                 "first", quest("first", 6), "finished", quest("finished", 1),
                 "second", quest("second", 6), "third", quest("third", 6));
 
-        pins.restore(List.of("second", "removed", "finished", "first", "third"),
-                id -> Optional.ofNullable(definitions.get(id)), id -> !id.equals("finished"));
+        pins.restore(List.of(QuestId.of("second"), QuestId.of("removed"), QuestId.of("finished"), QuestId.of("first"), QuestId.of("third")),
+                id -> Optional.ofNullable(definitions.get(id.value())), id -> !id.equals(QuestId.of("finished")));
 
-        assertThat(pins.orderedQuestIds()).containsExactly("second", "first");
+        assertThat(pins.orderedQuestIds()).containsExactly(QuestId.of("second"), QuestId.of("first"));
     }
 
     @Test
     void refreshDefinitions_ShouldDropQuestsWhoseDefinitionVanished() {
-        pins.toggle("kept", Optional.of(quest("kept", 1)), true);
-        pins.toggle("removed", Optional.of(quest("removed", 1)), true);
+        pins.toggle(QuestId.of("kept"), Optional.of(quest("kept", 1)), true);
+        pins.toggle(QuestId.of("removed"), Optional.of(quest("removed", 1)), true);
 
-        pins.refreshDefinitions(id -> id.equals("kept") ? Optional.of(quest("kept", 2)) : Optional.empty());
+        pins.refreshDefinitions(id -> id.equals(QuestId.of("kept")) ? Optional.of(quest("kept", 2)) : Optional.empty());
 
         assertThat(pins.quests()).singleElement()
                 .satisfies(quest -> assertThat(quest.objectives()).hasSize(2));
@@ -91,10 +94,10 @@ class QuestPinsTest {
         List<Objective> list = IntStream.range(0, objectives)
                 .<Objective>mapToObj(index -> objective(id + "_" + index))
                 .toList();
-        return Quest.builder().id(id).name(id).objectives(list).build();
+        return Quest.builder().id(QuestId.of(id)).name(id).objectives(list).build();
     }
 
-    private static Objective objective(String key) {
-        return new DeliveryObjective(key, key, "miner", "oak_log", 1);
+    private static Objective objective(String objectiveKey) {
+        return new DeliveryObjective(ObjectiveKey.of(objectiveKey), objectiveKey, NpcId.of("miner"), "oak_log", 1);
     }
 }

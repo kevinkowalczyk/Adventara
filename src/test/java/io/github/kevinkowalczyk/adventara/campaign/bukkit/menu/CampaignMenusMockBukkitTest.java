@@ -1,5 +1,8 @@
 package io.github.kevinkowalczyk.adventara.campaign.bukkit.menu;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.bukkit.gui.guidance.GuidanceSidebarControl;
@@ -84,7 +87,7 @@ class CampaignMenusMockBukkitTest extends MockBukkitMenuTestBase {
                 .mapToObj(index -> step("quest_" + index, actionFor(index)))
                 .toList();
         CampaignDetailView view = new CampaignDetailView(
-                Optional.of("story"), Optional.of("Main Story"),
+                Optional.of(CampaignId.of("story")), Optional.of("Main Story"),
                 Optional.of(CampaignStatus.IN_PROGRESS), true, List.of(),
                 Optional.of(new CampaignPathView("Chapter I", nodes)), steps, Optional.empty());
         CampaignDetailMenu menu = new CampaignDetailMenu(player, null, navigator, view,
@@ -130,20 +133,21 @@ class CampaignMenusMockBukkitTest extends MockBukkitMenuTestBase {
             case LOCKED -> "Locked story";
         };
         return new CampaignCardModel(
-                id, title, status, "minecraft:filled_map", List.of("A short tale."),
+                CampaignId.of(id), title, status, "minecraft:filled_map", List.of("A short tale."),
                 1, 3, "1 / 3 quests", Optional.of("Next quest"), List.of(), tracked);
     }
 
     private static CampaignPathNodeCard node(String id, String title, String symbol,
             boolean glint, boolean hidden) {
         String icon = hidden ? "minecraft:gray_stained_glass_pane" : "minecraft:compass";
-        return new CampaignPathNodeCard(id, title, icon, symbol, glint, hidden);
+        return new CampaignPathNodeCard(
+                hidden ? Optional.empty() : Optional.of(QuestId.of(id)), title, icon, symbol, glint, hidden);
     }
 
     private static CampaignGuidanceStepCard step(String quest, CampaignGuidanceAction action) {
         String title = action == CampaignGuidanceAction.CLAIM_REWARD
                 ? "Claim rewards of " + quest : "Accept " + quest;
-        return new CampaignGuidanceStepCard(quest, action, "minecraft:chest", title,
+        return new CampaignGuidanceStepCard(QuestId.of(quest), action, "minecraft:chest", title,
                 List.of(), action == CampaignGuidanceAction.CLAIM_REWARD,
                 action == CampaignGuidanceAction.TRACK_OBJECTIVES
                         ? Optional.of(new GuidanceLocation("world", 12, 64, 14))
