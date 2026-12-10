@@ -63,5 +63,5 @@ after removal would still require compensation or a transactional inventory
 design to recover automatically.
 
 Delivery coordination and its service contract live in `delivery.application.service`.
-The `delivery.application.port.PlayerItemGateway` provides neutral inventory access;
+The `delivery.application.port.outbound.PlayerItemGateway` provides neutral inventory access;
 `delivery.bukkit.adapter.BukkitPlayerItemGateway` owns the platform operations.

@@ -88,7 +88,7 @@ feature from the domain/application dependency rules:
 
 | Existing boundary | Classification and remaining migration |
 | --- | --- |
-| `delivery.application.port.PlayerItemGateway` | Outgoing inventory capability, reused directly. |
+| `delivery.application.port.outbound.PlayerItemGateway` | Outgoing inventory capability, reused directly. |
 | `encounters.application.port.EncounterEntitySpawner` | Outgoing spawning/removal capability; adapters own all live access. |
 | Root `PlatformTaskScheduler`, `TaskHandle` | Shared neutral execution/cancellation contracts retain their public package for compatibility. `bukkit.BukkitPlatformTaskScheduler` is the existing outgoing adapter. A shared-package migration must update all feature consumers together. |
 | `encounters.application.service.EncounterSessionService` | The sole application exception for depending on `PlatformTaskScheduler`, exclusively for `scheduleAsync` wave delays/timeouts. ArchUnit still forbids player, region and global dispatch here. Remove this exception when shared background scheduling is separated from platform dispatch; do not create an encounter-only scheduler duplicate. |

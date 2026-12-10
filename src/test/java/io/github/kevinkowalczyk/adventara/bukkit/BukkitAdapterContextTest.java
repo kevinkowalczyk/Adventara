@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.kevinkowalczyk.adventara.PlatformTaskScheduler;
 import io.github.kevinkowalczyk.adventara.bukkit.actionbar.ActionbarArbiter;
 import io.github.kevinkowalczyk.adventara.bukkit.wayfinding.WayfinderService;
-import io.github.kevinkowalczyk.adventara.delivery.application.port.PlayerItemGateway;
+import io.github.kevinkowalczyk.adventara.delivery.application.port.outbound.PlayerItemGateway;
 import io.github.kevinkowalczyk.adventara.delivery.bukkit.adapter.BukkitPlayerItemGateway;
 import io.github.kevinkowalczyk.adventara.delivery.domain.ItemKey;
 import io.github.kevinkowalczyk.adventara.quest.bukkit.tracker.QuestPinStorage;

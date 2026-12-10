@@ -12,7 +12,7 @@ import io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.
 import io.github.kevinkowalczyk.adventara.bootstrap.config.AppConfig;
 import io.github.kevinkowalczyk.adventara.bootstrap.config.ExecutorsConfig;
 import io.github.kevinkowalczyk.adventara.bootstrap.config.ScheduledExecutorConfig;
-import io.github.kevinkowalczyk.adventara.delivery.application.port.PlayerItemGateway;
+import io.github.kevinkowalczyk.adventara.delivery.application.port.outbound.PlayerItemGateway;
 import io.github.kevinkowalczyk.adventara.delivery.domain.ItemKey;
 import io.github.kevinkowalczyk.adventara.delivery.domain.RemovalResult;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.registry.EncounterDefinitionRegistrar;

@@ -2,7 +2,7 @@ package io.github.kevinkowalczyk.adventara.delivery.bukkit.adapter;
 
 import io.github.kevinkowalczyk.adventara.delivery.domain.ItemKey;
 import io.github.kevinkowalczyk.adventara.delivery.domain.RemovalResult;
-import io.github.kevinkowalczyk.adventara.delivery.application.port.PlayerItemGateway;
+import io.github.kevinkowalczyk.adventara.delivery.application.port.outbound.PlayerItemGateway;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;

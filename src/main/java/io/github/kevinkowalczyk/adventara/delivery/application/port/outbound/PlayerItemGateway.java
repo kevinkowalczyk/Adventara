@@ -1,4 +1,4 @@
-package io.github.kevinkowalczyk.adventara.delivery.application.port;
+package io.github.kevinkowalczyk.adventara.delivery.application.port.outbound;
 
 import io.github.kevinkowalczyk.adventara.delivery.domain.ItemKey;
 import io.github.kevinkowalczyk.adventara.delivery.domain.RemovalResult;

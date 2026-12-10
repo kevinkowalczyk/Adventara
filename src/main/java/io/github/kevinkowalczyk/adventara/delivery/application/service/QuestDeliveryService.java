@@ -3,7 +3,7 @@ package io.github.kevinkowalczyk.adventara.delivery.application.service;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
-import io.github.kevinkowalczyk.adventara.delivery.application.port.PlayerItemGateway;
+import io.github.kevinkowalczyk.adventara.delivery.application.port.outbound.PlayerItemGateway;
 import io.github.kevinkowalczyk.adventara.delivery.application.port.inbound.QuestDeliveryUseCase;
 import io.github.kevinkowalczyk.adventara.delivery.domain.DeliveryResult;
 import io.github.kevinkowalczyk.adventara.delivery.domain.ItemKey;
