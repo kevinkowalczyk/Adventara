@@ -17,7 +17,7 @@ import io.github.kevinkowalczyk.adventara.skills.domain.model.Skill;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.SkillCache;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.persistence.SkillPersistenceService;
-import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.persistence.SkillPersistenceServiceImpl;
+import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.persistence.SkillPersistenceService;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.database.SkillsDao;
 import io.github.kevinkowalczyk.adventara.testsupport.DatabaseWorkers;
 import org.jooq.exception.DataAccessException;
@@ -44,7 +44,7 @@ class PersistenceSaveAllTest {
         UUID successfulPlayer = UUID.randomUUID();
         SkillCache cache = mock(SkillCache.class);
         SkillsDao dao = mock(SkillsDao.class);
-        SkillPersistenceService service = new SkillPersistenceServiceImpl(cache, dao, DatabaseWorkers.inline());
+        SkillPersistenceService service = new SkillPersistenceService(cache, dao, DatabaseWorkers.inline());
         Map<UUID, Map<SkillType, Skill>> cached = new LinkedHashMap<>();
         cached.put(failingPlayer, Map.of(SkillType.COMBAT, skill(SkillType.COMBAT)));
         cached.put(successfulPlayer, Map.of(SkillType.MINING, skill(SkillType.MINING)));

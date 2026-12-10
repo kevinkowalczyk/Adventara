@@ -26,7 +26,7 @@ class SkillPersistenceLookupTest {
         SkillCache cache = mock(SkillCache.class);
         SkillsDao dao = mock(SkillsDao.class);
         when(cache.getSkills(playerId)).thenReturn(Optional.of(List.of(new Skill(5, 120, SkillType.MINING))));
-        SkillPersistenceService service = new SkillPersistenceServiceImpl(cache, dao, DatabaseWorkers.inline());
+        SkillPersistenceService service = new SkillPersistenceService(cache, dao, DatabaseWorkers.inline());
 
         // Act
         service.savePlayer(playerId);

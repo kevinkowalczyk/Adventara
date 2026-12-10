@@ -19,7 +19,7 @@ import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.Ques
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.persistence.QuestStatusPersistenceServiceImpl;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.SkillCacheImpl;
-import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.persistence.SkillPersistenceServiceImpl;
+import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.persistence.SkillPersistenceService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -35,7 +35,7 @@ import org.springframework.context.annotation.Profile;
         QuestStatusCacheImpl.class,
         CampaignCacheImpl.class,
         PlayerDiscoveryCacheImpl.class,
-        SkillPersistenceServiceImpl.class,
+        SkillPersistenceService.class,
         QuestProgressPersistenceServiceImpl.class,
         QuestStatusPersistenceServiceImpl.class,
         CampaignPersistenceService.class,
