@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.encounters.domain.model.session;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -8,7 +9,7 @@ import java.util.UUID;
 public record EncounterSession(
         UUID id,
         UUID playerId,
-        String npcId,
+        NpcId npcId,
         String encounterId,
         EncounterSessionState state,
         Set<UUID> entityIds,

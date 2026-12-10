@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.bukkit.menu.card;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -57,7 +58,7 @@ class CampaignGuidanceStepCardTest {
         CampaignGuidanceStepCard card = CampaignGuidanceStepCard.from(new CampaignGuidanceStep(
                 QuestId.of("quest"), "Quest", CampaignGuidanceAction.ACCEPT_AT_NPC,
                 Optional.of(new CampaignGuidanceContact(
-                        "farmer", "Farmer Elin", Optional.of(contactLocation))),
+                        NpcId.of("farmer"), "Farmer Elin", Optional.of(contactLocation))),
                 List.of()));
 
         assertThat(card.location()).contains(contactLocation);
@@ -72,7 +73,7 @@ class CampaignGuidanceStepCardTest {
     ) {
         CampaignGuidanceStepCard card = CampaignGuidanceStepCard.from(new CampaignGuidanceStep(
                 QuestId.of("quest"), "Timber", action,
-                Optional.of(new CampaignGuidanceContact("farmer", "Farmer")), List.of()));
+                Optional.of(new CampaignGuidanceContact(NpcId.of("farmer"), "Farmer")), List.of()));
 
         assertThat(card.iconKey()).isEqualTo(iconKey);
         assertThat(card.title()).isEqualTo(title);

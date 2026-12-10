@@ -9,9 +9,10 @@ visibility and client-side NPCs remain separate features.
 
 | Package / type | Responsibility |
 |---|---|
-| `npc.domain.model.NpcDefinition` | Immutable record of identity, display name, dialogue IDs and position |
-| `npc.application.port.NpcDefinitionSource` | Outgoing catalogue indexed by ID and chunk, implemented by `InMemoryNpcDefinitionSource` |
-| `npc.application.port.inbound.NpcCatalogQuery` | Read-only catalogue for campaign, dialogue and quest, including `displayNameOf` (blank or unknown name falls back to the ID) |
+| `npc.domain.model.NpcId` | NPC identifier value object; other features refer to NPCs only through it |
+| `npc.domain.model.NpcDefinition` | Immutable record of identity (`NpcId`), display name, dialogue IDs and position |
+| `npc.application.port.NpcDefinitionSource` | Outgoing catalogue indexed by `NpcId` and chunk, implemented by `InMemoryNpcDefinitionSource` |
+| `npc.application.port.inbound.NpcCatalogQuery` | Read-only catalogue for campaign, dialogue and quest, including `find(NpcId)` and `displayNameOf(NpcId)` (blank or unknown name falls back to the raw ID) |
 | `npc.application.model.NpcPresentation` | Immutable identity, display name and position snapshot |
 | `npc.application.port.NpcPresentationPort` | Ensure/remove contract with actual asynchronous outcomes, plus `stopAccepting` for shutdown |
 | `npc.application.service.NpcPresentationService` | Chunk-level definition selection, per-ID request ordering and the shutdown order (`NpcPresentationUseCase`) |
@@ -28,8 +29,10 @@ talking to this NPC is unlocked and accepted with one click. `NpcBoundaryRulesTe
 ### Loading and validation
 
 `NpcDefinitionMapper` turns the raw file into definitions and fails startup with a file-named
-`NpcException` for a missing `npcs` list, an entry without id or world, or a duplicate id. The
-loader keeps the cause of read failures.
+`NpcException` for a missing `npcs` list, an entry without id or world, or a duplicate id. These
+checks run on the raw `NpcEntryConfig` strings; only valid ids are converted with `NpcId.of`, so a
+blank id is reported as a configuration error instead of an `IllegalArgumentException`. The loader
+keeps the cause of read failures.
 
 ## Startup and chunk lifecycle
 
@@ -50,6 +53,8 @@ The adapter also protects its per-ID technical association. It adopts a marked v
 already in the chunk rather than creating a duplicate. New and adopted villagers retain
 the configured name, yaw, invulnerability and disabled AI. Runtime presentations are
 nonpersistent; interaction continues to use `NpcKeys.npcId` and the stable definition ID.
+The persistent-data marker stores the raw string; `BukkitNpcPresentationAdapter` keeps its entity
+associations keyed by that string and `NpcListener` converts a non-blank marker with `NpcId.of`.
 
 ## Execution context and results
 

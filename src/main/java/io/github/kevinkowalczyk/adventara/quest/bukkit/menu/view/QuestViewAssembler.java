@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.view;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
@@ -36,7 +37,7 @@ public final class QuestViewAssembler {
             UUID player,
             Collection<Quest> quests,
             Map<QuestId, QuestStatus> statuses,
-            Optional<String> activatedViaNpc
+            Optional<NpcId> activatedViaNpc
     ) {
         Set<QuestId> completedQuests = statuses.entrySet().stream()
                 .filter(entry -> entry.getValue() == QuestStatus.COMPLETED)
@@ -49,7 +50,7 @@ public final class QuestViewAssembler {
                 activatedViaNpc
         );
         Map<QuestId, Map<String, Integer>> progress = progressQuery.allProgressOf(player);
-        Map<String, String> npcNames = new HashMap<>();
+        Map<NpcId, String> npcNames = new HashMap<>();
 
         return quests.stream()
                 .map(quest -> new QuestView(
@@ -62,19 +63,18 @@ public final class QuestViewAssembler {
                 .toList();
     }
 
-    private Map<String, String> npcDisplayNames(Quest quest, Map<String, String> resolvedNames) {
-        Stream<String> requirements = quest.requirements().stream()
+    private Map<NpcId, String> npcDisplayNames(Quest quest, Map<NpcId, String> resolvedNames) {
+        Stream<NpcId> requirements = quest.requirements().stream()
                 .filter(TalkToNpcRequirement.class::isInstance)
                 .map(TalkToNpcRequirement.class::cast)
-                .map(TalkToNpcRequirement::npc);
-        Stream<String> deliveries = quest.objectives().stream()
+                .map(TalkToNpcRequirement::npcId);
+        Stream<NpcId> deliveries = quest.objectives().stream()
                 .filter(DeliveryObjective.class::isInstance)
                 .map(DeliveryObjective.class::cast)
-                .map(DeliveryObjective::npc);
+                .map(DeliveryObjective::npcId);
 
         return Stream.concat(requirements, deliveries)
                 .filter(Objects::nonNull)
-                .filter(id -> !id.isBlank())
                 .distinct()
                 .collect(Collectors.toUnmodifiableMap(
                         id -> id,
@@ -82,7 +82,7 @@ public final class QuestViewAssembler {
                 ));
     }
 
-    private String resolveNpcName(String npcId) {
+    private String resolveNpcName(NpcId npcId) {
         return npcCatalog.displayNameOf(npcId);
     }
 }

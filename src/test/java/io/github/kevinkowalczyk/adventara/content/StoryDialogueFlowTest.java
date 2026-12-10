@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.content;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -142,8 +143,8 @@ class StoryDialogueFlowTest {
         return ordered;
     }
 
-    private List<DialogueChoice> choices(String npc, ConditionContext context) {
-        return selector.select(context, content.npcDialogues().findByNpcId(npc))
+    private List<DialogueChoice> choices(NpcId npcId, ConditionContext context) {
+        return selector.select(context, content.npcDialogues().findByNpcId(npcId))
                 .map(dialogue -> reachability.terminalChoices(dialogue, context)).orElse(List.of());
     }
 

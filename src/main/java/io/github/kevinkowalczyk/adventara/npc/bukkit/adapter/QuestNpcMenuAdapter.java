@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.npc.bukkit.adapter;
 
 import io.github.kevinkowalczyk.adventara.npc.application.port.NpcQuestMenuPort;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.bukkit.menu.npc.NpcQuestMenus;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -13,7 +14,7 @@ public class QuestNpcMenuAdapter implements NpcQuestMenuPort {
     private final NpcQuestMenus menus;
 
     @Override
-    public void open(UUID player, String npcId, String displayName) {
+    public void open(UUID player, NpcId npcId, String displayName) {
         menus.open(player, npcId, displayName);
     }
 }

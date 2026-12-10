@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.PlayerQuestScopeQuery;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.condition.ConditionContext;
@@ -62,7 +63,7 @@ public class NpcQuestOfferQueryService implements NpcQuestOfferQuery {
     }
 
     @Override
-    public List<NpcQuestOffer> findOffers(UUID playerId, String npcId) {
+    public List<NpcQuestOffer> findOffers(UUID playerId, NpcId npcId) {
         Objects.requireNonNull(playerId, "playerId");
         Objects.requireNonNull(npcId, "npcId");
 
@@ -125,7 +126,7 @@ public class NpcQuestOfferQueryService implements NpcQuestOfferQuery {
         return List.copyOf(distinctOffers);
     }
 
-    private boolean hasSelectedDialogue(ConditionContext playerState, String npcId) {
+    private boolean hasSelectedDialogue(ConditionContext playerState, NpcId npcId) {
         // The same captured progress drives selection and requirement evaluation in this query.
         return dialogues.hasSelectedDialogue(playerState, npcId);
     }

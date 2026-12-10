@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.npc;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignCatalogQuery;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
@@ -54,7 +55,7 @@ public class NpcQuestMenuService {
      * @param tracked quests on the player's sidebar, pinned or through the story
      * @return the NPC's offers and open deliveries inside the player's current scope, sorted
      */
-    public List<QuestCard> cards(UUID player, String npcId, TrackedQuests tracked) {
+    public List<QuestCard> cards(UUID player, NpcId npcId, TrackedQuests tracked) {
         return views(player, npcId).stream()
                 .map(view -> new QuestCardOrdering.Entry(view, campaignCatalog.campaignOfQuest(view.quest().id())))
                 .sorted(QuestCardOrdering.comparator(campaignState.getTrackedCampaignId(player)))
@@ -69,7 +70,7 @@ public class NpcQuestMenuService {
      *
      * @return the distinct outcomes in objective order; empty if nothing was open
      */
-    public Set<DeliveryResult> deliver(UUID player, String npcId, QuestId questId) {
+    public Set<DeliveryResult> deliver(UUID player, NpcId npcId, QuestId questId) {
         return views(player, npcId).stream()
                 .filter(view -> view.quest().id().equals(questId))
                 .flatMap(view -> QuestCardModel.deliveriesTo(view, npcId).stream())
@@ -82,7 +83,7 @@ public class NpcQuestMenuService {
     }
 
     /** Offers and active deliveries of the NPC that are in scope; dialogue offers once accepted. */
-    List<QuestView> views(UUID player, String npcId) {
+    List<QuestView> views(UUID player, NpcId npcId) {
         Map<QuestId, QuestStatus> statuses = statusQuery.allFor(player);
         Collection<QuestId> visibleQuests = questScope.getCurrentQuestIds(player);
         Collection<QuestId> dialogueQuests = questScope.getDialogueQuestIds(player);
@@ -103,7 +104,7 @@ public class NpcQuestMenuService {
         return viewAssembler.assemble(player, visible, statuses, Optional.of(npcId));
     }
 
-    private Map<String, Integer> carried(UUID player, QuestView view, String npcId) {
+    private Map<String, Integer> carried(UUID player, QuestView view, NpcId npcId) {
         if (view.status() != QuestStatus.ACTIVE) {
             return Map.of();
         }

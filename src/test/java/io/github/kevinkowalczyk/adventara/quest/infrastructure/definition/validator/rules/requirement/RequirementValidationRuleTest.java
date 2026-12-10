@@ -292,6 +292,22 @@ class RequirementValidationRuleTest {
     }
 
     @Test
+    void validate_npcRequirementWithBlankNpcShouldReturnValidationErrorInsteadOfThrowing() {
+        RequirementConfig requirement = new RequirementConfig();
+        requirement.setType(RequirementType.TALK_TO_NPC);
+        requirement.setNpc("   ");
+
+        questA.setRequirements(List.of(requirement));
+
+        List<ValidationResult> errors = validate(Set.of(KNOWN_NPC));
+
+        assertThat(errors)
+                .singleElement()
+                .satisfies(error -> assertThat(error.message())
+                        .isEqualTo(RequirementValidationMessages.requiredNpcDoesNotExist("   ")));
+    }
+
+    @Test
     void validate_unknownNpcRequirementShouldReturnValidationError() {
         RequirementConfig requirement = new RequirementConfig();
         requirement.setType(RequirementType.TALK_TO_NPC);

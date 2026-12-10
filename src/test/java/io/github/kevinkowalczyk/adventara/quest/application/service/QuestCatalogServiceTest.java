@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -23,7 +24,7 @@ class QuestCatalogServiceTest {
     private static final QuestId OFFERED_QUEST_ID = QuestId.of("offered_quest");
     private static final QuestId DELIVERY_QUEST_ID = QuestId.of("delivery_quest");
     private static final QuestId RETIRED_QUEST_ID = QuestId.of("retired_quest");
-    private static final String NPC_ID = "miner";
+    private static final NpcId NPC_ID = NpcId.of("miner");
 
     private QuestCatalogService catalog;
 
@@ -62,7 +63,7 @@ class QuestCatalogServiceTest {
         assertThat(catalog.offersFor(NPC_ID))
                 .extracting(Quest::id)
                 .containsExactly(OFFERED_QUEST_ID);
-        assertThat(catalog.offersFor("unknown_npc")).isEmpty();
+        assertThat(catalog.offersFor(NpcId.of("unknown_npc"))).isEmpty();
         assertThat(catalog.offersFor(null)).isEmpty();
     }
 

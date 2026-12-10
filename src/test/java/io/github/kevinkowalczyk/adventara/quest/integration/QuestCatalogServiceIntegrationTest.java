@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.integration;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -32,10 +33,10 @@ class QuestCatalogServiceIntegrationTest {
     private static final QuestId DELIVERY_QUEST_ID =
             DaoIntegrationQuestTestConfig.DELIVER_BARRICADE_SUPPLIES_QUEST_ID;
 
-    private static final String MINER_NPC_ID = "miner";
-    private static final String FARMER_NPC_ID = "farmer";
+    private static final NpcId MINER_NPC_ID = NpcId.of("miner");
+    private static final NpcId FARMER_NPC_ID = NpcId.of("farmer");
     private static final QuestId UNKNOWN_QUEST_ID = QuestId.of("unknown_quest");
-    private static final String UNKNOWN_NPC_ID = "unknown_npc";
+    private static final NpcId UNKNOWN_NPC_ID = NpcId.of("unknown_npc");
 
     @Autowired
     private QuestCatalogQuery catalog;

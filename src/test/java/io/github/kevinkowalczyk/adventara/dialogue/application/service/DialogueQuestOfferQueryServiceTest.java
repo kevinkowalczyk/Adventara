@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.dialogue.application.service;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -37,7 +38,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class DialogueQuestOfferQueryServiceTest {
 
     private static final UUID PLAYER_ID = UUID.fromString("20c5d22b-2f4c-42fa-97db-e8dd2eb22152");
-    private static final String NPC_ID = "farmer";
+    private static final NpcId NPC_ID = NpcId.of("farmer");
 
     @Mock private DialogueDefinitionSource dialogueRepository;
     @Mock private SkillSnapshotQuery skillService;
@@ -155,17 +156,17 @@ class DialogueQuestOfferQueryServiceTest {
         // Arrange
         Dialogue sharedDialogue = dialogue("shared", 0, Map.of(
                 "start", node(accept(QuestId.of("shared_quest")))));
-        when(dialogueRepository.findByNpcId("farmer")).thenReturn(List.of(sharedDialogue));
-        when(dialogueRepository.findByNpcId("miner")).thenReturn(List.of(sharedDialogue));
+        when(dialogueRepository.findByNpcId(NpcId.of("farmer"))).thenReturn(List.of(sharedDialogue));
+        when(dialogueRepository.findByNpcId(NpcId.of("miner"))).thenReturn(List.of(sharedDialogue));
         givenPlayerState(Map.of(), List.of(), Map.of());
 
         // Act
-        List<DialogueQuestOffer> farmerOffers = offerQuery.findReachableOffers(PLAYER_ID, "farmer");
-        List<DialogueQuestOffer> minerOffers = offerQuery.findReachableOffers(PLAYER_ID, "miner");
+        List<DialogueQuestOffer> farmerOffers = offerQuery.findReachableOffers(PLAYER_ID, NpcId.of("farmer"));
+        List<DialogueQuestOffer> minerOffers = offerQuery.findReachableOffers(PLAYER_ID, NpcId.of("miner"));
 
         // Assert
-        assertThat(farmerOffers).containsExactly(new DialogueQuestOffer("farmer", QuestId.of("shared_quest")));
-        assertThat(minerOffers).containsExactly(new DialogueQuestOffer("miner", QuestId.of("shared_quest")));
+        assertThat(farmerOffers).containsExactly(new DialogueQuestOffer(NpcId.of("farmer"), QuestId.of("shared_quest")));
+        assertThat(minerOffers).containsExactly(new DialogueQuestOffer(NpcId.of("miner"), QuestId.of("shared_quest")));
     }
 
     @Test

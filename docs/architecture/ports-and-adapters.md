@@ -177,21 +177,22 @@ details.
 
 ## Identifiers as value objects
 
-Quest identifiers use the record `QuestId` (`quest.domain.model`) and campaign identifiers the
-record `CampaignId` (`campaign.domain.model`) instead of `String`. Ports, services, caches, events
-and other features' models (campaign quest lists, dialogue conditions, quest menus and the
-sidebar) all pass these types, so a quest id cannot be confused with an NPC, campaign or
-objective id, and a campaign id not with a quest id.
+Quest identifiers use the record `QuestId` (`quest.domain.model`), campaign identifiers the
+record `CampaignId` (`campaign.domain.model`) and NPC identifiers the record `NpcId`
+(`npc.domain.model`) instead of `String`. Ports, services, caches, events and other features'
+models (campaign quest lists, quest requirements and objectives, dialogue sessions, encounters,
+deliveries, guidance, quest menus and the sidebar) all pass these types, so one kind of id cannot
+be confused with another or with an objective, item or dialogue id.
 
-Plain strings exist only at the edges, where `QuestId.of(...)` / `CampaignId.of(...)` and
-`value()` convert:
+Plain strings exist only at the edges, where `of(...)` and `value()` convert:
 
 | Edge | Where the conversion happens |
 |------|------------------------------|
-| Quest YAML | `QuestMapper` and `RequirementFactory`, after validation. Validators work on the raw config, so a blank id is reported as a configuration error instead of throwing. |
+| Quest YAML | `QuestMapper`, `RequirementFactory` and `ObjectiveFactory` (quest ids and the `npc` property), after validation. Validators work on the raw config, so a blank id is reported as a configuration error instead of throwing. |
+| NPC YAML | `NpcDefinitionMapper` converts `id` after checking for blank and duplicate ids on the raw `NpcEntryConfig`. |
 | Campaign YAML | SnakeYAML builds `QuestId` and `CampaignId` itself from the bean's typed fields and generic `List` setters via the single-string constructor. A blank campaign id fails parsing, and the loader logs and skips that file. |
 | Database | jOOQ DAOs call `value()` when writing and filtering, `of` when reading. |
-| Bukkit | Commands, item/player data (`QuestPinStorage`) and the feature-neutral menu kit (`bukkit.gui`, e.g. `StoryMenuOpener.openStory`) keep strings; the quest and campaign adapters convert. |
+| Bukkit | Commands, item/player data (`QuestPinStorage`), the NPC entity marker (`NpcKeys.npcId`, kept as string inside `BukkitNpcPresentationAdapter`) and the feature-neutral menu kit (`bukkit.gui`, e.g. `StoryMenuOpener.openStory`) keep strings; the quest, campaign and NPC adapters convert. |
 | Achievements, notifications | Their generic string identities stay (`AchievementTarget.CampaignId`, notification `subjectId`); listeners pass `value()`. |
 
 `toString()` of both records returns the raw value, so log messages and player-facing text are

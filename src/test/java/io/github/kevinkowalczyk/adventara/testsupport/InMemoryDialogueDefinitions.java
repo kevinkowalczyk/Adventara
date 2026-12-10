@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.testsupport;
 
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.DialogueDefinitionSource;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -9,14 +10,14 @@ import java.util.Optional;
 
 /** Map-backed dialogue catalogue for application tests. */
 public final class InMemoryDialogueDefinitions implements DialogueDefinitionSource {
-    private final Map<String, List<Dialogue>> byNpc = new HashMap<>();
+    private final Map<NpcId, List<Dialogue>> byNpc = new HashMap<>();
 
-    public void put(String npcId, Dialogue... dialogues) {
+    public void put(NpcId npcId, Dialogue... dialogues) {
         byNpc.put(npcId, List.of(dialogues));
     }
 
     @Override
-    public List<Dialogue> findByNpcId(String npcId) {
+    public List<Dialogue> findByNpcId(NpcId npcId) {
         return byNpc.getOrDefault(npcId, List.of());
     }
 

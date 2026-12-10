@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.npc.application.port;
 
 import io.github.kevinkowalczyk.adventara.npc.application.model.NpcPresentation;
 import io.github.kevinkowalczyk.adventara.npc.application.model.NpcPresentationResult;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import java.util.concurrent.CompletionStage;
 
 /**
@@ -31,7 +32,7 @@ public interface NpcPresentationPort {
      * @return actual removal, already-absent or platform-failure result
      * @throws NullPointerException if npcId is null
      */
-    CompletionStage<NpcPresentationResult> remove(String npcId);
+    CompletionStage<NpcPresentationResult> remove(NpcId npcId);
 
     /**
      * Stops accepting creation work and completes requests that have not started on a platform

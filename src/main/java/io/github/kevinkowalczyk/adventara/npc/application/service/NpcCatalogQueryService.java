@@ -3,6 +3,7 @@ package io.github.kevinkowalczyk.adventara.npc.application.service;
 import io.github.kevinkowalczyk.adventara.npc.application.port.NpcDefinitionSource;
 import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -15,7 +16,7 @@ public class NpcCatalogQueryService implements NpcCatalogQuery {
     private final NpcDefinitionSource definitions;
 
     @Override
-    public Optional<NpcDefinition> find(String npcId) {
+    public Optional<NpcDefinition> find(NpcId npcId) {
         return definitions.find(npcId);
     }
 
@@ -25,10 +26,10 @@ public class NpcCatalogQueryService implements NpcCatalogQuery {
     }
 
     @Override
-    public String displayNameOf(String npcId) {
+    public String displayNameOf(NpcId npcId) {
         return definitions.find(npcId)
                 .map(NpcDefinition::displayName)
                 .filter(name -> !name.isBlank())
-                .orElse(npcId);
+                .orElse(npcId.value());
     }
 }

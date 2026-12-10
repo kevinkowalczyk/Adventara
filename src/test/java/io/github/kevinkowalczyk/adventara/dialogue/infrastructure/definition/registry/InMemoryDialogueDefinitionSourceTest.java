@@ -6,6 +6,7 @@ import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.registry.DialogueRegistry;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
 import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcCatalogQuery;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -47,8 +48,8 @@ class InMemoryDialogueDefinitionSourceTest {
         DialogueDefinitionSource repository = new InMemoryDialogueDefinitionSource(registry, npcRepository);
 
         // Act
-        List<Dialogue> minerDialogues = repository.findByNpcId("miner");
-        List<Dialogue> farmerDialogues = repository.findByNpcId("farmer");
+        List<Dialogue> minerDialogues = repository.findByNpcId(NpcId.of("miner"));
+        List<Dialogue> farmerDialogues = repository.findByNpcId(NpcId.of("farmer"));
 
         // Assert
         assertThat(minerDialogues).as("an NPC should resolve its configured dialogue").containsExactly(dialogue);
@@ -92,7 +93,7 @@ class InMemoryDialogueDefinitionSourceTest {
     }
 
     private NpcDefinition npc(String id, String dialogueId) {
-        return new NpcDefinition(id, null, dialogueId == null ? List.of() : List.of(dialogueId),
+        return new NpcDefinition(NpcId.of(id), null, dialogueId == null ? List.of() : List.of(dialogueId),
                 "world", 0, 64, 0, 0);
     }
 }

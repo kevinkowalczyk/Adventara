@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.content;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.bootstrap.config.DefaultDefinitionConfig;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGuidanceAction;
@@ -263,9 +264,9 @@ class BundledCampaignGuidanceTest {
                 .filter(value -> campaigns.findCampaignIdForQuest(value.id()).isPresent()).findFirst().orElseThrow();
         var campaign = campaigns.findById(campaigns.findCampaignIdForQuest(quest.id()).orElseThrow()).orElseThrow();
         reset(campaign);
-        String npcId = quest.requirements().stream().filter(req -> req instanceof
+        NpcId npcId = quest.requirements().stream().filter(req -> req instanceof
                 TalkToNpcRequirement)
-                .map(req -> ((TalkToNpcRequirement) req).npc()).findFirst().orElseThrow();
+                .map(req -> ((TalkToNpcRequirement) req).npcId()).findFirst().orElseThrow();
         var npc = npcDefinitions.stream().filter(value -> value.id().equals(npcId)).findFirst().orElseThrow();
         dialogues.put(npcId, new Dialogue("menu_fixture", "start", Map.of("start",
                 new DialogueNode("A village needs a hand.", List.of(

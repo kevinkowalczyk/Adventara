@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.npc;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -42,7 +43,7 @@ import org.junit.jupiter.api.Test;
 
 class NpcQuestMenuServiceTest {
 
-    private static final String NPC = "farmer";
+    private static final NpcId NPC = NpcId.of("farmer");
 
     private final UUID player = UUID.randomUUID();
     private final InMemoryQuestStatusStore statuses = new InMemoryQuestStatusStore();
@@ -60,7 +61,7 @@ class NpcQuestMenuServiceTest {
             .objectives(List.of(
                     new DeliveryObjective("logs", "Oak logs", NPC, "oak_log", 12),
                     new DeliveryObjective("stone", "Stone", NPC, "stone", 4),
-                    new DeliveryObjective("elsewhere", "Coal", "miner", "coal", 4)))
+                    new DeliveryObjective("elsewhere", "Coal", NpcId.of("miner"), "coal", 4)))
             .build();
     private final Quest secret = Quest.builder().id(QuestId.of("secret")).name("Secret").method(Availability.DIALOGUE).build();
 
@@ -70,17 +71,17 @@ class NpcQuestMenuServiceTest {
             new QuestViewAssembler(
                     new QuestProgressService(new InMemoryQuestProgressStore(), catalog, new RecordingDomainEventPublisher()),
                     playerId -> List.of(),
-                    new InMemoryNpcCatalog(InMemoryNpcCatalog.npc(NPC, "Farmer Elin"))),
+                    new InMemoryNpcCatalog(InMemoryNpcCatalog.npc(NPC.value(), "Farmer Elin"))),
             new QuestStatusQueryService(statuses),
             catalog,
             new NpcQuestDirectory() {
                 @Override
-                public List<Quest> offersFor(String npcId) {
+                public List<Quest> offersFor(NpcId npcId) {
                     return npcId.equals(NPC) ? offers : List.of();
                 }
 
                 @Override
-                public List<Quest> deliveriesFor(String npcId) {
+                public List<Quest> deliveriesFor(NpcId npcId) {
                     return npcId.equals(NPC) ? deliveryQuests : List.of();
                 }
             },

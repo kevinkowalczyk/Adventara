@@ -20,6 +20,7 @@ import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterWave;
 import io.github.kevinkowalczyk.adventara.encounters.application.model.EncounterStartResult;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterDefinitionSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
@@ -86,7 +87,7 @@ public class EncounterSessionServiceContextTest {
             context.refresh();
             // Act
             EncounterSessionService service = context.getBean(EncounterSessionService.class);
-            EncounterStartResult result = service.start(UUID.randomUUID(), "farmer", "unknown")
+            EncounterStartResult result = service.start(UUID.randomUUID(), NpcId.of("farmer"), "unknown")
                     .toCompletableFuture().join();
             // Assert
             assertEquals(EncounterStartResult.UNKNOWN_ENCOUNTER, result);
@@ -116,7 +117,7 @@ public class EncounterSessionServiceContextTest {
             context.refresh();
             EncounterSessionService service = context.getBean(EncounterSessionService.class);
             // Act
-            EncounterStartResult result = service.start(UUID.randomUUID(), "farmer", "rescue")
+            EncounterStartResult result = service.start(UUID.randomUUID(), NpcId.of("farmer"), "rescue")
                     .toCompletableFuture().join();
             UUID sessionId = service.findSession("rescue").orElseThrow().id();
             boolean stopped = service.stop(sessionId).toCompletableFuture().join();
@@ -155,7 +156,7 @@ public class EncounterSessionServiceContextTest {
             context.refresh();
             EncounterSessionService service = context.getBean(EncounterSessionService.class);
             UUID playerId = UUID.randomUUID();
-            service.start(playerId, "farmer", "rescue").toCompletableFuture().join();
+            service.start(playerId, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
             // Act
             context.close();
             // Assert

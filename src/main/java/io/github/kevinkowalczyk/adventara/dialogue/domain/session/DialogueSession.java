@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.dialogue.domain.session;
 
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueNode;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import java.util.UUID;
 
 /**
@@ -20,7 +21,7 @@ import java.util.UUID;
  */
 public record DialogueSession(
         UUID id,
-        String npcId,
+        NpcId npcId,
         String speakerName,
         Dialogue dialogue,
         String nodeKey,
@@ -35,7 +36,7 @@ public record DialogueSession(
      * @param id identity of the new session
      * @param held keys held when the conversation starts; they trigger nothing until released
      */
-    public static DialogueSession begin(UUID id, String npcId, String speakerName,
+    public static DialogueSession begin(UUID id, NpcId npcId, String speakerName,
                                         Dialogue dialogue, DialogueNode visibleStart,
                                         DialogueInput held) {
         return new DialogueSession(id, npcId, speakerName, dialogue, dialogue.start(),

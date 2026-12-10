@@ -1,13 +1,14 @@
 package io.github.kevinkowalczyk.adventara.npc.application.port;
 
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import java.util.List;
 import java.util.Optional;
 
 /** Immutable catalogue of the configured NPCs, loaded once at startup. */
 public interface NpcDefinitionSource {
     /** @return the NPC, or empty for unknown IDs and {@code null} */
-    Optional<NpcDefinition> find(String npcId);
+    Optional<NpcDefinition> find(NpcId npcId);
 
     /**
      * @param worldName world the NPCs stand in

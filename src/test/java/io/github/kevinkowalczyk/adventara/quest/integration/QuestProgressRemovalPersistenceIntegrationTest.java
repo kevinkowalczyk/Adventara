@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.integration;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -62,7 +63,7 @@ class QuestProgressRemovalPersistenceIntegrationTest {
 
         player = UUID.randomUUID();
         eventBus.post(new PlayerJoinedEvent(player));
-        eventBus.post(new NpcInteractionEvent(player, QuestId.of(QUEST.value()), "miner"));
+        eventBus.post(new NpcInteractionEvent(player, QuestId.of(QUEST.value()), NpcId.of("miner")));
         eventBus.post(new QuestInteractionEvent(player, QuestId.of(QUEST.value())));
         assertThat(statusQuery.statusOf(player, QuestId.of(QUEST.value()))).contains(QuestStatus.ACTIVE);
     }

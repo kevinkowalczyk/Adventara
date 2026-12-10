@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.card;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.guidance.SidebarPresence;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.lore.LoreBuilder;
@@ -65,7 +66,7 @@ public final class QuestCardModel {
             Optional<CampaignSummary> campaign,
             SidebarPresence sidebar,
             Function<QuestId, String> questNames,
-            String npcId,
+            NpcId npcId,
             Map<String, Integer> carried
     ) {
         List<QuestCardAction> actions = new ArrayList<>();
@@ -92,11 +93,11 @@ public final class QuestCardModel {
     }
 
     /** Delivery objectives assigned to this NPC that still need items. */
-    public static List<DeliveryObjective> deliveriesTo(QuestView view, String npcId) {
+    public static List<DeliveryObjective> deliveriesTo(QuestView view, NpcId npcId) {
         return view.quest().objectives().stream()
                 .filter(DeliveryObjective.class::isInstance)
                 .map(DeliveryObjective.class::cast)
-                .filter(objective -> objective.npc().equals(npcId))
+                .filter(objective -> objective.npcId().equals(npcId))
                 .filter(objective -> QuestObjectives.current(view, objective) < objective.getAmount())
                 .toList();
     }
@@ -122,7 +123,7 @@ public final class QuestCardModel {
             Function<QuestId, String> questNames,
             List<QuestCardAction> actions,
             Map<String, Integer> carried,
-            Optional<String> npcId
+            Optional<NpcId> npcId
     ) {
         Quest quest = view.quest();
         StatusStyle style = QuestMenuTexts.style(view.status());
@@ -166,7 +167,7 @@ public final class QuestCardModel {
         }
     }
 
-    private static void appendCarried(LoreBuilder lore, QuestView view, String npcId, Map<String, Integer> carried) {
+    private static void appendCarried(LoreBuilder lore, QuestView view, NpcId npcId, Map<String, Integer> carried) {
         if (view.status() != QuestStatus.ACTIVE) {
             return;
         }

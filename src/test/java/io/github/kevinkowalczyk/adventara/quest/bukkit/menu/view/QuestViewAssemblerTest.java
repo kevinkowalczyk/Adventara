@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.view;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
@@ -32,7 +33,7 @@ class QuestViewAssemblerTest {
     private static final QuestId QUEST_KEY = QuestId.of("deliver_supplies");
     private static final QuestId COMPLETED_QUEST_KEY = QuestId.of("gather_supplies");
     private static final String OBJECTIVE_KEY = "logs";
-    private static final String NPC_ID = "village_guard";
+    private static final NpcId NPC_ID = NpcId.of("village_guard");
     private static final String NPC_NAME = "Village Guard";
     private static final int DELIVERED_LOGS = 4;
 
@@ -75,7 +76,7 @@ class QuestViewAssemblerTest {
     @Test
     void assemble_ShouldUseLockedStatusAndNpcIdWhenPlayerAndNpcDataAreMissing() {
         Quest quest = deliveryQuest();
-        when(npcRepository.displayNameOf(NPC_ID)).thenReturn(NPC_ID);
+        when(npcRepository.displayNameOf(NPC_ID)).thenReturn(NPC_ID.value());
         when(skillService.snapshotsOf(PLAYER_ID)).thenReturn(List.of());
         when(progressQuery.allProgressOf(PLAYER_ID)).thenReturn(Map.of());
 
@@ -86,14 +87,14 @@ class QuestViewAssemblerTest {
         assertThat(view.status()).isEqualTo(QuestStatus.LOCKED);
         assertThat(view.progress()).isEmpty();
         assertThat(view.requirementContext().activatedViaNpc()).isEmpty();
-        assertThat(view.npcDisplayNames()).containsEntry(NPC_ID, NPC_ID);
+        assertThat(view.npcDisplayNames()).containsEntry(NPC_ID, NPC_ID.value());
     }
 
     @Test
     void assemble_ShouldOnlyCountTheNpcRequirementForTheNpcMenu() {
         // Arrange
         Quest quest = deliveryQuest();
-        when(npcRepository.displayNameOf(NPC_ID)).thenReturn(NPC_ID);
+        when(npcRepository.displayNameOf(NPC_ID)).thenReturn(NPC_ID.value());
         when(skillService.snapshotsOf(PLAYER_ID)).thenReturn(List.of());
         when(progressQuery.allProgressOf(PLAYER_ID)).thenReturn(Map.of());
         QuestViewAssembler assembler =

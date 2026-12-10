@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.card;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -22,9 +23,9 @@ class QuestWaypointModelTest {
     private final Quest quest = Quest.builder().id(QuestId.of("hunt")).name("Hunt").objectives(List.of(
             new EntityKillObjective("kill", "Hunt spiders", new EnemyKey("minecraft:spider"), 4,
                     Optional.of(new QuestArea("world", 10, -20, 8, Optional.of("Treeline")))),
-            new DeliveryObjective("deliver", "Bring logs", "farmer", "minecraft:oak_log", 12)))
+            new DeliveryObjective("deliver", "Bring logs", NpcId.of("farmer"), "minecraft:oak_log", 12)))
             .build();
-    private final NpcDefinition farmer = new NpcDefinition("farmer", "Farmer Elin", List.of(),
+    private final NpcDefinition farmer = new NpcDefinition(NpcId.of("farmer"), "Farmer Elin", List.of(),
             "world", 40, 65, 80, 0);
 
     @Test

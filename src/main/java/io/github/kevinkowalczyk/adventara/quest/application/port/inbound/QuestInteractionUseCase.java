@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.port.inbound;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.lifecycle.AcceptanceResult;
 import java.util.UUID;
@@ -22,7 +23,7 @@ public interface QuestInteractionUseCase {
      * in, unlocked quests are accepted and locked quests are unlocked and accepted at once if all
      * requirements, including talking to this NPC, are met.
      */
-    void interactAtNpc(UUID player, QuestId questId, String npcId);
+    void interactAtNpc(UUID player, QuestId questId, NpcId npcId);
 
     /**
      * Starts a quest offered by a dialogue choice. Locked quests are unlocked without checking

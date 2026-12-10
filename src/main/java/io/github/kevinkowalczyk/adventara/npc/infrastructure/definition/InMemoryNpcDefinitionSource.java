@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.npc.infrastructure.definition;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.shared.domain.ChunkKeys;
 import io.github.kevinkowalczyk.adventara.npc.application.port.NpcDefinitionSource;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
@@ -17,7 +18,7 @@ import org.springframework.stereotype.Component;
 /** Serves the NPC definitions loaded at startup from memory. */
 @Component
 public class InMemoryNpcDefinitionSource implements NpcDefinitionSource {
-    private final Map<String, NpcDefinition> npcsById = new LinkedHashMap<>();
+    private final Map<NpcId, NpcDefinition> npcsById = new LinkedHashMap<>();
     private final Map<String, Long2ObjectMap<List<NpcDefinition>>> npcsByChunk = new HashMap<>();
 
     public InMemoryNpcDefinitionSource(List<NpcDefinition> definitions) {
@@ -35,7 +36,7 @@ public class InMemoryNpcDefinitionSource implements NpcDefinitionSource {
     }
 
     @Override
-    public Optional<NpcDefinition> find(String npcId) {
+    public Optional<NpcDefinition> find(NpcId npcId) {
         return npcId == null ? Optional.empty() : Optional.ofNullable(npcsById.get(npcId));
     }
 

@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.dialogue.application.port.inbound;
 
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.condition.ConditionContext;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import java.util.UUID;
 
 /**
@@ -19,5 +20,5 @@ public interface DialogueSelectionQuery {
      * @param npcId NPC whose configured dialogues are considered
      * @return whether one of the NPC's dialogues is available for the context
      */
-    boolean hasSelectedDialogue(ConditionContext context, String npcId);
+    boolean hasSelectedDialogue(ConditionContext context, NpcId npcId);
 }

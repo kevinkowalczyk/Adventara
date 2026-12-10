@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.detail;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -49,7 +50,7 @@ class QuestDetailMenuMockBukkitTest extends MockBukkitTestBase {
                 .objectives(List.of(new BlockObjective(
                         "logs", "Chop the logs", BlockKey.minecraft("oak_log"), 3)))
                 .rewards(List.of(new ItemReward("excalibur", 1)))
-                .requirements(List.of(new TalkToNpcRequirement("elin")))
+                .requirements(List.of(new TalkToNpcRequirement(NpcId.of("elin"))))
                 .build();
         QuestMenuMockBukkitFixture fixture = new QuestMenuMockBukkitFixture(plugin, List.of(quest));
         fixture.registerMenuClickListener(server, plugin);
@@ -86,7 +87,7 @@ class QuestDetailMenuMockBukkitTest extends MockBukkitTestBase {
                 .method(Availability.DEFAULT)
                 .questType(QuestType.FARMING)
                 .objectives(List.of(new DeliveryObjective(
-                        "logs", "Deliver oak logs", "elin", "oak_log", 4)))
+                        "logs", "Deliver oak logs", NpcId.of("elin"), "oak_log", 4)))
                 .rewards(List.of(new ItemReward("excalibur", 1)))
                 .build();
         QuestMenuMockBukkitFixture fixture = new QuestMenuMockBukkitFixture(plugin, List.of(quest));
@@ -122,7 +123,7 @@ class QuestDetailMenuMockBukkitTest extends MockBukkitTestBase {
     }
 
     private static NpcDefinition npc(String id, String name) {
-        return new NpcDefinition(id, name, List.of(), "world", 30, 64, 40, 0);
+        return new NpcDefinition(NpcId.of(id), name, List.of(), "world", 30, 64, 40, 0);
     }
 
     private static final class EmptyParentMenu extends AdventaraMenu {

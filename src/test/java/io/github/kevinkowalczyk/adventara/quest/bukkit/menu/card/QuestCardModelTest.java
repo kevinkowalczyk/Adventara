@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.card;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -113,7 +114,7 @@ class QuestCardModelTest {
     @Test
     void journalCard_ShouldNameUnmetRequirementsOfLockedQuests() {
         Quest quest = defend().toBuilder()
-                .requirements(List.of(new CompletedQuestRequirement(QuestId.of("timber")), new TalkToNpcRequirement("farmer")))
+                .requirements(List.of(new CompletedQuestRequirement(QuestId.of("timber")), new TalkToNpcRequirement(NpcId.of("farmer"))))
                 .build();
 
         QuestCard card = QuestCardModel.journalCard(
@@ -152,11 +153,11 @@ class QuestCardModelTest {
 
     @Test
     void npcCard_ShouldAcceptLockedQuestsTheNpcCanUnlockInOneClick() {
-        Quest quest = defend().toBuilder().requirements(List.of(new TalkToNpcRequirement("farmer"))).build();
+        Quest quest = defend().toBuilder().requirements(List.of(new TalkToNpcRequirement(NpcId.of("farmer")))).build();
         QuestView atNpc = new QuestView(quest, QuestStatus.LOCKED, Map.of(),
-                new RequirementContext(Set.of(), List.of(), Optional.of("farmer")), Map.of("farmer", "Farmer Elin"));
+                new RequirementContext(Set.of(), List.of(), Optional.of(NpcId.of("farmer"))), Map.of(NpcId.of("farmer"), "Farmer Elin"));
 
-        QuestCard card = QuestCardModel.npcCard(atNpc, Optional.empty(), SidebarPresence.HIDDEN, NAMES, "farmer", Map.of());
+        QuestCard card = QuestCardModel.npcCard(atNpc, Optional.empty(), SidebarPresence.HIDDEN, NAMES, NpcId.of("farmer"), Map.of());
 
         assertThat(card.actions()).containsExactly(QuestCardAction.OPEN_DETAILS, QuestCardAction.ACCEPT);
         assertThat(card.lore().plainLines()).doesNotContain("✖ Talk to Farmer Elin");
@@ -165,11 +166,11 @@ class QuestCardModelTest {
     @Test
     void npcCard_ShouldNotAcceptLockedQuestsWithOtherUnmetRequirements() {
         Quest quest = defend().toBuilder().requirements(List.of(
-                new TalkToNpcRequirement("farmer"), new CompletedQuestRequirement(QuestId.of("timber")))).build();
+                new TalkToNpcRequirement(NpcId.of("farmer")), new CompletedQuestRequirement(QuestId.of("timber")))).build();
         QuestView atNpc = new QuestView(quest, QuestStatus.LOCKED, Map.of(),
-                new RequirementContext(Set.of(), List.of(), Optional.of("farmer")), Map.of());
+                new RequirementContext(Set.of(), List.of(), Optional.of(NpcId.of("farmer"))), Map.of());
 
-        QuestCard card = QuestCardModel.npcCard(atNpc, Optional.empty(), SidebarPresence.HIDDEN, NAMES, "farmer", Map.of());
+        QuestCard card = QuestCardModel.npcCard(atNpc, Optional.empty(), SidebarPresence.HIDDEN, NAMES, NpcId.of("farmer"), Map.of());
 
         assertThat(card.actions()).containsExactly(QuestCardAction.OPEN_DETAILS);
         assertThat(card.lore().plainLines()).contains("✖ Complete Name of timber");
@@ -178,12 +179,12 @@ class QuestCardModelTest {
     @Test
     void npcCard_ShouldShowCarriedItemsAndOfferDeliveryOnlyWhenSomethingCanBeDelivered() {
         Quest quest = Quest.builder().id(QuestId.of("firewood")).name("Firewood for Elin").questType(QuestType.FARMING)
-                .objectives(List.of(new DeliveryObjective("logs", "Bring oak logs", "farmer", "oak_log", 12)))
+                .objectives(List.of(new DeliveryObjective("logs", "Bring oak logs", NpcId.of("farmer"), "oak_log", 12)))
                 .build();
         QuestView view = view(quest, QuestStatus.ACTIVE, Map.of("logs", 4));
 
-        QuestCard carrying = QuestCardModel.npcCard(view, Optional.empty(), SidebarPresence.HIDDEN, NAMES, "farmer", Map.of("logs", 20));
-        QuestCard empty = QuestCardModel.npcCard(view, Optional.empty(), SidebarPresence.HIDDEN, NAMES, "farmer", Map.of());
+        QuestCard carrying = QuestCardModel.npcCard(view, Optional.empty(), SidebarPresence.HIDDEN, NAMES, NpcId.of("farmer"), Map.of("logs", 20));
+        QuestCard empty = QuestCardModel.npcCard(view, Optional.empty(), SidebarPresence.HIDDEN, NAMES, NpcId.of("farmer"), Map.of());
 
         assertThat(carrying.lore().plainLines()).contains("You carry 8 / 8 Oak Log", "▸ Shift + Left-click · Deliver");
         assertThat(carrying.actions()).contains(QuestCardAction.DELIVER);
@@ -194,11 +195,11 @@ class QuestCardModelTest {
     @Test
     void npcCard_ShouldNotOfferDeliveriesMeantForAnotherNpc() {
         Quest quest = Quest.builder().id(QuestId.of("stones")).name("Stones for the Wall")
-                .objectives(List.of(new DeliveryObjective("stone", "Cobblestone", "captain", "cobblestone", 32)))
+                .objectives(List.of(new DeliveryObjective("stone", "Cobblestone", NpcId.of("captain"), "cobblestone", 32)))
                 .build();
 
         QuestCard card = QuestCardModel.npcCard(view(quest, QuestStatus.ACTIVE, Map.of()),
-                Optional.empty(), SidebarPresence.HIDDEN, NAMES, "farmer", Map.of("stone", 64));
+                Optional.empty(), SidebarPresence.HIDDEN, NAMES, NpcId.of("farmer"), Map.of("stone", 64));
 
         assertThat(card.actions()).doesNotContain(QuestCardAction.DELIVER);
         assertThat(card.lore().plainLines()).noneMatch(line -> line.startsWith("You carry"));
@@ -219,6 +220,6 @@ class QuestCardModelTest {
     static QuestView view(Quest quest, QuestStatus status, Map<String, Integer> progress) {
         return new QuestView(quest, status, progress,
                 new RequirementContext(Set.of(), List.of(), Optional.empty()),
-                Map.of("farmer", "Farmer Elin"));
+                Map.of(NpcId.of("farmer"), "Farmer Elin"));
     }
 }

@@ -4,12 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class InMemoryNpcDefinitionSourceTest {
     private static NpcDefinition npc(String id, String world, double x, double z) {
-        return new NpcDefinition(id, null, null, world, x, 64, z, 0);
+        return new NpcDefinition(NpcId.of(id), null, null, world, x, 64, z, 0);
     }
 
     @Test
@@ -35,8 +36,8 @@ class InMemoryNpcDefinitionSourceTest {
         var repository = new InMemoryNpcDefinitionSource(List.of(npc("a", "world", 1, 1)));
 
         assertThat(repository.find(null)).isEmpty();
-        assertThat(repository.find("missing")).isEmpty();
-        assertThat(repository.find("a")).isPresent();
+        assertThat(repository.find(NpcId.of("missing"))).isEmpty();
+        assertThat(repository.find(NpcId.of("a"))).isPresent();
     }
 
     @Test

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.AdventaraMenu;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.style.MenuFeedback;
@@ -40,7 +41,7 @@ public class QuestMenuActions {
      * Accepts or claims the quest: through the journal, or at the NPC whose menu is open, where a
      * locked quest is unlocked and accepted at once. Uses the same events as before the rebuild.
      */
-    public void interact(Player player, QuestId questId, Optional<String> npcId, AdventaraMenu menu) {
+    public void interact(Player player, QuestId questId, Optional<NpcId> npcId, AdventaraMenu menu) {
         interact(player, questId, npcId, menu::render);
     }
 
@@ -52,7 +53,7 @@ public class QuestMenuActions {
     private void interact(
             Player player,
             QuestId questId,
-            Optional<String> npcId,
+            Optional<NpcId> npcId,
             Runnable afterAction
     ) {
         UUID playerId = player.getUniqueId();

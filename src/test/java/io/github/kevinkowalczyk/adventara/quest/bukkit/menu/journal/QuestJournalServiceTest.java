@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.journal;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.service.RewardItemCatalogQueryService;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -52,7 +53,7 @@ class QuestJournalServiceTest {
     private final QuestCatalogService catalog = InMemoryQuestDefinitions.catalogOf(List.of(
             quest("harvest"), quest("firewood"), quest("timber"), quest("defend"),
             quest("side_ready"), quest("side_active"),
-            quest("npc_offer").toBuilder().requirements(List.of(new TalkToNpcRequirement("farmer"))).build(),
+            quest("npc_offer").toBuilder().requirements(List.of(new TalkToNpcRequirement(NpcId.of("farmer")))).build(),
             quest("secret").toBuilder().method(Availability.DIALOGUE).build()));
 
     private final QuestJournalService journal = new QuestJournalService(
@@ -141,7 +142,7 @@ class QuestJournalServiceTest {
     @Test
     void detail_ShouldResolveTheCampaignAndTheNpcContext() {
         QuestDetail inJournal = journal.detail(player, QuestId.of("npc_offer"), TrackedQuests.NONE, Optional.empty()).orElseThrow();
-        QuestDetail atNpc = journal.detail(player, QuestId.of("npc_offer"), TrackedQuests.NONE, Optional.of("farmer")).orElseThrow();
+        QuestDetail atNpc = journal.detail(player, QuestId.of("npc_offer"), TrackedQuests.NONE, Optional.of(NpcId.of("farmer"))).orElseThrow();
 
         assertThat(inJournal.campaign()).get().extracting(summary -> summary.campaignId()).isEqualTo(CampaignId.of("alarm"));
         assertThat(inJournal.primaryAction()).isEmpty();

@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.testsupport;
 
 import io.github.kevinkowalczyk.adventara.npc.application.model.NpcPresentationResult;
 import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcPresentationUseCase;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -15,7 +16,7 @@ public final class RecordingNpcPresentationUseCase implements NpcPresentationUse
     private int shutdownCalls;
 
     @Override
-    public CompletionStage<Map<String, NpcPresentationResult>> initializeChunk(
+    public CompletionStage<Map<NpcId, NpcPresentationResult>> initializeChunk(
             String worldName,
             int chunkX,
             int chunkZ
@@ -25,7 +26,7 @@ public final class RecordingNpcPresentationUseCase implements NpcPresentationUse
     }
 
     @Override
-    public CompletionStage<Map<String, NpcPresentationResult>> removeChunk(
+    public CompletionStage<Map<NpcId, NpcPresentationResult>> removeChunk(
             String worldName,
             int chunkX,
             int chunkZ
@@ -35,7 +36,7 @@ public final class RecordingNpcPresentationUseCase implements NpcPresentationUse
     }
 
     @Override
-    public CompletionStage<Map<String, NpcPresentationResult>> shutdown() {
+    public CompletionStage<Map<NpcId, NpcPresentationResult>> shutdown() {
         shutdownCalls++;
         return CompletableFuture.completedFuture(Map.of());
     }

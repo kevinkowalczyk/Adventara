@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGuidance;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGuidanceAction;
@@ -189,9 +190,9 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
 
     /** Deduplicates loaded NPC definitions and orders their IDs before any offer query runs. */
     private List<NpcDefinition> loadKnownNpcs() {
-        Map<String, NpcDefinition> definitionsById = new TreeMap<>();
+        Map<NpcId, NpcDefinition> definitionsById = new TreeMap<>();
         for (NpcDefinition npc : npcCatalog.all()) {
-            if (npc != null && !npc.id().isBlank()) {
+            if (npc != null) {
                 definitionsById.putIfAbsent(npc.id(), npc);
             }
         }
@@ -359,7 +360,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
                 ))
                 .thenComparingInt(step -> sameQuestPriority(step.action()))
                 .thenComparing(step -> step.contact()
-                        .map(CampaignGuidanceContact::npcId)
+                        .map(contact -> contact.npcId().value())
                         .orElse(""))
                 .thenComparingInt(step -> actionTieBreak(step.action()));
     }

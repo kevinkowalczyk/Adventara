@@ -4,6 +4,7 @@ import io.github.kevinkowalczyk.adventara.npc.application.model.NpcPresentation;
 import io.github.kevinkowalczyk.adventara.npc.application.port.NpcPresentationPort;
 import io.github.kevinkowalczyk.adventara.npc.application.model.NpcPresentationResult;
 import io.github.kevinkowalczyk.adventara.npc.bukkit.NpcKeys;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.papermc.paper.threadedregions.scheduler.EntityScheduler;
 import java.util.ArrayDeque;
 import java.util.Objects;
@@ -50,13 +51,13 @@ public final class BukkitNpcPresentationAdapter implements NpcPresentationPort {
     @Override
     public CompletionStage<NpcPresentationResult> ensurePresent(NpcPresentation presentation) {
         Objects.requireNonNull(presentation, "presentation");
-        return enqueue(presentation.id(), new Request(presentation, true));
+        return enqueue(presentation.id().value(), new Request(presentation, true));
     }
 
     @Override
-    public CompletionStage<NpcPresentationResult> remove(String npcId) {
+    public CompletionStage<NpcPresentationResult> remove(NpcId npcId) {
         Objects.requireNonNull(npcId, "npcId");
-        return enqueue(npcId, new Request(null, false));
+        return enqueue(npcId.value(), new Request(null, false));
     }
 
     /**

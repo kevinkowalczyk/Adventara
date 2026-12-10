@@ -3,6 +3,7 @@ package io.github.kevinkowalczyk.adventara.npc.bukkit.listener;
 import io.github.kevinkowalczyk.adventara.npc.application.model.NpcPresentationResult;
 import io.github.kevinkowalczyk.adventara.npc.application.model.NpcPresentationStatus;
 import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcPresentationUseCase;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import jakarta.annotation.PreDestroy;
 import java.util.Map;
 import java.util.concurrent.CompletionStage;
@@ -64,7 +65,7 @@ public class NpcSpawner implements Listener {
     /** Reports the eventual outcome without blocking a region or assuming scheduled work succeeded. */
     private void observe(
             String operation,
-            CompletionStage<Map<String, NpcPresentationResult>> pending
+            CompletionStage<Map<NpcId, NpcPresentationResult>> pending
     ) {
         pending.whenComplete((results, failure) -> {
             if (failure != null) {

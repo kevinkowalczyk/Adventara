@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.InstanceOfAssertFactories.list;
 
 import io.github.kevinkowalczyk.adventara.TestConfig;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.DeliveryObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
@@ -28,7 +29,7 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 class QuestCatalogIntegrationTest {
 
     private static final String DELIVERY_OBJECTIVE_KEY = "barricade_supplies";
-    private static final String DELIVERY_NPC_ID = "miner";
+    private static final NpcId DELIVERY_NPC_ID = NpcId.of("miner");
     private static final String DELIVERY_ITEM = "oak_log";
 
     @Autowired
@@ -73,7 +74,7 @@ class QuestCatalogIntegrationTest {
                 .isInstanceOf(DeliveryObjective.class)
                 .satisfies(objective -> {
                     DeliveryObjective delivery = (DeliveryObjective) objective;
-                    assertThat(delivery.npc()).isEqualTo(DELIVERY_NPC_ID);
+                    assertThat(delivery.npcId()).isEqualTo(DELIVERY_NPC_ID);
                     assertThat(delivery.item()).isEqualTo(DELIVERY_ITEM);
                     assertThat(delivery.amount()).isEqualTo(12);
                 });

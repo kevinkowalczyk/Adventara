@@ -26,6 +26,7 @@ import io.github.kevinkowalczyk.adventara.delivery.application.port.inbound.Ques
 import io.github.kevinkowalczyk.adventara.delivery.domain.DeliveryResult;
 import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusQuery;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestCatalogService;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestStatusQueryService;
@@ -212,14 +213,14 @@ public final class QuestMenuMockBukkitFixture {
     /** Mutable NPC definitions shared by the quest detail waypoint and NPC display-name queries. */
     public static final class InMemoryNpcCatalog implements NpcCatalogQuery {
 
-        private final Map<String, NpcDefinition> definitions = new HashMap<>();
+        private final Map<NpcId, NpcDefinition> definitions = new HashMap<>();
 
         public void put(NpcDefinition definition) {
             definitions.put(definition.id(), definition);
         }
 
         @Override
-        public Optional<NpcDefinition> find(String npcId) {
+        public Optional<NpcDefinition> find(NpcId npcId) {
             return Optional.ofNullable(definitions.get(npcId));
         }
 
@@ -229,10 +230,10 @@ public final class QuestMenuMockBukkitFixture {
         }
 
         @Override
-        public String displayNameOf(String npcId) {
+        public String displayNameOf(NpcId npcId) {
             return find(npcId).map(NpcDefinition::displayName)
                     .filter(name -> name != null && !name.isBlank())
-                    .orElse(npcId);
+                    .orElse(npcId.value());
         }
     }
 
@@ -267,12 +268,12 @@ public final class QuestMenuMockBukkitFixture {
 
         @Override
         public DeliveryResult deliver(
-                UUID playerId, String npcId, QuestId questId, String objectiveKey) {
+                UUID playerId, NpcId npcId, QuestId questId, String objectiveKey) {
             calls.add(new DeliveryCall(playerId, npcId, questId, objectiveKey));
             return results.getOrDefault(objectiveKey, DeliveryResult.NOT_ENOUGH_ITEMS);
         }
     }
 
-    public record DeliveryCall(UUID playerId, String npcId, QuestId questId, String objectiveKey) {
+    public record DeliveryCall(UUID playerId, NpcId npcId, QuestId questId, String objectiveKey) {
     }
 }

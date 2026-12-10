@@ -6,6 +6,7 @@ import io.github.kevinkowalczyk.adventara.npc.application.model.NpcPresentationS
 import io.github.kevinkowalczyk.adventara.npc.application.port.NpcPresentationPort;
 import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcPresentationUseCase;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.npc.application.port.NpcDefinitionSource;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -26,7 +27,7 @@ public final class NpcPresentationService implements NpcPresentationUseCase {
     private final NpcDefinitionSource repository;
     private final NpcPresentationPort port;
     private final Object lifecycleLock = new Object();
-    private final Map<String, NpcLane> lanes = new HashMap<>();
+    private final Map<NpcId, NpcLane> lanes = new HashMap<>();
     private boolean shutdownRequested;
 
     public NpcPresentationService(NpcDefinitionSource repository, NpcPresentationPort port) {
@@ -35,13 +36,13 @@ public final class NpcPresentationService implements NpcPresentationUseCase {
     }
 
     @Override
-    public CompletionStage<Map<String, NpcPresentationResult>> initializeChunk(
+    public CompletionStage<Map<NpcId, NpcPresentationResult>> initializeChunk(
             String worldName,
             int chunkX,
             int chunkZ
     ) {
         List<NpcPresentation> snapshot = snapshot(worldName, chunkX, chunkZ);
-        Map<String, CompletableFuture<NpcPresentationResult>> results = new TreeMap<>();
+        Map<NpcId, CompletableFuture<NpcPresentationResult>> results = new TreeMap<>();
         List<NpcLane> toStart = new ArrayList<>();
         synchronized (lifecycleLock) {
             for (NpcPresentation presentation : snapshot) {
@@ -64,13 +65,13 @@ public final class NpcPresentationService implements NpcPresentationUseCase {
     }
 
     @Override
-    public CompletionStage<Map<String, NpcPresentationResult>> removeChunk(
+    public CompletionStage<Map<NpcId, NpcPresentationResult>> removeChunk(
             String worldName,
             int chunkX,
             int chunkZ
     ) {
         List<NpcPresentation> snapshot = snapshot(worldName, chunkX, chunkZ);
-        Map<String, CompletableFuture<NpcPresentationResult>> results = new TreeMap<>();
+        Map<NpcId, CompletableFuture<NpcPresentationResult>> results = new TreeMap<>();
         List<NpcLane> toStart = new ArrayList<>();
         synchronized (lifecycleLock) {
             for (NpcPresentation presentation : snapshot) {
@@ -87,15 +88,15 @@ public final class NpcPresentationService implements NpcPresentationUseCase {
     }
 
     @Override
-    public CompletionStage<Map<String, NpcPresentationResult>> shutdown() {
+    public CompletionStage<Map<NpcId, NpcPresentationResult>> shutdown() {
         // Stop new creations first; the port synchronizes on its own lanes, so this runs outside
         // the lifecycle lock.
         port.stopAccepting();
-        Map<String, CompletableFuture<NpcPresentationResult>> results = new TreeMap<>();
+        Map<NpcId, CompletableFuture<NpcPresentationResult>> results = new TreeMap<>();
         List<NpcLane> toStart = new ArrayList<>();
         synchronized (lifecycleLock) {
             shutdownRequested = true;
-            for (Map.Entry<String, NpcLane> entry : new TreeMap<>(lanes).entrySet()) {
+            for (Map.Entry<NpcId, NpcLane> entry : new TreeMap<>(lanes).entrySet()) {
                 EnqueuedOperation removal = entry.getValue().enqueueRemove();
                 results.put(entry.getKey(), removal.result());
                 if (removal.start()) {
@@ -113,7 +114,7 @@ public final class NpcPresentationService implements NpcPresentationUseCase {
         if (definitions == null || definitions.isEmpty()) {
             return List.of();
         }
-        Map<String, NpcPresentation> presentations = new TreeMap<>();
+        Map<NpcId, NpcPresentation> presentations = new TreeMap<>();
         for (NpcDefinition definition : definitions) {
             NpcPresentation presentation = new NpcPresentation(
                     definition.id(),
@@ -190,11 +191,11 @@ public final class NpcPresentationService implements NpcPresentationUseCase {
     }
 
     /** Returns an immutable, id-sorted batch after every member has completed. */
-    private CompletionStage<Map<String, NpcPresentationResult>> collect(
-            Map<String, CompletableFuture<NpcPresentationResult>> results) {
+    private CompletionStage<Map<NpcId, NpcPresentationResult>> collect(
+            Map<NpcId, CompletableFuture<NpcPresentationResult>> results) {
         CompletableFuture<?>[] futures = results.values().toArray(CompletableFuture[]::new);
         return CompletableFuture.allOf(futures).thenApply(ignored -> {
-            Map<String, NpcPresentationResult> completedResults = new TreeMap<>();
+            Map<NpcId, NpcPresentationResult> completedResults = new TreeMap<>();
             results.forEach((id, result) -> completedResults.put(id, result.join()));
             return Collections.unmodifiableMap(completedResults);
         });
@@ -208,13 +209,13 @@ public final class NpcPresentationService implements NpcPresentationUseCase {
 
     /** Holds one NPC's ordered requests and starts each only after its predecessor completes. */
     private final class NpcLane {
-        private final String npcId;
+        private final NpcId npcId;
         private final ArrayDeque<Operation> queue = new ArrayDeque<>();
         private boolean running;
         private Operation pendingCreate;
 
         /** Creates a lane whose removals always target the same NPC. */
-        private NpcLane(String npcId) {
+        private NpcLane(NpcId npcId) {
             this.npcId = npcId;
         }
 
@@ -256,13 +257,13 @@ public final class NpcPresentationService implements NpcPresentationUseCase {
 
     /** A single create or remove request and the future shared with its callers. */
     private static final class Operation {
-        private final String npcId;
+        private final NpcId npcId;
         private final NpcPresentation presentation;
         private final boolean create;
         private final CompletableFuture<NpcPresentationResult> result = new CompletableFuture<>();
 
         /** Captures the target id and create payload for a queued port call. */
-        private Operation(String npcId, NpcPresentation presentation, boolean create) {
+        private Operation(NpcId npcId, NpcPresentation presentation, boolean create) {
             this.npcId = npcId;
             this.presentation = presentation;
             this.create = create;

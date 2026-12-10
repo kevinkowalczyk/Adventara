@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -20,7 +21,7 @@ class CampaignGuidancePresenterTest {
     @Test
     void present_ShouldFormatAllActionsAndPreserveConfiguredNames() {
         // Arrange
-        CampaignGuidanceContact elin = new CampaignGuidanceContact("farmer_elin", "Farmer Elin");
+        CampaignGuidanceContact elin = new CampaignGuidanceContact(NpcId.of("farmer_elin"), "Farmer Elin");
         CampaignGuidance guidance = new CampaignGuidance(
                 4,
                 CampaignGuidanceState.AVAILABLE,

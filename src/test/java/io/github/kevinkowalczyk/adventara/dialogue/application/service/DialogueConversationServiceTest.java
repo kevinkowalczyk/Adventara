@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.dialogue.application.service;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -33,7 +34,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class DialogueConversationServiceTest {
-    private static final String NPC = "miner";
+    private static final NpcId NPC = NpcId.of("miner");
     private static final UUID PLAYER = UUID.randomUUID();
     private static final DialogueInput NONE = DialogueInput.NONE;
     private static final DialogueInput UP = new DialogueInput(true, false, false, false);
@@ -101,15 +102,15 @@ class DialogueConversationServiceTest {
 
     @Test
     void start_ShouldFallBackToTheNpcIdWithoutDisplayName() {
-        when(npcs.displayNameOf(NPC)).thenReturn(NPC);
+        when(npcs.displayNameOf(NPC)).thenReturn(NPC.value());
         givenDialogue(close("Leave"));
 
         service.start(PLAYER, NPC, NONE);
-        assertThat(presenter.lastView().speakerName()).isEqualTo(NPC);
+        assertThat(presenter.lastView().speakerName()).isEqualTo(NPC.value());
 
-        when(npcs.displayNameOf(NPC)).thenReturn(NPC);
+        when(npcs.displayNameOf(NPC)).thenReturn(NPC.value());
         service.start(PLAYER, NPC, NONE);
-        assertThat(presenter.lastView().speakerName()).isEqualTo(NPC);
+        assertThat(presenter.lastView().speakerName()).isEqualTo(NPC.value());
     }
 
     @Test

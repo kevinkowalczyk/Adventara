@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.npc;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -34,13 +35,13 @@ class NpcQuestMenuMockBukkitTest extends MockBukkitTestBase {
                 .questType(QuestType.FARMING)
                 .objectives(List.of(new BlockObjective(
                         "logs", "Gather logs", BlockKey.minecraft("oak_log"), 3)))
-                .requirements(List.of(new TalkToNpcRequirement("elin")))
+                .requirements(List.of(new TalkToNpcRequirement(NpcId.of("elin"))))
                 .build();
         QuestMenuMockBukkitFixture fixture = new QuestMenuMockBukkitFixture(plugin, List.of(offer));
         fixture.registerMenuClickListener(server, plugin);
         fixture.questStatusStore.put(player.getUniqueId(), offer.id(), QuestStatus.LOCKED);
 
-        NpcQuestMenu menu = new NpcQuestMenu(player, "elin", "Elin", fixture.npcMenus);
+        NpcQuestMenu menu = new NpcQuestMenu(player, NpcId.of("elin"), "Elin", fixture.npcMenus);
         menu.open(player);
 
         assertThat(openTop(player).getSize()).isEqualTo(54);
@@ -55,7 +56,7 @@ class NpcQuestMenuMockBukkitTest extends MockBukkitTestBase {
                 .satisfies(event -> {
                     assertThat(event.getPlayer()).isEqualTo(player.getUniqueId());
                     assertThat(event.getQuestId()).isEqualTo(QuestId.of("talk_to_elin"));
-                    assertThat(event.getNpcId()).isEqualTo("elin");
+                    assertThat(event.getNpcId()).isEqualTo(NpcId.of("elin"));
                 });
         assertThat(openTop(player).getHolder()).isSameAs(menu);
     }
@@ -69,7 +70,7 @@ class NpcQuestMenuMockBukkitTest extends MockBukkitTestBase {
                 .method(Availability.DEFAULT)
                 .questType(QuestType.FARMING)
                 .objectives(List.of(new DeliveryObjective(
-                        "apples", "Deliver apples", "elin", "apple", 5)))
+                        "apples", "Deliver apples", NpcId.of("elin"), "apple", 5)))
                 .build();
         QuestMenuMockBukkitFixture fixture = new QuestMenuMockBukkitFixture(
                 plugin, List.of(delivery));
@@ -78,7 +79,7 @@ class NpcQuestMenuMockBukkitTest extends MockBukkitTestBase {
         fixture.deliveryReadiness.put(player.getUniqueId(), "apple", 3);
         fixture.deliveries.resultFor("apples", DeliveryResult.SUCCESS);
 
-        NpcQuestMenu menu = new NpcQuestMenu(player, "elin", "Elin", fixture.npcMenus);
+        NpcQuestMenu menu = new NpcQuestMenu(player, NpcId.of("elin"), "Elin", fixture.npcMenus);
         menu.open(player);
 
         assertThat(openTop(player).getItem(10).getType()).isEqualTo(Material.APPLE);
@@ -91,7 +92,7 @@ class NpcQuestMenuMockBukkitTest extends MockBukkitTestBase {
         dispatchClick(player, 10, ClickType.SHIFT_LEFT);
         assertThat(fixture.deliveries.calls()).containsExactly(
                 new QuestMenuMockBukkitFixture.DeliveryCall(
-                        player.getUniqueId(), "elin", QuestId.of("deliver_apples"), "apples"));
+                        player.getUniqueId(), NpcId.of("elin"), QuestId.of("deliver_apples"), "apples"));
         assertThat(PlainTextComponentSerializer.plainText().serialize(player.nextActionBar()))
                 .isEqualTo("Items delivered.");
         assertThat(openTop(player).getHolder()).isSameAs(menu);

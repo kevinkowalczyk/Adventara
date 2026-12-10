@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -370,7 +371,7 @@ class QuestProgressServiceUnitTest {
         Quest quest = deliveryQuest.toBuilder()
                 .objectives(List.of(
                         deliveryQuest.objectives().getFirst(),
-                        new DeliveryObjective(otherObjectiveKey, "Other delivery", "test_npc", "stone",
+                        new DeliveryObjective(otherObjectiveKey, "Other delivery", NpcId.of("test_npc"), "stone",
                                 REQUIRED_PROGRESS)))
                 .build();
         when(questService.getQuest(QUEST_KEY)).thenReturn(Optional.of(quest));
@@ -480,7 +481,7 @@ class QuestProgressServiceUnitTest {
         return Quest.builder()
                 .id(QUEST_KEY)
                 .objectives(List.of(new DeliveryObjective(
-                        OBJECTIVE_KEY, "Deliver items", "test_npc", "oak_log", REQUIRED_PROGRESS)))
+                        OBJECTIVE_KEY, "Deliver items", NpcId.of("test_npc"), "oak_log", REQUIRED_PROGRESS)))
                 .build();
     }
 

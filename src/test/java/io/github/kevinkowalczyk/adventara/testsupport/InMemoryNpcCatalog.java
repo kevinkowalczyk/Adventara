@@ -3,6 +3,7 @@ package io.github.kevinkowalczyk.adventara.testsupport;
 import io.github.kevinkowalczyk.adventara.npc.application.port.NpcDefinitionSource;
 import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import java.util.List;
 import java.util.Optional;
 
@@ -16,11 +17,11 @@ public final class InMemoryNpcCatalog implements NpcCatalogQuery, NpcDefinitionS
 
     /** Creates a definition at a fixed position, handy where only identity matters. */
     public static NpcDefinition npc(String id, String displayName) {
-        return new NpcDefinition(id, displayName, List.of(), "world", 0, 64, 0, 0);
+        return new NpcDefinition(NpcId.of(id), displayName, List.of(), "world", 0, 64, 0, 0);
     }
 
     @Override
-    public Optional<NpcDefinition> find(String npcId) {
+    public Optional<NpcDefinition> find(NpcId npcId) {
         return definitions.stream().filter(definition -> definition.id().equals(npcId)).findFirst();
     }
 
@@ -35,8 +36,8 @@ public final class InMemoryNpcCatalog implements NpcCatalogQuery, NpcDefinitionS
     }
 
     @Override
-    public String displayNameOf(String npcId) {
+    public String displayNameOf(NpcId npcId) {
         return find(npcId).map(NpcDefinition::displayName)
-                .filter(name -> !name.isBlank()).orElse(npcId);
+                .filter(name -> !name.isBlank()).orElse(npcId.value());
     }
 }
