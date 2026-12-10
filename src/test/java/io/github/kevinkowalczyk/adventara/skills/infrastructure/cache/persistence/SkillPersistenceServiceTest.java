@@ -157,7 +157,7 @@ class SkillPersistenceServiceTest extends DatabaseIntegrationTest {
                 .extracting(PlayerSkills::player)
                 .doesNotContain(player);
 
-        assertThat(skillsDao.getSkills(player))
+        assertThat(skillsDao.getSkills(player).skills())
                 .isEmpty();
     }
 

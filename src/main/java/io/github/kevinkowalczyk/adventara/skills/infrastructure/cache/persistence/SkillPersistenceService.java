@@ -55,8 +55,8 @@ public class SkillPersistenceService implements PlayerDataPart {
     public CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player) {
         return worker.submit(() -> {
             try {
-                Map<SkillType, Skill> skills = skillsDao.getSkills(player);
-                return () -> skillCache.putAll(new PlayerSkills(player, skills));
+                PlayerSkills skills = skillsDao.getSkills(player);
+                return () -> skillCache.putAll(skills);
             } catch (DataAccessException e) {
                 log.error(
                         "Failed to load skills for player {}",

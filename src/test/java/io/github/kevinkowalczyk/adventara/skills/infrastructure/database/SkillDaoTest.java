@@ -61,7 +61,7 @@ class SkillDaoTest extends DatabaseIntegrationTest {
         );
 
         Map<SkillType, Skill> result =
-                skillsDao.getSkills(player);
+                skillsDao.getSkills(player).skills();
 
         assertThat(result)
                 .hasSize(2)
@@ -86,7 +86,7 @@ class SkillDaoTest extends DatabaseIntegrationTest {
                 Set.of()
         );
 
-        assertThat(skillsDao.getSkills(player))
+        assertThat(skillsDao.getSkills(player).skills())
                 .isEmpty();
         assertThat(dsl.fetchCount(dsl.selectFrom("players"))).isZero();
     }
@@ -95,7 +95,7 @@ class SkillDaoTest extends DatabaseIntegrationTest {
     public void gettingAbilities_WhenPlayerHasNoAbilities_ShouldReturnEmptyMap() {
         UUID player = UUID.randomUUID();
 
-        assertThat(skillsDao.getSkills(player))
+        assertThat(skillsDao.getSkills(player).skills())
                 .isEmpty();
         assertThat(dsl.fetchCount(dsl.selectFrom("players"))).isZero();
     }
@@ -192,7 +192,7 @@ class SkillDaoTest extends DatabaseIntegrationTest {
         );
 
         Map<SkillType, Skill> result =
-                skillsDao.getSkills(player);
+                skillsDao.getSkills(player).skills();
 
         assertThat(result)
                 .hasSize(1)
@@ -274,7 +274,7 @@ class SkillDaoTest extends DatabaseIntegrationTest {
         );
 
         Map<SkillType, Skill> result =
-                skillsDao.getSkills(player);
+                skillsDao.getSkills(player).skills();
 
         assertThat(result)
                 .hasSize(2);

@@ -133,7 +133,7 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
         assertThat(skillsDao.getSkill(dirtyPlayer, SkillType.COMBAT))
                 .hasValueSatisfying(skill -> assertThat(skill.snapshot())
                         .isEqualTo(dirtySkill.snapshot()));
-        assertThat(skillsDao.getSkills(cleanPlayer)).isEmpty();
+        assertThat(skillsDao.getSkills(cleanPlayer).skills()).isEmpty();
         assertThat(progressDao.getQuestProgress(dirtyPlayer, quest.id()))
                 .hasValueSatisfying(saved ->
                         assertThat(saved.snapshot()).isEqualTo(dirtyProgress.snapshot()));
