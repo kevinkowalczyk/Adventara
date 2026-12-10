@@ -3,7 +3,7 @@ package io.github.kevinkowalczyk.adventara.testsupport;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.cache.persistence.AchievementPersistenceService;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.database.AchievementDaoJooqImpl;
-import io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.CampaignCacheImpl;
+import io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.CampaignCache;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.persistence.CampaignPersistenceServiceImpl;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterSessionTermination;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.EncounterCacheImpl;
@@ -33,7 +33,7 @@ import org.springframework.context.annotation.Profile;
         SkillCacheImpl.class,
         QuestProgressCacheImpl.class,
         QuestStatusCacheImpl.class,
-        CampaignCacheImpl.class,
+        CampaignCache.class,
         PlayerDiscoveryCacheImpl.class,
         SkillPersistenceServiceImpl.class,
         QuestProgressPersistenceServiceImpl.class,

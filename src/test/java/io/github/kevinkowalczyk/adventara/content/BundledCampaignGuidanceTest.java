@@ -16,7 +16,7 @@ import io.github.kevinkowalczyk.adventara.campaign.bukkit.menu.card.CampaignGuid
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignRepository;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
-import io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.CampaignCacheImpl;
+import io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.CampaignCache;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.listener.CampaignListener;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.parser.YamlCampaignParserImpl;
 import io.github.kevinkowalczyk.adventara.dialogue.application.service.DialogueQuestMenuQueryService;
@@ -107,7 +107,7 @@ class BundledCampaignGuidanceTest {
     private final PlayerDataReadinessQuery readiness = mock(PlayerDataReadinessQuery.class);
     private final Map<QuestId, Quest> quests = new LinkedHashMap<>();
     private final PlayerDataCache playerData = new PlayerDataCache();
-    private final CampaignCacheImpl campaignCache = new CampaignCacheImpl(playerData);
+    private final CampaignCache campaignCache = new CampaignCache(playerData);
     private final QuestStatusCacheImpl questStatuses = new QuestStatusCacheImpl(playerData);
     private CampaignStateQueryService campaignState;
     private CampaignLifecycleService campaignLifecycle;

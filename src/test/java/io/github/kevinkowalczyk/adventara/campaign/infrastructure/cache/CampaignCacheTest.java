@@ -26,7 +26,7 @@ class CampaignCacheTest {
     @BeforeEach
     void setUp() {
         playerDataCache = new PlayerDataCache();
-        campaignCache = new CampaignCacheImpl(playerDataCache);
+        campaignCache = new CampaignCache(playerDataCache);
     }
 
     @Test
