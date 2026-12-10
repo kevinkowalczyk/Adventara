@@ -32,9 +32,9 @@ class QuestStatusQueryServiceTest {
 
     @Test
     void allFor_ShouldReturnImmutableSnapshotOfThePlayer() {
-        assertThat(query.allFor(player)).containsOnlyKeys(QuestId.of("active_quest"), QuestId.of("done_quest"), QuestId.of("other_done_quest"));
-        assertThat(query.allFor(UUID.randomUUID())).isEmpty();
-        assertThatThrownBy(() -> query.allFor(player).clear())
+        assertThat(query.allFor(player).statuses()).containsOnlyKeys(QuestId.of("active_quest"), QuestId.of("done_quest"), QuestId.of("other_done_quest"));
+        assertThat(query.allFor(UUID.randomUUID()).statuses()).isEmpty();
+        assertThatThrownBy(() -> query.allFor(player).statuses().clear())
                 .isInstanceOf(UnsupportedOperationException.class);
     }
 

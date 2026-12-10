@@ -48,7 +48,7 @@ class QuestStatusMaintenanceServiceTest {
         ArgumentCaptor<Collection<QuestId>> inserted = ArgumentCaptor.forClass(Collection.class);
         verify(repository).insertInitial(eq(player), inserted.capture());
         assertThat(new ArrayList<>(inserted.getValue())).containsExactly(QuestId.of("new_quest"));
-        assertThat(store.getAll(player))
+        assertThat(store.getAll(player).statuses())
                 .containsEntry(QuestId.of("known_quest"), QuestStatus.ACTIVE)
                 .containsEntry(QuestId.of("new_quest"), QuestStatus.LOCKED)
                 .doesNotContainKey(QuestId.of("retired_quest"));
@@ -83,7 +83,7 @@ class QuestStatusMaintenanceServiceTest {
         boolean changed = service.forceStatus(player, QuestId.of("missing_quest"), QuestStatus.READY);
 
         assertThat(changed).isFalse();
-        assertThat(store.getAll(player)).isEmpty();
+        assertThat(store.getAll(player).statuses()).isEmpty();
         verifyNoInteractions(eventPublisher);
     }
 

@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.quest.rewards.integration;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
+import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
@@ -140,7 +141,7 @@ class QuestRewardCompletionTest {
         }
 
         @Override
-        public Map<QuestId, QuestStatus> getAll(UUID playerId) {
+        public PlayerQuestStatuses getAll(UUID playerId) {
             return delegate.getAll(playerId);
         }
 

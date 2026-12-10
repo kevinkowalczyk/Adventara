@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.dialogue.infrastructure.adapter;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
+import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
@@ -338,7 +339,7 @@ class PlayerProgressConditionSourceTest {
     }
 
     private void givenPlayerProgress(Map<QuestId, QuestStatus> questStatuses, Skill... skills) {
-        when(statusService.allFor(PLAYER_ID)).thenReturn(questStatuses);
+        when(statusService.allFor(PLAYER_ID)).thenReturn(new PlayerQuestStatuses(PLAYER_ID, questStatuses));
         when(skillService.snapshotsOf(PLAYER_ID)).thenAnswer(call ->
                 java.util.Arrays.stream(skills).map(Skill::snapshot).toList());
     }

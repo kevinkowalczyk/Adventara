@@ -141,7 +141,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
         List<QuestId> questIds = List.copyOf(
                 new LinkedHashSet<>(campaignRepository.getQuestIds(campaignId))
         );
-        Map<QuestId, QuestStatus> statuses = questStatuses.allFor(playerId);
+        Map<QuestId, QuestStatus> statuses = questStatuses.allFor(playerId).statuses();
         Map<QuestId, Quest> questsById = loadCampaignQuests(questIds);
         List<NpcDefinition> npcs = loadKnownNpcs();
 

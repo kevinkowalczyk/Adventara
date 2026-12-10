@@ -58,7 +58,7 @@ public class QuestJournalService {
      */
     public List<QuestCard> cards(UUID player, QuestJournalScope scope, QuestJournalTab tab, TrackedQuests tracked) {
         Objects.requireNonNull(player, "player");
-        Map<QuestId, QuestStatus> statuses = statusQuery.allFor(player);
+        Map<QuestId, QuestStatus> statuses = statusQuery.allFor(player).statuses();
         List<Quest> quests = visibleQuests(player, scope).stream()
                 .filter(quest -> tab.shows(statuses.getOrDefault(quest.id(), QuestStatus.LOCKED)))
                 .toList();
@@ -78,7 +78,7 @@ public class QuestJournalService {
      */
     public Optional<QuestDetail> detail(UUID player, QuestId questId, TrackedQuests tracked, Optional<NpcId> npcId) {
         return questCatalog.getQuest(questId).map(quest -> {
-            QuestView view = viewAssembler.assemble(player, List.of(quest), statusQuery.allFor(player), npcId)
+            QuestView view = viewAssembler.assemble(player, List.of(quest), statusQuery.allFor(player).statuses(), npcId)
                     .getFirst();
             return QuestDetailModel.of(view, campaignCatalog.campaignOfQuest(questId),
                     tracked.of(questId), this::questName, npcId, rewardItems::find);

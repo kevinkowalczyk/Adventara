@@ -85,7 +85,7 @@ public class NpcQuestMenuService {
 
     /** Offers and active deliveries of the NPC that are in scope; dialogue offers once accepted. */
     List<QuestView> views(UUID player, NpcId npcId) {
-        Map<QuestId, QuestStatus> statuses = statusQuery.allFor(player);
+        Map<QuestId, QuestStatus> statuses = statusQuery.allFor(player).statuses();
         Collection<QuestId> visibleQuests = questScope.getCurrentQuestIds(player);
         Collection<QuestId> dialogueQuests = questScope.getDialogueQuestIds(player);
 

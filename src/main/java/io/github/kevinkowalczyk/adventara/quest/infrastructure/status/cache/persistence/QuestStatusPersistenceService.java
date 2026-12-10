@@ -3,6 +3,7 @@ package io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.per
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerDataPart;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PreparedPlayerDataLoad;
+import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.QuestStatusCache;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.database.QuestStatusDao;
@@ -67,7 +68,7 @@ public class QuestStatusPersistenceService implements PlayerDataPart {
                                 QuestStatusSqlRecord::questStatus
                         ));
 
-                return () -> statusCache.putAll(player, statuses);
+                return () -> statusCache.putAll(new PlayerQuestStatuses(player, statuses));
             } catch (DataAccessException e) {
                 log.error(
                         "Failed to load quest statuses for player {}",
@@ -90,7 +91,7 @@ public class QuestStatusPersistenceService implements PlayerDataPart {
     @Override
     public void savePlayer(UUID player) {
         try {
-            Map<QuestId, QuestStatus> statusMap = statusCache.getAll(player);
+            Map<QuestId, QuestStatus> statusMap = statusCache.getAll(player).statuses();
             statusDao.savePlayer(player, statusMap);
         } catch (DataAccessException e) {
             log.error(
@@ -113,20 +114,20 @@ public class QuestStatusPersistenceService implements PlayerDataPart {
      */
     public void saveAll() {
         worker.call(() -> {
-            Map<UUID, Map<QuestId, QuestStatus>> statusMap = statusCache.getAllCached();
+            List<PlayerQuestStatuses> cached = statusCache.getAllCached();
 
-            if (statusMap.isEmpty()) {
+            if (cached.isEmpty()) {
                 return null;
             }
 
             List<Exception> failures = new ArrayList<>();
-            statusMap.forEach((player, statuses) -> {
+            cached.forEach(snapshot -> {
                 try {
-                    statusDao.savePlayer(player, statuses);
+                    statusDao.savePlayer(snapshot.player(), snapshot.statuses());
                 } catch (Exception ex) {
                     log.error(
                             "Failed to save quest status for player {}",
-                            player,
+                            snapshot.player(),
                             ex
                     );
                     failures.add(ex);

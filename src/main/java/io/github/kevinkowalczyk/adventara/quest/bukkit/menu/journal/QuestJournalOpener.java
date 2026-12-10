@@ -30,6 +30,6 @@ public class QuestJournalOpener implements MenuOpener {
 
     @Override
     public Lore summary(UUID player) {
-        return QuestJournalSummary.of(statusQuery.allFor(player).values());
+        return QuestJournalSummary.of(statusQuery.allFor(player).statuses().values());
     }
 }

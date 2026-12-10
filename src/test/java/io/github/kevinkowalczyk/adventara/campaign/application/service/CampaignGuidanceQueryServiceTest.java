@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
+import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -705,9 +706,9 @@ class CampaignGuidanceQueryServiceTest {
         }
 
         @Override
-        public Map<QuestId, QuestStatus> allFor(UUID playerId) {
+        public PlayerQuestStatuses allFor(UUID playerId) {
             reads++;
-            return Map.copyOf(values);
+            return new PlayerQuestStatuses(playerId, values);
         }
 
         @Override

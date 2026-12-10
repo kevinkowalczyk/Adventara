@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.playerdata.persistence;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
+import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
@@ -107,7 +108,9 @@ class PersistenceSaveAllTest {
         Map<UUID, Map<QuestId, QuestStatus>> cached = new LinkedHashMap<>();
         cached.put(failingPlayer, Map.of(QuestId.of("failing-quest"), QuestStatus.ACTIVE));
         cached.put(successfulPlayer, Map.of(QuestId.of("successful-quest"), QuestStatus.READY));
-        when(cache.getAllCached()).thenReturn(cached);
+        when(cache.getAllCached()).thenReturn(cached.entrySet().stream()
+                .map(entry -> new PlayerQuestStatuses(entry.getKey(), entry.getValue()))
+                .toList());
         DataAccessException failure = new DataAccessException("status save failed");
         doThrow(failure).when(dao).savePlayer(failingPlayer, cached.get(failingPlayer));
 

@@ -46,7 +46,7 @@ public class CampaignPathQueryService implements CampaignPathQuery {
     private CampaignPath toPath(UUID player, Campaign campaign) {
         List<QuestId> questIds = campaign.getQuests() == null
                 ? List.of() : List.copyOf(campaign.getQuests());
-        Map<QuestId, QuestStatus> statuses = questStatuses.allFor(player);
+        Map<QuestId, QuestStatus> statuses = questStatuses.allFor(player).statuses();
         List<CampaignPathNode> nodes = questIds.stream()
                 .map(questId -> node(questId, statuses))
                 .toList();

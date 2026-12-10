@@ -3,12 +3,13 @@ package io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestStatusStore;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
+import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.Map;
-import java.util.HashMap;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -31,8 +32,8 @@ public final class QuestStatusCache implements QuestStatusStore {
         playerDataCache.markDirty(player);
     }
 
-    public void putAll(UUID player, Map<QuestId, QuestStatus> questStatusMap) {
-        questStatusCache.put(player, new ConcurrentHashMap<>(questStatusMap));
+    public void putAll(PlayerQuestStatuses snapshot) {
+        questStatusCache.put(snapshot.player(), new ConcurrentHashMap<>(snapshot.statuses()));
     }
 
     @Override
@@ -47,28 +48,24 @@ public final class QuestStatusCache implements QuestStatusStore {
     }
 
     @Override
-    public Map<QuestId, QuestStatus> getAll(UUID player) {
-        return Map.copyOf(questStatusCache.getOrDefault(player, Map.of()));
+    public PlayerQuestStatuses getAll(UUID player) {
+        return snapshotOf(player, questStatusCache.get(player));
     }
 
-    public Map<QuestId, QuestStatus> remove(UUID player) {
-        Map<QuestId, QuestStatus> removed = questStatusCache.remove(player);
-
-        if (removed == null) {
-            return Map.of();
-        }
-
-        return Map.copyOf(removed);
+    public PlayerQuestStatuses remove(UUID player) {
+        return snapshotOf(player, questStatusCache.remove(player));
     }
 
-    public Map<UUID, Map<QuestId, QuestStatus>> getAllCached() {
-        Map<UUID, Map<QuestId, QuestStatus>> result = new HashMap<>();
+    public List<PlayerQuestStatuses> getAllCached() {
+        return List.copyOf(questStatusCache.entrySet().stream()
+                .map(entry -> snapshotOf(entry.getKey(), entry.getValue()))
+                .toList());
+    }
 
-        questStatusCache.forEach((player, statuses) ->
-                result.put(player, Map.copyOf(statuses))
-        );
-
-        return Map.copyOf(result);
+    private static PlayerQuestStatuses snapshotOf(UUID player, Map<QuestId, QuestStatus> statuses) {
+        return statuses == null
+                ? PlayerQuestStatuses.empty(player)
+                : new PlayerQuestStatuses(player, statuses);
     }
 
     public void empty() {

@@ -3,6 +3,7 @@ package io.github.kevinkowalczyk.adventara.quest.application.service;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestStatusStore;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusQuery;
+import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import java.util.Map;
 import java.util.Optional;
@@ -25,13 +26,13 @@ public class QuestStatusQueryService implements QuestStatusQuery {
     }
 
     @Override
-    public Map<QuestId, QuestStatus> allFor(UUID player) {
-        return Map.copyOf(store.getAll(player));
+    public PlayerQuestStatuses allFor(UUID player) {
+        return store.getAll(player);
     }
 
     @Override
     public Set<QuestId> keysWithStatus(UUID player, QuestStatus status) {
-        return store.getAll(player).entrySet().stream()
+        return store.getAll(player).statuses().entrySet().stream()
                 .filter(entry -> entry.getValue() == status)
                 .map(Map.Entry::getKey)
                 .collect(Collectors.toUnmodifiableSet());

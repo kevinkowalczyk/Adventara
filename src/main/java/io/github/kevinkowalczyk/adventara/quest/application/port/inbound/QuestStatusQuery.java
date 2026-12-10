@@ -1,8 +1,8 @@
 package io.github.kevinkowalczyk.adventara.quest.application.port.inbound;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
+import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -16,8 +16,8 @@ public interface QuestStatusQuery {
     /** @return the status, or empty for unknown quests or players that are not loaded */
     Optional<QuestStatus> statusOf(UUID player, QuestId questId);
 
-    /** @return immutable snapshot of all statuses indexed by quest key */
-    Map<QuestId, QuestStatus> allFor(UUID player);
+    /** @return immutable snapshot of all statuses of the player, empty if none are cached */
+    PlayerQuestStatuses allFor(UUID player);
 
     /** @return immutable keys of all quests currently in the given status */
     Set<QuestId> keysWithStatus(UUID player, QuestStatus status);

@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
+import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestStatusStore;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import java.util.HashMap;
@@ -19,8 +20,8 @@ public final class InMemoryQuestStatusStore implements QuestStatusStore {
     }
 
     @Override
-    public Map<QuestId, QuestStatus> getAll(UUID player) {
-        return Map.copyOf(statuses.getOrDefault(player, Map.of()));
+    public PlayerQuestStatuses getAll(UUID player) {
+        return new PlayerQuestStatuses(player, statuses.getOrDefault(player, Map.of()));
     }
 
     @Override
