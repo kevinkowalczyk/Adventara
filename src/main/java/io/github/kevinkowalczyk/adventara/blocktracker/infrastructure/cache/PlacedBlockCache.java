@@ -29,7 +29,7 @@ import java.util.function.LongSupplier;
  * persistence acknowledges them.
  */
 @Component
-public class PlacedBlockCache implements PlacedBlockStore {
+public final class PlacedBlockCache implements PlacedBlockStore {
 
     private static final int STRIPE_COUNT = 64;
 
