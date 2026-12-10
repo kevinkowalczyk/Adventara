@@ -14,8 +14,8 @@ import io.github.kevinkowalczyk.adventara.achievement.domain.model.progress.Acti
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.AchievementTarget;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.BlockRequirements;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
-import io.github.kevinkowalczyk.adventara.achievement.application.port.AchievementDefinitionSource;
-import io.github.kevinkowalczyk.adventara.achievement.application.port.AchievementStateStore;
+import io.github.kevinkowalczyk.adventara.achievement.application.port.outbound.AchievementDefinitionSource;
+import io.github.kevinkowalczyk.adventara.achievement.application.port.outbound.AchievementStateStore;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.listener.AchievementProgressListener;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;

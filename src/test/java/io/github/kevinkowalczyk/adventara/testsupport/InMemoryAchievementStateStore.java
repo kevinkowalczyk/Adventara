@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
-import io.github.kevinkowalczyk.adventara.achievement.application.port.AchievementStateStore;
+import io.github.kevinkowalczyk.adventara.achievement.application.port.outbound.AchievementStateStore;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.player.AchievementPlayerState;
 import java.util.HashMap;
 import java.util.Map;

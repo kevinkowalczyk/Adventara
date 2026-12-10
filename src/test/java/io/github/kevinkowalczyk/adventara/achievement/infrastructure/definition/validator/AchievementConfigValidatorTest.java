@@ -8,7 +8,7 @@ import static org.mockito.Mockito.when;
 
 import io.github.kevinkowalczyk.adventara.achievement.AchievementSourceFixtures;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.AchievementRequirementType;
-import io.github.kevinkowalczyk.adventara.achievement.application.port.AchievementRequirementProvider;
+import io.github.kevinkowalczyk.adventara.achievement.application.port.outbound.AchievementRequirementProvider;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.config.AchievementFileConfig;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.exception.AchievementValidationException;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.parser.YamlAchievementParserImpl;

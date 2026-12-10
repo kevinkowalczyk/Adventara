@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.achievement.application.service;
 
-import io.github.kevinkowalczyk.adventara.achievement.application.port.AchievementDefinitionSource;
+import io.github.kevinkowalczyk.adventara.achievement.application.port.outbound.AchievementDefinitionSource;
 import io.github.kevinkowalczyk.adventara.achievement.application.port.inbound.AchievementDefinitionQuery;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.definition.Achievement;
 import java.util.Optional;

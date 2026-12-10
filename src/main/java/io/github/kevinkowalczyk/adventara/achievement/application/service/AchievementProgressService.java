@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.achievement.application.service;
 
-import io.github.kevinkowalczyk.adventara.achievement.application.port.AchievementDefinitionSource;
-import io.github.kevinkowalczyk.adventara.achievement.application.port.AchievementStateStore;
+import io.github.kevinkowalczyk.adventara.achievement.application.port.outbound.AchievementDefinitionSource;
+import io.github.kevinkowalczyk.adventara.achievement.application.port.outbound.AchievementStateStore;
 import io.github.kevinkowalczyk.adventara.achievement.application.port.inbound.AchievementLoadCompletion;
 import io.github.kevinkowalczyk.adventara.achievement.application.port.inbound.AchievementProgressRecorder;
 import io.github.kevinkowalczyk.adventara.achievement.domain.events.AchievementProgressChangedEvent;

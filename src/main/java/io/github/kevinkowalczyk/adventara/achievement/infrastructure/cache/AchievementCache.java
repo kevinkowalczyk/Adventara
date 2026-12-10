@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.achievement.infrastructure.cache;
 
-import io.github.kevinkowalczyk.adventara.achievement.application.port.AchievementStateStore;
+import io.github.kevinkowalczyk.adventara.achievement.application.port.outbound.AchievementStateStore;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.player.AchievementSnapshot;
 import java.util.UUID;
 

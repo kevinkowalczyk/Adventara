@@ -1,4 +1,4 @@
-package io.github.kevinkowalczyk.adventara.achievement.application.port;
+package io.github.kevinkowalczyk.adventara.achievement.application.port.outbound;
 
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.player.AchievementPlayerState;
 import java.util.UUID;
