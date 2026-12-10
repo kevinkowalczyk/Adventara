@@ -237,6 +237,17 @@ class PortsAndAdaptersRulesTest {
             });
 
     @ArchTest
+    static final ArchRule portRootPackageShouldOnlyGroupDirections = noClasses()
+            .should().resideInAPackage("..application.port")
+            .because("ports belong to the inbound or outbound subpackage, never to the shared root");
+
+    @ArchTest
+    static final ArchRule persistenceServicesShouldNotBeInterfaces = classes()
+            .that().haveSimpleNameEndingWith("PersistenceService")
+            .should().notBeInterfaces()
+            .because("each persistence service is the single class that implements its lifecycle");
+
+    @ArchTest
     static final ArchRule encounterApplicationUsesOnlyBackgroundDelays = classes()
             .that().haveFullyQualifiedName(LayerDependencyRulesTest.BASE_PACKAGE
                     + ".encounters.application.service.EncounterSessionService")
