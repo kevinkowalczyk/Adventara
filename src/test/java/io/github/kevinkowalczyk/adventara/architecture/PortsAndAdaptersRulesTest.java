@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
@@ -99,6 +100,15 @@ class PortsAndAdaptersRulesTest {
             .and(IMPLEMENT_OUTBOUND_PORT)
             .should().resideInAnyPackage("..bukkit.adapter..", "..infrastructure..")
             .because("the application owns the contract and outbound adapters implement it");
+
+    @ArchTest
+    static final ArchRule cacheAdaptersShouldBeFinalClasses = classes()
+            .that().haveSimpleNameEndingWith("Cache")
+            .and().resideInAPackage("..cache..")
+            .should().notBeInterfaces()
+            .andShould().haveModifier(JavaModifier.FINAL)
+            .because("cache adapters are concrete in-memory state holders, not substitutable"
+                    + " abstractions; their ports are the contracts");
 
     @ArchTest
     static final ArchRule featurePortCoordinationShouldBelongToTheApplication = classes()
