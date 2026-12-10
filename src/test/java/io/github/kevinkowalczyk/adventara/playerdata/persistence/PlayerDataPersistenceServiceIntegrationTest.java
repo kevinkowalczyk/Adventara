@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.playerdata.persistence;
 
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
+import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.PlayerSkills;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
@@ -152,7 +153,7 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
         QuestProgress persistedProgress = progress(11);
         skillsDao.saveSkills(player, List.of(persistedSkill));
         statusDao.insertInitial(player, List.of(quest.id()));
-        statusDao.savePlayer(player, Map.of(quest.id(), QuestStatus.READY));
+        statusDao.savePlayer(new PlayerQuestStatuses(player, Map.of(quest.id(), QuestStatus.READY)));
         progressDao.saveQuestProgress(player, quest.id(), persistedProgress.snapshot());
         campaignDao.insertInitial(player, List.of(CAMPAIGN_ID));
         campaignDao.setCampaignStatus(player, CAMPAIGN_ID, CampaignStatus.AVAILABLE);

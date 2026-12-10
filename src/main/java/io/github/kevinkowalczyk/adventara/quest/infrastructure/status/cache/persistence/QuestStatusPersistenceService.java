@@ -61,14 +61,8 @@ public class QuestStatusPersistenceService implements PlayerDataPart {
     public CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player) {
         return worker.submit(() -> {
             try {
-                Map<QuestId, QuestStatus> statuses = statusDao.getQuestStatuses(player)
-                        .stream()
-                        .collect(Collectors.toMap(
-                                QuestStatusSqlRecord::questId,
-                                QuestStatusSqlRecord::questStatus
-                        ));
-
-                return () -> statusCache.putAll(new PlayerQuestStatuses(player, statuses));
+                PlayerQuestStatuses statuses = statusDao.getPlayerStatuses(player);
+                return () -> statusCache.putAll(statuses);
             } catch (DataAccessException e) {
                 log.error(
                         "Failed to load quest statuses for player {}",
@@ -91,8 +85,7 @@ public class QuestStatusPersistenceService implements PlayerDataPart {
     @Override
     public void savePlayer(UUID player) {
         try {
-            Map<QuestId, QuestStatus> statusMap = statusCache.getAll(player).statuses();
-            statusDao.savePlayer(player, statusMap);
+            statusDao.savePlayer(statusCache.getAll(player));
         } catch (DataAccessException e) {
             log.error(
                     "Failed to save quest status for player {}",
@@ -123,7 +116,7 @@ public class QuestStatusPersistenceService implements PlayerDataPart {
             List<Exception> failures = new ArrayList<>();
             cached.forEach(snapshot -> {
                 try {
-                    statusDao.savePlayer(snapshot.player(), snapshot.statuses());
+                    statusDao.savePlayer(snapshot);
                 } catch (Exception ex) {
                     log.error(
                             "Failed to save quest status for player {}",

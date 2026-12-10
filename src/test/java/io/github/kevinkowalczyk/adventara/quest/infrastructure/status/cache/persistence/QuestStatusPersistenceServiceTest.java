@@ -38,7 +38,7 @@ class QuestStatusPersistenceServiceTest {
         Map<QuestId, QuestStatus> statuses = Map.of(QuestId.of("quest"), QuestStatus.ACTIVE);
         DataAccessException failure = new DataAccessException("database unavailable");
         when(statusCache.getAll(player)).thenReturn(new PlayerQuestStatuses(player, statuses));
-        doThrow(failure).when(statusDao).savePlayer(player, statuses);
+        doThrow(failure).when(statusDao).savePlayer(new PlayerQuestStatuses(player, statuses));
 
         assertThatThrownBy(() -> persistenceService.savePlayer(player))
                 .isSameAs(failure);

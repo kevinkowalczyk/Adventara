@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.status.database;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
+import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -69,7 +70,7 @@ class QuestStatusDaoTest extends DatabaseIntegrationTest {
     void shouldUpdateQuestStatus(QuestStatus status) {
         questStatusDao.insertInitial(player, List.of(quest.id()));
 
-        questStatusDao.savePlayer(player, Map.of(quest.id(), status));
+        questStatusDao.savePlayer(new PlayerQuestStatuses(player, Map.of(quest.id(), status)));
 
         assertEquals(
                 status,
@@ -105,7 +106,7 @@ class QuestStatusDaoTest extends DatabaseIntegrationTest {
 
         questStatusDao.insertInitial(player, allQuestIds());
 
-        questStatusDao.savePlayer(player, expected);
+        questStatusDao.savePlayer(new PlayerQuestStatuses(player, expected));
 
         Map<QuestId, QuestStatus> actual = questStatusDao.getQuestStatuses(player)
                 .stream()

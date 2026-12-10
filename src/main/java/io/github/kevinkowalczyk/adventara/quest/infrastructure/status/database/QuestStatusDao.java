@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.quest.infrastructure.status.database;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestStatusRepository;
+import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.database.model.QuestStatusSqlRecord;
 
@@ -11,12 +12,11 @@ import java.util.UUID;
 
 public interface QuestStatusDao extends QuestStatusRepository {
 
-    /** Saves Player progress
+    /** Saves the statuses of one player, skipping quests without a definition row.
      *
-     * @param player to update
-     * @param statuses to update
+     * @param statuses the player and the statuses to update
      */
-    void savePlayer(UUID player, Map<QuestId, QuestStatus> statuses);
+    void savePlayer(PlayerQuestStatuses statuses);
 
     /** Get Status of current Quest
      *
@@ -37,5 +37,12 @@ public interface QuestStatusDao extends QuestStatusRepository {
      * @return Set with all Quests with their status
      */
     Set<QuestStatusSqlRecord> getQuestStatuses(UUID player);
+
+    /** Get all persisted quest statuses of a player as one snapshot, empty when none are stored.
+     *
+     * @param player to search for
+     * @return the statuses indexed by quest key
+     */
+    PlayerQuestStatuses getPlayerStatuses(UUID player);
 
 }

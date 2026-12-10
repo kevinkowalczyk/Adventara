@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.status.database;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
+import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerRepository;
 import io.github.kevinkowalczyk.adventara.quest.domain.enums.QuestType;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
@@ -12,6 +13,7 @@ import org.jooq.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 import static io.github.kevinkowalczyk.adventara.jooq.generated.tables.QuestDefinitions.QUEST_DEFINITIONS;
 import static io.github.kevinkowalczyk.adventara.jooq.generated.tables.QuestStatus.QUEST_STATUS;
@@ -25,7 +27,9 @@ public class QuestStatusDaoJooqImpl implements QuestStatusDao {
     private final QuestDefinitionRepository questDefinitionRepository;
 
     @Override
-    public void savePlayer(UUID player, Map<QuestId, QuestStatus> statuses) {
+    public void savePlayer(PlayerQuestStatuses snapshot) {
+        UUID player = snapshot.player();
+        Map<QuestId, QuestStatus> statuses = snapshot.statuses();
         OptionalLong playerId = playerRepository.findId(player);
 
         if (playerId.isEmpty() || statuses.isEmpty()) {
@@ -91,6 +95,15 @@ public class QuestStatusDaoJooqImpl implements QuestStatusDao {
         if (!queries.isEmpty()) {
             dsl.batch(queries).execute();
         }
+    }
+
+    @Override
+    public PlayerQuestStatuses getPlayerStatuses(UUID player) {
+        Map<QuestId, QuestStatus> statuses = getQuestStatuses(player).stream()
+                .collect(Collectors.toMap(
+                        QuestStatusSqlRecord::questId,
+                        QuestStatusSqlRecord::questStatus));
+        return new PlayerQuestStatuses(player, statuses);
     }
 
     @Override

@@ -118,12 +118,12 @@ class PersistenceSaveAllTest {
                 .map(entry -> new PlayerQuestStatuses(entry.getKey(), entry.getValue()))
                 .toList());
         DataAccessException failure = new DataAccessException("status save failed");
-        doThrow(failure).when(dao).savePlayer(failingPlayer, cached.get(failingPlayer));
+        doThrow(failure).when(dao).savePlayer(new PlayerQuestStatuses(failingPlayer, cached.get(failingPlayer)));
 
         Throwable thrown = catchThrowable(service::saveAll);
 
         assertAggregatedFailure(thrown, failure);
-        verify(dao).savePlayer(successfulPlayer, cached.get(successfulPlayer));
+        verify(dao).savePlayer(new PlayerQuestStatuses(successfulPlayer, cached.get(successfulPlayer)));
     }
 
     private Skill skill(SkillType type) {
