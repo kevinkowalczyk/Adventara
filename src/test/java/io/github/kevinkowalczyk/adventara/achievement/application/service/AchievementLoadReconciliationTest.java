@@ -26,7 +26,7 @@ import io.github.kevinkowalczyk.adventara.achievement.infrastructure.requirement
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.requirement.CompletedQuestsProvider;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.requirement.SkillLevelProvider;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
-import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
+import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.quest.domain.enums.QuestType;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestCompletedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
@@ -52,7 +52,7 @@ class AchievementLoadReconciliationTest {
     @Test
     void sourceEventsDuringLoad_ShouldMergeByIdentityWithAnOlderLoadedSnapshot() {
         UUID player = UUID.randomUUID();
-        var cache = new AchievementCacheImpl(new PlayerDataCacheImpl());
+        var cache = new AchievementCacheImpl(new PlayerDataCache());
         var registry = new AchievementRegistry(Map.of("quests",
                 new Achievement("Quests", "Complete three quests", AchievementRank.BRONZE,
                         new QuestRequirements.Completed(3))));
@@ -83,7 +83,7 @@ class AchievementLoadReconciliationTest {
     @Test
     void skillAndCategoryEventsDuringLoad_ShouldNotConstructUnsupportedAggregateKeys() {
         UUID player = UUID.randomUUID();
-        var cache = new AchievementCacheImpl(new PlayerDataCacheImpl());
+        var cache = new AchievementCacheImpl(new PlayerDataCache());
         var skillTarget = new AchievementTarget.Skill(SkillType.MINING);
         var categoryTarget = new AchievementTarget.QuestCategory(QuestType.FIGHTING);
         var registry = new AchievementRegistry(Map.of(
@@ -132,7 +132,7 @@ class AchievementLoadReconciliationTest {
 
     @Test
     void observeSource_ShouldRejectActionFactsThatCouldBypassPersistentCounters() {
-        var cache = new AchievementCacheImpl(new PlayerDataCacheImpl());
+        var cache = new AchievementCacheImpl(new PlayerDataCache());
         var registry = new AchievementRegistry(Map.of());
         var service = new AchievementProgressService(cache, registry,
                 new AchievementSourceProgress(List.of()), Clock.systemUTC(),

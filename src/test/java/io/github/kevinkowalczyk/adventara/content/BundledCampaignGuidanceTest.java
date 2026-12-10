@@ -43,7 +43,7 @@ import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.InMemory
 import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.mapper.NpcDefinitionMapper;
 import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.parser.NpcParserImpl;
 import io.github.kevinkowalczyk.adventara.playerdata.application.port.inbound.PlayerDataReadinessQuery;
-import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
+import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerDataReadiness;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerDataReadinessState;
 import io.github.kevinkowalczyk.adventara.quest.application.service.NpcQuestOfferQueryService;
@@ -106,7 +106,7 @@ class BundledCampaignGuidanceTest {
     private List<NpcDefinition> npcDefinitions;
     private final PlayerDataReadinessQuery readiness = mock(PlayerDataReadinessQuery.class);
     private final Map<QuestId, Quest> quests = new LinkedHashMap<>();
-    private final PlayerDataCacheImpl playerData = new PlayerDataCacheImpl();
+    private final PlayerDataCache playerData = new PlayerDataCache();
     private final CampaignCacheImpl campaignCache = new CampaignCacheImpl(playerData);
     private final QuestStatusCacheImpl questStatuses = new QuestStatusCacheImpl(playerData);
     private CampaignStateQueryService campaignState;

@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
-import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
+import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
 import java.util.Map;
 import java.util.Set;
@@ -19,7 +19,7 @@ class QuestProgressCacheTest {
 
     @BeforeEach
     void setup() {
-        PlayerDataCache playerDataCache = new PlayerDataCacheImpl();
+        PlayerDataCache playerDataCache = new PlayerDataCache();
         cache = new QuestProgressCacheImpl(playerDataCache);
     }
 
@@ -112,7 +112,7 @@ class QuestProgressCacheTest {
 
     @Test
     void removeProgress_ShouldRememberRemovalForTheNextSaveAndMarkPlayerDirty() {
-        PlayerDataCache playerDataCache = new PlayerDataCacheImpl();
+        PlayerDataCache playerDataCache = new PlayerDataCache();
         QuestProgressCache dirtyAwareCache = new QuestProgressCacheImpl(playerDataCache);
         UUID player = UUID.randomUUID();
         dirtyAwareCache.putAll(player, Map.of(QuestId.of("TestQuest"), new QuestProgress(Map.of(), Map.of())));

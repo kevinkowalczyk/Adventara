@@ -49,7 +49,7 @@ import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.persi
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
-import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
+import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerLeftEvent;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataLoader;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceServiceImpl;
@@ -344,7 +344,7 @@ public class EncounterE2ETest extends DatabaseIntegrationTest {
 
     @Profile("encounter-e2e-test")
     @Configuration(proxyBeanMethods = false)
-    @Import({DatabaseIntegrationTestConfig.class, PlayerDataCacheImpl.class,
+    @Import({DatabaseIntegrationTestConfig.class, PlayerDataCache.class,
             PlayerLoadCoordinator.class, EncounterCacheImpl.class,
             EncounterDefinitionRegistrar.class, EncounterPersistenceServiceImpl.class,
             EncounterOutcomeService.class, EncounterStatusQueryService.class,

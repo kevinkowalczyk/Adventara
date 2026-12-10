@@ -4,7 +4,7 @@ import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
-import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
+import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -25,7 +25,7 @@ class CampaignCacheTest {
 
     @BeforeEach
     void setUp() {
-        playerDataCache = new PlayerDataCacheImpl();
+        playerDataCache = new PlayerDataCache();
         campaignCache = new CampaignCacheImpl(playerDataCache);
     }
 

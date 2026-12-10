@@ -22,7 +22,7 @@ import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.Encoun
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.EncounterCacheImpl;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceService;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
-import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
+import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceServiceImpl;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
@@ -41,7 +41,7 @@ import org.junit.jupiter.api.Test;
 
 class EncounterPlayerLifecyclePersistenceTest {
     private final UUID player = UUID.randomUUID();
-    private final PlayerDataCache dirty = new PlayerDataCacheImpl();
+    private final PlayerDataCache dirty = new PlayerDataCache();
     private final EncounterCache cache = new EncounterCacheImpl(dirty);
     private final EncounterDao dao = mock(EncounterDao.class);
     private final ManualExecutor database = new ManualExecutor();

@@ -20,7 +20,7 @@ import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.Play
 import io.github.kevinkowalczyk.adventara.campaign.application.service.CampaignStateQueryService;
 import io.github.kevinkowalczyk.adventara.campaign.application.service.PlayerQuestScopeService;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
-import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
+import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestLifecycleService;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Availability;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
@@ -77,7 +77,7 @@ class CampaignQuestLifecycleIntegrationTest {
     @BeforeEach
     void setUp() {
         eventBus = new EventBus();
-        PlayerDataCache playerDataCache = new PlayerDataCacheImpl();
+        PlayerDataCache playerDataCache = new PlayerDataCache();
         campaignRepository = mock(CampaignRepository.class);
         questService = mock(QuestCatalogQuery.class);
         campaignCache = new CampaignCacheImpl(playerDataCache);

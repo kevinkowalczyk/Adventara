@@ -29,7 +29,7 @@ import io.github.kevinkowalczyk.adventara.encounters.infrastructure.listener.Enc
 import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterDefinitionSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
-import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
+import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
@@ -55,7 +55,7 @@ public class EncounterSessionOutcomeTest {
     private final UUID player = UUID.randomUUID();
     private final EventBus events = new EventBus();
     private final PlayerLoadCoordinator playerLoads = new PlayerLoadCoordinator();
-    private final PlayerDataCacheImpl dirty = new PlayerDataCacheImpl();
+    private final PlayerDataCache dirty = new PlayerDataCache();
     private final EncounterCacheImpl cache = new EncounterCacheImpl(dirty);
     private final EncounterDefinitionSource registry = mock(EncounterDefinitionSource.class);
     private final TestEncounterEntitySpawner spawner = spy(new TestEncounterEntitySpawner());

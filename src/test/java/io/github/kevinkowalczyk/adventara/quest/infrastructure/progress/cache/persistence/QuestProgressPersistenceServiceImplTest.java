@@ -10,7 +10,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 
-import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
+import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.QuestProgressCacheImpl;
@@ -27,7 +27,7 @@ class QuestProgressPersistenceServiceImplTest {
 
     private final UUID player = UUID.randomUUID();
     private final QuestProgressDao dao = mock(QuestProgressDao.class);
-    private final QuestProgressCache cache = new QuestProgressCacheImpl(new PlayerDataCacheImpl());
+    private final QuestProgressCache cache = new QuestProgressCacheImpl(new PlayerDataCache());
     private final QuestProgressPersistenceServiceImpl persistence =
             new QuestProgressPersistenceServiceImpl(dao, cache, DatabaseWorkers.inline());
 

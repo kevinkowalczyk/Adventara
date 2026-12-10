@@ -36,7 +36,7 @@ import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.v
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.rules.EncounterWavesRule;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceService;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
-import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
+import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerLeftEvent;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceServiceImpl;
@@ -210,7 +210,7 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
 
     @Profile("encounter-outcomes-test")
     @Configuration(proxyBeanMethods = false)
-    @Import({DatabaseIntegrationTestConfig.class, PlayerDataCacheImpl.class,
+    @Import({DatabaseIntegrationTestConfig.class, PlayerDataCache.class,
             PlayerLoadCoordinator.class, EncounterCacheImpl.class,
             EncounterDefinitionRegistrar.class, EncounterPersistenceServiceImpl.class,
             EncounterOutcomeService.class, EncounterStatusQueryService.class,

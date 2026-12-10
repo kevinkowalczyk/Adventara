@@ -23,7 +23,7 @@ import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockTagKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
-import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
+import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.EntityKillEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.WorldPosition;
 import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
@@ -46,7 +46,7 @@ public class AchievementBlockActionTest {
     private final BlockTagKey logs = BlockTagKey.minecraft("logs");
     private final BlockTagKey oakLogs = BlockTagKey.minecraft("oak_logs");
     private final BlockSource source = new BlockSource(oak, Set.of(logs, oakLogs));
-    private final PlayerDataCacheImpl playerData = new PlayerDataCacheImpl();
+    private final PlayerDataCache playerData = new PlayerDataCache();
     private final AchievementCacheImpl cache = new AchievementCacheImpl(playerData);
     private final EventBus bus = new EventBus();
     private final AchievementRegistry registry = new AchievementRegistry(Map.of(

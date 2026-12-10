@@ -20,7 +20,7 @@ import io.github.kevinkowalczyk.adventara.achievement.application.port.Achieveme
 import io.github.kevinkowalczyk.adventara.achievement.application.port.AchievementStateStore;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
-import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
+import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
 import io.github.kevinkowalczyk.adventara.testsupport.ConcurrentTestActions;
@@ -40,7 +40,7 @@ import org.junit.jupiter.api.Test;
 public class AchievementProgressServiceTest {
     private final UUID player = UUID.randomUUID();
     private final Instant time = Instant.parse("2026-10-05T12:00:00Z");
-    private final PlayerDataCacheImpl dirty = new PlayerDataCacheImpl();
+    private final PlayerDataCache dirty = new PlayerDataCache();
     private final AchievementCacheImpl cache = new AchievementCacheImpl(dirty);
     private final FakeAchievementSources sourceValues = new FakeAchievementSources();
     private final AchievementSourceProgress sources =

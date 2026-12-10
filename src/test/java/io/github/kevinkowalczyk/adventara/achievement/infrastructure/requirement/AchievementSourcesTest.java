@@ -43,7 +43,7 @@ class AchievementSourcesTest {
         UUID player = UUID.randomUUID();
         UUID firstWorld = UUID.randomUUID();
         UUID secondWorld = UUID.randomUUID();
-        var discoveries = new PlayerDiscoveryCacheImpl(new io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl());
+        var discoveries = new PlayerDiscoveryCacheImpl(new io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache());
         var village = new StructureDiscovery(StructureType.VILLAGE, 42);
         discoveries.add(player, firstWorld, village);
         discoveries.add(player, firstWorld, village);
