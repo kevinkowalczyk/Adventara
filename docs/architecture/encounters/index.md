@@ -131,12 +131,12 @@ by dialogue conditions without database access.
 
 `EncounterCache` follows the `CampaignCache` API and groups outcomes by player UUID
 and encounter definition key. `put` marks the existing `PlayerDataCache` dirty only
-when a status changes. `putAll` merges loaded data without overwriting cached
+when a status changes. `putAll(PlayerEncounterStatuses)` merges loaded data without overwriting cached
 values or creating a dirty mark; empty loads do not create a player entry.
 
 `EncounterCache` serializes mutations per player with `ConcurrentMap.compute`
-and publishes immutable inner maps. Reads and removal return detached immutable
-snapshots, and `getAllCached` also freezes the outer map. Each player's snapshot is
+and publishes immutable data. Reads and removal return detached immutable
+`PlayerEncounterStatuses` records, and `getAllCached` returns an immutable list of them. Each player's snapshot is
 consistent, but the combined snapshot is not globally atomic across players.
 Missing data returns an empty optional or map rather than a default outcome.
 

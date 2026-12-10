@@ -21,7 +21,7 @@ Gameplay changes mark the aggregate `PlayerDataCache` dirty. Load methods do not
 - `putAll` and `loadTrackedCampaign` restore state without marking dirty;
 - `remove` unloads both statuses and tracking.
 
-Reads return immutable copies or optionals. `getAllCached` also copies nested status maps so persistence does not iterate live map structures.
+Reads return immutable copies or optionals. `getAll` returns a `PlayerCampaignStatuses` record, and `getAllCached` returns an immutable list of those records so persistence does not iterate live map structures.
 
 ## Database schema
 

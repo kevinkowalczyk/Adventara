@@ -26,7 +26,7 @@ The services never create outcomes for such entries.
 `EncounterStatusStore` (application port, implemented by `EncounterCache`) provides:
 
 - `get(player, encounterId)`: an optional cached result;
-- `getAll(player)`: an immutable snapshot of cached outcomes;
+- `getAll(player)`: an immutable `PlayerEncounterStatuses` snapshot of cached outcomes, empty when not loaded;
 - `compareAndSet(player, encounterId, expected, status)`: one atomic update matching
   the expected cached outcome, without checking lifecycle rules and without events.
 

@@ -38,7 +38,7 @@ statuses. Other features can no longer reach a write method.
 
 - `statusOf` returns `Optional.empty()` for unknown quests or players that are not loaded;
 - `keysWithStatus` filters one player's cached map and returns quest keys;
-- `allFor` returns an immutable snapshot for rendering a whole menu;
+- `allFor` returns an immutable `PlayerQuestStatuses` snapshot for rendering a whole menu;
 - `isActive` checks a single quest.
 
 ### Updates
@@ -72,9 +72,9 @@ UUID -> quest key -> QuestStatus
 ```
 
 - `put` changes a status and marks the player dirty;
-- `putAll` replaces one player's complete map without marking dirty;
-- `getAll` and `remove` return immutable copies;
-- `getAllCached` copies every nested map;
+- `putAll(PlayerQuestStatuses)` replaces one player's complete snapshot without marking dirty;
+- `getAll` and `remove` return `PlayerQuestStatuses` records with immutable copies, empty when the player is not cached;
+- `getAllCached` returns an immutable list with one `PlayerQuestStatuses` per cached player;
 - `empty` clears all players.
 
 `putAll` is reserved for applying persisted state. Replacement semantics ensure a current accepted load defines the complete cached status set rather than merging stale entries.
