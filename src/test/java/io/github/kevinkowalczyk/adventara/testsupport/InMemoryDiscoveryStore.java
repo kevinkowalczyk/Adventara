@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
-import io.github.kevinkowalczyk.adventara.exploration.application.port.DiscoveryStore;
+import io.github.kevinkowalczyk.adventara.exploration.application.port.outbound.DiscoveryStore;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureDiscovery;
 import java.util.ArrayList;
 import java.util.HashMap;

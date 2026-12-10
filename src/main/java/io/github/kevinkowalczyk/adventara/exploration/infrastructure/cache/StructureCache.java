@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache;
 
-import io.github.kevinkowalczyk.adventara.exploration.application.port.StructureLocationStore;
+import io.github.kevinkowalczyk.adventara.exploration.application.port.outbound.StructureLocationStore;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureLocation;
 
 import java.util.Set;

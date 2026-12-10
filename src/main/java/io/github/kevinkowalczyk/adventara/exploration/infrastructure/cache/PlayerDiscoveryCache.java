@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache;
 
-import io.github.kevinkowalczyk.adventara.exploration.application.port.DiscoveryStore;
+import io.github.kevinkowalczyk.adventara.exploration.application.port.outbound.DiscoveryStore;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureDiscovery;
 
 import java.util.Map;

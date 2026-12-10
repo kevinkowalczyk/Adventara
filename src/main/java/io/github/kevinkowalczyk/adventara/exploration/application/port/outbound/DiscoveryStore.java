@@ -1,4 +1,4 @@
-package io.github.kevinkowalczyk.adventara.exploration.application.port;
+package io.github.kevinkowalczyk.adventara.exploration.application.port.outbound;
 
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureDiscovery;
 import java.util.Map;
