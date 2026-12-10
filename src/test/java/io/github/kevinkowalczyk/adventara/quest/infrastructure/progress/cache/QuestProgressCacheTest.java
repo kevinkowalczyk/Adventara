@@ -20,7 +20,7 @@ class QuestProgressCacheTest {
     @BeforeEach
     void setup() {
         PlayerDataCache playerDataCache = new PlayerDataCache();
-        cache = new QuestProgressCacheImpl(playerDataCache);
+        cache = new QuestProgressCache(playerDataCache);
     }
 
     @Test
@@ -113,7 +113,7 @@ class QuestProgressCacheTest {
     @Test
     void removeProgress_ShouldRememberRemovalForTheNextSaveAndMarkPlayerDirty() {
         PlayerDataCache playerDataCache = new PlayerDataCache();
-        QuestProgressCache dirtyAwareCache = new QuestProgressCacheImpl(playerDataCache);
+        QuestProgressCache dirtyAwareCache = new QuestProgressCache(playerDataCache);
         UUID player = UUID.randomUUID();
         dirtyAwareCache.putAll(player, Map.of(QuestId.of("TestQuest"), new QuestProgress(Map.of(), Map.of())));
 

@@ -13,7 +13,7 @@ import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.persi
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceServiceImpl;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.QuestProgressCacheImpl;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.persistence.QuestProgressPersistenceServiceImpl;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.QuestStatusCache;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.persistence.QuestStatusPersistenceServiceImpl;
@@ -31,7 +31,7 @@ import org.springframework.context.annotation.Profile;
         PlayerDataCache.class,
         PlayerLoadCoordinator.class,
         SkillCacheImpl.class,
-        QuestProgressCacheImpl.class,
+        QuestProgressCache.class,
         QuestStatusCache.class,
         CampaignCache.class,
         PlayerDiscoveryCache.class,

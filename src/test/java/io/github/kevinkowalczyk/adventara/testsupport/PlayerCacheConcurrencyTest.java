@@ -12,7 +12,7 @@ import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.Playe
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.QuestProgressCacheImpl;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.Skill;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.SkillCache;
@@ -31,7 +31,7 @@ class PlayerCacheConcurrencyTest {
     @Test
     void questProgressSnapshots_ShouldNotExposeLivePlayerMaps() {
         // Arrange
-        QuestProgressCache cache = new QuestProgressCacheImpl(new PlayerDataCache());
+        QuestProgressCache cache = new QuestProgressCache(new PlayerDataCache());
         QuestProgress progress = new QuestProgress(Map.of(), Map.of());
         cache.put(PLAYER_ID, QuestId.of("first"), progress);
 
@@ -72,7 +72,7 @@ class PlayerCacheConcurrencyTest {
     @Test
     void questProgressReads_ShouldTolerateConcurrentPlayerRemoval() throws Exception {
         // Arrange
-        QuestProgressCache cache = new QuestProgressCacheImpl(new PlayerDataCache());
+        QuestProgressCache cache = new QuestProgressCache(new PlayerDataCache());
         QuestProgress progress = new QuestProgress(Map.of(), Map.of());
         AtomicInteger reads = new AtomicInteger();
 
