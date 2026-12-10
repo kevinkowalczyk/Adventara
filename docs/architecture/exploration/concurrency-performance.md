@@ -22,7 +22,7 @@ The two caches intentionally use different concurrency strategies.
 
 ## 2. `StructureCache`: Concurrent Reads, Immutable Geometry
 
-`StructureCacheImpl` uses concurrent maps and immutable per-chunk scan results.
+`StructureCache` uses concurrent maps and immutable per-chunk scan results.
 Movement readers perform non-blocking lookups and share the immutable geometry.
 Chunk insertion/removal is serialized per world using outer-map `compute`,
 including removal of an empty world entry. A concurrent insertion therefore
@@ -37,7 +37,7 @@ and the remaining adapter responsibilities.
 
 ## 3. `PlayerDiscoveryCache`: Cross-Thread Access
 
-`PlayerDiscoveryCacheImpl` uses nested `ConcurrentHashMap` structures and
+`PlayerDiscoveryCache` uses nested `ConcurrentHashMap` structures and
 concurrent key sets because:
 
 * gameplay adds discoveries on the main thread,

@@ -4,7 +4,7 @@
 
 ## Runtime cache
 
-`CampaignCacheImpl` keeps two concurrent maps:
+`CampaignCache` keeps two concurrent maps:
 
 ```text
 UUID -> CampaignId -> CampaignStatus
