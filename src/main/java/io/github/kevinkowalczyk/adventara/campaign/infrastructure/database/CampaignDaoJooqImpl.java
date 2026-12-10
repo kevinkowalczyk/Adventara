@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.campaign.infrastructure.database;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.PlayerCampaignStatuses;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerRepository;
 import lombok.RequiredArgsConstructor;
@@ -29,8 +30,9 @@ public class CampaignDaoJooqImpl implements CampaignDao {
     private final PlayerRepository playerRepository;
 
     @Override
-    public void savePlayer(UUID player, Map<CampaignId, CampaignStatus> statuses) {
-        OptionalLong playerId = playerRepository.findId(player);
+    public void savePlayer(PlayerCampaignStatuses snapshot) {
+        OptionalLong playerId = playerRepository.findId(snapshot.player());
+        Map<CampaignId, CampaignStatus> statuses = snapshot.statuses();
         if (playerId.isEmpty() || statuses.isEmpty()) {
             return;
         }
@@ -112,10 +114,10 @@ public class CampaignDaoJooqImpl implements CampaignDao {
     }
 
     @Override
-    public Map<CampaignId, CampaignStatus> getCampaignStatuses(UUID player) {
+    public PlayerCampaignStatuses getCampaignStatuses(UUID player) {
         OptionalLong playerId = playerRepository.findId(player);
         if (playerId.isEmpty()) {
-            return Map.of();
+            return PlayerCampaignStatuses.empty(player);
         }
 
         Map<CampaignId, CampaignStatus> statuses = new LinkedHashMap<>();
@@ -126,7 +128,7 @@ public class CampaignDaoJooqImpl implements CampaignDao {
                         CampaignId.of(record.get(CAMPAIGN_ID)),
                         CampaignStatus.valueOf(record.get(STATUS))
                 ));
-        return Map.copyOf(statuses);
+        return new PlayerCampaignStatuses(player, statuses);
     }
 
     @Override

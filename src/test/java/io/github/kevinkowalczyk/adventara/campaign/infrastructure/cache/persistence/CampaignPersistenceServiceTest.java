@@ -48,7 +48,7 @@ class CampaignPersistenceServiceTest {
                 CAMPAIGN_ID,
                 CampaignStatus.IN_PROGRESS
         );
-        when(campaignDao.getCampaignStatuses(PLAYER_ID)).thenReturn(persistedStatuses);
+        when(campaignDao.getCampaignStatuses(PLAYER_ID)).thenReturn(new PlayerCampaignStatuses(PLAYER_ID, persistedStatuses));
         when(campaignDao.getTrackedCampaignId(PLAYER_ID)).thenReturn(Optional.of(CAMPAIGN_ID));
 
         // Act
@@ -80,7 +80,7 @@ class CampaignPersistenceServiceTest {
         persistenceService.savePlayer(PLAYER_ID);
 
         // Assert
-        verify(campaignDao).savePlayer(PLAYER_ID, cachedStatuses);
+        verify(campaignDao).savePlayer(new PlayerCampaignStatuses(PLAYER_ID, cachedStatuses));
         verify(campaignDao).saveTrackedCampaign(PLAYER_ID, Optional.of(CAMPAIGN_ID));
     }
 
@@ -93,7 +93,7 @@ class CampaignPersistenceServiceTest {
         );
         DataAccessException failure = new DataAccessException("database unavailable");
         when(campaignCache.getAll(PLAYER_ID)).thenReturn(new PlayerCampaignStatuses(PLAYER_ID, cachedStatuses));
-        doThrow(failure).when(campaignDao).savePlayer(PLAYER_ID, cachedStatuses);
+        doThrow(failure).when(campaignDao).savePlayer(new PlayerCampaignStatuses(PLAYER_ID, cachedStatuses));
 
         // Act
         Throwable thrown = catchThrowable(() -> persistenceService.savePlayer(PLAYER_ID));
@@ -150,9 +150,9 @@ class CampaignPersistenceServiceTest {
         persistenceService.saveAll();
 
         // Assert
-        verify(campaignDao).savePlayer(PLAYER_ID, cached.get(PLAYER_ID));
+        verify(campaignDao).savePlayer(new PlayerCampaignStatuses(PLAYER_ID, cached.get(PLAYER_ID)));
         verify(campaignDao).saveTrackedCampaign(PLAYER_ID, Optional.empty());
-        verify(campaignDao).savePlayer(secondPlayerId, cached.get(secondPlayerId));
+        verify(campaignDao).savePlayer(new PlayerCampaignStatuses(secondPlayerId, cached.get(secondPlayerId)));
         verify(campaignDao).saveTrackedCampaign(secondPlayerId, Optional.of(CAMPAIGN_ID));
     }
 
@@ -170,8 +170,8 @@ class CampaignPersistenceServiceTest {
         when(campaignCache.getAll(secondPlayerId)).thenReturn(new PlayerCampaignStatuses(secondPlayerId, Map.of()));
         DataAccessException firstFailure = new DataAccessException("first player failed");
         DataAccessException secondFailure = new DataAccessException("second player failed");
-        doThrow(firstFailure).when(campaignDao).savePlayer(PLAYER_ID, Map.of());
-        doThrow(secondFailure).when(campaignDao).savePlayer(secondPlayerId, Map.of());
+        doThrow(firstFailure).when(campaignDao).savePlayer(new PlayerCampaignStatuses(PLAYER_ID, Map.of()));
+        doThrow(secondFailure).when(campaignDao).savePlayer(new PlayerCampaignStatuses(secondPlayerId, Map.of()));
 
         // Act
         Throwable thrown = catchThrowable(persistenceService::saveAll);
@@ -183,6 +183,6 @@ class CampaignPersistenceServiceTest {
         assertThat(thrown.getSuppressed())
                 .as("failures for both players should remain available")
                 .containsExactly(firstFailure, secondFailure);
-        verify(campaignDao).savePlayer(secondPlayerId, Map.of());
+        verify(campaignDao).savePlayer(new PlayerCampaignStatuses(secondPlayerId, Map.of()));
     }
 }

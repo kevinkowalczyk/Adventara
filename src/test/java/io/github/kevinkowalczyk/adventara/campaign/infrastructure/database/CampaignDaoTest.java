@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.campaign.infrastructure.database;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.PlayerCampaignStatuses;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import io.github.kevinkowalczyk.adventara.testsupport.DatabaseIntegrationTest;
@@ -39,7 +40,7 @@ class CampaignDaoTest extends DatabaseIntegrationTest {
         );
 
         // Assert
-        assertThat(campaignDao.getCampaignStatuses(PLAYER_ID))
+        assertThat(campaignDao.getCampaignStatuses(PLAYER_ID).statuses())
                 .as("initial statuses for a newly persisted player")
                 .containsExactlyInAnyOrderEntriesOf(Map.of(
                         STORY_CAMPAIGN_ID, CampaignStatus.LOCKED,
@@ -87,7 +88,7 @@ class CampaignDaoTest extends DatabaseIntegrationTest {
         campaignDao.insertInitial(OTHER_PLAYER_ID, List.of(UNKNOWN_CAMPAIGN_ID));
 
         // Act
-        Map<CampaignId, CampaignStatus> statuses = campaignDao.getCampaignStatuses(PLAYER_ID);
+        Map<CampaignId, CampaignStatus> statuses = campaignDao.getCampaignStatuses(PLAYER_ID).statuses();
 
         // Assert
         assertThat(statuses)
@@ -147,10 +148,10 @@ class CampaignDaoTest extends DatabaseIntegrationTest {
         campaignDao.insertInitial(PLAYER_ID, expected.keySet());
 
         // Act
-        campaignDao.savePlayer(PLAYER_ID, expected);
+        campaignDao.savePlayer(new PlayerCampaignStatuses(PLAYER_ID, expected));
 
         // Assert
-        assertThat(campaignDao.getCampaignStatuses(PLAYER_ID))
+        assertThat(campaignDao.getCampaignStatuses(PLAYER_ID).statuses())
                 .as("all statuses persisted by the player save")
                 .containsExactlyInAnyOrderEntriesOf(expected);
     }
@@ -161,7 +162,7 @@ class CampaignDaoTest extends DatabaseIntegrationTest {
 
         // Act
         var status = campaignDao.getCampaignStatus(PLAYER_ID, STORY_CAMPAIGN_ID);
-        var statuses = campaignDao.getCampaignStatuses(PLAYER_ID);
+        var statuses = campaignDao.getCampaignStatuses(PLAYER_ID).statuses();
         var lockedCampaignIds = campaignDao.getCampaignIdsWithStatus(PLAYER_ID, CampaignStatus.LOCKED);
         var missingCampaignIds = campaignDao.getMissingCampaignIds(PLAYER_ID, Set.of(STORY_CAMPAIGN_ID));
         int persistedPlayerCount = dsl.fetchCount(dsl.selectFrom("players"));

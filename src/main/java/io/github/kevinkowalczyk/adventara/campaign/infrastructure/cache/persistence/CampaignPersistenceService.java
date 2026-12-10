@@ -42,10 +42,10 @@ public class CampaignPersistenceService implements PlayerDataPart {
     public CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player) {
         return worker.submit(() -> {
             try {
-                Map<CampaignId, CampaignStatus> statuses = campaignDao.getCampaignStatuses(player);
+                PlayerCampaignStatuses statuses = campaignDao.getCampaignStatuses(player);
                 Optional<CampaignId> trackedCampaignId = campaignDao.getTrackedCampaignId(player);
                 return () -> {
-                    campaignCache.putAll(new PlayerCampaignStatuses(player, statuses));
+                    campaignCache.putAll(statuses);
                     campaignCache.loadTrackedCampaign(player, trackedCampaignId);
                 };
             } catch (DataAccessException exception) {
@@ -59,7 +59,7 @@ public class CampaignPersistenceService implements PlayerDataPart {
     @Override
     public void savePlayer(UUID player) {
         try {
-            campaignDao.savePlayer(player, campaignCache.getAll(player).statuses());
+            campaignDao.savePlayer(campaignCache.getAll(player));
             campaignDao.saveTrackedCampaign(player, campaignCache.getTrackedCampaignId(player));
         } catch (DataAccessException exception) {
             log.error("Failed to save campaign data for player {}", player, exception);
