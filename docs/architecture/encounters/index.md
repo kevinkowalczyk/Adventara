@@ -119,7 +119,7 @@ unchanged; unknown keys are ignored. Empty effective saves do not create players
 The status batch is transactional, so a failed statement rolls back all status
 changes in that call. Player creation happens before the status transaction.
 
-`readPlayerEncounters` returns every registered definition and defaults missing
+`readPlayerEncounters` returns a `PlayerEncounterStatuses` with every registered definition, defaulting missing
 player statuses to `INCOMPLETE`. It does not create players or status rows. Results
 are immutable snapshots. These synchronous database operations belong on the
 shared `DatabaseWorker` when wired into player lifecycle or dialogue services;

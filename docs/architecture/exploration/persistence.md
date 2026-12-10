@@ -118,7 +118,7 @@ DatabaseWorker
 ExplorationDao.getAll(player)
       │
       ▼
-Map<world UUID, Set<StructureDiscovery>>
+PlayerDiscoveries (grouped by world UUID)
       │
       ▼
 PreparedPlayerDataLoad

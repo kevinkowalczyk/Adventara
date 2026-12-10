@@ -37,7 +37,7 @@ Campaign IDs remain text because definitions are configuration-owned and no camp
 
 - inserts new campaign rows as `LOCKED` with conflict-do-nothing semantics;
 - batch-updates cached statuses during save;
-- reads status maps without creating unknown players;
+- reads a player's statuses as a `PlayerCampaignStatuses` without creating unknown players;
 - upserts or deletes the tracked selection independently;
 - exposes focused status and missing-ID queries (`getCampaignIdsWithStatus`, `getMissingCampaignIds`, `getTrackedCampaignId`) used by services and tests.
 
