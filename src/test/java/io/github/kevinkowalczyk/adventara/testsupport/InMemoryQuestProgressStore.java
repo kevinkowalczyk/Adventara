@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
+import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.PlayerQuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestProgressStore;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
 import java.util.HashMap;
@@ -23,8 +24,8 @@ public final class InMemoryQuestProgressStore implements QuestProgressStore {
     }
 
     @Override
-    public Map<QuestId, QuestProgress> getAll(UUID player) {
-        return Map.copyOf(progress.getOrDefault(player, Map.of()));
+    public PlayerQuestProgress getAll(UUID player) {
+        return new PlayerQuestProgress(player, progress.getOrDefault(player, Map.of()));
     }
 
     @Override

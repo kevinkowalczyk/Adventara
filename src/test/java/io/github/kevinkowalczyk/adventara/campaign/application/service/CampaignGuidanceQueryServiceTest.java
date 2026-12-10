@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
+import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.PlayerQuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -739,7 +740,7 @@ class CampaignGuidanceQueryServiceTest {
         }
 
         @Override
-        public Map<QuestId, Map<ObjectiveKey, Integer>> allProgressOf(UUID player) {
+        public PlayerQuestProgress allProgressOf(UUID player) {
             throw new AssertionError("guidance reads progress of selected quests only");
         }
     }

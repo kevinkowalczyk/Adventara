@@ -1,6 +1,8 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.view;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
+import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
+import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.PlayerQuestProgress;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcCatalogQuery;
@@ -50,10 +52,10 @@ class QuestViewAssemblerTest {
         Quest quest = deliveryQuest();
         when(npcRepository.displayNameOf(NPC_ID)).thenReturn(NPC_NAME);
         when(skillService.snapshotsOf(PLAYER_ID)).thenReturn(List.of());
-        when(progressQuery.allProgressOf(PLAYER_ID)).thenReturn(Map.of(
+        when(progressQuery.allProgressOf(PLAYER_ID)).thenReturn(new PlayerQuestProgress(PLAYER_ID, Map.of(
                 QUEST_KEY,
-                Map.of(OBJECTIVE_KEY, DELIVERED_LOGS)
-        ));
+                new QuestProgress(Map.of(OBJECTIVE_KEY, DELIVERED_LOGS), Map.of())
+        )));
 
         QuestView view = new QuestViewAssembler(progressQuery, skillService, npcRepository)
                 .assemble(
@@ -79,7 +81,7 @@ class QuestViewAssemblerTest {
         Quest quest = deliveryQuest();
         when(npcRepository.displayNameOf(NPC_ID)).thenReturn(NPC_ID.value());
         when(skillService.snapshotsOf(PLAYER_ID)).thenReturn(List.of());
-        when(progressQuery.allProgressOf(PLAYER_ID)).thenReturn(Map.of());
+        when(progressQuery.allProgressOf(PLAYER_ID)).thenReturn(PlayerQuestProgress.empty(PLAYER_ID));
 
         QuestView view = new QuestViewAssembler(progressQuery, skillService, npcRepository)
                 .assemble(PLAYER_ID, List.of(quest), Map.of(), Optional.empty())
@@ -97,7 +99,7 @@ class QuestViewAssemblerTest {
         Quest quest = deliveryQuest();
         when(npcRepository.displayNameOf(NPC_ID)).thenReturn(NPC_ID.value());
         when(skillService.snapshotsOf(PLAYER_ID)).thenReturn(List.of());
-        when(progressQuery.allProgressOf(PLAYER_ID)).thenReturn(Map.of());
+        when(progressQuery.allProgressOf(PLAYER_ID)).thenReturn(PlayerQuestProgress.empty(PLAYER_ID));
         QuestViewAssembler assembler =
                 new QuestViewAssembler(progressQuery, skillService, npcRepository);
         Map<QuestId, QuestStatus> statuses = Map.of(QUEST_KEY, QuestStatus.READY);

@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.persistence;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
+import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.PlayerQuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -33,7 +34,7 @@ class QuestProgressPersistenceServiceTest {
 
     @Test
     void savePlayer_ShouldDeleteRemovedQuestBeforeWritingItsRestartedTracker() {
-        cache.putAll(player, Map.of());
+        cache.putAll(PlayerQuestProgress.empty(player));
         cache.removeProgress(player, QUEST);
         cache.put(player, QUEST, new QuestProgress(new HashMap<>(Map.of(ObjectiveKey.of("logs"), 3)), new HashMap<>()));
 
@@ -47,7 +48,7 @@ class QuestProgressPersistenceServiceTest {
 
     @Test
     void savePlayer_ShouldKeepRemovalPendingWhenTheSaveFails() {
-        cache.putAll(player, Map.of());
+        cache.putAll(PlayerQuestProgress.empty(player));
         cache.removeProgress(player, QUEST);
         doThrow(new IllegalStateException("database unavailable")).when(dao).removeProgress(player, QUEST);
 

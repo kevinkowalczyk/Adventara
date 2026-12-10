@@ -1,8 +1,8 @@
 package io.github.kevinkowalczyk.adventara.quest.application.port.outbound;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
+import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.PlayerQuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -15,8 +15,8 @@ public interface QuestProgressStore {
     /** @return the live tracker of one quest, or empty when the quest is not tracked */
     Optional<QuestProgress> get(UUID player, QuestId questId);
 
-    /** @return immutable snapshot of the player's live trackers indexed by quest key */
-    Map<QuestId, QuestProgress> getAll(UUID player);
+    /** @return snapshot of the player's live trackers indexed by quest key, empty if none are cached */
+    PlayerQuestProgress getAll(UUID player);
 
     /** Stores a tracker and marks the player dirty. */
     void put(UUID player, QuestId questId, QuestProgress progress);

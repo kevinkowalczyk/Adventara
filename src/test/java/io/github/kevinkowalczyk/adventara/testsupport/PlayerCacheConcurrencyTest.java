@@ -10,6 +10,7 @@ import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
+import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.PlayerQuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
@@ -18,6 +19,7 @@ import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.SkillCache;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.SkillCache;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -36,17 +38,18 @@ class PlayerCacheConcurrencyTest {
         cache.put(PLAYER_ID, QuestId.of("first"), progress);
 
         // Act
-        Map<UUID, Map<QuestId, QuestProgress>> snapshot = cache.getAllCached();
+        List<PlayerQuestProgress> snapshot = cache.getAllCached();
         cache.put(PLAYER_ID, QuestId.of("second"), progress);
-        Map<QuestId, QuestProgress> removed = cache.remove(PLAYER_ID);
+        PlayerQuestProgress removed = cache.remove(PLAYER_ID);
 
         // Assert
-        assertThat(snapshot.get(PLAYER_ID)).as("snapshots must not grow with later cache writes").containsOnlyKeys(QuestId.of("first"));
-        assertThatThrownBy(() -> snapshot.get(PLAYER_ID).clear()).as("inner quest maps must be immutable")
+        PlayerQuestProgress cached = snapshot.getFirst();
+        assertThat(cached.quests()).as("snapshots must not grow with later cache writes").containsOnlyKeys(QuestId.of("first"));
+        assertThatThrownBy(() -> cached.quests().clear()).as("quest maps must be immutable")
                 .isInstanceOf(UnsupportedOperationException.class);
-        assertThatThrownBy(removed::clear).as("removed quest data must also be immutable")
+        assertThatThrownBy(() -> removed.quests().clear()).as("removed quest data must also be immutable")
                 .isInstanceOf(UnsupportedOperationException.class);
-        assertThat(cache.remove(PLAYER_ID)).as("removing a missing player must return an empty snapshot").isEmpty();
+        assertThat(cache.remove(PLAYER_ID).isEmpty()).as("removing a missing player must return an empty snapshot").isTrue();
     }
 
     @Test

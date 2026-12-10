@@ -104,7 +104,7 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
     void setup() {
         playerDataCache.clear();
         skillCache.getAllCached().keySet().forEach(skillCache::remove);
-        progressCache.getAllCached().keySet().forEach(progressCache::remove);
+        progressCache.getAllCached().forEach(snapshot -> progressCache.remove(snapshot.player()));
         statusCache.empty();
         campaignCache.getAllCached().keySet().forEach(campaignCache::remove);
     }

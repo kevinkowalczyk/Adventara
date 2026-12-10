@@ -3,6 +3,7 @@ package io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.p
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerDataPart;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PreparedPlayerDataLoad;
+import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.PlayerQuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.database.QuestProgressDao;
@@ -60,7 +61,7 @@ public class QuestProgressPersistenceService implements PlayerDataPart {
         return worker.submit(() -> {
             try {
                 Map<QuestId, QuestProgress> progress = progressDao.getActiveQuestProgress(player);
-                return () -> progressCache.putAll(player, progress);
+                return () -> progressCache.putAll(new PlayerQuestProgress(player, progress));
             } catch (DataAccessException e) {
                 log.error(
                         "Failed to load quest progress for player {}",
@@ -89,7 +90,7 @@ public class QuestProgressPersistenceService implements PlayerDataPart {
             Set<QuestId> removedQuests = progressCache.pendingRemovals(player);
             removedQuests.forEach(questId -> progressDao.removeProgress(player, questId));
 
-            Map<QuestId, QuestProgress> progresses = progressCache.getAll(player);
+            Map<QuestId, QuestProgress> progresses = progressCache.getAll(player).quests();
             progresses.forEach((name, progress) ->
                     progressDao.saveQuestProgress(player, name, progress.snapshot())
             );
@@ -116,20 +117,20 @@ public class QuestProgressPersistenceService implements PlayerDataPart {
      */
     public void saveAll() {
         worker.call(() -> {
-            Map<UUID, Map<QuestId, QuestProgress>> cached = progressCache.getAllCached();
+            List<PlayerQuestProgress> cached = progressCache.getAllCached();
 
             if (cached.isEmpty()) {
                 return null;
             }
 
             List<Exception> failures = new ArrayList<>();
-            cached.forEach((player, ignored) -> {
+            cached.forEach(snapshot -> {
                 try {
-                    savePlayer(player);
+                    savePlayer(snapshot.player());
                 } catch (Exception ex) {
                     log.error(
                             "Failed to save quest progress for player {}",
-                            player,
+                            snapshot.player(),
                             ex
                     );
                     failures.add(ex);
