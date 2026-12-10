@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.skills.application.service;
 
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
-import io.github.kevinkowalczyk.adventara.skills.application.port.SkillStore;
+import io.github.kevinkowalczyk.adventara.skills.application.port.outbound.SkillStore;
 import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.SkillAdministration;
 import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.SkillExperienceRecorder;
 import io.github.kevinkowalczyk.adventara.skills.domain.ability.AbilityUpgradePolicy;

@@ -1,10 +1,10 @@
 package io.github.kevinkowalczyk.adventara.skills.integration;
 
 import io.github.kevinkowalczyk.adventara.TestConfig;
-import io.github.kevinkowalczyk.adventara.skills.application.port.ActiveAbilityEffectStore;
+import io.github.kevinkowalczyk.adventara.skills.application.port.outbound.ActiveAbilityEffectStore;
 import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.AbilityActivationUseCase;
 import io.github.kevinkowalczyk.adventara.skills.application.model.ActivationResult;
-import io.github.kevinkowalczyk.adventara.skills.application.port.AbilityCooldownStore;
+import io.github.kevinkowalczyk.adventara.skills.application.port.outbound.AbilityCooldownStore;
 import io.github.kevinkowalczyk.adventara.skills.domain.ability.model.AbilityType;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.Skill;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;

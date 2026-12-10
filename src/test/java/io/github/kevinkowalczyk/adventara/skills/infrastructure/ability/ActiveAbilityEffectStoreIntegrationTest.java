@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.skills.infrastructure.ability;
 
 import io.github.kevinkowalczyk.adventara.TestConfig;
-import io.github.kevinkowalczyk.adventara.skills.application.port.ActiveAbilityEffectStore;
+import io.github.kevinkowalczyk.adventara.skills.application.port.outbound.ActiveAbilityEffectStore;
 import io.github.kevinkowalczyk.adventara.skills.domain.ability.model.AbilityType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

@@ -7,8 +7,8 @@ import static org.mockito.Mockito.verify;
 
 import io.github.kevinkowalczyk.adventara.skills.application.model.ActivationOutcome;
 import io.github.kevinkowalczyk.adventara.skills.application.model.ActivationResult;
-import io.github.kevinkowalczyk.adventara.skills.application.port.AbilityCooldownStore;
-import io.github.kevinkowalczyk.adventara.skills.application.port.ActiveAbilityEffectStore;
+import io.github.kevinkowalczyk.adventara.skills.application.port.outbound.AbilityCooldownStore;
+import io.github.kevinkowalczyk.adventara.skills.application.port.outbound.ActiveAbilityEffectStore;
 import io.github.kevinkowalczyk.adventara.skills.domain.ability.definition.AbilityDefinition;
 import io.github.kevinkowalczyk.adventara.skills.domain.ability.model.AbilityType;
 import io.github.kevinkowalczyk.adventara.skills.domain.ability.model.AbilityValue;

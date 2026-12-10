@@ -1,4 +1,4 @@
-package io.github.kevinkowalczyk.adventara.skills.application.port;
+package io.github.kevinkowalczyk.adventara.skills.application.port.outbound;
 
 import io.github.kevinkowalczyk.adventara.skills.application.model.PassiveEffectResult;
 import io.github.kevinkowalczyk.adventara.skills.domain.ability.model.AbilityType;

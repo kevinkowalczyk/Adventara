@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.skills.infrastructure.cache;
 
-import io.github.kevinkowalczyk.adventara.skills.application.port.SkillStore;
+import io.github.kevinkowalczyk.adventara.skills.application.port.outbound.SkillStore;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.Skill;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.persistence.SkillPersistenceService;

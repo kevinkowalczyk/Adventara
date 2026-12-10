@@ -32,7 +32,7 @@ import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.outboun
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.outbound.RewardItemTypeCatalog;
 import io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.definition.loader.RewardsFile;
 import io.github.kevinkowalczyk.adventara.skills.application.model.PassiveEffectResult;
-import io.github.kevinkowalczyk.adventara.skills.application.port.PassiveEffectPort;
+import io.github.kevinkowalczyk.adventara.skills.application.port.outbound.PassiveEffectPort;
 import io.github.kevinkowalczyk.adventara.skills.domain.ability.definition.AbilityDefinition;
 import io.github.kevinkowalczyk.adventara.skills.domain.progression.experience.ExperienceCurve;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.definition.AbilityConfigLoader;

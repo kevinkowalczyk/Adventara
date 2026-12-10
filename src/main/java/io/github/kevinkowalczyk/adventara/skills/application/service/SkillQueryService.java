@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.skills.application.service;
 
 import io.github.kevinkowalczyk.adventara.skills.application.model.SkillProgress;
-import io.github.kevinkowalczyk.adventara.skills.application.port.SkillStore;
+import io.github.kevinkowalczyk.adventara.skills.application.port.outbound.SkillStore;
 import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.SkillLevelQuery;
 import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.SkillProgressQuery;
 import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.SkillSnapshotQuery;
