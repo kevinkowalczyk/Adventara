@@ -150,7 +150,7 @@ versus changes, duplicate changes and removal versus loading and snapshot reads.
 
 `EncounterPersistenceService.prepareLoad` reads statuses on the shared
 `DatabaseWorker` and returns a `PreparedPlayerDataLoad` without mutating the
-cache. `PlayerDataPersistenceServiceImpl` waits for all prepared feature loads,
+cache. `PlayerDataPersistenceService` waits for all prepared feature loads,
 then publishes them through `PlayerLoadCoordinator.applyIfCurrent`. A logout or
 new login invalidates the older generation. A failed read propagates instead of
 creating empty data or applying partial feature loads.

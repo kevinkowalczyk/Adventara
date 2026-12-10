@@ -32,7 +32,7 @@ Ids are case-insensitive (`RewardItem.normalizeId`), so older quest files with
 | Layer | Types | Role |
 |---|---|---|
 | `quest.rewards.domain` | `RewardItem`, `RewardItemEnchantment` | Item definition without quantity: item key, optional name, enchantments |
-| `quest.rewards.application.port` | `RewardItemDefinitionSource`, `RewardItemTypeCatalog` | Validated definitions; platform check for items/enchantments during validation |
+| `quest.rewards.application.port.outbound` | `RewardItemDefinitionSource`, `RewardItemTypeCatalog` | Validated definitions; platform check for items/enchantments during validation |
 | `quest.rewards.application.port.inbound` | `RewardItemCatalogQuery` | Read access for quest validation (`QuestRegistryImpl`) and the quest journal |
 | `quest.rewards.infrastructure.definition` | config, `RewardsParserYamlImpl`, `RewardDefinitionValidator`, `RewardItemMapper`, `RewardsLoaderYamlImpl`, `InMemoryRewardItemDefinitionSource` | Load `rewards.yml` (path via `RewardsFile`), report every problem with its YAML path, fail the start on errors |
 | `quest.rewards.bukkit.adapter` | `BukkitRewardItemTypeCatalog`, `BukkitRewardItemFactory` | Registry lookups; build stacks split by maximum stack size |
@@ -44,7 +44,7 @@ is not tied to `default-content.enabled`, like `npcs.yml`.
 
 ## Boundaries
 
-`quest.rewards.application.port` owns neutral inventory and economy contracts. UUIDs,
+`quest.rewards.application.port.outbound` owns neutral inventory and economy contracts. UUIDs,
 `RewardItem` definitions, quantities and typed results cross these contracts; Player,
 ItemStack and Vault objects stay in `quest.rewards.bukkit.adapter`. The service
 resolves `ItemReward` ids through `RewardItemDefinitionSource`; a missing definition

@@ -45,7 +45,7 @@ Status saving updates existing rows rather than inserting them. New rows are cre
 
 ## Player-data lifecycle
 
-`CampaignPersistenceServiceImpl` participates in the shared `PlayerDataPersistenceService`.
+`CampaignPersistenceService` participates in the shared `PlayerDataPersistenceService`.
 
 ### Load
 

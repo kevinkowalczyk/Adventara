@@ -23,7 +23,7 @@ New writes use `long` values; SQLite's `INTEGER` storage supports 64-bit integer
 
 `AsyncSkillsDaoImpl` is a general asynchronous adapter around the same DAO. It copies snapshot collections before scheduling writes so callers cannot structurally modify the input while work is pending.
 
-The shared player-data lifecycle uses `SkillPersistenceServiceImpl` directly with `SkillsDao` and the shared database worker; it does not need to compose futures through `AsyncSkillsDao`.
+The shared player-data lifecycle uses `SkillPersistenceService` directly with `SkillsDao` and the shared database worker; it does not need to compose futures through `AsyncSkillsDao`.
 
 ## Cache and snapshots
 

@@ -12,7 +12,7 @@ asynchronous work of one login never touches the data of another.
 | `PlayerDataPart` | Contract a feature implements to take part: `prepareLoad`, `savePlayer`, `unloadPlayer`, optional `beginLoad`/`loadFailed` hooks. Implemented by each feature's `…PersistenceService`. |
 | `PlayerLoadCoordinator` | Login generations, cache ownership, readiness and guarded cache access. Owns the per-player operation queue. |
 | `PlayerOperationQueue` | Runs asynchronous operations of the same player strictly one after another. |
-| `PlayerDataPersistenceServiceImpl` | Load, save, logout and abandoned-login unload of all parts, each as one queued operation. |
+| `PlayerDataPersistenceService` | Load, save, logout and abandoned-login unload of all parts, each as one queued operation. |
 | `PlayerLoginService` | `PlayerLoginUseCase`: `loadBeforeJoin` loads and reconciles during pre-login and waits up to 10 s, gives up logins that fail, time out or never join; `join` continues them. |
 | `PlayerDataLoader` | The three load phases: load → reconcile (pre-login) → unlock (after the join). |
 | `PlayerPreLoginListener`, `PlayerJoinListener` | Bukkit adapters in `bukkit.listener`; they only call `PlayerLoginUseCase`. |

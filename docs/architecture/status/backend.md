@@ -18,7 +18,7 @@ Status is distinct from progress. An active quest owns a progress tracker; a rea
 
 ## Ports
 
-Status access is split by caller role. All ports live in `quest.application.port`
+Status access is split by caller role. All ports live in `quest.application.port.outbound`
 (outbound) and `quest.application.port.inbound` (inbound).
 
 | Port | Direction | Callers |

@@ -34,15 +34,16 @@ port distinguishes it from a coordinating use case. Adapters do not depend on co
 Spring application service classes. Application dependencies point inward or toward
 neutral contracts, never toward concrete adapters.
 
-The NPC presentation port lives in `npc.application.port`; its snapshots, results and
+The NPC presentation port lives in `npc.application.port.outbound`; its snapshots, results and
 coordination remain in `npc.application`. Delivery coordination now lives in
-`delivery.application.service`, with inventory access in `delivery.application.port`.
+`delivery.application.service`, with inventory access in `delivery.application.port.outbound`.
 
 ## Incoming ports and an existing use case
 
-Incoming ports live **only** in `<feature>.application.port.inbound`. Outgoing ports
-remain directly in `<feature>.application.port`; there is no second wrapper for an
-existing capability. An incoming port describes what a caller can accomplish, whereas
+Incoming ports live **only** in `<feature>.application.port.inbound`, and outgoing ports
+live **only** in `<feature>.application.port.outbound`. Nothing sits directly in
+`<feature>.application.port`, which only groups the two directions. There is no second
+wrapper for an existing capability. An incoming port describes what a caller can accomplish, whereas
 an outgoing port describes what the use case needs from an external system.
 Implementations of incoming ports belong to the application, implementations of
 outgoing ports to adapters. Domain rules do not reference either application package.
@@ -89,7 +90,7 @@ feature from the domain/application dependency rules:
 | Existing boundary | Classification and remaining migration |
 | --- | --- |
 | `delivery.application.port.outbound.PlayerItemGateway` | Outgoing inventory capability, reused directly. |
-| `encounters.application.port.EncounterEntitySpawner` | Outgoing spawning/removal capability; adapters own all live access. |
+| `encounters.application.port.outbound.EncounterEntitySpawner` | Outgoing spawning/removal capability; adapters own all live access. |
 | Root `PlatformTaskScheduler`, `TaskHandle` | Shared neutral execution/cancellation contracts retain their public package for compatibility. `bukkit.BukkitPlatformTaskScheduler` is the existing outgoing adapter. A shared-package migration must update all feature consumers together. |
 | `encounters.application.service.EncounterSessionService` | The sole application exception for depending on `PlatformTaskScheduler`, exclusively for `scheduleAsync` wave delays/timeouts. ArchUnit still forbids player, region and global dispatch here. Remove this exception when shared background scheduling is separated from platform dispatch; do not create an encounter-only scheduler duplicate. |
 | `encounters.infrastructure.cache.persistence.EncounterPersistenceService` | Implements `PlayerDataPart`, through which `playerdata` loads, saves and unloads it; `PluginShutdown` still calls its `saveAll` directly. Encounter use cases only see `EncounterStatusStore`; `EncounterBoundaryRulesTest` allows no other access to encounter infrastructure except `EncounterDefinitionRegistrar` for the plugin entry point. |
@@ -102,7 +103,7 @@ feature from the domain/application dependency rules:
 | `blocktracker.infrastructure.persistence.BlockPersistenceCoordinator` | Owns the dedicated I/O executor and its Spring destruction callback (final flush, retry, shutdown barrier). The application only sees `PlacedBlockSync.requestSync()`; `BlockTrackerBoundaryRulesTest` allows no other access to blocktracker infrastructure. |
 | `blocktracker.bukkit.LoadedChunkInitializer` | Startup hook called once from `Adventara.onEnable` after the database migration, to track chunks that were loaded before the plugin was enabled. It only calls `ChunkTracking`; no other class outside the feature touches `blocktracker.bukkit`. |
 | `skills.infrastructure.cache.persistence.SkillPersistenceService` | Implements `PlayerDataPart`, through which `playerdata` loads, saves and unloads it; `PluginShutdown` still calls its `saveAll` directly. Skill use cases only see `SkillStore`; `SkillBoundaryRulesTest` allows no other access to skill infrastructure. |
-| `skills.application.port.PassiveEffectPort` | Outgoing capability implemented by `skills.bukkit.adapter.passive.BukkitPassiveEffectAdapter`; the bukkit rule exempts exactly this adapter package. |
+| `skills.application.port.outbound.PassiveEffectPort` | Outgoing capability implemented by `skills.bukkit.adapter.passive.BukkitPassiveEffectAdapter`; the bukkit rule exempts exactly this adapter package. |
 | `achievement.infrastructure.cache.persistence.AchievementPersistenceService` | Implements `PlayerDataPart`, through which `playerdata` loads, saves and unloads it; `PluginShutdown` still calls its `saveAll` directly. Achievement use cases only see `AchievementStateStore`, `AchievementDefinitionSource` and `AchievementRequirementProvider`; `AchievementBoundaryRulesTest` allows no other access to achievement infrastructure. |
 | `exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceService` | Implements `PlayerDataPart`, through which `playerdata` loads, saves and unloads it; `PluginShutdown` still calls its `saveAll` directly. Exploration use cases only see `DiscoveryStore`; `ExplorationBoundaryRulesTest` allows no other access to exploration infrastructure. |
 | Native greenrobot `@Subscribe` / `ThreadMode` | Deliberate listener metadata exception. Transport operations still use event ports. |
@@ -147,7 +148,7 @@ This keeps burst prioritization and session cancellation independent of message 
 
 ## Domain event publication and subscription
 
-`shared.application.port.DomainEventPublisher` publishes domain facts.
+`shared.application.port.outbound.DomainEventPublisher` publishes domain facts.
 `DomainEventSubscriptions` exposes `void register(Object)` and `void unregister(Object)`
 for native annotated listener objects. The marker
 `shared.domain.DomainEvent` keeps the public event contracts independent of the transport.
@@ -213,8 +214,10 @@ not see.
 
 `PortsAndAdaptersRulesTest` checks:
 
-- public interfaces in `application.port`;
+- public interfaces in `application.port` subpackages;
+- no classes directly in `application.port`; only the `inbound` and `outbound` subpackages are allowed;
 - interfaces named `Port` or `Gateway` placed under `application.port`;
+- classes whose names end in `PersistenceService` are concrete classes, not interfaces;
 - neutral port dependencies, including signature and generic types;
 - neutral event ports and domain types, with a narrow native annotation exception for listeners;
 - outbound implementations under `bukkit.adapter` or `infrastructure`;

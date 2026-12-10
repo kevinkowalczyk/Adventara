@@ -40,7 +40,7 @@ Upserts make autosave idempotent: saving the same snapshot twice has the same du
 
 ## Component persistence adapter
 
-`QuestProgressPersistenceServiceImpl` translates between the cache and DAO:
+`QuestProgressPersistenceService` translates between the cache and DAO:
 
 - `prepareLoad` fetches progress asynchronously and returns a deferred cache mutation;
 - `savePlayer` snapshots every cached tracker and sends it to the DAO;
@@ -51,7 +51,7 @@ The deferred load is important. Database work can finish after a player has left
 
 ## Shared `PlayerData` lifecycle
 
-Progress does not have an independent login, logout, or autosave lifecycle. `PlayerDataPersistenceServiceImpl` coordinates progress with quest status, skills, campaigns, and discovered structures.
+Progress does not have an independent login, logout, or autosave lifecycle. `PlayerDataPersistenceService` coordinates progress with quest status, skills, campaigns, and discovered structures.
 
 ### Login
 

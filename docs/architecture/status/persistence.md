@@ -31,7 +31,7 @@ Status loading does not filter deprecated quest definitions. Existing rows can t
 
 ## Persistence adapter
 
-`QuestStatusPersistenceServiceImpl` connects the cache to the shared player-data lifecycle:
+`QuestStatusPersistenceService` connects the cache to the shared player-data lifecycle:
 
 - `prepareLoad` reads on the shared `DatabaseWorker` and returns a deferred `putAll` action;
 - `savePlayer` sends an immutable cache copy to the DAO;
