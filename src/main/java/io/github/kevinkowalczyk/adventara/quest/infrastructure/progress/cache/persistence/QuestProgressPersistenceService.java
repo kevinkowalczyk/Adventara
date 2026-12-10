@@ -1,8 +1,21 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.persistence;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerDataPart;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PreparedPlayerDataLoad;
+import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.database.QuestProgressDao;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.jooq.exception.DataAccessException;
+import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
@@ -16,7 +29,15 @@ import java.util.concurrent.CompletableFuture;
  * a player joins, saved individually or collectively, and removed from the
  * cache when a player leaves.</p>
  */
-public interface QuestProgressPersistenceService extends PlayerDataPart {
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class QuestProgressPersistenceService implements PlayerDataPart {
+
+    private final QuestProgressDao progressDao;
+    private final QuestProgressCache progressCache;
+
+    private final DatabaseWorker worker;
 
     /**
      * Loads the quest progress of the given player from persistent storage
@@ -30,11 +51,26 @@ public interface QuestProgressPersistenceService extends PlayerDataPart {
      * @return a {@link CompletableFuture} that completes when the quest progress
      *         has been loaded
      */
-    default CompletableFuture<Void> loadPlayer(UUID player) {
+    public CompletableFuture<Void> loadPlayer(UUID player) {
         return prepareLoad(player).thenAccept(PreparedPlayerDataLoad::apply);
     }
 
-    CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player);
+    @Override
+    public CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player) {
+        return worker.submit(() -> {
+            try {
+                Map<QuestId, QuestProgress> progress = progressDao.getActiveQuestProgress(player);
+                return () -> progressCache.putAll(player, progress);
+            } catch (DataAccessException e) {
+                log.error(
+                        "Failed to load quest progress for player {}",
+                        player,
+                        e
+                );
+                throw e;
+            }
+        });
+    }
 
     /**
      * Saves the cached quest progress of the given player to persistent
@@ -46,7 +82,28 @@ public interface QuestProgressPersistenceService extends PlayerDataPart {
      *
      * @param player the UUID of the player whose quest progress should be saved
      */
-    void savePlayer(UUID player);
+    @Override
+    public void savePlayer(UUID player) {
+        try {
+            // Deletions first: a quest restarted after its removal is written again below.
+            Set<QuestId> removedQuests = progressCache.pendingRemovals(player);
+            removedQuests.forEach(questId -> progressDao.removeProgress(player, questId));
+
+            Map<QuestId, QuestProgress> progresses = progressCache.getAll(player);
+            progresses.forEach((name, progress) ->
+                    progressDao.saveQuestProgress(player, name, progress.snapshot())
+            );
+
+            progressCache.clearPendingRemovals(player, removedQuests);
+        } catch (DataAccessException e) {
+            log.error(
+                    "Failed to save quest progress for player {}",
+                    player,
+                    e
+            );
+            throw e;
+        }
+    }
 
     /**
      * Saves the cached quest progress of all currently cached players to
@@ -57,7 +114,32 @@ public interface QuestProgressPersistenceService extends PlayerDataPart {
      * even if another player fails. After all attempts, accumulated failures
      * are reported through a single runtime exception.</p>
      */
-    void saveAll();
+    public void saveAll() {
+        worker.call(() -> {
+            Map<UUID, Map<QuestId, QuestProgress>> cached = progressCache.getAllCached();
+
+            if (cached.isEmpty()) {
+                return null;
+            }
+
+            List<Exception> failures = new ArrayList<>();
+            cached.forEach((player, ignored) -> {
+                try {
+                    savePlayer(player);
+                } catch (Exception ex) {
+                    log.error(
+                            "Failed to save quest progress for player {}",
+                            player,
+                            ex
+                    );
+                    failures.add(ex);
+                }
+            });
+
+            throwIfAnySaveFailed(failures);
+            return null;
+        });
+    }
 
     /**
      * Removes the given player and their quest progress from the in-memory
@@ -69,6 +151,19 @@ public interface QuestProgressPersistenceService extends PlayerDataPart {
      *
      * @param player the UUID of the player to remove from the cache
      */
-    void unloadPlayer(UUID player);
+    @Override
+    public void unloadPlayer(UUID player) {
+        progressCache.remove(player);
+    }
 
+    private void throwIfAnySaveFailed(List<Exception> failures) {
+        if (failures.isEmpty()) {
+            return;
+        }
+
+        IllegalStateException aggregate =
+                new IllegalStateException("Failed to save quest progress for one or more players");
+        failures.forEach(aggregate::addSuppressed);
+        throw aggregate;
+    }
 }

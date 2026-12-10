@@ -7,7 +7,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgr
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.persistence.QuestProgressPersistenceService;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.persistence.QuestProgressPersistenceServiceImpl;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.persistence.QuestProgressPersistenceService;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.database.QuestProgressDao;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.QuestStatusCache;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.persistence.QuestStatusPersistenceService;
@@ -71,7 +71,7 @@ class PersistenceSaveAllTest {
         QuestProgressCache cache = mock(QuestProgressCache.class);
         QuestProgressDao dao = mock(QuestProgressDao.class);
         QuestProgressPersistenceService service =
-                new QuestProgressPersistenceServiceImpl(dao, cache, DatabaseWorkers.inline());
+                new QuestProgressPersistenceService(dao, cache, DatabaseWorkers.inline());
         QuestProgress progress = progress();
         Map<UUID, Map<QuestId, QuestProgress>> cached = new LinkedHashMap<>();
         cached.put(failingPlayer, Map.of(QuestId.of("failing-quest"), progress));

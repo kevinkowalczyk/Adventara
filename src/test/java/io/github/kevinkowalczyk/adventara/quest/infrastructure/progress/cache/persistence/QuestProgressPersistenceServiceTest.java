@@ -21,15 +21,15 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
-class QuestProgressPersistenceServiceImplTest {
+class QuestProgressPersistenceServiceTest {
 
     private static final QuestId QUEST = QuestId.of("gather_timber");
 
     private final UUID player = UUID.randomUUID();
     private final QuestProgressDao dao = mock(QuestProgressDao.class);
     private final QuestProgressCache cache = new QuestProgressCacheImpl(new PlayerDataCacheImpl());
-    private final QuestProgressPersistenceServiceImpl persistence =
-            new QuestProgressPersistenceServiceImpl(dao, cache, DatabaseWorkers.inline());
+    private final QuestProgressPersistenceService persistence =
+            new QuestProgressPersistenceService(dao, cache, DatabaseWorkers.inline());
 
     @Test
     void savePlayer_ShouldDeleteRemovedQuestBeforeWritingItsRestartedTracker() {
