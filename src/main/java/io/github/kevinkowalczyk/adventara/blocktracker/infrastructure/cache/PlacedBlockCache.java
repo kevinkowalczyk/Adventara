@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.blocktracker.infrastructure.cache;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.blocktracker.application.port.outbound.PlacedBlockStore;
 import io.github.kevinkowalczyk.adventara.blocktracker.domain.BlockPlacementStatus;
 import io.github.kevinkowalczyk.adventara.blocktracker.domain.BlockPosition;
@@ -17,7 +18,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.LongSupplier;
@@ -33,17 +33,17 @@ public final class PlacedBlockCache implements PlacedBlockStore {
 
     private static final int STRIPE_COUNT = 64;
 
-    private final Map<UUID, WorldChunks> worlds = new ConcurrentHashMap<>();
+    private final Map<WorldId, WorldChunks> worlds = new ConcurrentHashMap<>();
     private final AtomicLong nextGeneration = new AtomicLong();
     private final LongSupplier generations = nextGeneration::incrementAndGet;
     private volatile boolean trackingStopped;
 
-    public record ChunkAddress(UUID world, long chunkKey) {}
+    public record ChunkAddress(WorldId world, long chunkKey) {}
 
-    public record ChunkLoad(UUID world, long chunkKey, long generation) {}
+    public record ChunkLoad(WorldId world, long chunkKey, long generation) {}
 
     public record ChunkSnapshot(
-            UUID world,
+            WorldId world,
             long chunkKey,
             long generation,
             long revision,
@@ -55,7 +55,7 @@ public final class PlacedBlockCache implements PlacedBlockStore {
     }
 
     @Override
-    public boolean activate(UUID world, int chunkX, int chunkZ) {
+    public boolean activate(WorldId world, int chunkX, int chunkZ) {
         long chunkKey = ChunkKeys.of(chunkX, chunkZ);
         ChunkStripe stripe = getOrCreateStripe(world, chunkKey);
         synchronized (stripe) {
@@ -67,7 +67,7 @@ public final class PlacedBlockCache implements PlacedBlockStore {
     }
 
     @Override
-    public void initializeEmpty(UUID world, int chunkX, int chunkZ) {
+    public void initializeEmpty(WorldId world, int chunkX, int chunkZ) {
         long chunkKey = ChunkKeys.of(chunkX, chunkZ);
         ChunkStripe stripe = getOrCreateStripe(world, chunkKey);
         synchronized (stripe) {
@@ -170,7 +170,7 @@ public final class PlacedBlockCache implements PlacedBlockStore {
      * Ignored once tracking has stopped: the final flush owns the reserved recovery loads.
      */
     @Override
-    public void unload(UUID world, int chunkX, int chunkZ) {
+    public void unload(WorldId world, int chunkX, int chunkZ) {
         long chunkKey = ChunkKeys.of(chunkX, chunkZ);
         ChunkStripe stripe = findStripe(world, chunkKey);
         if (stripe != null) {
@@ -201,7 +201,7 @@ public final class PlacedBlockCache implements PlacedBlockStore {
                 synchronized (stripe) {
                     for (var entry : stripe.chunks.long2ObjectEntrySet()) {
                         TrackedChunk chunk = entry.getValue();
-                        UUID world = worldEntry.getKey();
+                        WorldId world = worldEntry.getKey();
                         long chunkKey = entry.getLongKey();
                         if (chunk.needsSave()
                                 && !attemptedChunks.contains(new ChunkAddress(world, chunkKey))) {
@@ -270,11 +270,11 @@ public final class PlacedBlockCache implements PlacedBlockStore {
         return IntSets.unmodifiable(new IntOpenHashSet(blocks));
     }
 
-    private ChunkStripe getOrCreateStripe(UUID world, long chunkKey) {
+    private ChunkStripe getOrCreateStripe(WorldId world, long chunkKey) {
         return worlds.computeIfAbsent(world, ignored -> new WorldChunks()).stripe(chunkKey);
     }
 
-    private ChunkStripe findStripe(UUID world, long chunkKey) {
+    private ChunkStripe findStripe(WorldId world, long chunkKey) {
         WorldChunks chunks = worlds.get(world);
         return chunks == null ? null : chunks.stripe(chunkKey);
     }

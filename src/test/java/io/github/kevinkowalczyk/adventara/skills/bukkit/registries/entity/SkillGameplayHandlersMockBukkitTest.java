@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.skills.bukkit.registries.entity;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.blocktracker.domain.BlockPosition;
@@ -103,7 +104,7 @@ class SkillGameplayHandlersMockBukkitTest extends MockBukkitTestBase {
         placed.setType(Material.OAK_LOG);
         upper.setType(Material.OAK_LOG);
         var placedBlocks = new FakePlacedBlockQuery();
-        placedBlocks.markPlaced(new BlockPosition(world.getUID(), 0, 65, 0));
+        placedBlocks.markPlaced(new BlockPosition(WorldId.of(world.getUID()), 0, 65, 0));
         var publisher = new BlockBreakEventPublisher(new BukkitBlockSourceFactory(),
                 new RecordingGameplayActionRecorder());
 

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.blocktracker.application.service;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.blocktracker.domain.BlockPosition;
 import io.github.kevinkowalczyk.adventara.blocktracker.infrastructure.cache.PlacedBlockCache;
 import io.github.kevinkowalczyk.adventara.blocktracker.infrastructure.cache.PlacedBlockCache.ChunkSnapshot;
@@ -22,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class PlacedBlockTrackingServiceTest {
 
-    private static final UUID WORLD = UUID.fromString("5d4a7e0c-7b0f-4e13-9a39-3f6f0c8f9d11");
+    private static final WorldId WORLD = WorldId.of(UUID.fromString("5d4a7e0c-7b0f-4e13-9a39-3f6f0c8f9d11"));
 
     private final PlacedBlockCache cache = new PlacedBlockCache();
     private final RecordingPlacedBlockSync sync = new RecordingPlacedBlockSync();
@@ -138,7 +139,7 @@ class PlacedBlockTrackingServiceTest {
     @Test
     void worldLoadedAfterStartup_ShouldBeTrackedLikeAnyOtherWorld() {
         // Arrange
-        UUID lateWorld = UUID.fromString("0c3d9d2c-8c41-4b0f-8d6e-0f1d9d8e6a77");
+        WorldId lateWorld = WorldId.of(UUID.fromString("0c3d9d2c-8c41-4b0f-8d6e-0f1d9d8e6a77"));
         tracking.chunkLoaded(lateWorld, 0, 0, true);
 
         // Act

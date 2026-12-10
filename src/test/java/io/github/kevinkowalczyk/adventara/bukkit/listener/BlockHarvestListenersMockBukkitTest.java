@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.bukkit.listener;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.blocktracker.domain.BlockPosition;
@@ -57,7 +58,7 @@ class BlockHarvestListenersMockBukkitTest extends MockBukkitTestBase {
 
         server.getPluginManager().callEvent(new BlockBreakEvent(block, player));
 
-        assertThat(placed.brokenCalls()).containsExactly(new BlockPosition(world.getUID(), 3, 64, 2));
+        assertThat(placed.brokenCalls()).containsExactly(new BlockPosition(WorldId.of(world.getUID()), 3, 64, 2));
         assertThat(actions.blockBreaks()).hasSize(1);
         assertThat(actions.blockBreaks().getFirst().source().key())
                 .isEqualTo(new BlockKey("minecraft:" + crop.name().toLowerCase(java.util.Locale.ROOT)));
@@ -84,7 +85,7 @@ class BlockHarvestListenersMockBukkitTest extends MockBukkitTestBase {
         cancelled.setCancelled(true);
         server.getPluginManager().callEvent(cancelled);
 
-        assertThat(placed.placedCalls()).containsExactly(new BlockPosition(world.getUID(), 1, 64, 1));
+        assertThat(placed.placedCalls()).containsExactly(new BlockPosition(WorldId.of(world.getUID()), 1, 64, 1));
     }
 
     private void registerBreakListener(RecordingPlacedBlockRecorder placed,

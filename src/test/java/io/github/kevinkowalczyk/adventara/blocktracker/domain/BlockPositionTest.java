@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.blocktracker.domain;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.shared.domain.ChunkKeys;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -11,7 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class BlockPositionTest {
 
-    private static final UUID WORLD = UUID.fromString("a1f0f4c0-6a8f-4b3e-9b3b-4c4e0a0e5a10");
+    private static final WorldId WORLD = WorldId.of(UUID.fromString("a1f0f4c0-6a8f-4b3e-9b3b-4c4e0a0e5a10"));
 
     @ParameterizedTest(name = "({0}, {1}, {2}) is chunk ({3}, {4}) with index {5}")
     @CsvSource({

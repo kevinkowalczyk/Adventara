@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.blocktracker.infrastructure.persistence;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.blocktracker.infrastructure.serialization.BlockSetSerializer;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.WorldRepository;
 import it.unimi.dsi.fastutil.ints.IntSet;
@@ -13,7 +14,6 @@ import org.springframework.stereotype.Repository;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import static org.jooq.impl.DSL.field;
@@ -34,10 +34,10 @@ public class PlacedBlockRepositoryJooqImpl implements PlacedBlockRepository {
 
     private final DSLContext dsl;
     private final WorldRepository worldRepository;
-    private final Map<UUID, Integer> worldIds = new ConcurrentHashMap<>();
+    private final Map<WorldId, Integer> worldIds = new ConcurrentHashMap<>();
 
     @Override
-    public Optional<IntSet> find(UUID world, long chunkKey) {
+    public Optional<IntSet> find(WorldId world, long chunkKey) {
         OptionalInt worldId = existingWorldId(world);
         if (worldId.isEmpty()) {
             return Optional.empty();
@@ -51,8 +51,8 @@ public class PlacedBlockRepositoryJooqImpl implements PlacedBlockRepository {
     }
 
     @Override
-    public void save(UUID world, long chunkKey, IntSet blocks) {
-        int worldId = worldIds.computeIfAbsent(world, worldRepository::getOrCreate);
+    public void save(WorldId world, long chunkKey, IntSet blocks) {
+        int worldId = worldIds.computeIfAbsent(world, id -> worldRepository.getOrCreate(id.value()));
         byte[] data = BlockSetSerializer.serialize(blocks);
 
         dsl.insertInto(PLACED_BLOCKS)
@@ -66,7 +66,7 @@ public class PlacedBlockRepositoryJooqImpl implements PlacedBlockRepository {
     }
 
     @Override
-    public void delete(UUID world, long chunkKey) {
+    public void delete(WorldId world, long chunkKey) {
         OptionalInt worldId = existingWorldId(world);
         if (worldId.isEmpty()) {
             return;
@@ -77,12 +77,12 @@ public class PlacedBlockRepositoryJooqImpl implements PlacedBlockRepository {
                 .execute();
     }
 
-    private OptionalInt existingWorldId(UUID world) {
+    private OptionalInt existingWorldId(WorldId world) {
         Integer known = worldIds.get(world);
         if (known != null) {
             return OptionalInt.of(known);
         }
-        OptionalInt found = worldRepository.findId(world);
+        OptionalInt found = worldRepository.findId(world.value());
         found.ifPresent(id -> worldIds.put(world, id));
         return found;
     }
