@@ -16,9 +16,9 @@ import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersist
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusInitializer;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestUnlockUseCase;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.Executor;
 
 /**
  * The real player-data lifecycle (coordinator, persistence, loader, login service) wired to two
@@ -48,13 +48,13 @@ public final class PlayerDataLifecycleFixture {
     public final PlayerDataLoader loader;
     public final PlayerLoginService logins;
 
-    private PlayerDataLifecycleFixture(Executor database) {
+    private PlayerDataLifecycleFixture(DatabaseWorker worker) {
         persistence = new PlayerDataPersistenceServiceImpl(
                 coordinator,
                 List.of(quests, skills),
                 EncounterTestSupport.noActiveEncounters(),
                 dirtyFlags,
-                database);
+                worker);
         loader = new PlayerDataLoader(
                 events,
                 questStatuses,
@@ -69,12 +69,12 @@ public final class PlayerDataLifecycleFixture {
 
     /** Database work runs inline on the calling thread. */
     public static PlayerDataLifecycleFixture create() {
-        return new PlayerDataLifecycleFixture(Runnable::run);
+        return new PlayerDataLifecycleFixture(DatabaseWorkers.inline());
     }
 
     /** Database work waits in the given executor until the test runs it. */
     public static PlayerDataLifecycleFixture withManualDatabase(ManualExecutor database) {
-        return new PlayerDataLifecycleFixture(database);
+        return new PlayerDataLifecycleFixture(DatabaseWorkers.manual(database));
     }
 
     // ------------------------------------------------------------ typical starting points

@@ -106,7 +106,7 @@ performed by individual handlers.
 ## Execution, concurrency and ordering
 
 `POSTING` delivers an event in the producer's execution context. Depending on its source,
-this may be a Folia region/entity thread or a persistence executor. Platform adapters
+this may be a Folia region/entity thread or the database worker. Platform adapters
 continue to dispatch Bukkit access explicitly to the owning player/entity scheduler.
 
 Unlike Guava's default subscribers, native greenrobot `POSTING` does not lock a handler

@@ -5,14 +5,13 @@ import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerDataPart;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PreparedPlayerDataLoad;
 import io.github.kevinkowalczyk.adventara.shared.application.async.Futures;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
-import java.util.concurrent.Executor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 /**
@@ -32,8 +31,7 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
     private final List<PlayerDataPart> parts;
     private final EncounterSessionTermination encounters;
     private final PlayerDataCache playerDataCache;
-    @Qualifier("playerDataExecutor")
-    private final Executor dbExecutor;
+    private final DatabaseWorker worker;
 
     // ---------------------------------------------------------------- load
 
@@ -85,22 +83,21 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
      */
     private CompletableFuture<Boolean> reconcileQueued(PlayerLoadCoordinator.Session session, Runnable reconcile) {
         UUID player = session.player();
-        return loadCoordinator.enqueue(player, () -> CompletableFuture.supplyAsync(() -> {
+        return loadCoordinator.enqueue(player, () -> worker.submit(() -> {
             if (loadCoordinator.isStillCurrent(player, session.generation())) {
                 reconcile.run();
             }
             return loadCoordinator.isStillCurrent(player, session.generation());
-        }, dbExecutor));
+        }));
     }
 
     @Override
     public CompletableFuture<Void> unloadAbandoned(PlayerLoadCoordinator.Session session) {
         UUID player = session.player();
         // Dirty data here belongs to an earlier logout whose save failed; its retry unloads it.
-        return loadCoordinator.enqueue(player, () -> CompletableFuture.runAsync(() ->
+        return loadCoordinator.enqueue(player, () -> worker.execute(() ->
                 loadCoordinator.applyIfInactive(session,
-                        () -> !playerDataCache.isDirty(player), () -> remove(player)),
-                dbExecutor));
+                        () -> !playerDataCache.isDirty(player), () -> remove(player))));
     }
 
     // ---------------------------------------------------------------- save
@@ -117,14 +114,14 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
     @Override
     public CompletableFuture<Boolean> save(UUID player) {
         return loadCoordinator.enqueue(player, () ->
-                CompletableFuture.supplyAsync(() -> {
+                worker.submit(() -> {
                     boolean saved = saveNow(player);
                     if (saved) {
                         // A logout whose earlier save failed is finished by this retry.
                         unloadIfOfflineAndClean(player);
                     }
                     return saved;
-                }, dbExecutor)
+                })
         );
     }
 
@@ -155,7 +152,7 @@ public class PlayerDataPersistenceServiceImpl implements PlayerDataPersistenceSe
         // A rejoin either happened before this logout or queues its load behind the save.
         PlayerLoadCoordinator.EndedSession<Void> logout = loadCoordinator.endSessionAndEnqueue(player,
                 session -> encounterOutcomesApplied.thenCompose(ignored ->
-                        CompletableFuture.runAsync(() -> saveAndUnload(session), dbExecutor)));
+                        worker.execute(() -> saveAndUnload(session))));
         stopEncounters(logout.session(), encounterOutcomesApplied);
         return logout.completion();
     }

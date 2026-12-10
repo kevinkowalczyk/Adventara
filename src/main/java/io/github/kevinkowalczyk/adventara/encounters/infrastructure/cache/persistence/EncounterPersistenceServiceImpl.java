@@ -4,16 +4,15 @@ import io.github.kevinkowalczyk.adventara.encounters.infrastructure.database.Enc
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatus;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.EncounterCache;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PreparedPlayerDataLoad;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.Executor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 /** Defers cache publication to the coordinator and never converts failures to empty data. */
@@ -23,13 +22,12 @@ import org.springframework.stereotype.Service;
 public class EncounterPersistenceServiceImpl implements EncounterPersistenceService {
     private final EncounterCache cache;
     private final EncounterDao dao;
-    @Qualifier("encounterExecutor")
-    private final Executor dbExecutor;
+    private final DatabaseWorker worker;
 
     @Override
     public CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player) {
         Objects.requireNonNull(player, "player");
-        return CompletableFuture.supplyAsync(() -> {
+        return worker.submit(() -> {
             try {
                 Map<String, EncounterStatus> statuses = Map.copyOf(dao.readPlayerEncounters(player));
                 return () -> cache.putAll(player, statuses);
@@ -37,7 +35,7 @@ public class EncounterPersistenceServiceImpl implements EncounterPersistenceServ
                 log.error("Failed to load encounter outcomes for player {}", player, failure);
                 throw failure;
             }
-        }, dbExecutor);
+        });
     }
 
     @Override
@@ -48,10 +46,13 @@ public class EncounterPersistenceServiceImpl implements EncounterPersistenceServ
 
     @Override
     public void saveAll() {
-        CompletableFuture.runAsync(this::persistAll, dbExecutor).join();
+        worker.call(() -> {
+            persistAll();
+            return null;
+        });
     }
 
-    /** Attempts all shutdown snapshots on the database executor before aggregating failures. */
+    /** Attempts all shutdown snapshots on the database worker before aggregating failures. */
     private void persistAll() {
         List<RuntimeException> failures = new ArrayList<>();
         cache.getAllCached().forEach((player, statuses) -> {

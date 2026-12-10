@@ -6,10 +6,10 @@ import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.QuestStatusCache;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.database.QuestStatusDao;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.database.model.QuestStatusSqlRecord;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jooq.exception.DataAccessException;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -17,7 +17,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.Executor;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -28,12 +27,11 @@ public class QuestStatusPersistenceServiceImpl implements QuestStatusPersistence
     private final QuestStatusCache statusCache;
     private final QuestStatusDao statusDao;
 
-    @Qualifier("statusExecutor")
-    private final Executor dbExecutor;
+    private final DatabaseWorker worker;
 
     @Override
     public CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player) {
-        return CompletableFuture.supplyAsync(() -> {
+        return worker.submit(() -> {
             try {
                 Map<QuestId, QuestStatus> statuses = statusDao.getQuestStatuses(player)
                         .stream()
@@ -50,7 +48,7 @@ public class QuestStatusPersistenceServiceImpl implements QuestStatusPersistence
                         e);
                 throw e;
             }
-        }, dbExecutor);
+        });
     }
 
     @Override
@@ -70,27 +68,30 @@ public class QuestStatusPersistenceServiceImpl implements QuestStatusPersistence
 
     @Override
     public void saveAll() {
-        Map<UUID, Map<QuestId, QuestStatus>> statusMap = statusCache.getAllCached();
+        worker.call(() -> {
+            Map<UUID, Map<QuestId, QuestStatus>> statusMap = statusCache.getAllCached();
 
-        if (statusMap.isEmpty()) {
-            return;
-        }
-
-        List<Exception> failures = new ArrayList<>();
-        statusMap.forEach((player, statuses) -> {
-            try {
-                statusDao.savePlayer(player, statuses);
-            } catch (Exception ex) {
-                log.error(
-                        "Failed to save quest status for player {}",
-                        player,
-                        ex
-                );
-                failures.add(ex);
+            if (statusMap.isEmpty()) {
+                return null;
             }
-        });
 
-        throwIfAnySaveFailed(failures);
+            List<Exception> failures = new ArrayList<>();
+            statusMap.forEach((player, statuses) -> {
+                try {
+                    statusDao.savePlayer(player, statuses);
+                } catch (Exception ex) {
+                    log.error(
+                            "Failed to save quest status for player {}",
+                            player,
+                            ex
+                    );
+                    failures.add(ex);
+                }
+            });
+
+            throwIfAnySaveFailed(failures);
+            return null;
+        });
     }
 
     @Override

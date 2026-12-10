@@ -23,7 +23,7 @@ New writes use `long` values; SQLite's `INTEGER` storage supports 64-bit integer
 
 `AsyncSkillsDaoImpl` is a general asynchronous adapter around the same DAO. It copies snapshot collections before scheduling writes so callers cannot structurally modify the input while work is pending.
 
-The shared player-data lifecycle uses `SkillPersistenceServiceImpl` directly with `SkillsDao` and its configured executor; it does not need to compose futures through `AsyncSkillsDao`.
+The shared player-data lifecycle uses `SkillPersistenceServiceImpl` directly with `SkillsDao` and the shared database worker; it does not need to compose futures through `AsyncSkillsDao`.
 
 ## Cache and snapshots
 
@@ -42,7 +42,7 @@ The cache's outer snapshot is shallow because `Skill` is a mutable aggregate. Pe
 
 ## Login
 
-`prepareLoad` reads all skill rows on `skillExecutor` and returns a deferred cache replacement. `PlayerLoadCoordinator` applies it only if the corresponding login-session generation is still current.
+`prepareLoad` reads all skill rows on the shared `DatabaseWorker` and returns a deferred cache replacement. `PlayerLoadCoordinator` applies it only if the corresponding login-session generation is still current.
 
 This prevents a slow result from an earlier login overwriting a newer session. A player with no rows receives an empty cached skill map; individual skills are then created lazily on first XP gain.
 

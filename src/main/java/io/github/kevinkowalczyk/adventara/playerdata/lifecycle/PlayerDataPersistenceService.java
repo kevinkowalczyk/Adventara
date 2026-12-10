@@ -18,7 +18,7 @@ public interface PlayerDataPersistenceService {
      * does not mark the login failed.</p>
      *
      * @param session the pending login started by {@link PlayerLoadCoordinator#beginPendingSession}
-     * @param reconcile work to run after the data was published, on the database executor
+     * @param reconcile work to run after the data was published, on the database worker
      * @return {@code true} if the data was published and the login is still current after
      *         reconcile; {@code false} if a newer login or an abandon won meanwhile
      */

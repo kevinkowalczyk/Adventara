@@ -23,7 +23,7 @@ public interface QuestProgressPersistenceService extends PlayerDataPart {
      * into the in-memory cache.
      *
      * <p>The loading operation is performed asynchronously using the
-     * configured database executor. The returned future completes when the
+     * shared database worker. The returned future completes when the
      * player's quest progress has been loaded into the cache.</p>
      *
      * @param player the UUID of the player whose quest progress should be loaded

@@ -108,11 +108,11 @@ Disadvantage:
 
 ## 5. Player Load
 
-`prepareLoad(player)` runs the DAO query on `discoveryExecutor` and returns a
+`prepareLoad(player)` runs the DAO query on the shared `DatabaseWorker` and returns a
 deferred `PreparedPlayerDataLoad`:
 
 ```text
-discoveryExecutor
+DatabaseWorker
       │
       ▼
 ExplorationDao.getAll(player)

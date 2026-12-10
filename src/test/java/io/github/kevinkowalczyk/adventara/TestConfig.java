@@ -3,6 +3,8 @@ package io.github.kevinkowalczyk.adventara;
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.DialogueMovementLock;
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.DialoguePresenter;
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.NpcQuestMenuPort;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
+import io.github.kevinkowalczyk.adventara.testsupport.DatabaseWorkers;
 import io.github.kevinkowalczyk.adventara.testsupport.FakeDialogueMovementLock;
 import io.github.kevinkowalczyk.adventara.testsupport.RecordingDialoguePresenter;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.definition.Achievement;
@@ -51,7 +53,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.Executor;
 import java.util.logging.Logger;
 import java.util.stream.Stream;
 import javax.sql.DataSource;
@@ -73,7 +74,7 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
         excludeFilters = {
                 @ComponentScan.Filter(
                         type = FilterType.ASSIGNABLE_TYPE,
-                        classes = {AppConfig.class, ExecutorsConfig.class, ScheduledExecutorConfig.class}
+                        classes = {AppConfig.class, ExecutorsConfig.class, ScheduledExecutorConfig.class, DatabaseWorker.class}
                 ),
                 @ComponentScan.Filter(
                         type = FilterType.REGEX,
@@ -271,34 +272,10 @@ public class TestConfig {
         };
     }
 
+    /** Inline, as before: the stores run their work synchronously in these tests. */
     @Bean
-    @Qualifier("progressExecutor")
-    public Executor progressExecutor() {
-        return Runnable::run;
-    }
-
-    @Bean
-    @Qualifier("statusExecutor")
-    public Executor statusExecutor() {
-        return Runnable::run;
-    }
-
-    @Bean
-    @Qualifier("skillExecutor")
-    public Executor skillExecutor() {
-        return Runnable::run;
-    }
-
-    @Bean
-    @Qualifier("playerDataExecutor")
-    public Executor playerDataExecutor() {
-        return Runnable::run;
-    }
-
-    @Bean
-    @Qualifier("discoveryExecutor")
-    public Executor playerDiscoveryExecutor() {
-        return Runnable::run;
+    public DatabaseWorker databaseWorker() {
+        return DatabaseWorkers.inline();
     }
 
     @Bean
@@ -324,12 +301,6 @@ public class TestConfig {
     @Qualifier("questResourceNames")
     public List<String> questResourceNames(Path dataFolderPath) throws IOException {
         return yamlResourceNames(dataFolderPath.resolve("quests"));
-    }
-
-    @Bean
-    @Qualifier("campaignExecutor")
-    public Executor campaignExecutor() {
-        return Runnable::run;
     }
 
     @Bean

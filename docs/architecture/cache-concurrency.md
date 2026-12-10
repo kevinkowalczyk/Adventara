@@ -1,6 +1,6 @@
 # Cache Concurrency
 
-Caches may be called from independent Folia regions and persistence executors.
+Caches may be called from independent Folia regions and the database worker.
 Collection safety belongs to the cache; Bukkit scheduling, login generations and
 whole gameplay transactions belong to their callers.
 

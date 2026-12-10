@@ -11,8 +11,8 @@
 | Chunk load/unload listeners | Bukkit main thread                             | `StructureCache`                       |
 | Player movement detection   | Bukkit main thread                             | `StructureLocationStore`, `StructureDiscoveryService` |
 | Discovery event dispatch    | Posting thread, normally Bukkit main thread    | Event consumers                        |
-| Discovery database load     | `discoveryExecutor`                            | DAO, prepared cache replacement        |
-| Coordinated save/logout     | `playerDataExecutor`                           | cache snapshot, DAO                    |
+| Discovery database load     | `DatabaseWorker`                               | DAO, prepared cache replacement        |
+| Coordinated save/logout     | `DatabaseWorker`                               | cache snapshot, DAO                    |
 | Autosave trigger            | Spring scheduler, then coordinated player save | dirty players                          |
 | Plugin shutdown save-all    | Spring shutdown thread                         | all cache snapshots, DAO               |
 
@@ -41,7 +41,7 @@ and the remaining adapter responsibilities.
 concurrent key sets because:
 
 * gameplay adds discoveries on the main thread,
-* persistence takes snapshots on asynchronous executors,
+* persistence takes snapshots on the shared database worker,
 * prepared login loads may replace player state after asynchronous queries.
 
 `replaceAll(...)` constructs a complete copied state before replacing the

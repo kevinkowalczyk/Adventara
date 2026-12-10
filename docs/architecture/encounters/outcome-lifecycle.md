@@ -98,7 +98,7 @@ mutable futures.
 
 This acknowledgement is necessary because greenrobot defers a reentrant event until
 the current event's subscribers return. For example, stopping an encounter inside
-`PlayerLeftEvent` posts its result, but a fast database executor could otherwise
+`PlayerLeftEvent` posts its result, but a fast database worker could otherwise
 save and remove player data before the result listener runs.
 
 Each reservation has an `outcomeApplied` future from creation. The coordinator

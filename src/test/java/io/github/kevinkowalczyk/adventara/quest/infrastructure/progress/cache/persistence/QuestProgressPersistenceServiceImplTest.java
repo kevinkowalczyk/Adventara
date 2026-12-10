@@ -15,6 +15,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgr
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.QuestProgressCacheImpl;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.database.QuestProgressDao;
+import io.github.kevinkowalczyk.adventara.testsupport.DatabaseWorkers;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -28,7 +29,7 @@ class QuestProgressPersistenceServiceImplTest {
     private final QuestProgressDao dao = mock(QuestProgressDao.class);
     private final QuestProgressCache cache = new QuestProgressCacheImpl(new PlayerDataCacheImpl());
     private final QuestProgressPersistenceServiceImpl persistence =
-            new QuestProgressPersistenceServiceImpl(dao, cache, Runnable::run);
+            new QuestProgressPersistenceServiceImpl(dao, cache, DatabaseWorkers.inline());
 
     @Test
     void savePlayer_ShouldDeleteRemovedQuestBeforeWritingItsRestartedTracker() {

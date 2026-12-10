@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.encounters.infrastructure.lifecycle;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
+import io.github.kevinkowalczyk.adventara.testsupport.DatabaseWorkers;
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterStartFeedback;
 import io.github.kevinkowalczyk.adventara.encounters.application.service.EncounterOutcomeService;
@@ -57,7 +59,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.Executor;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 import org.junit.jupiter.api.BeforeEach;
@@ -246,9 +247,9 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
             return new TestPlatformTaskScheduler();
         }
 
-        @Bean(name = {"encounterExecutor", "playerDataExecutor"})
-        Executor executor() {
-            return Runnable::run;
+        @Bean
+        DatabaseWorker databaseWorker() {
+            return DatabaseWorkers.inline();
         }
 
         @Bean

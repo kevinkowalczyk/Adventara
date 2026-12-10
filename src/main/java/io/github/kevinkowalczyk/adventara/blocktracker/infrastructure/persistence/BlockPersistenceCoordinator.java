@@ -8,7 +8,6 @@ import io.github.kevinkowalczyk.adventara.blocktracker.infrastructure.cache.Plac
 import it.unimi.dsi.fastutil.ints.IntSets;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -45,7 +44,7 @@ public class BlockPersistenceCoordinator implements PlacedBlockSync {
     public BlockPersistenceCoordinator(
             PlacedBlockRepository repository,
             PlacedBlockCache cache,
-            @Qualifier("blockTrackerExecutor") ScheduledExecutorService executor
+            ScheduledExecutorService executor
     ) {
         this.repository = repository;
         this.cache = cache;

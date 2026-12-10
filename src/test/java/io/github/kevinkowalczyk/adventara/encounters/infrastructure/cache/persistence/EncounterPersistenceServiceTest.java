@@ -16,12 +16,11 @@ import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.Encoun
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.EncounterCacheImpl;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
-import java.util.ArrayDeque;
+import io.github.kevinkowalczyk.adventara.testsupport.DatabaseWorkers;
+import io.github.kevinkowalczyk.adventara.testsupport.ManualExecutor;
 import java.util.Map;
-import java.util.Queue;
 import java.util.UUID;
 import java.util.concurrent.CompletionException;
-import java.util.concurrent.Executor;
 import org.jooq.exception.DataAccessException;
 import org.junit.jupiter.api.Test;
 
@@ -31,14 +30,14 @@ class EncounterPersistenceServiceTest {
     private final PlayerDataCache dirty = new PlayerDataCacheImpl();
     private final EncounterCache cache = new EncounterCacheImpl(dirty);
     private final EncounterDao dao = mock(EncounterDao.class);
-    private final QueuedExecutor executor = new QueuedExecutor();
+    private final ManualExecutor database = new ManualExecutor();
     private final EncounterPersistenceService service =
-            new EncounterPersistenceServiceImpl(cache, dao, Runnable::run);
+            new EncounterPersistenceServiceImpl(cache, dao, DatabaseWorkers.inline());
     private final EncounterPersistenceService queuedService =
-            new EncounterPersistenceServiceImpl(cache, dao, executor);
+            new EncounterPersistenceServiceImpl(cache, dao, DatabaseWorkers.manual(database));
 
     @Test
-    void prepareLoad_ShouldUseExecutorAndDeferCacheApplication() {
+    void prepareLoad_ShouldUseDatabaseWorkerAndDeferCacheApplication() {
         // Arrange
         when(dao.readPlayerEncounters(player)).thenReturn(Map.of("rescue", EncounterStatus.FAILED));
         // Act
@@ -46,7 +45,7 @@ class EncounterPersistenceServiceTest {
         // Assert
         assertThat(prepared).isNotDone();
         verifyNoInteractions(dao);
-        executor.runNext();
+        database.runNext();
         assertThat(cache.getAll(player)).isEmpty();
         prepared.join().apply();
         assertThat(cache.get(player, "rescue")).contains(EncounterStatus.FAILED);
@@ -104,8 +103,7 @@ class EncounterPersistenceServiceTest {
         var failure = new DataAccessException("write failed");
         doThrow(failure).when(dao).savePlayer(player, cache.getAll(player));
         // Act / Assert
-        assertThatThrownBy(service::saveAll).isInstanceOf(CompletionException.class)
-                .cause().isInstanceOf(IllegalStateException.class)
+        assertThatThrownBy(service::saveAll).isInstanceOf(IllegalStateException.class)
                 .satisfies(error -> assertThat(error.getSuppressed()).containsExactly(failure));
         verify(dao).savePlayer(otherPlayer, Map.of("guard", EncounterStatus.FAILED));
         assertThat(cache.getAllCached()).hasSize(2);
@@ -147,18 +145,5 @@ class EncounterPersistenceServiceTest {
         assertThatThrownBy(() -> service.savePlayer(null)).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> service.unloadPlayer(null)).isInstanceOf(NullPointerException.class);
         verifyNoInteractions(dao);
-    }
-
-    private static final class QueuedExecutor implements Executor {
-        private final Queue<Runnable> tasks = new ArrayDeque<>();
-
-        @Override
-        public void execute(Runnable command) {
-            tasks.add(command);
-        }
-
-        void runNext() {
-            tasks.remove().run();
-        }
     }
 }

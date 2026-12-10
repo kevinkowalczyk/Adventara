@@ -52,7 +52,7 @@ serialization guarantee; callers needing ordering must coordinate it themselves.
 
 Independent background work must not manipulate player or local world state.
 Submit those operations back to `executeForPlayer` or `executeAt` instead.
-Existing database executors, persistence queues and their load/save callers are
+The shared database worker, persistence queues and their load/save callers are
 unchanged by this extension. The scheduler is available for new background jobs;
 it does not replace the blocktracker's ordered persistence protocol.
 

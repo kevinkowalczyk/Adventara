@@ -53,7 +53,7 @@ them through `QuestTransitions` before writing.
 `QuestStatusInitializer.initializeMissing` compares the cached keys with the
 playable catalogue, inserts `LOCKED` rows through `QuestStatusRepository.insertInitial`
 and places the same state in the store. It blocks on database I/O and is called by
-`PlayerDataLoader` on the player-data executor after the cached statuses were applied.
+`PlayerDataLoader` on the shared database worker after the cached statuses were applied.
 It publishes no events; unlocking follows through the unlock use case.
 
 ### Administrative overrides

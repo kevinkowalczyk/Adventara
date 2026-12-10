@@ -122,7 +122,7 @@ changes in that call. Player creation happens before the status transaction.
 `readPlayerEncounters` returns every registered definition and defaults missing
 player statuses to `INCOMPLETE`. It does not create players or status rows. Results
 are immutable snapshots. These synchronous database operations belong on the
-existing database executor when wired into player lifecycle or dialogue services;
+shared `DatabaseWorker` when wired into player lifecycle or dialogue services;
 they must not run on Folia region threads. Catalogue registration runs explicitly
 after Flyway migration. Result events update cached outcomes, which can be used
 by dialogue conditions without database access.
@@ -148,14 +148,14 @@ versus changes, duplicate changes and removal versus loading and snapshot reads.
 
 ## Player lifecycle persistence
 
-`EncounterPersistenceService.prepareLoad` reads statuses on the qualified
-`encounterExecutor` and returns a `PreparedPlayerDataLoad` without mutating the
+`EncounterPersistenceService.prepareLoad` reads statuses on the shared
+`DatabaseWorker` and returns a `PreparedPlayerDataLoad` without mutating the
 cache. `PlayerDataPersistenceServiceImpl` waits for all prepared feature loads,
 then publishes them through `PlayerLoadCoordinator.applyIfCurrent`. A logout or
 new login invalidates the older generation. A failed read propagates instead of
 creating empty data or applying partial feature loads.
 
-Player saves run in the existing per-player queue on `playerDataExecutor`. The
+Player saves run in the existing per-player queue on the shared `DatabaseWorker`. The
 encounter service persists an immutable cache snapshot alongside the other feature
 services. Shared dirty versions prevent a save from marking newer changes clean.
 Logout removes caches only after a successful save and an exact inactive-generation
@@ -165,7 +165,7 @@ also retain dirty data for retry. A rejoin queues its load after the preceding s
 and prevents the old logout from removing the new session's caches.
 
 `PluginShutdown` invokes encounter `saveAll` through the established shutdown path.
-It dispatches database work to `encounterExecutor` and waits for completion only
+It dispatches database work to the shared `DatabaseWorker` (`call`) and waits for completion only
 during shutdown. All cached players are attempted; failures are aggregated and
 logged. Pending player leave saves remain tracked by the existing
 `PlayerDataUnloader`. No new join/leave listeners, Bukkit dependencies or region

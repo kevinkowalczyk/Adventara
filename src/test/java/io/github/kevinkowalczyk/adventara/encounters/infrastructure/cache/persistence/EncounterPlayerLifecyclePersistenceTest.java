@@ -1,5 +1,8 @@
 package io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.persistence;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
+import io.github.kevinkowalczyk.adventara.testsupport.DatabaseWorkers;
+import io.github.kevinkowalczyk.adventara.testsupport.ManualExecutor;
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -27,14 +30,11 @@ import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.pe
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.persistence.QuestStatusPersistenceService;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.persistence.SkillPersistenceService;
 import io.github.kevinkowalczyk.adventara.testsupport.EncounterTestSupport;
-import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Map;
-import java.util.Queue;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
-import java.util.concurrent.Executor;
 import org.jooq.exception.DataAccessException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -44,8 +44,8 @@ class EncounterPlayerLifecyclePersistenceTest {
     private final PlayerDataCache dirty = new PlayerDataCacheImpl();
     private final EncounterCache cache = new EncounterCacheImpl(dirty);
     private final EncounterDao dao = mock(EncounterDao.class);
-    private final QueuedExecutor reads = new QueuedExecutor();
-    private final QueuedExecutor writes = new QueuedExecutor();
+    private final ManualExecutor database = new ManualExecutor();
+    private final DatabaseWorker worker = DatabaseWorkers.manual(database);
     private final PlayerLoadCoordinator coordinator = new PlayerLoadCoordinator();
     private final QuestStatusPersistenceService statuses = mock(QuestStatusPersistenceService.class);
     private final QuestProgressPersistenceService progress = mock(QuestProgressPersistenceService.class);
@@ -55,20 +55,14 @@ class EncounterPlayerLifecyclePersistenceTest {
             mock(PlayerDiscoveryPersistenceService.class);
     private final AchievementPersistenceService achievements = mock(AchievementPersistenceService.class);
     private final EncounterPersistenceService encounters =
-            new EncounterPersistenceServiceImpl(cache, dao, reads);
+            new EncounterPersistenceServiceImpl(cache, dao, worker);
     private final PlayerDataPersistenceService lifecycle = new PlayerDataPersistenceServiceImpl(
             coordinator, List.of(skills, progress, statuses, campaigns, discoveries, achievements, encounters),
-            EncounterTestSupport.noActiveEncounters(), dirty, writes);
+            EncounterTestSupport.noActiveEncounters(), dirty, worker);
 
-    /**
-     * Runs queued database work of both executors. A load's reconcile step runs on the write
-     * executor, so one executor alone is not enough.
-     */
+    /** Runs the queued database work, including work that the tasks queue themselves. */
     private void runDatabase() {
-        while (!reads.tasks.isEmpty() || !writes.tasks.isEmpty()) {
-            reads.runAll();
-            writes.runAll();
-        }
+        database.runAll();
     }
 
     @BeforeEach
@@ -134,7 +128,7 @@ class EncounterPlayerLifecyclePersistenceTest {
         var leave = lifecycle.saveAndRemove(player);
         // Act
         var newLoad = PlayerLogins.joinAndLoad(coordinator, lifecycle, player);
-        assertThat(reads.tasks).isEmpty();
+        assertThat(database.queuedTasks()).as("only the save is queued, the read waits behind it").isEqualTo(1);
         runDatabase();
         // Assert
         assertThat(leave).isCompleted();
@@ -266,25 +260,5 @@ class EncounterPlayerLifecyclePersistenceTest {
         assertThat(cache.getAll(player)).isEmpty();
         assertThat(cache.get(otherPlayer, "guard")).contains(EncounterStatus.FAILED);
         verify(dao, never()).savePlayer(any(), any());
-    }
-
-    private static final class QueuedExecutor implements Executor {
-        private final Queue<Runnable> tasks = new ArrayDeque<>();
-
-        @Override
-        public void execute(Runnable command) {
-            tasks.add(command);
-        }
-
-        void runNext() {
-            tasks.remove().run();
-        }
-
-        /** Runs queued work until none is left, including work queued by the tasks themselves. */
-        void runAll() {
-            while (!tasks.isEmpty()) {
-                runNext();
-            }
-        }
     }
 }

@@ -38,6 +38,13 @@ therefore cannot apply old data to the new login.
 All checks and the action they guard run inside one per-player map operation, so a concurrent
 login or leave cannot slip in between.
 
+## Database work
+
+All player-data database work runs on the one shared `DatabaseWorker` (`shared.infrastructure.persistence`),
+in submission order across all features. Callers may rely only on the order of one player's operations,
+which the per-player queue provides. Shutdown saves (`saveAll`) go through `DatabaseWorker.call`, so they
+never run in parallel with queued work. Code running on the worker must not wait for other worker work.
+
 ## Login and join
 
 Data is loaded **before** the player enters the world. Paper fires `AsyncPlayerPreLoginEvent` on
@@ -51,13 +58,13 @@ AsyncPlayerPreLoginEvent (HIGHEST)
   │                   otherwise generation n, PENDING, LOADING
   │                   (an older pending login is superseded: the newest connection wins)
   │
-  ├─ 1. Load        (queue, DB executor)
+  ├─ 1. Load        (queue, database worker)
   │     unsaved data of the previous login still cached?  → adopt it
   │     otherwise                                          → prepareLoad on every part in parallel,
   │                                                          publish all at once if n is still current
   │     cache owner := n
   │
-  ├─ 2. Reconcile   (queue, DB executor)
+  ├─ 2. Reconcile   (queue, database worker)
   │     create missing quest/campaign statuses for new definitions, finish achievement load
   │
   │  loadBeforeJoin waits at most 10 s;  failure, timeout, interrupt or newer connection

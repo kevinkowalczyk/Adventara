@@ -8,8 +8,8 @@ greenrobot `EventBus` subscribers inherit the publisher's thread; Folia has mult
 player/region contexts. Native `POSTING` handlers may run concurrently when events are
 published on different threads; there is no transport-level handler lock. Passive ability selection uses immutable definitions and
 can run on the publishing thread. Its effect adapter always schedules attribute
-access on the recipient's entity scheduler. Database loading and saving run on
-dedicated executors. Other Bukkit-facing subscribers still require their own
+access on the recipient's entity scheduler. Database loading and saving run on the
+shared database worker. Other Bukkit-facing subscribers still require their own
 context handling.
 
 The important concurrency boundary is therefore mutable cached `Skill` state versus asynchronous persistence.
@@ -19,7 +19,7 @@ The important concurrency boundary is therefore mutable cached `Skill` state ver
 `Skill.addExperience`, `Skill.setLevel`, and `Skill.snapshot` synchronize on the same entity instance. A persistence snapshot cannot observe the level after an increment with the experience value from before it.
 
 ```text
-owning gameplay context        persistence executor
+owning gameplay context        database worker
 -----------------------        --------------------
 addExperience ── lock Skill
 update XP and level

@@ -4,26 +4,25 @@ import io.github.kevinkowalczyk.adventara.achievement.infrastructure.cache.Achie
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.database.AchievementDao;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerDataPart;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PreparedPlayerDataLoad;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.Executor;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 @Service
 public class AchievementPersistenceService implements PlayerDataPart {
     private final AchievementCache cache;
     private final AchievementDao dao;
-    private final Executor executor;
+    private final DatabaseWorker worker;
 
     public AchievementPersistenceService(
             AchievementCache cache,
             AchievementDao dao,
-            @Qualifier("playerDataExecutor") Executor executor
+            DatabaseWorker worker
     ) {
         this.cache = cache;
         this.dao = dao;
-        this.executor = executor;
+        this.worker = worker;
     }
 
     @Override
@@ -45,10 +44,10 @@ public class AchievementPersistenceService implements PlayerDataPart {
 
     @Override
     public CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID playerId) {
-        return CompletableFuture.supplyAsync(() -> {
+        return worker.submit(() -> {
             var snapshot = dao.load(playerId);
             return () -> cache.replace(playerId, snapshot);
-        }, executor);
+        });
     }
 
     @Override

@@ -6,6 +6,7 @@ import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.CampaignCache;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.database.CampaignDao;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PreparedPlayerDataLoad;
+import io.github.kevinkowalczyk.adventara.testsupport.DatabaseWorkers;
 import org.jooq.exception.DataAccessException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,7 +36,7 @@ class CampaignPersistenceServiceTest {
         persistenceService = new CampaignPersistenceServiceImpl(
                 campaignCache,
                 campaignDao,
-                Runnable::run
+                DatabaseWorkers.inline()
         );
     }
 

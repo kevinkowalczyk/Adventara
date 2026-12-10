@@ -19,9 +19,9 @@ import org.springframework.stereotype.Component;
  * Brings a connecting player's data into a usable state in three phases.
  *
  * <ol>
- *   <li><b>Load</b> (pre-login, database executor): read all player-data parts and publish them to
+ *   <li><b>Load</b> (pre-login, database worker): read all player-data parts and publish them to
  *       the caches; see {@link PlayerDataPersistenceService#load}.</li>
- *   <li><b>Reconcile</b> (pre-login, database executor, queued behind the load): create missing
+ *   <li><b>Reconcile</b> (pre-login, database worker, queued behind the load): create missing
  *       quest and campaign statuses for definitions added since the last login and finish the
  *       achievement load; see {@link #reconcile}, which the persistence load runs.</li>
  *   <li><b>Unlock</b> (after the join, player context): unlock eligible campaigns and quests, mark
@@ -56,7 +56,7 @@ public class PlayerDataLoader {
      * Phase 2: initializes statuses for definitions added since the last login and finishes the
      * achievement load.
      *
-     * <p>Called by {@link PlayerDataPersistenceService#load} on the database executor, inside the
+     * <p>Called by {@link PlayerDataPersistenceService#load} on the database worker, inside the
      * player's queue, and only while the login is still current. The achievement step checks the
      * login again, so a login that started meanwhile is not applied to.</p>
      */

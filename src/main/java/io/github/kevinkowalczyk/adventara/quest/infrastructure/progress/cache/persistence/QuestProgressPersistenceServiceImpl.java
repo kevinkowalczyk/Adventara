@@ -5,10 +5,10 @@ import io.github.kevinkowalczyk.adventara.playerdata.persistence.PreparedPlayerD
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.database.QuestProgressDao;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jooq.exception.DataAccessException;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -17,7 +17,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.Executor;
 
 @Slf4j
 @Service
@@ -27,12 +26,11 @@ public class QuestProgressPersistenceServiceImpl implements QuestProgressPersist
     private final QuestProgressDao progressDao;
     private final QuestProgressCache progressCache;
 
-    @Qualifier("progressExecutor")
-    private final Executor dbExecutor;
+    private final DatabaseWorker worker;
 
     @Override
     public CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player) {
-        return CompletableFuture.supplyAsync(() -> {
+        return worker.submit(() -> {
             try {
                 Map<QuestId, QuestProgress> progress = progressDao.getActiveQuestProgress(player);
                 return () -> progressCache.putAll(player, progress);
@@ -44,7 +42,7 @@ public class QuestProgressPersistenceServiceImpl implements QuestProgressPersist
                 );
                 throw e;
             }
-        }, dbExecutor);
+        });
     }
 
     @Override
@@ -72,27 +70,30 @@ public class QuestProgressPersistenceServiceImpl implements QuestProgressPersist
 
     @Override
     public void saveAll() {
-        Map<UUID, Map<QuestId, QuestProgress>> cached = progressCache.getAllCached();
+        worker.call(() -> {
+            Map<UUID, Map<QuestId, QuestProgress>> cached = progressCache.getAllCached();
 
-        if (cached.isEmpty()) {
-            return;
-        }
-
-        List<Exception> failures = new ArrayList<>();
-        cached.forEach((player, ignored) -> {
-            try {
-                savePlayer(player);
-            } catch (Exception ex) {
-                log.error(
-                        "Failed to save quest progress for player {}",
-                        player,
-                        ex
-                );
-                failures.add(ex);
+            if (cached.isEmpty()) {
+                return null;
             }
-        });
 
-        throwIfAnySaveFailed(failures);
+            List<Exception> failures = new ArrayList<>();
+            cached.forEach((player, ignored) -> {
+                try {
+                    savePlayer(player);
+                } catch (Exception ex) {
+                    log.error(
+                            "Failed to save quest progress for player {}",
+                            player,
+                            ex
+                    );
+                    failures.add(ex);
+                }
+            });
+
+            throwIfAnySaveFailed(failures);
+            return null;
+        });
     }
 
     @Override
