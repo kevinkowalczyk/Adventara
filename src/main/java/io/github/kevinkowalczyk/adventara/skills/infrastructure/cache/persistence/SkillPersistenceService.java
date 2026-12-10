@@ -22,7 +22,7 @@ public interface SkillPersistenceService extends PlayerDataPart {
      * in-memory cache.
      *
      * @param player the UUID of the player whose skills should be loaded
-      @return a {@link CompletableFuture} that completes when the Skills
+     * @return a {@link CompletableFuture} that completes when the skills
      *        have been loaded
      */
     default CompletableFuture<Void> loadPlayer(UUID player) {
