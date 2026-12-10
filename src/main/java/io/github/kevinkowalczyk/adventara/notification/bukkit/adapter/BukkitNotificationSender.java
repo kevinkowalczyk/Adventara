@@ -2,7 +2,7 @@ package io.github.kevinkowalczyk.adventara.notification.bukkit.adapter;
 
 import io.github.kevinkowalczyk.adventara.notification.application.model.Notification;
 import io.github.kevinkowalczyk.adventara.notification.application.model.NotificationDeliveryResult;
-import io.github.kevinkowalczyk.adventara.notification.application.port.NotificationSender;
+import io.github.kevinkowalczyk.adventara.notification.application.port.outbound.NotificationSender;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

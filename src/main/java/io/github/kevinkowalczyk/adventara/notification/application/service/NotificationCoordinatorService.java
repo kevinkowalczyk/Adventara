@@ -4,7 +4,7 @@ import io.github.kevinkowalczyk.adventara.TaskHandle;
 import io.github.kevinkowalczyk.adventara.notification.application.model.Notification;
 import io.github.kevinkowalczyk.adventara.notification.application.model.NotificationDeliveryResult;
 import io.github.kevinkowalczyk.adventara.notification.application.model.NotificationSession;
-import io.github.kevinkowalczyk.adventara.notification.application.port.NotificationSender;
+import io.github.kevinkowalczyk.adventara.notification.application.port.outbound.NotificationSender;
 import io.github.kevinkowalczyk.adventara.notification.application.port.inbound.NotificationCoordinator;
 import java.time.Duration;
 import java.util.List;

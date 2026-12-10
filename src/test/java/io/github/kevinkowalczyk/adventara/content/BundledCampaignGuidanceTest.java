@@ -32,7 +32,7 @@ import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.map
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.parser.DialogueParserYamlImpl;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterStatusQuery;
 import io.github.kevinkowalczyk.adventara.notification.application.model.Notification;
-import io.github.kevinkowalczyk.adventara.notification.application.port.CampaignNotificationScheduler;
+import io.github.kevinkowalczyk.adventara.notification.application.port.outbound.CampaignNotificationScheduler;
 import io.github.kevinkowalczyk.adventara.notification.application.service.CampaignTransitionNotificationService;
 import io.github.kevinkowalczyk.adventara.notification.application.service.NotificationFactory;
 import io.github.kevinkowalczyk.adventara.notification.bukkit.listener.CampaignTransitionNotificationListener;

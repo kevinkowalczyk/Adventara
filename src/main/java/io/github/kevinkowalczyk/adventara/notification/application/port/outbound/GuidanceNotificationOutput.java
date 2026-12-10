@@ -1,4 +1,4 @@
-package io.github.kevinkowalczyk.adventara.notification.application.port;
+package io.github.kevinkowalczyk.adventara.notification.application.port.outbound;
 
 import io.github.kevinkowalczyk.adventara.notification.application.model.Notification;
 import java.util.UUID;

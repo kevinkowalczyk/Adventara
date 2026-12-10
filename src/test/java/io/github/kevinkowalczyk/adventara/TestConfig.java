@@ -20,9 +20,9 @@ import io.github.kevinkowalczyk.adventara.npc.application.port.NpcPresentationPo
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
 import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.loader.NpcLoader;
 import io.github.kevinkowalczyk.adventara.notification.application.model.NotificationDeliveryResult;
-import io.github.kevinkowalczyk.adventara.notification.application.port.CampaignNotificationScheduler;
-import io.github.kevinkowalczyk.adventara.notification.application.port.GuidanceNotificationOutput;
-import io.github.kevinkowalczyk.adventara.notification.application.port.NotificationSender;
+import io.github.kevinkowalczyk.adventara.notification.application.port.outbound.CampaignNotificationScheduler;
+import io.github.kevinkowalczyk.adventara.notification.application.port.outbound.GuidanceNotificationOutput;
+import io.github.kevinkowalczyk.adventara.notification.application.port.outbound.NotificationSender;
 import io.github.kevinkowalczyk.adventara.notification.application.port.inbound.NotificationCoordinator;
 import io.github.kevinkowalczyk.adventara.quest.application.port.QuestSourceCatalog;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.QuestDefinitionSynchronizer;
