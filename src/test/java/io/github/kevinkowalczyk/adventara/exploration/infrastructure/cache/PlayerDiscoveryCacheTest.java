@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureDiscovery;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.PlayerDiscoveries;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
@@ -15,8 +16,8 @@ class PlayerDiscoveryCacheTest {
 
     private static final UUID PLAYER_ID = UUID.fromString("3c7f5d9d-df49-45a8-a7f4-616b72fda064");
     private static final UUID OTHER_PLAYER_ID = UUID.fromString("288859e5-088f-4c87-9719-ac5aa8674399");
-    private static final UUID WORLD_ID = UUID.fromString("aa342478-6031-48a1-8967-3af82e9660bb");
-    private static final UUID OTHER_WORLD_ID = UUID.fromString("68e995f5-5467-409d-9a69-13f4ce7e7b6e");
+    private static final WorldId WORLD_ID = WorldId.of(UUID.fromString("aa342478-6031-48a1-8967-3af82e9660bb"));
+    private static final WorldId OTHER_WORLD_ID = WorldId.of(UUID.fromString("68e995f5-5467-409d-9a69-13f4ce7e7b6e"));
     private static final long STRUCTURE_KEY = 42L;
     private static final StructureDiscovery ANCIENT_CITY =
             new StructureDiscovery(StructureType.ANCIENT_CITY, STRUCTURE_KEY);
@@ -61,7 +62,7 @@ class PlayerDiscoveryCacheTest {
     void getAll_ShouldReturnDeepImmutableSnapshot() {
         cache.add(PLAYER_ID, WORLD_ID, ANCIENT_CITY);
 
-        Map<UUID, Set<StructureDiscovery>> snapshot = cache.getAll(PLAYER_ID).byWorld();
+        Map<WorldId, Set<StructureDiscovery>> snapshot = cache.getAll(PLAYER_ID).byWorld();
 
         assertThatThrownBy(() -> snapshot.put(OTHER_WORLD_ID, Set.of()))
                 .as("world map snapshot should be immutable")
@@ -77,7 +78,7 @@ class PlayerDiscoveryCacheTest {
         StructureDiscovery village = new StructureDiscovery(StructureType.VILLAGE, STRUCTURE_KEY + 1);
         cache.add(PLAYER_ID, WORLD_ID, ANCIENT_CITY);
         Set<StructureDiscovery> loadedDiscoveries = new HashSet<>(Set.of(village));
-        Map<UUID, Set<StructureDiscovery>> loadedByWorld = new HashMap<>();
+        Map<WorldId, Set<StructureDiscovery>> loadedByWorld = new HashMap<>();
         loadedByWorld.put(OTHER_WORLD_ID, loadedDiscoveries);
 
         // Act
@@ -117,7 +118,7 @@ class PlayerDiscoveryCacheTest {
         cache.add(PLAYER_ID, WORLD_ID, ANCIENT_CITY);
         cache.add(OTHER_PLAYER_ID, WORLD_ID, ANCIENT_CITY);
 
-        Map<UUID, Set<StructureDiscovery>> removed = cache.remove(PLAYER_ID).byWorld();
+        Map<WorldId, Set<StructureDiscovery>> removed = cache.remove(PLAYER_ID).byWorld();
 
         assertThat(removed)
                 .as("removed data should remain available for logout persistence")

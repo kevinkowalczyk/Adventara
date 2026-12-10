@@ -1,11 +1,11 @@
 package io.github.kevinkowalczyk.adventara.exploration.bukkit.listener;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.exploration.application.port.inbound.LoadedStructureIndex;
 import io.github.kevinkowalczyk.adventara.exploration.bukkit.adapter.StructureMapper;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureLocation;
 import java.util.HashSet;
 import java.util.Set;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Chunk;
 import org.bukkit.event.EventHandler;
@@ -31,12 +31,12 @@ public class StructureListener implements Listener {
             structureMapper.map(structure)
                     .ifPresent(structureLocations::add);
         }
-        index.chunkLoaded(chunk.getWorld().getUID(), chunk.getX(), chunk.getZ(), structureLocations);
+        index.chunkLoaded(WorldId.of(chunk.getWorld().getUID()), chunk.getX(), chunk.getZ(), structureLocations);
     }
 
     @EventHandler
     public void onChunkUnload(ChunkUnloadEvent event) {
         Chunk chunk = event.getChunk();
-        index.chunkUnloaded(chunk.getWorld().getUID(), chunk.getX(), chunk.getZ());
+        index.chunkUnloaded(WorldId.of(chunk.getWorld().getUID()), chunk.getX(), chunk.getZ());
     }
 }

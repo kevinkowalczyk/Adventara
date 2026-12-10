@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.exploration.application.port.inbound.LoadedStructureIndex;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureLocation;
 import java.util.ArrayList;
@@ -13,12 +14,12 @@ public final class RecordingLoadedStructureIndex implements LoadedStructureIndex
     private final List<ChunkUnload> unloads = new ArrayList<>();
 
     @Override
-    public void chunkLoaded(UUID worldId, int chunkX, int chunkZ, Set<StructureLocation> structures) {
+    public void chunkLoaded(WorldId worldId, int chunkX, int chunkZ, Set<StructureLocation> structures) {
         loads.add(new ChunkLoad(worldId, chunkX, chunkZ, Set.copyOf(structures)));
     }
 
     @Override
-    public void chunkUnloaded(UUID worldId, int chunkX, int chunkZ) {
+    public void chunkUnloaded(WorldId worldId, int chunkX, int chunkZ) {
         unloads.add(new ChunkUnload(worldId, chunkX, chunkZ));
     }
 
@@ -30,8 +31,8 @@ public final class RecordingLoadedStructureIndex implements LoadedStructureIndex
         return List.copyOf(unloads);
     }
 
-    public record ChunkLoad(UUID worldId, int x, int z, Set<StructureLocation> structures) {}
+    public record ChunkLoad(WorldId worldId, int x, int z, Set<StructureLocation> structures) {}
 
-    public record ChunkUnload(UUID worldId, int x, int z) {}
+    public record ChunkUnload(WorldId worldId, int x, int z) {}
 }
 

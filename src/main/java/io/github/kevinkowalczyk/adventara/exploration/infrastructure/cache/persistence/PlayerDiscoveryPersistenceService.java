@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.persistence;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureDiscovery;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.PlayerDiscoveries;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
@@ -59,14 +60,14 @@ public class PlayerDiscoveryPersistenceService implements PlayerDataPart {
     /** Persists an immutable snapshot of one player's cached discoveries. */
     @Override
     public void savePlayer(UUID player) {
-        Map<UUID, Set<StructureDiscovery>> discoveries = discoveryCache.getAll(player).byWorld();
+        Map<WorldId, Set<StructureDiscovery>> discoveries = discoveryCache.getAll(player).byWorld();
 
         if (discoveries.isEmpty()) {
             return;
         }
 
         try {
-            for (Map.Entry<UUID, Set<StructureDiscovery>> entry : discoveries.entrySet()) {
+            for (Map.Entry<WorldId, Set<StructureDiscovery>> entry : discoveries.entrySet()) {
                 explorationDao.insertAll(player, entry.getKey(), entry.getValue());
             }
         } catch (DataAccessException e) {

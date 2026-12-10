@@ -7,7 +7,7 @@ import java.util.UUID;
 public interface DiscoveredStructureQuery {
     /**
      * @param player owner of the discoveries
-     * @return immutable snapshot grouped by world UUID, empty for unknown players
+     * @return immutable snapshot grouped by world id, empty for unknown players
      */
     PlayerDiscoveries discoveriesOf(UUID player);
 }

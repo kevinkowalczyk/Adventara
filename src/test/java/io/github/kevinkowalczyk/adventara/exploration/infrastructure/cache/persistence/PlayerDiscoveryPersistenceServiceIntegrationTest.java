@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.persistence;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.exploration.domain.StructureKeys;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureDiscovery;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
@@ -28,8 +29,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class PlayerDiscoveryPersistenceServiceIntegrationTest extends DatabaseIntegrationTest {
 
     private static final UUID PLAYER_ID = UUID.fromString("dc238351-19ba-409b-a216-d206946320ec");
-    private static final UUID OVERWORLD_ID = UUID.fromString("4d7e7cd6-525d-4a9b-b1fd-0ea514ac56b3");
-    private static final UUID OTHER_WORLD_ID = UUID.fromString("fd2daf04-ac49-4835-8723-ab0ff393f2a8");
+    private static final WorldId OVERWORLD_ID = WorldId.of(UUID.fromString("4d7e7cd6-525d-4a9b-b1fd-0ea514ac56b3"));
+    private static final WorldId OTHER_WORLD_ID = WorldId.of(UUID.fromString("fd2daf04-ac49-4835-8723-ab0ff393f2a8"));
     private static final StructureDiscovery ANCIENT_CITY = new StructureDiscovery(
             StructureType.ANCIENT_CITY,
             StructureKeys.of(-128, 256)

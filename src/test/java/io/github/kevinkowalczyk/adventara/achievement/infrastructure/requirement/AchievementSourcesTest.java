@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.achievement.infrastructure.requirement;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.PlayerCampaignStatuses;
 
@@ -42,8 +43,8 @@ class AchievementSourcesTest {
     @Test
     void discoveries_ShouldDeduplicatePerWorldAndAllowTheSameStructureKeyInOtherWorlds() {
         UUID player = UUID.randomUUID();
-        UUID firstWorld = UUID.randomUUID();
-        UUID secondWorld = UUID.randomUUID();
+        WorldId firstWorld = WorldId.of(UUID.randomUUID());
+        WorldId secondWorld = WorldId.of(UUID.randomUUID());
         var discoveries = new PlayerDiscoveryCache(new io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache());
         var village = new StructureDiscovery(StructureType.VILLAGE, 42);
         discoveries.add(player, firstWorld, village);

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.exploration.infrastructure.database;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.WorldRepository;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.PlayerDiscoveries;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureDiscovery;
@@ -26,14 +27,14 @@ public class ExplorationDaoJooqImpl implements ExplorationDao {
     private final WorldRepository worldRepository;
 
     @Override
-    public void insertAll(UUID player, UUID worldId, Set<StructureDiscovery> discoveries) {
+    public void insertAll(UUID player, WorldId worldId, Set<StructureDiscovery> discoveries) {
         if (discoveries.isEmpty()) {
             return;
         }
 
         List<Query> queries = new ArrayList<>();
         long playerId = playerRepository.getOrCreate(player);
-        long worldKey = worldRepository.getOrCreate(worldId);
+        long worldKey = worldRepository.getOrCreate(worldId.value());
 
         for (StructureDiscovery discovery : discoveries) {
             queries.add(
@@ -50,9 +51,9 @@ public class ExplorationDaoJooqImpl implements ExplorationDao {
     }
 
     @Override
-    public void insert(UUID player, UUID worldId, StructureDiscovery discovery) {
+    public void insert(UUID player, WorldId worldId, StructureDiscovery discovery) {
         long playerId = playerRepository.getOrCreate(player);
-        long worldKey = worldRepository.getOrCreate(worldId);
+        long worldKey = worldRepository.getOrCreate(worldId.value());
 
         dsl.insertInto(PLAYER_DISCOVERED_STRUCTURES)
                 .set(PLAYER_DISCOVERED_STRUCTURES.WORLD_ID, worldKey)
@@ -64,14 +65,14 @@ public class ExplorationDaoJooqImpl implements ExplorationDao {
     }
 
     @Override
-    public Optional<StructureDiscovery> get(UUID player, UUID worldId, StructureType type, long structureKey) {
+    public Optional<StructureDiscovery> get(UUID player, WorldId worldId, StructureType type, long structureKey) {
         OptionalLong id = playerRepository.findId(player);
 
         if (id.isEmpty()) {
             return Optional.empty();
         }
 
-        OptionalInt worldKey = worldRepository.findId(worldId);
+        OptionalInt worldKey = worldRepository.findId(worldId.value());
         if (worldKey.isEmpty()) {
             return Optional.empty();
         }
@@ -92,14 +93,14 @@ public class ExplorationDaoJooqImpl implements ExplorationDao {
     }
 
     @Override
-    public Set<StructureDiscovery> getAll(UUID player, UUID worldId) {
+    public Set<StructureDiscovery> getAll(UUID player, WorldId worldId) {
         OptionalLong id = playerRepository.findId(player);
 
         if (id.isEmpty()) {
             return Set.of();
         }
 
-        OptionalInt worldKey = worldRepository.findId(worldId);
+        OptionalInt worldKey = worldRepository.findId(worldId.value());
         if (worldKey.isEmpty()) {
             return Set.of();
         }
@@ -125,7 +126,7 @@ public class ExplorationDaoJooqImpl implements ExplorationDao {
             return PlayerDiscoveries.empty(player);
         }
 
-        Map<UUID, Set<StructureDiscovery>> discoveriesByWorld = dsl.select(
+        Map<WorldId, Set<StructureDiscovery>> discoveriesByWorld = dsl.select(
                         WORLDS.UUID,
                         PLAYER_DISCOVERED_STRUCTURES.STRUCTURE_TYPE,
                         PLAYER_DISCOVERED_STRUCTURES.ORIGIN_KEY
@@ -137,7 +138,7 @@ public class ExplorationDaoJooqImpl implements ExplorationDao {
                 .fetch()
                 .stream()
                 .collect(Collectors.groupingBy(
-                        record -> UUID.fromString(record.value1()),
+                        record -> WorldId.of(UUID.fromString(record.value1())),
                         Collectors.mapping(
                                 record -> new StructureDiscovery(
                                         StructureType.valueOf(record.value2()),

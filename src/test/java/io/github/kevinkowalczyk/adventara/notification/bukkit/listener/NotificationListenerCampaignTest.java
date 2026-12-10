@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.notification.bukkit.listener;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -92,7 +93,7 @@ class NotificationListenerCampaignTest {
 
         // Act
         eventBus.post(new StructureDiscoveredEvent(
-                PLAYER_ID, UUID.randomUUID(), structureType, 42L));
+                PLAYER_ID, WorldId.of(UUID.randomUUID()), structureType, 42L));
 
         // Assert
         verify(notificationManager).enqueue(PLAYER_ID, notification);

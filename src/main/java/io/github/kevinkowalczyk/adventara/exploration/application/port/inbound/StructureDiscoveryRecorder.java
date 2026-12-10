@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.exploration.application.port.inbound;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import java.util.UUID;
 
 /** Records structure discoveries from player movement. */
@@ -17,6 +18,6 @@ public interface StructureDiscoveryRecorder {
      * @param y destination Y
      * @param z destination Z
      */
-    void recordPosition(UUID player, UUID worldId, int chunkX, int chunkZ,
+    void recordPosition(UUID player, WorldId worldId, int chunkX, int chunkZ,
                         double x, double y, double z);
 }

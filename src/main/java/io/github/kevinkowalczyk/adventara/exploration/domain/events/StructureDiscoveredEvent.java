@@ -3,6 +3,7 @@ package io.github.kevinkowalczyk.adventara.exploration.domain.events;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerEvent;
 import io.github.kevinkowalczyk.adventara.debug.DebuggableEvent;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -14,7 +15,7 @@ import java.util.UUID;
  * @param type kind of the structure
  * @param structureKey identity of the structure within the world and type
  */
-public record StructureDiscoveredEvent(UUID player, UUID world, StructureType type, long structureKey)
+public record StructureDiscoveredEvent(UUID player, WorldId world, StructureType type, long structureKey)
         implements PlayerEvent, DebuggableEvent {
     public StructureDiscoveredEvent {
         Objects.requireNonNull(player, "player");

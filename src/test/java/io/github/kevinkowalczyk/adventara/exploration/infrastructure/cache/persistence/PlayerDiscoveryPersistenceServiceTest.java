@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.persistence;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureDiscovery;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.PlayerDiscoveries;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
@@ -26,8 +27,8 @@ class PlayerDiscoveryPersistenceServiceTest {
 
     private static final UUID PLAYER_ID = UUID.fromString("b9cb64b9-f9de-4246-88fd-acb34587c529");
     private static final UUID OTHER_PLAYER_ID = UUID.fromString("4d69416f-b71a-497a-b13e-e817b5313592");
-    private static final UUID OVERWORLD_ID = UUID.fromString("b43df936-eeb0-47f7-94a9-753a97592f10");
-    private static final UUID OTHER_WORLD_ID = UUID.fromString("408d9f2d-c865-4b4a-80b5-3895868033b0");
+    private static final WorldId OVERWORLD_ID = WorldId.of(UUID.fromString("b43df936-eeb0-47f7-94a9-753a97592f10"));
+    private static final WorldId OTHER_WORLD_ID = WorldId.of(UUID.fromString("408d9f2d-c865-4b4a-80b5-3895868033b0"));
     private static final StructureDiscovery ANCIENT_CITY =
             new StructureDiscovery(StructureType.ANCIENT_CITY, 42L);
     private static final StructureDiscovery VILLAGE =
