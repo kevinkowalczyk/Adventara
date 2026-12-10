@@ -58,7 +58,7 @@ class PlayerDiscoveryPersistenceServiceTest {
         PreparedPlayerDataLoad preparedLoad = persistenceService.prepareLoad(PLAYER_ID).join();
 
         // Assert
-        assertThat(discoveryCache.getAll(PLAYER_ID))
+        assertThat(discoveryCache.getAll(PLAYER_ID).byWorld())
                 .as("database query alone must not mutate the cache before coordination")
                 .containsEntry(OVERWORLD_ID, Set.of(ANCIENT_CITY));
 
@@ -66,7 +66,7 @@ class PlayerDiscoveryPersistenceServiceTest {
         preparedLoad.apply();
 
         // Assert
-        assertThat(discoveryCache.getAll(PLAYER_ID))
+        assertThat(discoveryCache.getAll(PLAYER_ID).byWorld())
                 .as("applying a load should replace stale discoveries with database state")
                 .containsOnlyKeys(OTHER_WORLD_ID)
                 .containsEntry(OTHER_WORLD_ID, Set.of(VILLAGE));
@@ -125,10 +125,10 @@ class PlayerDiscoveryPersistenceServiceTest {
         persistenceService.unloadPlayer(PLAYER_ID);
 
         // Assert
-        assertThat(discoveryCache.getAll(PLAYER_ID))
+        assertThat(discoveryCache.getAll(PLAYER_ID).byWorld())
                 .as("unloaded player should be removed from memory")
                 .isEmpty();
-        assertThat(discoveryCache.getAll(OTHER_PLAYER_ID))
+        assertThat(discoveryCache.getAll(OTHER_PLAYER_ID).byWorld())
                 .as("unloading one player must not affect another player")
                 .containsEntry(OTHER_WORLD_ID, Set.of(VILLAGE));
     }

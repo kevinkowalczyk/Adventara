@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import io.github.kevinkowalczyk.adventara.exploration.application.port.outbound.DiscoveryStore;
+import io.github.kevinkowalczyk.adventara.exploration.domain.model.PlayerDiscoveries;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureDiscovery;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import java.util.HashMap;
@@ -27,9 +28,9 @@ class DiscoveredStructureQueryServiceTest {
         StructureDiscovery discovery = new StructureDiscovery(StructureType.VILLAGE, 1);
         Set<StructureDiscovery> structures = new HashSet<>(Set.of(discovery));
         Map<UUID, Set<StructureDiscovery>> stored = new HashMap<>(Map.of(world, structures));
-        when(store.getAll(player)).thenReturn(stored);
+        when(store.getAll(player)).thenReturn(new PlayerDiscoveries(player, stored));
 
-        var snapshot = query.discoveriesOf(player);
+        var snapshot = query.discoveriesOf(player).byWorld();
         structures.clear();
         stored.clear();
 
@@ -43,8 +44,8 @@ class DiscoveredStructureQueryServiceTest {
 
     @Test
     void discoveriesOf_ShouldBeEmptyForUnknownPlayers() {
-        when(store.getAll(player)).thenReturn(Map.of());
+        when(store.getAll(player)).thenReturn(PlayerDiscoveries.empty(player));
 
-        assertThat(query.discoveriesOf(player)).isEmpty();
+        assertThat(query.discoveriesOf(player).byWorld()).isEmpty();
     }
 }

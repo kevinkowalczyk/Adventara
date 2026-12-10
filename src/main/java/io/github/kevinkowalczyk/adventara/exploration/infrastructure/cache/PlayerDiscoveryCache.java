@@ -2,9 +2,11 @@ package io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache;
 
 import io.github.kevinkowalczyk.adventara.exploration.application.port.outbound.DiscoveryStore;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
+import io.github.kevinkowalczyk.adventara.exploration.domain.model.PlayerDiscoveries;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureDiscovery;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -14,7 +16,7 @@ import java.util.stream.Collectors;
 
 /**
  * Stores the structures discovered by currently loaded players, grouped by world. Loading existing
- * discoveries through {@link #replaceAll(UUID, Map)} does not mark player data dirty; that
+ * discoveries through {@link #replaceAll(PlayerDiscoveries)} does not mark player data dirty; that
  * responsibility belongs to the service handling a new discovery.
  */
 @Component
@@ -31,26 +33,17 @@ public final class PlayerDiscoveryCache implements DiscoveryStore {
 
     /**
      * Atomically replaces a player's complete cached state with data loaded from persistent
-     * storage. Both the world map and its sets are copied.
+     * storage. The world map and its sets are copied into mutable concurrent collections.
      */
-    public void replaceAll(
-            UUID player,
-            Map<UUID, Set<StructureDiscovery>> discoveriesByWorld
-    ) {
-        Objects.requireNonNull(player, "player");
-        Objects.requireNonNull(discoveriesByWorld, "discoveriesByWorld");
-
+    public void replaceAll(PlayerDiscoveries snapshot) {
         Map<UUID, Set<StructureDiscovery>> loaded = new ConcurrentHashMap<>();
-        discoveriesByWorld.forEach((worldId, worldDiscoveries) -> {
-            Objects.requireNonNull(worldId, "worldId");
-            Objects.requireNonNull(worldDiscoveries, "worldDiscoveries");
-
+        snapshot.byWorld().forEach((worldId, worldDiscoveries) -> {
             Set<StructureDiscovery> copied = ConcurrentHashMap.newKeySet();
-            copied.addAll(Set.copyOf(worldDiscoveries));
+            copied.addAll(worldDiscoveries);
             loaded.put(worldId, copied);
         });
 
-        discoveries.put(player, loaded);
+        discoveries.put(snapshot.player(), loaded);
     }
 
     @Override
@@ -82,36 +75,29 @@ public final class PlayerDiscoveryCache implements DiscoveryStore {
     }
 
     @Override
-    public Map<UUID, Set<StructureDiscovery>> getAll(UUID player) {
-        return snapshot(discoveries.get(player));
+    public PlayerDiscoveries getAll(UUID player) {
+        return snapshotOf(player, discoveries.get(player));
     }
 
     /** Removes and returns an immutable snapshot of the player's discoveries. */
-    public Map<UUID, Set<StructureDiscovery>> remove(UUID player) {
-        return snapshot(discoveries.remove(player));
+    public PlayerDiscoveries remove(UUID player) {
+        return snapshotOf(player, discoveries.remove(player));
     }
 
     /** Returns deep immutable snapshots for every cached player. */
-    public Map<UUID, Map<UUID, Set<StructureDiscovery>>> getAllCached() {
-        return discoveries.entrySet().stream()
-                .collect(Collectors.toUnmodifiableMap(
-                        Map.Entry::getKey,
-                        entry -> snapshot(entry.getValue())
-                ));
+    public List<PlayerDiscoveries> getAllCached() {
+        return List.copyOf(discoveries.entrySet().stream()
+                .map(entry -> snapshotOf(entry.getKey(), entry.getValue()))
+                .toList());
     }
 
-    private Map<UUID, Set<StructureDiscovery>> snapshot(
+    private static PlayerDiscoveries snapshotOf(
+            UUID player,
             Map<UUID, Set<StructureDiscovery>> discoveriesByWorld
     ) {
-        if (discoveriesByWorld == null || discoveriesByWorld.isEmpty()) {
-            return Map.of();
-        }
-
-        return discoveriesByWorld.entrySet().stream()
-                .collect(Collectors.toUnmodifiableMap(
-                        Map.Entry::getKey,
-                        entry -> Set.copyOf(entry.getValue())
-                ));
+        return discoveriesByWorld == null
+                ? PlayerDiscoveries.empty(player)
+                : new PlayerDiscoveries(player, discoveriesByWorld);
     }
 
 }

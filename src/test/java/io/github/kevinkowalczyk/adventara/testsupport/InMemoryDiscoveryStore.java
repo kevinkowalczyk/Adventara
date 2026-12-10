@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
 import io.github.kevinkowalczyk.adventara.exploration.application.port.outbound.DiscoveryStore;
+import io.github.kevinkowalczyk.adventara.exploration.domain.model.PlayerDiscoveries;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureDiscovery;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -21,8 +22,8 @@ public final class InMemoryDiscoveryStore implements DiscoveryStore {
     }
 
     @Override
-    public Map<UUID, Set<StructureDiscovery>> getAll(UUID player) {
-        return Map.copyOf(discoveries.getOrDefault(player, Map.of()));
+    public PlayerDiscoveries getAll(UUID player) {
+        return new PlayerDiscoveries(player, discoveries.getOrDefault(player, Map.of()));
     }
 
     @Override

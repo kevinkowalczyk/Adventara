@@ -101,6 +101,6 @@ class StructureDiscoveryServiceTest {
         assertThat(events.eventsOf(StructureDiscoveredEvent.class))
                 .extracting(StructureDiscoveredEvent::type)
                 .containsExactlyInAnyOrder(StructureType.ANCIENT_CITY, StructureType.VILLAGE);
-        assertThat(discoveries.getAll(PLAYER).get(WORLD)).hasSize(2);
+        assertThat(discoveries.getAll(PLAYER).byWorld().get(WORLD)).hasSize(2);
     }
 }

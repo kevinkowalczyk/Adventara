@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
+import io.github.kevinkowalczyk.adventara.exploration.domain.model.PlayerDiscoveries;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.PlayerSkills;
 import static io.github.kevinkowalczyk.adventara.testsupport.ConcurrentTestActions.runConcurrently;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -120,7 +121,7 @@ class PlayerCacheConcurrencyTest {
         assertThat(firstDiscoveries.get())
                 .as("parallel encounters must not emit multiple first discoveries")
                 .isEqualTo(1);
-        assertThat(cache.getAll(PLAYER_ID).get(WORLD_ID))
+        assertThat(cache.getAll(PLAYER_ID).byWorld().get(WORLD_ID))
                 .as("the discovery must remain cached")
                 .containsExactly(discovery);
     }
