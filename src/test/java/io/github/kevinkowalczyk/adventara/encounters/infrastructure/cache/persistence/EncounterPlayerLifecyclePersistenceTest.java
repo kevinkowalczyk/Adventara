@@ -55,7 +55,7 @@ class EncounterPlayerLifecyclePersistenceTest {
             mock(PlayerDiscoveryPersistenceService.class);
     private final AchievementPersistenceService achievements = mock(AchievementPersistenceService.class);
     private final EncounterPersistenceService encounters =
-            new EncounterPersistenceServiceImpl(cache, dao, worker);
+            new EncounterPersistenceService(cache, dao, worker);
     private final PlayerDataPersistenceService lifecycle = new PlayerDataPersistenceServiceImpl(
             coordinator, List.of(skills, progress, statuses, campaigns, discoveries, achievements, encounters),
             EncounterTestSupport.noActiveEncounters(), dirty, worker);

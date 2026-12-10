@@ -32,9 +32,9 @@ class EncounterPersistenceServiceTest {
     private final EncounterDao dao = mock(EncounterDao.class);
     private final ManualExecutor database = new ManualExecutor();
     private final EncounterPersistenceService service =
-            new EncounterPersistenceServiceImpl(cache, dao, DatabaseWorkers.inline());
+            new EncounterPersistenceService(cache, dao, DatabaseWorkers.inline());
     private final EncounterPersistenceService queuedService =
-            new EncounterPersistenceServiceImpl(cache, dao, DatabaseWorkers.manual(database));
+            new EncounterPersistenceService(cache, dao, DatabaseWorkers.manual(database));
 
     @Test
     void prepareLoad_ShouldUseDatabaseWorkerAndDeferCacheApplication() {

@@ -24,7 +24,7 @@ import io.github.kevinkowalczyk.adventara.encounters.domain.events.EncounterFini
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatus;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterOutcome;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.EncounterCacheImpl;
-import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceServiceImpl;
+import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceService;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.listener.EncounterOutcomeListener;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.mapper.EncounterMapper;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.parser.EncounterParserYamlImpl;
@@ -212,7 +212,7 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
     @Configuration(proxyBeanMethods = false)
     @Import({DatabaseIntegrationTestConfig.class, PlayerDataCacheImpl.class,
             PlayerLoadCoordinator.class, EncounterCacheImpl.class,
-            EncounterDefinitionRegistrar.class, EncounterPersistenceServiceImpl.class,
+            EncounterDefinitionRegistrar.class, EncounterPersistenceService.class,
             EncounterOutcomeService.class, EncounterStatusQueryService.class,
             EncounterOutcomeListener.class, EncounterSessionService.class,
             PlayerDataPersistenceServiceImpl.class, PlayerDataUnloader.class, PluginShutdown.class})

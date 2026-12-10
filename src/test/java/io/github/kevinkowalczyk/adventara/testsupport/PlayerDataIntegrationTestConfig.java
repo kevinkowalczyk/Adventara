@@ -7,7 +7,7 @@ import io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.Campaign
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.persistence.CampaignPersistenceService;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterSessionTermination;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.EncounterCacheImpl;
-import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceServiceImpl;
+import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceService;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.PlayerDiscoveryCacheImpl;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceServiceImpl;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
@@ -44,7 +44,7 @@ import org.springframework.context.annotation.Profile;
         AchievementCacheImpl.class,
         AchievementPersistenceService.class,
         EncounterCacheImpl.class,
-        EncounterPersistenceServiceImpl.class,
+        EncounterPersistenceService.class,
         PlayerDataPersistenceServiceImpl.class
 })
 public class PlayerDataIntegrationTestConfig {
