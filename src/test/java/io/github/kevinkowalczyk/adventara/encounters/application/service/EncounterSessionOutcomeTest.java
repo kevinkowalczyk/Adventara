@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.encounters.application.service;
 
+import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterStartFeedback;
 import io.github.kevinkowalczyk.adventara.encounters.application.service.EncounterOutcomeService;
 import io.github.kevinkowalczyk.adventara.encounters.application.service.EncounterStatusQueryService;
@@ -79,7 +80,7 @@ public class EncounterSessionOutcomeTest {
     void setUp() {
         events.register(listener);
         events.register(this);
-        login = playerLoads.beginSession(player);
+        login = PlayerLogins.join(playerLoads, player);
         playerLoads.applyLoadedData(login, () -> cache.putAll(player,
                 Map.of("rescue", EncounterStatus.INCOMPLETE)));
         when(registry.getAll()).thenReturn(Map.of("rescue", definition(List.of(wave(0)))));
@@ -255,7 +256,7 @@ public class EncounterSessionOutcomeTest {
     @Test
     void missingLoadedLogin_ShouldRejectStartWithoutSpawning() {
         // Arrange
-        playerLoads.beginSession(player);
+        PlayerLogins.join(playerLoads, player);
         // Act
         var result = encounters.start(player, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
         // Assert

@@ -1,8 +1,9 @@
 package io.github.kevinkowalczyk.adventara.campaign.integration;
 
+import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
+import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
-
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -81,6 +82,9 @@ public class CampaignEndToEndTest {
     private EventBus eventBus;
     @Autowired
     private PlayerDataPersistenceService playerDataPersistenceService;
+
+    @Autowired
+    private PlayerLoadCoordinator playerLoads;
     @Autowired
     private CampaignLifecycleService campaignLifecycleService;
     @Autowired
@@ -225,7 +229,7 @@ public class CampaignEndToEndTest {
 
     /** Initializes persisted/cached player state and evaluates initial campaign and quest unlocks. */
     private void initializePlayerData() {
-        playerDataPersistenceService.load(playerId).join();
+        PlayerLogins.joinAndLoad(playerLoads, playerDataPersistenceService, playerId).join();
         questStatusInitializer.initializeMissing(playerId);
         campaignStatusInitializer.initializeMissing(playerId);
         campaignLifecycleService.unlockEligibleCampaigns(playerId);

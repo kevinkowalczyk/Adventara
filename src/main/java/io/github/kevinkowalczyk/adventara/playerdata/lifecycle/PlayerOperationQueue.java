@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.playerdata.lifecycle;
 
+import io.github.kevinkowalczyk.adventara.shared.application.async.Futures;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -33,7 +34,7 @@ final class PlayerOperationQueue {
             // Keep queue bookkeeping atomic, but never invoke potentially blocking work here.
             result = previous.handle((ignored, failure) -> null)
                     .thenCombine(submitted, (previousResult, submission) -> null)
-                    .thenCompose(ignored -> invoke(operation));
+                    .thenCompose(ignored -> Futures.call(operation));
             CompletableFuture<Void> tail = result.handle((ignored, failure) -> null);
             tails.put(player, tail);
             tail.whenComplete((ignored, failure) -> removeTail(player, tail));
@@ -44,14 +45,5 @@ final class PlayerOperationQueue {
 
     private synchronized void removeTail(UUID player, CompletableFuture<Void> tail) {
         tails.remove(player, tail);
-    }
-
-    /** Turns synchronous exceptions while creating the operation into a failed future. */
-    private static <T> CompletableFuture<T> invoke(Supplier<CompletableFuture<T>> operation) {
-        try {
-            return operation.get();
-        } catch (Throwable throwable) {
-            return CompletableFuture.failedFuture(throwable);
-        }
     }
 }

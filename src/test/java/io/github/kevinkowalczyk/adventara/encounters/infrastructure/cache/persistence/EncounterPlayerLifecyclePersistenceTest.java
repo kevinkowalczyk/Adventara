@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.persistence;
 
+import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -59,6 +60,17 @@ class EncounterPlayerLifecyclePersistenceTest {
             coordinator, List.of(skills, progress, statuses, campaigns, discoveries, achievements, encounters),
             EncounterTestSupport.noActiveEncounters(), dirty, writes);
 
+    /**
+     * Runs queued database work of both executors. A load's reconcile step runs on the write
+     * executor, so one executor alone is not enough.
+     */
+    private void runDatabase() {
+        while (!reads.tasks.isEmpty() || !writes.tasks.isEmpty()) {
+            reads.runAll();
+            writes.runAll();
+        }
+    }
+
     @BeforeEach
     void setUp() {
         when(statuses.prepareLoad(any())).thenReturn(CompletableFuture.completedFuture(() -> { }));
@@ -74,12 +86,12 @@ class EncounterPlayerLifecyclePersistenceTest {
     void load_ShouldApplyEncounterStatusesOnlyAfterAsyncReadCompletes() {
         // Arrange
         // Act
-        var load = lifecycle.load(player);
+        var load = PlayerLogins.joinAndLoad(coordinator, lifecycle, player);
         // Assert
         assertThat(load).isNotDone();
         assertThat(cache.getAll(player)).isEmpty();
-        reads.runNext();
-        assertThat(load.join().applied()).isTrue();
+        runDatabase();
+        assertThat(load.join()).isTrue();
         assertThat(cache.get(player, "rescue")).contains(EncounterStatus.INCOMPLETE);
         assertThat(dirty.isDirty(player)).isFalse();
     }
@@ -87,13 +99,12 @@ class EncounterPlayerLifecyclePersistenceTest {
     @Test
     void leaveBeforeLoadCompletes_ShouldNotRepopulateCache() {
         // Arrange
-        var load = lifecycle.load(player);
+        var load = PlayerLogins.joinAndLoad(coordinator, lifecycle, player);
         // Act
         var leave = lifecycle.saveAndRemove(player);
-        reads.runNext();
-        writes.runNext();
+        runDatabase();
         // Assert
-        assertThat(load.join().applied()).isFalse();
+        assertThat(load.join()).isFalse();
         assertThat(leave).isCompleted();
         assertThat(cache.getAll(player)).isEmpty();
         verify(dao, never()).savePlayer(any(), any());
@@ -105,31 +116,29 @@ class EncounterPlayerLifecyclePersistenceTest {
         when(dao.readPlayerEncounters(player)).thenReturn(
                 Map.of("rescue", EncounterStatus.FAILED),
                 Map.of("rescue", EncounterStatus.COMPLETED));
-        var oldLoad = lifecycle.load(player);
+        var oldLoad = PlayerLogins.joinAndLoad(coordinator, lifecycle, player);
         // Act
-        var newLoad = lifecycle.load(player);
-        reads.runNext();
-        reads.runNext();
+        var newLoad = PlayerLogins.joinAndLoad(coordinator, lifecycle, player);
+        runDatabase();
         // Assert
-        assertThat(oldLoad.join().applied()).isFalse();
-        assertThat(newLoad.join().applied()).isTrue();
+        assertThat(oldLoad.join()).isFalse();
+        assertThat(newLoad.join()).isTrue();
         assertThat(cache.get(player, "rescue")).contains(EncounterStatus.COMPLETED);
     }
 
     @Test
     void rejoinDuringLeave_ShouldWaitForSaveAndRetainNewSessionCache() {
         // Arrange
-        coordinator.beginSession(player);
+        PlayerLogins.join(coordinator, player);
         cache.put(player, "rescue", EncounterStatus.COMPLETED);
         var leave = lifecycle.saveAndRemove(player);
         // Act
-        var newLoad = lifecycle.load(player);
+        var newLoad = PlayerLogins.joinAndLoad(coordinator, lifecycle, player);
         assertThat(reads.tasks).isEmpty();
-        writes.runNext();
-        reads.runNext();
+        runDatabase();
         // Assert
         assertThat(leave).isCompleted();
-        assertThat(newLoad.join().applied()).isTrue();
+        assertThat(newLoad.join()).isTrue();
         verify(dao).savePlayer(player, Map.of("rescue", EncounterStatus.COMPLETED));
         assertThat(cache.get(player, "rescue")).contains(EncounterStatus.COMPLETED);
     }
@@ -140,10 +149,10 @@ class EncounterPlayerLifecyclePersistenceTest {
         var failure = new DataAccessException("read failed");
         when(dao.readPlayerEncounters(player)).thenThrow(failure);
         // Act
-        var load = lifecycle.load(player);
-        reads.runNext();
+        var load = PlayerLogins.joinAndLoad(coordinator, lifecycle, player);
+        runDatabase();
         var leave = lifecycle.saveAndRemove(player);
-        writes.runNext();
+        runDatabase();
         // Assert
         assertThatThrownBy(load::join).isInstanceOf(CompletionException.class).hasCause(failure);
         assertThat(leave).isCompleted();
@@ -155,19 +164,19 @@ class EncounterPlayerLifecyclePersistenceTest {
     @Test
     void failedSave_ShouldRetainDirtyCacheForAutosaveRetry() {
         // Arrange
-        coordinator.beginSession(player);
+        PlayerLogins.join(coordinator, player);
         cache.put(player, "rescue", EncounterStatus.COMPLETED);
         doThrow(new DataAccessException("write failed")).doNothing()
                 .when(dao).savePlayer(any(), any());
         // Act
         var leave = lifecycle.saveAndRemove(player);
-        writes.runNext();
+        runDatabase();
         // Assert
         assertThatThrownBy(leave::join).isInstanceOf(CompletionException.class);
         assertThat(dirty.isDirty(player)).isTrue();
         assertThat(cache.get(player, "rescue")).contains(EncounterStatus.COMPLETED);
         var retry = lifecycle.saveDirtyPlayers();
-        writes.runNext();
+        runDatabase();
         assertThat(retry).isCompleted();
         assertThat(dirty.isDirty(player)).isFalse();
         assertThat(cache.getAll(player)).isEmpty();
@@ -176,7 +185,7 @@ class EncounterPlayerLifecyclePersistenceTest {
     @Test
     void changeDuringLeaveSave_ShouldRetainOfflineDataUntilNextSuccessfulSave() {
         // Arrange
-        coordinator.beginSession(player);
+        PlayerLogins.join(coordinator, player);
         cache.put(player, "rescue", EncounterStatus.FAILED);
         doAnswer(invocation -> {
             cache.put(player, "rescue", EncounterStatus.COMPLETED);
@@ -184,14 +193,14 @@ class EncounterPlayerLifecyclePersistenceTest {
         }).doNothing().when(dao).savePlayer(any(), any());
         // Act
         var leave = lifecycle.saveAndRemove(player);
-        writes.runNext();
+        runDatabase();
         // Assert
         assertThat(leave).isCompleted();
         assertThat(dirty.isDirty(player)).isTrue();
         assertThat(cache.get(player, "rescue")).contains(EncounterStatus.COMPLETED);
         verify(dao).savePlayer(player, Map.of("rescue", EncounterStatus.FAILED));
         var retry = lifecycle.save(player);
-        writes.runNext();
+        runDatabase();
         assertThat(retry.join()).isTrue();
         verify(dao).savePlayer(player, Map.of("rescue", EncounterStatus.COMPLETED));
         assertThat(cache.getAll(player)).isEmpty();
@@ -200,7 +209,7 @@ class EncounterPlayerLifecyclePersistenceTest {
     @Test
     void offlineAutosave_ShouldRetainNewChangesAndAllowAnotherCleanupRetry() {
         // Arrange
-        coordinator.beginSession(player);
+        PlayerLogins.join(coordinator, player);
         cache.put(player, "rescue", EncounterStatus.FAILED);
         doThrow(new DataAccessException("write failed"))
                 .doAnswer(invocation -> {
@@ -208,17 +217,17 @@ class EncounterPlayerLifecyclePersistenceTest {
                     return null;
                 }).doNothing().when(dao).savePlayer(any(), any());
         var leave = lifecycle.saveAndRemove(player);
-        writes.runNext();
+        runDatabase();
         assertThatThrownBy(leave::join).isInstanceOf(CompletionException.class);
         // Act
         var firstRetry = lifecycle.save(player);
-        writes.runNext();
+        runDatabase();
         // Assert
         assertThat(firstRetry.join()).isTrue();
         assertThat(dirty.isDirty(player)).isTrue();
         assertThat(cache.get(player, "rescue")).contains(EncounterStatus.COMPLETED);
         var finalRetry = lifecycle.save(player);
-        writes.runNext();
+        runDatabase();
         assertThat(finalRetry.join()).isTrue();
         assertThat(cache.getAll(player)).isEmpty();
         assertThat(dirty.isDirty(player)).isFalse();
@@ -230,10 +239,10 @@ class EncounterPlayerLifecyclePersistenceTest {
         when(statuses.prepareLoad(player)).thenReturn(CompletableFuture.failedFuture(
                 new DataAccessException("quest status read failed")));
         // Act
-        var load = lifecycle.load(player);
-        reads.runNext();
+        var load = PlayerLogins.joinAndLoad(coordinator, lifecycle, player);
+        runDatabase();
         var leave = lifecycle.saveAndRemove(player);
-        writes.runNext();
+        runDatabase();
         // Assert
         assertThatThrownBy(load::join).isInstanceOf(CompletionException.class);
         assertThat(leave).isCompleted();
@@ -244,14 +253,14 @@ class EncounterPlayerLifecyclePersistenceTest {
     @Test
     void cleanLeave_ShouldUnloadWithoutDatabaseWriteAndPreserveOtherPlayers() {
         // Arrange
-        var load = lifecycle.load(player);
-        reads.runNext();
+        var load = PlayerLogins.joinAndLoad(coordinator, lifecycle, player);
+        runDatabase();
         load.join();
         UUID otherPlayer = UUID.randomUUID();
         cache.putAll(otherPlayer, Map.of("guard", EncounterStatus.FAILED));
         // Act
         var leave = lifecycle.saveAndRemove(player);
-        writes.runNext();
+        runDatabase();
         // Assert
         assertThat(leave).isCompleted();
         assertThat(cache.getAll(player)).isEmpty();
@@ -269,6 +278,13 @@ class EncounterPlayerLifecyclePersistenceTest {
 
         void runNext() {
             tasks.remove().run();
+        }
+
+        /** Runs queued work until none is left, including work queued by the tasks themselves. */
+        void runAll() {
+            while (!tasks.isEmpty()) {
+                runNext();
+            }
         }
     }
 }

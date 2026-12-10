@@ -1,196 +1,144 @@
 package io.github.kevinkowalczyk.adventara.playerdata.lifecycle;
 
+import static io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerDataReadinessState.FAILED;
+import static io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerDataReadinessState.LOADING;
+import static io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerDataReadinessState.READY;
+import static io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerDataReadinessState.UNAVAILABLE;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.*;
-import static org.mockito.Mockito.mock;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
-import io.github.kevinkowalczyk.adventara.testsupport.TestPlatformTaskScheduler;
-import io.github.kevinkowalczyk.adventara.achievement.application.port.inbound.AchievementLoadCompletion;
-import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
-import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignUnlockUseCase;
-import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignStatusInitializer;
-import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerJoinedEvent;
-import io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerDataReadiness;
-import io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerDataReadinessState;
-import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestUnlockUseCase;
-import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusInitializer;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventPublisher;
-import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
-import java.util.ArrayDeque;
-import java.util.List;
-import java.util.Queue;
+import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerLoadedEvent;
+import io.github.kevinkowalczyk.adventara.testsupport.PlayerDataLifecycleFixture;
+import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import org.greenrobot.eventbus.EventBus;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class PlayerDataLoaderTest {
 
-    private final PlayerLoadCoordinator loadCoordinator = new PlayerLoadCoordinator();
+    private final UUID player = UUID.randomUUID();
+    private final PlayerDataLifecycleFixture lifecycle = PlayerDataLifecycleFixture.create();
+    private final PlayerLoadCoordinator coordinator = lifecycle.coordinator;
+    private final PlayerDataLoader loader = lifecycle.loader;
 
-    @Test
-    void currentLoad_ShouldInitializeMissingCampaigns() {
-        UUID player = UUID.randomUUID();
-        PlayerLoadCoordinator.Session session = loadCoordinator.beginSession(player);
-        loadCoordinator.applyLoadedData(session, () -> { });
-        EventBus eventBus = new EventBus();
-        QuestStatusInitializer statusInitializer = mock(QuestStatusInitializer.class);
-        QuestUnlockUseCase lifecycleService = mock(QuestUnlockUseCase.class);
-        CampaignStatusInitializer campaignStatusInitializer = mock(CampaignStatusInitializer.class);
-        CampaignUnlockUseCase campaignLifecycleService = mock(CampaignUnlockUseCase.class);
-        PlayerDataPersistenceService persistenceService = mock(PlayerDataPersistenceService.class);
-        AchievementLoadCompletion achievementService = mock(AchievementLoadCompletion.class);
-        PlayerDataLoadResult result = new PlayerDataLoadResult(player, session.generation(), true);
-        when(persistenceService.load(player)).thenReturn(CompletableFuture.completedFuture(result));
-        when(persistenceService.isCurrent(result)).thenReturn(true);
-        when(persistenceService.continueLoad(eq(result), any())).thenAnswer(invocation -> {
-            invocation.<Runnable>getArgument(1).run();
-            return CompletableFuture.completedFuture(null);
-        });
-        when(persistenceService.applyIfCurrent(eq(result), any())).thenAnswer(invocation -> {
-            invocation.<Runnable>getArgument(1).run();
-            return true;
-        });
+    /** Phase 2, during pre-login. */
+    @Nested
+    class Reconcile {
 
-        PlayerDataLoader loader = new PlayerDataLoader(mock(DomainEventSubscriptions.class),
-                mock(DomainEventPublisher.class),
-                statusInitializer,
-                new TestPlatformTaskScheduler(),
-                lifecycleService,
-                campaignStatusInitializer,
-                campaignLifecycleService,
-                persistenceService,
-                loadCoordinator,
-                achievementService
-        );
-        eventBus.register(loader);
+        @Test
+        void reconcile_ShouldAddMissingStatusesAndFinishAchievements() {
+            loader.reconcile(pendingLogin());
 
-        eventBus.post(new PlayerJoinedEvent(player));
+            verify(lifecycle.questStatuses).initializeMissing(player);
+            verify(lifecycle.campaignStatuses).initializeMissing(player);
+            verify(lifecycle.achievements).completeLoad(player);
+        }
 
-        verify(achievementService).completeLoad(player);
-        verify(persistenceService).applyIfCurrent(eq(result), any());
-        verify(campaignStatusInitializer).initializeMissing(player);
-        verify(campaignLifecycleService).unlockEligibleCampaigns(player);
-        verify(lifecycleService).unlockEligible(player);
-        assertThat(loadCoordinator.getReadiness(player))
-                .isEqualTo(new PlayerDataReadiness(session.generation(), PlayerDataReadinessState.READY));
-        eventBus.unregister(loader);
+        @Test
+        void reconcile_ShouldNotUnlockAnything_BeforeTheJoin() {
+            loader.reconcile(pendingLogin());
+
+            assertThat(lifecycle.scheduler.queuedPlayerTasks()).isZero();
+            verifyNoInteractions(lifecycle.questUnlocks, lifecycle.campaignUnlocks);
+        }
+
+        @Test
+        void reconcile_ShouldNotCompleteAchievements_WhenANewerLoginStarted() {
+            var older = pendingLogin();
+            pendingLogin();
+
+            loader.reconcile(older);
+
+            verifyNoInteractions(lifecycle.achievements);
+        }
+
+        @Test
+        void reconcile_ShouldThrow_WhenStatusesCannotBeStored() {
+            doThrow(new IllegalStateException("database unavailable"))
+                    .when(lifecycle.questStatuses).initializeMissing(player);
+
+            assertThatThrownBy(() -> loader.reconcile(pendingLogin()))
+                    .isInstanceOf(IllegalStateException.class);
+        }
     }
 
-    @Test
-    void staleLoad_ShouldNotRunPostLoadActions() {
-        UUID player = UUID.randomUUID();
-        EventBus eventBus = new EventBus();
-        QuestStatusInitializer statusInitializer = mock(QuestStatusInitializer.class);
-        QuestUnlockUseCase lifecycleService = mock(QuestUnlockUseCase.class);
-        CampaignStatusInitializer campaignStatusInitializer = mock(CampaignStatusInitializer.class);
-        CampaignUnlockUseCase campaignLifecycleService = mock(CampaignUnlockUseCase.class);
-        PlayerDataPersistenceService persistenceService = mock(PlayerDataPersistenceService.class);
-        AchievementLoadCompletion achievementService = mock(AchievementLoadCompletion.class);
-        PlayerDataLoadResult staleResult = new PlayerDataLoadResult(player, 1, false);
-        when(persistenceService.load(player)).thenReturn(CompletableFuture.completedFuture(staleResult));
+    /** Phase 3, after the join. */
+    @Nested
+    class CompleteJoin {
 
-        PlayerDataLoader loader = new PlayerDataLoader(mock(DomainEventSubscriptions.class),
-                mock(DomainEventPublisher.class),
-                statusInitializer,
-                new TestPlatformTaskScheduler(),
-                lifecycleService,
-                campaignStatusInitializer,
-                campaignLifecycleService,
-                persistenceService,
-                loadCoordinator,
-                achievementService
-        );
-        eventBus.register(loader);
+        @Test
+        void completeJoin_ShouldUnlockInThePlayersContext_ThenBecomeReady() {
+            lifecycle.loadedLogin(player);
+            long generation = lifecycle.coordinator.getReadiness(player).generation();
 
-        eventBus.post(new PlayerJoinedEvent(player));
+            assertThat(loader.completeJoin(player)).isPresent();
+            assertThat(lifecycle.readiness(player)).as("before the player task ran").isEqualTo(LOADING);
 
-        verify(persistenceService, never()).continueLoad(any(), any());
-        verifyNoInteractions(
-                achievementService,
-                statusInitializer,
-                lifecycleService,
-                campaignStatusInitializer,
-                campaignLifecycleService
-        );
-        eventBus.unregister(loader);
+            lifecycle.scheduler.runPlayerTasks();
+
+            assertThat(lifecycle.readiness(player)).isEqualTo(READY);
+            var order = inOrder(lifecycle.campaignUnlocks, lifecycle.questUnlocks);
+            order.verify(lifecycle.campaignUnlocks).unlockEligibleCampaigns(player);
+            order.verify(lifecycle.questUnlocks).unlockEligible(player);
+            assertThat(lifecycle.events.eventsOf(PlayerLoadedEvent.class))
+                    .singleElement()
+                    .extracting(PlayerLoadedEvent::getGeneration)
+                    .isEqualTo(generation);
+        }
+
+        @Test
+        void completeJoin_ShouldFindNothing_WithoutAPendingLogin() {
+            assertThat(loader.completeJoin(player)).isEmpty();
+
+            assertThat(lifecycle.scheduler.queuedPlayerTasks()).isZero();
+        }
+
+        @Test
+        void completeJoin_ShouldMarkFailed_WhenThePlayerTaskIsRefused() {
+            lifecycle.loadedLogin(player);
+            lifecycle.scheduler.rejectPlayerTasks();
+
+            loader.completeJoin(player);
+
+            assertThat(lifecycle.readiness(player)).isEqualTo(FAILED);
+            verifyNoInteractions(lifecycle.campaignUnlocks, lifecycle.questUnlocks);
+        }
+
+        @Test
+        void unlock_ShouldMarkFailed_WhenAnUnlockThrows() {
+            lifecycle.loadedLogin(player);
+            doThrow(new IllegalStateException("campaign unlock failed"))
+                    .when(lifecycle.campaignUnlocks).unlockEligibleCampaigns(player);
+            loader.completeJoin(player);
+
+            lifecycle.scheduler.runPlayerTasks();
+
+            assertThat(lifecycle.readiness(player)).isEqualTo(FAILED);
+            verify(lifecycle.questUnlocks, never()).unlockEligible(player);
+            assertThat(lifecycle.events.eventsOf(PlayerLoadedEvent.class)).isEmpty();
+        }
+
+        @Test
+        void unlock_ShouldNotRun_WhenThePlayerLeftBeforeTheTask() {
+            lifecycle.loadedLogin(player);
+            loader.completeJoin(player);
+            PlayerLogins.leave(coordinator, player);
+
+            lifecycle.scheduler.runPlayerTasks();
+
+            assertThat(lifecycle.readiness(player)).isEqualTo(UNAVAILABLE);
+            verifyNoInteractions(lifecycle.campaignUnlocks, lifecycle.questUnlocks);
+        }
     }
 
-    @Test
-    void rejoinBeforeMainThreadCallback_ShouldSuppressUnlock() {
-        UUID player = UUID.randomUUID();
-        PlayerLoadCoordinator.Session oldSession = loadCoordinator.beginSession(player);
-        loadCoordinator.applyLoadedData(oldSession, () -> { });
-        EventBus eventBus = new EventBus();
-        QueuedPlatformTaskScheduler taskScheduler = new QueuedPlatformTaskScheduler();
-        QuestStatusInitializer statusInitializer = mock(QuestStatusInitializer.class);
-        QuestUnlockUseCase lifecycleService = mock(QuestUnlockUseCase.class);
-        CampaignStatusInitializer campaignStatusInitializer = mock(CampaignStatusInitializer.class);
-        CampaignUnlockUseCase campaignLifecycleService = mock(CampaignUnlockUseCase.class);
-        PlayerDataPersistenceService persistenceService = mock(PlayerDataPersistenceService.class);
-        AchievementLoadCompletion achievementService = mock(AchievementLoadCompletion.class);
-        PlayerDataLoadResult result = new PlayerDataLoadResult(player, oldSession.generation(), true);
-        when(persistenceService.load(player)).thenReturn(CompletableFuture.completedFuture(result));
-        when(persistenceService.isCurrent(result)).thenReturn(true, true);
-        when(persistenceService.applyIfCurrent(eq(result), any())).thenAnswer(invocation -> {
-            invocation.<Runnable>getArgument(1).run();
-            return true;
-        });
-        when(persistenceService.continueLoad(eq(result), any())).thenAnswer(invocation -> {
-            invocation.<Runnable>getArgument(1).run();
-            return CompletableFuture.completedFuture(null);
-        });
+    // ------------------------------------------------------------ starting points
 
-        PlayerDataLoader loader = new PlayerDataLoader(mock(DomainEventSubscriptions.class),
-                mock(DomainEventPublisher.class),
-                statusInitializer,
-                taskScheduler,
-                lifecycleService,
-                campaignStatusInitializer,
-                campaignLifecycleService,
-                persistenceService,
-                loadCoordinator,
-                achievementService
-        );
-        eventBus.register(loader);
-
-        eventBus.post(new PlayerJoinedEvent(player));
-        assertThat(taskScheduler.scheduledPlayer).as("unlock callbacks must use the player's context")
-                .isEqualTo(player);
-        PlayerLoadCoordinator.Session newSession = loadCoordinator.beginSession(player);
-        taskScheduler.runNext();
-
-        verify(lifecycleService, never()).unlockEligible(player);
-        verify(campaignLifecycleService, never()).unlockEligibleCampaigns(player);
-        assertThat(loadCoordinator.getReadiness(player))
-                .isEqualTo(new PlayerDataReadiness(newSession.generation(), PlayerDataReadinessState.LOADING));
-        eventBus.unregister(loader);
-    }
-
-    private static final class QueuedPlatformTaskScheduler extends TestPlatformTaskScheduler {
-        private final Queue<Runnable> tasks = new ArrayDeque<>();
-        private UUID scheduledPlayer;
-
-        @Override
-        public void executeGlobal(Runnable task) {
-            throw new AssertionError("Player callbacks must not use the global context");
-        }
-
-        @Override
-        public boolean executeForPlayer(UUID playerId, Runnable task) {
-            scheduledPlayer = playerId;
-            tasks.add(task);
-            return true;
-        }
-
-        @Override
-        public boolean executeAt(UUID worldId, int x, int z, Runnable task) {
-            throw new AssertionError("Player callbacks must follow the player, not a fixed position");
-        }
-
-        void runNext() {
-            tasks.remove().run();
-        }
+    private PlayerLoadCoordinator.Session pendingLogin() {
+        return coordinator.beginPendingSession(player).orElseThrow();
     }
 }

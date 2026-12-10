@@ -8,7 +8,7 @@ Campaign services publish through `DomainEventPublisher`; listeners declare
 `@Subscribe` methods registered through their own lifecycle hooks. The shared greenrobot transport delivers synchronously on the
 publishing thread. The event bus decouples features, but it does not provide asynchronous execution or a Bukkit main-thread transfer.
 
-Campaign menu interaction and quest completion normally originate in the owning player context. Login-time eligibility evaluation is explicitly scheduled through `PlatformTaskScheduler` after asynchronous player-data loading.
+Campaign menu interaction and quest completion normally originate in the owning player context. Login-time eligibility evaluation is explicitly scheduled through `PlatformTaskScheduler` once the player has joined; the player data was already loaded during pre-login.
 
 ## Incoming events
 

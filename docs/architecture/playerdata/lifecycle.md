@@ -12,8 +12,10 @@ asynchronous work of one login never touches the data of another.
 | `PlayerDataPart` | Contract a feature implements to take part: `prepareLoad`, `savePlayer`, `unloadPlayer`, optional `beginLoad`/`loadFailed` hooks. Implemented by each feature's `…PersistenceService`. |
 | `PlayerLoadCoordinator` | Login generations, cache ownership, readiness and guarded cache access. Owns the per-player operation queue. |
 | `PlayerOperationQueue` | Runs asynchronous operations of the same player strictly one after another. |
-| `PlayerDataPersistenceServiceImpl` | Load, save and logout of all parts, each as one queued operation. |
-| `PlayerDataLoader` | Join flow: load → reconcile → unlock (see below). |
+| `PlayerDataPersistenceServiceImpl` | Load, save, logout and abandoned-login unload of all parts, each as one queued operation. |
+| `PlayerLoginService` | `PlayerLoginUseCase`: `loadBeforeJoin` loads and reconciles during pre-login and waits up to 10 s, gives up logins that fail, time out or never join; `join` continues them. |
+| `PlayerDataLoader` | The three load phases: load → reconcile (pre-login) → unlock (after the join). |
+| `PlayerPreLoginListener`, `PlayerJoinListener` | Bukkit adapters in `bukkit.listener`; they only call `PlayerLoginUseCase`. |
 | `PlayerDataUnloader` | Logout flow; waits for pending saves on shutdown. |
 | `PlayerDataAutosaveTask` | Saves all dirty players every five minutes. |
 | `PlayerDataCache` | Versioned dirty marks; a save only clears the version it captured. |
@@ -23,26 +25,33 @@ asynchronous work of one login never touches the data of another.
 
 ## Core idea: login generations
 
-Every join gets a new, globally increasing generation. Each asynchronous step carries the
+Every login attempt gets a new, globally increasing generation. Each asynchronous step carries the
 generation it was started for and checks it before touching caches. A quick leave and rejoin
 therefore cannot apply old data to the new login.
 
 | Field | Meaning |
 |-------|---------|
-| `active` | The login is online. After logout the entry stays (inactive) until its data is saved and unloaded. |
+| `presence` | `PENDING` while pre-login loads, `ONLINE` after the join, `OFFLINE` after logout or when a pending login is given up. A login is *current* while pending or online. An offline entry stays until its data is saved and unloaded. |
 | `cacheOwner` | Generation whose data is in the caches. A new login becomes owner only when its data is published. Until then, late results of the previous login (e.g. an encounter outcome) still apply to the data they belong to. |
-| `readiness` | `LOADING` → `READY` or `FAILED`; `UNAVAILABLE` after logout. See [readiness](./readiness.md). |
+| `readiness` | `LOADING` from pre-login until the unlock after the join, then `READY` or `FAILED`; `UNAVAILABLE` once offline. See [readiness](./readiness.md). |
 
 All checks and the action they guard run inside one per-player map operation, so a concurrent
-join or leave cannot slip in between.
+login or leave cannot slip in between.
 
-## Join
+## Login and join
+
+Data is loaded **before** the player enters the world. Paper fires `AsyncPlayerPreLoginEvent` on
+its own thread, which may block; while it does, the client stays in the login screen. There is
+therefore no moment in which a player is in the world without data.
 
 ```text
-PlayerJoinedEvent
+AsyncPlayerPreLoginEvent (HIGHEST)
+  │  login already denied by another plugin?            → do nothing
+  │  loadBeforeJoin   player still online?               → deny "already logged in"
+  │                   otherwise generation n, PENDING, LOADING
+  │                   (an older pending login is superseded: the newest connection wins)
   │
   ├─ 1. Load        (queue, DB executor)
-  │     beginSession → generation n, LOADING
   │     unsaved data of the previous login still cached?  → adopt it
   │     otherwise                                          → prepareLoad on every part in parallel,
   │                                                          publish all at once if n is still current
@@ -51,11 +60,27 @@ PlayerJoinedEvent
   ├─ 2. Reconcile   (queue, DB executor)
   │     create missing quest/campaign statuses for new definitions, finish achievement load
   │
-  └─ 3. Unlock      (player context)
+  │  loadBeforeJoin waits at most 10 s;  failure, timeout, interrupt or newer connection
+  │                                       → abandon n, deny the login
+  │  success → n stays PENDING; abandoned automatically if no join follows within 60 s
+  │            (this also covers a login another plugin denies after HIGHEST)
+  │
+PlayerJoinEvent
+  │  activate         PENDING → ONLINE      no pending login?  → kick "data not loaded"
+  │
+  └─ 3. Unlock      (player context, next tick)
         unlock eligible campaigns and quests → READY → PlayerLoadedEvent
 ```
 
-A failure in any phase marks generation `n` as `FAILED`; a newer login is never affected.
+**Abandoning** a pending login takes it offline and queues an unload behind its own load. If the
+load already published, the unload removes the data again; if it has not, the generation check
+keeps it from publishing at all. Unsaved data of an earlier logout (whose save failed) is never
+dropped: the unload only runs while the cache is clean.
+
+A failure in phase 3 marks generation `n` as `FAILED`; a newer login is never affected.
+
+Adventara does not support being enabled while players are online (`/reload`): those players never
+went through pre-login, so `onEnable` kicks them with a request to reconnect.
 
 ## Save
 
@@ -68,13 +93,13 @@ and the next attempt writes all parts again; the order of the parts is therefore
 
 ```text
 PlayerLeftEvent
-  endSessionAndEnqueue      login becomes inactive and its save is queued in one step
+  endSessionAndEnqueue      login goes offline and its save is queued in one step
   stop running encounters   their results are applied to the still cached data first
-  save, then unload         only if the data is clean and no rejoin happened
+  save, then unload         only if the data is clean and no new login started
 ```
 
-`endSessionAndEnqueue` shares its lock with `beginSession`: a rejoin happens either before the
-logout or queues its load behind the logout save, never in between. If the final save fails, the
+`endSessionAndEnqueue` shares its lock with `beginPendingSession`: a new login starts either before
+the logout or queues its load behind the logout save, never in between. If the final save fails, the
 data stays cached and dirty; the next autosave retries and unloads the offline player afterwards.
 
 ## Rules for new parts

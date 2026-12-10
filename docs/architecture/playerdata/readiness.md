@@ -13,13 +13,13 @@ and one of these states:
 
 | State | Meaning |
 |-------|---------|
-| `LOADING` | The current login is loading persisted data or completing post-load checks. |
+| `LOADING` | The current login is loading persisted data during pre-login, or completing post-load checks after the join. |
 | `READY` | Cache publication and the required post-load checks completed successfully for this login. |
 | `FAILED` | Loading or post-load processing failed for this login. |
 | `UNAVAILABLE` | There is no active login. Generation zero denotes an absent session entry. |
 
-Every login starts a new generation in `LOADING`. Logout makes its readiness
-unavailable; rejoining starts another loading generation even when caches from a
+Every login starts a new generation in `LOADING` during pre-login. Logout, or giving
+up a pending login, makes its readiness unavailable; rejoining starts another loading generation even when caches from a
 previous login are temporarily retained for persistence. Old successes and
 failures cannot change the new generation. A ready generation is not downgraded
 by a duplicate failure callback, and a failed generation cannot become ready from
@@ -32,7 +32,8 @@ objective progress, skills, campaigns, discoveries, achievements and encounter
 statuses); see [player data lifecycle](./lifecycle.md). Cache adoption alone does **not** mark the player ready.
 
 `PlayerDataLoader` then reconciles missing quest and campaign definitions and
-completes achievement loading. Finally it schedules the following checks through
+completes achievement loading. Both steps finish during pre-login. Once the player
+has joined, it schedules the following checks through
 `PlatformTaskScheduler.executeForPlayer`:
 
 1. Unlock eligible campaigns.
@@ -47,8 +48,8 @@ wait for a scheduled player callback, which avoids blocking a queued logout save
 Scheduler acceptance means the callback was submitted, not that the checks
 finished. Rejected submission or a callback exception produces `FAILED` for the
 originating login. An accepted callback that never executes leaves `LOADING`
-until logout invalidates that session. Initial loading and continuation failures
-are also recorded against their original generation.
+until logout invalidates that session. A failure while loading or reconciling
+during pre-login denies the login instead, so such a player never joins.
 
 ## Consumer contract
 

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.encounters.infrastructure.listener;
 
+import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
 import io.github.kevinkowalczyk.adventara.encounters.application.service.EncounterOutcomeService;
 import io.github.kevinkowalczyk.adventara.encounters.application.service.EncounterStatusQueryService;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -18,6 +19,7 @@ import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventPub
 import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
+import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -73,7 +75,7 @@ public class EncounterOutcomeListenerTest {
     @BeforeEach
     void setUp() {
         events.register(listener);
-        login = coordinator.beginSession(player);
+        login = PlayerLogins.join(coordinator, player);
         coordinator.applyLoadedData(login,
                 () -> cache.putAll(player, Map.of("rescue", EncounterStatus.INCOMPLETE)));
     }
@@ -99,8 +101,8 @@ public class EncounterOutcomeListenerTest {
     @Test
     void rejoinBeforeCacheHandover_ShouldStillApplyTheOldResultForItsPendingSave() {
         // Arrange
-        coordinator.endCurrentSession(player);
-        var newer = coordinator.beginSession(player);
+        PlayerLogins.leave(coordinator, player);
+        var newer = PlayerLogins.join(coordinator, player);
         // Act
         var applied = listener.publish(result(EncounterOutcome.COMPLETED)).toCompletableFuture();
         // Assert
@@ -114,7 +116,7 @@ public class EncounterOutcomeListenerTest {
     @Test
     void resultFromOldCacheGeneration_ShouldNotChangeTheNewlyLoadedLogin() {
         // Arrange
-        var newer = coordinator.beginSession(player);
+        var newer = PlayerLogins.join(coordinator, player);
         coordinator.applyLoadedData(newer, () -> { });
         // Act
         var applied = listener.publish(result(EncounterOutcome.COMPLETED)).toCompletableFuture();
@@ -127,7 +129,7 @@ public class EncounterOutcomeListenerTest {
     @Test
     void unloadedPlayer_ShouldAcknowledgeWithoutRecreatingCacheData() {
         // Arrange
-        coordinator.endCurrentSession(player);
+        PlayerLogins.leave(coordinator, player);
         coordinator.applyIfInactive(login, () -> true, () -> cache.remove(player));
         // Act
         var applied = listener.publish(result(EncounterOutcome.FAILED)).toCompletableFuture();

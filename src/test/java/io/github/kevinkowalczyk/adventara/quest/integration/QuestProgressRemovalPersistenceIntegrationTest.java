@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.quest.integration;
 
+import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
+import io.github.kevinkowalczyk.adventara.playerdata.application.port.inbound.PlayerLoginUseCase;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
@@ -8,7 +10,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.kevinkowalczyk.adventara.TestConfig;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
-import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerJoinedEvent;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusAdministration;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusQuery;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.BlockBrokenEvent;
@@ -43,6 +44,9 @@ class QuestProgressRemovalPersistenceIntegrationTest {
     private static final int REQUIRED = 12;
 
     @Autowired
+    private PlayerLoginUseCase logins;
+
+    @Autowired
     private EventBus eventBus;
     @Autowired
     private QuestStatusQuery statusQuery;
@@ -63,7 +67,7 @@ class QuestProgressRemovalPersistenceIntegrationTest {
         synchronizer.synchronize();
 
         player = UUID.randomUUID();
-        eventBus.post(new PlayerJoinedEvent(player));
+        PlayerLogins.login(logins, player);
         eventBus.post(new NpcInteractionEvent(player, QuestId.of(QUEST.value()), NpcId.of("miner")));
         eventBus.post(new QuestInteractionEvent(player, QuestId.of(QUEST.value())));
         assertThat(statusQuery.statusOf(player, QuestId.of(QUEST.value()))).contains(QuestStatus.ACTIVE);

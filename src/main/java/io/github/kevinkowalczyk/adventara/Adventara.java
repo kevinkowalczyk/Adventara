@@ -9,7 +9,9 @@ import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.QuestD
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import java.io.InputStream;
 import java.net.URL;
+import java.util.List;
 import java.util.logging.Level;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -70,6 +72,7 @@ public final class Adventara extends JavaPlugin {
 
             // 2 - Load all Listeners
             registerListener();
+            kickPlayersWithoutLoadedData();
             ctx.getBean(NpcSpawner.class).initialize();
 
             // 3 - Load all Commands
@@ -93,6 +96,22 @@ public final class Adventara extends JavaPlugin {
         if (ctx != null) {
             ctx.close();
         }
+    }
+
+    /**
+     * Player data is loaded during pre-login only. Players who are already online when the plugin
+     * starts (e.g. after {@code /reload}) never went through it and would play without data.
+     */
+    private void kickPlayersWithoutLoadedData() {
+        // Copy: kicking removes players from the live collection.
+        var online = List.copyOf(Bukkit.getOnlinePlayers());
+        if (online.isEmpty()) {
+            return;
+        }
+        getLogger().warning("Adventara does not support being enabled while players are online; "
+                + "kicking " + online.size() + " player(s) so their data loads on reconnect");
+        Component message = Component.text("Adventara was restarted. Please reconnect.");
+        online.forEach(player -> player.kick(message));
     }
 
     private void registerListener() {

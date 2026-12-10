@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.quest.integration;
 
+import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
+import io.github.kevinkowalczyk.adventara.playerdata.application.port.inbound.PlayerLoginUseCase;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
@@ -12,7 +14,6 @@ import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockTagKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
-import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerJoinedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.BlockBrokenEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.EntityKillEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.ObjectiveProgressMilestoneEvent;
@@ -78,6 +79,9 @@ public class QuestProgressServiceIntegrationTest {
     private static final long SECOND_STRUCTURE_KEY = 22L;
 
     @Autowired
+    private PlayerLoginUseCase logins;
+
+    @Autowired
     private QuestProgressService progressService;
 
     @Autowired
@@ -98,7 +102,7 @@ public class QuestProgressServiceIntegrationTest {
     @BeforeEach
     void setUp() {
         player = UUID.randomUUID();
-        eventBus.post(new PlayerJoinedEvent(player));
+        PlayerLogins.login(logins, player);
 
         eventListener = new ProgressEventListener();
         eventBus.register(eventListener);

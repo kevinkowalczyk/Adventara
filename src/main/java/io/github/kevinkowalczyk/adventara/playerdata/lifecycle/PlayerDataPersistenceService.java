@@ -4,96 +4,57 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Service responsible for managing the complete persistence lifecycle of
- * player data.
- *
- * <p>Player data is distributed across multiple persistence services and
- * maintained in their respective in-memory caches while the player is active.
- * This service coordinates loading, saving and removal of all player data
- * across those services.</p>
- *
- * <p>Player data can be loaded asynchronously when a player joins, dirty
- * players can be saved collectively, and player data can be saved and removed
- * when a player leaves.</p>
+ * Loads, saves and removes the data of all {@link PlayerDataPart}s of a player.
+ * The login sequence is described in {@code docs/architecture/playerdata/lifecycle.md}.
  */
 public interface PlayerDataPersistenceService {
 
     /**
-     * Loads all persistent player data into the corresponding in-memory
-     * caches.
+     * Loads a pending login's data into the caches, then runs {@code reconcile} behind it in the
+     * player's queue while the login is still current.
      *
-     * <p>The data is loaded asynchronously across the individual persistence
-     * services. The returned future completes when all player data has been
-     * loaded successfully. A superseded login completes with a result whose
-     * data was not applied.</p>
+     * <p>Reconcile is passed in because persistence must not depend on the quest, campaign and
+     * achievement ports; the loader supplies that work. A failing reconcile fails the future but
+     * does not mark the login failed.</p>
      *
-     * @param player the UUID of the player whose data should be loaded
-     * @return a future containing the load generation and whether its prepared
-     *         data was applied
+     * @param session the pending login started by {@link PlayerLoadCoordinator#beginPendingSession}
+     * @param reconcile work to run after the data was published, on the database executor
+     * @return {@code true} if the data was published and the login is still current after
+     *         reconcile; {@code false} if a newer login or an abandon won meanwhile
      */
-    CompletableFuture<PlayerDataLoadResult> load(UUID player);
+    CompletableFuture<Boolean> load(PlayerLoadCoordinator.Session session, Runnable reconcile);
 
     /**
-     * Queues post-load work behind the player's load and starts it only
-     * if that load still belongs to the active session. Preparation may perform
-     * database work; publish its results through {@link #applyIfCurrent}.
-     */
-    CompletableFuture<Void> continueLoad(PlayerDataLoadResult loadResult, Runnable action);
-
-    /**
-     * Applies a short in-memory update atomically with the session check.
-     * The action must not perform blocking work or access the database.
+     * Queues the unload of an abandoned login behind its running load. Unsaved
+     * data of an earlier login stays cached until a save succeeds.
      *
-     * @return whether the update was applied to the active session
+     * @param session a login that {@link PlayerLoadCoordinator#abandon} took offline
      */
-    boolean applyIfCurrent(PlayerDataLoadResult loadResult, Runnable action);
+    CompletableFuture<Void> unloadAbandoned(PlayerLoadCoordinator.Session session);
 
-    /** Returns whether the load still belongs to the active player session. */
-    boolean isCurrent(PlayerDataLoadResult loadResult);
-
-    /**
-     * Saves all players that are currently marked as dirty.
-     *
-     * <p>Only players with pending changes are persisted. Players are marked
-     * as clean after their data has been saved successfully. The returned
-     * future completes after all scheduled saves have finished.</p>
-     */
+    /** Saves all dirty players; completes after all scheduled saves have finished. */
     CompletableFuture<Void> saveDirtyPlayers();
 
     /**
-     * Saves all cached data of the given player to persistent storage.
+     * Saves all cached data of the player.
      *
-     * <p>If the save succeeds, the player is marked as clean. If any part of
-     * the save operation fails, the player remains dirty and the method
-     * returns {@code false}.</p>
-     *
-     * @param player the UUID of the player whose data should be saved
-     * @return a future containing {@code true} if all player data was saved
-     *         successfully, otherwise {@code false}
+     * @param player the player whose data should be saved
+     * @return {@code true} if every part was saved; {@code false} keeps the player dirty
      */
     CompletableFuture<Boolean> save(UUID player);
 
     /**
-     * Removes all cached data of the given player.
+     * Removes all cached data of the player without saving it first.
      *
-     * <p>This method does not persist the player's data before removing it.
-     * The caller is therefore responsible for ensuring that any pending
-     * changes have been saved beforehand.</p>
-     *
-     * @param player the UUID of the player whose data should be removed
+     * @param player the player whose data should be removed
      */
     void remove(UUID player);
 
     /**
-     * Saves the player's data if necessary and removes it from all in-memory
-     * caches.
+     * Saves the player's data if it is dirty, then removes it from the caches. Data stays cached if
+     * the save fails.
      *
-     * <p>If the player is not marked as dirty, their cached data is removed
-     * immediately. If the player is dirty, their data is saved first and
-     * removed only if the save succeeds.</p>
-     *
-     * @param player the UUID of the player whose data should be saved and
-     *               removed
+     * @param player the player whose data should be saved and removed
      */
     CompletableFuture<Void> saveAndRemove(UUID player);
 

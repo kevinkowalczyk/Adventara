@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.encounters.infrastructure.lifecycle;
 
+import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterStartFeedback;
 import io.github.kevinkowalczyk.adventara.encounters.application.service.EncounterOutcomeService;
 import io.github.kevinkowalczyk.adventara.encounters.application.service.EncounterStatusQueryService;
@@ -35,7 +36,6 @@ import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.persi
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerLeftEvent;
-import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataLoadResult;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceServiceImpl;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataUnloader;
@@ -78,6 +78,9 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
     private final UUID player = UUID.randomUUID();
     @Autowired private EncounterSessionService encounters;
     @Autowired private PlayerDataPersistenceService persistence;
+
+    @Autowired
+    private PlayerLoadCoordinator playerLoads;
     @Autowired private EncounterCacheImpl cache;
     @Autowired private EncounterDao dao;
     @Autowired private EncounterDefinitionRegistrar registrar;
@@ -85,7 +88,7 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
     @Autowired private TestEncounterEntitySpawner spawner;
     @Autowired private PluginShutdown shutdown;
     private CompletableFuture<Void> leave;
-    private CompletableFuture<PlayerDataLoadResult> rejoin;
+    private CompletableFuture<Boolean> rejoin;
     private boolean deferredDuringDispatch;
 
     @BeforeEach
@@ -99,14 +102,14 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
     void freshYamlDefinition_ShouldLoadDefaultAndPersistCompletionAcrossRejoin() {
         // Arrange
         assertThat(dsl.fetchCount(dsl.selectFrom("encounter_definitions"))).isEqualTo(1);
-        persistence.load(player).join();
+        PlayerLogins.joinAndLoad(playerLoads, persistence, player).join();
         var initial = cache.get(player, "rescue");
         encounters.start(player, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
         UUID entity = encounters.findSession("rescue").orElseThrow().entityIds().iterator().next();
         // Act
         encounters.enemyDefeated(entity);
         persistence.saveAndRemove(player).join();
-        persistence.load(player).join();
+        PlayerLogins.joinAndLoad(playerLoads, persistence, player).join();
         // Assert
         assertThat(initial).contains(EncounterStatus.INCOMPLETE);
         assertThat(cache.get(player, "rescue")).contains(EncounterStatus.COMPLETED);
@@ -117,7 +120,7 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
     @Test
     void domainPlayerLeft_ShouldPersistQueuedOutcomeBeforeCacheRemoval() {
         // Arrange
-        persistence.load(player).join();
+        PlayerLogins.joinAndLoad(playerLoads, persistence, player).join();
         encounters.start(player, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
         // Act
         events.post(new PlayerLeftEvent(player));
@@ -131,14 +134,14 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
     @Test
     void rejoinWhileResultIsQueued_ShouldSaveOldOutcomeBeforeNewCachePublication() {
         // Arrange
-        persistence.load(player).join();
+        PlayerLogins.joinAndLoad(playerLoads, persistence, player).join();
         encounters.start(player, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
         // Act
         events.post("leave-and-rejoin");
         // Assert
         assertThat(deferredDuringDispatch).isTrue();
         assertThat(leave).isCompleted();
-        assertThat(rejoin.join().applied()).isTrue();
+        assertThat(rejoin.join()).isTrue();
         assertThat(cache.get(player, "rescue")).contains(EncounterStatus.FAILED);
         assertThat(dao.readPlayerEncounters(player))
                 .containsEntry("rescue", EncounterStatus.FAILED);
@@ -147,11 +150,12 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
     @Test
     void lateOldSessionEvent_ShouldNotModifyTheReloadedPlayer() {
         // Arrange
-        var old = persistence.load(player).join();
+        var old = PlayerLogins.join(playerLoads, player);
+        PlayerLogins.load(persistence, old).join();
         encounters.start(player, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
         UUID oldSession = encounters.findSession("rescue").orElseThrow().id();
         persistence.saveAndRemove(player).join();
-        persistence.load(player).join();
+        PlayerLogins.joinAndLoad(playerLoads, persistence, player).join();
         // Act
         events.post(new EncounterFinishedEvent(oldSession, player, "rescue",
                 old.generation(), EncounterOutcome.COMPLETED));
@@ -164,9 +168,10 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
     @Test
     void oldLeaveGeneration_ShouldNotStopANewAttempt() {
         // Arrange
-        var old = persistence.load(player).join();
+        var old = PlayerLogins.join(playerLoads, player);
+        PlayerLogins.load(persistence, old).join();
         persistence.saveAndRemove(player).join();
-        persistence.load(player).join();
+        PlayerLogins.joinAndLoad(playerLoads, persistence, player).join();
         encounters.start(player, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
         UUID currentSession = encounters.findSession("rescue").orElseThrow().id();
         // Act
@@ -180,7 +185,7 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
     @Test
     void shutdown_ShouldSaveFailureBeforeWaitingForEntityCleanup() {
         // Arrange
-        persistence.load(player).join();
+        PlayerLogins.joinAndLoad(playerLoads, persistence, player).join();
         encounters.start(player, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
         CompletableFuture<Void> removal = new CompletableFuture<>();
         doReturn(removal).when(spawner).remove(any());
@@ -198,7 +203,7 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
     @Subscribe
     public void onRejoin(String ignored) {
         leave = persistence.saveAndRemove(player);
-        rejoin = persistence.load(player);
+        rejoin = PlayerLogins.joinAndLoad(playerLoads, persistence, player);
         deferredDuringDispatch = !leave.isDone() && !rejoin.isDone();
     }
 

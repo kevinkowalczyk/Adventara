@@ -27,6 +27,13 @@ werden.
 4. Starte den Server.
 5. Prüfe die Konsole auf Fehlermeldungen.
 
+::: warning Kein `/reload`
+Adventara lädt die Spielerdaten, während sich ein Spieler anmeldet. Wird das
+Plugin bei laufendem Server neu geladen (`/reload`, PlugMan), hat kein
+eingeloggter Spieler Daten. Adventara wirft diese Spieler deshalb mit der Bitte
+um einen Reconnect vom Server. Starte den Server stattdessen neu.
+:::
+
 Beim ersten Start erstellt Adventara seinen Datenordner und kopiert die
 benötigten Standarddateien. Die genaue Struktur wird auf der Seite
 [Dateien und Ordner](./directory-structure.md) beschrieben.

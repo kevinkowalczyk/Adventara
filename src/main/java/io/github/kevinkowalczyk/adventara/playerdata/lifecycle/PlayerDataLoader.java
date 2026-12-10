@@ -2,97 +2,96 @@ package io.github.kevinkowalczyk.adventara.playerdata.lifecycle;
 
 import io.github.kevinkowalczyk.adventara.PlatformTaskScheduler;
 import io.github.kevinkowalczyk.adventara.achievement.application.port.inbound.AchievementLoadCompletion;
-import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignUnlockUseCase;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignStatusInitializer;
-import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerJoinedEvent;
+import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignUnlockUseCase;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerLoadedEvent;
-import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestUnlockUseCase;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusInitializer;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
+import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestUnlockUseCase;
 import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventPublisher;
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
+import java.time.Duration;
+import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.greenrobot.eventbus.Subscribe;
 import org.springframework.stereotype.Component;
 
 /**
- * Brings a joining player's data into a usable state in three phases.
+ * Brings a connecting player's data into a usable state in three phases.
  *
  * <ol>
- *   <li><b>Load</b> (database executor): read all player-data parts and publish them to the
- *       caches; see {@link PlayerDataPersistenceService#load}.</li>
- *   <li><b>Reconcile</b> (database executor, queued behind the load): create missing quest and
- *       campaign statuses for definitions added since the last login and finish the achievement
- *       load.</li>
- *   <li><b>Unlock</b> (player context): unlock eligible campaigns and quests, mark the login
- *       {@code READY} and publish {@link PlayerLoadedEvent}.</li>
+ *   <li><b>Load</b> (pre-login, database executor): read all player-data parts and publish them to
+ *       the caches; see {@link PlayerDataPersistenceService#load}.</li>
+ *   <li><b>Reconcile</b> (pre-login, database executor, queued behind the load): create missing
+ *       quest and campaign statuses for definitions added since the last login and finish the
+ *       achievement load; see {@link #reconcile}, which the persistence load runs.</li>
+ *   <li><b>Unlock</b> (after the join, player context): unlock eligible campaigns and quests, mark
+ *       the login {@code READY} and publish {@link PlayerLoadedEvent}; see {@link #completeJoin}.</li>
  * </ol>
  *
- * <p>Every phase first checks that its login is still current, so a quick rejoin silently drops
- * the older chain. A failure in phase 2 or 3 marks that login {@code FAILED}.</p>
+ * <p>Phases 1 and 2 finish while the client still waits in the login screen. Phase 3 needs the
+ * player in the world, because unlocks may message the player. Every phase first checks that its
+ * login is still current, so a newer login silently drops the older chain.</p>
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class PlayerDataLoader {
 
-    private final DomainEventSubscriptions eventSubscriptions;
-    private final DomainEventPublisher eventPublisher;
+    /**
+     * How long a loaded login waits for the join. Covers logins that another plugin or the server
+     * denies after pre-login, and connections that drop before entering the world.
+     */
+    public static final Duration JOIN_GRACE_PERIOD = Duration.ofSeconds(60);
 
+    private final DomainEventPublisher eventPublisher;
     private final QuestStatusInitializer questStatusInitializer;
     private final PlatformTaskScheduler taskScheduler;
     private final QuestUnlockUseCase questUnlocks;
     private final CampaignStatusInitializer campaignStatusInitializer;
     private final CampaignUnlockUseCase campaignUnlocks;
-    private final PlayerDataPersistenceService playerDataPersistenceService;
     private final PlayerLoadCoordinator loadCoordinator;
     private final AchievementLoadCompletion achievementLoadCompletion;
 
-    @PostConstruct
-    public void registerEventHandlers() {
-        eventSubscriptions.register(this);
+    /**
+     * Phase 2: initializes statuses for definitions added since the last login and finishes the
+     * achievement load.
+     *
+     * <p>Called by {@link PlayerDataPersistenceService#load} on the database executor, inside the
+     * player's queue, and only while the login is still current. The achievement step checks the
+     * login again, so a login that started meanwhile is not applied to.</p>
+     */
+    public void reconcile(PlayerLoadCoordinator.Session session) {
+        UUID player = session.player();
+        questStatusInitializer.initializeMissing(player);
+        campaignStatusInitializer.initializeMissing(player);
+        loadCoordinator.applyIfCurrent(session, () -> achievementLoadCompletion.completeLoad(player));
     }
 
-    /** Phase 1: load, then continue only for the login that is still current. */
-    @Subscribe
-    public void onPlayerJoin(PlayerJoinedEvent event) {
-        UUID player = event.getPlayer();
-        playerDataPersistenceService.load(player)
-                .thenCompose(loadResult -> playerDataPersistenceService.isCurrent(loadResult)
-                        ? reconcile(loadResult)
-                        : CompletableFuture.completedFuture(null))
-                .exceptionally(ex -> {
-                    log.error("Could not load player data {}", player, ex);
-                    return null;
-                });
+    /**
+     * Runs {@code giveUp} once {@link #JOIN_GRACE_PERIOD} has passed. The callback must itself
+     * ignore a login that joined meanwhile.
+     */
+    public void awaitJoin(Runnable giveUp) {
+        taskScheduler.scheduleAsync(JOIN_GRACE_PERIOD, giveUp);
     }
 
-    /** Phase 2: initialize statuses for new definitions, then hand over to the player context. */
-    private CompletableFuture<Void> reconcile(PlayerDataLoadResult loadResult) {
-        PlayerLoadCoordinator.Session session = sessionOf(loadResult);
-        return playerDataPersistenceService.continueLoad(loadResult, () -> {
-            if (!playerDataPersistenceService.isCurrent(loadResult)) {
-                return;
-            }
-            UUID player = loadResult.player();
-            questStatusInitializer.initializeMissing(player);
-            campaignStatusInitializer.initializeMissing(player);
-            playerDataPersistenceService.applyIfCurrent(
-                    loadResult, () -> achievementLoadCompletion.completeLoad(player));
+    /**
+     * Phase 3 entry point: moves the pending login online and schedules the unlock checks in the
+     * player's context.
+     *
+     * @param player the player who just entered the world
+     * @return the login that went online, or empty if there was no pending login to continue
+     */
+    public Optional<PlayerLoadCoordinator.Session> completeJoin(UUID player) {
+        Optional<PlayerLoadCoordinator.Session> activated = loadCoordinator.activate(player);
+        activated.ifPresent(session -> {
             boolean scheduled = taskScheduler.executeForPlayer(player, () -> unlock(session));
             if (!scheduled) {
                 loadCoordinator.markFailed(session);
                 log.warn("Could not schedule post-load checks for player {}", player);
             }
-        }).whenComplete((ignored, failure) -> {
-            if (failure != null) {
-                loadCoordinator.markFailed(session);
-            }
         });
+        return activated;
     }
 
     /** Phase 3 (player context): run unlock checks and announce the completed load. */
@@ -116,15 +115,5 @@ public class PlayerDataLoader {
                 log.warn("Could not announce completed player load for {}", player, failure);
             }
         }
-    }
-
-    /** Keeps the load's generation when reporting a delayed success or failure. */
-    private static PlayerLoadCoordinator.Session sessionOf(PlayerDataLoadResult loadResult) {
-        return new PlayerLoadCoordinator.Session(loadResult.player(), loadResult.generation());
-    }
-
-    @PreDestroy
-    public void unregisterEventHandlers() {
-        eventSubscriptions.unregister(this);
     }
 }
