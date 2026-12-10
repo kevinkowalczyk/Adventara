@@ -8,7 +8,7 @@ import io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.persiste
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterSessionTermination;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.EncounterCache;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceServiceImpl;
-import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.PlayerDiscoveryCacheImpl;
+import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceServiceImpl;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceServiceImpl;
@@ -34,7 +34,7 @@ import org.springframework.context.annotation.Profile;
         QuestProgressCacheImpl.class,
         QuestStatusCacheImpl.class,
         CampaignCache.class,
-        PlayerDiscoveryCacheImpl.class,
+        PlayerDiscoveryCache.class,
         SkillPersistenceServiceImpl.class,
         QuestProgressPersistenceServiceImpl.class,
         QuestStatusPersistenceServiceImpl.class,

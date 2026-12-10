@@ -8,7 +8,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureDiscovery;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
-import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.PlayerDiscoveryCacheImpl;
+import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
@@ -99,7 +99,7 @@ class PlayerCacheConcurrencyTest {
     @Test
     void discoveries_ShouldReportOnlyOneConcurrentFirstDiscovery() throws Exception {
         // Arrange
-        PlayerDiscoveryCache cache = new PlayerDiscoveryCacheImpl(new io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache());
+        PlayerDiscoveryCache cache = new PlayerDiscoveryCache(new io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache());
         StructureDiscovery discovery = new StructureDiscovery(StructureType.VILLAGE, 123);
         AtomicInteger firstDiscoveries = new AtomicInteger();
         Runnable discover = () -> {

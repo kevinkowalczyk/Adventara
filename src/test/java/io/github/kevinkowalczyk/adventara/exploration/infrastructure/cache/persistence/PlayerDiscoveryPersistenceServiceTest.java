@@ -3,7 +3,7 @@ package io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.pers
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureDiscovery;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
-import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.PlayerDiscoveryCacheImpl;
+import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.database.ExplorationDao;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PreparedPlayerDataLoad;
 import io.github.kevinkowalczyk.adventara.testsupport.DatabaseWorkers;
@@ -38,7 +38,7 @@ class PlayerDiscoveryPersistenceServiceTest {
 
     @BeforeEach
     void setUp() {
-        discoveryCache = new PlayerDiscoveryCacheImpl(new io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache());
+        discoveryCache = new PlayerDiscoveryCache(new io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache());
         explorationDao = mock(ExplorationDao.class);
         persistenceService = new PlayerDiscoveryPersistenceServiceImpl(
                 discoveryCache,

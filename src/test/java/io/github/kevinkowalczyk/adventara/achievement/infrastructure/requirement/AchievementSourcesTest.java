@@ -17,7 +17,7 @@ import io.github.kevinkowalczyk.adventara.campaign.application.service.CampaignS
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignStateStore;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureDiscovery;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
-import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.PlayerDiscoveryCacheImpl;
+import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.Skill;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.SkillCache;
@@ -43,7 +43,7 @@ class AchievementSourcesTest {
         UUID player = UUID.randomUUID();
         UUID firstWorld = UUID.randomUUID();
         UUID secondWorld = UUID.randomUUID();
-        var discoveries = new PlayerDiscoveryCacheImpl(new io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache());
+        var discoveries = new PlayerDiscoveryCache(new io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache());
         var village = new StructureDiscovery(StructureType.VILLAGE, 42);
         discoveries.add(player, firstWorld, village);
         discoveries.add(player, firstWorld, village);
