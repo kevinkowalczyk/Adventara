@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.blocktracker.infrastructure.scheduling;
 
-import io.github.kevinkowalczyk.adventara.blocktracker.application.port.PlacedBlockSync;
+import io.github.kevinkowalczyk.adventara.blocktracker.application.port.outbound.PlacedBlockSync;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;

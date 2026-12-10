@@ -1,4 +1,4 @@
-package io.github.kevinkowalczyk.adventara.blocktracker.application.port;
+package io.github.kevinkowalczyk.adventara.blocktracker.application.port.outbound;
 
 /** Asks persistence to load pending chunks and save changed ones. */
 public interface PlacedBlockSync {

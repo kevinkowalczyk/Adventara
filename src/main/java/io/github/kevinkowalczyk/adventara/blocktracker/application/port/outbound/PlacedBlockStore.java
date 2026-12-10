@@ -1,4 +1,4 @@
-package io.github.kevinkowalczyk.adventara.blocktracker.application.port;
+package io.github.kevinkowalczyk.adventara.blocktracker.application.port.outbound;
 
 import io.github.kevinkowalczyk.adventara.blocktracker.domain.BlockPlacementStatus;
 import io.github.kevinkowalczyk.adventara.blocktracker.domain.BlockPosition;
