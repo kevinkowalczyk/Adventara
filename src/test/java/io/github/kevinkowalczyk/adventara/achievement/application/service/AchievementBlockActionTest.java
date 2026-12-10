@@ -14,7 +14,7 @@ import io.github.kevinkowalczyk.adventara.achievement.domain.model.progress.Acti
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.AchievementTarget;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.ActionStatisticTarget;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.BlockRequirements;
-import io.github.kevinkowalczyk.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
+import io.github.kevinkowalczyk.adventara.achievement.infrastructure.cache.AchievementCache;
 import io.github.kevinkowalczyk.adventara.achievement.application.port.AchievementDefinitionSource;
 import io.github.kevinkowalczyk.adventara.achievement.application.port.AchievementStateStore;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.registry.AchievementRegistry;
@@ -47,7 +47,7 @@ public class AchievementBlockActionTest {
     private final BlockTagKey oakLogs = BlockTagKey.minecraft("oak_logs");
     private final BlockSource source = new BlockSource(oak, Set.of(logs, oakLogs));
     private final PlayerDataCache playerData = new PlayerDataCache();
-    private final AchievementCacheImpl cache = new AchievementCacheImpl(playerData);
+    private final AchievementCache cache = new AchievementCache(playerData);
     private final EventBus bus = new EventBus();
     private final AchievementRegistry registry = new AchievementRegistry(Map.of(
             "exact", new Achievement("Oak", "Break oak", AchievementRank.BRONZE,

@@ -15,7 +15,7 @@ import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.A
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.AchievementTarget;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.QuestRequirements;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.SkillRequirements;
-import io.github.kevinkowalczyk.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
+import io.github.kevinkowalczyk.adventara.achievement.infrastructure.cache.AchievementCache;
 import io.github.kevinkowalczyk.adventara.achievement.application.port.AchievementDefinitionSource;
 import io.github.kevinkowalczyk.adventara.achievement.application.port.AchievementStateStore;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.registry.AchievementRegistry;
@@ -41,7 +41,7 @@ public class AchievementProgressServiceTest {
     private final UUID player = UUID.randomUUID();
     private final Instant time = Instant.parse("2026-10-05T12:00:00Z");
     private final PlayerDataCache dirty = new PlayerDataCache();
-    private final AchievementCacheImpl cache = new AchievementCacheImpl(dirty);
+    private final AchievementCache cache = new AchievementCache(dirty);
     private final FakeAchievementSources sourceValues = new FakeAchievementSources();
     private final AchievementSourceProgress sources =
             new AchievementSourceProgress(sourceValues.providers());

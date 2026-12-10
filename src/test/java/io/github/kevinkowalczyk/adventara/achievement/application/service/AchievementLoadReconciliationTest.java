@@ -18,7 +18,7 @@ import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.A
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.AchievementTarget;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.QuestRequirements;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.SkillRequirements;
-import io.github.kevinkowalczyk.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
+import io.github.kevinkowalczyk.adventara.achievement.infrastructure.cache.AchievementCache;
 import io.github.kevinkowalczyk.adventara.achievement.application.port.AchievementDefinitionSource;
 import io.github.kevinkowalczyk.adventara.achievement.application.port.AchievementStateStore;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.registry.AchievementRegistry;
@@ -52,7 +52,7 @@ class AchievementLoadReconciliationTest {
     @Test
     void sourceEventsDuringLoad_ShouldMergeByIdentityWithAnOlderLoadedSnapshot() {
         UUID player = UUID.randomUUID();
-        var cache = new AchievementCacheImpl(new PlayerDataCache());
+        var cache = new AchievementCache(new PlayerDataCache());
         var registry = new AchievementRegistry(Map.of("quests",
                 new Achievement("Quests", "Complete three quests", AchievementRank.BRONZE,
                         new QuestRequirements.Completed(3))));
@@ -83,7 +83,7 @@ class AchievementLoadReconciliationTest {
     @Test
     void skillAndCategoryEventsDuringLoad_ShouldNotConstructUnsupportedAggregateKeys() {
         UUID player = UUID.randomUUID();
-        var cache = new AchievementCacheImpl(new PlayerDataCache());
+        var cache = new AchievementCache(new PlayerDataCache());
         var skillTarget = new AchievementTarget.Skill(SkillType.MINING);
         var categoryTarget = new AchievementTarget.QuestCategory(QuestType.FIGHTING);
         var registry = new AchievementRegistry(Map.of(
@@ -132,7 +132,7 @@ class AchievementLoadReconciliationTest {
 
     @Test
     void observeSource_ShouldRejectActionFactsThatCouldBypassPersistentCounters() {
-        var cache = new AchievementCacheImpl(new PlayerDataCache());
+        var cache = new AchievementCache(new PlayerDataCache());
         var registry = new AchievementRegistry(Map.of());
         var service = new AchievementProgressService(cache, registry,
                 new AchievementSourceProgress(List.of()), Clock.systemUTC(),

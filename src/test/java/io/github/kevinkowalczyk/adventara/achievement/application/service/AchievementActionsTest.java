@@ -13,7 +13,7 @@ import io.github.kevinkowalczyk.adventara.achievement.domain.model.progress.Achi
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.progress.ActionStatisticType;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.AchievementTarget;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.BlockRequirements;
-import io.github.kevinkowalczyk.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
+import io.github.kevinkowalczyk.adventara.achievement.infrastructure.cache.AchievementCache;
 import io.github.kevinkowalczyk.adventara.achievement.application.port.AchievementDefinitionSource;
 import io.github.kevinkowalczyk.adventara.achievement.application.port.AchievementStateStore;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.registry.AchievementRegistry;
@@ -39,7 +39,7 @@ class AchievementActionsTest {
     @Test
     void validActions_ShouldShareStatisticsAndUnlockIndependentThresholds() {
         UUID player = UUID.randomUUID();
-        var cache = new AchievementCacheImpl(new PlayerDataCache());
+        var cache = new AchievementCache(new PlayerDataCache());
         var registry = new AchievementRegistry(Map.of(
                 "first", definition(2), "second", definition(3)));
         var sources = new AchievementSourceProgress(List.of(
@@ -71,7 +71,7 @@ class AchievementActionsTest {
 
     @Test
     void providers_ShouldRejectDuplicateRegistrations() {
-        var provider = new BrokenBlocksProvider(new AchievementCacheImpl(new PlayerDataCache()));
+        var provider = new BrokenBlocksProvider(new AchievementCache(new PlayerDataCache()));
         assertThatThrownBy(() -> new AchievementSourceProgress(List.of(provider, provider)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Duplicate").hasMessageContaining("BLOCK_BROKEN");
