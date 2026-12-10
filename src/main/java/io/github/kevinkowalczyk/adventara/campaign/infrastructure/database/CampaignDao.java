@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.campaign.infrastructure.database;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
-import io.github.kevinkowalczyk.adventara.campaign.application.port.CampaignStatusRepository;
+import io.github.kevinkowalczyk.adventara.campaign.application.port.outbound.CampaignStatusRepository;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 
 import java.util.*;

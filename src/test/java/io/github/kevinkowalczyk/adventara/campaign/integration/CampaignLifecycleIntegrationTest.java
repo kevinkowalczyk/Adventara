@@ -16,7 +16,7 @@ import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignType;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Completion;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.database.CampaignDao;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
-import io.github.kevinkowalczyk.adventara.campaign.application.port.CampaignStateStore;
+import io.github.kevinkowalczyk.adventara.campaign.application.port.outbound.CampaignStateStore;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignStatusInitializer;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
 import io.github.kevinkowalczyk.adventara.quest.domain.enums.QuestType;

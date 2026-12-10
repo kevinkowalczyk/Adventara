@@ -1,4 +1,4 @@
-package io.github.kevinkowalczyk.adventara.campaign.application.port;
+package io.github.kevinkowalczyk.adventara.campaign.application.port.outbound;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;

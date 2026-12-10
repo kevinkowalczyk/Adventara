@@ -2,7 +2,7 @@ package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
 import java.util.Collection;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
-import io.github.kevinkowalczyk.adventara.campaign.application.port.CampaignStateStore;
+import io.github.kevinkowalczyk.adventara.campaign.application.port.outbound.CampaignStateStore;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import java.util.Map;
