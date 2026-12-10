@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -33,7 +34,7 @@ class QuestCatalogServiceTest {
         Map<QuestId, Quest> quests = Stream.of(
                         quest(OFFERED_QUEST_ID.value(), List.of(), List.of(new TalkToNpcRequirement(NPC_ID)), false),
                         quest(DELIVERY_QUEST_ID.value(),
-                                List.of(new DeliveryObjective("logs", "Deliver logs", NPC_ID, "oak_log", 3)),
+                                List.of(new DeliveryObjective(ObjectiveKey.of("logs"), "Deliver logs", NPC_ID, "oak_log", 3)),
                                 List.of(), false),
                         quest(RETIRED_QUEST_ID.value(), List.of(), List.of(new TalkToNpcRequirement(NPC_ID)), true))
                 .collect(Collectors.toMap(Quest::id, Function.identity()));

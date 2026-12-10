@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.notification.bukkit.listener;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.exploration.domain.events.StructureDiscoveredEvent;
 import io.github.kevinkowalczyk.adventara.notification.application.service.NotificationFactory;
@@ -94,7 +95,7 @@ public class NotificationListener {
         return displayNameResolver.resolveKey(questId);
     }
 
-    private String objectiveKeyToName(QuestId questId, String objectiveKey) {
+    private String objectiveKeyToName(QuestId questId, ObjectiveKey objectiveKey) {
         return displayNameResolver.resolveObjective(questId, objectiveKey);
     }
 

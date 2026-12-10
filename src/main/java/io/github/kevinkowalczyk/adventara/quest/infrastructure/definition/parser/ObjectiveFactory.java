@@ -10,6 +10,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockTagO
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.DeliveryObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.QuestArea;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.StructureObjective;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.AreaConfig;
@@ -24,12 +25,12 @@ public class ObjectiveFactory {
     public Objective create(ObjectiveConfig config) {
         return switch (config.getType()) {
             case BLOCK_BREAK -> block(config);
-            case ENTITY_KILL -> new EntityKillObjective(config.getKey(), config.getTitle(),
+            case ENTITY_KILL -> new EntityKillObjective(ObjectiveKey.of(config.getKey()), config.getTitle(),
                     new EnemyKey(config.getTarget()), config.getAmount(),
                     Optional.ofNullable(config.getArea()).map(this::mapArea));
-            case DISCOVER_STRUCTURE -> new StructureObjective(config.getKey(), config.getTitle(),
+            case DISCOVER_STRUCTURE -> new StructureObjective(ObjectiveKey.of(config.getKey()), config.getTitle(),
                     StructureType.valueOf(config.getTarget()), config.getAmount());
-            case DELIVERY -> new DeliveryObjective(config.getKey(), config.getTitle(),
+            case DELIVERY -> new DeliveryObjective(ObjectiveKey.of(config.getKey()), config.getTitle(),
                     NpcId.of(config.getNpc()), config.getItem(), config.getAmount());
         };
     }
@@ -37,10 +38,10 @@ public class ObjectiveFactory {
     /** Selects exact identity or tag membership after their mutually exclusive validation. */
     private Objective block(ObjectiveConfig config) {
         if (config.getTag() != null) {
-            return new BlockTagObjective(config.getKey(), config.getTitle(),
+            return new BlockTagObjective(ObjectiveKey.of(config.getKey()), config.getTitle(),
                     new BlockTagKey(config.getTag()), config.getAmount());
         }
-        return new BlockObjective(config.getKey(), config.getTitle(),
+        return new BlockObjective(ObjectiveKey.of(config.getKey()), config.getTitle(),
                 new BlockKey(config.getTarget()), config.getAmount());
     }
 

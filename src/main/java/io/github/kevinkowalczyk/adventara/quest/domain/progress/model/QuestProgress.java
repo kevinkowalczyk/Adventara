@@ -4,6 +4,7 @@ import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.WorldPosition;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
@@ -21,12 +22,12 @@ import java.util.function.Predicate;
 public class QuestProgress {
 
     // Objective Key -> current Progress.
-    private final Map<String, Integer> progress;
+    private final Map<ObjectiveKey, Integer> progress;
 
     // Objective Key -> Milestone
-    private final Map<String, QuestProgressMileStone> milestones;
+    private final Map<ObjectiveKey, QuestProgressMileStone> milestones;
 
-    public synchronized int getProgress(String objectiveKey) {
+    public synchronized int getProgress(ObjectiveKey objectiveKey) {
         return progress.getOrDefault(objectiveKey, 0);
     }
 
@@ -87,7 +88,7 @@ public class QuestProgress {
         return changed;
     }
 
-    public synchronized Map<String, Integer> asMap() {
+    public synchronized Map<ObjectiveKey, Integer> asMap() {
         return Map.copyOf(progress);
     }
 
@@ -100,7 +101,7 @@ public class QuestProgress {
         return getProgress(objective.getKey()) >= objective.getAmount();
     }
 
-    public synchronized void updateMilestone(String objectiveKey,  QuestProgressMileStone milestone) {
+    public synchronized void updateMilestone(ObjectiveKey objectiveKey,  QuestProgressMileStone milestone) {
         QuestProgressMileStone current = milestones.
                 getOrDefault(objectiveKey, QuestProgressMileStone.NONE);
 
@@ -109,11 +110,11 @@ public class QuestProgress {
         }
     }
 
-    public synchronized QuestProgressMileStone getMilestone(String objectiveKey) {
+    public synchronized QuestProgressMileStone getMilestone(ObjectiveKey objectiveKey) {
         return milestones.getOrDefault(objectiveKey,  QuestProgressMileStone.NONE);
     }
 
-    public synchronized boolean hasReachedMilestone(String objectiveKey, QuestProgressMileStone milestone) {
+    public synchronized boolean hasReachedMilestone(ObjectiveKey objectiveKey, QuestProgressMileStone milestone) {
         return getMilestone(objectiveKey).getPercentage() >= milestone.getPercentage();
     }
 

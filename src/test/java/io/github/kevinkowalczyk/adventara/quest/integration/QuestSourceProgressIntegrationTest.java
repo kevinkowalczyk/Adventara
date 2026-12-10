@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.integration;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.clearInvocations;
@@ -81,8 +82,8 @@ public class QuestSourceProgressIntegrationTest {
         // Arrange
         BlockSource oak = new BlockSource(BlockKey.minecraft("oak_log"), true, false);
         prepareQuest(List.of(
-                new BlockObjective("exact", "Oak", oak.key(), 1),
-                new BlockTagObjective("group", "Wood", new BlockTagKey("minecraft:logs"), 1)));
+                new BlockObjective(ObjectiveKey.of("exact"), "Oak", oak.key(), 1),
+                new BlockTagObjective(ObjectiveKey.of("group"), "Wood", new BlockTagKey("minecraft:logs"), 1)));
         BlockBrokenEvent event = new BlockBrokenEvent(player, oak);
 
         // Act
@@ -91,7 +92,7 @@ public class QuestSourceProgressIntegrationTest {
 
         // Assert
         assertThat(progressService.progressOf(player, QUEST_ID))
-                .containsEntry("exact", 1).containsEntry("group", 1);
+                .containsEntry(ObjectiveKey.of("exact"), 1).containsEntry(ObjectiveKey.of("group"), 1);
         assertThat(events.updates).hasSize(1);
         assertThat(events.ready).hasSize(1);
         verify(playerDataCache).markDirty(player);
@@ -103,8 +104,8 @@ public class QuestSourceProgressIntegrationTest {
         BlockSource glass = new BlockSource(BlockKey.minecraft("glass"), false, false);
         EnemyKey bat = EnemyKey.minecraft("bat");
         prepareQuest(List.of(
-                new BlockObjective("glass", "Glass", glass.key(), 2),
-                new EntityKillObjective("bat", "Bat", bat, 2, Optional.empty())));
+                new BlockObjective(ObjectiveKey.of("glass"), "Glass", glass.key(), 2),
+                new EntityKillObjective(ObjectiveKey.of("bat"), "Bat", bat, 2, Optional.empty())));
 
         // Act
         gameplay.recordBlockBreak(player, glass);
@@ -112,7 +113,7 @@ public class QuestSourceProgressIntegrationTest {
 
         // Assert
         assertThat(progressService.progressOf(player, QUEST_ID))
-                .containsEntry("glass", 1).containsEntry("bat", 1);
+                .containsEntry(ObjectiveKey.of("glass"), 1).containsEntry(ObjectiveKey.of("bat"), 1);
         assertThat(events.updates).hasSize(2);
         assertThat(events.ready).isEmpty();
         verifyNoInteractions(skills);
@@ -122,7 +123,7 @@ public class QuestSourceProgressIntegrationTest {
     void killSnapshot_ShouldUseDeathAreaAndPublishNothingForWrongWorld() {
         // Arrange
         EnemyKey zombie = EnemyKey.minecraft("zombie");
-        prepareQuest(List.of(new EntityKillObjective("zombie", "Zombie", zombie, 2,
+        prepareQuest(List.of(new EntityKillObjective(ObjectiveKey.of("zombie"), "Zombie", zombie, 2,
                 Optional.of(new QuestArea("world", 0, 0, 5)))));
 
         // Act
@@ -132,7 +133,7 @@ public class QuestSourceProgressIntegrationTest {
                 new WorldPosition("world", 3, 4)));
 
         // Assert
-        assertThat(progressService.currentProgress(player, QUEST_ID, "zombie")).isEqualTo(1);
+        assertThat(progressService.currentProgress(player, QUEST_ID, ObjectiveKey.of("zombie"))).isEqualTo(1);
         assertThat(events.updates).hasSize(1);
         verify(playerDataCache).markDirty(player);
     }
@@ -141,9 +142,9 @@ public class QuestSourceProgressIntegrationTest {
     void events_ShouldAdvanceTagsAndExactTargetsTogether() {
         // Arrange
         prepareQuest(List.of(
-                new BlockObjective("exact", "Oak", BlockKey.minecraft("oak_log"), 2),
-                new BlockTagObjective("wood", "Wood", new BlockTagKey("minecraft:logs"), 2),
-                new EntityKillObjective("goblin", "Goblin", EnemyKey.minecraft("zombie"), 2)));
+                new BlockObjective(ObjectiveKey.of("exact"), "Oak", BlockKey.minecraft("oak_log"), 2),
+                new BlockTagObjective(ObjectiveKey.of("wood"), "Wood", new BlockTagKey("minecraft:logs"), 2),
+                new EntityKillObjective(ObjectiveKey.of("goblin"), "Goblin", EnemyKey.minecraft("zombie"), 2)));
 
         // Act
         eventBus.post(new BlockBrokenEvent(player, new BlockSource(BlockKey.minecraft("oak_log"), true, false)));
@@ -152,7 +153,7 @@ public class QuestSourceProgressIntegrationTest {
 
         // Assert
         assertThat(progressService.progressOf(player, QUEST_ID))
-                .containsEntry("exact", 1).containsEntry("wood", 1).containsEntry("goblin", 1);
+                .containsEntry(ObjectiveKey.of("exact"), 1).containsEntry(ObjectiveKey.of("wood"), 1).containsEntry(ObjectiveKey.of("goblin"), 1);
         assertThat(events.updates).hasSize(2);
     }
 

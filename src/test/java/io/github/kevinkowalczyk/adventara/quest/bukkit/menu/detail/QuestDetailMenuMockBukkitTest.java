@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.detail;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -48,7 +49,7 @@ class QuestDetailMenuMockBukkitTest extends MockBukkitTestBase {
                 .method(Availability.DEFAULT)
                 .questType(QuestType.FARMING)
                 .objectives(List.of(new BlockObjective(
-                        "logs", "Chop the logs", BlockKey.minecraft("oak_log"), 3)))
+                        ObjectiveKey.of("logs"), "Chop the logs", BlockKey.minecraft("oak_log"), 3)))
                 .rewards(List.of(new ItemReward("excalibur", 1)))
                 .requirements(List.of(new TalkToNpcRequirement(NpcId.of("elin"))))
                 .build();
@@ -87,7 +88,7 @@ class QuestDetailMenuMockBukkitTest extends MockBukkitTestBase {
                 .method(Availability.DEFAULT)
                 .questType(QuestType.FARMING)
                 .objectives(List.of(new DeliveryObjective(
-                        "logs", "Deliver oak logs", NpcId.of("elin"), "oak_log", 4)))
+                        ObjectiveKey.of("logs"), "Deliver oak logs", NpcId.of("elin"), "oak_log", 4)))
                 .rewards(List.of(new ItemReward("excalibur", 1)))
                 .build();
         QuestMenuMockBukkitFixture fixture = new QuestMenuMockBukkitFixture(plugin, List.of(quest));

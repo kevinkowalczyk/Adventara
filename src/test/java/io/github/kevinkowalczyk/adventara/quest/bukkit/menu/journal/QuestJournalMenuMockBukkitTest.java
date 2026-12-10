@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.journal;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -143,7 +144,7 @@ class QuestJournalMenuMockBukkitTest extends MockBukkitTestBase {
                 .method(Availability.DEFAULT)
                 .questType(QuestType.FARMING)
                 .objectives(List.of(new BlockObjective(
-                        "logs", "Chop logs", BlockKey.minecraft("oak_log"), requiredLogs)))
+                        ObjectiveKey.of("logs"), "Chop logs", BlockKey.minecraft("oak_log"), requiredLogs)))
                 .build();
     }
 }

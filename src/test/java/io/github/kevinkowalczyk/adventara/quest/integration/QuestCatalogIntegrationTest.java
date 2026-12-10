@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.integration;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.InstanceOfAssertFactories.list;
 
@@ -28,7 +29,7 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 })
 class QuestCatalogIntegrationTest {
 
-    private static final String DELIVERY_OBJECTIVE_KEY = "barricade_supplies";
+    private static final ObjectiveKey DELIVERY_OBJECTIVE_KEY = ObjectiveKey.of("barricade_supplies");
     private static final NpcId DELIVERY_NPC_ID = NpcId.of("miner");
     private static final String DELIVERY_ITEM = "oak_log";
 

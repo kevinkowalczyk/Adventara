@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.npc;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -51,7 +52,7 @@ class NpcQuestMenuServiceTest {
     private final QuestDeliveryUseCase deliveries = mock(QuestDeliveryUseCase.class);
     private final List<Quest> offers = new ArrayList<>();
     private final List<Quest> deliveryQuests = new ArrayList<>();
-    private final Map<String, Integer> carried = new HashMap<>();
+    private final Map<String, Integer> carriedItems = new HashMap<>();
 
     private final Quest offer = Quest.builder().id(QuestId.of("offer")).name("Timber for the Barricades")
             .requirements(List.of(new TalkToNpcRequirement(NPC))).build();
@@ -59,9 +60,9 @@ class NpcQuestMenuServiceTest {
             .requirements(List.of(new TalkToNpcRequirement(NPC))).build();
     private final Quest delivery = Quest.builder().id(QuestId.of("firewood")).name("Firewood for Elin")
             .objectives(List.of(
-                    new DeliveryObjective("logs", "Oak logs", NPC, "oak_log", 12),
-                    new DeliveryObjective("stone", "Stone", NPC, "stone", 4),
-                    new DeliveryObjective("elsewhere", "Coal", NpcId.of("miner"), "coal", 4)))
+                    new DeliveryObjective(ObjectiveKey.of("logs"), "Oak logs", NPC, "oak_log", 12),
+                    new DeliveryObjective(ObjectiveKey.of("stone"), "Stone", NPC, "stone", 4),
+                    new DeliveryObjective(ObjectiveKey.of("elsewhere"), "Coal", NpcId.of("miner"), "coal", 4)))
             .build();
     private final Quest secret = Quest.builder().id(QuestId.of("secret")).name("Secret").method(Availability.DIALOGUE).build();
 
@@ -88,7 +89,7 @@ class NpcQuestMenuServiceTest {
             scope,
             new CampaignStateQueryService(new InMemoryCampaignStateStore()),
             new CampaignCatalogQueryService(new InMemoryCampaignRepository(List.of(), Set.of())),
-            (playerId, item) -> carried.getOrDefault(item, 0),
+            (playerId, item) -> carriedItems.getOrDefault(item, 0),
             deliveries);
 
     @Test
@@ -111,7 +112,7 @@ class NpcQuestMenuServiceTest {
         deliveryQuests.add(delivery);
         statuses.put(player, QuestId.of("firewood"), QuestStatus.ACTIVE);
         when(scope.getCurrentQuestIds(player)).thenReturn(Set.of(QuestId.of("firewood")));
-        carried.put("oak_log", 5);
+        carriedItems.put("oak_log", 5);
 
         QuestCard card = service.cards(player, NPC, TrackedQuests.NONE).getFirst();
 
@@ -137,14 +138,14 @@ class NpcQuestMenuServiceTest {
         deliveryQuests.add(delivery);
         statuses.put(player, QuestId.of("firewood"), QuestStatus.ACTIVE);
         when(scope.getCurrentQuestIds(player)).thenReturn(Set.of(QuestId.of("firewood")));
-        when(deliveries.deliver(player, NPC, QuestId.of("firewood"), "logs")).thenReturn(DeliveryResult.SUCCESS);
-        when(deliveries.deliver(player, NPC, QuestId.of("firewood"), "stone")).thenReturn(DeliveryResult.NOT_ENOUGH_ITEMS);
+        when(deliveries.deliver(player, NPC, QuestId.of("firewood"), ObjectiveKey.of("logs"))).thenReturn(DeliveryResult.SUCCESS);
+        when(deliveries.deliver(player, NPC, QuestId.of("firewood"), ObjectiveKey.of("stone"))).thenReturn(DeliveryResult.NOT_ENOUGH_ITEMS);
 
         Set<DeliveryResult> results = service.deliver(player, NPC, QuestId.of("firewood"));
 
         assertThat(results).containsExactly(DeliveryResult.SUCCESS, DeliveryResult.NOT_ENOUGH_ITEMS);
-        verify(deliveries).deliver(player, NPC, QuestId.of("firewood"), "logs");
-        verify(deliveries).deliver(player, NPC, QuestId.of("firewood"), "stone");
+        verify(deliveries).deliver(player, NPC, QuestId.of("firewood"), ObjectiveKey.of("logs"));
+        verify(deliveries).deliver(player, NPC, QuestId.of("firewood"), ObjectiveKey.of("stone"));
         verifyNoMoreInteractions(deliveries);
     }
 }

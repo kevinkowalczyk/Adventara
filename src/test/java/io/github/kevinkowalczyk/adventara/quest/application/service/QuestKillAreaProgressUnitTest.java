@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -78,9 +79,9 @@ class QuestKillAreaProgressUnitTest {
                         scoped("completed", EnemyKey.minecraft("zombie"), new QuestArea("world", 0, 0, 10)),
                         scoped("forest", EnemyKey.minecraft("zombie"), new QuestArea("world", 25, 25, 5)),
                         scoped("archer", EnemyKey.minecraft("skeleton"), new QuestArea("world", 0, 0, 10)),
-                        new EntityKillObjective("anywhere", "Any goblin", EnemyKey.minecraft("zombie"), 20)))
+                        new EntityKillObjective(ObjectiveKey.of("anywhere"), "Any goblin", EnemyKey.minecraft("zombie"), 20)))
                 .build();
-        var progress = new QuestProgress(new HashMap<>(Map.of("completed", 20)), new HashMap<>());
+        var progress = new QuestProgress(new HashMap<>(Map.of(ObjectiveKey.of("completed"), 20)), new HashMap<>());
         var secondQuest = Quest.builder()
                 .objectives(List.of(
                         scoped("second", EnemyKey.minecraft("zombie"), new QuestArea("other", 0, 0, 10))))
@@ -96,13 +97,13 @@ class QuestKillAreaProgressUnitTest {
                 new WorldPosition(world, x, z)));
 
         // Assert
-        assertThat(progress.getProgress("village")).isEqualTo(expected);
-        assertThat(progress.getProgress("overlap")).isEqualTo(expected);
-        assertThat(progress.getProgress("completed")).isEqualTo(20);
-        assertThat(progress.getProgress("forest")).isZero();
-        assertThat(progress.getProgress("archer")).isZero();
-        assertThat(progress.getProgress("anywhere")).isEqualTo(1);
-        assertThat(secondProgress.getProgress("second")).isEqualTo(world.equals("other") ? 1 : 0);
+        assertThat(progress.getProgress(ObjectiveKey.of("village"))).isEqualTo(expected);
+        assertThat(progress.getProgress(ObjectiveKey.of("overlap"))).isEqualTo(expected);
+        assertThat(progress.getProgress(ObjectiveKey.of("completed"))).isEqualTo(20);
+        assertThat(progress.getProgress(ObjectiveKey.of("forest"))).isZero();
+        assertThat(progress.getProgress(ObjectiveKey.of("archer"))).isZero();
+        assertThat(progress.getProgress(ObjectiveKey.of("anywhere"))).isEqualTo(1);
+        assertThat(secondProgress.getProgress(ObjectiveKey.of("second"))).isEqualTo(world.equals("other") ? 1 : 0);
     }
 
     @Test
@@ -117,10 +118,10 @@ class QuestKillAreaProgressUnitTest {
 
         // Assert
         assertThat(changed).isFalse();
-        assertThat(progress.getProgress("village")).isZero();
+        assertThat(progress.getProgress(ObjectiveKey.of("village"))).isZero();
     }
 
-    private EntityKillObjective scoped(String key, EnemyKey target, QuestArea area) {
-        return new EntityKillObjective(key, key, target, 20, Optional.of(area));
+    private EntityKillObjective scoped(String objectiveKey, EnemyKey target, QuestArea area) {
+        return new EntityKillObjective(ObjectiveKey.of(objectiveKey), objectiveKey, target, 20, Optional.of(area));
     }
 }

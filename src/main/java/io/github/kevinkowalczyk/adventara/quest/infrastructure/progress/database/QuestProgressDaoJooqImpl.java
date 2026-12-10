@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.database;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerRepository;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
@@ -49,12 +50,12 @@ public class QuestProgressDaoJooqImpl implements QuestProgressDao {
                 .fetch();
 
         // Group by quest name
-        Map<QuestId, Map<String, Integer>> progressByQuest = new HashMap<>();
-        Map<QuestId, Map<String, QuestProgressMileStone>> milestonesByQuest = new HashMap<>();
+        Map<QuestId, Map<ObjectiveKey, Integer>> progressByQuest = new HashMap<>();
+        Map<QuestId, Map<ObjectiveKey, QuestProgressMileStone>> milestonesByQuest = new HashMap<>();
 
         for (Record4<String, String, Integer, String> row : rows) {
             QuestId questId = QuestId.of(row.get(QUEST_DEFINITIONS.QUEST_KEY));
-            String objectiveKey = row.get(QUEST_PROGRESS.OBJECTIVE_KEY);
+            ObjectiveKey objectiveKey = ObjectiveKey.of(row.get(QUEST_PROGRESS.OBJECTIVE_KEY));
 
             progressByQuest
                     .computeIfAbsent(questId, k -> new HashMap<>())
@@ -107,12 +108,12 @@ public class QuestProgressDaoJooqImpl implements QuestProgressDao {
             return Optional.empty();
         }
 
-        Map<String, Integer> savedProgress = new HashMap<>();
-        Map<String, QuestProgressMileStone> savedMilestones = new HashMap<>();
+        Map<ObjectiveKey, Integer> savedProgress = new HashMap<>();
+        Map<ObjectiveKey, QuestProgressMileStone> savedMilestones = new HashMap<>();
 
         // Iterate and add to Map
         for (Record3<String, Integer, String> row : rows) {
-            String objectiveKey = row.get(QUEST_PROGRESS.OBJECTIVE_KEY);
+            ObjectiveKey objectiveKey = ObjectiveKey.of(row.get(QUEST_PROGRESS.OBJECTIVE_KEY));
             savedProgress.put(objectiveKey, row.get(QUEST_PROGRESS.CURRENT_PROGRESS));
             savedMilestones.put(
                     objectiveKey,
@@ -143,8 +144,8 @@ public class QuestProgressDaoJooqImpl implements QuestProgressDao {
         long playerId = playerRepository.getOrCreate(player);
         List<Query> queries = new ArrayList<>();
 
-        for (Map.Entry<String, Integer> entry : snapshot.progress().entrySet()) {
-            String objectiveKey = entry.getKey();
+        for (Map.Entry<ObjectiveKey, Integer> entry : snapshot.progress().entrySet()) {
+            ObjectiveKey objectiveKey = entry.getKey();
             Integer amount = entry.getValue();
             QuestProgressMileStone milestone = snapshot.milestones()
                     .getOrDefault(objectiveKey, QuestProgressMileStone.NONE);
@@ -152,7 +153,7 @@ public class QuestProgressDaoJooqImpl implements QuestProgressDao {
             queries.add(dsl.insertInto(QUEST_PROGRESS)
                     .set(QUEST_PROGRESS.PLAYER_ID, playerId)
                     .set(QUEST_PROGRESS.QUEST_DEFINITION_ID, questDefinitionId.getAsLong())
-                    .set(QUEST_PROGRESS.OBJECTIVE_KEY, objectiveKey)
+                    .set(QUEST_PROGRESS.OBJECTIVE_KEY, objectiveKey.value())
                     .set(QUEST_PROGRESS.CURRENT_PROGRESS, amount)
                     .set(QUEST_PROGRESS.MILESTONE, milestone.name())
                     .onConflict(

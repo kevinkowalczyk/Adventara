@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
@@ -144,7 +145,7 @@ class ConcreteObjectiveDefinitionTest {
         // Assert
         assertThat(errors).isEmpty();
         assertThat(objective).isEqualTo(new BlockTagObjective(
-                "logs", "Gather logs", new BlockTagKey("minecraft:logs"), 1));
+                ObjectiveKey.of("logs"), "Gather logs", new BlockTagKey("minecraft:logs"), 1));
     }
 
     @Test
@@ -165,7 +166,7 @@ class ConcreteObjectiveDefinitionTest {
         // Assert
         assertThat(errors).isEmpty();
         assertThat(objective).isEqualTo(new StructureObjective(
-                "village", "Find a village", StructureType.VILLAGE, 1));
+                ObjectiveKey.of("village"), "Find a village", StructureType.VILLAGE, 1));
     }
 
     @ParameterizedTest

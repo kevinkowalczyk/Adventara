@@ -4,7 +4,7 @@ import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
 import java.util.Objects;
 
 /** A validated objective matching an exact platform-independent block key. */
-public record BlockObjective(String key, String title, BlockKey target, int amount)
+public record BlockObjective(ObjectiveKey key, String title, BlockKey target, int amount)
         implements Objective {
 
     public BlockObjective {
@@ -17,7 +17,7 @@ public record BlockObjective(String key, String title, BlockKey target, int amou
     }
 
     @Override
-    public String getKey() {
+    public ObjectiveKey getKey() {
         return key;
     }
 

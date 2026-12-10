@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
@@ -305,7 +306,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
 
     /** Copies existing objective text and progress for one active quest. */
     private List<CampaignGuidanceObjective> objectiveProgress(UUID playerId, Quest quest) {
-        Map<String, Integer> progress = Map.copyOf(
+        Map<ObjectiveKey, Integer> progress = Map.copyOf(
                 questProgress.progressOf(playerId, quest.id())
         );
         return quest.objectives().stream()
@@ -316,7 +317,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
     /** Builds one objective value from its definition and copied progress map. */
     private CampaignGuidanceObjective objectiveSnapshot(
             Objective objective,
-            Map<String, Integer> progress
+            Map<ObjectiveKey, Integer> progress
     ) {
         return new CampaignGuidanceObjective(
                 objective.getKey(),

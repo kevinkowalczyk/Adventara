@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.quest.domain.events.progress;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.debug.DebuggableEvent;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
@@ -15,7 +16,7 @@ public class ObjectiveProgressMilestoneEvent implements PlayerEvent, DebuggableE
 
     private final UUID player;
     private final QuestId questId;
-    private final String objectiveKey;
+    private final ObjectiveKey objectiveKey;
     private final int currentProgress;
     private final int requiredProgress;
 

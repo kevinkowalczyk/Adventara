@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.delivery.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.delivery.application.port.PlayerItemGateway;
@@ -34,7 +35,7 @@ public class QuestDeliveryService implements QuestDeliveryUseCase {
             UUID playerId,
             NpcId npcId,
             QuestId questId,
-            String objectiveKey
+            ObjectiveKey objectiveKey
     ) {
 
         if (!statusQuery.isActive(playerId, questId)) {

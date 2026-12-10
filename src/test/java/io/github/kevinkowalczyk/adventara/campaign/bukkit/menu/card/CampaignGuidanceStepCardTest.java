@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.bukkit.menu.card;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -37,11 +38,11 @@ class CampaignGuidanceStepCardTest {
         CampaignGuidanceStepCard card = CampaignGuidanceStepCard.from(new CampaignGuidanceStep(
                 QuestId.of("hunt"), "Hunt", CampaignGuidanceAction.TRACK_OBJECTIVES,
                 Optional.empty(), List.of(
-                        new CampaignGuidanceObjective("first", "First", 3, 3,
+                        new CampaignGuidanceObjective(ObjectiveKey.of("first"), "First", 3, 3,
                                 Optional.of(completedArea)),
-                        new CampaignGuidanceObjective("second", "Second", 1, 4,
+                        new CampaignGuidanceObjective(ObjectiveKey.of("second"), "Second", 1, 4,
                                 Optional.of(currentArea)),
-                        new CampaignGuidanceObjective("third", "Third", 0, 2,
+                        new CampaignGuidanceObjective(ObjectiveKey.of("third"), "Third", 0, 2,
                                 Optional.of(new GuidanceLocation("world", 30, 0, 30))))));
 
         assertThat(card.location()).contains(currentArea);

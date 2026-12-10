@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.tracker;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestProgressQuery;
@@ -113,7 +114,7 @@ public final class PlayerQuestTracker {
 
     /** Ready quests have no stored progress anymore, so their objectives count as done. */
     static QuestSidebarLayout.SidebarQuest sidebarQuest(
-            Quest quest, Map<String, Integer> progress, boolean completed) {
+            Quest quest, Map<ObjectiveKey, Integer> progress, boolean completed) {
         List<QuestSidebarLayout.SidebarObjective> objectives = quest.objectives().stream()
                 .map(objective -> new QuestSidebarLayout.SidebarObjective(
                         objective.getTitle(),

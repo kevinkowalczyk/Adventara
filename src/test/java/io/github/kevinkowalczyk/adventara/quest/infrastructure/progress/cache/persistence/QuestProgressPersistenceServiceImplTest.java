@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.persistence;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -33,7 +34,7 @@ class QuestProgressPersistenceServiceImplTest {
     void savePlayer_ShouldDeleteRemovedQuestBeforeWritingItsRestartedTracker() {
         cache.putAll(player, Map.of());
         cache.removeProgress(player, QUEST);
-        cache.put(player, QUEST, new QuestProgress(new HashMap<>(Map.of("logs", 3)), new HashMap<>()));
+        cache.put(player, QUEST, new QuestProgress(new HashMap<>(Map.of(ObjectiveKey.of("logs"), 3)), new HashMap<>()));
 
         persistence.savePlayer(player);
 

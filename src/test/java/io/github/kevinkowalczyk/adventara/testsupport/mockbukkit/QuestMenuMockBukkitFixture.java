@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.testsupport.mockbukkit;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
@@ -256,10 +257,10 @@ public final class QuestMenuMockBukkitFixture {
     public static final class RecordingQuestDeliveryUseCase implements QuestDeliveryUseCase {
 
         private final List<DeliveryCall> calls = new ArrayList<>();
-        private final Map<String, DeliveryResult> results = new HashMap<>();
+        private final Map<ObjectiveKey, DeliveryResult> results = new HashMap<>();
 
         public void resultFor(String objectiveKey, DeliveryResult result) {
-            results.put(objectiveKey, result);
+            results.put(ObjectiveKey.of(objectiveKey), result);
         }
 
         public List<DeliveryCall> calls() {
@@ -268,12 +269,12 @@ public final class QuestMenuMockBukkitFixture {
 
         @Override
         public DeliveryResult deliver(
-                UUID playerId, NpcId npcId, QuestId questId, String objectiveKey) {
+                UUID playerId, NpcId npcId, QuestId questId, ObjectiveKey objectiveKey) {
             calls.add(new DeliveryCall(playerId, npcId, questId, objectiveKey));
             return results.getOrDefault(objectiveKey, DeliveryResult.NOT_ENOUGH_ITEMS);
         }
     }
 
-    public record DeliveryCall(UUID playerId, NpcId npcId, QuestId questId, String objectiveKey) {
+    public record DeliveryCall(UUID playerId, NpcId npcId, QuestId questId, ObjectiveKey objectiveKey) {
     }
 }

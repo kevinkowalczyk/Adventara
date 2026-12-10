@@ -78,7 +78,7 @@ Gameplay increments do not write to the database. They mutate the in-memory trac
 
 ### Stable keys at subsystem boundaries
 
-The runtime and events use quest and objective keys. The DAO resolves them to numeric database identifiers.
+The runtime and events use `QuestId` and `ObjectiveKey`. The DAO resolves quest ids to numeric database identifiers and stores the objective key as text (`ObjectiveKey.value()` when writing, `ObjectiveKey.of` when reading).
 
 **Why:** YAML definitions and user-facing integrations remain independent of database-generated IDs, while relational storage keeps compact foreign keys.
 

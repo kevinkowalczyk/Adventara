@@ -48,7 +48,7 @@ public class ObjectivesRule implements QuestValidationRule {
                 continue;
             }
             check(errors,
-                    StringUtils.isEmpty(objective.getKey()),
+                    StringUtils.isBlank(objective.getKey()),
                     quest,
                     ObjectiveValidationMessages.objectiveHasNoKey()
             );

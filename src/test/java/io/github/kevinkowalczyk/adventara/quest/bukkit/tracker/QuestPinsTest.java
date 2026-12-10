@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.tracker;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -96,7 +97,7 @@ class QuestPinsTest {
         return Quest.builder().id(QuestId.of(id)).name(id).objectives(list).build();
     }
 
-    private static Objective objective(String key) {
-        return new DeliveryObjective(key, key, NpcId.of("miner"), "oak_log", 1);
+    private static Objective objective(String objectiveKey) {
+        return new DeliveryObjective(ObjectiveKey.of(objectiveKey), objectiveKey, NpcId.of("miner"), "oak_log", 1);
     }
 }
