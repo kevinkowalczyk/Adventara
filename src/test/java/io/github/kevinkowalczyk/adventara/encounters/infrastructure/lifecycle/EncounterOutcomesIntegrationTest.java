@@ -39,7 +39,7 @@ import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerLeftEvent;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
-import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceServiceImpl;
+import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataUnloader;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.persistence.QuestProgressPersistenceService;
@@ -215,7 +215,7 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
             EncounterDefinitionRegistrar.class, EncounterPersistenceService.class,
             EncounterOutcomeService.class, EncounterStatusQueryService.class,
             EncounterOutcomeListener.class, EncounterSessionService.class,
-            PlayerDataPersistenceServiceImpl.class, PlayerDataUnloader.class, PluginShutdown.class})
+            PlayerDataPersistenceService.class, PlayerDataUnloader.class, PluginShutdown.class})
     public static class TestConfig {
         @Bean
         EventBus events() {

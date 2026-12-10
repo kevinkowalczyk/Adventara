@@ -12,7 +12,7 @@ import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerDataReadinessState;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataLoader;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
-import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceServiceImpl;
+import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusInitializer;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestUnlockUseCase;
@@ -49,7 +49,7 @@ public final class PlayerDataLifecycleFixture {
     public final PlayerLoginService logins;
 
     private PlayerDataLifecycleFixture(DatabaseWorker worker) {
-        persistence = new PlayerDataPersistenceServiceImpl(
+        persistence = new PlayerDataPersistenceService(
                 coordinator,
                 List.of(quests, skills),
                 EncounterTestSupport.noActiveEncounters(),

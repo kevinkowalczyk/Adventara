@@ -24,7 +24,7 @@ import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.persi
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
-import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceServiceImpl;
+import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.persistence.QuestProgressPersistenceService;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.persistence.QuestStatusPersistenceService;
@@ -56,7 +56,7 @@ class EncounterPlayerLifecyclePersistenceTest {
     private final AchievementPersistenceService achievements = mock(AchievementPersistenceService.class);
     private final EncounterPersistenceService encounters =
             new EncounterPersistenceService(cache, dao, worker);
-    private final PlayerDataPersistenceService lifecycle = new PlayerDataPersistenceServiceImpl(
+    private final PlayerDataPersistenceService lifecycle = new PlayerDataPersistenceService(
             coordinator, List.of(skills, progress, statuses, campaigns, discoveries, achievements, encounters),
             EncounterTestSupport.noActiveEncounters(), dirty, worker);
 
