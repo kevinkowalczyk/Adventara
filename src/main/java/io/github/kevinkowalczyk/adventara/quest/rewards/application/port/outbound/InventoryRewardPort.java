@@ -1,4 +1,4 @@
-package io.github.kevinkowalczyk.adventara.quest.rewards.application.port;
+package io.github.kevinkowalczyk.adventara.quest.rewards.application.port.outbound;
 
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.model.RewardDeliveryResult;
 import io.github.kevinkowalczyk.adventara.quest.rewards.domain.RewardItem;

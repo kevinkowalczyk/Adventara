@@ -3,7 +3,7 @@ package io.github.kevinkowalczyk.adventara.quest.rewards.bukkit.adapter;
 import io.github.kevinkowalczyk.adventara.bukkit.VaultHook;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.model.RewardDeliveryResult;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.model.RewardDeliveryStatus;
-import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.EconomyRewardPort;
+import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.outbound.EconomyRewardPort;
 import lombok.RequiredArgsConstructor;
 import net.milkbowl.vault.economy.Economy;
 import net.milkbowl.vault.economy.EconomyResponse;

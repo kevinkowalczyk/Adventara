@@ -9,9 +9,9 @@ import io.github.kevinkowalczyk.adventara.quest.rewards.application.model.Reward
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.model.RewardDeliveryStatus;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.model.RewardGrantEntry;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.model.RewardGrantReport;
-import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.EconomyRewardPort;
-import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.InventoryRewardPort;
-import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.RewardItemDefinitionSource;
+import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.outbound.EconomyRewardPort;
+import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.outbound.InventoryRewardPort;
+import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.outbound.RewardItemDefinitionSource;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.inbound.RewardGrantUseCase;
 import io.github.kevinkowalczyk.adventara.quest.rewards.domain.RewardItem;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;

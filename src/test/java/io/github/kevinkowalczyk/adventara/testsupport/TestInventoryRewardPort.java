@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.model.RewardDeliveryResult;
-import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.InventoryRewardPort;
+import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.outbound.InventoryRewardPort;
 import io.github.kevinkowalczyk.adventara.quest.rewards.domain.RewardItem;
 import java.util.UUID;
 

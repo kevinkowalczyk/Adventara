@@ -2,7 +2,7 @@ package io.github.kevinkowalczyk.adventara.quest.rewards.bukkit.adapter;
 
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.model.RewardDeliveryResult;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.model.RewardDeliveryStatus;
-import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.InventoryRewardPort;
+import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.outbound.InventoryRewardPort;
 import io.github.kevinkowalczyk.adventara.quest.rewards.domain.RewardItem;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;

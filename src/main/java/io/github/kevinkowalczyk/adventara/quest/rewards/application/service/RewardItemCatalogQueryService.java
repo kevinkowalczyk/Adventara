@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.rewards.application.service;
 
-import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.RewardItemDefinitionSource;
+import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.outbound.RewardItemDefinitionSource;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.inbound.RewardItemCatalogQuery;
 import io.github.kevinkowalczyk.adventara.quest.rewards.domain.RewardItem;
 import java.util.Objects;

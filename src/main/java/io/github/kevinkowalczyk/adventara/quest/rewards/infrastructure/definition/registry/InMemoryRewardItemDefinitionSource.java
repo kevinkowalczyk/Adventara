@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.definition.registry;
 
-import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.RewardItemDefinitionSource;
+import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.outbound.RewardItemDefinitionSource;
 import io.github.kevinkowalczyk.adventara.quest.rewards.domain.RewardItem;
 import io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.definition.config.RewardFileConfig;
 import io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.definition.exception.RewardDefinitionException;

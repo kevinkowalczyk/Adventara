@@ -19,7 +19,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.Reward;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.RequirementContext;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.model.RewardDeliveryResult;
-import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.InventoryRewardPort;
+import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.outbound.InventoryRewardPort;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.service.RewardGrantService;
 import io.github.kevinkowalczyk.adventara.quest.rewards.domain.RewardItem;
 import io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.listener.RewardsListener;

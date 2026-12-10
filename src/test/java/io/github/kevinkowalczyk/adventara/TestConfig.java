@@ -27,9 +27,9 @@ import io.github.kevinkowalczyk.adventara.notification.application.port.inbound.
 import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestSourceCatalog;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.QuestDefinitionSynchronizer;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.model.RewardDeliveryResult;
-import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.EconomyRewardPort;
-import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.InventoryRewardPort;
-import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.RewardItemTypeCatalog;
+import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.outbound.EconomyRewardPort;
+import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.outbound.InventoryRewardPort;
+import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.outbound.RewardItemTypeCatalog;
 import io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.definition.loader.RewardsFile;
 import io.github.kevinkowalczyk.adventara.skills.application.model.PassiveEffectResult;
 import io.github.kevinkowalczyk.adventara.skills.application.port.PassiveEffectPort;
