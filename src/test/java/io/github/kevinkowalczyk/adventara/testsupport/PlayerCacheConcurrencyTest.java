@@ -10,7 +10,14 @@ import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureDisc
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
+import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
+import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
 import io.github.kevinkowalczyk.adventara.quest.domain.log.QuestLog;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
+import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.quest.domain.log.QuestLogSnapshot;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.PlayerQuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.QuestStatusCache;
@@ -27,6 +34,12 @@ class PlayerCacheConcurrencyTest {
 
     private static final UUID PLAYER_ID = new UUID(0, 1);
     private static final WorldId WORLD_ID = WorldId.of(new UUID(0, 2));
+    private static final QuestId TIMBER = QuestId.of("timber");
+    private static final ObjectiveKey OAK_LOGS = ObjectiveKey.of("oak_logs");
+    private static final Quest TIMBER_QUEST = Quest.builder()
+            .id(TIMBER)
+            .objectives(List.of(new BlockObjective(OAK_LOGS, "Oak logs", BlockKey.minecraft("oak_log"), 5)))
+            .build();
 
     @Nested
     class Snapshots {
@@ -35,15 +48,20 @@ class PlayerCacheConcurrencyTest {
         void questLogSnapshotsDoNotExposeLiveProgress() {
             // Arrange
             QuestStatusCache cache = new QuestStatusCache(new PlayerDataCache());
-            cache.put(QuestLog.empty(PLAYER_ID));
+            QuestLog log = QuestLog.empty(PLAYER_ID);
+            log.overrideStatus(TIMBER_QUEST, QuestStatus.ACTIVE);
+            cache.put(log);
 
             // Act
             List<QuestLogSnapshot> snapshot = cache.getAllCached();
-            cache.put(QuestLog.empty(PLAYER_ID));
+            log.recordBlockBreak(new BlockSource(BlockKey.minecraft("oak_log"), true, false), List.of(TIMBER_QUEST));
             cache.remove(PLAYER_ID);
 
             // Assert
             PlayerQuestProgress cached = snapshot.getFirst().progress();
+            assertThat(cached.amountOf(TIMBER, OAK_LOGS)).as("later progress must not alter an earlier snapshot")
+                    .isZero();
+            assertThat(log.amountOf(TIMBER, OAK_LOGS)).isEqualTo(1);
             assertThatThrownBy(() -> cached.quests().clear()).as("quest maps must be immutable")
                     .isInstanceOf(UnsupportedOperationException.class);
             assertThat(cache.snapshotOf(PLAYER_ID)).as("a removed log must leave no snapshot").isEmpty();
