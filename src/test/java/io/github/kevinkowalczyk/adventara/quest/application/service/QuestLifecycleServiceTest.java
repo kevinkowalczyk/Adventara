@@ -134,7 +134,7 @@ class QuestLifecycleServiceTest {
     void interact_ShouldIgnoreQuestWithoutStatus() {
         lifecycle.interact(player, QuestId.of("missing_quest"));
 
-        assertThat(statuses.getAll(player)).isEmpty();
+        assertThat(statuses.getAll(player).statuses()).isEmpty();
         assertThat(events.events()).isEmpty();
     }
 

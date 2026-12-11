@@ -1,6 +1,8 @@
 package io.github.kevinkowalczyk.adventara.playerdata.persistence;
 
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
+import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
+import io.github.kevinkowalczyk.adventara.skills.domain.model.PlayerSkills;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
@@ -103,10 +105,10 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
     @BeforeEach
     void setup() {
         playerDataCache.clear();
-        skillCache.getAllCached().keySet().forEach(skillCache::remove);
-        progressCache.getAllCached().keySet().forEach(progressCache::remove);
+        skillCache.getAllCached().forEach(snapshot -> skillCache.remove(snapshot.player()));
+        progressCache.getAllCached().forEach(snapshot -> progressCache.remove(snapshot.player()));
         statusCache.empty();
-        campaignCache.getAllCached().keySet().forEach(campaignCache::remove);
+        campaignCache.getAllCached().forEach(snapshot -> campaignCache.remove(snapshot.player()));
     }
 
     @Test
@@ -124,14 +126,14 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
         progressCache.put(dirtyPlayer, quest.id(), dirtyProgress);
         statusCache.put(dirtyPlayer, quest.id(), QuestStatus.ACTIVE);
         campaignCache.put(dirtyPlayer, CAMPAIGN_ID, CampaignStatus.IN_PROGRESS);
-        skillCache.putAll(cleanPlayer, Map.of(SkillType.MINING, cleanSkill));
+        skillCache.putAll(new PlayerSkills(cleanPlayer, Map.of(SkillType.MINING, cleanSkill)));
 
         persistenceService.saveDirtyPlayers().join();
 
         assertThat(skillsDao.getSkill(dirtyPlayer, SkillType.COMBAT))
                 .hasValueSatisfying(skill -> assertThat(skill.snapshot())
                         .isEqualTo(dirtySkill.snapshot()));
-        assertThat(skillsDao.getSkills(cleanPlayer)).isEmpty();
+        assertThat(skillsDao.getSkills(cleanPlayer).skills()).isEmpty();
         assertThat(progressDao.getQuestProgress(dirtyPlayer, quest.id()))
                 .hasValueSatisfying(saved ->
                         assertThat(saved.snapshot()).isEqualTo(dirtyProgress.snapshot()));
@@ -151,7 +153,7 @@ class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTes
         QuestProgress persistedProgress = progress(11);
         skillsDao.saveSkills(player, List.of(persistedSkill));
         statusDao.insertInitial(player, List.of(quest.id()));
-        statusDao.savePlayer(player, Map.of(quest.id(), QuestStatus.READY));
+        statusDao.savePlayer(new PlayerQuestStatuses(player, Map.of(quest.id(), QuestStatus.READY)));
         progressDao.saveQuestProgress(player, quest.id(), persistedProgress.snapshot());
         campaignDao.insertInitial(player, List.of(CAMPAIGN_ID));
         campaignDao.setCampaignStatus(player, CAMPAIGN_ID, CampaignStatus.AVAILABLE);

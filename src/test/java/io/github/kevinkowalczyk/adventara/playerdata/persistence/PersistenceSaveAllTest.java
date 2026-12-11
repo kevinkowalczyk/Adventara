@@ -1,6 +1,9 @@
 package io.github.kevinkowalczyk.adventara.playerdata.persistence;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
+import io.github.kevinkowalczyk.adventara.skills.domain.model.PlayerSkills;
+import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.PlayerQuestProgress;
+import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
@@ -48,7 +51,9 @@ class PersistenceSaveAllTest {
         Map<UUID, Map<SkillType, Skill>> cached = new LinkedHashMap<>();
         cached.put(failingPlayer, Map.of(SkillType.COMBAT, skill(SkillType.COMBAT)));
         cached.put(successfulPlayer, Map.of(SkillType.MINING, skill(SkillType.MINING)));
-        when(cache.getAllCached()).thenReturn(cached);
+        when(cache.getAllCached()).thenReturn(cached.entrySet().stream()
+                .map(entry -> new PlayerSkills(entry.getKey(), entry.getValue()))
+                .toList());
         when(cache.getSkills(failingPlayer))
                 .thenReturn(Optional.of(List.copyOf(cached.get(failingPlayer).values())));
         when(cache.getSkills(successfulPlayer))
@@ -76,9 +81,11 @@ class PersistenceSaveAllTest {
         Map<UUID, Map<QuestId, QuestProgress>> cached = new LinkedHashMap<>();
         cached.put(failingPlayer, Map.of(QuestId.of("failing-quest"), progress));
         cached.put(successfulPlayer, Map.of(QuestId.of("successful-quest"), progress));
-        when(cache.getAllCached()).thenReturn(cached);
-        when(cache.getAll(failingPlayer)).thenReturn(cached.get(failingPlayer));
-        when(cache.getAll(successfulPlayer)).thenReturn(cached.get(successfulPlayer));
+        when(cache.getAllCached()).thenReturn(cached.entrySet().stream()
+                .map(entry -> new PlayerQuestProgress(entry.getKey(), entry.getValue()))
+                .toList());
+        when(cache.getAll(failingPlayer)).thenReturn(new PlayerQuestProgress(failingPlayer, cached.get(failingPlayer)));
+        when(cache.getAll(successfulPlayer)).thenReturn(new PlayerQuestProgress(successfulPlayer, cached.get(successfulPlayer)));
         DataAccessException failure = new DataAccessException("progress save failed");
         doThrow(failure).when(dao).saveQuestProgress(
                 failingPlayer,
@@ -107,14 +114,16 @@ class PersistenceSaveAllTest {
         Map<UUID, Map<QuestId, QuestStatus>> cached = new LinkedHashMap<>();
         cached.put(failingPlayer, Map.of(QuestId.of("failing-quest"), QuestStatus.ACTIVE));
         cached.put(successfulPlayer, Map.of(QuestId.of("successful-quest"), QuestStatus.READY));
-        when(cache.getAllCached()).thenReturn(cached);
+        when(cache.getAllCached()).thenReturn(cached.entrySet().stream()
+                .map(entry -> new PlayerQuestStatuses(entry.getKey(), entry.getValue()))
+                .toList());
         DataAccessException failure = new DataAccessException("status save failed");
-        doThrow(failure).when(dao).savePlayer(failingPlayer, cached.get(failingPlayer));
+        doThrow(failure).when(dao).savePlayer(new PlayerQuestStatuses(failingPlayer, cached.get(failingPlayer)));
 
         Throwable thrown = catchThrowable(service::saveAll);
 
         assertAggregatedFailure(thrown, failure);
-        verify(dao).savePlayer(successfulPlayer, cached.get(successfulPlayer));
+        verify(dao).savePlayer(new PlayerQuestStatuses(successfulPlayer, cached.get(successfulPlayer)));
     }
 
     private Skill skill(SkillType type) {

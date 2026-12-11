@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.exploration.infrastructure.database;
 
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.WorldRepository;
+import io.github.kevinkowalczyk.adventara.exploration.domain.model.PlayerDiscoveries;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureDiscovery;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerRepository;
@@ -117,11 +118,11 @@ public class ExplorationDaoJooqImpl implements ExplorationDao {
     }
 
     @Override
-    public Map<UUID, Set<StructureDiscovery>> getAll(UUID player) {
+    public PlayerDiscoveries getAll(UUID player) {
         OptionalLong id = playerRepository.findId(player);
 
         if (id.isEmpty()) {
-            return Map.of();
+            return PlayerDiscoveries.empty(player);
         }
 
         Map<UUID, Set<StructureDiscovery>> discoveriesByWorld = dsl.select(
@@ -146,6 +147,6 @@ public class ExplorationDaoJooqImpl implements ExplorationDao {
                         )
                 ));
 
-        return Map.copyOf(discoveriesByWorld);
+        return new PlayerDiscoveries(player, discoveriesByWorld);
     }
 }

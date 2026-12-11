@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.achievement.infrastructure.requirement;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.PlayerCampaignStatuses;
 
 import io.github.kevinkowalczyk.adventara.exploration.application.service.DiscoveredStructureQueryService;
 import io.github.kevinkowalczyk.adventara.skills.application.service.SkillQueryService;
@@ -62,8 +63,8 @@ class AchievementSourcesTest {
     void campaigns_ShouldSupportTotalAndSpecificIdsFromCanonicalStatuses() {
         UUID player = UUID.randomUUID();
         var store = new InMemoryCampaignStateStore();
-        store.putAll(player, Map.of(CampaignId.of("first"), CampaignStatus.COMPLETED, CampaignId.of("second"),
-                CampaignStatus.IN_PROGRESS));
+        store.putAll(new PlayerCampaignStatuses(player, Map.of(CampaignId.of("first"), CampaignStatus.COMPLETED, CampaignId.of("second"),
+                CampaignStatus.IN_PROGRESS)));
         var provider = new CompletedCampaignsProvider(new CampaignStateQueryService(store));
 
         assertThat(provider.getProgress(player,

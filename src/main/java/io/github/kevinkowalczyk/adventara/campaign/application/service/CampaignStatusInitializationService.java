@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
 import io.github.kevinkowalczyk.adventara.campaign.application.port.outbound.CampaignStateStore;
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.PlayerCampaignStatuses;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.outbound.CampaignStatusRepository;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignStatusInitializer;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignRepository;
@@ -26,7 +27,7 @@ public class CampaignStatusInitializationService implements CampaignStatusInitia
 
     @Override
     public void initializeMissing(UUID playerId) {
-        Set<CampaignId> known = store.getAll(playerId).keySet();
+        Set<CampaignId> known = store.getAll(playerId).statuses().keySet();
         List<CampaignId> missing = campaignRepository.findAll().stream()
                 .map(Campaign::getId)
                 .filter(campaignId -> !known.contains(campaignId))
@@ -37,9 +38,9 @@ public class CampaignStatusInitializationService implements CampaignStatusInitia
         }
 
         statusRepository.insertInitial(playerId, missing);
-        store.putAll(playerId, missing.stream().collect(Collectors.toUnmodifiableMap(
+        store.putAll(new PlayerCampaignStatuses(playerId, missing.stream().collect(Collectors.toUnmodifiableMap(
                 campaignId -> campaignId,
                 ignored -> CampaignStatus.LOCKED
-        )));
+        ))));
     }
 }

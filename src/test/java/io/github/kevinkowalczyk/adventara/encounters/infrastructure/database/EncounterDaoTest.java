@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.encounters.infrastructure.database;
 
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.database.EncounterDefinitionRecord;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -42,9 +43,9 @@ class EncounterDaoTest extends DatabaseIntegrationTest {
         // Arrange
         definitions.upsert(new EncounterDefinitionRecord(FARMER));
         // Act
-        dao.savePlayer(PLAYER_ID, Map.of(FARMER, status));
+        dao.savePlayer(new PlayerEncounterStatuses(PLAYER_ID, Map.of(FARMER, status)));
         // Assert
-        assertThat(dao.readPlayerEncounters(PLAYER_ID)).containsExactlyEntriesOf(Map.of(FARMER, status));
+        assertThat(dao.readPlayerEncounters(PLAYER_ID).statuses()).containsExactlyEntriesOf(Map.of(FARMER, status));
         assertThat(players.findId(PLAYER_ID)).isPresent();
     }
 
@@ -52,12 +53,12 @@ class EncounterDaoTest extends DatabaseIntegrationTest {
     void savePlayer_ShouldUpdateInsteadOfDuplicatingStatuses() {
         // Arrange
         definitions.upsert(new EncounterDefinitionRecord(FARMER));
-        dao.savePlayer(PLAYER_ID, Map.of(FARMER, EncounterStatus.FAILED));
+        dao.savePlayer(new PlayerEncounterStatuses(PLAYER_ID, Map.of(FARMER, EncounterStatus.FAILED)));
         // Act
-        dao.savePlayer(PLAYER_ID, Map.of(FARMER, EncounterStatus.COMPLETED));
-        dao.savePlayer(PLAYER_ID, Map.of(FARMER, EncounterStatus.COMPLETED));
+        dao.savePlayer(new PlayerEncounterStatuses(PLAYER_ID, Map.of(FARMER, EncounterStatus.COMPLETED)));
+        dao.savePlayer(new PlayerEncounterStatuses(PLAYER_ID, Map.of(FARMER, EncounterStatus.COMPLETED)));
         // Assert
-        assertThat(dao.readPlayerEncounters(PLAYER_ID))
+        assertThat(dao.readPlayerEncounters(PLAYER_ID).statuses())
                 .containsEntry(FARMER, EncounterStatus.COMPLETED);
         assertThat(dsl.fetchCount(dsl.selectFrom("encounter_status"))).isOne();
     }
@@ -67,12 +68,12 @@ class EncounterDaoTest extends DatabaseIntegrationTest {
         // Arrange
         definitions.upsert(new EncounterDefinitionRecord(FARMER));
         definitions.upsert(new EncounterDefinitionRecord(GUARD));
-        dao.savePlayer(PLAYER_ID, Map.of(FARMER, EncounterStatus.COMPLETED));
+        dao.savePlayer(new PlayerEncounterStatuses(PLAYER_ID, Map.of(FARMER, EncounterStatus.COMPLETED)));
         // Act
-        dao.savePlayer(PLAYER_ID, Map.of(GUARD, EncounterStatus.FAILED,
-                "unknown", EncounterStatus.COMPLETED));
+        dao.savePlayer(new PlayerEncounterStatuses(PLAYER_ID, Map.of(GUARD, EncounterStatus.FAILED,
+                "unknown", EncounterStatus.COMPLETED)));
         // Assert
-        assertThat(dao.readPlayerEncounters(PLAYER_ID)).containsExactlyInAnyOrderEntriesOf(
+        assertThat(dao.readPlayerEncounters(PLAYER_ID).statuses()).containsExactlyInAnyOrderEntriesOf(
                 Map.of(FARMER, EncounterStatus.COMPLETED, GUARD, EncounterStatus.FAILED));
         assertThat(dsl.fetchCount(dsl.selectFrom("encounter_definitions"))).isEqualTo(2);
         assertThat(dsl.fetchCount(dsl.selectFrom("encounter_status"))).isEqualTo(2);
@@ -83,8 +84,8 @@ class EncounterDaoTest extends DatabaseIntegrationTest {
         // Arrange
         definitions.upsert(new EncounterDefinitionRecord(FARMER));
         // Act
-        dao.savePlayer(PLAYER_ID, Map.of());
-        dao.savePlayer(PLAYER_ID, Map.of("unknown", EncounterStatus.COMPLETED));
+        dao.savePlayer(new PlayerEncounterStatuses(PLAYER_ID, Map.of()));
+        dao.savePlayer(new PlayerEncounterStatuses(PLAYER_ID, Map.of("unknown", EncounterStatus.COMPLETED)));
         // Assert
         assertThat(players.findId(PLAYER_ID)).isEmpty();
         assertThat(dsl.fetchCount(dsl.selectFrom("encounter_status"))).isZero();
@@ -95,9 +96,9 @@ class EncounterDaoTest extends DatabaseIntegrationTest {
         // Arrange
         definitions.upsert(new EncounterDefinitionRecord(FARMER));
         definitions.upsert(new EncounterDefinitionRecord(GUARD));
-        dao.savePlayer(OTHER_PLAYER_ID, Map.of(FARMER, EncounterStatus.COMPLETED));
+        dao.savePlayer(new PlayerEncounterStatuses(OTHER_PLAYER_ID, Map.of(FARMER, EncounterStatus.COMPLETED)));
         // Act
-        Map<String, EncounterStatus> statuses = dao.readPlayerEncounters(PLAYER_ID);
+        Map<String, EncounterStatus> statuses = dao.readPlayerEncounters(PLAYER_ID).statuses();
         // Assert
         assertThat(statuses).containsExactlyInAnyOrderEntriesOf(
                 Map.of(FARMER, EncounterStatus.INCOMPLETE, GUARD, EncounterStatus.INCOMPLETE));
@@ -110,10 +111,10 @@ class EncounterDaoTest extends DatabaseIntegrationTest {
         // Arrange
         definitions.upsert(new EncounterDefinitionRecord(FARMER));
         definitions.upsert(new EncounterDefinitionRecord(GUARD));
-        dao.savePlayer(PLAYER_ID, Map.of(FARMER, EncounterStatus.FAILED));
-        dao.savePlayer(OTHER_PLAYER_ID, Map.of(GUARD, EncounterStatus.COMPLETED));
+        dao.savePlayer(new PlayerEncounterStatuses(PLAYER_ID, Map.of(FARMER, EncounterStatus.FAILED)));
+        dao.savePlayer(new PlayerEncounterStatuses(OTHER_PLAYER_ID, Map.of(GUARD, EncounterStatus.COMPLETED)));
         // Act
-        Map<String, EncounterStatus> statuses = dao.readPlayerEncounters(PLAYER_ID);
+        Map<String, EncounterStatus> statuses = dao.readPlayerEncounters(PLAYER_ID).statuses();
         // Assert
         assertThat(statuses).containsExactlyInAnyOrderEntriesOf(
                 Map.of(FARMER, EncounterStatus.FAILED, GUARD, EncounterStatus.INCOMPLETE));
@@ -124,8 +125,8 @@ class EncounterDaoTest extends DatabaseIntegrationTest {
         // Arrange
         players.getOrCreate(PLAYER_ID);
         // Act
-        var known = dao.readPlayerEncounters(PLAYER_ID);
-        var unknown = dao.readPlayerEncounters(OTHER_PLAYER_ID);
+        var known = dao.readPlayerEncounters(PLAYER_ID).statuses();
+        var unknown = dao.readPlayerEncounters(OTHER_PLAYER_ID).statuses();
         // Assert
         assertThat(known).isEmpty();
         assertThat(unknown).isEmpty();
@@ -136,13 +137,13 @@ class EncounterDaoTest extends DatabaseIntegrationTest {
     void savePlayer_ShouldKeepPlayersIndependentForSameEncounter() {
         // Arrange
         definitions.upsert(new EncounterDefinitionRecord(FARMER));
-        dao.savePlayer(PLAYER_ID, Map.of(FARMER, EncounterStatus.COMPLETED));
+        dao.savePlayer(new PlayerEncounterStatuses(PLAYER_ID, Map.of(FARMER, EncounterStatus.COMPLETED)));
         // Act
-        dao.savePlayer(OTHER_PLAYER_ID, Map.of(FARMER, EncounterStatus.FAILED));
+        dao.savePlayer(new PlayerEncounterStatuses(OTHER_PLAYER_ID, Map.of(FARMER, EncounterStatus.FAILED)));
         // Assert
-        assertThat(dao.readPlayerEncounters(PLAYER_ID))
+        assertThat(dao.readPlayerEncounters(PLAYER_ID).statuses())
                 .containsEntry(FARMER, EncounterStatus.COMPLETED);
-        assertThat(dao.readPlayerEncounters(OTHER_PLAYER_ID))
+        assertThat(dao.readPlayerEncounters(OTHER_PLAYER_ID).statuses())
                 .containsEntry(FARMER, EncounterStatus.FAILED);
     }
 
@@ -150,10 +151,10 @@ class EncounterDaoTest extends DatabaseIntegrationTest {
     void readPlayerEncounters_ShouldReturnImmutableDetachedSnapshot() {
         // Arrange
         definitions.upsert(new EncounterDefinitionRecord(FARMER));
-        dao.savePlayer(PLAYER_ID, Map.of(FARMER, EncounterStatus.FAILED));
+        dao.savePlayer(new PlayerEncounterStatuses(PLAYER_ID, Map.of(FARMER, EncounterStatus.FAILED)));
         // Act
-        Map<String, EncounterStatus> snapshot = dao.readPlayerEncounters(PLAYER_ID);
-        dao.savePlayer(PLAYER_ID, Map.of(FARMER, EncounterStatus.COMPLETED));
+        Map<String, EncounterStatus> snapshot = dao.readPlayerEncounters(PLAYER_ID).statuses();
+        dao.savePlayer(new PlayerEncounterStatuses(PLAYER_ID, Map.of(FARMER, EncounterStatus.COMPLETED)));
         // Assert
         assertThat(snapshot).containsEntry(FARMER, EncounterStatus.FAILED);
         assertThatThrownBy(() -> snapshot.clear()).isInstanceOf(UnsupportedOperationException.class);
@@ -171,8 +172,7 @@ class EncounterDaoTest extends DatabaseIntegrationTest {
                 """);
         try {
             // Act / Assert
-            assertThatThrownBy(() -> dao.savePlayer(PLAYER_ID,
-                    Map.of(FARMER, EncounterStatus.FAILED, GUARD, EncounterStatus.COMPLETED)))
+            assertThatThrownBy(() -> dao.savePlayer(new PlayerEncounterStatuses(PLAYER_ID, Map.of(FARMER, EncounterStatus.FAILED, GUARD, EncounterStatus.COMPLETED))))
                     .isInstanceOf(DataAccessException.class);
             assertThat(dsl.fetchCount(dsl.selectFrom("encounter_status"))).isZero();
         } finally {
@@ -185,14 +185,14 @@ class EncounterDaoTest extends DatabaseIntegrationTest {
         // Arrange
         long farmerId = definitions.upsert(new EncounterDefinitionRecord(FARMER));
         definitions.upsert(new EncounterDefinitionRecord(GUARD));
-        dao.savePlayer(PLAYER_ID, Map.of(FARMER, EncounterStatus.COMPLETED,
-                GUARD, EncounterStatus.FAILED));
-        dao.savePlayer(OTHER_PLAYER_ID, Map.of(GUARD, EncounterStatus.COMPLETED));
+        dao.savePlayer(new PlayerEncounterStatuses(PLAYER_ID, Map.of(FARMER, EncounterStatus.COMPLETED,
+                GUARD, EncounterStatus.FAILED)));
+        dao.savePlayer(new PlayerEncounterStatuses(OTHER_PLAYER_ID, Map.of(GUARD, EncounterStatus.COMPLETED)));
         // Act
         dsl.execute("DELETE FROM encounter_definitions WHERE id = ?", farmerId);
         dsl.execute("DELETE FROM players WHERE uuid = ?", OTHER_PLAYER_ID.toString());
         // Assert
-        assertThat(dao.readPlayerEncounters(PLAYER_ID))
+        assertThat(dao.readPlayerEncounters(PLAYER_ID).statuses())
                 .containsExactlyEntriesOf(Map.of(GUARD, EncounterStatus.FAILED));
         assertThat(dsl.fetchCount(dsl.selectFrom("encounter_status"))).isOne();
     }
@@ -202,7 +202,7 @@ class EncounterDaoTest extends DatabaseIntegrationTest {
         // Arrange
         long definitionId = definitions.upsert(new EncounterDefinitionRecord(FARMER));
         long playerId = players.getOrCreate(PLAYER_ID);
-        dao.savePlayer(PLAYER_ID, Map.of(FARMER, EncounterStatus.COMPLETED));
+        dao.savePlayer(new PlayerEncounterStatuses(PLAYER_ID, Map.of(FARMER, EncounterStatus.COMPLETED)));
         // Act / Assert
         assertThatThrownBy(() -> dsl.execute("""
                 INSERT INTO encounter_status VALUES (?, 'FAILED', ?)
@@ -227,15 +227,15 @@ class EncounterDaoTest extends DatabaseIntegrationTest {
         Map<String, EncounterStatus> nullKey = new HashMap<>();
         nullKey.put(null, EncounterStatus.FAILED);
         // Act / Assert
-        assertThatThrownBy(() -> dao.savePlayer(null, Map.of()))
+        assertThatThrownBy(() -> dao.savePlayer(new PlayerEncounterStatuses(null, Map.of())))
                 .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> dao.readPlayerEncounters(null))
+        assertThatThrownBy(() -> dao.readPlayerEncounters(null).statuses())
                 .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> dao.savePlayer(PLAYER_ID, null))
+        assertThatThrownBy(() -> dao.savePlayer(new PlayerEncounterStatuses(PLAYER_ID, null)))
                 .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> dao.savePlayer(PLAYER_ID, nullStatus))
+        assertThatThrownBy(() -> dao.savePlayer(new PlayerEncounterStatuses(PLAYER_ID, nullStatus)))
                 .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> dao.savePlayer(PLAYER_ID, nullKey))
+        assertThatThrownBy(() -> dao.savePlayer(new PlayerEncounterStatuses(PLAYER_ID, nullKey)))
                 .isInstanceOf(NullPointerException.class);
         assertThat(players.findId(PLAYER_ID)).isEmpty();
         assertThat(dsl.fetchCount(dsl.selectFrom("encounter_status"))).isZero();

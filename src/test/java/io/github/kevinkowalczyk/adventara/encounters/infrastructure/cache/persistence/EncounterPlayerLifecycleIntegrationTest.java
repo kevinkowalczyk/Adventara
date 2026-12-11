@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.persistence;
 
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -41,7 +42,7 @@ class EncounterPlayerLifecycleIntegrationTest extends DatabaseIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        cache.getAllCached().keySet().forEach(lifecycle::remove);
+        cache.getAllCached().forEach(snapshot -> lifecycle.remove(snapshot.player()));
         dirty.clear();
         definitions.upsert(new EncounterDefinitionRecord("rescue"));
         definitions.upsert(new EncounterDefinitionRecord("guard"));
@@ -50,13 +51,13 @@ class EncounterPlayerLifecycleIntegrationTest extends DatabaseIntegrationTest {
     @Test
     void joinLeaveRejoin_ShouldRoundTripUpdatedOutcomeThroughDatabase() {
         // Arrange
-        dao.savePlayer(player, Map.of("rescue", EncounterStatus.FAILED));
+        dao.savePlayer(new PlayerEncounterStatuses(player, Map.of("rescue", EncounterStatus.FAILED)));
         // Act
         var initialLoad = PlayerLogins.joinAndLoad(playerLoads, lifecycle, player).join();
-        Map<String, EncounterStatus> initialStatuses = cache.getAll(player);
+        Map<String, EncounterStatus> initialStatuses = cache.getAll(player).statuses();
         cache.put(player, "rescue", EncounterStatus.COMPLETED);
         lifecycle.saveAndRemove(player).join();
-        Map<String, EncounterStatus> afterLeave = cache.getAll(player);
+        Map<String, EncounterStatus> afterLeave = cache.getAll(player).statuses();
         var rejoined = PlayerLogins.joinAndLoad(playerLoads, lifecycle, player).join();
         // Assert
         assertThat(initialLoad).isTrue();
@@ -64,7 +65,7 @@ class EncounterPlayerLifecycleIntegrationTest extends DatabaseIntegrationTest {
                 Map.of("rescue", EncounterStatus.FAILED, "guard", EncounterStatus.INCOMPLETE));
         assertThat(afterLeave).isEmpty();
         assertThat(rejoined).isTrue();
-        assertThat(cache.getAll(player)).containsExactlyInAnyOrderEntriesOf(
+        assertThat(cache.getAll(player).statuses()).containsExactlyInAnyOrderEntriesOf(
                 Map.of("rescue", EncounterStatus.COMPLETED, "guard", EncounterStatus.INCOMPLETE));
         assertThat(dirty.isDirty(player)).isFalse();
         assertThat(dsl.fetchCount(dsl.selectFrom("encounter_status"))).isEqualTo(2);
@@ -75,12 +76,12 @@ class EncounterPlayerLifecycleIntegrationTest extends DatabaseIntegrationTest {
         // Arrange
         // Act
         PlayerLogins.joinAndLoad(playerLoads, lifecycle, player).join();
-        Map<String, EncounterStatus> loaded = cache.getAll(player);
+        Map<String, EncounterStatus> loaded = cache.getAll(player).statuses();
         lifecycle.saveAndRemove(player).join();
         // Assert
         assertThat(loaded).containsExactlyInAnyOrderEntriesOf(
                 Map.of("rescue", EncounterStatus.INCOMPLETE, "guard", EncounterStatus.INCOMPLETE));
-        assertThat(cache.getAll(player)).isEmpty();
+        assertThat(cache.getAll(player).statuses()).isEmpty();
         assertThat(dsl.fetchCount(dsl.selectFrom("encounter_status"))).isZero();
     }
 
@@ -92,7 +93,7 @@ class EncounterPlayerLifecycleIntegrationTest extends DatabaseIntegrationTest {
         // Act
         lifecycle.saveDirtyPlayers().join();
         // Assert
-        assertThat(dao.readPlayerEncounters(player)).containsEntry("rescue", EncounterStatus.COMPLETED);
+        assertThat(dao.readPlayerEncounters(player).statuses()).containsEntry("rescue", EncounterStatus.COMPLETED);
         assertThat(cache.get(player, "rescue")).contains(EncounterStatus.COMPLETED);
         assertThat(dirty.isDirty(player)).isFalse();
     }

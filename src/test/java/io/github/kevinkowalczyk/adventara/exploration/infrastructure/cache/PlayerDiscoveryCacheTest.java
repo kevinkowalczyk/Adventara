@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache;
 
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureDiscovery;
+import io.github.kevinkowalczyk.adventara.exploration.domain.model.PlayerDiscoveries;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -60,7 +61,7 @@ class PlayerDiscoveryCacheTest {
     void getAll_ShouldReturnDeepImmutableSnapshot() {
         cache.add(PLAYER_ID, WORLD_ID, ANCIENT_CITY);
 
-        Map<UUID, Set<StructureDiscovery>> snapshot = cache.getAll(PLAYER_ID);
+        Map<UUID, Set<StructureDiscovery>> snapshot = cache.getAll(PLAYER_ID).byWorld();
 
         assertThatThrownBy(() -> snapshot.put(OTHER_WORLD_ID, Set.of()))
                 .as("world map snapshot should be immutable")
@@ -80,12 +81,12 @@ class PlayerDiscoveryCacheTest {
         loadedByWorld.put(OTHER_WORLD_ID, loadedDiscoveries);
 
         // Act
-        cache.replaceAll(PLAYER_ID, loadedByWorld);
+        cache.replaceAll(new PlayerDiscoveries(PLAYER_ID, loadedByWorld));
         loadedDiscoveries.clear();
         loadedByWorld.clear();
 
         // Assert
-        assertThat(cache.getAll(PLAYER_ID))
+        assertThat(cache.getAll(PLAYER_ID).byWorld())
                 .as("database load should replace stale cache data without retaining mutable input")
                 .containsOnlyKeys(OTHER_WORLD_ID)
                 .containsEntry(OTHER_WORLD_ID, Set.of(village));
@@ -97,16 +98,16 @@ class PlayerDiscoveryCacheTest {
         cache.add(PLAYER_ID, WORLD_ID, ANCIENT_CITY);
 
         // Act
-        Map<UUID, Map<UUID, Set<StructureDiscovery>>> snapshot = cache.getAllCached();
+        List<PlayerDiscoveries> snapshot = cache.getAllCached();
 
         // Assert
-        assertThatThrownBy(() -> snapshot.put(OTHER_PLAYER_ID, Map.of()))
+        assertThatThrownBy(() -> snapshot.add(new PlayerDiscoveries(OTHER_PLAYER_ID, Map.of())))
                 .as("player map snapshot should be immutable")
                 .isInstanceOf(UnsupportedOperationException.class);
-        assertThatThrownBy(() -> snapshot.get(PLAYER_ID).put(OTHER_WORLD_ID, Set.of()))
+        assertThatThrownBy(() -> snapshot.getFirst().byWorld().put(OTHER_WORLD_ID, Set.of()))
                 .as("world map snapshot should be immutable")
                 .isInstanceOf(UnsupportedOperationException.class);
-        assertThatThrownBy(() -> snapshot.get(PLAYER_ID).get(WORLD_ID).clear())
+        assertThatThrownBy(() -> snapshot.getFirst().byWorld().get(WORLD_ID).clear())
                 .as("nested discovery set snapshot should be immutable")
                 .isInstanceOf(UnsupportedOperationException.class);
     }
@@ -116,15 +117,15 @@ class PlayerDiscoveryCacheTest {
         cache.add(PLAYER_ID, WORLD_ID, ANCIENT_CITY);
         cache.add(OTHER_PLAYER_ID, WORLD_ID, ANCIENT_CITY);
 
-        Map<UUID, Set<StructureDiscovery>> removed = cache.remove(PLAYER_ID);
+        Map<UUID, Set<StructureDiscovery>> removed = cache.remove(PLAYER_ID).byWorld();
 
         assertThat(removed)
                 .as("removed data should remain available for logout persistence")
                 .containsEntry(WORLD_ID, Set.of(ANCIENT_CITY));
-        assertThat(cache.getAll(PLAYER_ID))
+        assertThat(cache.getAll(PLAYER_ID).byWorld())
                 .as("removed player should no longer be cached")
                 .isEmpty();
-        assertThat(cache.getAll(OTHER_PLAYER_ID))
+        assertThat(cache.getAll(OTHER_PLAYER_ID).byWorld())
                 .as("removing one player should not affect another")
                 .containsEntry(WORLD_ID, Set.of(ANCIENT_CITY));
     }

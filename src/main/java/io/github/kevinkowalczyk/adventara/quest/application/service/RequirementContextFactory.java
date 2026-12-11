@@ -34,7 +34,7 @@ final class RequirementContextFactory {
     }
 
     private Set<QuestId> completedQuests(UUID player) {
-        return statusStore.getAll(player).entrySet().stream()
+        return statusStore.getAll(player).statuses().entrySet().stream()
                 .filter(entry -> entry.getValue() == QuestStatus.COMPLETED)
                 .map(Map.Entry::getKey)
                 .collect(Collectors.toUnmodifiableSet());

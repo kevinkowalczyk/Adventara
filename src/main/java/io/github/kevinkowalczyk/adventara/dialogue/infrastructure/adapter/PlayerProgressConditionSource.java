@@ -20,8 +20,8 @@ public class PlayerProgressConditionSource implements DialogueConditionSource {
     @Override
     public ConditionContext snapshot(UUID player) {
         return new ConditionContext(
-                questStatuses.allFor(player),
+                questStatuses.allFor(player).statuses(),
                 skillSnapshots.snapshotsOf(player),
-                encounterStatuses.allFor(player));
+                encounterStatuses.allFor(player).statuses());
     }
 }

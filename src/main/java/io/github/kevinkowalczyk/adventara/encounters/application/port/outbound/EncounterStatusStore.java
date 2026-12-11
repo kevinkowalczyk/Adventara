@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.encounters.application.port.outbound;
 
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatus;
-import java.util.Map;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -21,7 +21,7 @@ public interface EncounterStatusStore {
      * @param player owner of the statuses
      * @return immutable snapshot of all cached statuses of the player, empty when not loaded
      */
-    Map<String, EncounterStatus> getAll(UUID player);
+    PlayerEncounterStatuses getAll(UUID player);
 
     /**
      * Replaces the status only when it still equals the expected one, marking the player dirty on

@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.persistence;
 
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureDiscovery;
+import io.github.kevinkowalczyk.adventara.exploration.domain.model.PlayerDiscoveries;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.database.ExplorationDao;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerDataPart;
@@ -42,8 +43,8 @@ public class PlayerDiscoveryPersistenceService implements PlayerDataPart {
     public CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player) {
         return worker.submit(() -> {
             try {
-                Map<UUID, Set<StructureDiscovery>> discoveries = explorationDao.getAll(player);
-                return () -> discoveryCache.replaceAll(player, discoveries);
+                PlayerDiscoveries discoveries = explorationDao.getAll(player);
+                return () -> discoveryCache.replaceAll(discoveries);
             } catch (Exception e) {
                 log.error(
                         "Failed to load discoveries for player {}",
@@ -58,7 +59,7 @@ public class PlayerDiscoveryPersistenceService implements PlayerDataPart {
     /** Persists an immutable snapshot of one player's cached discoveries. */
     @Override
     public void savePlayer(UUID player) {
-        Map<UUID, Set<StructureDiscovery>> discoveries = discoveryCache.getAll(player);
+        Map<UUID, Set<StructureDiscovery>> discoveries = discoveryCache.getAll(player).byWorld();
 
         if (discoveries.isEmpty()) {
             return;
@@ -81,10 +82,10 @@ public class PlayerDiscoveryPersistenceService implements PlayerDataPart {
     /** Saves every player currently present in the discovery cache. */
     public void saveAll() {
         worker.call(() -> {
-            Map<UUID, Map<UUID, Set<StructureDiscovery>>> discoveries = discoveryCache.getAllCached();
+            List<UUID> players = discoveryCache.getAllCached().stream().map(PlayerDiscoveries::player).toList();
             List<Exception> failures = new ArrayList<>();
 
-            discoveries.forEach((player, ignored) -> {
+            players.forEach(player -> {
                 try {
                     savePlayer(player);
                 } catch (Exception e) {

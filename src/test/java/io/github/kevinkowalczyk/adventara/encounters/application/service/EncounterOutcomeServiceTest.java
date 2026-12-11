@@ -7,6 +7,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import io.github.kevinkowalczyk.adventara.encounters.domain.events.EncounterStatusUpdatedEvent;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatus;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.EncounterCache;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.EncounterCache;
@@ -43,10 +44,10 @@ public class EncounterOutcomeServiceTest {
     @Test
     void failedAttempt_ShouldAllowLaterCompletionAndPreserveThatOutcome() {
         // Arrange
-        cache.putAll(player, Map.of("rescue", EncounterStatus.INCOMPLETE));
+        cache.putAll(new PlayerEncounterStatuses(player, Map.of("rescue", EncounterStatus.INCOMPLETE)));
         // Act
         boolean failed = lifecycle.failEncounter(player, "rescue");
-        var failedSnapshot = cache.getAll(player);
+        var failedSnapshot = cache.getAll(player).statuses();
         boolean repeatedFailure = lifecycle.failEncounter(player, "rescue");
         boolean completed = lifecycle.completeEncounter(player, "rescue");
         boolean laterFailure = lifecycle.failEncounter(player, "rescue");
@@ -89,7 +90,7 @@ public class EncounterOutcomeServiceTest {
     void resultAction_ShouldEnforceTransitionRules(
             EncounterStatus previous, EncounterStatus next, boolean allowed) {
         // Arrange
-        cache.putAll(player, Map.of("rescue", previous));
+        cache.putAll(new PlayerEncounterStatuses(player, Map.of("rescue", previous)));
         // Act
         boolean changed = next == EncounterStatus.COMPLETED
                 ? lifecycle.completeEncounter(player, "rescue")
@@ -109,7 +110,7 @@ public class EncounterOutcomeServiceTest {
     @Test
     void competingSuccessAndFailure_ShouldCommitOnlyAllowedTransitions() throws Exception {
         // Arrange
-        cache.putAll(player, Map.of("rescue", EncounterStatus.INCOMPLETE));
+        cache.putAll(new PlayerEncounterStatuses(player, Map.of("rescue", EncounterStatus.INCOMPLETE)));
         // Act
         ConcurrentTestActions.runConcurrently(
                 () -> lifecycle.completeEncounter(player, "rescue"),
@@ -127,7 +128,7 @@ public class EncounterOutcomeServiceTest {
     @Test
     void competingFailureBetweenReadAndCommit_ShouldRejectWithoutRetrying() {
         // Arrange
-        cache.putAll(player, Map.of("rescue", EncounterStatus.INCOMPLETE));
+        cache.putAll(new PlayerEncounterStatuses(player, Map.of("rescue", EncounterStatus.INCOMPLETE)));
         doAnswer(invocation -> {
             cache.put(player, "rescue", EncounterStatus.FAILED);
             return false;
@@ -147,9 +148,9 @@ public class EncounterOutcomeServiceTest {
     @Test
     void removalBetweenReadAndCommit_ShouldNotRecreatePlayer() {
         // Arrange
-        cache.putAll(player, Map.of("rescue", EncounterStatus.INCOMPLETE));
+        cache.putAll(new PlayerEncounterStatuses(player, Map.of("rescue", EncounterStatus.INCOMPLETE)));
         doAnswer(invocation -> {
-            cache.remove(player);
+            cache.remove(player).statuses();
             return false;
         }).when(cache).compareAndSet(player, "rescue",
                 EncounterStatus.INCOMPLETE, EncounterStatus.COMPLETED);

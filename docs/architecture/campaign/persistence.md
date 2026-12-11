@@ -21,7 +21,7 @@ Gameplay changes mark the aggregate `PlayerDataCache` dirty. Load methods do not
 - `putAll` and `loadTrackedCampaign` restore state without marking dirty;
 - `remove` unloads both statuses and tracking.
 
-Reads return immutable copies or optionals. `getAllCached` also copies nested status maps so persistence does not iterate live map structures.
+Reads return immutable copies or optionals. `getAll` returns a `PlayerCampaignStatuses` record, and `getAllCached` returns an immutable list of those records so persistence does not iterate live map structures.
 
 ## Database schema
 
@@ -37,7 +37,7 @@ Campaign IDs remain text because definitions are configuration-owned and no camp
 
 - inserts new campaign rows as `LOCKED` with conflict-do-nothing semantics;
 - batch-updates cached statuses during save;
-- reads status maps without creating unknown players;
+- reads a player's statuses as a `PlayerCampaignStatuses` without creating unknown players;
 - upserts or deletes the tracked selection independently;
 - exposes focused status and missing-ID queries (`getCampaignIdsWithStatus`, `getMissingCampaignIds`, `getTrackedCampaignId`) used by services and tests.
 

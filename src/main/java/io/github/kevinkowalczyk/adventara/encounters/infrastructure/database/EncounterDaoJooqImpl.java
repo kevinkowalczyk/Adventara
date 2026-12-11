@@ -6,6 +6,7 @@ import static io.github.kevinkowalczyk.adventara.jooq.generated.Tables.ENCOUNTER
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.database.EncounterDao;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.database.EncounterDefinitionRepository;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatus;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerRepository;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -29,10 +30,10 @@ public class EncounterDaoJooqImpl implements EncounterDao {
     private final PlayerRepository playerRepository;
 
     @Override
-    public void savePlayer(UUID playerId, Map<String, EncounterStatus> statuses) {
-        Objects.requireNonNull(playerId, "playerId");
+    public void savePlayer(PlayerEncounterStatuses outcomes) {
+        UUID playerId = outcomes.player();
 
-        Map<String, EncounterStatus> snapshot = Map.copyOf(statuses);
+        Map<String, EncounterStatus> snapshot = outcomes.statuses();
         if (snapshot.isEmpty()) {
             return;
         }
@@ -62,7 +63,7 @@ public class EncounterDaoJooqImpl implements EncounterDao {
     }
 
     @Override
-    public Map<String, EncounterStatus> readPlayerEncounters(UUID playerId) {
+    public PlayerEncounterStatuses readPlayerEncounters(UUID playerId) {
         Objects.requireNonNull(playerId, "playerId");
 
         OptionalLong player = playerRepository.findId(playerId);
@@ -86,7 +87,7 @@ public class EncounterDaoJooqImpl implements EncounterDao {
                         }
                 );
 
-        return Map.copyOf(statuses);
+        return new PlayerEncounterStatuses(playerId, statuses);
     }
 
     /** Resolves registered definitions and ignores keys that have not been persisted. */

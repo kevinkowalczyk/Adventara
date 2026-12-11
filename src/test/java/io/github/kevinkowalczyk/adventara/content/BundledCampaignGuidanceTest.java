@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.content;
 
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.bootstrap.config.DefaultDefinitionConfig;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGuidanceAction;
@@ -163,7 +164,7 @@ class BundledCampaignGuidanceTest {
                 SkillType.values()).map(type ->
                 new SkillSnapshot(100, 0, type)).toList());
         EncounterStatusQuery encounterStatuses = mock(EncounterStatusQuery.class);
-        when(encounterStatuses.allFor(PLAYER)).thenReturn(Map.of());
+        when(encounterStatuses.allFor(PLAYER)).thenReturn(new PlayerEncounterStatuses(PLAYER, Map.of()));
         var progress = new QuestProgressService(new InMemoryQuestProgressStore(),
                 questCatalog, publisher);
         questLifecycle = new QuestLifecycleService(

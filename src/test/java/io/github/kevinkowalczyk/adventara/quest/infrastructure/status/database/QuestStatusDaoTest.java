@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.status.database;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
+import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -9,14 +10,11 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.persistence.QuestDefinitionRecord;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.persistence.QuestDefinitionRepository;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.database.model.QuestStatusSqlRecord;
 import io.github.kevinkowalczyk.adventara.testsupport.DatabaseIntegrationTest;
 import io.github.kevinkowalczyk.adventara.testsupport.DatabaseIntegrationTestConfig;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -69,7 +67,7 @@ class QuestStatusDaoTest extends DatabaseIntegrationTest {
     void shouldUpdateQuestStatus(QuestStatus status) {
         questStatusDao.insertInitial(player, List.of(quest.id()));
 
-        questStatusDao.savePlayer(player, Map.of(quest.id(), status));
+        questStatusDao.savePlayer(new PlayerQuestStatuses(player, Map.of(quest.id(), status)));
 
         assertEquals(
                 status,
@@ -81,17 +79,17 @@ class QuestStatusDaoTest extends DatabaseIntegrationTest {
         questStatusDao.insertInitial(player, allQuestIds());
         questStatusDao.insertInitial(player2, allQuestIds());
 
-        Set<QuestStatusSqlRecord> statuses = questStatusDao.getQuestStatuses(player);
+        PlayerQuestStatuses statuses = questStatusDao.getPlayerStatuses(player);
 
-        assertEquals(2, statuses.size());
-        assertThat(statuses)
-                .extracting(QuestStatusSqlRecord::questType)
-                .containsExactlyInAnyOrder(QuestType.FIGHTING, QuestType.FARMING);
+        assertThat(statuses.player()).isEqualTo(player);
+        assertThat(statuses.statuses()).containsExactlyInAnyOrderEntriesOf(Map.of(
+                quest.id(), QuestStatus.LOCKED,
+                quest2.id(), QuestStatus.LOCKED));
     }
 
     @Test
     void readsForUnknownPlayer_ShouldNotCreatePlayerRow() {
-        assertThat(questStatusDao.getQuestStatuses(player)).isEmpty();
+        assertThat(questStatusDao.getPlayerStatuses(player).isEmpty()).isTrue();
         assertThat(questStatusDao.getQuestStatus(player, quest.id())).isNull();
         assertThat(dsl.fetchCount(dsl.selectFrom("players"))).isZero();
     }
@@ -105,13 +103,9 @@ class QuestStatusDaoTest extends DatabaseIntegrationTest {
 
         questStatusDao.insertInitial(player, allQuestIds());
 
-        questStatusDao.savePlayer(player, expected);
+        questStatusDao.savePlayer(new PlayerQuestStatuses(player, expected));
 
-        Map<QuestId, QuestStatus> actual = questStatusDao.getQuestStatuses(player)
-                .stream()
-                .collect(Collectors.toMap(
-                        QuestStatusSqlRecord::questId,
-                        QuestStatusSqlRecord::questStatus));
+        Map<QuestId, QuestStatus> actual = questStatusDao.getPlayerStatuses(player).statuses();
 
         assertThat(actual)
                 .containsExactlyInAnyOrderEntriesOf(expected);

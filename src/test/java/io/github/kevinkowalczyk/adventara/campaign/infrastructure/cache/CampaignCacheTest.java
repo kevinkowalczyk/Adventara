@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.PlayerCampaignStatuses;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
@@ -38,7 +39,7 @@ class CampaignCacheTest {
         );
 
         // Act
-        campaignCache.putAll(PLAYER_ID, loadedStatuses);
+        campaignCache.putAll(new PlayerCampaignStatuses(PLAYER_ID, loadedStatuses));
 
         // Assert
         assertThat(campaignCache.get(PLAYER_ID, STORY_CAMPAIGN_ID))
@@ -52,10 +53,10 @@ class CampaignCacheTest {
     @Test
     void put_ShouldMarkPlayerDirty() {
         // Arrange
-        campaignCache.putAll(PLAYER_ID, Map.of(
+        campaignCache.putAll(new PlayerCampaignStatuses(PLAYER_ID, Map.of(
                 STORY_CAMPAIGN_ID,
                 CampaignStatus.LOCKED
-        ));
+        )));
 
         // Act
         campaignCache.put(PLAYER_ID, STORY_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS);
@@ -76,13 +77,13 @@ class CampaignCacheTest {
         long dirtyVersionBeforeLoading = playerDataCache.getDirtyVersion(PLAYER_ID);
 
         // Act
-        campaignCache.putAll(PLAYER_ID, Map.of(
+        campaignCache.putAll(new PlayerCampaignStatuses(PLAYER_ID, Map.of(
                 STORY_CAMPAIGN_ID, CampaignStatus.LOCKED,
                 PLAYTEST_CAMPAIGN_ID, CampaignStatus.LOCKED
-        ));
+        )));
 
         // Assert
-        assertThat(campaignCache.getAll(PLAYER_ID))
+        assertThat(campaignCache.getAll(PLAYER_ID).statuses())
                 .as("loaded statuses should only fill campaigns absent from the cache")
                 .containsExactlyInAnyOrderEntriesOf(Map.of(
                         STORY_CAMPAIGN_ID, CampaignStatus.COMPLETED,
@@ -144,14 +145,14 @@ class CampaignCacheTest {
     @Test
     void remove_ShouldRemoveStatusesAndTrackedCampaign() {
         // Arrange
-        campaignCache.putAll(PLAYER_ID, Map.of(STORY_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS));
+        campaignCache.putAll(new PlayerCampaignStatuses(PLAYER_ID, Map.of(STORY_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS)));
         campaignCache.loadTrackedCampaign(PLAYER_ID, Optional.of(STORY_CAMPAIGN_ID));
 
         // Act
         campaignCache.remove(PLAYER_ID);
 
         // Assert
-        assertThat(campaignCache.getAll(PLAYER_ID))
+        assertThat(campaignCache.getAll(PLAYER_ID).statuses())
                 .as("campaign statuses after unloading player data")
                 .isEmpty();
         assertThat(campaignCache.getTrackedCampaignId(PLAYER_ID))

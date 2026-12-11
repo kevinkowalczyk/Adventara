@@ -1,14 +1,18 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
+import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -52,9 +56,9 @@ public class QuestStatusCacheTest {
         UUID player = UUID.randomUUID();
         Map<QuestId, QuestStatus> statusMap = Map.of(QuestId.of("Quest1"), QuestStatus.COMPLETED, QuestId.of("Quest2"), QuestStatus.LOCKED);
 
-        cache.putAll(player, statusMap);
+        cache.putAll(new PlayerQuestStatuses(player, statusMap));
 
-        Map<QuestId, QuestStatus> result = cache.getAll(player);
+        Map<QuestId, QuestStatus> result = cache.getAll(player).statuses();
         assertEquals(statusMap.size(), result.size());
         assertEquals(statusMap.get(QuestId.of("Quest1")), result.get(QuestId.of("Quest1")));
         assertEquals(statusMap.get(QuestId.of("Quest2")), result.get(QuestId.of("Quest2")));
@@ -67,7 +71,7 @@ public class QuestStatusCacheTest {
         QuestStatus status = QuestStatus.COMPLETED;
 
         cache.put(player, questName, status);
-        Map<QuestId, QuestStatus> removed = cache.remove(player);
+        Map<QuestId, QuestStatus> removed = cache.remove(player).statuses();
 
         assertEquals(1, removed.size());
         assertTrue(removed.containsKey(questName));
@@ -105,13 +109,15 @@ public class QuestStatusCacheTest {
         cache.put(player1, questName1, status1);
         cache.put(player2, questName2, status2);
 
-        Map<UUID, Map<QuestId, QuestStatus>> allCached = cache.getAllCached();
+        List<PlayerQuestStatuses> allCached = cache.getAllCached();
 
         assertEquals(2, allCached.size());
-        assertTrue(allCached.containsKey(player1));
-        assertTrue(allCached.containsKey(player2));
+        Map<UUID, PlayerQuestStatuses> byPlayer = allCached.stream()
+                .collect(Collectors.toMap(PlayerQuestStatuses::player, Function.identity()));
+        assertTrue(byPlayer.containsKey(player1));
+        assertTrue(byPlayer.containsKey(player2));
 
-        assertEquals(status1, allCached.get(player1).get(questName1));
-        assertEquals(status2, allCached.get(player2).get(questName2));
+        assertEquals(status1, byPlayer.get(player1).statusOf(questName1).orElseThrow());
+        assertEquals(status2, byPlayer.get(player2).statusOf(questName2).orElseThrow());
     }
 }

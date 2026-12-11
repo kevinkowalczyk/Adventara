@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.persistence;
 
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.database.EncounterDao;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatus;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.EncounterCache;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerDataPart;
@@ -37,8 +38,8 @@ public class EncounterPersistenceService implements PlayerDataPart {
         Objects.requireNonNull(player, "player");
         return worker.submit(() -> {
             try {
-                Map<String, EncounterStatus> statuses = Map.copyOf(dao.readPlayerEncounters(player));
-                return () -> cache.putAll(player, statuses);
+                PlayerEncounterStatuses statuses = dao.readPlayerEncounters(player);
+                return () -> cache.putAll(statuses);
             } catch (RuntimeException failure) {
                 log.error("Failed to load encounter outcomes for player {}", player, failure);
                 throw failure;
@@ -56,7 +57,7 @@ public class EncounterPersistenceService implements PlayerDataPart {
     @Override
     public void savePlayer(UUID player) {
         Objects.requireNonNull(player, "player");
-        persist(player, cache.getAll(player));
+        persist(cache.getAll(player));
     }
 
     /**
@@ -76,9 +77,9 @@ public class EncounterPersistenceService implements PlayerDataPart {
     /** Attempts all shutdown snapshots on the database worker before aggregating failures. */
     private void persistAll() {
         List<RuntimeException> failures = new ArrayList<>();
-        cache.getAllCached().forEach((player, statuses) -> {
+        cache.getAllCached().forEach(snapshot -> {
             try {
-                persist(player, statuses);
+                persist(snapshot);
             } catch (RuntimeException failure) {
                 failures.add(failure);
             }
@@ -103,11 +104,11 @@ public class EncounterPersistenceService implements PlayerDataPart {
     }
 
     /** Reports the failing player and propagates the error without discarding cached data. */
-    private void persist(UUID player, Map<String, EncounterStatus> statuses) {
+    private void persist(PlayerEncounterStatuses outcomes) {
         try {
-            dao.savePlayer(player, statuses);
+            dao.savePlayer(outcomes);
         } catch (RuntimeException failure) {
-            log.error("Failed to save encounter outcomes for player {}", player, failure);
+            log.error("Failed to save encounter outcomes for player {}", outcomes.player(), failure);
             throw failure;
         }
     }

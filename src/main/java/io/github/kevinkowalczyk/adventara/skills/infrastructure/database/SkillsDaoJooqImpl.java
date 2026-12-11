@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.skills.infrastructure.database;
 
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerRepository;
+import io.github.kevinkowalczyk.adventara.skills.domain.model.PlayerSkills;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.Skill;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillSnapshot;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
@@ -28,10 +29,10 @@ public class SkillsDaoJooqImpl implements SkillsDao {
     private final PlayerRepository playerRepository;
 
     @Override
-    public Map<SkillType, Skill> getSkills(UUID player) {
+    public PlayerSkills getSkills(UUID player) {
         OptionalLong playerId = playerRepository.findId(player);
         if (playerId.isEmpty()) {
-            return Map.of();
+            return PlayerSkills.empty(player);
         }
 
         List<Skill> playerSkills = dsl.select(CURRENT_LEVEL, CURRENT_EXPERIENCE, SKILL_TYPE)
@@ -44,7 +45,7 @@ public class SkillsDaoJooqImpl implements SkillsDao {
             abilities.put(skill.getSkillType(), skill);
         }
 
-        return abilities;
+        return new PlayerSkills(player, abilities);
     }
 
     @Override

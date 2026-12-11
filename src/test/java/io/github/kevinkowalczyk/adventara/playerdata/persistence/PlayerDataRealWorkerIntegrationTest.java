@@ -76,7 +76,7 @@ class PlayerDataRealWorkerIntegrationTest extends DatabaseIntegrationTest {
     @BeforeEach
     void clearCaches() {
         playerDataCache.clear();
-        skillCache.getAllCached().keySet().forEach(skillCache::remove);
+        skillCache.getAllCached().forEach(snapshot -> skillCache.remove(snapshot.player()));
     }
 
     @Test

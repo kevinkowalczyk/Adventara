@@ -53,7 +53,7 @@ class PlayerDiscoveryPersistenceServiceIntegrationTest extends DatabaseIntegrati
 
     @BeforeEach
     void clearCaches() {
-        discoveryCache.getAllCached().keySet().forEach(discoveryCache::remove);
+        discoveryCache.getAllCached().forEach(snapshot -> discoveryCache.remove(snapshot.player()));
         playerDataCache.clear();
     }
 
@@ -69,7 +69,7 @@ class PlayerDiscoveryPersistenceServiceIntegrationTest extends DatabaseIntegrati
         persistenceService.loadPlayer(PLAYER_ID).join();
 
         // Assert
-        assertThat(discoveryCache.getAll(PLAYER_ID))
+        assertThat(discoveryCache.getAll(PLAYER_ID).byWorld())
                 .as("saved discoveries should survive unload and be restored by player load")
                 .containsOnlyKeys(OVERWORLD_ID, OTHER_WORLD_ID)
                 .containsEntry(OVERWORLD_ID, Set.of(ANCIENT_CITY))
@@ -89,7 +89,7 @@ class PlayerDiscoveryPersistenceServiceIntegrationTest extends DatabaseIntegrati
         persistenceService.loadPlayer(PLAYER_ID).join();
 
         // Assert
-        assertThat(discoveryCache.getAll(PLAYER_ID))
+        assertThat(discoveryCache.getAll(PLAYER_ID).byWorld())
                 .as("authoritative database load should discard stale cache state")
                 .containsOnlyKeys(OTHER_WORLD_ID)
                 .containsEntry(OTHER_WORLD_ID, Set.of(VILLAGE));

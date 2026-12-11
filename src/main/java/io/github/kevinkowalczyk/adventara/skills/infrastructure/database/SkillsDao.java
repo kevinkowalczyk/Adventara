@@ -1,11 +1,11 @@
 package io.github.kevinkowalczyk.adventara.skills.infrastructure.database;
 
+import io.github.kevinkowalczyk.adventara.skills.domain.model.PlayerSkills;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.Skill;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillSnapshot;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
 
 import java.util.Collection;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -21,10 +21,10 @@ public interface SkillsDao {
      * Loads all skills of the given player from the data store.
      *
      * @param player the UUID of the player whose skills should be loaded
-     * @return a map containing all skills of the player, indexed by
-     *         {@link SkillType}
+     * @return an immutable snapshot of all skills of the player, indexed by
+     *         {@link SkillType}; empty when the player has none
      */
-    Map<SkillType, Skill> getSkills(UUID player);
+    PlayerSkills getSkills(UUID player);
 
     /**
      * Loads a specific skill of the given player from the data store.

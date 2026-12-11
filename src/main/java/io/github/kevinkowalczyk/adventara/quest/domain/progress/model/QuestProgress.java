@@ -13,6 +13,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Structure
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
 import lombok.RequiredArgsConstructor;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -116,6 +117,11 @@ public class QuestProgress {
 
     public synchronized boolean hasReachedMilestone(ObjectiveKey objectiveKey, QuestProgressMileStone milestone) {
         return getMilestone(objectiveKey).getPercentage() >= milestone.getPercentage();
+    }
+
+    /** @return an independent tracker with the same progress and milestones */
+    public synchronized QuestProgress copy() {
+        return new QuestProgress(new HashMap<>(progress), new HashMap<>(milestones));
     }
 
     public synchronized ProgressSnapshot snapshot() {

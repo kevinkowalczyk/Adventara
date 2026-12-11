@@ -1,7 +1,10 @@
 package io.github.kevinkowalczyk.adventara.dialogue.infrastructure.adapter;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
+import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
 
@@ -53,6 +56,8 @@ class PlayerProgressConditionSourceTest {
     @BeforeEach
     void setUp() {
         conditions = new PlayerProgressConditionSource(skillService, statusService, encounterStatusService);
+        lenient().when(encounterStatusService.allFor(PLAYER_ID))
+                .thenReturn(PlayerEncounterStatuses.empty(PLAYER_ID));
     }
 
     @Test
@@ -204,7 +209,7 @@ class PlayerProgressConditionSourceTest {
                 new EncounterCondition("farmer_rescue", EncounterStatus.COMPLETED));
         givenPlayerProgress(Map.of());
         when(encounterStatusService.allFor(PLAYER_ID))
-                .thenReturn(Map.of("farmer_rescue", status));
+                .thenReturn(new PlayerEncounterStatuses(PLAYER_ID, Map.of("farmer_rescue", status)));
 
         // Act
         var choices = getPlayerChoices(node(incomplete, failed, leave, completed));
@@ -228,7 +233,7 @@ class PlayerProgressConditionSourceTest {
                 new EncounterCondition("other_rescue", status));
         givenPlayerProgress(Map.of());
         when(encounterStatusService.allFor(PLAYER_ID))
-                .thenReturn(Map.of("farmer_rescue", status));
+                .thenReturn(new PlayerEncounterStatuses(PLAYER_ID, Map.of("farmer_rescue", status)));
 
         // Act
         var selected = getPlayerDialogue(List.of(fallback, unrelated, matching));
@@ -248,7 +253,7 @@ class PlayerProgressConditionSourceTest {
         DialogueChoice conditionalChoice = choice("Help",
                 new EncounterCondition("farmer_rescue", status));
         givenPlayerProgress(Map.of());
-        when(encounterStatusService.allFor(PLAYER_ID)).thenReturn(Map.of());
+        when(encounterStatusService.allFor(PLAYER_ID)).thenReturn(new PlayerEncounterStatuses(PLAYER_ID, Map.of()));
 
         // Act
         var selected = getPlayerDialogue(List.of(conditional, fallback));
@@ -272,7 +277,7 @@ class PlayerProgressConditionSourceTest {
                 skillLevel(SkillType.COMBAT, 4));
         givenPlayerProgress(Map.of(MATERIALS_QUEST, QuestStatus.COMPLETED), skill(SkillType.COMBAT, 3));
         when(encounterStatusService.allFor(PLAYER_ID))
-                .thenReturn(Map.of("farmer_rescue", EncounterStatus.COMPLETED));
+                .thenReturn(new PlayerEncounterStatuses(PLAYER_ID, Map.of("farmer_rescue", EncounterStatus.COMPLETED)));
 
         // Act
         var choices = getPlayerChoices(node(wrongQuest, eligible, wrongSkill));
@@ -290,8 +295,8 @@ class PlayerProgressConditionSourceTest {
                 new EncounterCondition("farmer_rescue", EncounterStatus.COMPLETED));
         givenPlayerProgress(Map.of());
         when(encounterStatusService.allFor(PLAYER_ID)).thenReturn(
-                Map.of("farmer_rescue", EncounterStatus.INCOMPLETE),
-                Map.of("farmer_rescue", EncounterStatus.COMPLETED));
+                new PlayerEncounterStatuses(PLAYER_ID, Map.of("farmer_rescue", EncounterStatus.INCOMPLETE)),
+                new PlayerEncounterStatuses(PLAYER_ID, Map.of("farmer_rescue", EncounterStatus.COMPLETED)));
 
         // Act
         var before = getPlayerChoices(node(completed));
@@ -308,7 +313,7 @@ class PlayerProgressConditionSourceTest {
         Skill mutableSkill = skill(SkillType.COMBAT, 3);
         givenPlayerProgress(Map.of(MATERIALS_QUEST, QuestStatus.COMPLETED), mutableSkill);
         when(encounterStatusService.allFor(PLAYER_ID))
-                .thenReturn(Map.of("farmer_rescue", EncounterStatus.FAILED));
+                .thenReturn(new PlayerEncounterStatuses(PLAYER_ID, Map.of("farmer_rescue", EncounterStatus.FAILED)));
 
         // Act
         ConditionContext context = conditions.snapshot(PLAYER_ID);
@@ -338,7 +343,7 @@ class PlayerProgressConditionSourceTest {
     }
 
     private void givenPlayerProgress(Map<QuestId, QuestStatus> questStatuses, Skill... skills) {
-        when(statusService.allFor(PLAYER_ID)).thenReturn(questStatuses);
+        when(statusService.allFor(PLAYER_ID)).thenReturn(new PlayerQuestStatuses(PLAYER_ID, questStatuses));
         when(skillService.snapshotsOf(PLAYER_ID)).thenAnswer(call ->
                 java.util.Arrays.stream(skills).map(Skill::snapshot).toList());
     }

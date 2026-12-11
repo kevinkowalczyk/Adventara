@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.persistence;
 
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
+import io.github.kevinkowalczyk.adventara.skills.domain.model.PlayerSkills;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.Skill;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillSnapshot;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
@@ -37,7 +38,7 @@ class SkillPersistenceServiceTest extends DatabaseIntegrationTest {
 
     @BeforeEach
     void clearCaches() {
-        skillCache.getAllCached().keySet().forEach(skillCache::remove);
+        skillCache.getAllCached().forEach(snapshot -> skillCache.remove(snapshot.player()));
         playerDataCache.clear();
     }
 
@@ -153,9 +154,10 @@ class SkillPersistenceServiceTest extends DatabaseIntegrationTest {
         skillPersistenceService.unloadPlayer(player);
 
         assertThat(skillCache.getAllCached())
-                .doesNotContainKey(player);
+                .extracting(PlayerSkills::player)
+                .doesNotContain(player);
 
-        assertThat(skillsDao.getSkills(player))
+        assertThat(skillsDao.getSkills(player).skills())
                 .isEmpty();
     }
 

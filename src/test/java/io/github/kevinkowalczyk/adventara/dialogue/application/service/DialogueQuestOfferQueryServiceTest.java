@@ -1,6 +1,8 @@
 package io.github.kevinkowalczyk.adventara.dialogue.application.service;
 
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
+import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -244,10 +246,10 @@ class DialogueQuestOfferQueryServiceTest {
             List<Skill> skills,
             Map<String, EncounterStatus> encounterStatuses
     ) {
-        when(statusService.allFor(PLAYER_ID)).thenReturn(questStatuses);
+        when(statusService.allFor(PLAYER_ID)).thenReturn(new PlayerQuestStatuses(PLAYER_ID, questStatuses));
         when(skillService.snapshotsOf(PLAYER_ID)).thenAnswer(call ->
                 skills.stream().map(Skill::snapshot).toList());
-        when(encounterStatusService.allFor(PLAYER_ID)).thenReturn(encounterStatuses);
+        when(encounterStatusService.allFor(PLAYER_ID)).thenReturn(new PlayerEncounterStatuses(PLAYER_ID, encounterStatuses));
     }
 
     private static Dialogue dialogue(String dialogueId, int priority, Map<String, DialogueNode> nodes) {

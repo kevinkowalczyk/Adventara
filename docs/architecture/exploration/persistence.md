@@ -118,13 +118,13 @@ DatabaseWorker
 ExplorationDao.getAll(player)
       │
       ▼
-Map<world UUID, Set<StructureDiscovery>>
+PlayerDiscoveries (grouped by world UUID)
       │
       ▼
 PreparedPlayerDataLoad
       │
       ▼ only if login generation is still current
-PlayerDiscoveryCache.replaceAll(...)
+PlayerDiscoveryCache.replaceAll(PlayerDiscoveries)
 ```
 
 The database query and cache mutation are intentionally separated.
@@ -132,7 +132,7 @@ The database query and cache mutation are intentionally separated.
 for example when a player joins, leaves, and rejoins before the first query
 finishes.
 
-`replaceAll(...)` is authoritative rather than additive. It removes stale
+`replaceAll(PlayerDiscoveries)` is authoritative rather than additive. It removes stale
 in-memory discoveries and installs defensive concurrent copies of the loaded
 state.
 

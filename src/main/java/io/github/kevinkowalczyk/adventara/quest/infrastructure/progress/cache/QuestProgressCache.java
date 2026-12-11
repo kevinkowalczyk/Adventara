@@ -3,11 +3,12 @@ package io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestProgressStore;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
+import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.PlayerQuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -32,8 +33,8 @@ public final class QuestProgressCache implements QuestProgressStore {
         playerDataCache.markDirty(player);
     }
 
-    public void putAll(UUID player, Map<QuestId, QuestProgress> progressByQuest) {
-        cache.put(player, new ConcurrentHashMap<>(progressByQuest));
+    public void putAll(PlayerQuestProgress snapshot) {
+        cache.put(snapshot.player(), new ConcurrentHashMap<>(snapshot.quests()));
     }
 
     @Override
@@ -44,22 +45,25 @@ public final class QuestProgressCache implements QuestProgressStore {
     }
 
     @Override
-    public Map<QuestId, QuestProgress> getAll(UUID player) {
-
-        Map<QuestId, QuestProgress> progresses = cache.get(player);
-        return progresses == null ? Map.of() : Map.copyOf(progresses);
+    public PlayerQuestProgress getAll(UUID player) {
+        return snapshotOf(player, cache.get(player));
     }
 
-    public Map<QuestId, QuestProgress> remove(UUID player) {
+    public PlayerQuestProgress remove(UUID player) {
         pendingRemovals.remove(player);
-        Map<QuestId, QuestProgress> removed = cache.remove(player);
-        return removed == null ? Map.of() : Map.copyOf(removed);
+        return snapshotOf(player, cache.remove(player));
     }
 
-    public Map<UUID, Map<QuestId, QuestProgress>> getAllCached() {
-        Map<UUID, Map<QuestId, QuestProgress>> snapshot = new HashMap<>();
-        cache.forEach((player, progresses) -> snapshot.put(player, Map.copyOf(progresses)));
-        return Map.copyOf(snapshot);
+    public List<PlayerQuestProgress> getAllCached() {
+        return List.copyOf(cache.entrySet().stream()
+                .map(entry -> snapshotOf(entry.getKey(), entry.getValue()))
+                .toList());
+    }
+
+    private static PlayerQuestProgress snapshotOf(UUID player, Map<QuestId, QuestProgress> progresses) {
+        return progresses == null
+                ? PlayerQuestProgress.empty(player)
+                : new PlayerQuestProgress(player, progresses);
     }
 
     @Override

@@ -86,7 +86,7 @@ If a cached tracker references a definition that no longer exists, it is skipped
 
 - `currentProgress` returns one objective count, or zero when nothing is tracked.
 - `progressOf` returns an immutable objective map, or an empty map when no tracker exists.
-- `allProgressOf` returns immutable objective maps for every tracked quest of the player.
+- `allProgressOf` returns a `PlayerQuestProgress` snapshot of every tracked quest of the player; its trackers are independent copies.
 
 Callers never receive the live `QuestProgress` tracker, so presentation and other features cannot mutate gameplay state. An absent tracker is a defined state, not `null`.
 
@@ -105,8 +105,8 @@ UUID -> quest key -> QuestProgress
 ```
 
 - `put` is a gameplay change and marks the player dirty.
-- `putAll` replaces one player's state without marking it dirty; it is the load path.
-- `remove` unloads all progress for one player.
+- `putAll(PlayerQuestProgress)` replaces one player's state without marking it dirty; it is the load path.
+- `remove` unloads all progress for one player and returns it as a `PlayerQuestProgress`.
 - `removeProgress` removes one lifecycle-owned tracker, records it as a pending removal for the next save and marks the player dirty.
 - collection reads return unmodifiable map copies.
 

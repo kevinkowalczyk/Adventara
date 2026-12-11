@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
+import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.PlayerQuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
@@ -59,9 +60,10 @@ public class QuestProgressService implements QuestProgressQuery, QuestProgressRe
     }
 
     @Override
-    public Map<QuestId, Map<ObjectiveKey, Integer>> allProgressOf(UUID player) {
-        return store.getAll(player).entrySet().stream()
-                .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, entry -> entry.getValue().asMap()));
+    public PlayerQuestProgress allProgressOf(UUID player) {
+        Map<QuestId, QuestProgress> copies = store.getAll(player).quests().entrySet().stream()
+                .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, entry -> entry.getValue().copy()));
+        return new PlayerQuestProgress(player, copies);
     }
 
     @Override
@@ -94,7 +96,7 @@ public class QuestProgressService implements QuestProgressQuery, QuestProgressRe
     @Override
     public void onBlockBreak(UUID player, BlockSource source) {
         Objects.requireNonNull(source, "source");
-        store.getAll(player).forEach((questId, progress) ->
+        store.getAll(player).quests().forEach((questId, progress) ->
                 updateQuestProgress(player, questId, progress,
                         (quest, tracker) -> tracker.registerBlockBreak(source, quest.objectives())));
     }
@@ -103,7 +105,7 @@ public class QuestProgressService implements QuestProgressQuery, QuestProgressRe
     public void onEntityKill(UUID player, EnemyKey source, WorldPosition deathPosition) {
         Objects.requireNonNull(source, "source");
         Objects.requireNonNull(deathPosition, "deathPosition");
-        store.getAll(player).forEach((questId, progress) ->
+        store.getAll(player).quests().forEach((questId, progress) ->
                 updateQuestProgress(player, questId, progress,
                         (quest, tracker) -> tracker.registerEntityKill(
                                 source, quest.objectives(), deathPosition)));
@@ -112,7 +114,7 @@ public class QuestProgressService implements QuestProgressQuery, QuestProgressRe
     @Override
     public void onStructureDiscovery(UUID player, StructureType structure) {
         Objects.requireNonNull(structure, "structure");
-        store.getAll(player).forEach((questId, progress) ->
+        store.getAll(player).quests().forEach((questId, progress) ->
                 updateQuestProgress(player, questId, progress,
                         (quest, tracker) -> tracker.registerStructureDiscovery(
                                 structure, quest.objectives())));

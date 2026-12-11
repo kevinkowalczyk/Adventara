@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.PlayerCampaignStatuses;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -41,12 +42,12 @@ class CampaignStatusInitializationServiceTest {
 
     @Test
     void initializeMissing_ShouldPersistAndCacheLockedStatusForUnknownCampaignsOnly() {
-        store.putAll(player, Map.of(STORY, CampaignStatus.COMPLETED));
+        store.putAll(new PlayerCampaignStatuses(player, Map.of(STORY, CampaignStatus.COMPLETED)));
 
         initializer.initializeMissing(player);
 
         verify(statusRepository).insertInitial(player, List.of(PLAYTEST));
-        assertThat(store.getAll(player))
+        assertThat(store.getAll(player).statuses())
                 .as("existing statuses must not be overwritten")
                 .containsEntry(STORY, CampaignStatus.COMPLETED)
                 .containsEntry(PLAYTEST, CampaignStatus.LOCKED);
@@ -57,8 +58,8 @@ class CampaignStatusInitializationServiceTest {
 
     @Test
     void initializeMissing_ShouldSkipRepositoryWhenEveryCampaignIsKnown() {
-        store.putAll(player, Map.of(
-                STORY, CampaignStatus.LOCKED, PLAYTEST, CampaignStatus.AVAILABLE));
+        store.putAll(new PlayerCampaignStatuses(player, Map.of(
+                STORY, CampaignStatus.LOCKED, PLAYTEST, CampaignStatus.AVAILABLE)));
 
         initializer.initializeMissing(player);
 
@@ -72,7 +73,7 @@ class CampaignStatusInitializationServiceTest {
 
         assertThatThrownBy(() -> initializer.initializeMissing(player))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(store.getAll(player)).isEmpty();
+        assertThat(store.getAll(player).statuses()).isEmpty();
     }
 
     private static Campaign campaign(CampaignId id) {

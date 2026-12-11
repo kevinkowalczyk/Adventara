@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
+import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.PlayerQuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -205,7 +206,7 @@ class QuestProgressServiceUnitTest {
         // Arrange
         UUID playerId = UUID.randomUUID();
         QuestProgress orphanedProgress = org.mockito.Mockito.mock(QuestProgress.class);
-        when(questProgressCache.getAll(playerId)).thenReturn(Map.of(QUEST_KEY, orphanedProgress));
+        when(questProgressCache.getAll(playerId)).thenReturn(new PlayerQuestProgress(playerId, Map.of(QUEST_KEY, orphanedProgress)));
         when(questService.getQuest(QUEST_KEY)).thenReturn(Optional.empty());
 
         // Act
@@ -327,14 +328,20 @@ class QuestProgressServiceUnitTest {
         // Arrange
         UUID playerId = UUID.randomUUID();
         QuestProgress tracker = progressWith(OBJECTIVE_KEY, HALF_PROGRESS);
-        when(questProgressCache.getAll(playerId)).thenReturn(Map.of(QUEST_KEY, tracker));
+        when(questProgressCache.getAll(playerId)).thenReturn(new PlayerQuestProgress(playerId, Map.of(QUEST_KEY, tracker)));
 
         // Act
-        Map<QuestId, Map<ObjectiveKey, Integer>> progress = questProgressService.allProgressOf(playerId);
+        PlayerQuestProgress progress = questProgressService.allProgressOf(playerId);
 
         // Assert
-        assertThat(progress).as("all cached quest trackers should be returned as snapshots")
-                .containsExactlyEntriesOf(Map.of(QUEST_KEY, Map.of(OBJECTIVE_KEY, HALF_PROGRESS)));
+        assertThat(progress.quests()).as("all cached quest trackers should be returned")
+                .containsOnlyKeys(QUEST_KEY);
+        assertThat(progress.amountsOf(QUEST_KEY)).as("objective counts should be returned as a snapshot")
+                .containsExactlyEntriesOf(Map.of(OBJECTIVE_KEY, HALF_PROGRESS));
+        assertThat(progress.find(QUEST_KEY)).as("returned trackers should be independent copies")
+                .isPresent()
+                .get()
+                .isNotSameAs(tracker);
     }
 
     @Test
@@ -355,14 +362,14 @@ class QuestProgressServiceUnitTest {
     }
 
     private void givenActiveProgress(UUID playerId, Quest quest, QuestProgress progress) {
-        when(questProgressCache.getAll(playerId)).thenReturn(Map.of(QUEST_KEY, progress));
+        when(questProgressCache.getAll(playerId)).thenReturn(new PlayerQuestProgress(playerId, Map.of(QUEST_KEY, progress)));
         when(questService.getQuest(QUEST_KEY)).thenReturn(Optional.of(quest));
     }
 
     /** Adds a delivery tracker and definition with the requested current amount. */
     private void givenDeliveryProgress(UUID playerId, int amount) {
         when(questProgressCache.getAll(playerId))
-                .thenReturn(Map.of(QUEST_KEY, progressWith(OBJECTIVE_KEY, amount)));
+                .thenReturn(new PlayerQuestProgress(playerId, Map.of(QUEST_KEY, progressWith(OBJECTIVE_KEY, amount))));
         when(questService.getQuest(QUEST_KEY)).thenReturn(Optional.of(questWithDeliveryObjective()));
     }
 

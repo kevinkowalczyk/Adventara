@@ -25,7 +25,7 @@ public class QuestStatusMaintenanceService implements QuestStatusInitializer, Qu
 
     @Override
     public void initializeMissing(UUID player) {
-        Set<QuestId> known = store.getAll(player).keySet();
+        Set<QuestId> known = store.getAll(player).statuses().keySet();
         List<QuestId> missing = catalog.playableQuests().keySet().stream()
                 .filter(questId -> !known.contains(questId))
                 .toList();

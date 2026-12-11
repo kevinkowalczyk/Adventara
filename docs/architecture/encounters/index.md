@@ -119,7 +119,7 @@ unchanged; unknown keys are ignored. Empty effective saves do not create players
 The status batch is transactional, so a failed statement rolls back all status
 changes in that call. Player creation happens before the status transaction.
 
-`readPlayerEncounters` returns every registered definition and defaults missing
+`readPlayerEncounters` returns a `PlayerEncounterStatuses` with every registered definition, defaulting missing
 player statuses to `INCOMPLETE`. It does not create players or status rows. Results
 are immutable snapshots. These synchronous database operations belong on the
 shared `DatabaseWorker` when wired into player lifecycle or dialogue services;
@@ -131,12 +131,12 @@ by dialogue conditions without database access.
 
 `EncounterCache` follows the `CampaignCache` API and groups outcomes by player UUID
 and encounter definition key. `put` marks the existing `PlayerDataCache` dirty only
-when a status changes. `putAll` merges loaded data without overwriting cached
+when a status changes. `putAll(PlayerEncounterStatuses)` merges loaded data without overwriting cached
 values or creating a dirty mark; empty loads do not create a player entry.
 
 `EncounterCache` serializes mutations per player with `ConcurrentMap.compute`
-and publishes immutable inner maps. Reads and removal return detached immutable
-snapshots, and `getAllCached` also freezes the outer map. Each player's snapshot is
+and publishes immutable data. Reads and removal return detached immutable
+`PlayerEncounterStatuses` records, and `getAllCached` returns an immutable list of them. Each player's snapshot is
 consistent, but the combined snapshot is not globally atomic across players.
 Missing data returns an empty optional or map rather than a default outcome.
 

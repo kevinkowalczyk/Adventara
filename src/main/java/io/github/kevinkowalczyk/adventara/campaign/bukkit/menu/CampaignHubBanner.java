@@ -55,7 +55,7 @@ public class CampaignHubBanner implements HubBannerProvider {
 
         Campaign campaign = tracked.get();
         List<QuestId> quests = campaign.getQuests() == null ? List.of() : campaign.getQuests();
-        Map<QuestId, QuestStatus> statuses = questStatuses.allFor(player);
+        Map<QuestId, QuestStatus> statuses = questStatuses.allFor(player).statuses();
         int completed = (int) quests.stream()
                 .filter(quest -> statuses.get(quest) == QuestStatus.COMPLETED)
                 .count();

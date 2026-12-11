@@ -4,6 +4,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerRepository;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
+import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.PlayerQuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.ProgressSnapshot;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.persistence.QuestDefinitionRepository;
@@ -28,11 +29,11 @@ public class QuestProgressDaoJooqImpl implements QuestProgressDao {
     private final QuestDefinitionRepository questDefinitionRepository;
 
     @Override
-    public Map<QuestId, QuestProgress> getActiveQuestProgress(final UUID player) {
+    public PlayerQuestProgress getActiveQuestProgress(final UUID player) {
         OptionalLong playerId = playerRepository.findId(player);
 
         if (playerId.isEmpty()) {
-            return Map.of();
+            return PlayerQuestProgress.empty(player);
         }
 
         Result<Record4<String, String, Integer, String>> rows = dsl
@@ -76,7 +77,7 @@ public class QuestProgressDaoJooqImpl implements QuestProgressDao {
                     )
             );
         }
-        return questProgressMap;
+        return new PlayerQuestProgress(player, questProgressMap);
     }
 
     @Override

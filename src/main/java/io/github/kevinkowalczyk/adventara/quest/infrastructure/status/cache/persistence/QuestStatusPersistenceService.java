@@ -3,10 +3,10 @@ package io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.per
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerDataPart;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PreparedPlayerDataLoad;
+import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.QuestStatusCache;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.database.QuestStatusDao;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.database.model.QuestStatusSqlRecord;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -60,14 +60,8 @@ public class QuestStatusPersistenceService implements PlayerDataPart {
     public CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player) {
         return worker.submit(() -> {
             try {
-                Map<QuestId, QuestStatus> statuses = statusDao.getQuestStatuses(player)
-                        .stream()
-                        .collect(Collectors.toMap(
-                                QuestStatusSqlRecord::questId,
-                                QuestStatusSqlRecord::questStatus
-                        ));
-
-                return () -> statusCache.putAll(player, statuses);
+                PlayerQuestStatuses statuses = statusDao.getPlayerStatuses(player);
+                return () -> statusCache.putAll(statuses);
             } catch (DataAccessException e) {
                 log.error(
                         "Failed to load quest statuses for player {}",
@@ -90,8 +84,7 @@ public class QuestStatusPersistenceService implements PlayerDataPart {
     @Override
     public void savePlayer(UUID player) {
         try {
-            Map<QuestId, QuestStatus> statusMap = statusCache.getAll(player);
-            statusDao.savePlayer(player, statusMap);
+            statusDao.savePlayer(statusCache.getAll(player));
         } catch (DataAccessException e) {
             log.error(
                     "Failed to save quest status for player {}",
@@ -113,20 +106,20 @@ public class QuestStatusPersistenceService implements PlayerDataPart {
      */
     public void saveAll() {
         worker.call(() -> {
-            Map<UUID, Map<QuestId, QuestStatus>> statusMap = statusCache.getAllCached();
+            List<PlayerQuestStatuses> cached = statusCache.getAllCached();
 
-            if (statusMap.isEmpty()) {
+            if (cached.isEmpty()) {
                 return null;
             }
 
             List<Exception> failures = new ArrayList<>();
-            statusMap.forEach((player, statuses) -> {
+            cached.forEach(snapshot -> {
                 try {
-                    statusDao.savePlayer(player, statuses);
+                    statusDao.savePlayer(snapshot);
                 } catch (Exception ex) {
                     log.error(
                             "Failed to save quest status for player {}",
-                            player,
+                            snapshot.player(),
                             ex
                     );
                     failures.add(ex);

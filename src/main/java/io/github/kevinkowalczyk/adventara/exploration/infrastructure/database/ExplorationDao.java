@@ -1,9 +1,9 @@
 package io.github.kevinkowalczyk.adventara.exploration.infrastructure.database;
 
+import io.github.kevinkowalczyk.adventara.exploration.domain.model.PlayerDiscoveries;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureDiscovery;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -42,8 +42,8 @@ public interface ExplorationDao {
      * Returns all discoveries of a player grouped by world UUID. This is used
      * during player loading to restore the complete in-memory discovery cache
      * without requiring Bukkit world access. Unknown players return an empty
-     * map and are not created as a side effect.
+     * snapshot and are not created as a side effect.
      */
-    Map<UUID, Set<StructureDiscovery>> getAll(UUID player);
+    PlayerDiscoveries getAll(UUID player);
 
 }

@@ -1,6 +1,8 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
+import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
+import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.PlayerQuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestProgressQuery;
 import java.util.HashMap;
@@ -32,7 +34,11 @@ public final class InMemoryQuestProgressQuery implements QuestProgressQuery {
     }
 
     @Override
-    public Map<QuestId, Map<ObjectiveKey, Integer>> allProgressOf(UUID player) {
-        return Map.copyOf(snapshots.getOrDefault(player, Map.of()));
+    public PlayerQuestProgress allProgressOf(UUID player) {
+        Map<QuestId, QuestProgress> quests = snapshots.getOrDefault(player, Map.of()).entrySet().stream()
+                .collect(Collectors.toUnmodifiableMap(
+                        Map.Entry::getKey,
+                        entry -> new QuestProgress(entry.getValue(), Map.of())));
+        return new PlayerQuestProgress(player, quests);
     }
 }

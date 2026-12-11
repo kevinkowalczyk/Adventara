@@ -44,7 +44,7 @@ public class DiscoveredStructuresProvider implements AchievementRequirementProvi
             case AchievementTarget.Structure structure -> structure.value();
             default -> throw new IllegalArgumentException("Not a structure measurement: " + key);
         };
-        Set<String> discoveredStructureIds = discoveries.discoveriesOf(playerId).entrySet().stream()
+        Set<String> discoveredStructureIds = discoveries.discoveriesOf(playerId).byWorld().entrySet().stream()
                 .flatMap(world -> world.getValue().stream()
                         .filter(discovery -> selectedType == null
                                 || discovery.type() == selectedType)

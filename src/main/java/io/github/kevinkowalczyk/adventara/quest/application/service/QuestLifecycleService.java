@@ -129,7 +129,7 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
     @Override
     public void unlockEligible(UUID player, Collection<QuestId> questIds) {
         RequirementContext context = requirementContexts.forPlayer(player);
-        Set<QuestId> lockedQuests = statusStore.getAll(player).entrySet().stream()
+        Set<QuestId> lockedQuests = statusStore.getAll(player).statuses().entrySet().stream()
                 .filter(entry -> entry.getValue() == QuestStatus.LOCKED)
                 .map(Map.Entry::getKey)
                 .collect(Collectors.toUnmodifiableSet());

@@ -44,8 +44,8 @@ class CampaignStateQueryServiceTest {
 
     @Test
     void getCampaignStatuses_ShouldReturnImmutableSnapshot() {
-        assertThat(query.getCampaignStatuses(player)).containsOnlyKeys(STORY, PLAYTEST, SIDE);
-        assertThatThrownBy(() -> query.getCampaignStatuses(player).clear())
+        assertThat(query.getCampaignStatuses(player).statuses()).containsOnlyKeys(STORY, PLAYTEST, SIDE);
+        assertThatThrownBy(() -> query.getCampaignStatuses(player).statuses().clear())
                 .isInstanceOf(UnsupportedOperationException.class);
     }
 

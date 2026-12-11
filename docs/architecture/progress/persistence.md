@@ -24,7 +24,7 @@ Numeric foreign keys keep repeated rows smaller than UUID and quest-key text. Th
 
 ### Loading
 
-`getActiveQuestProgress(player)` joins progress rows with quest definitions and groups rows into one `QuestProgress` per quest key. Deprecated definitions are filtered out.
+`getActiveQuestProgress(player)` joins progress rows with quest definitions, groups rows into one `QuestProgress` per quest key and returns them as a `PlayerQuestProgress`. Deprecated definitions are filtered out.
 
 Missing players and missing rows return empty maps or optionals. They are normal absence states.
 

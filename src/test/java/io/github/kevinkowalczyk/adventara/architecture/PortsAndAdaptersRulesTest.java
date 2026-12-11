@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.architecture;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -20,6 +21,7 @@ import io.github.kevinkowalczyk.adventara.shared.domain.DomainEvent;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
@@ -109,6 +111,22 @@ class PortsAndAdaptersRulesTest {
             .andShould().haveModifier(JavaModifier.FINAL)
             .because("cache adapters are concrete in-memory state holders, not substitutable"
                     + " abstractions; their ports are the contracts");
+
+    /**
+     * Per-player cache accessors return immutable per-player records instead of maps, so callers
+     * never handle nested maps. {@code PlayerDataCache} has no such accessors and needs no
+     * exception.
+     */
+    @ArchTest
+    static final ArchRule cacheSnapshotAccessorsShouldNotReturnMaps = methods()
+            .that().arePublic()
+            .and().areDeclaredInClassesThat().haveSimpleNameEndingWith("Cache")
+            .and().areDeclaredInClassesThat().resideInAPackage("..cache..")
+            .and().haveNameMatching("getAll|getAllCached|remove")
+            .should().notHaveRawReturnType(Map.class)
+            .allowEmptyShould(false)
+            .because("per-player cache snapshots are records such as PlayerQuestStatuses;"
+                    + " returning a Map exposes nested per-player maps to callers");
 
     @ArchTest
     static final ArchRule featurePortCoordinationShouldBelongToTheApplication = classes()
