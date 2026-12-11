@@ -9,59 +9,92 @@ import io.github.kevinkowalczyk.adventara.skills.domain.model.LevelUpResult;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.XpSource;
 import io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.MockBukkitTestBase;
+import java.util.UUID;
 import net.kyori.adventure.bossbar.BossBar;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.mockbukkit.mockbukkit.entity.PlayerMock;
 
+/**
+ * Reference MockBukkit adapter test: the base class starts the global server and holds the
+ * MockBukkit resource lock; time advances only through scheduler ticks. See docs/testing.md.
+ */
 class BossBarTrackerMockBukkitTest extends MockBukkitTestBase {
 
-    @Test
-    void experienceGainCreatesAndEventuallyHidesPlayerBossbar() {
-        var player = server.addPlayer("Miner");
-        BossBarTracker tracker = new BossBarTracker(new PlayerTaskCoalescer(plugin), plugin);
-        ExperienceGainEvent event = event(player.getUniqueId(), SkillType.MINING, 250,
-                new LevelUpResult(0, 3, Experience.fromWholeXp(25),
-                        Experience.fromWholeXp(100)));
+    private PlayerMock player;
+    private BossBarTracker tracker;
 
-        tracker.queueUpdate(player, event);
-        server.getScheduler().performTicks(2);
-
-        assertThat(player.getBossBars()).hasSize(1);
-        BossBar bossBar = player.getBossBars().iterator().next();
-        assertThat(bossBar.progress()).isEqualTo(0.25f);
-        assertThat(plain(bossBar.name())).contains("MINING", "Lvl 3", "25/100");
-        server.getScheduler().performTicks(60);
-        assertThat(player.getBossBars()).isEmpty();
+    @BeforeEach
+    void createTracker() {
+        player = server.addPlayer("Miner");
+        tracker = new BossBarTracker(new PlayerTaskCoalescer(plugin), plugin);
     }
 
-    @Test
-    void coalescedUpdatesRenderTheLatestPendingExperienceEvent() {
-        var player = server.addPlayer("RapidMiner");
-        BossBarTracker tracker = new BossBarTracker(new PlayerTaskCoalescer(plugin), plugin);
-        ExperienceGainEvent first = event(player.getUniqueId(), SkillType.MINING, 100,
-                new LevelUpResult(1, 2, Experience.fromWholeXp(10),
-                        Experience.fromWholeXp(100)));
-        ExperienceGainEvent latest = event(player.getUniqueId(), SkillType.COMBAT, 400,
-                new LevelUpResult(8, 9, Experience.fromWholeXp(80),
-                        Experience.fromWholeXp(100)));
+    @Nested
+    class QueueUpdate {
 
-        tracker.queueUpdate(player, first);
-        tracker.queueUpdate(player, latest);
-        server.getScheduler().performTicks(2);
+        @Test
+        void showsTheSkillProgressOnAPlayerBossbar() {
+            // Arrange
+            ExperienceGainEvent event = event(SkillType.MINING, 250, new LevelUpResult(0, 3,
+                    Experience.fromWholeXp(25), Experience.fromWholeXp(100)));
 
-        assertThat(player.getBossBars()).hasSize(1);
-        BossBar bossBar = player.getBossBars().iterator().next();
-        assertThat(plain(bossBar.name())).contains("COMBAT", "Lvl 9", "80/100");
-        assertThat(bossBar.progress()).isEqualTo(0.8f);
-        assertThat(bossBar.color()).isEqualTo(BossBar.Color.RED);
+            // Act
+            tracker.queueUpdate(player, event);
+            server.getScheduler().performTicks(2);
+
+            // Assert
+            assertThat(player.getBossBars()).hasSize(1);
+            BossBar bossBar = player.getBossBars().iterator().next();
+            assertThat(bossBar.progress()).isEqualTo(0.25f);
+            assertThat(plain(bossBar.name())).contains("MINING", "Lvl 3", "25/100");
+        }
+
+        @Test
+        void hidesTheBossbarAgainAfterItsDisplayTime() {
+            // Arrange
+            tracker.queueUpdate(player, event(SkillType.MINING, 250, new LevelUpResult(0, 3,
+                    Experience.fromWholeXp(25), Experience.fromWholeXp(100))));
+            server.getScheduler().performTicks(2);
+
+            // Act
+            server.getScheduler().performTicks(60);
+
+            // Assert
+            assertThat(player.getBossBars()).isEmpty();
+        }
+
+        @Test
+        void rendersOnlyTheLatestOfSeveralPendingEvents() {
+            // Arrange
+            ExperienceGainEvent first = event(SkillType.MINING, 100, new LevelUpResult(1, 2,
+                    Experience.fromWholeXp(10), Experience.fromWholeXp(100)));
+            ExperienceGainEvent latest = event(SkillType.COMBAT, 400, new LevelUpResult(8, 9,
+                    Experience.fromWholeXp(80), Experience.fromWholeXp(100)));
+
+            // Act
+            tracker.queueUpdate(player, first);
+            tracker.queueUpdate(player, latest);
+            server.getScheduler().performTicks(2);
+
+            // Assert
+            assertThat(player.getBossBars()).hasSize(1);
+            BossBar bossBar = player.getBossBars().iterator().next();
+            assertThat(plain(bossBar.name())).contains("COMBAT", "Lvl 9", "80/100");
+            assertThat(bossBar.progress()).isEqualTo(0.8f);
+            assertThat(bossBar.color()).isEqualTo(BossBar.Color.RED);
+        }
     }
 
-    private static ExperienceGainEvent event(java.util.UUID player, SkillType skill, int amount,
-            LevelUpResult result) {
-        return new ExperienceGainEvent(player, amount, skill, XpSource.BLOCK_BREAK, result);
+    private ExperienceGainEvent event(SkillType skill, int amount, LevelUpResult result) {
+        UUID playerId = player.getUniqueId();
+        return new ExperienceGainEvent(playerId, amount, skill, XpSource.BLOCK_BREAK, result);
     }
 
-    private static String plain(net.kyori.adventure.text.Component component) {
+    private static String plain(Component component) {
         return PlainTextComponentSerializer.plainText().serialize(component);
     }
 }

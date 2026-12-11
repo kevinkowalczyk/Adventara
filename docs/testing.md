@@ -1,0 +1,67 @@
+# Testing
+
+How Adventara's tests are written. The rules keep the suite fast, readable and safe to run in
+parallel. Build and test with:
+
+```bash
+JAVA_HOME=/path/to/jdk-25 mvn -o test
+```
+
+## Every test
+
+- **Arrange / Act / Assert.** Each test body has `// Arrange`, `// Act` and `// Assert` comments.
+  Leave out a section that would be empty. Use `// Act & Assert` only for one-liners such as
+  `assertThatThrownBy(...)`.
+- **`@Nested` per behaviour.** Group the tests of a class in `@Nested` classes named after the
+  method or behaviour under test (`class Save`, `class LoadPlayer`, `class Unload`). Test method
+  names say what happens: `returnsAnEmptyMapForAPlayerWithoutSkills`. `@DisplayName` is optional.
+- **No shared mutable state.** No mutable `static` fields, no state carried from one test to the
+  next. Every test builds what it needs in instance fields or in its Arrange section.
+- **No real waiting.** No `Thread.sleep`, no polling, no wall-clock timeouts. Use
+  `ManualExecutor`, `QueuedPlayerTaskScheduler`, `MutableClock`, `DatabaseWorkers.inline()` or
+  `DatabaseWorkers.manual(...)` from `testsupport`, or MockBukkit scheduler ticks.
+- **Parallel-safe.** Tests must pass when classes and methods run concurrently.
+- **No behaviour changes for tests.** Only add a small seam to main code when there is no other
+  way, and call it out in the pull request.
+
+## Test types
+
+| Type | What it covers | How | Reference |
+|------|----------------|-----|-----------|
+| Unit | Domain, application services, caches, lifecycle | Plain constructors, real in-memory caches or small fakes of outbound ports from `testsupport`. Mockito only where a fake would be clearly worse. | [`SkillQueryServiceTest`][unit] |
+| DAO | jOOQ repositories and DAOs | Real SQLite through `TestDatabase`: a fresh, migrated in-memory database per test. No Spring. | [`SkillDaoTest`][dao] |
+| Integration | Real services, caches and DAOs working together | Wired by hand against a per-test `TestDatabase`. No Spring. Milliseconds per test. | [`SkillPersistenceServiceTest`][integration] |
+| MockBukkit adapter | Listeners, menus, commands and platform adapters in `..bukkit..` packages | Extend `MockBukkitTestBase`, which starts the server and holds the `mockbukkit` resource lock. Only `..bukkit..` tests use MockBukkit. | [`BossBarTrackerMockBukkitTest`][mockbukkit] |
+| Wiring smoke | That the Spring beans fit together | Starts the real configuration once and checks that beans resolve. The only tests that use Spring. | [`ApplicationWiringSmokeTest`][wiring] |
+| Architecture | Package and layer rules | ArchUnit rules in the `architecture` test package. | [`architecture`][architecture] |
+
+### Databases
+
+```java
+@RegisterExtension
+final TestDatabase database = TestDatabase.inMemory();
+
+private final SkillsDao skillsDao =
+        new SkillsDaoJooqImpl(database.dsl(), new PlayerRepositoryJooqImpl(database.dsl()));
+```
+
+JUnit creates a new test instance per method, so each test gets its own database. It is closed
+after the test. Never share a database between tests.
+
+### MockBukkit
+
+MockBukkit has one global server, so MockBukkit tests must never run at the same time. Extending
+`MockBukkitTestBase` takes care of that through `@ResourceLock(MockBukkitTestBase.MOCKBUKKIT)`.
+Advance time with `server.getScheduler().performTicks(...)`, never by sleeping.
+
+### Spring
+
+Core logic never needs a Spring context. If a test only autowires beans to call them, construct
+them instead. Spring stays in the wiring smoke tests.
+
+[unit]: https://github.com/kevinkowalczyk/Adventara/blob/main/src/test/java/io/github/kevinkowalczyk/adventara/skills/application/service/SkillQueryServiceTest.java
+[dao]: https://github.com/kevinkowalczyk/Adventara/blob/main/src/test/java/io/github/kevinkowalczyk/adventara/skills/infrastructure/database/SkillDaoTest.java
+[integration]: https://github.com/kevinkowalczyk/Adventara/blob/main/src/test/java/io/github/kevinkowalczyk/adventara/skills/infrastructure/cache/persistence/SkillPersistenceServiceTest.java
+[mockbukkit]: https://github.com/kevinkowalczyk/Adventara/blob/main/src/test/java/io/github/kevinkowalczyk/adventara/skills/bukkit/progressbar/BossBarTrackerMockBukkitTest.java
+[wiring]: https://github.com/kevinkowalczyk/Adventara/blob/main/src/test/java/io/github/kevinkowalczyk/adventara/bootstrap/ApplicationWiringSmokeTest.java
+[architecture]: https://github.com/kevinkowalczyk/Adventara/tree/main/src/test/java/io/github/kevinkowalczyk/adventara/architecture

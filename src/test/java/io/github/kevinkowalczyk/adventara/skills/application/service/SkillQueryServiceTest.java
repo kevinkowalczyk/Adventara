@@ -8,75 +8,122 @@ import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillSnapshot;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
 import io.github.kevinkowalczyk.adventara.skills.domain.progression.experience.ExperienceCurve;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemorySkillStore;
+import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+/** Reference unit test: plain constructor, in-memory fake of the outbound port. See docs/testing.md. */
 class SkillQueryServiceTest {
+
     private static final ExperienceCurve CURVE = level -> 1_000L * level;
 
     private final UUID player = UUID.randomUUID();
     private final InMemorySkillStore store = new InMemorySkillStore();
     private final SkillQueryService query = new SkillQueryService(store, CURVE);
 
-    @Test
-    void levelOf_ShouldReturnTheCachedAbilityLevel() {
-        store.put(player, new Skill(7, 0, SkillType.MINING));
+    @Nested
+    class LevelOf {
 
-        assertThat(query.levelOf(player, SkillType.MINING)).isEqualTo(7);
+        @Test
+        void returnsTheStoredLevel() {
+            // Arrange
+            store.put(player, new Skill(7, 0, SkillType.MINING));
+
+            // Act
+            int level = query.levelOf(player, SkillType.MINING);
+
+            // Assert
+            assertThat(level).isEqualTo(7);
+        }
+
+        @Test
+        void isZeroWhenTheSkillIsNotStored() {
+            // Act
+            int level = query.levelOf(player, SkillType.MINING);
+
+            // Assert
+            assertThat(level).isZero();
+        }
     }
 
-    @Test
-    void levelOf_ShouldBeZeroWhenTheSkillIsNotCached() {
-        assertThat(query.levelOf(player, SkillType.MINING)).isZero();
+    @Nested
+    class SnapshotsOf {
+
+        @Test
+        void listsStoredSkillsInSkillTypeOrder() {
+            // Arrange
+            store.put(player, new Skill(3, 50, SkillType.WOODCUTTING));
+            store.put(player, new Skill(9, 10, SkillType.MINING));
+
+            // Act
+            List<SkillSnapshot> snapshots = query.snapshotsOf(player);
+
+            // Assert
+            assertThat(snapshots).containsExactly(
+                    new SkillSnapshot(9, 10, SkillType.MINING),
+                    new SkillSnapshot(3, 50, SkillType.WOODCUTTING));
+        }
+
+        @Test
+        void doesNotReflectLaterChangesToTheLiveSkill() {
+            // Arrange
+            Skill live = new Skill(2, 0, SkillType.MINING);
+            store.put(player, live);
+
+            // Act
+            List<SkillSnapshot> snapshots = query.snapshotsOf(player);
+            live.setLevel(8);
+
+            // Assert
+            assertThat(snapshots).containsExactly(new SkillSnapshot(2, 0, SkillType.MINING));
+        }
     }
 
-    @Test
-    void snapshotsOf_ShouldListLoadedSkillsInSkillTypeOrderAsSnapshots() {
-        store.put(player, new Skill(3, 50, SkillType.WOODCUTTING));
-        store.put(player, new Skill(9, 10, SkillType.MINING));
+    @Nested
+    class ProgressOf {
 
-        assertThat(query.snapshotsOf(player)).containsExactly(
-                new SkillSnapshot(9, 10, SkillType.MINING),
-                new SkillSnapshot(3, 50, SkillType.WOODCUTTING));
+        @Test
+        void coversEverySkillAndDefaultsMissingOnesToLevelOne() {
+            // Arrange
+            store.put(player, new Skill(4, 120, SkillType.COMBAT));
+
+            // Act
+            List<SkillProgress> progress = query.progressOf(player);
+
+            // Assert
+            assertThat(progress).extracting(SkillProgress::skillType).containsExactly(SkillType.values());
+            assertThat(progress).filteredOn(entry -> entry.skillType() == SkillType.COMBAT)
+                    .containsExactly(new SkillProgress(SkillType.COMBAT, 4, 120, 4_000));
+            assertThat(progress).filteredOn(entry -> entry.skillType() == SkillType.MINING)
+                    .containsExactly(new SkillProgress(SkillType.MINING, 1, 0, 1_000));
+        }
+
+        @Test
+        void defaultsASingleMissingSkill() {
+            // Act
+            SkillProgress progress = query.progressOf(player, SkillType.FARMING);
+
+            // Assert
+            assertThat(progress).isEqualTo(new SkillProgress(SkillType.FARMING, 1, 0, 1_000));
+        }
     }
 
-    @Test
-    void snapshotsOf_ShouldNotReflectLaterChangesToTheLiveSkill() {
-        Skill live = new Skill(2, 0, SkillType.MINING);
-        store.put(player, live);
+    @Nested
+    class LoadedProgressOf {
 
-        var snapshots = query.snapshotsOf(player);
-        live.setLevel(8);
+        @Test
+        void listsOnlyStoredSkillsOfThatPlayer() {
+            // Arrange
+            store.put(player, new Skill(2, 5, SkillType.FARMING));
 
-        assertThat(snapshots).containsExactly(new SkillSnapshot(2, 0, SkillType.MINING));
-    }
+            // Act
+            List<SkillProgress> progress = query.loadedProgressOf(player);
+            List<SkillProgress> otherProgress = query.loadedProgressOf(UUID.randomUUID());
 
-    @Test
-    void progressOf_ShouldCoverEverySkillAndDefaultMissingOnesToLevelOne() {
-        store.put(player, new Skill(4, 120, SkillType.COMBAT));
-
-        var progress = query.progressOf(player);
-
-        assertThat(progress).extracting(SkillProgress::skillType)
-                .containsExactly(SkillType.values());
-        assertThat(progress).filteredOn(entry -> entry.skillType() == SkillType.COMBAT)
-                .containsExactly(new SkillProgress(SkillType.COMBAT, 4, 120, 4_000));
-        assertThat(progress).filteredOn(entry -> entry.skillType() == SkillType.MINING)
-                .containsExactly(new SkillProgress(SkillType.MINING, 1, 0, 1_000));
-    }
-
-    @Test
-    void progressOfSingleSkill_ShouldDefaultAMissingSkill() {
-        assertThat(query.progressOf(player, SkillType.FARMING))
-                .isEqualTo(new SkillProgress(SkillType.FARMING, 1, 0, 1_000));
-    }
-
-    @Test
-    void loadedProgressOf_ShouldListOnlyCachedSkills() {
-        store.put(player, new Skill(2, 5, SkillType.FARMING));
-
-        assertThat(query.loadedProgressOf(player))
-                .containsExactly(new SkillProgress(SkillType.FARMING, 2, 5, 2_000));
-        assertThat(query.loadedProgressOf(UUID.randomUUID())).isEmpty();
+            // Assert
+            assertThat(progress).containsExactly(new SkillProgress(SkillType.FARMING, 2, 5, 2_000));
+            assertThat(otherProgress).isEmpty();
+        }
     }
 }

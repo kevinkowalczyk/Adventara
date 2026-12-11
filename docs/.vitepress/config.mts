@@ -98,6 +98,7 @@ export default defineConfig({
           { text: 'Architektur', link: '/architecture/' },
           { text: 'Ports and adapters', link: '/architecture/ports-and-adapters' },
           { text: 'Domain events', link: '/architecture/domain-events' },
+          { text: 'Testing', link: '/testing' },
           { text: 'Campaign', link: '/architecture/campaign/' },
           { text: 'Dialogues', link: '/architecture/dialogue/' },
           { text: 'Exploration', link: '/architecture/exploration/' },
