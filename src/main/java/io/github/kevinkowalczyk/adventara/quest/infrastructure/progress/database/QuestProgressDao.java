@@ -7,6 +7,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgr
 
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 public interface QuestProgressDao {
@@ -42,4 +43,11 @@ public interface QuestProgressDao {
      * @param questId stable external key of a quest that should be deleted
      */
     void removeProgress(UUID player, QuestId questId);
+
+    /** Deletes every stored progress row of the player whose quest is not in {@code keep}.
+     *
+     * @param player Player whose rows are deleted; an unknown player is ignored
+     * @param keep stable keys of the quests whose rows stay; empty deletes all rows of the player
+     */
+    void removeProgressExcept(UUID player, Set<QuestId> keep);
 }

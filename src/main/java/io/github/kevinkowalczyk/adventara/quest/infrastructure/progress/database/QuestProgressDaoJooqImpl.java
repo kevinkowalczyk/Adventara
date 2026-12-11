@@ -186,4 +186,28 @@ public class QuestProgressDaoJooqImpl implements QuestProgressDao {
                 .and(QUEST_PROGRESS.QUEST_DEFINITION_ID.eq(questDefinitionId.getAsLong()))
                 .execute();
     }
+
+    @Override
+    public void removeProgressExcept(UUID player, Set<QuestId> keep) {
+        OptionalLong playerId = playerRepository.findId(player);
+
+        if (playerId.isEmpty()) {
+            return;
+        }
+
+        var deletion = dsl.deleteFrom(QUEST_PROGRESS)
+                .where(QUEST_PROGRESS.PLAYER_ID.eq(playerId.getAsLong()));
+
+        if (keep.isEmpty()) {
+            deletion.execute();
+            return;
+        }
+
+        List<String> keptKeys = keep.stream().map(QuestId::value).toList();
+        deletion.and(QUEST_PROGRESS.QUEST_DEFINITION_ID.notIn(
+                        dsl.select(QUEST_DEFINITIONS.ID)
+                                .from(QUEST_DEFINITIONS)
+                                .where(QUEST_DEFINITIONS.QUEST_KEY.in(keptKeys))))
+                .execute();
+    }
 }
