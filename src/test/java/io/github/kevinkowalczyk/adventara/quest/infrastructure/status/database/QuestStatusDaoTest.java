@@ -1,121 +1,137 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.status.database;
 
-import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
-import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.enums.QuestType;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
+import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.persistence.QuestDefinitionRecord;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.persistence.QuestDefinitionRepository;
-import io.github.kevinkowalczyk.adventara.testsupport.DatabaseIntegrationTest;
-import io.github.kevinkowalczyk.adventara.testsupport.DatabaseIntegrationTestConfig;
+import io.github.kevinkowalczyk.adventara.testsupport.TestDaos;
+import io.github.kevinkowalczyk.adventara.testsupport.TestDatabase;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.ContextConfiguration;
 
-@ContextConfiguration(classes = DatabaseIntegrationTestConfig.class)
-class QuestStatusDaoTest extends DatabaseIntegrationTest {
+/** DAO test on real SQLite: a fresh, migrated database per test, no Spring. See docs/testing.md. */
+class QuestStatusDaoTest {
 
-    @Autowired
-    private QuestStatusDao questStatusDao;
+    @RegisterExtension
+    final TestDatabase database = TestDatabase.inMemory();
 
-    @Autowired
-    private QuestDefinitionRepository questDefinitionRepository;
+    private final TestDaos daos = new TestDaos(database);
+    private final QuestStatusDaoJooqImpl questStatusDao = daos.questStatuses;
 
-    private UUID player;
-    private UUID player2;
+    private final UUID player = UUID.randomUUID();
+    private final UUID player2 = UUID.randomUUID();
 
-    private Quest quest;
-    private Quest quest2;
+    private final Quest quest = createQuest("test", "Test", QuestType.FIGHTING);
+    private final Quest quest2 = createQuest("test-2", "Test2", QuestType.FARMING);
 
-    @BeforeEach
-    void setUp() {
-        player = UUID.randomUUID();
-        player2 = UUID.randomUUID();
+    @Nested
+    class InsertInitial {
 
-        quest = createQuest("test", "Test", QuestType.FIGHTING);
-        quest2 = createQuest("test-2", "Test2", QuestType.FARMING);
+        @Test
+        void insertsTheLockedStatusForEveryGivenQuest() {
+            // Arrange
+            createQuestDefinitions();
 
-        createQuestDefinition(quest);
-        createQuestDefinition(quest2);
+            // Act
+            questStatusDao.insertInitial(player, allQuestIds());
+
+            // Assert
+            assertThat(questStatusDao.getQuestStatus(player, quest.id())).isEqualTo(QuestStatus.LOCKED);
+            assertThat(questStatusDao.getQuestStatus(player, quest2.id())).isEqualTo(QuestStatus.LOCKED);
+        }
     }
 
-    @Test
-    void shouldInsertQuestStatuses() {
-        questStatusDao.insertInitial(player, allQuestIds());
+    @Nested
+    class SavePlayer {
 
-        assertEquals(
-                QuestStatus.LOCKED,
-                questStatusDao.getQuestStatus(player, quest.id()));
+        @ParameterizedTest
+        @EnumSource(QuestStatus.class)
+        void updatesTheStatusOfAQuestToEveryStatusValue(QuestStatus status) {
+            // Arrange
+            createQuestDefinitions();
+            questStatusDao.insertInitial(player, List.of(quest.id()));
 
-        assertEquals(
-                QuestStatus.LOCKED,
-                questStatusDao.getQuestStatus(player, quest2.id()));
+            // Act
+            questStatusDao.savePlayer(new PlayerQuestStatuses(player, Map.of(quest.id(), status)));
+
+            // Assert
+            assertThat(questStatusDao.getQuestStatus(player, quest.id())).isEqualTo(status);
+        }
+
+        @Test
+        void storesEveryStatusOfThePlayer() {
+            // Arrange
+            createQuestDefinitions();
+            Map<QuestId, QuestStatus> expected = Map.of(
+                    quest.id(), QuestStatus.COMPLETED,
+                    quest2.id(), QuestStatus.COMPLETED
+            );
+            questStatusDao.insertInitial(player, allQuestIds());
+
+            // Act
+            questStatusDao.savePlayer(new PlayerQuestStatuses(player, expected));
+
+            // Assert
+            Map<QuestId, QuestStatus> actual = questStatusDao.getPlayerStatuses(player).statuses();
+            assertThat(actual).containsExactlyInAnyOrderEntriesOf(expected);
+        }
     }
 
-    @ParameterizedTest
-    @EnumSource(QuestStatus.class)
-    void shouldUpdateQuestStatus(QuestStatus status) {
-        questStatusDao.insertInitial(player, List.of(quest.id()));
+    @Nested
+    class GetPlayerStatuses {
 
-        questStatusDao.savePlayer(new PlayerQuestStatuses(player, Map.of(quest.id(), status)));
+        @Test
+        void returnsAllQuestStatusesOfThePlayerOnly() {
+            // Arrange
+            createQuestDefinitions();
+            questStatusDao.insertInitial(player, allQuestIds());
+            questStatusDao.insertInitial(player2, allQuestIds());
 
-        assertEquals(
-                status,
-                questStatusDao.getQuestStatus(player, quest.id()));
+            // Act
+            PlayerQuestStatuses statuses = questStatusDao.getPlayerStatuses(player);
+
+            // Assert
+            assertThat(statuses.player()).isEqualTo(player);
+            assertThat(statuses.statuses()).containsExactlyInAnyOrderEntriesOf(Map.of(
+                    quest.id(), QuestStatus.LOCKED,
+                    quest2.id(), QuestStatus.LOCKED));
+        }
     }
 
-    @Test
-    void shouldReturnAllQuestStatusesForPlayer() {
-        questStatusDao.insertInitial(player, allQuestIds());
-        questStatusDao.insertInitial(player2, allQuestIds());
+    @Nested
+    class Reads {
 
-        PlayerQuestStatuses statuses = questStatusDao.getPlayerStatuses(player);
+        @Test
+        void readsForAnUnknownPlayerDoNotCreateAPlayerRow() {
+            // Arrange
+            createQuestDefinitions();
 
-        assertThat(statuses.player()).isEqualTo(player);
-        assertThat(statuses.statuses()).containsExactlyInAnyOrderEntriesOf(Map.of(
-                quest.id(), QuestStatus.LOCKED,
-                quest2.id(), QuestStatus.LOCKED));
-    }
+            // Act
+            boolean noStatuses = questStatusDao.getPlayerStatuses(player).isEmpty();
+            QuestStatus status = questStatusDao.getQuestStatus(player, quest.id());
 
-    @Test
-    void readsForUnknownPlayer_ShouldNotCreatePlayerRow() {
-        assertThat(questStatusDao.getPlayerStatuses(player).isEmpty()).isTrue();
-        assertThat(questStatusDao.getQuestStatus(player, quest.id())).isNull();
-        assertThat(dsl.fetchCount(dsl.selectFrom("players"))).isZero();
-    }
-
-    @Test
-    void shouldSavePlayerStatuses() {
-        Map<QuestId, QuestStatus> expected = Map.of(
-                quest.id(), QuestStatus.COMPLETED,
-                quest2.id(), QuestStatus.COMPLETED
-        );
-
-        questStatusDao.insertInitial(player, allQuestIds());
-
-        questStatusDao.savePlayer(new PlayerQuestStatuses(player, expected));
-
-        Map<QuestId, QuestStatus> actual = questStatusDao.getPlayerStatuses(player).statuses();
-
-        assertThat(actual)
-                .containsExactlyInAnyOrderEntriesOf(expected);
+            // Assert
+            assertThat(noStatuses).isTrue();
+            assertThat(status).isNull();
+            assertThat(database.count("players")).isZero();
+        }
     }
 
     private List<QuestId> allQuestIds() {
         return List.of(quest.id(), quest2.id());
     }
 
-    private Quest createQuest(String id, String name, QuestType type) {
+    private static Quest createQuest(String id, String name, QuestType type) {
         return Quest.builder()
                 .id(QuestId.of(id))
                 .name(name)
@@ -123,12 +139,17 @@ class QuestStatusDaoTest extends DatabaseIntegrationTest {
                 .build();
     }
 
-    private void createQuestDefinition(Quest quest) {
-        questDefinitionRepository.upsert(new QuestDefinitionRecord(
+    private void createQuestDefinitions() {
+        daos.questDefinitions.upsert(definitionOf(quest));
+        daos.questDefinitions.upsert(definitionOf(quest2));
+    }
+
+    private static QuestDefinitionRecord definitionOf(Quest quest) {
+        return new QuestDefinitionRecord(
                 quest.id(),
                 quest.name(),
                 quest.questType(),
                 quest.deprecated()
-        ));
+        );
     }
 }

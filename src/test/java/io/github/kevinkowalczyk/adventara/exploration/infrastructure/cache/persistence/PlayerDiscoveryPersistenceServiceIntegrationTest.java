@@ -1,32 +1,28 @@
 package io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.persistence;
 
-import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
+import static org.assertj.core.api.Assertions.assertThat;
+
 import io.github.kevinkowalczyk.adventara.exploration.domain.StructureKeys;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureDiscovery;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.database.ExplorationDao;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
-import io.github.kevinkowalczyk.adventara.testsupport.DatabaseIntegrationTest;
-import io.github.kevinkowalczyk.adventara.testsupport.PlayerDataIntegrationTestConfig;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.ActiveProfiles;
-
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
+import io.github.kevinkowalczyk.adventara.testsupport.DatabaseWorkers;
+import io.github.kevinkowalczyk.adventara.testsupport.TestDaos;
+import io.github.kevinkowalczyk.adventara.testsupport.TestDatabase;
 import java.util.Set;
 import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 /**
  * Verifies the complete discovery cache-to-database round trip using the real
- * SQLite schema and jOOQ DAO implementation.
+ * SQLite schema and jOOQ DAO implementation, wired by hand without Spring.
  */
-@ActiveProfiles("player-data-persistence-test")
-@ContextConfiguration(classes = PlayerDataIntegrationTestConfig.class)
-class PlayerDiscoveryPersistenceServiceIntegrationTest extends DatabaseIntegrationTest {
+class PlayerDiscoveryPersistenceServiceIntegrationTest {
 
     private static final UUID PLAYER_ID = UUID.fromString("dc238351-19ba-409b-a216-d206946320ec");
     private static final WorldId OVERWORLD_ID = WorldId.of(UUID.fromString("4d7e7cd6-525d-4a9b-b1fd-0ea514ac56b3"));
@@ -40,59 +36,58 @@ class PlayerDiscoveryPersistenceServiceIntegrationTest extends DatabaseIntegrati
             StructureKeys.of(512, -1_024)
     );
 
-    @Autowired
-    private PlayerDiscoveryPersistenceService persistenceService;
+    @RegisterExtension
+    final TestDatabase database = TestDatabase.inMemory();
 
-    @Autowired
-    private PlayerDiscoveryCache discoveryCache;
+    private final PlayerDataCache playerDataCache = new PlayerDataCache();
+    private final PlayerDiscoveryCache discoveryCache = new PlayerDiscoveryCache(playerDataCache);
+    private final ExplorationDao explorationDao = new TestDaos(database).exploration;
+    private final PlayerDiscoveryPersistenceService persistenceService = new PlayerDiscoveryPersistenceService(
+            discoveryCache, explorationDao, DatabaseWorkers.inline());
 
-    @Autowired
-    private ExplorationDao explorationDao;
+    @Nested
+    class SaveUnloadAndLoad {
 
-    @Autowired
-    private PlayerDataCache playerDataCache;
+        @Test
+        void restoresTheDiscoveriesWithoutMarkingThePlayerDirty() {
+            // Arrange
+            discoveryCache.add(PLAYER_ID, OVERWORLD_ID, ANCIENT_CITY);
+            discoveryCache.add(PLAYER_ID, OTHER_WORLD_ID, VILLAGE);
 
-    @BeforeEach
-    void clearCaches() {
-        discoveryCache.getAllCached().forEach(snapshot -> discoveryCache.remove(snapshot.player()));
-        playerDataCache.clear();
+            // Act
+            persistenceService.savePlayer(PLAYER_ID);
+            persistenceService.unloadPlayer(PLAYER_ID);
+            persistenceService.loadPlayer(PLAYER_ID).join();
+
+            // Assert
+            assertThat(discoveryCache.getAll(PLAYER_ID).byWorld())
+                    .as("saved discoveries should survive unload and be restored by player load")
+                    .containsOnlyKeys(OVERWORLD_ID, OTHER_WORLD_ID)
+                    .containsEntry(OVERWORLD_ID, Set.of(ANCIENT_CITY))
+                    .containsEntry(OTHER_WORLD_ID, Set.of(VILLAGE));
+            assertThat(playerDataCache.isDirty(PLAYER_ID))
+                    .as("loading persisted discoveries must not create an autosave change")
+                    .isFalse();
+        }
     }
 
-    @Test
-    void saveUnloadAndLoad_ShouldRestoreDiscoveriesWithoutMarkingPlayerDirty() {
-        // Arrange
-        discoveryCache.add(PLAYER_ID, OVERWORLD_ID, ANCIENT_CITY);
-        discoveryCache.add(PLAYER_ID, OTHER_WORLD_ID, VILLAGE);
+    @Nested
+    class LoadPlayer {
 
-        // Act
-        persistenceService.savePlayer(PLAYER_ID);
-        persistenceService.unloadPlayer(PLAYER_ID);
-        persistenceService.loadPlayer(PLAYER_ID).join();
+        @Test
+        void replacesStaleCachedDiscoveries() {
+            // Arrange
+            explorationDao.insert(PLAYER_ID, OTHER_WORLD_ID, VILLAGE);
+            discoveryCache.add(PLAYER_ID, OVERWORLD_ID, ANCIENT_CITY);
 
-        // Assert
-        assertThat(discoveryCache.getAll(PLAYER_ID).byWorld())
-                .as("saved discoveries should survive unload and be restored by player load")
-                .containsOnlyKeys(OVERWORLD_ID, OTHER_WORLD_ID)
-                .containsEntry(OVERWORLD_ID, Set.of(ANCIENT_CITY))
-                .containsEntry(OTHER_WORLD_ID, Set.of(VILLAGE));
-        assertThat(playerDataCache.isDirty(PLAYER_ID))
-                .as("loading persisted discoveries must not create an autosave change")
-                .isFalse();
-    }
+            // Act
+            persistenceService.loadPlayer(PLAYER_ID).join();
 
-    @Test
-    void loadPlayer_ShouldReplaceStaleCachedDiscoveries() {
-        // Arrange
-        explorationDao.insert(PLAYER_ID, OTHER_WORLD_ID, VILLAGE);
-        discoveryCache.add(PLAYER_ID, OVERWORLD_ID, ANCIENT_CITY);
-
-        // Act
-        persistenceService.loadPlayer(PLAYER_ID).join();
-
-        // Assert
-        assertThat(discoveryCache.getAll(PLAYER_ID).byWorld())
-                .as("authoritative database load should discard stale cache state")
-                .containsOnlyKeys(OTHER_WORLD_ID)
-                .containsEntry(OTHER_WORLD_ID, Set.of(VILLAGE));
+            // Assert
+            assertThat(discoveryCache.getAll(PLAYER_ID).byWorld())
+                    .as("authoritative database load should discard stale cache state")
+                    .containsOnlyKeys(OTHER_WORLD_ID)
+                    .containsEntry(OTHER_WORLD_ID, Set.of(VILLAGE));
+        }
     }
 }
