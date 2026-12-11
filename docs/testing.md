@@ -20,8 +20,10 @@ JAVA_HOME=/path/to/jdk-25 mvn -o test
 - **No real waiting.** No `Thread.sleep`, no polling, no wall-clock timeouts. Use
   `ManualExecutor`, `QueuedPlayerTaskScheduler`, `MutableClock`, `DatabaseWorkers.inline()` or
   `DatabaseWorkers.manual(...)` from `testsupport`, or MockBukkit scheduler ticks.
-- **Parallel-safe.** Tests must pass when classes and methods run concurrently. The settings live
-  in `src/test/resources/junit-platform.properties`.
+- **Parallel-safe.** Classes and methods run concurrently by default (settings in
+  `src/test/resources/junit-platform.properties`). A test that must touch JVM-wide state, such as
+  `Locale.setDefault`, restores it in `finally` and is marked `@Isolated`, so nothing else runs
+  beside it. Shared resources get a `@ResourceLock`, like the MockBukkit server below.
 - **No behaviour changes for tests.** Only add a small seam to main code when there is no other
   way, and call it out in the pull request.
 
