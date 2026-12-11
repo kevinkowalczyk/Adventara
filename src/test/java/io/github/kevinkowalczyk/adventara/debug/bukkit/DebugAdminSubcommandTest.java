@@ -38,16 +38,25 @@ class DebugAdminSubcommandTest extends MockBukkitTestBase {
     }
 
     @Test
-    void debug_ShouldSwitchModesAndManageSelectedPlayers() throws Exception {
+    void switchesModesAndManagesSelectedPlayers() throws Exception {
+        // Act
         run(dispatcher, "adventara admin debug selected", console);
         run(dispatcher, "adventara admin debug add steve", console);
+
+        // Assert
         assertThat(logger.isEnabled(steve.getUniqueId())).isTrue();
 
+        // Act
         run(dispatcher, "adventara admin debug remove Steve", console);
-        assertThat(logger.isEnabled(steve.getUniqueId())).isFalse();
-        run(dispatcher, "adventara admin debug all", console);
-        assertThat(logger.isEnabled(steve.getUniqueId())).isTrue();
 
+        // Assert
+        assertThat(logger.isEnabled(steve.getUniqueId())).isFalse();
+
+        // Act
+        run(dispatcher, "adventara admin debug all", console);
+
+        // Assert
+        assertThat(logger.isEnabled(steve.getUniqueId())).isTrue();
         assertThat(messages(console)).containsExactly(
                 "Player debug logging is limited to selected players.",
                 "Added Steve to the selected debug players.",
@@ -56,10 +65,12 @@ class DebugAdminSubcommandTest extends MockBukkitTestBase {
     }
 
     @Test
-    void debug_ShouldExplainOfflinePlayersAndMissingArguments() throws Exception {
+    void explainsOfflinePlayersAndMissingArguments() throws Exception {
+        // Act
         run(dispatcher, "adventara admin debug add Alex", console);
         run(dispatcher, "adventara admin debug", console);
 
+        // Assert
         assertThat(messages(console)).containsExactly("Player Alex is not online.",
                 "Usage: " + DebugAdminSubcommand.USAGE);
     }

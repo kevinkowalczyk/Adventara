@@ -61,7 +61,7 @@ class PlayerDebugLoggerIntegrationTest {
     }
 
     @Test
-    void log_ShouldLogForSelectedPlayerOnly() {
+    void logsForTheSelectedPlayerOnly() {
         // Arrange
         playerDebugLogger.setMode(PlayerLoggingMode.SELECTED);
         playerDebugLogger.enable(SELECTED_PLAYER_ID);
