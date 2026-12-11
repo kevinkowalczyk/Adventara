@@ -4,6 +4,7 @@ import io.github.kevinkowalczyk.adventara.skills.domain.progression.experience.E
 import io.github.kevinkowalczyk.adventara.skills.domain.progression.experience.ExponentialExperienceCurve;
 import io.github.kevinkowalczyk.adventara.skills.domain.progression.experience.LinearExperienceCurve;
 import io.github.kevinkowalczyk.adventara.skills.domain.progression.experience.UnsupportedExperienceCurveException;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
@@ -16,126 +17,144 @@ public class ExperienceCurveConfigLoaderTest {
 
     private final ExperienceCurveConfigLoader loader = new ExperienceCurveConfigLoader();
 
-    @Test
-    void load_shouldParseLinearCurve_fromValidYaml() {
-        // Arrange
-        String yaml = """
-                experienceCurve:
-                  type: LINEAR
-                  base: 100
-                  increment: 50
-                """;
+    @Nested
+    class ValidCurves {
 
-        // Act
-        ExperienceCurve curve = loader.load(toStream(yaml));
+        @Test
+        void parsesALinearCurveFromValidYaml() {
+            // Arrange
+            String yaml = """
+                    experienceCurve:
+                      type: LINEAR
+                      base: 100
+                      increment: 50
+                    """;
 
-        // Assert
-        assertThat(curve).isInstanceOf(LinearExperienceCurve.class);
-        assertThat(curve.xpRequiredForLevel(1)).as("level one should require 100 XP in units").isEqualTo(10_000L);
-        assertThat(curve.xpRequiredForLevel(2)).as("level two should require 150 XP in units").isEqualTo(15_000L);
-        assertThat(curve.xpRequiredForLevel(3)).as("level three should require 200 XP in units").isEqualTo(20_000L);
+            // Act
+            ExperienceCurve curve = loader.load(toStream(yaml));
+
+            // Assert
+            assertThat(curve).isInstanceOf(LinearExperienceCurve.class);
+            assertThat(curve.xpRequiredForLevel(1)).as("level one should require 100 XP in units").isEqualTo(10_000L);
+            assertThat(curve.xpRequiredForLevel(2)).as("level two should require 150 XP in units").isEqualTo(15_000L);
+            assertThat(curve.xpRequiredForLevel(3)).as("level three should require 200 XP in units").isEqualTo(20_000L);
+        }
+
+        @Test
+        void parsesAnExponentialCurveFromValidYaml() {
+            // Arrange
+            String yaml = """
+                    experienceCurve:
+                      type: EXPONENTIAL
+                      base: 100
+                      increment: 1.05
+                    """;
+
+            // Act
+            ExperienceCurve curve = loader.load(toStream(yaml));
+
+            // Assert
+            assertThat(curve).isInstanceOf(ExponentialExperienceCurve.class);
+            assertThat(curve.xpRequiredForLevel(1)).as("the base requirement should be scaled").isEqualTo(10_000L);
+            assertThat(curve.xpRequiredForLevel(2)).as("the second requirement should be scaled").isEqualTo(10_500L);
+            // 100 * 1.05^49, rounded
+            assertThat(curve.xpRequiredForLevel(50)).as("higher requirements should retain the same curve").isEqualTo(109_200L);
+        }
+
+        @Test
+        void handlesAnIntegerIncrementForAnExponentialCurve() {
+            // Arrange
+            String yaml = """
+                    experienceCurve:
+                      type: EXPONENTIAL
+                      base: 100
+                      increment: 2
+                    """;
+
+            // Act
+            ExperienceCurve curve = loader.load(toStream(yaml));
+
+            // Assert
+            assertThat(curve.xpRequiredForLevel(3)).isEqualTo(40_000L); // 100 * 2^2 XP
+        }
+
+        @Test
+        void acceptsAZeroIncrement() {
+            // Arrange
+            String yaml = """
+                    experienceCurve:
+                      type: LINEAR
+                      base: 100
+                      increment: 0.0
+                    """;
+
+            // Act & Assert
+            assertThatNoException().isThrownBy(() -> loader.load(toStream(yaml)));
+        }
     }
 
-    @Test
-    void load_shouldParseExponentialCurve_fromValidYaml() {
-        // Arrange
-        String yaml = """
-                experienceCurve:
-                  type: EXPONENTIAL
-                  base: 100
-                  increment: 1.05
-                """;
+    @Nested
+    class InvalidCurves {
 
-        // Act
-        ExperienceCurve curve = loader.load(toStream(yaml));
+        @Test
+        void throwsWhenTypeIsUnknown() {
+            // Arrange
+            String yaml = """
+                    experienceCurve:
+                      type: LOGARITHMIC
+                      base: 100
+                      increment: 50
+                    """;
 
-        // Assert
-        assertThat(curve).isInstanceOf(ExponentialExperienceCurve.class);
-        assertThat(curve.xpRequiredForLevel(1)).as("the base requirement should be scaled").isEqualTo(10_000L);
-        assertThat(curve.xpRequiredForLevel(2)).as("the second requirement should be scaled").isEqualTo(10_500L);
-        // 100 * 1.05^49, rounded
-        assertThat(curve.xpRequiredForLevel(50)).as("higher requirements should retain the same curve").isEqualTo(109_200L);
-    }
+            // Act & Assert
+            assertThatThrownBy(() -> loader.load(toStream(yaml)))
+                    .isInstanceOf(UnsupportedExperienceCurveException.class)
+                    .hasMessageContaining("LOGARITHMIC");
+        }
 
-    @Test
-    void load_shouldThrow_whenTypeIsUnknown() {
-        String yaml = """
-                experienceCurve:
-                  type: LOGARITHMIC
-                  base: 100
-                  increment: 50
-                """;
+        @Test
+        void throwsWhenTypeKeyIsMissing() {
+            // Arrange
+            String yaml = """
+                    experienceCurve:
+                      base: 100
+                      increment: 50
+                    """;
 
-        assertThatThrownBy(() -> loader.load(toStream(yaml)))
-                .isInstanceOf(UnsupportedExperienceCurveException.class)
-                .hasMessageContaining("LOGARITHMIC");
-    }
+            // Act & Assert
+            assertThatThrownBy(() -> loader.load(toStream(yaml)))
+                    .isInstanceOf(NullPointerException.class);
+        }
 
-    @Test
-    void load_shouldThrow_whenTypeKeyIsMissing() {
-        String yaml = """
-                experienceCurve:
-                  base: 100
-                  increment: 50
-                """;
+        @Test
+        void throwsWhenBaseIsZeroOrNegative() {
+            // Arrange
+            String yaml = """
+                    experienceCurve:
+                      type: LINEAR
+                      base: 0
+                      increment: 50
+                    """;
 
-        assertThatThrownBy(() -> loader.load(toStream(yaml)))
-                .isInstanceOf(NullPointerException.class);
-    }
+            // Act & Assert
+            assertThatThrownBy(() -> loader.load(toStream(yaml)))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
 
-    @Test
-    void load_shouldHandleIntegerIncrement_forExponentialCurve() {
-        // Arrange
-        String yaml = """
-            experienceCurve:
-              type: EXPONENTIAL
-              base: 100
-              increment: 2
-            """;
+        @Test
+        void throwsWhenIncrementIsBelowZero() {
+            // Arrange
+            String yaml = """
+                    experienceCurve:
+                      type: LINEAR
+                      base: 0
+                      increment: -1.0
+                    """;
 
-        // Act
-        ExperienceCurve curve = loader.load(toStream(yaml));
-
-        // Assert
-        assertThat(curve.xpRequiredForLevel(3)).isEqualTo(40_000L); // 100 * 2^2 XP
-    }
-
-    @Test
-    void load_shouldThrow_whenBaseIsZeroOrNegative() {
-        String yaml = """
-            experienceCurve:
-              type: LINEAR
-              base: 0
-              increment: 50
-            """;
-
-        assertThatThrownBy(() -> loader.load(toStream(yaml)))
-                .isInstanceOf(IllegalArgumentException.class);
-    }
-
-    @Test
-    void load_shouldThrow_whenIncrementIsBelowZero() {
-        String yaml = """
-            experienceCurve:
-              type: LINEAR
-              base: 0
-              increment: -1.0
-            """;
-
-        assertThatThrownBy(() -> loader.load(toStream(yaml)))
-                .isInstanceOf(IllegalArgumentException.class);
-    }
-
-    @Test
-    void load_shouldNotThrow_whenIncrementIsZero() {
-        String yaml = """
-            experienceCurve:
-              type: LINEAR
-              base: 100
-              increment: 0.0
-            """;
-
-        assertThatNoException().isThrownBy(() -> loader.load(toStream(yaml)));
+            // Act & Assert
+            assertThatThrownBy(() -> loader.load(toStream(yaml)))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
     }
 
     private InputStream toStream(String yaml) {

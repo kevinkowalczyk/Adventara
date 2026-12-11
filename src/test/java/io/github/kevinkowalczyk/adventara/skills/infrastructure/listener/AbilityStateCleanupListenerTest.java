@@ -11,7 +11,6 @@ import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerJoinedE
 import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerLeftEvent;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
-import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.skills.application.model.ActivationResult;
 import io.github.kevinkowalczyk.adventara.skills.application.service.AbilityActivationService;
 import io.github.kevinkowalczyk.adventara.skills.domain.ability.definition.AbilityDefinition;
@@ -33,6 +32,7 @@ import java.util.concurrent.RejectedExecutionException;
 import org.greenrobot.eventbus.EventBus;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -80,277 +80,297 @@ class AbilityStateCleanupListenerTest {
         events.unregister(cleanup);
     }
 
-    @ParameterizedTest
-    @CsvSource({"30,10,30", "10,30,30", "10,10,10", "0,10,10", "10,0,10", "0,0,0"})
-    void leave_ShouldScheduleAfterTheLongestRemainingState(long cooldown, long effect, long expectedDelay) {
-        // Arrange
-        givenActiveState(playerId, Duration.ofSeconds(cooldown), Duration.ofSeconds(effect));
+    @Nested
+    class Leave {
 
-        // Act
-        events.post(new PlayerLeftEvent(playerId));
+        @ParameterizedTest
+        @CsvSource({"30,10,30", "10,30,30", "10,10,10", "0,10,10", "10,0,10", "0,0,0"})
+        void schedulesAfterTheLongestRemainingState(long cooldown, long effect, long expectedDelay) {
+            // Arrange
+            givenActiveState(playerId, Duration.ofSeconds(cooldown), Duration.ofSeconds(effect));
 
-        // Assert
-        assertThat(tasks).as("one cleanup task should cover both stores").hasSize(1);
-        assertThat(tasks.getFirst().deadline()).as("cleanup must wait for the later expiry")
-                .isEqualTo(clock.instant().plusSeconds(expectedDelay));
-        verify(cooldowns, never()).remove(any());
-        verify(effects, never()).remove(any());
+            // Act
+            events.post(new PlayerLeftEvent(playerId));
+
+            // Assert
+            assertThat(tasks).as("one cleanup task should cover both stores").hasSize(1);
+            assertThat(tasks.getFirst().deadline()).as("cleanup must wait for the later expiry")
+                    .isEqualTo(clock.instant().plusSeconds(expectedDelay));
+            verify(cooldowns, never()).remove(any());
+            verify(effects, never()).remove(any());
+        }
+
+        @Test
+        void usesRemainingTimeAndKeepsSubMillisecondPrecision() {
+            // Arrange
+            givenActiveState(playerId, Duration.ofSeconds(10), Duration.ofSeconds(5));
+            clock.advance(Duration.ofSeconds(10).minusNanos(1));
+
+            // Act
+            events.post(new PlayerLeftEvent(playerId));
+
+            // Assert
+            assertThat(tasks.getFirst().deadline()).as("the final nanosecond must not be truncated")
+                    .isEqualTo(clock.instant().plusNanos(1));
+        }
+
+        @Test
+        void replacesTheOldTaskWithoutDeletingNewState() {
+            // Arrange
+            givenActiveState(playerId, Duration.ofSeconds(10), Duration.ofSeconds(5));
+            events.post(new PlayerLeftEvent(playerId));
+            events.post(new PlayerJoinedEvent(playerId));
+            givenActiveState(playerId, Duration.ofSeconds(30), Duration.ofSeconds(20));
+
+            // Act
+            events.post(new PlayerLeftEvent(playerId));
+            tasks.getFirst().command().run();
+
+            // Assert
+            assertThat(tasks).as("the next leave should get a new task").hasSize(2);
+            verify(cooldowns, never()).remove(any());
+            verify(effects, never()).remove(any());
+
+            // Act
+            advanceAndRun(Duration.ofSeconds(30));
+
+            // Assert
+            verify(cooldowns).remove(playerId);
+            verify(effects).remove(playerId);
+        }
+
+        @Test
+        void cancelsThePreviousTaskOnDuplicateLeave() {
+            // Arrange
+            givenActiveState(playerId, Duration.ofSeconds(10), Duration.ofSeconds(5));
+            events.post(new PlayerLeftEvent(playerId));
+
+            // Act
+            events.post(new PlayerLeftEvent(playerId));
+            tasks.getFirst().command().run();
+
+            // Assert
+            verify(tasks.getFirst().future()).cancel();
+            verify(cooldowns, never()).remove(any());
+            verify(effects, never()).remove(any());
+        }
     }
 
-    @Test
-    void leave_ShouldUseRemainingTimeAndKeepSubMillisecondPrecision() {
-        // Arrange
-        givenActiveState(playerId, Duration.ofSeconds(10), Duration.ofSeconds(5));
-        clock.advance(Duration.ofSeconds(10).minusNanos(1));
+    @Nested
+    class Expiry {
 
-        // Act
-        events.post(new PlayerLeftEvent(playerId));
+        @Test
+        void removesBothStoresAtExpiryAndOnlyOnce() {
+            // Arrange
+            givenOfflinePlayerWithActiveState(playerId, Duration.ofSeconds(30), Duration.ofSeconds(10));
 
-        // Assert
-        assertThat(tasks.getFirst().deadline()).as("the final nanosecond must not be truncated")
-                .isEqualTo(clock.instant().plusNanos(1));
+            // Act
+            advanceAndRun(Duration.ofSeconds(30).minusNanos(1));
+
+            // Assert
+            verify(cooldowns, never()).remove(any());
+            verify(effects, never()).remove(any());
+
+            // Act
+            advanceAndRun(Duration.ofNanos(1));
+            tasks.getFirst().command().run();
+
+            // Assert
+            verify(cooldowns, times(1)).remove(playerId);
+            verify(effects, times(1)).remove(playerId);
+        }
+
+        @Test
+        void cleanupFailureStillAttemptsTheOtherStoreAndAllowsFutureTasks() {
+            // Arrange
+            givenActiveState(playerId, Duration.ofSeconds(10), Duration.ofSeconds(5));
+            doThrow(new IllegalStateException("cooldown store unavailable")).when(cooldowns).remove(playerId);
+            events.post(new PlayerLeftEvent(playerId));
+
+            // Act
+            advanceAndRun(Duration.ofSeconds(10));
+            events.post(new PlayerLeftEvent(playerId));
+
+            // Assert
+            verify(effects).remove(playerId);
+
+            assertThat(tasks)
+                    .as("a failed removal should not prevent another leave task")
+                    .hasSize(2);
+        }
+
+        @Test
+        void expiredStateIsCleanedImmediatelyWithoutRetainingTheTask() {
+            // Arrange
+            givenActiveState(playerId, Duration.ofSeconds(10), Duration.ofSeconds(5));
+            clock.advance(Duration.ofSeconds(10));
+
+            // Act
+            events.post(new PlayerLeftEvent(playerId));
+            advanceAndRun(Duration.ZERO);
+            events.post(new PlayerJoinedEvent(playerId));
+
+            // Assert
+            assertThat(tasks.getFirst().deadline())
+                    .as("already expired state needs no additional delay")
+                    .isEqualTo(clock.instant());
+            verify(cooldowns).remove(playerId);
+            verify(effects).remove(playerId);
+            verify(tasks.getFirst().future(), never()).cancel();
+        }
+
+        @Test
+        void activeEffectRemovalFailureDoesNotEscapeTheScheduledCallback() {
+            // Arrange
+            events.post(new PlayerLeftEvent(playerId));
+            doThrow(new IllegalStateException("effect store unavailable")).when(effects).remove(playerId);
+
+            // Act
+            advanceAndRun(Duration.ZERO);
+            events.post(new PlayerJoinedEvent(playerId));
+
+            // Assert
+            verify(cooldowns).remove(playerId);
+            verify(effects).remove(playerId);
+            verify(tasks.getFirst().future(), never()).cancel();
+        }
     }
 
-    @Test
-    void task_ShouldRemoveBothStoresAtExpiryAndOnlyOnce() {
-        // Arrange
-        givenOfflinePlayerWithActiveState(playerId, Duration.ofSeconds(30), Duration.ofSeconds(10));
+    @Nested
+    class Rejoin {
 
-        // Act
-        advanceAndRun(Duration.ofSeconds(30).minusNanos(1));
+        @Test
+        void cancelsCleanupAndIgnoresAnAlreadyQueuedCallback() {
+            // Arrange
+            givenOfflinePlayerWithActiveState(playerId, Duration.ofSeconds(30), Duration.ofSeconds(10));
 
-        // Assert
-        verify(cooldowns, never()).remove(any());
-        verify(effects, never()).remove(any());
+            // Act
+            events.post(new PlayerJoinedEvent(playerId));
+            tasks.getFirst().command().run();
 
-        // Act
-        advanceAndRun(Duration.ofNanos(1));
-        tasks.getFirst().command().run();
+            // Assert
+            verify(tasks.getFirst().future()).cancel();
+            verify(cooldowns, never()).remove(any());
+            verify(effects, never()).remove(any());
+            assertThat(cooldowns.isAvailable(playerId, AbilityType.SUPER_BREAKER))
+                    .as("rejoining should preserve an unexpired cooldown")
+                    .isFalse();
+            assertThat(effects.isActive(playerId, AbilityType.SUPER_BREAKER))
+                    .as("rejoining should preserve an unexpired effect")
+                    .isTrue();
+        }
 
-        // Assert
-        verify(cooldowns, times(1)).remove(playerId);
-        verify(effects, times(1)).remove(playerId);
+        @Test
+        void doesNotCancelAnotherPlayersCleanup() {
+            // Arrange
+            UUID otherPlayerId = UUID.randomUUID();
+            givenActiveState(playerId, Duration.ofSeconds(10), Duration.ofSeconds(5));
+            givenActiveState(otherPlayerId, Duration.ofSeconds(10), Duration.ofSeconds(5));
+            events.post(new PlayerLeftEvent(playerId));
+            events.post(new PlayerLeftEvent(otherPlayerId));
+
+            // Act
+            events.post(new PlayerJoinedEvent(playerId));
+            advanceAndRun(Duration.ofSeconds(10));
+
+            // Assert
+            verify(cooldowns, never()).remove(playerId);
+            verify(effects, never()).remove(playerId);
+            verify(cooldowns).remove(otherPlayerId);
+            verify(effects).remove(otherPlayerId);
+        }
+
+        @Test
+        void withoutLeaveCreatesNoTasksOrClearsState() {
+            // Act
+            events.post(new PlayerJoinedEvent(playerId));
+
+            // Assert
+            assertThat(tasks).as("a join without pending cleanup should be harmless").isEmpty();
+            verify(cooldowns, never()).remove(any());
+            verify(effects, never()).remove(any());
+        }
+
+        @Test
+        void keepsActivationBlockedUntilTheOriginalCooldownExpires() {
+            // Arrange
+            skills.put(playerId, new Skill(50, 0, SkillType.MINING));
+            AbilityActivationService activation = abilityState;
+            activation.activate(playerId, AbilityType.SUPER_BREAKER);
+            events.post(new PlayerLeftEvent(playerId));
+
+            // Act
+            clock.advance(Duration.ofSeconds(5));
+            events.post(new PlayerJoinedEvent(playerId));
+            tasks.getFirst().command().run();
+            ActivationResult duringCooldown =
+                    activation.activate(playerId, AbilityType.SUPER_BREAKER).result();
+            clock.advance(Duration.ofSeconds(25));
+            ActivationResult atExpiry =
+                    activation.activate(playerId, AbilityType.SUPER_BREAKER).result();
+
+            // Assert
+            assertThat(duringCooldown)
+                    .as("relogging must not bypass an active cooldown")
+                    .isEqualTo(ActivationResult.ON_COOLDOWN);
+            assertThat(atExpiry)
+                    .as("the ability should become usable at its original expiry")
+                    .isEqualTo(ActivationResult.ACTIVATED);
+
+            verify(effects, times(2)).activate(any(), any(), any());
+        }
     }
 
-    @Test
-    void rejoin_ShouldCancelCleanupAndIgnoreAnAlreadyQueuedCallback() {
-        // Arrange
-        givenOfflinePlayerWithActiveState(playerId, Duration.ofSeconds(30), Duration.ofSeconds(10));
+    @Nested
+    class Scheduling {
 
-        // Act
-        events.post(new PlayerJoinedEvent(playerId));
-        tasks.getFirst().command().run();
+        @Test
+        void discardsTheUnscheduledTaskWhenSchedulingFails() {
+            // Arrange
+            when(scheduler.scheduleAsync(any(Duration.class), any(Runnable.class)))
+                    .thenThrow(new RejectedExecutionException("scheduler stopped"));
 
-        // Assert
-        verify(tasks.getFirst().future()).cancel();
-        verify(cooldowns, never()).remove(any());
-        verify(effects, never()).remove(any());
-        assertThat(cooldowns.isAvailable(playerId, AbilityType.SUPER_BREAKER))
-                .as("rejoining should preserve an unexpired cooldown")
-                .isFalse();
-        assertThat(effects.isActive(playerId, AbilityType.SUPER_BREAKER))
-                .as("rejoining should preserve an unexpired effect")
-                .isTrue();
+            // Act
+            Throwable failure = catchThrowable(() -> cleanup.cleanup(new PlayerLeftEvent(playerId)));
+            cleanup.cancel(new PlayerJoinedEvent(playerId));
+
+            // Assert
+            assertThat(failure)
+                    .as("scheduler rejection should be reported to the caller")
+                    .isInstanceOf(RejectedExecutionException.class);
+
+            assertThat(tasks)
+                    .as("a failed schedule must not leave a cancellable task behind")
+                    .isEmpty();
+
+            verify(cooldowns, never()).remove(any());
+            verify(effects, never()).remove(any());
+        }
     }
 
-    @Test
-    void repeatedLeave_ShouldReplaceTheOldTaskWithoutDeletingNewState() {
-        // Arrange
-        givenActiveState(playerId, Duration.ofSeconds(10), Duration.ofSeconds(5));
-        events.post(new PlayerLeftEvent(playerId));
-        events.post(new PlayerJoinedEvent(playerId));
-        givenActiveState(playerId, Duration.ofSeconds(30), Duration.ofSeconds(20));
+    @Nested
+    class Shutdown {
 
-        // Act
-        events.post(new PlayerLeftEvent(playerId));
-        tasks.getFirst().command().run();
+        @Test
+        void cancelsTasksAndStopsDeliveries() {
+            // Arrange
+            events.post(new PlayerLeftEvent(playerId));
 
-        // Assert
-        assertThat(tasks).as("the next leave should get a new task").hasSize(2);
-        verify(cooldowns, never()).remove(any());
-        verify(effects, never()).remove(any());
+            // Act
+            events.unregister(cleanup);
+            cleanup.destroy();
+            tasks.getFirst().command().run();
+            events.post(new PlayerLeftEvent(UUID.randomUUID()));
 
-        // Act
-        advanceAndRun(Duration.ofSeconds(30));
+            // Assert
+            verify(tasks.getFirst().future()).cancel();
+            assertThat(tasks)
+                    .as("the destroyed subscriber should not schedule new tasks")
+                    .hasSize(1);
 
-        // Assert
-        verify(cooldowns).remove(playerId);
-        verify(effects).remove(playerId);
-    }
-
-    @Test
-    void duplicateLeave_ShouldCancelThePreviousTask() {
-        // Arrange
-        givenActiveState(playerId, Duration.ofSeconds(10), Duration.ofSeconds(5));
-        events.post(new PlayerLeftEvent(playerId));
-
-        // Act
-        events.post(new PlayerLeftEvent(playerId));
-        tasks.getFirst().command().run();
-
-        // Assert
-        verify(tasks.getFirst().future()).cancel();
-        verify(cooldowns, never()).remove(any());
-        verify(effects, never()).remove(any());
-    }
-
-    @Test
-    void rejoin_ShouldNotCancelAnotherPlayersCleanup() {
-        // Arrange
-        UUID otherPlayerId = UUID.randomUUID();
-        givenActiveState(playerId, Duration.ofSeconds(10), Duration.ofSeconds(5));
-        givenActiveState(otherPlayerId, Duration.ofSeconds(10), Duration.ofSeconds(5));
-        events.post(new PlayerLeftEvent(playerId));
-        events.post(new PlayerLeftEvent(otherPlayerId));
-
-        // Act
-        events.post(new PlayerJoinedEvent(playerId));
-        advanceAndRun(Duration.ofSeconds(10));
-
-        // Assert
-        verify(cooldowns, never()).remove(playerId);
-        verify(effects, never()).remove(playerId);
-        verify(cooldowns).remove(otherPlayerId);
-        verify(effects).remove(otherPlayerId);
-    }
-
-    @Test
-    void rejoinWithoutLeave_ShouldNotCreateTasksOrClearState() {
-        // Act
-        events.post(new PlayerJoinedEvent(playerId));
-
-        // Assert
-        assertThat(tasks).as("a join without pending cleanup should be harmless").isEmpty();
-        verify(cooldowns, never()).remove(any());
-        verify(effects, never()).remove(any());
-    }
-
-    @Test
-    void cleanupFailure_ShouldStillAttemptTheOtherStoreAndAllowFutureTasks() {
-        // Arrange
-        givenActiveState(playerId, Duration.ofSeconds(10), Duration.ofSeconds(5));
-        doThrow(new IllegalStateException("cooldown store unavailable")).when(cooldowns).remove(playerId);
-        events.post(new PlayerLeftEvent(playerId));
-
-        // Act
-        advanceAndRun(Duration.ofSeconds(10));
-        events.post(new PlayerLeftEvent(playerId));
-
-        // Assert
-        verify(effects).remove(playerId);
-
-        assertThat(tasks)
-                .as("a failed removal should not prevent another leave task")
-                .hasSize(2);
-    }
-
-    @Test
-    void expiredState_ShouldBeCleanedImmediatelyWithoutRetainingTheTask() {
-        // Arrange
-        givenActiveState(playerId, Duration.ofSeconds(10), Duration.ofSeconds(5));
-        clock.advance(Duration.ofSeconds(10));
-
-        // Act
-        events.post(new PlayerLeftEvent(playerId));
-        advanceAndRun(Duration.ZERO);
-        events.post(new PlayerJoinedEvent(playerId));
-
-        // Assert
-        assertThat(tasks.getFirst().deadline())
-                .as("already expired state needs no additional delay")
-                .isEqualTo(clock.instant());
-        verify(cooldowns).remove(playerId);
-        verify(effects).remove(playerId);
-        verify(tasks.getFirst().future(), never()).cancel();
-    }
-
-    @Test
-    void activeEffectRemovalFailure_ShouldNotEscapeTheScheduledCallback() {
-        // Arrange
-        events.post(new PlayerLeftEvent(playerId));
-        doThrow(new IllegalStateException("effect store unavailable")).when(effects).remove(playerId);
-
-        // Act
-        advanceAndRun(Duration.ZERO);
-        events.post(new PlayerJoinedEvent(playerId));
-
-        // Assert
-        verify(cooldowns).remove(playerId);
-        verify(effects).remove(playerId);
-        verify(tasks.getFirst().future(), never()).cancel();
-    }
-
-    @Test
-    void schedulingFailure_ShouldDiscardTheUnscheduledTask() {
-        // Arrange
-        when(scheduler.scheduleAsync(any(Duration.class), any(Runnable.class)))
-                .thenThrow(new RejectedExecutionException("scheduler stopped"));
-
-        // Act
-        Throwable failure = catchThrowable(() -> cleanup.cleanup(new PlayerLeftEvent(playerId)));
-        cleanup.cancel(new PlayerJoinedEvent(playerId));
-
-        // Assert
-        assertThat(failure)
-                .as("scheduler rejection should be reported to the caller")
-                .isInstanceOf(RejectedExecutionException.class);
-
-        assertThat(tasks)
-                .as("a failed schedule must not leave a cancellable task behind")
-                .isEmpty();
-
-        verify(cooldowns, never()).remove(any());
-        verify(effects, never()).remove(any());
-    }
-
-    @Test
-    void shutdown_ShouldCancelTasksAndStopDeliveries() {
-        // Arrange
-        events.post(new PlayerLeftEvent(playerId));
-
-        // Act
-        events.unregister(cleanup);
-        cleanup.destroy();
-        tasks.getFirst().command().run();
-        events.post(new PlayerLeftEvent(UUID.randomUUID()));
-
-        // Assert
-        verify(tasks.getFirst().future()).cancel();
-        assertThat(tasks)
-                .as("the destroyed subscriber should not schedule new tasks")
-                .hasSize(1);
-
-        verify(cooldowns, never()).remove(any());
-        verify(effects, never()).remove(any());
-    }
-
-    @Test
-    void activationAfterRejoin_ShouldStayBlockedUntilTheOriginalCooldownExpires() {
-        // Arrange
-        skills.put(playerId, new Skill(50, 0, SkillType.MINING));
-        AbilityActivationService activation = abilityState;
-        activation.activate(playerId, AbilityType.SUPER_BREAKER);
-        events.post(new PlayerLeftEvent(playerId));
-
-        // Act
-        clock.advance(Duration.ofSeconds(5));
-        events.post(new PlayerJoinedEvent(playerId));
-        tasks.getFirst().command().run();
-        ActivationResult duringCooldown =
-                activation.activate(playerId, AbilityType.SUPER_BREAKER).result();
-        clock.advance(Duration.ofSeconds(25));
-        ActivationResult atExpiry =
-                activation.activate(playerId, AbilityType.SUPER_BREAKER).result();
-
-        // Assert
-        assertThat(duringCooldown)
-                .as("relogging must not bypass an active cooldown")
-                .isEqualTo(ActivationResult.ON_COOLDOWN);
-        assertThat(atExpiry)
-                .as("the ability should become usable at its original expiry")
-                .isEqualTo(ActivationResult.ACTIVATED);
-
-        verify(effects, times(2)).activate(any(), any(), any());
+            verify(cooldowns, never()).remove(any());
+            verify(effects, never()).remove(any());
+        }
     }
 
     /** Gives both real stores independently expiring state for the same player. */

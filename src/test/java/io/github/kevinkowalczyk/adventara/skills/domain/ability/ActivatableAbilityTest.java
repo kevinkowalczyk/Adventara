@@ -12,6 +12,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.NavigableMap;
 import java.util.TreeMap;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class ActivatableAbilityTest {
@@ -21,34 +22,58 @@ class ActivatableAbilityTest {
             new AbilityDefinition(SkillType.WOODCUTTING, AbilityType.TREE_FELLER,
                     levels(5, 0.0, 10, 90.5))));
 
-    @Test
-    void all_ShouldListTreeFellerAndSuperBreakerWithFifteenSecondsActive() {
-        assertThat(ActivatableAbility.ALL).extracting(ActivatableAbility::ability)
-                .containsExactlyInAnyOrder(AbilityType.TREE_FELLER, AbilityType.SUPER_BREAKER);
-        assertThat(ActivatableAbility.ALL).allSatisfy(ability ->
-                assertThat(ability.activeDuration()).isEqualTo(Duration.ofSeconds(15)));
-        assertThat(treeFeller.skill()).isEqualTo(SkillType.WOODCUTTING);
+    @Nested
+    class All {
+
+        @Test
+        void listsTreeFellerAndSuperBreakerWithFifteenSecondsActive() {
+            // Assert
+            assertThat(ActivatableAbility.ALL).extracting(ActivatableAbility::ability)
+                    .containsExactlyInAnyOrder(AbilityType.TREE_FELLER, AbilityType.SUPER_BREAKER);
+            assertThat(ActivatableAbility.ALL).allSatisfy(ability ->
+                    assertThat(ability.activeDuration()).isEqualTo(Duration.ofSeconds(15)));
+            assertThat(treeFeller.skill()).isEqualTo(SkillType.WOODCUTTING);
+        }
     }
 
-    @Test
-    void isUnlocked_ShouldRequireAPositiveConfiguredValue() {
-        assertThat(treeFeller.isUnlocked(definitions, 4)).isFalse();
-        assertThat(treeFeller.isUnlocked(definitions, 5)).isFalse();
-        assertThat(treeFeller.isUnlocked(definitions, 10)).isTrue();
+    @Nested
+    class IsUnlocked {
+
+        @Test
+        void requiresAPositiveConfiguredValue() {
+            // Act
+            boolean atLevelFour = treeFeller.isUnlocked(definitions, 4);
+            boolean atLevelFive = treeFeller.isUnlocked(definitions, 5);
+            boolean atLevelTen = treeFeller.isUnlocked(definitions, 10);
+
+            // Assert
+            assertThat(atLevelFour).isFalse();
+            assertThat(atLevelFive).isFalse();
+            assertThat(atLevelTen).isTrue();
+        }
     }
 
-    @Test
-    void cooldownAt_ShouldConvertSecondsToDuration() {
-        assertThat(treeFeller.cooldownAt(definitions, 12)).isEqualTo(Duration.ofMillis(90_500));
-    }
+    @Nested
+    class CooldownAt {
 
-    @Test
-    void cooldownAt_ShouldRejectMissingOrNonPositiveValues() {
-        assertThatThrownBy(() -> treeFeller.cooldownAt(definitions, 5))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("TREE_FELLER has no valid Cooldown at level: 5");
-        assertThatThrownBy(() -> treeFeller.cooldownAt(definitions, 1))
-                .isInstanceOf(IllegalArgumentException.class);
+        @Test
+        void convertsSecondsToDuration() {
+            // Act
+            var cooldown = treeFeller.cooldownAt(definitions, 12);
+
+            // Assert
+            assertThat(cooldown).isEqualTo(Duration.ofMillis(90_500));
+        }
+
+        @Test
+        void rejectsMissingOrNonPositiveValues() {
+            // Assert
+            assertThatThrownBy(() -> treeFeller.cooldownAt(definitions, 5))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("TREE_FELLER has no valid Cooldown at level: 5");
+            assertThatThrownBy(() -> treeFeller.cooldownAt(definitions, 1))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
     }
 
     private static NavigableMap<Integer, AbilityValue> levels(Number... pairs) {

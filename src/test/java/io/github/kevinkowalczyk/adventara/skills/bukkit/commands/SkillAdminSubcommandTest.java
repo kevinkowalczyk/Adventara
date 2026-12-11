@@ -15,6 +15,7 @@ import io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.MockBukkitTestB
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.command.ConsoleCommandSenderMock;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
@@ -33,43 +34,73 @@ class SkillAdminSubcommandTest extends MockBukkitTestBase {
         console = server.getConsoleSender();
     }
 
-    @Test
-    void show_ShouldListEverySkillWithLevelAndExperience() throws Exception {
-        skills.progress = List.of(new SkillProgress(SkillType.MINING, 3, 5000, 20000));
+    @Nested
+    class Show {
 
-        assertThat(run(dispatcher, "adventara admin skill steve", console)).isEqualTo(1);
+        @Test
+        void listsEverySkillWithLevelAndExperience() throws Exception {
+            // Arrange
+            skills.progress = List.of(new SkillProgress(SkillType.MINING, 3, 5000, 20000));
 
-        assertThat(messages(console)).containsExactly("Skills of Steve", " • Mining  Level 3  50 / 200 XP (25%)");
+            // Act
+            int result = run(dispatcher, "adventara admin skill steve", console);
+
+            // Assert
+            assertThat(result).isEqualTo(1);
+            assertThat(messages(console)).containsExactly("Skills of Steve", " • Mining  Level 3  50 / 200 XP (25%)");
+        }
     }
 
-    @Test
-    void set_ShouldChangeTheLevelIgnoringCase() throws Exception {
-        assertThat(run(dispatcher, "adventara admin skill Steve set mining 5", console)).isEqualTo(1);
+    @Nested
+    class Set {
 
-        assertThat(skills.calls).containsExactly(
-                new RecordingCommandPorts.Skills.Call(steve.getUniqueId(), SkillType.MINING, 5));
-        assertThat(messages(console)).containsExactly("Set Mining of Steve to level 5.");
+        @Test
+        void changesTheLevelIgnoringCase() throws Exception {
+            // Act
+            int result = run(dispatcher, "adventara admin skill Steve set mining 5", console);
+
+            // Assert
+            assertThat(result).isEqualTo(1);
+            assertThat(skills.calls).containsExactly(
+                    new RecordingCommandPorts.Skills.Call(steve.getUniqueId(), SkillType.MINING, 5));
+            assertThat(messages(console)).containsExactly("Set Mining of Steve to level 5.");
+        }
+
+        @Test
+        void explainsUnknownSkillsPlayersAndMissingArguments() throws Exception {
+            // Act
+            run(dispatcher, "adventara admin skill Steve set magic 5", console);
+            run(dispatcher, "adventara admin skill Alex set MINING 5", console);
+            run(dispatcher, "adventara admin skill Steve set", console);
+
+            // Assert
+            assertThat(skills.calls).isEmpty();
+            assertThat(messages(console)).containsExactly(
+                    "Unknown skill magic. Use one of [MINING, WOODCUTTING, COMBAT, FARMING].",
+                    "Player Alex is not online.",
+                    "Usage: " + SkillAdminSubcommand.USAGE);
+        }
     }
 
-    @Test
-    void set_ShouldExplainUnknownSkillsPlayersAndMissingArguments() throws Exception {
-        run(dispatcher, "adventara admin skill Steve set magic 5", console);
-        run(dispatcher, "adventara admin skill Alex set MINING 5", console);
-        run(dispatcher, "adventara admin skill Steve set", console);
+    @Nested
+    class Completion {
 
-        assertThat(skills.calls).isEmpty();
-        assertThat(messages(console)).containsExactly(
-                "Unknown skill magic. Use one of [MINING, WOODCUTTING, COMBAT, FARMING].",
-                "Player Alex is not online.",
-                "Usage: " + SkillAdminSubcommand.USAGE);
-    }
+        @Test
+        void suggestsSkillsAndRequiresThePermission() {
+            // Act
+            var offeredSkills = suggestions(dispatcher, "adventara admin skill Steve set ", console);
+            boolean withoutPermission = accepts(dispatcher, "adventara admin skill Steve", steve);
 
-    @Test
-    void skill_ShouldSuggestSkillsAndRequireThePermission() {
-        assertThat(suggestions(dispatcher, "adventara admin skill Steve set ", console))
-                .containsExactlyInAnyOrder("MINING", "WOODCUTTING", "COMBAT", "FARMING");
-        assertThat(accepts(dispatcher, "adventara admin skill Steve", steve)).isFalse();
-        steve.addAttachment(plugin, "adventara.admin.skill", true);
-        assertThat(accepts(dispatcher, "adventara admin skill Steve", steve)).isTrue();
+            // Arrange
+            steve.addAttachment(plugin, "adventara.admin.skill", true);
+
+            // Act
+            boolean withPermission = accepts(dispatcher, "adventara admin skill Steve", steve);
+
+            // Assert
+            assertThat(offeredSkills).containsExactlyInAnyOrder("MINING", "WOODCUTTING", "COMBAT", "FARMING");
+            assertThat(withoutPermission).isFalse();
+            assertThat(withPermission).isTrue();
+        }
     }
 }
