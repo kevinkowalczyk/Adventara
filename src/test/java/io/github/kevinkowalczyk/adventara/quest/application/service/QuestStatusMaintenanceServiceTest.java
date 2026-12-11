@@ -37,7 +37,7 @@ class QuestStatusMaintenanceServiceTest {
                     quest("retired_quest", true))),
             store,
             repository,
-            new QuestStatusWriter(store, eventPublisher));
+            eventPublisher);
 
     @Nested
     class InitializeMissing {

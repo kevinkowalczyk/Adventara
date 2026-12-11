@@ -8,13 +8,17 @@ import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestSt
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusInitializer;
 import io.github.kevinkowalczyk.adventara.quest.domain.log.QuestLog;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-/** Status writes outside the quest lifecycle: login initialisation and admin overrides. */
+/**
+ * Status writes outside the quest lifecycle: login initialisation, which records no events, and
+ * admin overrides, which publish a status update.
+ */
 @Service
 @RequiredArgsConstructor
 public class QuestStatusMaintenanceService implements QuestStatusInitializer, QuestStatusAdministration {
@@ -22,7 +26,7 @@ public class QuestStatusMaintenanceService implements QuestStatusInitializer, Qu
     private final QuestCatalogQuery catalog;
     private final QuestLogRepository logs;
     private final QuestStatusRepository repository;
-    private final QuestStatusWriter writer;
+    private final DomainEventPublisher eventPublisher;
 
     @Override
     public void initializeMissing(UUID player) {
@@ -50,7 +54,10 @@ public class QuestStatusMaintenanceService implements QuestStatusInitializer, Qu
             return false;
         }
 
-        writer.write(player, questId, status);
+        QuestLog log = logs.of(player);
+        log.overrideStatus(questId, status);
+        logs.changed(log);
+        log.pullEvents().forEach(eventPublisher::publish);
         return true;
     }
 }
