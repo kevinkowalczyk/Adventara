@@ -56,6 +56,19 @@ class QuestProgressTest {
         }
 
         @Test
+        void countsAnObjectiveMissingFromTheMapFromZero() {
+            // Arrange
+            var progress = new QuestProgress(new HashMap<>(), new HashMap<>());
+
+            // Act
+            boolean changed = progress.increaseProgress(objective, 2);
+
+            // Assert
+            assertThat(changed).isTrue();
+            assertThat(progress.getProgress(ObjectiveKey.of("kill"))).isEqualTo(2);
+        }
+
+        @Test
         void keepsCompletedObjectivesUnchanged() {
             // Arrange
             var progress = tracker(5);
