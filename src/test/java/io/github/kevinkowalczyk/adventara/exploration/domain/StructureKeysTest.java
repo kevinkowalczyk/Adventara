@@ -14,9 +14,11 @@ class StructureKeysTest {
             "-2147483648, 2147483647",
             "2147483647, -2147483648"
     })
-    void key_ShouldPreserveBothOriginCoordinates(int originX, int originZ) {
+    void preservesBothOriginCoordinates(int originX, int originZ) {
+        // Act
         long structureKey = StructureKeys.of(originX, originZ);
 
+        // Assert
         assertThat(StructureKeys.originX(structureKey))
                 .as("encoded structure key should preserve origin x")
                 .isEqualTo(originX);

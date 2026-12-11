@@ -25,16 +25,19 @@ class DiscoveredStructureQueryServiceTest {
             new DiscoveredStructureQueryService(store);
 
     @Test
-    void discoveriesOf_ShouldReturnAnImmutableSnapshotIndependentOfLaterStoreChanges() {
+    void returnsAnImmutableSnapshotIndependentOfLaterStoreChanges() {
+        // Arrange
         StructureDiscovery discovery = new StructureDiscovery(StructureType.VILLAGE, 1);
         Set<StructureDiscovery> structures = new HashSet<>(Set.of(discovery));
         Map<WorldId, Set<StructureDiscovery>> stored = new HashMap<>(Map.of(world, structures));
         when(store.getAll(player)).thenReturn(new PlayerDiscoveries(player, stored));
 
+        // Act
         var snapshot = query.discoveriesOf(player).byWorld();
         structures.clear();
         stored.clear();
 
+        // Assert
         assertThat(snapshot).containsOnlyKeys(world);
         assertThat(snapshot.get(world)).containsExactly(discovery);
         assertThatThrownBy(() -> snapshot.put(WorldId.of(UUID.randomUUID()), Set.of()))
@@ -44,9 +47,14 @@ class DiscoveredStructureQueryServiceTest {
     }
 
     @Test
-    void discoveriesOf_ShouldBeEmptyForUnknownPlayers() {
+    void isEmptyForUnknownPlayers() {
+        // Arrange
         when(store.getAll(player)).thenReturn(PlayerDiscoveries.empty(player));
 
-        assertThat(query.discoveriesOf(player).byWorld()).isEmpty();
+        // Act
+        var byWorld = query.discoveriesOf(player).byWorld();
+
+        // Assert
+        assertThat(byWorld).isEmpty();
     }
 }

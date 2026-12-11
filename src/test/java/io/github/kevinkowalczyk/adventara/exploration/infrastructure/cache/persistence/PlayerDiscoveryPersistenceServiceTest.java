@@ -5,11 +5,11 @@ import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureDisc
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.PlayerDiscoveries;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
-import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.database.ExplorationDao;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PreparedPlayerDataLoad;
 import io.github.kevinkowalczyk.adventara.testsupport.DatabaseWorkers;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
@@ -49,102 +49,120 @@ class PlayerDiscoveryPersistenceServiceTest {
         );
     }
 
-    @Test
-    void prepareLoad_ShouldDeferAndReplaceCachedDiscoveries() {
-        // Arrange
-        discoveryCache.add(PLAYER_ID, OVERWORLD_ID, ANCIENT_CITY);
-        when(explorationDao.getAll(PLAYER_ID))
-                .thenReturn(new PlayerDiscoveries(PLAYER_ID, Map.of(OTHER_WORLD_ID, Set.of(VILLAGE))));
+    @Nested
+    class PrepareLoad {
 
-        // Act
-        PreparedPlayerDataLoad preparedLoad = persistenceService.prepareLoad(PLAYER_ID).join();
+        @Test
+        void defersAndReplacesCachedDiscoveries() {
+            // Arrange
+            discoveryCache.add(PLAYER_ID, OVERWORLD_ID, ANCIENT_CITY);
+            when(explorationDao.getAll(PLAYER_ID))
+                    .thenReturn(new PlayerDiscoveries(PLAYER_ID, Map.of(OTHER_WORLD_ID, Set.of(VILLAGE))));
 
-        // Assert
-        assertThat(discoveryCache.getAll(PLAYER_ID).byWorld())
-                .as("database query alone must not mutate the cache before coordination")
-                .containsEntry(OVERWORLD_ID, Set.of(ANCIENT_CITY));
+            // Act
+            PreparedPlayerDataLoad preparedLoad = persistenceService.prepareLoad(PLAYER_ID).join();
 
-        // Act
-        preparedLoad.apply();
+            // Assert
+            assertThat(discoveryCache.getAll(PLAYER_ID).byWorld())
+                    .as("database query alone must not mutate the cache before coordination")
+                    .containsEntry(OVERWORLD_ID, Set.of(ANCIENT_CITY));
 
-        // Assert
-        assertThat(discoveryCache.getAll(PLAYER_ID).byWorld())
-                .as("applying a load should replace stale discoveries with database state")
-                .containsOnlyKeys(OTHER_WORLD_ID)
-                .containsEntry(OTHER_WORLD_ID, Set.of(VILLAGE));
+            // Act
+            preparedLoad.apply();
+
+            // Assert
+            assertThat(discoveryCache.getAll(PLAYER_ID).byWorld())
+                    .as("applying a load should replace stale discoveries with database state")
+                    .containsOnlyKeys(OTHER_WORLD_ID)
+                    .containsEntry(OTHER_WORLD_ID, Set.of(VILLAGE));
+        }
+
+        @Test
+        void completesExceptionallyWhenTheDatabaseReadFails() {
+            // Arrange
+            IllegalStateException databaseFailure = new IllegalStateException("database unavailable");
+            when(explorationDao.getAll(PLAYER_ID)).thenThrow(databaseFailure);
+
+            // Act & Assert
+            assertThatThrownBy(() -> persistenceService.prepareLoad(PLAYER_ID).join())
+                    .as("load failures should propagate to the player-data coordinator")
+                    .isInstanceOf(CompletionException.class)
+                    .hasCause(databaseFailure);
+        }
     }
 
-    @Test
-    void savePlayer_ShouldPersistEachWorldSnapshot() {
-        // Arrange
-        discoveryCache.add(PLAYER_ID, OVERWORLD_ID, ANCIENT_CITY);
-        discoveryCache.add(PLAYER_ID, OTHER_WORLD_ID, VILLAGE);
+    @Nested
+    class SavePlayer {
 
-        // Act
-        persistenceService.savePlayer(PLAYER_ID);
+        @Test
+        void persistsEachWorldSnapshot() {
+            // Arrange
+            discoveryCache.add(PLAYER_ID, OVERWORLD_ID, ANCIENT_CITY);
+            discoveryCache.add(PLAYER_ID, OTHER_WORLD_ID, VILLAGE);
 
-        // Assert
-        verify(explorationDao).insertAll(PLAYER_ID, OVERWORLD_ID, Set.of(ANCIENT_CITY));
-        verify(explorationDao).insertAll(PLAYER_ID, OTHER_WORLD_ID, Set.of(VILLAGE));
+            // Act
+            persistenceService.savePlayer(PLAYER_ID);
+
+            // Assert
+            verify(explorationDao).insertAll(PLAYER_ID, OVERWORLD_ID, Set.of(ANCIENT_CITY));
+            verify(explorationDao).insertAll(PLAYER_ID, OTHER_WORLD_ID, Set.of(VILLAGE));
+        }
+
+        @Test
+        void doesNotAccessTheDatabaseWithoutDiscoveries() {
+            // Act
+            persistenceService.savePlayer(PLAYER_ID);
+
+            // Assert
+            verifyNoInteractions(explorationDao);
+        }
     }
 
-    @Test
-    void savePlayer_ShouldNotAccessDatabaseWithoutDiscoveries() {
-        // Act
-        persistenceService.savePlayer(PLAYER_ID);
+    @Nested
+    class SaveAll {
 
-        // Assert
-        verifyNoInteractions(explorationDao);
+        @Test
+        void continuesAndAggregatesFailures() {
+            // Arrange
+            discoveryCache.add(PLAYER_ID, OVERWORLD_ID, ANCIENT_CITY);
+            discoveryCache.add(OTHER_PLAYER_ID, OTHER_WORLD_ID, VILLAGE);
+            IllegalStateException databaseFailure = new IllegalStateException("database unavailable");
+            doThrow(databaseFailure)
+                    .when(explorationDao)
+                    .insertAll(eq(PLAYER_ID), eq(OVERWORLD_ID), any());
+
+            // Act & Assert
+            assertThatThrownBy(persistenceService::saveAll)
+                    .as("one failed player save should be reported after all snapshots were attempted")
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessage("Failed to save discoveries for one or more players")
+                    .satisfies(exception -> assertThat(exception.getSuppressed())
+                            .containsExactly(databaseFailure));
+
+            // Assert
+            verify(explorationDao).insertAll(OTHER_PLAYER_ID, OTHER_WORLD_ID, Set.of(VILLAGE));
+        }
     }
 
-    @Test
-    void saveAll_ShouldContinueAndAggregateFailures() {
-        // Arrange
-        discoveryCache.add(PLAYER_ID, OVERWORLD_ID, ANCIENT_CITY);
-        discoveryCache.add(OTHER_PLAYER_ID, OTHER_WORLD_ID, VILLAGE);
-        IllegalStateException databaseFailure = new IllegalStateException("database unavailable");
-        doThrow(databaseFailure)
-                .when(explorationDao)
-                .insertAll(eq(PLAYER_ID), eq(OVERWORLD_ID), any());
+    @Nested
+    class UnloadPlayer {
 
-        // Act / Assert
-        assertThatThrownBy(persistenceService::saveAll)
-                .as("one failed player save should be reported after all snapshots were attempted")
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessage("Failed to save discoveries for one or more players")
-                .satisfies(exception -> assertThat(exception.getSuppressed())
-                        .containsExactly(databaseFailure));
-        verify(explorationDao).insertAll(OTHER_PLAYER_ID, OTHER_WORLD_ID, Set.of(VILLAGE));
-    }
+        @Test
+        void removesOnlyTheSelectedPlayer() {
+            // Arrange
+            discoveryCache.add(PLAYER_ID, OVERWORLD_ID, ANCIENT_CITY);
+            discoveryCache.add(OTHER_PLAYER_ID, OTHER_WORLD_ID, VILLAGE);
 
-    @Test
-    void unloadPlayer_ShouldRemoveOnlySelectedPlayer() {
-        // Arrange
-        discoveryCache.add(PLAYER_ID, OVERWORLD_ID, ANCIENT_CITY);
-        discoveryCache.add(OTHER_PLAYER_ID, OTHER_WORLD_ID, VILLAGE);
+            // Act
+            persistenceService.unloadPlayer(PLAYER_ID);
 
-        // Act
-        persistenceService.unloadPlayer(PLAYER_ID);
-
-        // Assert
-        assertThat(discoveryCache.getAll(PLAYER_ID).byWorld())
-                .as("unloaded player should be removed from memory")
-                .isEmpty();
-        assertThat(discoveryCache.getAll(OTHER_PLAYER_ID).byWorld())
-                .as("unloading one player must not affect another player")
-                .containsEntry(OTHER_WORLD_ID, Set.of(VILLAGE));
-    }
-
-    @Test
-    void prepareLoad_ShouldCompleteExceptionallyWhenDatabaseReadFails() {
-        // Arrange
-        IllegalStateException databaseFailure = new IllegalStateException("database unavailable");
-        when(explorationDao.getAll(PLAYER_ID)).thenThrow(databaseFailure);
-
-        // Act / Assert
-        assertThatThrownBy(() -> persistenceService.prepareLoad(PLAYER_ID).join())
-                .as("load failures should propagate to the player-data coordinator")
-                .isInstanceOf(CompletionException.class)
-                .hasCause(databaseFailure);
+            // Assert
+            assertThat(discoveryCache.getAll(PLAYER_ID).byWorld())
+                    .as("unloaded player should be removed from memory")
+                    .isEmpty();
+            assertThat(discoveryCache.getAll(OTHER_PLAYER_ID).byWorld())
+                    .as("unloading one player must not affect another player")
+                    .containsEntry(OTHER_WORLD_ID, Set.of(VILLAGE));
+        }
     }
 }

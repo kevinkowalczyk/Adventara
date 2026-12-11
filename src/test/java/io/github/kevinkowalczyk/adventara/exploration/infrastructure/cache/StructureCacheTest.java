@@ -4,6 +4,7 @@ import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureLocation;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
@@ -35,111 +36,123 @@ class StructureCacheTest {
         cache = new StructureCache();
     }
 
-    @Test
-    void putStructures_ShouldStoreAllStructuresForChunk() {
-        // Act
-        cache.putStructures(WORLD_ID, CHUNK_X, CHUNK_Z, Set.of(ANCIENT_CITY, VILLAGE));
+    @Nested
+    class PutStructures {
 
-        // Assert
-        assertThat(cache.getStructures(WORLD_ID, CHUNK_X, CHUNK_Z))
-                .as("cached chunk should contain every detected structure")
-                .containsExactlyInAnyOrder(ANCIENT_CITY, VILLAGE);
-    }
-
-    @Test
-    void putStructures_ShouldCacheEmptyScanResult() {
-        // Act
-        cache.putStructures(WORLD_ID, CHUNK_X, CHUNK_Z, Set.of());
-
-        // Assert
-        assertThat(cache.getStructures(WORLD_ID, CHUNK_X, CHUNK_Z))
-                .as("chunk without structures should return an empty set")
-                .isEmpty();
-    }
-
-    @Test
-    void putStructures_ShouldMakeDefensiveCopy() {
-        // Arrange
-        Set<StructureLocation> mutableStructures = new HashSet<>();
-        mutableStructures.add(ANCIENT_CITY);
-
-        // Act
-        cache.putStructures(WORLD_ID, CHUNK_X, CHUNK_Z, mutableStructures);
-        mutableStructures.add(VILLAGE);
-
-        // Assert
-        assertThat(cache.getStructures(WORLD_ID, CHUNK_X, CHUNK_Z))
-                .as("caller mutations should not alter cached scan result")
-                .containsExactly(ANCIENT_CITY);
-    }
-
-    @Test
-    void getStructures_ShouldKeepWorldsAndChunksIsolated() {
-        // Act
-        cache.putStructures(WORLD_ID, CHUNK_X, CHUNK_Z, Set.of(ANCIENT_CITY));
-        cache.putStructures(OTHER_WORLD_ID, CHUNK_X, CHUNK_Z, Set.of(VILLAGE));
-
-        // Assert
-        assertThat(cache.getStructures(WORLD_ID, CHUNK_X, CHUNK_Z))
-                .as("first world should retain its own structures")
-                .containsExactly(ANCIENT_CITY);
-        assertThat(cache.getStructures(OTHER_WORLD_ID, CHUNK_X, CHUNK_Z))
-                .as("second world should retain its own structures")
-                .containsExactly(VILLAGE);
-        assertThat(cache.getStructures(WORLD_ID, CHUNK_X + 1, CHUNK_Z))
-                .as("uncached neighboring chunk should be empty")
-                .isEmpty();
-    }
-
-    @Test
-    void removeChunk_ShouldOnlyRemoveRequestedChunk() {
-        // Arrange
-        cache.putStructures(WORLD_ID, CHUNK_X, CHUNK_Z, Set.of(ANCIENT_CITY));
-        cache.putStructures(WORLD_ID, CHUNK_X + 1, CHUNK_Z, Set.of(VILLAGE));
-
-        // Act
-        cache.removeChunk(WORLD_ID, CHUNK_X, CHUNK_Z);
-
-        // Assert
-        assertThat(cache.getStructures(WORLD_ID, CHUNK_X, CHUNK_Z))
-                .as("removed chunk should no longer be cached")
-                .isEmpty();
-        assertThat(cache.getStructures(WORLD_ID, CHUNK_X + 1, CHUNK_Z))
-                .as("neighboring chunk should remain cached")
-                .containsExactly(VILLAGE);
-    }
-
-    @Test
-    void getStructures_ShouldKeepPublishedGeometryImmutable() {
-        // Arrange
-        cache.putStructures(WORLD_ID, CHUNK_X, CHUNK_Z, Set.of(ANCIENT_CITY));
-
-        // Act
-        Set<StructureLocation> snapshot = cache.getStructures(WORLD_ID, CHUNK_X, CHUNK_Z);
-        cache.putStructures(WORLD_ID, CHUNK_X, CHUNK_Z, Set.of(VILLAGE));
-
-        // Assert
-        assertThat(snapshot).as("a previously read scan must survive replacement").containsExactly(ANCIENT_CITY);
-        assertThatThrownBy(snapshot::clear).as("movement readers must not mutate shared geometry")
-                .isInstanceOf(UnsupportedOperationException.class);
-    }
-
-    @Test
-    void removeLastChunk_ShouldNotDiscardAConcurrentInsertion() throws Exception {
-        // Arrange
-        for (int iteration = 0; iteration < 100; iteration++) {
-            WorldId worldId = WorldId.of(new UUID(0, iteration));
-            cache.putStructures(worldId, 0, 0, Set.of(ANCIENT_CITY));
-
+        @Test
+        void storesAllStructuresForTheChunk() {
             // Act
-            runConcurrently(
-                    () -> cache.removeChunk(worldId, 0, 0),
-                    () -> cache.putStructures(worldId, 1, 0, Set.of(VILLAGE)));
+            cache.putStructures(WORLD_ID, CHUNK_X, CHUNK_Z, Set.of(ANCIENT_CITY, VILLAGE));
 
             // Assert
-            assertThat(cache.getStructures(worldId, 1, 0))
-                    .as("removing the former last chunk must retain a parallel insertion in world %s", worldId)
+            assertThat(cache.getStructures(WORLD_ID, CHUNK_X, CHUNK_Z))
+                    .as("cached chunk should contain every detected structure")
+                    .containsExactlyInAnyOrder(ANCIENT_CITY, VILLAGE);
+        }
+
+        @Test
+        void cachesAnEmptyScanResult() {
+            // Act
+            cache.putStructures(WORLD_ID, CHUNK_X, CHUNK_Z, Set.of());
+
+            // Assert
+            assertThat(cache.getStructures(WORLD_ID, CHUNK_X, CHUNK_Z))
+                    .as("chunk without structures should return an empty set")
+                    .isEmpty();
+        }
+
+        @Test
+        void makesADefensiveCopy() {
+            // Arrange
+            Set<StructureLocation> mutableStructures = new HashSet<>();
+            mutableStructures.add(ANCIENT_CITY);
+
+            // Act
+            cache.putStructures(WORLD_ID, CHUNK_X, CHUNK_Z, mutableStructures);
+            mutableStructures.add(VILLAGE);
+
+            // Assert
+            assertThat(cache.getStructures(WORLD_ID, CHUNK_X, CHUNK_Z))
+                    .as("caller mutations should not alter cached scan result")
+                    .containsExactly(ANCIENT_CITY);
+        }
+    }
+
+    @Nested
+    class GetStructures {
+
+        @Test
+        void keepsWorldsAndChunksIsolated() {
+            // Act
+            cache.putStructures(WORLD_ID, CHUNK_X, CHUNK_Z, Set.of(ANCIENT_CITY));
+            cache.putStructures(OTHER_WORLD_ID, CHUNK_X, CHUNK_Z, Set.of(VILLAGE));
+
+            // Assert
+            assertThat(cache.getStructures(WORLD_ID, CHUNK_X, CHUNK_Z))
+                    .as("first world should retain its own structures")
+                    .containsExactly(ANCIENT_CITY);
+            assertThat(cache.getStructures(OTHER_WORLD_ID, CHUNK_X, CHUNK_Z))
+                    .as("second world should retain its own structures")
                     .containsExactly(VILLAGE);
+            assertThat(cache.getStructures(WORLD_ID, CHUNK_X + 1, CHUNK_Z))
+                    .as("uncached neighboring chunk should be empty")
+                    .isEmpty();
+        }
+
+        @Test
+        void keepsPublishedGeometryImmutable() {
+            // Arrange
+            cache.putStructures(WORLD_ID, CHUNK_X, CHUNK_Z, Set.of(ANCIENT_CITY));
+
+            // Act
+            Set<StructureLocation> snapshot = cache.getStructures(WORLD_ID, CHUNK_X, CHUNK_Z);
+            cache.putStructures(WORLD_ID, CHUNK_X, CHUNK_Z, Set.of(VILLAGE));
+
+            // Assert
+            assertThat(snapshot).as("a previously read scan must survive replacement").containsExactly(ANCIENT_CITY);
+            assertThatThrownBy(snapshot::clear).as("movement readers must not mutate shared geometry")
+                    .isInstanceOf(UnsupportedOperationException.class);
+        }
+    }
+
+    @Nested
+    class RemoveChunk {
+
+        @Test
+        void onlyRemovesTheRequestedChunk() {
+            // Arrange
+            cache.putStructures(WORLD_ID, CHUNK_X, CHUNK_Z, Set.of(ANCIENT_CITY));
+            cache.putStructures(WORLD_ID, CHUNK_X + 1, CHUNK_Z, Set.of(VILLAGE));
+
+            // Act
+            cache.removeChunk(WORLD_ID, CHUNK_X, CHUNK_Z);
+
+            // Assert
+            assertThat(cache.getStructures(WORLD_ID, CHUNK_X, CHUNK_Z))
+                    .as("removed chunk should no longer be cached")
+                    .isEmpty();
+            assertThat(cache.getStructures(WORLD_ID, CHUNK_X + 1, CHUNK_Z))
+                    .as("neighboring chunk should remain cached")
+                    .containsExactly(VILLAGE);
+        }
+
+        @Test
+        void doesNotDiscardAConcurrentInsertionOfTheLastChunk() throws Exception {
+            // Arrange
+            for (int iteration = 0; iteration < 100; iteration++) {
+                WorldId worldId = WorldId.of(new UUID(0, iteration));
+                cache.putStructures(worldId, 0, 0, Set.of(ANCIENT_CITY));
+
+                // Act
+                runConcurrently(
+                        () -> cache.removeChunk(worldId, 0, 0),
+                        () -> cache.putStructures(worldId, 1, 0, Set.of(VILLAGE)));
+
+                // Assert
+                assertThat(cache.getStructures(worldId, 1, 0))
+                        .as("removing the former last chunk must retain a parallel insertion in world %s", worldId)
+                        .containsExactly(VILLAGE);
+            }
         }
     }
 }
