@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.integration;
 
+import io.github.kevinkowalczyk.adventara.testsupport.QuestStatusSetup;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
@@ -253,7 +254,7 @@ class CampaignLifecycleIntegrationTest {
         void rejectsAQuestFromACampaignThatIsNotInProgress() {
             // Arrange
             fixture.initializePlayerData(playerId);
-            fixture.persistence.questStatusCache.put(playerId, START_QUEST, QuestStatus.READY);
+            QuestStatusSetup.put(fixture.persistence.questStatusCache, playerId, START_QUEST, QuestStatus.READY);
 
             // Act
             fixture.questLifecycle.interact(playerId, START_QUEST);

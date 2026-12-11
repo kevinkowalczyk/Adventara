@@ -14,7 +14,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignRepository;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestDefinitions;
-import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestStatusStore;
+import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestLogRepository;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
 class CampaignPathQueryServiceTest {
 
     private final UUID player = UUID.randomUUID();
-    private final InMemoryQuestStatusStore statuses = new InMemoryQuestStatusStore();
+    private final InMemoryQuestLogRepository statuses = new InMemoryQuestLogRepository();
     private final Campaign campaign = campaign();
     private final CampaignPathQueryService query = new CampaignPathQueryService(
             new InMemoryCampaignRepository(List.of(campaign), Set.of()),

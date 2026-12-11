@@ -1,10 +1,11 @@
 package io.github.kevinkowalczyk.adventara.quest.rewards.integration;
 
+import io.github.kevinkowalczyk.adventara.testsupport.QuestStatusSetup;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import io.github.kevinkowalczyk.adventara.delivery.domain.ItemKey;
-import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestStatusStore;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestLogRepository;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestCatalogService;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestLifecycleService;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestProgressService;
@@ -17,7 +18,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Reward;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.RequirementContext;
-import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
+import io.github.kevinkowalczyk.adventara.quest.domain.log.QuestLog;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.model.RewardDeliveryResult;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.outbound.InventoryRewardPort;
@@ -29,8 +30,9 @@ import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.Greenrob
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.SkillExperienceRecorder;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestDefinitions;
-import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestStatusStore;
+import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestLogRepository;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -77,7 +79,7 @@ class QuestRewardCompletionTest {
 
     @BeforeEach
     void setUp() {
-        statuses.put(player, questId, QuestStatus.READY);
+        QuestStatusSetup.put(statuses, player, questId, QuestStatus.READY);
         effects.clear();
         new GreenrobotDomainEventSubscriptions(eventBus).register(listener);
     }
@@ -101,7 +103,7 @@ class QuestRewardCompletionTest {
             lifecycle.interact(player, questId);
 
             // Assert
-            assertThat(statuses.get(player, questId)).contains(QuestStatus.COMPLETED);
+            assertThat(QuestStatusSetup.get(statuses, player, questId)).contains(QuestStatus.COMPLETED);
             assertThat(effects).containsExactly("completed", "item:bread:3", "money:5", "unlock");
         }
     }
@@ -140,25 +142,28 @@ class QuestRewardCompletionTest {
                 .build();
     }
 
-    /** Records the moment a quest is stored as completed. */
-    private class RecordingStatusStore implements QuestStatusStore {
-        private final InMemoryQuestStatusStore delegate = new InMemoryQuestStatusStore();
+    /** Records the moment a quest is stored as completed: when the log is changed, before its events are published. */
+    private class RecordingStatusStore implements QuestLogRepository {
+        private final InMemoryQuestLogRepository delegate = new InMemoryQuestLogRepository();
+        private final Set<QuestId> recordedCompletions = new HashSet<>();
 
         @Override
-        public Optional<QuestStatus> get(UUID playerId, QuestId questId) {
-            return delegate.get(playerId, questId);
+        public QuestLog of(UUID playerId) {
+            return delegate.of(playerId);
         }
 
         @Override
-        public PlayerQuestStatuses getAll(UUID playerId) {
-            return delegate.getAll(playerId);
+        public Optional<QuestLog> find(UUID playerId) {
+            return delegate.find(playerId);
         }
 
         @Override
-        public void put(UUID playerId, QuestId questId, QuestStatus status) {
-            delegate.put(playerId, questId, status);
-            if (status == QuestStatus.COMPLETED) {
-                effects.add("completed");
+        public void changed(QuestLog log) {
+            delegate.changed(log);
+            for (QuestId completed : log.questsWithStatus(QuestStatus.COMPLETED)) {
+                if (recordedCompletions.add(completed)) {
+                    effects.add("completed");
+                }
             }
         }
     }

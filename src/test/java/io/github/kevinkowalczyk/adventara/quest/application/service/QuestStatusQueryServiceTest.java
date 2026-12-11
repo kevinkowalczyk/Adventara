@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
-import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestStatusStore;
+import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestLogRepository;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 class QuestStatusQueryServiceTest {
 
     private final UUID player = UUID.randomUUID();
-    private final InMemoryQuestStatusStore store = new InMemoryQuestStatusStore();
+    private final InMemoryQuestLogRepository store = new InMemoryQuestLogRepository();
     private final QuestStatusQueryService query = new QuestStatusQueryService(store);
 
     @BeforeEach

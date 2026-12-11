@@ -26,7 +26,7 @@ import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillSnapshot;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestDefinitions;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestProgressStore;
-import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestStatusStore;
+import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestLogRepository;
 import io.github.kevinkowalczyk.adventara.testsupport.RecordingDomainEventPublisher;
 import java.util.HashSet;
 import java.util.List;
@@ -52,7 +52,7 @@ class QuestLifecycleServiceTest {
     private static final NpcId NPC_ID = NpcId.of("miner");
 
     private final UUID player = UUID.randomUUID();
-    private final InMemoryQuestStatusStore statuses = new InMemoryQuestStatusStore();
+    private final InMemoryQuestLogRepository statuses = new InMemoryQuestLogRepository();
     private final InMemoryQuestProgressStore progress = new InMemoryQuestProgressStore();
     private final RecordingDomainEventPublisher events = new RecordingDomainEventPublisher();
     private final Set<QuestId> playableQuests = new HashSet<>(

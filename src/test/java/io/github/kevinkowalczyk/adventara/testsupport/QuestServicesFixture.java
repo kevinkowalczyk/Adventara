@@ -10,7 +10,7 @@ import io.github.kevinkowalczyk.adventara.campaign.application.service.PlayerQue
 import io.github.kevinkowalczyk.adventara.playerdata.application.service.PlayerLoginService;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataLoader;
 import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestProgressStore;
-import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestStatusStore;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestLogRepository;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestCatalogService;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestLifecycleService;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestProgressService;
@@ -57,7 +57,7 @@ public final class QuestServicesFixture {
     public final QuestRegistry registry;
     public final QuestCatalogService catalog;
     public final QuestDefinitionSynchronizer synchronizer;
-    public final QuestStatusStore statusStore;
+    public final QuestLogRepository statusStore;
     public final QuestProgressStore progressStore;
     public final QuestStatusQueryService statusQuery;
     public final QuestStatusMaintenanceService statusAdministration;

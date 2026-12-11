@@ -1,8 +1,8 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
-import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestStatusStore;
-import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestStatusUpdatedEvent;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestLogRepository;
+import io.github.kevinkowalczyk.adventara.quest.domain.log.QuestLog;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
 import java.util.Objects;
@@ -16,21 +16,23 @@ import org.springframework.stereotype.Component;
 @Component
 public class QuestStatusWriter {
 
-    private final QuestStatusStore store;
+    private final QuestLogRepository logs;
     private final DomainEventPublisher eventPublisher;
 
-    public QuestStatusWriter(QuestStatusStore store, DomainEventPublisher eventPublisher) {
-        this.store = store;
+    public QuestStatusWriter(QuestLogRepository logs, DomainEventPublisher eventPublisher) {
+        this.logs = logs;
         this.eventPublisher = eventPublisher;
     }
 
-    /** Caches the new status and publishes {@link QuestStatusUpdatedEvent}. */
+    /** Overrides the status in the player's log and publishes the recorded status update. */
     public void write(UUID player, QuestId questId, QuestStatus status) {
         Objects.requireNonNull(player, "player");
         Objects.requireNonNull(questId, "questId");
         Objects.requireNonNull(status, "status");
 
-        store.put(player, questId, status);
-        eventPublisher.publish(new QuestStatusUpdatedEvent(player, questId, status));
+        QuestLog log = logs.of(player);
+        log.overrideStatus(questId, status);
+        logs.changed(log);
+        log.pullEvents().forEach(eventPublisher::publish);
     }
 }

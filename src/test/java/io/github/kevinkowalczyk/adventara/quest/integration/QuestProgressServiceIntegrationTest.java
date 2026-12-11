@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.integration;
 
+import io.github.kevinkowalczyk.adventara.testsupport.QuestStatusSetup;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.exploration.domain.events.StructureDiscoveredEvent;
@@ -216,7 +217,7 @@ public class QuestProgressServiceIntegrationTest {
         @Test
         void countsOnlyTheMatchingStructuresUntilTheQuestIsReady() {
             // Arrange
-            quests.statusStore.put(player, DISCOVER_ANCIENT_CITY_QUEST_ID, QuestStatus.ACTIVE);
+            QuestStatusSetup.put(quests.statusStore, player, DISCOVER_ANCIENT_CITY_QUEST_ID, QuestStatus.ACTIVE);
             quests.progress.startTracking(player, DISCOVER_ANCIENT_CITY_QUEST_ID);
 
             // Act
@@ -303,7 +304,7 @@ public class QuestProgressServiceIntegrationTest {
     }
 
     private void prepareActiveDefendQuest() {
-        quests.statusStore.put(player, DEFEND_WATCH_QUEST_ID, QuestStatus.ACTIVE);
+        QuestStatusSetup.put(quests.statusStore, player, DEFEND_WATCH_QUEST_ID, QuestStatus.ACTIVE);
         quests.progress.startTracking(player, DEFEND_WATCH_QUEST_ID);
     }
 

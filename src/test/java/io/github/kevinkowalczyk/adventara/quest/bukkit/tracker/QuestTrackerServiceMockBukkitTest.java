@@ -13,7 +13,7 @@ import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignGuidanceQu
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignStateStore;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestDefinitions;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestProgressQuery;
-import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestStatusStore;
+import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestLogRepository;
 import io.github.kevinkowalczyk.adventara.testsupport.RecordingDomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.MockBukkitTestBase;
 import java.util.ArrayList;
@@ -36,7 +36,7 @@ class QuestTrackerServiceMockBukkitTest extends MockBukkitTestBase {
             var player = server.addPlayer();
             var pins = new QuestPinStorage();
             pins.save(player, List.of(QuestId.of("second"), QuestId.of("first")));
-            var statuses = new InMemoryQuestStatusStore();
+            var statuses = new InMemoryQuestLogRepository();
             for (String id : List.of("first", "second", "early")) {
                 statuses.put(player.getUniqueId(), QuestId.of(id), QuestStatus.ACTIVE);
             }
@@ -77,7 +77,7 @@ class QuestTrackerServiceMockBukkitTest extends MockBukkitTestBase {
             // Arrange
             var player = server.addPlayer();
             var calls = new AtomicInteger();
-            var tracker = tracker(new InMemoryQuestStatusStore(), calls);
+            var tracker = tracker(new InMemoryQuestLogRepository(), calls);
             tracker.playerLoaded(player.getUniqueId());
             server.getScheduler().performTicks(5);
 
@@ -110,7 +110,7 @@ class QuestTrackerServiceMockBukkitTest extends MockBukkitTestBase {
             var player = server.addPlayer();
             var pins = new QuestPinStorage();
             pins.save(player, List.of(QuestId.of("unknown"), QuestId.of("first"), QuestId.of("second")));
-            var statuses = new InMemoryQuestStatusStore();
+            var statuses = new InMemoryQuestLogRepository();
             statuses.put(player.getUniqueId(), QuestId.of("first"), QuestStatus.COMPLETED);
             statuses.put(player.getUniqueId(), QuestId.of("second"), QuestStatus.READY);
             var tracker = tracker(statuses, new AtomicInteger());
@@ -126,7 +126,7 @@ class QuestTrackerServiceMockBukkitTest extends MockBukkitTestBase {
         }
     }
 
-    private QuestTrackerService tracker(InMemoryQuestStatusStore statuses, AtomicInteger calls) {
+    private QuestTrackerService tracker(InMemoryQuestLogRepository statuses, AtomicInteger calls) {
         var guidance = new InMemoryCampaignGuidanceQuery();
         return new QuestTrackerService(new InMemoryQuestProgressQuery(),
                 new QuestStatusQueryService(statuses),

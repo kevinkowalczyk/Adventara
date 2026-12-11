@@ -48,7 +48,7 @@ import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignGuidanceQu
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignStateStore;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestDefinitions;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestProgressQuery;
-import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestStatusStore;
+import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestLogRepository;
 import io.github.kevinkowalczyk.adventara.testsupport.RecordingDomainEventPublisher;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -67,7 +67,7 @@ import org.springframework.beans.factory.support.DefaultListableBeanFactory;
  */
 public final class QuestMenuMockBukkitFixture {
 
-    public final InMemoryQuestStatusStore questStatusStore = new InMemoryQuestStatusStore();
+    public final InMemoryQuestLogRepository questStatusStore = new InMemoryQuestLogRepository();
     public final InMemoryQuestProgressQuery progress = new InMemoryQuestProgressQuery();
     public final RecordingDomainEventPublisher events = new RecordingDomainEventPublisher();
     public final InMemoryRewardItemCatalog rewardItems = new InMemoryRewardItemCatalog();

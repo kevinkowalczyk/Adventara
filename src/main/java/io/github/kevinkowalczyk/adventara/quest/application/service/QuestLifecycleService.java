@@ -3,7 +3,7 @@ package io.github.kevinkowalczyk.adventara.quest.application.service;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.CampaignQuestPlayability;
-import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestStatusStore;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestLogRepository;
 import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.RequirementContextSource;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestInteractionUseCase;
@@ -21,11 +21,9 @@ import io.github.kevinkowalczyk.adventara.quest.domain.service.QuestRequirementE
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
 import java.util.Collection;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 /**
@@ -37,7 +35,7 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
         QuestReadinessUseCase {
 
     private final QuestCatalogQuery catalog;
-    private final QuestStatusStore statusStore;
+    private final QuestLogRepository questLogs;
     private final QuestStatusWriter statusWriter;
     private final QuestProgressService progressService;
     private final RequirementContextFactory requirementContexts;
@@ -47,7 +45,7 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
 
     public QuestLifecycleService(
             QuestCatalogQuery catalog,
-            QuestStatusStore statusStore,
+            QuestLogRepository questLogs,
             QuestStatusWriter statusWriter,
             QuestProgressService progressService,
             RequirementContextSource requirementContextSource,
@@ -55,17 +53,17 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
             DomainEventPublisher eventPublisher
     ) {
         this.catalog = catalog;
-        this.statusStore = statusStore;
+        this.questLogs = questLogs;
         this.statusWriter = statusWriter;
         this.progressService = progressService;
-        this.requirementContexts = new RequirementContextFactory(statusStore, requirementContextSource);
+        this.requirementContexts = new RequirementContextFactory(questLogs, requirementContextSource);
         this.campaignPlayability = campaignPlayability;
         this.eventPublisher = eventPublisher;
     }
 
     @Override
     public void interact(UUID player, QuestId questId) {
-        statusStore.get(player, questId)
+        statusOf(player, questId)
                 .flatMap(QuestTransitions::interactionTarget)
                 .ifPresent(target -> {
                     switch (target) {
@@ -78,7 +76,7 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
 
     @Override
     public void interactAtNpc(UUID player, QuestId questId, NpcId npcId) {
-        Optional<QuestStatus> current = statusStore.get(player, questId);
+        Optional<QuestStatus> current = statusOf(player, questId);
 
         if (current.isEmpty()) {
             return;
@@ -93,7 +91,7 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
 
     @Override
     public AcceptanceResult acceptFromDialogue(UUID player, QuestId questId) {
-        Optional<QuestStatus> current = statusStore.get(player, questId);
+        Optional<QuestStatus> current = statusOf(player, questId);
 
         if (current.isEmpty()) {
             return AcceptanceResult.QUEST_NOT_FOUND;
@@ -129,10 +127,9 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
     @Override
     public void unlockEligible(UUID player, Collection<QuestId> questIds) {
         RequirementContext context = requirementContexts.forPlayer(player);
-        Set<QuestId> lockedQuests = statusStore.getAll(player).statuses().entrySet().stream()
-                .filter(entry -> entry.getValue() == QuestStatus.LOCKED)
-                .map(Map.Entry::getKey)
-                .collect(Collectors.toUnmodifiableSet());
+        Set<QuestId> lockedQuests = questLogs.find(player)
+                .map(log -> log.questsWithStatus(QuestStatus.LOCKED))
+                .orElseGet(Set::of);
 
         questIds.stream()
                 .distinct()
@@ -198,7 +195,11 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
         return requirementEvaluator.areMet(quest.requirements(), context);
     }
 
+    private Optional<QuestStatus> statusOf(UUID player, QuestId questId) {
+        return questLogs.find(player).flatMap(log -> log.statusOf(questId));
+    }
+
     private boolean hasStatus(UUID player, QuestId questId, QuestStatus status) {
-        return statusStore.get(player, questId).filter(status::equals).isPresent();
+        return statusOf(player, questId).filter(status::equals).isPresent();
     }
 }

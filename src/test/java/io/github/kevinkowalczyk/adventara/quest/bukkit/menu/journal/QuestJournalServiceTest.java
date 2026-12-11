@@ -32,7 +32,7 @@ import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignStateStore
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryNpcCatalog;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestDefinitions;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestProgressStore;
-import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestStatusStore;
+import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestLogRepository;
 import io.github.kevinkowalczyk.adventara.testsupport.RecordingDomainEventPublisher;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -46,7 +46,7 @@ import org.junit.jupiter.api.Test;
 class QuestJournalServiceTest {
 
     private final UUID player = UUID.randomUUID();
-    private final InMemoryQuestStatusStore statuses = new InMemoryQuestStatusStore();
+    private final InMemoryQuestLogRepository statuses = new InMemoryQuestLogRepository();
     private final InMemoryCampaignStateStore campaignStates = new InMemoryCampaignStateStore();
     private final PlayerQuestScopeQuery scope = mock(PlayerQuestScopeQuery.class);
 
