@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.bootstrap.config;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -25,100 +26,112 @@ class AppConfigTest {
 
     private final AppConfig appConfig = new AppConfig();
 
-    @Test
-    void encounterResourceNames_ShouldDiscoverYamlFilesInSortedOrder() throws IOException {
-        // Arrange
-        createDefinition("encounters", "second.yaml");
-        createDefinition("encounters", "first.yml");
-        createDefinition("encounters", "notes.txt");
+    @Nested
+    class EncounterResourceNames {
 
-        // Act
-        var names = appConfig.encounterResourceNames(dataFolderPath, disabledDefaultDefinitions());
+        @Test
+        void discoversYamlFilesInSortedOrder() throws IOException {
+            // Arrange
+            createDefinition("encounters", "second.yaml");
+            createDefinition("encounters", "first.yml");
+            createDefinition("encounters", "notes.txt");
 
-        // Assert
-        assertThat(names).containsExactly("first.yml", "second.yaml");
+            // Act
+            var names = appConfig.encounterResourceNames(dataFolderPath, disabledDefaultDefinitions());
+
+            // Assert
+            assertThat(names).containsExactly("first.yml", "second.yaml");
+        }
+
+        @Test
+        void createsAnEmptyDirectoryForFreshServers() throws IOException {
+            // Act
+            var names = appConfig.encounterResourceNames(dataFolderPath, disabledDefaultDefinitions());
+
+            // Assert
+            assertThat(names).isEmpty();
+            assertThat(dataFolderPath.resolve("encounters")).isDirectory();
+        }
     }
 
-    @Test
-    void encounterResourceNames_ShouldCreateAnEmptyDirectoryForFreshServers() throws IOException {
-        // Act
-        var names = appConfig.encounterResourceNames(dataFolderPath, disabledDefaultDefinitions());
+    @Nested
+    class QuestResourceNames {
 
-        // Assert
-        assertThat(names).isEmpty();
-        assertThat(dataFolderPath.resolve("encounters")).isDirectory();
+        @Test
+        void loadsOnlyCustomQuestsWhenDefaultContentIsDisabled() throws IOException {
+            // Arrange
+            DefaultDefinitionConfig definitions = disabledDefaultDefinitions();
+            createDefinition("quests", BUNDLED_QUEST);
+            createDefinition("quests", CUSTOM_QUEST);
+
+            // Act
+            List<String> resourceNames = appConfig.questResourceNames(dataFolderPath, definitions);
+
+            // Assert
+            assertThat(resourceNames)
+                    .as("disabled bundled content should not hide custom quest definitions")
+                    .containsExactly(CUSTOM_QUEST);
+            verify(definitions).saveDefaultQuests(dataFolderPath);
+        }
+
+        @Test
+        void includesBundledQuestsWhenDefaultContentIsEnabled() throws IOException {
+            // Arrange
+            DefaultDefinitionConfig definitions = mock(DefaultDefinitionConfig.class);
+            when(definitions.isEnabled()).thenReturn(true);
+            createDefinition("quests", BUNDLED_QUEST);
+            createDefinition("quests", CUSTOM_QUEST);
+
+            // Act
+            List<String> resourceNames = appConfig.questResourceNames(dataFolderPath, definitions);
+
+            // Assert
+            assertThat(resourceNames)
+                    .as("the default setting should preserve bundled and custom definitions")
+                    .containsExactly(BUNDLED_QUEST, CUSTOM_QUEST);
+        }
     }
 
-    @Test
-    void questResourceNames_ShouldLoadOnlyCustomQuestsWhenDefaultContentIsDisabled()
-            throws IOException {
-        // Arrange
-        DefaultDefinitionConfig definitions = disabledDefaultDefinitions();
-        createDefinition("quests", BUNDLED_QUEST);
-        createDefinition("quests", CUSTOM_QUEST);
+    @Nested
+    class DialogueResourceNames {
 
-        // Act
-        List<String> resourceNames = appConfig.questResourceNames(dataFolderPath, definitions);
+        @Test
+        void loadsOnlyCustomDialoguesWhenDefaultContentIsDisabled() throws IOException {
+            // Arrange
+            DefaultDefinitionConfig definitions = disabledDefaultDefinitions();
+            createDefinition("dialogues", BUNDLED_DIALOGUE);
+            createDefinition("dialogues", CUSTOM_DIALOGUE);
 
-        // Assert
-        assertThat(resourceNames)
-                .as("disabled bundled content should not hide custom quest definitions")
-                .containsExactly(CUSTOM_QUEST);
-        verify(definitions).saveDefaultQuests(dataFolderPath);
+            // Act
+            List<String> resourceNames = appConfig.dialogueResourceNames(dataFolderPath, definitions);
+
+            // Assert
+            assertThat(resourceNames)
+                    .as("disabled bundled content should not hide custom dialogue definitions")
+                    .containsExactly(CUSTOM_DIALOGUE);
+            verify(definitions).saveDefaultDialogues(dataFolderPath);
+        }
     }
 
-    @Test
-    void dialogueResourceNames_ShouldLoadOnlyCustomCampaignsWhenDefaultContextIsDisabled()
-            throws IOException {
-        // Arrange
-        DefaultDefinitionConfig definitions = disabledDefaultDefinitions();
-        createDefinition("dialogues", BUNDLED_DIALOGUE);
-        createDefinition("dialogues", CUSTOM_DIALOGUE);
+    @Nested
+    class CampaignResourceNames {
 
-        // ACt
-        List<String> resourceNames = appConfig.dialogueResourceNames(dataFolderPath, definitions);
+        @Test
+        void loadsOnlyCustomCampaignsWhenDefaultContentIsDisabled() throws IOException {
+            // Arrange
+            DefaultDefinitionConfig definitions = disabledDefaultDefinitions();
+            createDefinition("campaigns", BUNDLED_CAMPAIGN);
+            createDefinition("campaigns", CUSTOM_CAMPAIGN);
 
-        // Assert
-        assertThat(resourceNames)
-                .as("disabled bundled content should not hide custom dialogue definitions")
-                .containsExactly(CUSTOM_DIALOGUE);
-        verify(definitions).saveDefaultDialogues(dataFolderPath);
-    }
+            // Act
+            List<String> resourceNames = appConfig.campaignResourceNames(dataFolderPath, definitions);
 
-    @Test
-    void campaignResourceNames_ShouldLoadOnlyCustomCampaignsWhenDefaultContentIsDisabled()
-            throws IOException {
-        // Arrange
-        DefaultDefinitionConfig definitions = disabledDefaultDefinitions();
-        createDefinition("campaigns", BUNDLED_CAMPAIGN);
-        createDefinition("campaigns", CUSTOM_CAMPAIGN);
-
-        // Act
-        List<String> resourceNames = appConfig.campaignResourceNames(dataFolderPath, definitions);
-
-        // Assert
-        assertThat(resourceNames)
-                .as("disabled bundled content should not hide custom campaign definitions")
-                .containsExactly(CUSTOM_CAMPAIGN);
-        verify(definitions).saveDefaultCampaigns(dataFolderPath);
-    }
-
-    @Test
-    void questResourceNames_ShouldIncludeBundledQuestsWhenDefaultContentIsEnabled()
-            throws IOException {
-        // Arrange
-        DefaultDefinitionConfig definitions = mock(DefaultDefinitionConfig.class);
-        when(definitions.isEnabled()).thenReturn(true);
-        createDefinition("quests", BUNDLED_QUEST);
-        createDefinition("quests", CUSTOM_QUEST);
-
-        // Act
-        List<String> resourceNames = appConfig.questResourceNames(dataFolderPath, definitions);
-
-        // Assert
-        assertThat(resourceNames)
-                .as("the default setting should preserve bundled and custom definitions")
-                .containsExactly(BUNDLED_QUEST, CUSTOM_QUEST);
+            // Assert
+            assertThat(resourceNames)
+                    .as("disabled bundled content should not hide custom campaign definitions")
+                    .containsExactly(CUSTOM_CAMPAIGN);
+            verify(definitions).saveDefaultCampaigns(dataFolderPath);
+        }
     }
 
     private DefaultDefinitionConfig disabledDefaultDefinitions() {
