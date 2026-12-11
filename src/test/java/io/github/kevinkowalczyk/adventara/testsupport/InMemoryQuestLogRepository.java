@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.testsupport;
 
 import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestLogRepository;
 import io.github.kevinkowalczyk.adventara.quest.domain.log.QuestLog;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
@@ -34,6 +35,11 @@ public final class InMemoryQuestLogRepository implements QuestLogRepository {
         // In memory: nothing to persist.
     }
 
+    /** Replaces the log of its player, for tests that need a log with progress already in it. */
+    public void store(QuestLog log) {
+        logs.put(log.player(), log);
+    }
+
     public Optional<QuestStatus> get(UUID player, QuestId questId) {
         return find(player).flatMap(log -> log.statusOf(questId));
     }
@@ -44,7 +50,7 @@ public final class InMemoryQuestLogRepository implements QuestLogRepository {
 
     public void put(UUID player, QuestId questId, QuestStatus status) {
         QuestLog log = of(player);
-        log.overrideStatus(questId, status);
+        log.overrideStatus(Quest.builder().id(questId).build(), status);
         log.pullEvents();
     }
 }

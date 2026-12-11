@@ -123,8 +123,8 @@ class QuestEventOrderIntegrationTest {
             assertThat(recorder.events).containsExactly(
                     "Milestone gather_timber_for_the_watch oak_logs 12/12 DONE",
                     "ProgressUpdated gather_timber_for_the_watch",
-                    "Ready gather_timber_for_the_watch",
-                    "StatusUpdated gather_timber_for_the_watch READY");
+                    "StatusUpdated gather_timber_for_the_watch READY",
+                    "Ready gather_timber_for_the_watch");
             assertThat(quests.progress.progressOf(player, TIMBER)).isEmpty();
         }
 
@@ -182,8 +182,8 @@ class QuestEventOrderIntegrationTest {
             assertThat(recorder.events).containsExactly(
                     "Milestone deliver_barricade_supplies barricade_supplies 12/12 DONE",
                     "ProgressUpdated deliver_barricade_supplies",
-                    "Ready deliver_barricade_supplies",
-                    "StatusUpdated deliver_barricade_supplies READY");
+                    "StatusUpdated deliver_barricade_supplies READY",
+                    "Ready deliver_barricade_supplies");
             assertThat(quests.progress.progressOf(player, SUPPLIES)).isEmpty();
         }
 

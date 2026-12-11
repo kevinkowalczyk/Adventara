@@ -29,7 +29,9 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.QuestArea;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.listener.QuestProgressListener;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
+import io.github.kevinkowalczyk.adventara.quest.domain.log.QuestLog;
+import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.QuestStatusCache;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.SkillExperienceRecorder;
@@ -57,7 +59,7 @@ public class QuestSourceProgressIntegrationTest {
             new VanillaBlockSkillRewards()::resolve, new VanillaEnemySkillRewards()::resolve, skills);
     private final PlayerDataCache playerDataCache = mock(PlayerDataCache.class);
     private final QuestCatalogQuery questService = mock(QuestCatalogQuery.class);
-    private final QuestProgressCache cache = new QuestProgressCache(playerDataCache);
+    private final QuestStatusCache cache = new QuestStatusCache(playerDataCache);
     private final QuestProgressService progressService = new QuestProgressService(
             cache, questService,
             new GreenrobotDomainEventPublisher(eventBus));
@@ -94,8 +96,10 @@ public class QuestSourceProgressIntegrationTest {
             eventBus.post(event);
 
             // Assert
+            assertThat(cache.find(player).orElseThrow().statusOf(QUEST_ID)).contains(QuestStatus.READY);
             assertThat(progressService.progressOf(player, QUEST_ID))
-                    .containsEntry(ObjectiveKey.of("exact"), 1).containsEntry(ObjectiveKey.of("group"), 1);
+                    .as("a quest that became ready drops its progress")
+                    .isEmpty();
             assertThat(events.updates).hasSize(1);
             assertThat(events.ready).hasSize(1);
             verify(playerDataCache).markDirty(player);
@@ -180,7 +184,9 @@ public class QuestSourceProgressIntegrationTest {
                 .objectives(objectives)
                 .build();
         when(questService.getQuest(QUEST_ID)).thenReturn(Optional.of(quest));
-        progressService.startTracking(player, QUEST_ID);
+        QuestLog log = cache.of(player);
+        log.overrideStatus(quest, QuestStatus.ACTIVE);
+        log.pullEvents();
         clearInvocations(playerDataCache);
     }
 

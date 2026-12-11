@@ -26,7 +26,6 @@ import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.Domai
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillSnapshot;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestDefinitions;
-import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestProgressStore;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestLogRepository;
 import io.github.kevinkowalczyk.adventara.testsupport.RecordingDomainEventPublisher;
 import java.util.ArrayList;
@@ -55,7 +54,6 @@ class QuestLifecycleServiceTest {
 
     private final UUID player = UUID.randomUUID();
     private final InMemoryQuestLogRepository statuses = new InMemoryQuestLogRepository();
-    private final InMemoryQuestProgressStore progress = new InMemoryQuestProgressStore();
     private final RecordingDomainEventPublisher events = new RecordingDomainEventPublisher();
     private final Set<QuestId> playableQuests = new HashSet<>(
             Set.of(QUEST, FOLLOW_UP, NPC_QUEST, DIALOGUE_QUEST, SKILLED_QUEST));
@@ -76,7 +74,6 @@ class QuestLifecycleServiceTest {
     private final QuestLifecycleService lifecycle = new QuestLifecycleService(
             catalog,
             statuses,
-            new QuestProgressService(progress, catalog, events),
             requirementContexts,
             player -> Set.copyOf(playableQuests),
             events);
@@ -94,28 +91,27 @@ class QuestLifecycleServiceTest {
 
             // Assert
             assertThat(statuses.get(player, QUEST)).contains(QuestStatus.ACTIVE);
-            assertThat(progress.get(player, QUEST)).isPresent();
+            assertThat(tracked(player, QUEST)).isTrue();
             assertThat(events.events()).extracting(Object::getClass)
                     .containsExactly(QuestStatusUpdatedEvent.class, QuestActivatedEvent.class);
         }
 
         @Test
-        void publishesTheStatusUpdateBeforeTrackingStartsAndActivationAfterwards() {
+        void createsTheProgressBeforeThePublishedStatusAndActivationEvents() {
             // Arrange
             given(QUEST, QuestStatus.UNLOCKED);
             List<String> trace = new ArrayList<>();
             DomainEventPublisher tracing = event -> trace.add(
-                    event.getClass().getSimpleName() + " tracked=" + progress.get(player, QUEST).isPresent());
+                    event.getClass().getSimpleName() + " tracked=" + tracked(player, QUEST));
             QuestLifecycleService tracedLifecycle = new QuestLifecycleService(catalog, statuses,
-                    new QuestProgressService(progress, catalog, events), requirementContexts,
-                    player -> Set.copyOf(playableQuests), tracing);
+                    requirementContexts, player -> Set.copyOf(playableQuests), tracing);
 
             // Act
             tracedLifecycle.interact(player, QUEST);
 
             // Assert
             assertThat(trace).containsExactly(
-                    "QuestStatusUpdatedEvent tracked=false", "QuestActivatedEvent tracked=true");
+                    "QuestStatusUpdatedEvent tracked=true", "QuestActivatedEvent tracked=true");
         }
 
         @Test
@@ -188,7 +184,7 @@ class QuestLifecycleServiceTest {
 
             // Assert
             assertThat(statuses.get(player, NPC_QUEST)).contains(QuestStatus.ACTIVE);
-            assertThat(progress.get(player, NPC_QUEST)).isPresent();
+            assertThat(tracked(player, NPC_QUEST)).isTrue();
             assertThat(events.events()).extracting(Object::getClass).containsExactly(
                     QuestStatusUpdatedEvent.class, QuestUnlockedEvent.class,
                     QuestStatusUpdatedEvent.class, QuestActivatedEvent.class);
@@ -201,7 +197,6 @@ class QuestLifecycleServiceTest {
                     new TalkToNpcRequirement(NPC_ID), new CompletedQuestRequirement(QUEST)));
             QuestCatalogService guardedCatalog = InMemoryQuestDefinitions.catalogOf(List.of(guarded));
             QuestLifecycleService guardedLifecycle = new QuestLifecycleService(guardedCatalog, statuses,
-                    new QuestProgressService(progress, guardedCatalog, events),
                     requirementContexts, player -> Set.of(QuestId.of("guarded")), events);
             given(QuestId.of("guarded"), QuestStatus.LOCKED);
 
@@ -269,7 +264,7 @@ class QuestLifecycleServiceTest {
             // Assert
             assertThat(result).isEqualTo(AcceptanceResult.ACCEPTED);
             assertThat(statuses.get(player, FOLLOW_UP)).contains(QuestStatus.ACTIVE);
-            assertThat(progress.get(player, FOLLOW_UP)).isPresent();
+            assertThat(tracked(player, FOLLOW_UP)).isTrue();
             assertThat(events.events()).extracting(Object::getClass).containsSubsequence(
                     QuestUnlockedEvent.class, QuestActivatedEvent.class);
         }
@@ -316,59 +311,6 @@ class QuestLifecycleServiceTest {
             // Assert
             assertThat(result).isEqualTo(AcceptanceResult.QUEST_NOT_FOUND);
             assertThat(events.events()).isEmpty();
-        }
-    }
-
-    @Nested
-    class MarkReady {
-
-        @Test
-        void movesActiveQuestToReadyAndDropsItsProgress() {
-            // Arrange
-            given(QUEST, QuestStatus.UNLOCKED);
-            lifecycle.interact(player, QUEST);
-
-            // Act
-            lifecycle.markReady(player, QUEST);
-
-            // Assert
-            assertThat(statuses.get(player, QUEST)).contains(QuestStatus.READY);
-            assertThat(progress.get(player, QUEST)).isEmpty();
-            assertThat(progress.pendingRemovals(player)).containsExactly(QUEST);
-        }
-
-        @Test
-        void publishesTheStatusUpdateWhileTrackingIsStillRunning() {
-            // Arrange
-            given(QUEST, QuestStatus.UNLOCKED);
-            lifecycle.interact(player, QUEST);
-            List<String> trace = new ArrayList<>();
-            DomainEventPublisher tracing = event -> trace.add(
-                    event.getClass().getSimpleName() + " tracked=" + progress.get(player, QUEST).isPresent());
-            QuestLifecycleService tracedLifecycle = new QuestLifecycleService(catalog, statuses,
-                    new QuestProgressService(progress, catalog, events), requirementContexts,
-                    player -> Set.copyOf(playableQuests), tracing);
-
-            // Act
-            tracedLifecycle.markReady(player, QUEST);
-
-            // Assert
-            assertThat(trace).containsExactly("QuestStatusUpdatedEvent tracked=true");
-            assertThat(progress.get(player, QUEST)).isEmpty();
-        }
-
-        @ParameterizedTest
-        @EnumSource(value = QuestStatus.class, names = {"LOCKED", "UNLOCKED", "READY", "COMPLETED"})
-        void ignoresQuestsThatAreNotActive(QuestStatus status) {
-            // Arrange
-            given(QUEST, status);
-
-            // Act
-            lifecycle.markReady(player, QUEST);
-
-            // Assert
-            assertThat(statuses.get(player, QUEST)).contains(status);
-            assertThat(progress.pendingRemovals(player)).isEmpty();
         }
     }
 
@@ -496,5 +438,11 @@ class QuestLifecycleServiceTest {
                 .objectives(List.<Objective>of(
                         new BlockTagObjective(ObjectiveKey.of("logs"), "Collect logs", new BlockTagKey("minecraft:logs"), 3)))
                 .build();
+    }
+
+    private boolean tracked(UUID player, QuestId questId) {
+        return statuses.find(player)
+                .map(log -> log.progressSnapshot().find(questId).isPresent())
+                .orElse(false);
     }
 }

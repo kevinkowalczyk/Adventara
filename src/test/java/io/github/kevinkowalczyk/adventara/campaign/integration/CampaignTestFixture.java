@@ -71,11 +71,10 @@ final class CampaignTestFixture {
         campaignState = new CampaignStateQueryService(persistence.campaignCache);
         questStatuses = new QuestStatusQueryService(persistence.questStatusCache);
 
-        questProgress = new QuestProgressService(persistence.questProgressCache, questCatalog, publisher);
+        questProgress = new QuestProgressService(persistence.questStatusCache, questCatalog, publisher);
         questLifecycle = new QuestLifecycleService(
                 questCatalog,
                 persistence.questStatusCache,
-                questProgress,
                 (player, completed, npcId) -> new RequirementContext(completed, List.of(), npcId),
                 new CampaignQuestPlayabilityAdapter(new PlayerQuestScopeService(
                         questStatuses, campaignState, campaignRepository, questCatalog)),
@@ -91,7 +90,7 @@ final class CampaignTestFixture {
         new QuestDefinitionSynchronizer(questCatalog, persistence.daos.questDefinitions).synchronize();
 
         subscriptions.register(new CampaignListener(subscriptions, campaignLifecycle, campaignLifecycle));
-        subscriptions.register(new QuestLifecycleEventListener(subscriptions, questLifecycle, questLifecycle));
+        subscriptions.register(new QuestLifecycleEventListener(subscriptions, questLifecycle));
         subscriptions.register(new QuestProgressListener(subscriptions, questProgress));
     }
 

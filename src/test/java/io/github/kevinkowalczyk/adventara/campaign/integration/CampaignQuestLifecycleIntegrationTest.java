@@ -3,6 +3,8 @@ package io.github.kevinkowalczyk.adventara.campaign.integration;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.PlayerCampaignStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
+import io.github.kevinkowalczyk.adventara.quest.domain.log.QuestLog;
+import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.PlayerQuestProgress;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -85,14 +87,13 @@ class CampaignQuestLifecycleIntegrationTest {
         questLifecycleService = new QuestLifecycleService(
                 questService,
                 questStatusCache,
-                mock(QuestProgressService.class),
                 (player, completed, npcId) -> new RequirementContext(completed, List.of(), npcId),
                 new CampaignQuestPlayabilityAdapter(new PlayerQuestScopeService(
                         questStatuses, campaignState, campaignRepository, questService)),
                 new GreenrobotDomainEventPublisher(eventBus)
         );
         questLifecycleEvents = new QuestLifecycleEventListener(
-                mock(DomainEventSubscriptions.class), questLifecycleService, questLifecycleService);
+                mock(DomainEventSubscriptions.class), questLifecycleService);
         campaignLifecycleService = new CampaignLifecycleService(
                 campaignCache,
                 campaignRepository,
@@ -338,6 +339,7 @@ class CampaignQuestLifecycleIntegrationTest {
     }
 
     private void putStatuses(UUID player, Map<QuestId, QuestStatus> statuses) {
-        questStatusCache.putAll(new PlayerQuestStatuses(player, statuses));
+        questStatusCache.put(QuestLog.restore(
+                new PlayerQuestStatuses(player, statuses), PlayerQuestProgress.empty(player)));
     }
 }

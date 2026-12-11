@@ -4,8 +4,7 @@ import io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.persiste
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterSessionTermination;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceService;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceService;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.persistence.QuestProgressPersistenceService;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.persistence.QuestStatusPersistenceService;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.log.persistence.QuestLogPersistenceService;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.persistence.SkillPersistenceService;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
@@ -17,8 +16,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class PluginShutdown {
 
-    private final QuestProgressPersistenceService progressPersistenceService;
-    private final QuestStatusPersistenceService statusPersistenceService;
+    private final QuestLogPersistenceService questLogPersistenceService;
     private final SkillPersistenceService skillPersistenceService;
     private final CampaignPersistenceService campaignPersistenceService;
     private final PlayerDiscoveryPersistenceService discoveryPersistenceService;
@@ -38,15 +36,9 @@ public class PluginShutdown {
         }
 
         try {
-            statusPersistenceService.saveAll();
+            questLogPersistenceService.saveAll();
         } catch (Exception e) {
-            log.error("Failed to save quest statuses during plugin shutdown", e);
-        }
-
-        try {
-            progressPersistenceService.saveAll();
-        } catch (Exception e) {
-            log.error("Failed to save quest progress during plugin shutdown.", e);
+            log.error("Failed to save quest logs during plugin shutdown.", e);
         }
 
         try {

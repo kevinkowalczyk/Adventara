@@ -1,10 +1,8 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.listener;
 
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestInteractionUseCase;
-import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestReadinessUseCase;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.NpcInteractionEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestInteractionEvent;
-import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestReadyEvent;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
@@ -19,16 +17,10 @@ public class QuestLifecycleEventListener {
 
     private final DomainEventSubscriptions eventSubscriptions;
     private final QuestInteractionUseCase interactions;
-    private final QuestReadinessUseCase readiness;
 
     @PostConstruct
     public void registerEventHandlers() {
         eventSubscriptions.register(this);
-    }
-
-    @Subscribe
-    public void onQuestReady(QuestReadyEvent event) {
-        readiness.markReady(event.getPlayer(), event.getQuestId());
     }
 
     @Subscribe

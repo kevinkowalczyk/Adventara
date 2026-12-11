@@ -31,7 +31,6 @@ import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignRepository
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignStateStore;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryNpcCatalog;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestDefinitions;
-import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestProgressStore;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestLogRepository;
 import io.github.kevinkowalczyk.adventara.testsupport.RecordingDomainEventPublisher;
 import java.util.LinkedHashSet;
@@ -67,7 +66,7 @@ class QuestJournalServiceTest {
             new QuestStatusQueryService(statuses),
             catalog,
             new QuestViewAssembler(
-                    new QuestProgressService(new InMemoryQuestProgressStore(), catalog, new RecordingDomainEventPublisher()),
+                    new QuestProgressService(statuses, catalog, new RecordingDomainEventPublisher()),
                     playerId -> List.of(),
                     new InMemoryNpcCatalog(InMemoryNpcCatalog.npc("farmer", "Farmer Elin"))),
             new RewardItemCatalogQueryService(java.util.Map::of));

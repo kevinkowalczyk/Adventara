@@ -25,8 +25,7 @@ import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.persi
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.persistence.QuestProgressPersistenceService;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.persistence.QuestStatusPersistenceService;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.log.persistence.QuestLogPersistenceService;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.persistence.SkillPersistenceService;
 import io.github.kevinkowalczyk.adventara.testsupport.EncounterTestSupport;
 import java.util.List;
@@ -47,8 +46,7 @@ class EncounterPlayerLifecyclePersistenceTest {
     private final ManualExecutor database = new ManualExecutor();
     private final DatabaseWorker worker = DatabaseWorkers.manual(database);
     private final PlayerLoadCoordinator coordinator = new PlayerLoadCoordinator();
-    private final QuestStatusPersistenceService statuses = mock(QuestStatusPersistenceService.class);
-    private final QuestProgressPersistenceService progress = mock(QuestProgressPersistenceService.class);
+    private final QuestLogPersistenceService statuses = mock(QuestLogPersistenceService.class);
     private final SkillPersistenceService skills = mock(SkillPersistenceService.class);
     private final CampaignPersistenceService campaigns = mock(CampaignPersistenceService.class);
     private final PlayerDiscoveryPersistenceService discoveries =
@@ -57,7 +55,7 @@ class EncounterPlayerLifecyclePersistenceTest {
     private final EncounterPersistenceService encounters =
             new EncounterPersistenceService(cache, dao, worker);
     private final PlayerDataPersistenceService lifecycle = new PlayerDataPersistenceService(
-            coordinator, List.of(skills, progress, statuses, campaigns, discoveries, achievements, encounters),
+            coordinator, List.of(skills, statuses, campaigns, discoveries, achievements, encounters),
             EncounterTestSupport.noActiveEncounters(), dirty, worker);
 
     /** Runs the queued database work, including work that the tasks queue themselves. */
@@ -68,7 +66,6 @@ class EncounterPlayerLifecyclePersistenceTest {
     @BeforeEach
     void setUp() {
         when(statuses.prepareLoad(any())).thenReturn(CompletableFuture.completedFuture(() -> { }));
-        when(progress.prepareLoad(any())).thenReturn(CompletableFuture.completedFuture(() -> { }));
         when(skills.prepareLoad(any())).thenReturn(CompletableFuture.completedFuture(() -> { }));
         when(campaigns.prepareLoad(any())).thenReturn(CompletableFuture.completedFuture(() -> { }));
         when(discoveries.prepareLoad(any())).thenReturn(CompletableFuture.completedFuture(() -> { }));

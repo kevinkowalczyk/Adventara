@@ -34,7 +34,8 @@ import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgr
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.persistence.QuestDefinitionRecord;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.persistence.QuestDefinitionRepository;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
+import io.github.kevinkowalczyk.adventara.quest.domain.log.QuestLog;
+import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.PlayerQuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.database.QuestProgressDao;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.QuestStatusCache;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.database.QuestStatusDao;
@@ -69,7 +70,6 @@ class PlayerDataPersistenceServiceIntegrationTest {
     private final AchievementDao achievementDao = fixture.daos.achievements;
     private final SkillCache skillCache = fixture.skillCache;
     private final SkillsDao skillsDao = fixture.daos.skills;
-    private final QuestProgressCache progressCache = fixture.questProgressCache;
     private final QuestStatusCache statusCache = fixture.questStatusCache;
     private final QuestProgressDao progressDao = fixture.daos.questProgress;
     private final QuestStatusDao statusDao = fixture.daos.questStatuses;
@@ -92,8 +92,11 @@ class PlayerDataPersistenceServiceIntegrationTest {
             statusDao.insertInitial(dirtyPlayer, List.of(quest.id()));
             campaignDao.insertInitial(dirtyPlayer, List.of(CAMPAIGN_ID));
             skillCache.saveSkill(dirtyPlayer, dirtySkill);
-            progressCache.put(dirtyPlayer, quest.id(), dirtyProgress);
-            QuestStatusSetup.put(statusCache, dirtyPlayer, quest.id(), QuestStatus.ACTIVE);
+            QuestLog dirtyLog = QuestLog.restore(
+                    new PlayerQuestStatuses(dirtyPlayer, Map.of(quest.id(), QuestStatus.ACTIVE)),
+                    new PlayerQuestProgress(dirtyPlayer, Map.of(quest.id(), dirtyProgress)));
+            statusCache.put(dirtyLog);
+            statusCache.changed(dirtyLog);
             campaignCache.put(dirtyPlayer, CAMPAIGN_ID, CampaignStatus.IN_PROGRESS);
             skillCache.putAll(new PlayerSkills(cleanPlayer, Map.of(SkillType.MINING, cleanSkill)));
 
@@ -125,7 +128,7 @@ class PlayerDataPersistenceServiceIntegrationTest {
             QuestProgress persistedProgress = progress(11);
             skillsDao.saveSkills(player, List.of(persistedSkill));
             statusDao.insertInitial(player, List.of(quest.id()));
-            statusDao.savePlayer(new PlayerQuestStatuses(player, Map.of(quest.id(), QuestStatus.READY)));
+            statusDao.savePlayer(new PlayerQuestStatuses(player, Map.of(quest.id(), QuestStatus.ACTIVE)));
             progressDao.saveQuestProgress(player, quest.id(), persistedProgress.snapshot());
             campaignDao.insertInitial(player, List.of(CAMPAIGN_ID));
             campaignDao.setCampaignStatus(player, CAMPAIGN_ID, CampaignStatus.AVAILABLE);
@@ -136,10 +139,10 @@ class PlayerDataPersistenceServiceIntegrationTest {
             // Assert
             assertThat(skillCache.getSkill(player, SkillType.MINING))
                     .hasValueSatisfying(skill -> assertThat(skill.snapshot()).isEqualTo(persistedSkill));
-            assertThat(progressCache.get(player, quest.id()))
+            assertThat(statusCache.find(player).orElseThrow().progressSnapshot().find(quest.id()))
                     .hasValueSatisfying(progress ->
                             assertThat(progress.snapshot()).isEqualTo(persistedProgress.snapshot()));
-            assertThat(QuestStatusSetup.get(statusCache, player, quest.id())).contains(QuestStatus.READY);
+            assertThat(QuestStatusSetup.get(statusCache, player, quest.id())).contains(QuestStatus.ACTIVE);
             assertThat(campaignCache.get(player, CAMPAIGN_ID)).contains(CampaignStatus.AVAILABLE);
             assertThat(playerDataCache.isDirty(player)).isFalse();
         }

@@ -301,7 +301,7 @@ class CampaignLifecycleIntegrationTest {
     private void progressQuestToReady(CampaignId campaignId, String questName) {
         fixture.campaignLifecycle.interact(playerId, campaignId);
         fixture.questLifecycle.interact(playerId, QuestId.of(questName));
-        fixture.questLifecycle.markReady(playerId, QuestId.of(questName));
+        QuestStatusSetup.put(fixture.persistence.questStatusCache, playerId, QuestId.of(questName), QuestStatus.READY);
     }
 
     /**

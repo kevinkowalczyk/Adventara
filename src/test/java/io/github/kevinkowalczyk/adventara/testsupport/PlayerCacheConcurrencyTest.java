@@ -1,7 +1,6 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
 import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
-import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.PlayerSkills;
 import static io.github.kevinkowalczyk.adventara.testsupport.ConcurrentTestActions.runConcurrently;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -11,14 +10,14 @@ import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureDisc
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
+import io.github.kevinkowalczyk.adventara.quest.domain.log.QuestLog;
+import io.github.kevinkowalczyk.adventara.quest.domain.log.QuestLogSnapshot;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.PlayerQuestProgress;
-import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.QuestStatusCache;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.Skill;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.SkillCache;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Nested;
@@ -33,30 +32,21 @@ class PlayerCacheConcurrencyTest {
     class Snapshots {
 
         @Test
-        void questProgressDoesNotExposeLivePlayerMaps() {
+        void questLogSnapshotsDoNotExposeLiveProgress() {
             // Arrange
-            QuestProgressCache cache = new QuestProgressCache(new PlayerDataCache());
-            QuestProgress progress = new QuestProgress(Map.of(), Map.of());
-            cache.put(PLAYER_ID, QuestId.of("first"), progress);
+            QuestStatusCache cache = new QuestStatusCache(new PlayerDataCache());
+            cache.put(QuestLog.empty(PLAYER_ID));
 
             // Act
-            List<PlayerQuestProgress> snapshot = cache.getAllCached();
-            cache.put(PLAYER_ID, QuestId.of("second"), progress);
-            PlayerQuestProgress removed = cache.remove(PLAYER_ID);
+            List<QuestLogSnapshot> snapshot = cache.getAllCached();
+            cache.put(QuestLog.empty(PLAYER_ID));
+            cache.remove(PLAYER_ID);
 
             // Assert
-            PlayerQuestProgress cached = snapshot.getFirst();
-            assertThat(cached.quests()).as("snapshots must not grow with later cache writes").containsOnlyKeys(QuestId.of("first"));
+            PlayerQuestProgress cached = snapshot.getFirst().progress();
             assertThatThrownBy(() -> cached.quests().clear()).as("quest maps must be immutable")
                     .isInstanceOf(UnsupportedOperationException.class);
-            assertThatThrownBy(() -> removed.quests().clear()).as("removed quest data must also be immutable")
-                    .isInstanceOf(UnsupportedOperationException.class);
-
-            // Act
-            boolean missingPlayerIsEmpty = cache.remove(PLAYER_ID).isEmpty();
-
-            // Assert
-            assertThat(missingPlayerIsEmpty).as("removing a missing player must return an empty snapshot").isTrue();
+            assertThat(cache.snapshotOf(PLAYER_ID)).as("a removed log must leave no snapshot").isEmpty();
         }
 
         @Test
@@ -85,22 +75,22 @@ class PlayerCacheConcurrencyTest {
     class ConcurrentRemoval {
 
         @Test
-        void questProgressReadsTolerateConcurrentPlayerRemoval() throws Exception {
+        void questLogReadsTolerateConcurrentPlayerRemoval() throws Exception {
             // Arrange
-            QuestProgressCache cache = new QuestProgressCache(new PlayerDataCache());
-            QuestProgress progress = new QuestProgress(Map.of(), Map.of());
+            QuestStatusCache cache = new QuestStatusCache(new PlayerDataCache());
+            QuestLog log = QuestLog.empty(PLAYER_ID);
             AtomicInteger reads = new AtomicInteger();
 
             // Act
             runConcurrently(() -> {
                 for (int iteration = 0; iteration < 10_000; iteration++) {
-                    cache.put(PLAYER_ID, QuestId.of("quest"), progress);
+                    cache.put(log);
                     cache.remove(PLAYER_ID);
                 }
             }, () -> {
                 for (int iteration = 0; iteration < 10_000; iteration++) {
-                    cache.get(PLAYER_ID, QuestId.of("quest"));
-                    cache.getAll(PLAYER_ID);
+                    cache.find(PLAYER_ID);
+                    cache.snapshotOf(PLAYER_ID);
                     reads.incrementAndGet();
                 }
             });

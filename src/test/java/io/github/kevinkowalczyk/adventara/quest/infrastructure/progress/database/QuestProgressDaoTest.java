@@ -101,51 +101,6 @@ class QuestProgressDaoTest {
     }
 
     @Nested
-    class RemoveProgress {
-
-        @Test
-        void deletesTheExistingProgressOfThePlayerAndQuest() {
-            // Arrange
-            UUID playerId = UUID.randomUUID();
-            QuestId questId = QuestDefinitionFixtures.DEFEND_WATCH_QUEST_ID;
-            questProgressDao.saveQuestProgress(playerId, questId, progressWithAmount(5).snapshot());
-
-            // Act
-            questProgressDao.removeProgress(playerId, questId);
-
-            // Assert
-            assertThat(questProgressDao.getQuestProgress(playerId, questId))
-                    .as("removing progress should delete the matching database row")
-                    .isEmpty();
-        }
-
-        @Test
-        void ignoresAMissingPlayerOrQuestDefinition() {
-            // Arrange
-            UUID knownPlayerId = UUID.randomUUID();
-            QuestId questId = QuestDefinitionFixtures.DEFEND_WATCH_QUEST_ID;
-            questProgressDao.saveQuestProgress(knownPlayerId, questId, progressWithAmount(5).snapshot());
-
-            // Act
-            Throwable missingPlayerError = catchThrowable(
-                    () -> questProgressDao.removeProgress(UUID.randomUUID(), questId));
-            Throwable missingQuestError = catchThrowable(
-                    () -> questProgressDao.removeProgress(knownPlayerId, QuestId.of("unknown_quest")));
-
-            // Assert
-            assertThat(missingPlayerError)
-                    .as("a missing player should not cause a database deletion error")
-                    .isNull();
-            assertThat(missingQuestError)
-                    .as("a missing quest definition should not cause a database deletion error")
-                    .isNull();
-            assertThat(questProgressDao.getQuestProgress(knownPlayerId, questId))
-                    .as("invalid removal requests should leave existing progress intact")
-                    .isPresent();
-        }
-    }
-
-    @Nested
     class RemoveProgressExcept {
 
         @Test

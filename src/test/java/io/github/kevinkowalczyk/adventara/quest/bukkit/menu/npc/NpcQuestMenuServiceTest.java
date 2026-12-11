@@ -31,7 +31,6 @@ import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignRepository
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignStateStore;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryNpcCatalog;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestDefinitions;
-import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestProgressStore;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestLogRepository;
 import io.github.kevinkowalczyk.adventara.testsupport.RecordingDomainEventPublisher;
 import java.util.ArrayList;
@@ -71,7 +70,7 @@ class NpcQuestMenuServiceTest {
             InMemoryQuestDefinitions.catalogOf(List.of(offer, foreign, delivery, secret));
     private final NpcQuestMenuService service = new NpcQuestMenuService(
             new QuestViewAssembler(
-                    new QuestProgressService(new InMemoryQuestProgressStore(), catalog, new RecordingDomainEventPublisher()),
+                    new QuestProgressService(statuses, catalog, new RecordingDomainEventPublisher()),
                     playerId -> List.of(),
                     new InMemoryNpcCatalog(InMemoryNpcCatalog.npc(NPC.value(), "Farmer Elin"))),
             new QuestStatusQueryService(statuses),

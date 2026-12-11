@@ -1,6 +1,5 @@
 package io.github.kevinkowalczyk.adventara.quest.integration;
 
-import io.github.kevinkowalczyk.adventara.testsupport.QuestStatusSetup;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.exploration.domain.events.StructureDiscoveredEvent;
@@ -81,12 +80,12 @@ public class QuestProgressServiceIntegrationTest {
     }
 
     @Nested
-    class StartTracking {
+    class ActivationStartsAtZero {
 
         @Test
         void startsTheTrackerWithZeroProgressForEachObjective() {
             // Act
-            quests.progress.startTracking(player, DEFEND_WATCH_QUEST_ID);
+            quests.statusAdministration.forceStatus(player, DEFEND_WATCH_QUEST_ID, QuestStatus.ACTIVE);
 
             // Assert
             assertThat(quests.progress.progressOf(player, DEFEND_WATCH_QUEST_ID))
@@ -196,8 +195,9 @@ public class QuestProgressServiceIntegrationTest {
             blockProgress(new BlockTagKey("minecraft:logs"), HALF_TIMBER_PROGRESS);
 
             // Assert
-            QuestProgress questProgress = quests.progressStore
-                    .get(player, GATHER_TIMBER_QUEST_ID)
+            QuestProgress questProgress = quests.statusStore.find(player).orElseThrow()
+                    .progressSnapshot()
+                    .find(GATHER_TIMBER_QUEST_ID)
                     .orElseThrow();
 
             assertThat(questProgress.hasReachedMilestone(
@@ -217,8 +217,7 @@ public class QuestProgressServiceIntegrationTest {
         @Test
         void countsOnlyTheMatchingStructuresUntilTheQuestIsReady() {
             // Arrange
-            QuestStatusSetup.put(quests.statusStore, player, DISCOVER_ANCIENT_CITY_QUEST_ID, QuestStatus.ACTIVE);
-            quests.progress.startTracking(player, DISCOVER_ANCIENT_CITY_QUEST_ID);
+                quests.statusAdministration.forceStatus(player, DISCOVER_ANCIENT_CITY_QUEST_ID, QuestStatus.ACTIVE);
 
             // Act
             postDiscovery(StructureType.ANCIENT_CITY, FIRST_STRUCTURE_KEY);
@@ -304,8 +303,7 @@ public class QuestProgressServiceIntegrationTest {
     }
 
     private void prepareActiveDefendQuest() {
-        QuestStatusSetup.put(quests.statusStore, player, DEFEND_WATCH_QUEST_ID, QuestStatus.ACTIVE);
-        quests.progress.startTracking(player, DEFEND_WATCH_QUEST_ID);
+        quests.statusAdministration.forceStatus(player, DEFEND_WATCH_QUEST_ID, QuestStatus.ACTIVE);
     }
 
     private void entityProgress(EnemyKey type, int amount) {

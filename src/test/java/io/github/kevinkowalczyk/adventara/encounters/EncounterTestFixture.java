@@ -91,7 +91,7 @@ public final class EncounterTestFixture {
                 mock(CampaignUnlockUseCase.class), player.coordinator, mock(AchievementLoadCompletion.class));
         logins = new PlayerLoginService(player.coordinator, player.persistence, loader);
         unloader = new PlayerDataUnloader(subscriptions, player.persistence);
-        shutdown = new PluginShutdown(player.questProgress, player.questStatuses, player.skills,
+        shutdown = new PluginShutdown(player.questLogs, player.skills,
                 player.campaigns, player.discoveries, player.encounters, sessions);
         registrar = new EncounterDefinitionRegistrar(definitions, player.daos.encounterDefinitions);
 
