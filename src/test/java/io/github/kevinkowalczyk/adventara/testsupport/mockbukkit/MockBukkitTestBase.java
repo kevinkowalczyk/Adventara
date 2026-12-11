@@ -11,14 +11,24 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
 import org.mockbukkit.mockbukkit.plugin.PluginMock;
 import org.mockbukkit.mockbukkit.simulate.entity.PlayerSimulation;
 
-/** Shared lifecycle and small assertion helpers for MockBukkit adapter tests. */
+/**
+ * Shared lifecycle and small assertion helpers for MockBukkit adapter tests.
+ *
+ * <p>MockBukkit keeps one global server, so every subclass holds the {@value #MOCKBUKKIT} resource
+ * lock and never runs at the same time as another MockBukkit test.
+ */
+@ResourceLock(MockBukkitTestBase.MOCKBUKKIT)
 public abstract class MockBukkitTestBase {
+
+    /** The JUnit resource lock shared by every test that starts the global MockBukkit server. */
+    public static final String MOCKBUKKIT = "mockbukkit";
 
     private static final PlainTextComponentSerializer PLAIN_TEXT =
             PlainTextComponentSerializer.plainText();
