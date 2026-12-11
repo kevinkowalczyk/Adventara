@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.integration;
 
+import io.github.kevinkowalczyk.adventara.testsupport.QuestStatusSetup;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestInteractionEvent;
@@ -33,7 +34,7 @@ class QuestLifecycleServiceIntegrationTest {
         void updatesAnActiveQuestToReady() {
             // Arrange
             PlayerLogins.login(quests.logins, player);
-            quests.statusStore.put(player, FIRST_QUEST, QuestStatus.ACTIVE);
+            QuestStatusSetup.put(quests.statusStore, player, FIRST_QUEST, QuestStatus.ACTIVE);
 
             // Act
             quests.eventBus.post(new QuestReadyEvent(player, FIRST_QUEST));
@@ -50,7 +51,7 @@ class QuestLifecycleServiceIntegrationTest {
         void activatesAnUnlockedQuest() {
             // Arrange
             PlayerLogins.login(quests.logins, player);
-            quests.statusStore.put(player, FIRST_QUEST, QuestStatus.UNLOCKED);
+            QuestStatusSetup.put(quests.statusStore, player, FIRST_QUEST, QuestStatus.UNLOCKED);
 
             // Act
             quests.eventBus.post(new QuestInteractionEvent(player, FIRST_QUEST));
@@ -63,7 +64,7 @@ class QuestLifecycleServiceIntegrationTest {
         void completesAReadyQuest() {
             // Arrange
             PlayerLogins.login(quests.logins, player);
-            quests.statusStore.put(player, FIRST_QUEST, QuestStatus.READY);
+            QuestStatusSetup.put(quests.statusStore, player, FIRST_QUEST, QuestStatus.READY);
 
             // Act
             quests.eventBus.post(new QuestInteractionEvent(player, FIRST_QUEST));
@@ -76,7 +77,7 @@ class QuestLifecycleServiceIntegrationTest {
         void doesNothingForALockedQuest() {
             // Arrange
             PlayerLogins.login(quests.logins, player);
-            quests.statusStore.put(player, FIRST_QUEST, QuestStatus.LOCKED);
+            QuestStatusSetup.put(quests.statusStore, player, FIRST_QUEST, QuestStatus.LOCKED);
 
             // Act
             quests.eventBus.post(new QuestInteractionEvent(player, FIRST_QUEST));
@@ -89,7 +90,7 @@ class QuestLifecycleServiceIntegrationTest {
         void doesNothingForAnActiveQuest() {
             // Arrange
             PlayerLogins.login(quests.logins, player);
-            quests.statusStore.put(player, FIRST_QUEST, QuestStatus.ACTIVE);
+            QuestStatusSetup.put(quests.statusStore, player, FIRST_QUEST, QuestStatus.ACTIVE);
 
             // Act
             quests.eventBus.post(new QuestInteractionEvent(player, FIRST_QUEST));
@@ -102,7 +103,7 @@ class QuestLifecycleServiceIntegrationTest {
         void completesAReadyQuestAndUnlocksTheRequiredDependentQuests() {
             // Arrange
             PlayerLogins.login(quests.logins, player);
-            quests.statusStore.put(player, FIRST_QUEST, QuestStatus.READY);
+            QuestStatusSetup.put(quests.statusStore, player, FIRST_QUEST, QuestStatus.READY);
 
             // Act
             quests.eventBus.post(new QuestInteractionEvent(player, FIRST_QUEST));
@@ -116,7 +117,7 @@ class QuestLifecycleServiceIntegrationTest {
         void doesNotUnlockTheDependentQuestsWhenTheQuestIsNotCompleted() {
             // Arrange
             PlayerLogins.login(quests.logins, player);
-            quests.statusStore.put(player, FIRST_QUEST, QuestStatus.ACTIVE);
+            QuestStatusSetup.put(quests.statusStore, player, FIRST_QUEST, QuestStatus.ACTIVE);
 
             // Act
             quests.eventBus.post(new QuestInteractionEvent(player, FIRST_QUEST));

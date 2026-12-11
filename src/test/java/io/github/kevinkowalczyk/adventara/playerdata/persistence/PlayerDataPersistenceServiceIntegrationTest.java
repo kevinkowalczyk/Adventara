@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.playerdata.persistence;
 
+import io.github.kevinkowalczyk.adventara.testsupport.QuestStatusSetup;
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.PlayerSkills;
@@ -92,7 +93,7 @@ class PlayerDataPersistenceServiceIntegrationTest {
             campaignDao.insertInitial(dirtyPlayer, List.of(CAMPAIGN_ID));
             skillCache.saveSkill(dirtyPlayer, dirtySkill);
             progressCache.put(dirtyPlayer, quest.id(), dirtyProgress);
-            statusCache.put(dirtyPlayer, quest.id(), QuestStatus.ACTIVE);
+            QuestStatusSetup.put(statusCache, dirtyPlayer, quest.id(), QuestStatus.ACTIVE);
             campaignCache.put(dirtyPlayer, CAMPAIGN_ID, CampaignStatus.IN_PROGRESS);
             skillCache.putAll(new PlayerSkills(cleanPlayer, Map.of(SkillType.MINING, cleanSkill)));
 
@@ -138,7 +139,7 @@ class PlayerDataPersistenceServiceIntegrationTest {
             assertThat(progressCache.get(player, quest.id()))
                     .hasValueSatisfying(progress ->
                             assertThat(progress.snapshot()).isEqualTo(persistedProgress.snapshot()));
-            assertThat(statusCache.get(player, quest.id())).contains(QuestStatus.READY);
+            assertThat(QuestStatusSetup.get(statusCache, player, quest.id())).contains(QuestStatus.READY);
             assertThat(campaignCache.get(player, CAMPAIGN_ID)).contains(CampaignStatus.AVAILABLE);
             assertThat(playerDataCache.isDirty(player)).isFalse();
         }

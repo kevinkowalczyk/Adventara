@@ -1,10 +1,9 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache;
 
-import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
-import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestStatusStore;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestLogRepository;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
+import io.github.kevinkowalczyk.adventara.quest.domain.log.QuestLog;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
-import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -14,61 +13,54 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Gameplay status store plus the bulk operations used by load, save and unload. */
+/** Holds one live {@link QuestLog} per loaded player, plus the bulk operations used by load, save and unload. */
 @Component
 @RequiredArgsConstructor
-public final class QuestStatusCache implements QuestStatusStore {
+public final class QuestStatusCache implements QuestLogRepository {
 
-    private final Map<UUID, Map<QuestId, QuestStatus>> questStatusCache = new ConcurrentHashMap<>();
+    private final Map<UUID, QuestLog> logs = new ConcurrentHashMap<>();
 
     private final PlayerDataCache playerDataCache;
 
     @Override
-    public void put(final UUID player, final QuestId questName, final QuestStatus questStatus) {
-        questStatusCache.computeIfAbsent(player, p -> new ConcurrentHashMap<>())
-                .put(questName, questStatus);
-
-
-        playerDataCache.markDirty(player);
+    public QuestLog of(UUID player) {
+        return logs.computeIfAbsent(player, QuestLog::empty);
     }
 
+    @Override
+    public Optional<QuestLog> find(UUID player) {
+        return Optional.ofNullable(logs.get(player));
+    }
+
+    @Override
+    public void changed(QuestLog log) {
+        playerDataCache.markDirty(log.player());
+    }
+
+    /** Replaces the cached statuses of the snapshot's player with the restored snapshot. */
     public void putAll(PlayerQuestStatuses snapshot) {
-        questStatusCache.put(snapshot.player(), new ConcurrentHashMap<>(snapshot.statuses()));
+        logs.put(snapshot.player(), QuestLog.restore(snapshot));
     }
 
-    @Override
-    public Optional<QuestStatus> get(UUID player, QuestId questName) {
-        Map<QuestId, QuestStatus> statuses = questStatusCache.get(player);
-
-        if (statuses == null) {
-            return Optional.empty();
-        }
-
-        return Optional.ofNullable(statuses.get(questName));
-    }
-
-    @Override
+    /** @return an immutable snapshot of all cached statuses of the player, empty if none are cached */
     public PlayerQuestStatuses getAll(UUID player) {
-        return snapshotOf(player, questStatusCache.get(player));
+        return find(player)
+                .map(QuestLog::snapshot)
+                .orElseGet(() -> PlayerQuestStatuses.empty(player));
     }
 
     public PlayerQuestStatuses remove(UUID player) {
-        return snapshotOf(player, questStatusCache.remove(player));
+        QuestLog removed = logs.remove(player);
+        return removed == null ? PlayerQuestStatuses.empty(player) : removed.snapshot();
     }
 
     public List<PlayerQuestStatuses> getAllCached() {
-        return List.copyOf(questStatusCache.entrySet().stream()
-                .map(entry -> snapshotOf(entry.getKey(), entry.getValue()))
+        return List.copyOf(logs.values().stream()
+                .map(QuestLog::snapshot)
                 .toList());
     }
 
-    private static PlayerQuestStatuses snapshotOf(UUID player, Map<QuestId, QuestStatus> statuses) {
-        return statuses == null
-                ? PlayerQuestStatuses.empty(player)
-                : new PlayerQuestStatuses(player, statuses);
-    }
-
     public void empty() {
-        questStatusCache.clear();
+        logs.clear();
     }
 }

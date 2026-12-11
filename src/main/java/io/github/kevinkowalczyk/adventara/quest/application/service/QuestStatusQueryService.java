@@ -1,45 +1,45 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
-import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestStatusStore;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestLogRepository;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusQuery;
+import io.github.kevinkowalczyk.adventara.quest.domain.log.QuestLog;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-/** Answers status questions from the gameplay store without changing it. */
+/** Answers status questions from the cached quest logs without changing them. */
 @Service
 @RequiredArgsConstructor
 public class QuestStatusQueryService implements QuestStatusQuery {
 
-    private final QuestStatusStore store;
+    private final QuestLogRepository logs;
 
     @Override
     public Optional<QuestStatus> statusOf(UUID player, QuestId questId) {
-        return store.get(player, questId);
+        return logs.find(player).flatMap(log -> log.statusOf(questId));
     }
 
     @Override
     public PlayerQuestStatuses allFor(UUID player) {
-        return store.getAll(player);
+        return logs.find(player)
+                .map(QuestLog::snapshot)
+                .orElseGet(() -> PlayerQuestStatuses.empty(player));
     }
 
     @Override
     public Set<QuestId> keysWithStatus(UUID player, QuestStatus status) {
-        return store.getAll(player).statuses().entrySet().stream()
-                .filter(entry -> entry.getValue() == status)
-                .map(Map.Entry::getKey)
-                .collect(Collectors.toUnmodifiableSet());
+        return logs.find(player)
+                .map(log -> log.questsWithStatus(status))
+                .orElseGet(Set::of);
     }
 
     @Override
     public boolean isActive(UUID player, QuestId questId) {
-        return store.get(player, questId).filter(status -> status == QuestStatus.ACTIVE).isPresent();
+        return statusOf(player, questId).filter(status -> status == QuestStatus.ACTIVE).isPresent();
     }
 }

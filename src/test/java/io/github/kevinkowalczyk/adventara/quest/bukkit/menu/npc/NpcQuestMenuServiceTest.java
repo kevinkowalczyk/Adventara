@@ -32,7 +32,7 @@ import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignStateStore
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryNpcCatalog;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestDefinitions;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestProgressStore;
-import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestStatusStore;
+import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestLogRepository;
 import io.github.kevinkowalczyk.adventara.testsupport.RecordingDomainEventPublisher;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -48,7 +48,7 @@ class NpcQuestMenuServiceTest {
     private static final NpcId NPC = NpcId.of("farmer");
 
     private final UUID player = UUID.randomUUID();
-    private final InMemoryQuestStatusStore statuses = new InMemoryQuestStatusStore();
+    private final InMemoryQuestLogRepository statuses = new InMemoryQuestLogRepository();
     private final PlayerQuestScopeQuery scope = mock(PlayerQuestScopeQuery.class);
     private final QuestDeliveryUseCase deliveries = mock(QuestDeliveryUseCase.class);
     private final List<Quest> offers = new ArrayList<>();

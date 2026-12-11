@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache;
 
+import io.github.kevinkowalczyk.adventara.testsupport.QuestStatusSetup;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
@@ -35,10 +36,10 @@ class QuestStatusCacheTest {
             UUID player = UUID.randomUUID();
             QuestId questName = QuestId.of("TestQuest");
             QuestStatus status = QuestStatus.COMPLETED;
-            cache.put(player, questName, status);
+            QuestStatusSetup.put(cache, player, questName, status);
 
             // Act
-            Optional<QuestStatus> result = cache.get(player, questName);
+            Optional<QuestStatus> result = QuestStatusSetup.get(cache, player, questName);
 
             // Assert
             assertTrue(result.isPresent());
@@ -51,10 +52,10 @@ class QuestStatusCacheTest {
             UUID player = UUID.randomUUID();
             QuestId questName = QuestId.of("TestQuest");
             QuestStatus status = QuestStatus.COMPLETED;
-            cache.put(player, questName, status);
+            QuestStatusSetup.put(cache, player, questName, status);
 
             // Act
-            Optional<QuestStatus> result = cache.get(UUID.randomUUID(), questName);
+            Optional<QuestStatus> result = QuestStatusSetup.get(cache, UUID.randomUUID(), questName);
 
             // Assert
             assertFalse(result.isPresent());
@@ -90,7 +91,7 @@ class QuestStatusCacheTest {
             UUID player = UUID.randomUUID();
             QuestId questName = QuestId.of("TestQuest");
             QuestStatus status = QuestStatus.COMPLETED;
-            cache.put(player, questName, status);
+            QuestStatusSetup.put(cache, player, questName, status);
 
             // Act
             Map<QuestId, QuestStatus> removed = cache.remove(player).statuses();
@@ -98,7 +99,7 @@ class QuestStatusCacheTest {
             // Assert
             assertEquals(1, removed.size());
             assertTrue(removed.containsKey(questName));
-            assertFalse(cache.get(player, questName).isPresent());
+            assertFalse(QuestStatusSetup.get(cache, player, questName).isPresent());
         }
     }
 
@@ -111,13 +112,13 @@ class QuestStatusCacheTest {
             UUID player = UUID.randomUUID();
             QuestId questName = QuestId.of("TestQuest");
             QuestStatus status = QuestStatus.COMPLETED;
-            cache.put(player, questName, status);
+            QuestStatusSetup.put(cache, player, questName, status);
 
             // Act
             cache.empty();
 
             // Assert
-            assertFalse(cache.get(player, questName).isPresent());
+            assertFalse(QuestStatusSetup.get(cache, player, questName).isPresent());
         }
     }
 
@@ -130,7 +131,7 @@ class QuestStatusCacheTest {
             UUID player = UUID.randomUUID();
 
             // Act
-            Optional<QuestStatus> result = cache.get(player, QuestId.of("NonExistingQuest"));
+            Optional<QuestStatus> result = QuestStatusSetup.get(cache, player, QuestId.of("NonExistingQuest"));
 
             // Assert
             assertFalse(result.isPresent());
@@ -149,8 +150,8 @@ class QuestStatusCacheTest {
             QuestId questName2 = QuestId.of("QuestB");
             QuestStatus status1 = QuestStatus.COMPLETED;
             QuestStatus status2 = QuestStatus.LOCKED;
-            cache.put(player1, questName1, status1);
-            cache.put(player2, questName2, status2);
+            QuestStatusSetup.put(cache, player1, questName1, status1);
+            QuestStatusSetup.put(cache, player2, questName2, status2);
 
             // Act
             List<PlayerQuestStatuses> allCached = cache.getAllCached();

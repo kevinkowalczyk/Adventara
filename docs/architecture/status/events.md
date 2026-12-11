@@ -62,7 +62,7 @@ later player interaction
 
 ## Generic versus semantic events
 
-`QuestStatusUpdatedEvent` reports every direct status write. Semantic events such as activated or completed are published by the lifecycle only after their corresponding valid transition.
+`QuestStatusUpdatedEvent` reports every status write. Semantic events such as activated or completed are recorded by the `QuestLog` aggregate only for a valid transition, and the lifecycle publishes them in the recorded order.
 
 Consumers that need business meaning should prefer semantic events. A generic status update can originate from `QuestStatusAdministration` and does not by itself guarantee that all lifecycle side effects ran.
 

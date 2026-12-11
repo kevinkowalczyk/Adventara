@@ -10,13 +10,12 @@ import io.github.kevinkowalczyk.adventara.campaign.application.service.PlayerQue
 import io.github.kevinkowalczyk.adventara.playerdata.application.service.PlayerLoginService;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataLoader;
 import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestProgressStore;
-import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestStatusStore;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestLogRepository;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestCatalogService;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestLifecycleService;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestProgressService;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestStatusMaintenanceService;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestStatusQueryService;
-import io.github.kevinkowalczyk.adventara.quest.application.service.QuestStatusWriter;
 import io.github.kevinkowalczyk.adventara.quest.domain.definition.registry.QuestRegistry;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.adapter.CampaignQuestPlayabilityAdapter;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.adapter.SkillRequirementContextSource;
@@ -57,7 +56,7 @@ public final class QuestServicesFixture {
     public final QuestRegistry registry;
     public final QuestCatalogService catalog;
     public final QuestDefinitionSynchronizer synchronizer;
-    public final QuestStatusStore statusStore;
+    public final QuestLogRepository statusStore;
     public final QuestProgressStore progressStore;
     public final QuestStatusQueryService statusQuery;
     public final QuestStatusMaintenanceService statusAdministration;
@@ -81,9 +80,8 @@ public final class QuestServicesFixture {
         synchronizer.synchronize();
 
         statusQuery = new QuestStatusQueryService(statusStore);
-        QuestStatusWriter statusWriter = new QuestStatusWriter(statusStore, publisher);
         statusAdministration = new QuestStatusMaintenanceService(
-                catalog, statusStore, persistence.daos.questStatuses, statusWriter);
+                catalog, statusStore, persistence.daos.questStatuses, publisher);
         progress = new QuestProgressService(progressStore, catalog, publisher);
 
         // Quest scope without campaigns: every quest is standalone and therefore playable.
@@ -99,7 +97,6 @@ public final class QuestServicesFixture {
         lifecycle = new QuestLifecycleService(
                 catalog,
                 statusStore,
-                statusWriter,
                 progress,
                 new SkillRequirementContextSource(skills),
                 new CampaignQuestPlayabilityAdapter(scope),

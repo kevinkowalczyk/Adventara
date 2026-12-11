@@ -21,7 +21,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignGuidanceQuery;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignRepository;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignStateStore;
-import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestStatusStore;
+import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestLogRepository;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -32,7 +32,7 @@ class CampaignOverviewQueryServiceTest {
 
     private final UUID player = UUID.randomUUID();
     private final InMemoryCampaignStateStore campaigns = new InMemoryCampaignStateStore();
-    private final InMemoryQuestStatusStore quests = new InMemoryQuestStatusStore();
+    private final InMemoryQuestLogRepository quests = new InMemoryQuestLogRepository();
     private final InMemoryCampaignGuidanceQuery guidance = new InMemoryCampaignGuidanceQuery();
     private final Campaign alarm = campaign("alarm", "The Ashwood Alarm", List.of(QuestId.of("timber"), QuestId.of("defend")));
     private final Campaign sequel = campaign("sequel", "Broken Banner", List.of(QuestId.of("stones")));

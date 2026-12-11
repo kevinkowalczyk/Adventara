@@ -19,7 +19,6 @@ import io.github.kevinkowalczyk.adventara.quest.application.service.QuestLifecyc
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestProgressService;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestStatusMaintenanceService;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestStatusQueryService;
-import io.github.kevinkowalczyk.adventara.quest.application.service.QuestStatusWriter;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.RequirementContext;
@@ -72,12 +71,10 @@ final class CampaignTestFixture {
         campaignState = new CampaignStateQueryService(persistence.campaignCache);
         questStatuses = new QuestStatusQueryService(persistence.questStatusCache);
 
-        QuestStatusWriter questStatusWriter = new QuestStatusWriter(persistence.questStatusCache, publisher);
         questProgress = new QuestProgressService(persistence.questProgressCache, questCatalog, publisher);
         questLifecycle = new QuestLifecycleService(
                 questCatalog,
                 persistence.questStatusCache,
-                questStatusWriter,
                 questProgress,
                 (player, completed, npcId) -> new RequirementContext(completed, List.of(), npcId),
                 new CampaignQuestPlayabilityAdapter(new PlayerQuestScopeService(
@@ -88,7 +85,7 @@ final class CampaignTestFixture {
         campaignStatusInitializer = new CampaignStatusInitializationService(
                 campaignRepository, persistence.campaignCache, persistence.daos.campaigns);
         questStatusInitializer = new QuestStatusMaintenanceService(
-                questCatalog, persistence.questStatusCache, persistence.daos.questStatuses, questStatusWriter);
+                questCatalog, persistence.questStatusCache, persistence.daos.questStatuses, publisher);
 
         // Startup order of the plugin: quest definitions are stored before any player data is loaded.
         new QuestDefinitionSynchronizer(questCatalog, persistence.daos.questDefinitions).synchronize();

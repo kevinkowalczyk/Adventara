@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.content;
 
+import io.github.kevinkowalczyk.adventara.testsupport.QuestStatusSetup;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
@@ -52,7 +53,6 @@ import io.github.kevinkowalczyk.adventara.quest.application.service.QuestCatalog
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestLifecycleService;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestProgressService;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestStatusQueryService;
-import io.github.kevinkowalczyk.adventara.quest.application.service.QuestStatusWriter;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Availability;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.CompletedQuestRequirement;
@@ -146,7 +146,6 @@ class BundledCampaignGuidanceTest {
         campaigns = new InMemoryCampaignRepository(campaignDefinitions, java.util.Set.of());
         campaignState = new CampaignStateQueryService(campaignCache);
         var statuses = new QuestStatusQueryService(questStatuses);
-        var statusWriter = new QuestStatusWriter(questStatuses, publisher);
         var scope = new PlayerQuestScopeService(
                 statuses, campaignState, campaigns, questCatalog);
         NpcCatalogQuery npcs;
@@ -169,7 +168,7 @@ class BundledCampaignGuidanceTest {
         var progress = new QuestProgressService(new InMemoryQuestProgressStore(),
                 questCatalog, publisher);
         questLifecycle = new QuestLifecycleService(
-                questCatalog, questStatuses, statusWriter, progress,
+                questCatalog, questStatuses, progress,
                 new SkillRequirementContextSource(skills),
                 new CampaignQuestPlayabilityAdapter(scope), publisher);
         subscriptions.register(new QuestLifecycleEventListener(subscriptions, questLifecycle, questLifecycle));
@@ -192,7 +191,7 @@ class BundledCampaignGuidanceTest {
         transitionListener = new CampaignTransitionNotificationListener(subscriptions, coordinator);
         when(readiness.getReadiness(PLAYER)).thenReturn(
                 new PlayerDataReadiness(1, PlayerDataReadinessState.READY));
-        quests.keySet().forEach(id -> questStatuses.put(PLAYER, id, QuestStatus.LOCKED));
+        quests.keySet().forEach(id -> QuestStatusSetup.put(questStatuses, PLAYER, id, QuestStatus.LOCKED));
     }
 
     @Nested
@@ -260,7 +259,7 @@ class BundledCampaignGuidanceTest {
                     }
 
                     // Assert
-                    assertThat(questStatuses.get(PLAYER, QuestId.of(id.value()))).contains(QuestStatus.ACTIVE);
+                    assertThat(QuestStatusSetup.get(questStatuses, PLAYER, QuestId.of(id.value()))).contains(QuestStatus.ACTIVE);
                     assertThat(guidanceQuery.getGuidance(PLAYER).steps()).anySatisfy(step -> {
                         assertThat(step.questId()).isEqualTo(id);
                         assertThat(step.action()).isEqualTo(CampaignGuidanceAction.TRACK_OBJECTIVES);
@@ -280,7 +279,7 @@ class BundledCampaignGuidanceTest {
                     questLifecycle.interact(PLAYER, QuestId.of(id.value()));
 
                     // Assert
-                    assertThat(questStatuses.get(PLAYER, QuestId.of(id.value()))).contains(QuestStatus.COMPLETED);
+                    assertThat(QuestStatusSetup.get(questStatuses, PLAYER, QuestId.of(id.value()))).contains(QuestStatus.COMPLETED);
                 }
             }
         }
@@ -324,7 +323,7 @@ class BundledCampaignGuidanceTest {
                             new DialogueChoice("Show me the work.", null, null, null,
                                     DialogueAction.OPEN_QUESTS, List.of())))), List.of(), 0));
             quest.requirements().stream().filter(req -> req instanceof CompletedQuestRequirement)
-                    .forEach(req -> questStatuses.put(PLAYER, ((CompletedQuestRequirement) req).quest(), QuestStatus.COMPLETED));
+                    .forEach(req -> QuestStatusSetup.put(questStatuses, PLAYER, ((CompletedQuestRequirement) req).quest(), QuestStatus.COMPLETED));
             campaignCache.put(PLAYER, campaign.getId(), CampaignStatus.IN_PROGRESS);
             campaignCache.setTrackedCampaign(PLAYER, campaign.getId());
 
@@ -339,7 +338,7 @@ class BundledCampaignGuidanceTest {
                         assertThat(waypoint.locationLabel()).contains(npc.displayName());
                         assertThat(waypoint.location()).contains(new GuidanceLocation(npc.world(), npc.x(), npc.y(), npc.z()));
                     });
-            assertThat(questStatuses.get(PLAYER, quest.id())).contains(QuestStatus.LOCKED);
+            assertThat(QuestStatusSetup.get(questStatuses, PLAYER, quest.id())).contains(QuestStatus.LOCKED);
         }
     }
 
@@ -355,9 +354,9 @@ class BundledCampaignGuidanceTest {
             reset(campaign);
             campaignCache.put(PLAYER, campaign.getId(), CampaignStatus.IN_PROGRESS);
             campaignCache.setTrackedCampaign(PLAYER, campaign.getId());
-            campaign.getQuests().forEach(id -> questStatuses.put(PLAYER, id, QuestStatus.COMPLETED));
+            campaign.getQuests().forEach(id -> QuestStatusSetup.put(questStatuses, PLAYER, id, QuestStatus.COMPLETED));
             QuestId finalQuest = campaign.getCompletion().getFinalQuest();
-            questStatuses.put(PLAYER, QuestId.of(finalQuest.value()), QuestStatus.READY);
+            QuestStatusSetup.put(questStatuses, PLAYER, QuestId.of(finalQuest.value()), QuestStatus.READY);
 
             // Act
             questLifecycle.interact(PLAYER, QuestId.of(finalQuest.value()));
@@ -403,7 +402,7 @@ class BundledCampaignGuidanceTest {
     }
 
     private void reset(Campaign campaign) {
-        quests.keySet().forEach(id -> questStatuses.put(PLAYER, id, QuestStatus.LOCKED));
+        quests.keySet().forEach(id -> QuestStatusSetup.put(questStatuses, PLAYER, id, QuestStatus.LOCKED));
         campaignDefinitions.forEach(value -> campaignCache.put(PLAYER, value.getId(),
                 value.getRequirements().isEmpty() ? CampaignStatus.AVAILABLE : CampaignStatus.LOCKED));
         completeParents(campaign);
@@ -414,7 +413,7 @@ class BundledCampaignGuidanceTest {
         campaign.getRequirements().forEach(requirement -> {
             Campaign parent = campaigns.findById(requirement.getCampaign()).orElseThrow();
             completeParents(parent);
-            parent.getQuests().forEach(id -> questStatuses.put(PLAYER, id, QuestStatus.COMPLETED));
+            parent.getQuests().forEach(id -> QuestStatusSetup.put(questStatuses, PLAYER, id, QuestStatus.COMPLETED));
             campaignCache.put(PLAYER, parent.getId(), CampaignStatus.COMPLETED);
         });
     }

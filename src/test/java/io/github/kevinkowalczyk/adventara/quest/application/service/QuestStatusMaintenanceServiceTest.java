@@ -15,7 +15,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestDefinitions;
-import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestStatusStore;
+import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestLogRepository;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -27,7 +27,7 @@ import org.mockito.ArgumentCaptor;
 class QuestStatusMaintenanceServiceTest {
 
     private final UUID player = UUID.randomUUID();
-    private final InMemoryQuestStatusStore store = new InMemoryQuestStatusStore();
+    private final InMemoryQuestLogRepository store = new InMemoryQuestLogRepository();
     private final QuestStatusRepository repository = mock(QuestStatusRepository.class);
     private final DomainEventPublisher eventPublisher = mock(DomainEventPublisher.class);
     private final QuestStatusMaintenanceService service = new QuestStatusMaintenanceService(
@@ -37,7 +37,7 @@ class QuestStatusMaintenanceServiceTest {
                     quest("retired_quest", true))),
             store,
             repository,
-            new QuestStatusWriter(store, eventPublisher));
+            eventPublisher);
 
     @Nested
     class InitializeMissing {
