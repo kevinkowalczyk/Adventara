@@ -38,6 +38,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class CampaignTransitionNotificationServiceTest {
@@ -67,259 +68,279 @@ class CampaignTransitionNotificationServiceTest {
         when(campaignRepository.findById(CampaignId.of(CAMPAIGN_ID))).thenReturn(Optional.empty());
     }
 
-    @Test
-    void finalQuestAndCampaignCompletion_ShouldProduceOneCombinedCompletionNotice() {
-        // Arrange
-        Campaign campaign = new Campaign();
-        campaign.setId(CampaignId.of(CAMPAIGN_ID));
-        campaign.setName("Ashwood Alarm");
-        Completion completion = new Completion();
-        completion.setFinalQuest(QuestId.of("last_watch"));
-        campaign.setCompletion(completion);
-        when(campaignRepository.findById(CampaignId.of(CAMPAIGN_ID))).thenReturn(Optional.of(campaign));
-        Quest finalQuest = Quest.builder()
-                .id(QuestId.of("last_watch"))
-                .name("The Last Watch")
-                .build();
-        when(questService.getQuest(QuestId.of("last_watch"))).thenReturn(Optional.of(finalQuest));
-        String hint = "The Last Watch and the Ashwood Alarm campaign are complete. "
-                + "Open Campaigns to choose your next adventure.";
-        Notification.GuidedTitle expected = new Notification.GuidedTitle(
-                "campaign-completed", "campaign", "Ashwood Alarm", hint,
-                NotificationPriority.HIGH);
-        when(notificationFactory.guidedTitle("campaign-completed", "campaign", "Ashwood Alarm",
-                hint, NotificationPriority.HIGH)).thenReturn(expected);
+    @Nested
+    class CompletionNotices {
 
-        // Act
-        coordinator.record(PLAYER, new CampaignTransition(Kind.QUEST_COMPLETED, "last_watch"));
-        coordinator.record(PLAYER, new CampaignTransition(Kind.CAMPAIGN_COMPLETED, CAMPAIGN_ID));
-        flushOneTask();
+        @Test
+        void producesOneCombinedCompletionNotice() {
+            // Arrange
+            Campaign campaign = new Campaign();
+            campaign.setId(CampaignId.of(CAMPAIGN_ID));
+            campaign.setName("Ashwood Alarm");
+            Completion completion = new Completion();
+            completion.setFinalQuest(QuestId.of("last_watch"));
+            campaign.setCompletion(completion);
+            when(campaignRepository.findById(CampaignId.of(CAMPAIGN_ID))).thenReturn(Optional.of(campaign));
+            Quest finalQuest = Quest.builder()
+                    .id(QuestId.of("last_watch"))
+                    .name("The Last Watch")
+                    .build();
+            when(questService.getQuest(QuestId.of("last_watch"))).thenReturn(Optional.of(finalQuest));
+            String hint = "The Last Watch and the Ashwood Alarm campaign are complete. "
+                    + "Open Campaigns to choose your next adventure.";
+            Notification.GuidedTitle expected = new Notification.GuidedTitle(
+                    "campaign-completed", "campaign", "Ashwood Alarm", hint,
+                    NotificationPriority.HIGH);
+            when(notificationFactory.guidedTitle("campaign-completed", "campaign", "Ashwood Alarm",
+                    hint, NotificationPriority.HIGH)).thenReturn(expected);
 
-        // Assert
-        verify(output).enqueue(PLAYER, expected);
-        verify(notificationFactory, never()).questCompleted("The Last Watch");
+            // Act
+            coordinator.record(PLAYER, new CampaignTransition(Kind.QUEST_COMPLETED, "last_watch"));
+            coordinator.record(PLAYER, new CampaignTransition(Kind.CAMPAIGN_COMPLETED, CAMPAIGN_ID));
+            flushOneTask();
+
+            // Assert
+            verify(output).enqueue(PLAYER, expected);
+            verify(notificationFactory, never()).questCompleted("The Last Watch");
+        }
+
+        @Test
+        void keepsCompletionInEitherEventOrder() {
+            // Arrange
+            List<List<Kind>> eventOrders = List.of(
+                    List.of(Kind.QUEST_READY, Kind.QUEST_COMPLETED),
+                    List.of(Kind.QUEST_COMPLETED, Kind.QUEST_READY));
+
+            for (List<Kind> eventOrder : eventOrders) {
+                Queue<Runnable> tasks = new ArrayDeque<>();
+                RecordingOutput recordingOutput = new RecordingOutput();
+                CampaignTransitionNotificationService subject = coordinator(
+                        tasks, new NotificationFactory(), recordingOutput);
+                when(questService.getQuest(QuestId.of("shared_quest"))).thenReturn(Optional.of(
+                        quest("shared_quest", "Shared Quest")));
+
+                // Act
+                eventOrder.forEach(kind -> subject.record(PLAYER,
+                        new CampaignTransition(kind, "shared_quest")));
+                flushOneTask(tasks);
+
+                // Assert
+                assertThat(recordingOutput.notifications).hasSize(1);
+                assertThat(recordingOutput.notifications.getFirst())
+                        .isInstanceOf(Notification.GuidedTitle.class)
+                        .extracting(item -> ((Notification.GuidedTitle) item).key())
+                        .isEqualTo("quest-completed");
+            }
+        }
     }
 
-    @Test
-    void unrelatedTransitions_ShouldRemainAndReceiveOnlyOneGuidanceHint() {
-        // Arrange
-        Quest first = quest("first", "First Quest");
-        Quest second = quest("second", "Second Quest");
-        when(questService.getQuest(QuestId.of("first"))).thenReturn(Optional.of(first));
-        when(questService.getQuest(QuestId.of("second"))).thenReturn(Optional.of(second));
-        Notification secondNotice = new Notification.ConfiguredTitle(
-                "second", "quest", "Second Quest", NotificationPriority.HIGH);
-        String hint = "Open your Quest Journal and complete the quest to claim your rewards.";
-        when(notificationFactory.guidedTitle("quest-ready", "quest", "Second Quest", hint,
-                NotificationPriority.HIGH)).thenReturn(secondNotice);
-        when(notificationFactory.questActivate("First Quest")).thenReturn(notification);
+    @Nested
+    class Hints {
 
-        // Act
-        coordinator.record(PLAYER, new CampaignTransition(Kind.QUEST_ACTIVATED, "first"));
-        coordinator.record(PLAYER, new CampaignTransition(Kind.QUEST_READY, "second"));
-        flushOneTask();
+        @Test
+        void unrelatedTransitionsRemainAndReceiveOnlyOneGuidanceHint() {
+            // Arrange
+            Quest first = quest("first", "First Quest");
+            Quest second = quest("second", "Second Quest");
+            when(questService.getQuest(QuestId.of("first"))).thenReturn(Optional.of(first));
+            when(questService.getQuest(QuestId.of("second"))).thenReturn(Optional.of(second));
+            Notification secondNotice = new Notification.ConfiguredTitle(
+                    "second", "quest", "Second Quest", NotificationPriority.HIGH);
+            String hint = "Open your Quest Journal and complete the quest to claim your rewards.";
+            when(notificationFactory.guidedTitle("quest-ready", "quest", "Second Quest", hint,
+                    NotificationPriority.HIGH)).thenReturn(secondNotice);
+            when(notificationFactory.questActivate("First Quest")).thenReturn(notification);
 
-        // Assert
-        verify(output).enqueue(PLAYER, notification);
-        verify(output).enqueue(PLAYER, secondNotice);
-    }
+            // Act
+            coordinator.record(PLAYER, new CampaignTransition(Kind.QUEST_ACTIVATED, "first"));
+            coordinator.record(PLAYER, new CampaignTransition(Kind.QUEST_READY, "second"));
+            flushOneTask();
 
-    @Test
-    void repeatedGuidance_ShouldSuppressOnlyTheHintAndKeepTheBaseTransition() {
-        // Arrange
-        when(notificationFactory.campaignActivated(CAMPAIGN_ID)).thenReturn(notification);
-        when(notificationFactory.guidedTitle("campaign-activated", "campaign", CAMPAIGN_ID,
-                "Open Campaigns or your Quest Journal to see what you can do next.",
-                NotificationPriority.NORMAL)).thenReturn(notification);
+            // Assert
+            verify(output).enqueue(PLAYER, notification);
+            verify(output).enqueue(PLAYER, secondNotice);
+        }
 
-        // Act
-        coordinator.record(PLAYER, new CampaignTransition(Kind.CAMPAIGN_ACTIVATED, CAMPAIGN_ID));
-        flushOneTask();
-        coordinator.record(PLAYER, new CampaignTransition(Kind.CAMPAIGN_ACTIVATED, CAMPAIGN_ID));
-        flushOneTask();
+        @Test
+        void suppressOnlyTheHintAndKeepTheBaseTransitionWhenGuidanceIsRepeated() {
+            // Arrange
+            when(notificationFactory.campaignActivated(CAMPAIGN_ID)).thenReturn(notification);
+            when(notificationFactory.guidedTitle("campaign-activated", "campaign", CAMPAIGN_ID,
+                    "Open Campaigns or your Quest Journal to see what you can do next.",
+                    NotificationPriority.NORMAL)).thenReturn(notification);
 
-        // Assert
-        verify(notificationFactory).guidedTitle("campaign-activated", "campaign", CAMPAIGN_ID,
-                "Open Campaigns or your Quest Journal to see what you can do next.",
-                NotificationPriority.NORMAL);
-        verify(notificationFactory).campaignActivated(CAMPAIGN_ID);
-        verify(output, org.mockito.Mockito.times(2)).enqueue(PLAYER, notification);
-    }
+            // Act
+            coordinator.record(PLAYER, new CampaignTransition(Kind.CAMPAIGN_ACTIVATED, CAMPAIGN_ID));
+            flushOneTask();
+            coordinator.record(PLAYER, new CampaignTransition(Kind.CAMPAIGN_ACTIVATED, CAMPAIGN_ID));
+            flushOneTask();
 
-    @Test
-    void logoutAndRejoin_ShouldIgnoreTheOldScheduledGeneration() {
-        // Arrange
-        when(notificationFactory.guidedTitle("campaign-activated", "campaign", CAMPAIGN_ID,
-                "Open Campaigns or your Quest Journal to see what you can do next.",
-                NotificationPriority.NORMAL)).thenReturn(notification);
+            // Assert
+            verify(notificationFactory).guidedTitle("campaign-activated", "campaign", CAMPAIGN_ID,
+                    "Open Campaigns or your Quest Journal to see what you can do next.",
+                    NotificationPriority.NORMAL);
+            verify(notificationFactory).campaignActivated(CAMPAIGN_ID);
+            verify(output, org.mockito.Mockito.times(2)).enqueue(PLAYER, notification);
+        }
 
-        // Act
-        coordinator.record(PLAYER, new CampaignTransition(Kind.CAMPAIGN_ACTIVATED, CAMPAIGN_ID));
-        coordinator.logout(PLAYER);
-        coordinator.record(PLAYER, new CampaignTransition(Kind.CAMPAIGN_ACTIVATED, CAMPAIGN_ID));
-        scheduledTasks.remove().run();
-        flushOneTask();
-
-        // Assert
-        verify(output).enqueue(PLAYER, notification);
-    }
-
-    @Test
-    void loadingOrChangedGeneration_ShouldNotSendAnOldTransitionHint() {
-        // Arrange
-        when(readinessQuery.getReadiness(PLAYER)).thenReturn(
-                new PlayerDataReadiness(3, PlayerDataReadinessState.READY),
-                new PlayerDataReadiness(4, PlayerDataReadinessState.READY));
-
-        // Act
-        coordinator.record(PLAYER, new CampaignTransition(Kind.CAMPAIGN_ACTIVATED, CAMPAIGN_ID));
-        flushOneTask();
-
-        // Assert
-        verify(output, never()).enqueue(org.mockito.ArgumentMatchers.eq(PLAYER),
-                org.mockito.ArgumentMatchers.any());
-    }
-
-    @Test
-    void sameQuestReadyAndCompleted_ShouldKeepCompletionInEitherEventOrder() {
-        // Arrange
-        List<List<Kind>> eventOrders = List.of(
-                List.of(Kind.QUEST_READY, Kind.QUEST_COMPLETED),
-                List.of(Kind.QUEST_COMPLETED, Kind.QUEST_READY));
-
-        for (List<Kind> eventOrder : eventOrders) {
+        @Test
+        void allowsTheNextTransitionToSucceedAfterAGuidanceQueryFailure() {
+            // Arrange
             Queue<Runnable> tasks = new ArrayDeque<>();
             RecordingOutput recordingOutput = new RecordingOutput();
             CampaignTransitionNotificationService subject = coordinator(
                     tasks, new NotificationFactory(), recordingOutput);
-            when(questService.getQuest(QuestId.of("shared_quest"))).thenReturn(Optional.of(
-                    quest("shared_quest", "Shared Quest")));
+            when(guidanceQuery.getGuidance(PLAYER))
+                    .thenThrow(new IllegalStateException("temporary query failure"))
+                    .thenReturn(guidance(3, CampaignGuidanceState.NO_STEPS));
 
             // Act
-            eventOrder.forEach(kind -> subject.record(PLAYER,
-                    new CampaignTransition(kind, "shared_quest")));
+            subject.record(PLAYER, new CampaignTransition(Kind.CAMPAIGN_ACTIVATED, CAMPAIGN_ID));
+            flushOneTask(tasks);
+            subject.record(PLAYER, new CampaignTransition(Kind.CAMPAIGN_ACTIVATED, CAMPAIGN_ID));
             flushOneTask(tasks);
 
             // Assert
             assertThat(recordingOutput.notifications).hasSize(1);
             assertThat(recordingOutput.notifications.getFirst())
-                    .isInstanceOf(Notification.GuidedTitle.class)
-                    .extracting(item -> ((Notification.GuidedTitle) item).key())
-                    .isEqualTo("quest-completed");
+                    .isInstanceOf(Notification.GuidedTitle.class);
+        }
+
+        @Test
+        void postponesTheWholeBatchUntilNextPassWhenATransitionArrivesDuringGuidanceQuery() {
+            // Arrange
+            Queue<Runnable> tasks = new ArrayDeque<>();
+            RecordingOutput recordingOutput = new RecordingOutput();
+            CampaignTransitionNotificationService subject = coordinator(
+                    tasks, new NotificationFactory(), recordingOutput);
+            AtomicReference<CampaignTransitionNotificationService> subjectRef =
+                    new AtomicReference<>(subject);
+            AtomicReference<Boolean> injected = new AtomicReference<>(false);
+            doAnswer(invocation -> {
+                if (!injected.getAndSet(true)) {
+                    subjectRef.get().record(PLAYER,
+                            new CampaignTransition(Kind.CAMPAIGN_AVAILABLE, "new_campaign"));
+                }
+                return guidance(3, CampaignGuidanceState.NO_STEPS);
+            }).when(guidanceQuery).getGuidance(PLAYER);
+
+            // Act
+            subject.record(PLAYER, new CampaignTransition(Kind.CAMPAIGN_ACTIVATED, CAMPAIGN_ID));
+            flushOneTask(tasks);
+
+            // Assert: no part of the batch that was being queried has been submitted yet.
+            assertThat(recordingOutput.attempts).isEmpty();
+            assertThat(tasks).hasSize(1);
+
+            // Act: the retry sees both transition facts and submits them together.
+            flushOneTask(tasks);
+
+            // Assert
+            assertThat(recordingOutput.attempts).hasSize(2);
+            assertThat(recordingOutput.attempts.stream().map(CampaignTransitionNotificationServiceTest.this::notificationKey))
+                    .containsExactly("campaign-activated", "campaign-available");
+            assertThat(recordingOutput.notifications).hasSize(2);
         }
     }
 
-    @Test
-    void loadingReadiness_ShouldDropTheEventWithoutScheduling() {
-        // Arrange
-        when(readinessQuery.getReadiness(PLAYER)).thenReturn(
-                new PlayerDataReadiness(3, PlayerDataReadinessState.LOADING));
+    @Nested
+    class Generations {
 
-        // Act
-        coordinator.record(PLAYER, new CampaignTransition(Kind.CAMPAIGN_ACTIVATED, CAMPAIGN_ID));
+        @Test
+        void ignoreTheOldScheduledGenerationAfterLogoutAndRejoin() {
+            // Arrange
+            when(notificationFactory.guidedTitle("campaign-activated", "campaign", CAMPAIGN_ID,
+                    "Open Campaigns or your Quest Journal to see what you can do next.",
+                    NotificationPriority.NORMAL)).thenReturn(notification);
 
-        // Assert
-        assertThat(scheduledTasks).isEmpty();
+            // Act
+            coordinator.record(PLAYER, new CampaignTransition(Kind.CAMPAIGN_ACTIVATED, CAMPAIGN_ID));
+            coordinator.logout(PLAYER);
+            coordinator.record(PLAYER, new CampaignTransition(Kind.CAMPAIGN_ACTIVATED, CAMPAIGN_ID));
+            scheduledTasks.remove().run();
+            flushOneTask();
+
+            // Assert
+            verify(output).enqueue(PLAYER, notification);
+        }
+
+        @Test
+        void notSendAnOldTransitionHintWhenTheGenerationChangesWhileLoading() {
+            // Arrange
+            when(readinessQuery.getReadiness(PLAYER)).thenReturn(
+                    new PlayerDataReadiness(3, PlayerDataReadinessState.READY),
+                    new PlayerDataReadiness(4, PlayerDataReadinessState.READY));
+
+            // Act
+            coordinator.record(PLAYER, new CampaignTransition(Kind.CAMPAIGN_ACTIVATED, CAMPAIGN_ID));
+            flushOneTask();
+
+            // Assert
+            verify(output, never()).enqueue(org.mockito.ArgumentMatchers.eq(PLAYER),
+                    org.mockito.ArgumentMatchers.any());
+        }
+
+        @Test
+        void stopSubmittingTheEndedBatchOnReentrantLogoutDuringOutput() {
+            // Arrange
+            Queue<Runnable> tasks = new ArrayDeque<>();
+            RecordingOutput recordingOutput = new RecordingOutput();
+            AtomicReference<CampaignTransitionNotificationService> subjectRef =
+                    new AtomicReference<>();
+            recordingOutput.afterFirstAttempt = ignored -> subjectRef.get().logout(PLAYER);
+            CampaignTransitionNotificationService subject = coordinator(
+                    tasks, new NotificationFactory(), recordingOutput);
+            subjectRef.set(subject);
+
+            // Act
+            subject.record(PLAYER, new CampaignTransition(Kind.CAMPAIGN_COMPLETED, CAMPAIGN_ID));
+            subject.record(PLAYER, new CampaignTransition(Kind.CAMPAIGN_AVAILABLE, "next_campaign"));
+            flushOneTask(tasks);
+
+            // Assert
+            assertThat(recordingOutput.attempts).hasSize(1);
+        }
     }
 
-    @Test
-    void guidanceQueryFailure_ShouldAllowTheNextTransitionToSucceed() {
-        // Arrange
-        Queue<Runnable> tasks = new ArrayDeque<>();
-        RecordingOutput recordingOutput = new RecordingOutput();
-        CampaignTransitionNotificationService subject = coordinator(
-                tasks, new NotificationFactory(), recordingOutput);
-        when(guidanceQuery.getGuidance(PLAYER))
-                .thenThrow(new IllegalStateException("temporary query failure"))
-                .thenReturn(guidance(3, CampaignGuidanceState.NO_STEPS));
+    @Nested
+    class Readiness {
 
-        // Act
-        subject.record(PLAYER, new CampaignTransition(Kind.CAMPAIGN_ACTIVATED, CAMPAIGN_ID));
-        flushOneTask(tasks);
-        subject.record(PLAYER, new CampaignTransition(Kind.CAMPAIGN_ACTIVATED, CAMPAIGN_ID));
-        flushOneTask(tasks);
+        @Test
+        void dropTheEventWithoutSchedulingWhileLoading() {
+            // Arrange
+            when(readinessQuery.getReadiness(PLAYER)).thenReturn(
+                    new PlayerDataReadiness(3, PlayerDataReadinessState.LOADING));
 
-        // Assert
-        assertThat(recordingOutput.notifications).hasSize(1);
-        assertThat(recordingOutput.notifications.getFirst())
-                .isInstanceOf(Notification.GuidedTitle.class);
+            // Act
+            coordinator.record(PLAYER, new CampaignTransition(Kind.CAMPAIGN_ACTIVATED, CAMPAIGN_ID));
+
+            // Assert
+            assertThat(scheduledTasks).isEmpty();
+        }
     }
 
-    @Test
-    void outputFailure_ShouldNotPreventSubmittingTheNextIndependentNotice() {
-        // Arrange
-        Queue<Runnable> tasks = new ArrayDeque<>();
-        RecordingOutput recordingOutput = new RecordingOutput();
-        recordingOutput.failFirst = true;
-        CampaignTransitionNotificationService subject = coordinator(
-                tasks, new NotificationFactory(), recordingOutput);
+    @Nested
+    class OutputFailure {
 
-        // Act
-        subject.record(PLAYER, new CampaignTransition(Kind.CAMPAIGN_COMPLETED, CAMPAIGN_ID));
-        subject.record(PLAYER, new CampaignTransition(Kind.CAMPAIGN_AVAILABLE, "next_campaign"));
-        assertThatCode(() -> flushOneTask(tasks)).doesNotThrowAnyException();
+        @Test
+        void doesNotPreventSubmittingTheNextIndependentNotice() {
+            // Arrange
+            Queue<Runnable> tasks = new ArrayDeque<>();
+            RecordingOutput recordingOutput = new RecordingOutput();
+            recordingOutput.failFirst = true;
+            CampaignTransitionNotificationService subject = coordinator(
+                    tasks, new NotificationFactory(), recordingOutput);
 
-        // Assert
-        assertThat(recordingOutput.attempts).hasSize(2);
-        assertThat(notificationKey(recordingOutput.attempts.get(1)))
-                .isEqualTo("campaign-available");
-    }
+            // Act
+            subject.record(PLAYER, new CampaignTransition(Kind.CAMPAIGN_COMPLETED, CAMPAIGN_ID));
+            subject.record(PLAYER, new CampaignTransition(Kind.CAMPAIGN_AVAILABLE, "next_campaign"));
+            assertThatCode(() -> flushOneTask(tasks)).doesNotThrowAnyException();
 
-    @Test
-    void reentrantLogoutDuringOutput_ShouldStopSubmittingTheEndedBatch() {
-        // Arrange
-        Queue<Runnable> tasks = new ArrayDeque<>();
-        RecordingOutput recordingOutput = new RecordingOutput();
-        AtomicReference<CampaignTransitionNotificationService> subjectRef =
-                new AtomicReference<>();
-        recordingOutput.afterFirstAttempt = ignored -> subjectRef.get().logout(PLAYER);
-        CampaignTransitionNotificationService subject = coordinator(
-                tasks, new NotificationFactory(), recordingOutput);
-        subjectRef.set(subject);
-
-        // Act
-        subject.record(PLAYER, new CampaignTransition(Kind.CAMPAIGN_COMPLETED, CAMPAIGN_ID));
-        subject.record(PLAYER, new CampaignTransition(Kind.CAMPAIGN_AVAILABLE, "next_campaign"));
-        flushOneTask(tasks);
-
-        // Assert
-        assertThat(recordingOutput.attempts).hasSize(1);
-    }
-
-    @Test
-    void transitionDuringGuidanceQuery_ShouldPostponeTheWholeBatchUntilNextPass() {
-        // Arrange
-        Queue<Runnable> tasks = new ArrayDeque<>();
-        RecordingOutput recordingOutput = new RecordingOutput();
-        CampaignTransitionNotificationService subject = coordinator(
-                tasks, new NotificationFactory(), recordingOutput);
-        AtomicReference<CampaignTransitionNotificationService> subjectRef =
-                new AtomicReference<>(subject);
-        AtomicReference<Boolean> injected = new AtomicReference<>(false);
-        doAnswer(invocation -> {
-            if (!injected.getAndSet(true)) {
-                subjectRef.get().record(PLAYER,
-                        new CampaignTransition(Kind.CAMPAIGN_AVAILABLE, "new_campaign"));
-            }
-            return guidance(3, CampaignGuidanceState.NO_STEPS);
-        }).when(guidanceQuery).getGuidance(PLAYER);
-
-        // Act
-        subject.record(PLAYER, new CampaignTransition(Kind.CAMPAIGN_ACTIVATED, CAMPAIGN_ID));
-        flushOneTask(tasks);
-
-        // Assert: no part of the batch that was being queried has been submitted yet.
-        assertThat(recordingOutput.attempts).isEmpty();
-        assertThat(tasks).hasSize(1);
-
-        // Act: the retry sees both transition facts and submits them together.
-        flushOneTask(tasks);
-
-        // Assert
-        assertThat(recordingOutput.attempts).hasSize(2);
-        assertThat(recordingOutput.attempts.stream().map(this::notificationKey))
-                .containsExactly("campaign-activated", "campaign-available");
-        assertThat(recordingOutput.notifications).hasSize(2);
+            // Assert
+            assertThat(recordingOutput.attempts).hasSize(2);
+            assertThat(notificationKey(recordingOutput.attempts.get(1)))
+                    .isEqualTo("campaign-available");
+        }
     }
 
     private Quest quest(String id, String name) {

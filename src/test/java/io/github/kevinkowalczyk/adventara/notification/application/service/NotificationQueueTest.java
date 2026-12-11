@@ -5,90 +5,127 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.kevinkowalczyk.adventara.notification.application.model.Notification;
 import io.github.kevinkowalczyk.adventara.notification.application.model.NotificationPriority;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class NotificationQueueTest {
 
-    @Test
-    void poll_ShouldPrioritizeAchievementsAndPreserveArrivalOrderWithinPriorities() {
-        // Arrange
-        NotificationQueue queue = new NotificationQueue(6);
-        Notification progress = notification("progress", NotificationPriority.LOW);
-        Notification unlocked = notification("unlocked", NotificationPriority.NORMAL);
-        Notification completed = notification("completed", NotificationPriority.HIGH);
-        Notification levelUp = notification("level-up", NotificationPriority.HIGH);
-        Notification activated = notification("activated", NotificationPriority.NORMAL);
-        queue.add(progress);
-        queue.add(unlocked);
-        queue.add(completed);
-        queue.add(levelUp);
-        queue.add(activated);
+    @Nested
+    class Poll {
 
-        // Act / Assert
-        assertThat(name(queue.poll())).isEqualTo("completed");
-        assertThat(name(queue.poll())).isEqualTo("level-up");
-        assertThat(name(queue.poll())).isEqualTo("unlocked");
-        assertThat(name(queue.poll())).isEqualTo("activated");
-        assertThat(name(queue.poll())).isEqualTo("progress");
-        assertThat(queue.poll()).isNull();
+        @Test
+        void prioritizesAchievementsAndPreservesArrivalOrderWithinPriorities() {
+            // Arrange
+            NotificationQueue queue = new NotificationQueue(6);
+            Notification progress = notification("progress", NotificationPriority.LOW);
+            Notification unlocked = notification("unlocked", NotificationPriority.NORMAL);
+            Notification completed = notification("completed", NotificationPriority.HIGH);
+            Notification levelUp = notification("level-up", NotificationPriority.HIGH);
+            Notification activated = notification("activated", NotificationPriority.NORMAL);
+            queue.add(progress);
+            queue.add(unlocked);
+            queue.add(completed);
+            queue.add(levelUp);
+            queue.add(activated);
+
+            // Act
+            List<String> polled = new ArrayList<>();
+            for (int i = 0; i < 5; i++) {
+                polled.add(name(queue.poll()));
+            }
+            Notification afterDrain = queue.poll();
+
+            // Assert
+            assertThat(polled).containsExactly("completed", "level-up", "unlocked", "activated", "progress");
+            assertThat(afterDrain).isNull();
+        }
     }
 
-    @Test
-    void add_WhenFull_ShouldReplaceTheNewestLowestPriorityMessage() {
-        // Arrange
-        NotificationQueue queue = new NotificationQueue(3);
-        Notification oldestProgress = notification("old-progress", NotificationPriority.LOW);
-        Notification newestProgress = notification("new-progress", NotificationPriority.LOW);
-        Notification unlocked = notification("unlocked", NotificationPriority.NORMAL);
-        Notification completed = notification("completed", NotificationPriority.HIGH);
-        queue.add(oldestProgress);
-        queue.add(newestProgress);
-        queue.add(unlocked);
+    @Nested
+    class Add {
 
-        // Act / Assert
-        assertThat(queue.add(completed)).isTrue();
-        assertThat(queue.size()).isEqualTo(3);
-        assertThat(name(queue.poll())).isEqualTo("completed");
-        assertThat(name(queue.poll())).isEqualTo("unlocked");
-        assertThat(name(queue.poll())).isEqualTo("old-progress");
+        @Test
+        void replacesTheNewestLowestPriorityMessageWhenFull() {
+            // Arrange
+            NotificationQueue queue = new NotificationQueue(3);
+            Notification oldestProgress = notification("old-progress", NotificationPriority.LOW);
+            Notification newestProgress = notification("new-progress", NotificationPriority.LOW);
+            Notification unlocked = notification("unlocked", NotificationPriority.NORMAL);
+            Notification completed = notification("completed", NotificationPriority.HIGH);
+            queue.add(oldestProgress);
+            queue.add(newestProgress);
+            queue.add(unlocked);
+
+            // Act
+            boolean added = queue.add(completed);
+            int size = queue.size();
+            List<String> polled = new ArrayList<>();
+            for (int i = 0; i < 3; i++) {
+                polled.add(name(queue.poll()));
+            }
+
+            // Assert
+            assertThat(added).isTrue();
+            assertThat(size).isEqualTo(3);
+            assertThat(polled).containsExactly("completed", "unlocked", "old-progress");
+        }
+
+        @Test
+        void keepsEarlierMessagesOfTheSamePriorityWhenFull() {
+            // Arrange
+            NotificationQueue queue = new NotificationQueue(1);
+            Notification first = notification("first", NotificationPriority.HIGH);
+            queue.add(first);
+
+            // Act
+            boolean addedSamePriority = queue.add(notification("second", NotificationPriority.HIGH));
+            boolean addedLowerPriority = queue.add(notification("progress", NotificationPriority.LOW));
+            String polled = name(queue.poll());
+            Notification afterDrain = queue.poll();
+
+            // Assert
+            assertThat(addedSamePriority).isFalse();
+            assertThat(addedLowerPriority).isFalse();
+            assertThat(polled).isEqualTo("first");
+            assertThat(afterDrain).isNull();
+        }
     }
 
-    @Test
-    void add_WhenFull_ShouldKeepEarlierMessagesOfTheSamePriority() {
-        // Arrange
-        NotificationQueue queue = new NotificationQueue(1);
-        Notification first = notification("first", NotificationPriority.HIGH);
-        queue.add(first);
+    @Nested
+    class Clear {
 
-        // Act / Assert
-        assertThat(queue.add(notification("second", NotificationPriority.HIGH))).isFalse();
-        assertThat(queue.add(notification("progress", NotificationPriority.LOW))).isFalse();
-        assertThat(name(queue.poll())).isEqualTo("first");
-        assertThat(queue.poll()).isNull();
+        @Test
+        void discardsPendingMessagesAndAllowsReuse() {
+            // Arrange
+            NotificationQueue queue = new NotificationQueue(1);
+            queue.add(notification("old", NotificationPriority.HIGH));
+
+            // Act
+            queue.clear();
+            Notification next = notification("new", NotificationPriority.NORMAL);
+            int sizeAfterClear = queue.size();
+            boolean added = queue.add(next);
+
+            // Assert
+            assertThat(sizeAfterClear).isZero();
+            assertThat(added).isTrue();
+            assertThat(queue.poll()).isSameAs(next);
+        }
     }
 
-    @Test
-    void clear_ShouldDiscardPendingMessagesAndAllowReuse() {
-        // Arrange
-        NotificationQueue queue = new NotificationQueue(1);
-        queue.add(notification("old", NotificationPriority.HIGH));
+    @Nested
+    class Constructor {
 
-        // Act
-        queue.clear();
-        Notification next = notification("new", NotificationPriority.NORMAL);
-
-        // Assert
-        assertThat(queue.size()).isZero();
-        assertThat(queue.add(next)).isTrue();
-        assertThat(queue.poll()).isSameAs(next);
-    }
-
-    @Test
-    void constructor_ShouldRejectNonPositiveCapacity() {
-        assertThatThrownBy(() -> new NotificationQueue(0))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new NotificationQueue(-1))
-                .isInstanceOf(IllegalArgumentException.class);
+        @Test
+        void rejectsNonPositiveCapacity() {
+            // Act & Assert
+            assertThatThrownBy(() -> new NotificationQueue(0))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new NotificationQueue(-1))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
     }
 
     private String name(Notification notification) {

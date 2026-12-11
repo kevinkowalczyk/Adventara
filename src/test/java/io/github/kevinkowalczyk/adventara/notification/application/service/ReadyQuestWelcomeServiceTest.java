@@ -19,6 +19,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -42,61 +43,69 @@ class ReadyQuestWelcomeServiceTest {
                 new PlayerDataReadiness(4, PlayerDataReadinessState.READY));
     }
 
-    @ParameterizedTest
-    @ValueSource(ints = {0, 1, 5})
-    void welcome_ShouldSummarizeReadyQuestsOnlyWhenRewardsAreWaiting(int count) {
-        // Arrange
-        when(statuses.keysWithStatus(PLAYER, QuestStatus.READY)).thenReturn(
-                IntStream.range(0, count).mapToObj(index -> QuestId.of("quest_" + index))
-                        .collect(Collectors.toSet()));
+    @Nested
+    class Summary {
 
-        // Act
-        service.welcome(PLAYER, 4);
+        @ParameterizedTest
+        @ValueSource(ints = {0, 1, 5})
+        void summarizesReadyQuestsOnlyWhenRewardsAreWaiting(int count) {
+            // Arrange
+            when(statuses.keysWithStatus(PLAYER, QuestStatus.READY)).thenReturn(
+                    IntStream.range(0, count).mapToObj(index -> QuestId.of("quest_" + index))
+                            .collect(Collectors.toSet()));
 
-        // Assert
-        if (count == 0) {
+            // Act
+            service.welcome(PLAYER, 4);
+
+            // Assert
+            if (count == 0) {
+                assertThat(submitted).isEmpty();
+            } else {
+                assertThat(submitted).containsExactly(new Notification.ReadyQuestsWelcome(count));
+            }
+        }
+
+        @Test
+        void suppressesTheSummaryWhenTheGenerationChangesDuringTheQuery() {
+            // Arrange
+            when(readiness.getReadiness(PLAYER)).thenReturn(
+                    new PlayerDataReadiness(4, PlayerDataReadinessState.READY),
+                    new PlayerDataReadiness(5, PlayerDataReadinessState.READY));
+            when(statuses.keysWithStatus(PLAYER, QuestStatus.READY)).thenReturn(Set.of(QuestId.of("quest")));
+
+            // Act
+            service.welcome(PLAYER, 4);
+
+            // Assert
             assertThat(submitted).isEmpty();
-        } else {
-            assertThat(submitted).containsExactly(new Notification.ReadyQuestsWelcome(count));
         }
     }
 
-    @ParameterizedTest
-    @EnumSource(value = PlayerDataReadinessState.class, names = "READY", mode = EnumSource.Mode.EXCLUDE)
-    void unsuccessfulOrUnavailableLoad_ShouldNotQueryQuestsOrSend(PlayerDataReadinessState state) {
-        // Arrange
-        when(readiness.getReadiness(PLAYER)).thenReturn(new PlayerDataReadiness(4, state));
+    @Nested
+    class Readiness {
 
-        // Act
-        service.welcome(PLAYER, 4);
+        @ParameterizedTest
+        @EnumSource(value = PlayerDataReadinessState.class, names = "READY", mode = EnumSource.Mode.EXCLUDE)
+        void neitherQueriesQuestsNorSendsForAnUnsuccessfulOrUnavailableLoad(PlayerDataReadinessState state) {
+            // Arrange
+            when(readiness.getReadiness(PLAYER)).thenReturn(new PlayerDataReadiness(4, state));
 
-        // Assert
-        verifyNoInteractions(statuses);
-        assertThat(submitted).isEmpty();
-    }
+            // Act
+            service.welcome(PLAYER, 4);
 
-    @Test
-    void oldGeneration_ShouldNotAnnounceQuestsFromTheNewLogin() {
-        // Act
-        service.welcome(PLAYER, 3);
+            // Assert
+            verifyNoInteractions(statuses);
+            assertThat(submitted).isEmpty();
+        }
 
-        // Assert
-        verifyNoInteractions(statuses);
-        assertThat(submitted).isEmpty();
-    }
+        @Test
+        void announcesNothingFromAnOldGeneration() {
+            // Act
+            service.welcome(PLAYER, 3);
 
-    @Test
-    void generationChangingDuringTheQuery_ShouldSuppressTheSummary() {
-        // Arrange
-        when(readiness.getReadiness(PLAYER)).thenReturn(
-                new PlayerDataReadiness(4, PlayerDataReadinessState.READY),
-                new PlayerDataReadiness(5, PlayerDataReadinessState.READY));
-        when(statuses.keysWithStatus(PLAYER, QuestStatus.READY)).thenReturn(Set.of(QuestId.of("quest")));
-
-        // Act
-        service.welcome(PLAYER, 4);
-
-        // Assert
-        assertThat(submitted).isEmpty();
+            // Assert
+            verifyNoInteractions(statuses);
+            assertThat(submitted).isEmpty();
+        }
     }
 }
