@@ -8,6 +8,7 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -47,37 +48,41 @@ class BlockPlaceListenerTest {
         when(event.getBlock()).thenReturn(block);
     }
 
-    @ParameterizedTest(name = "does not track placed crop {0}")
-    @EnumSource(value = Material.class, names = {"WHEAT", "CARROTS", "POTATOES", "BEETROOTS", "NETHER_WART"})
-    void onBlockPlaced_ShouldNotTrackCrops(Material crop) {
-        // Arrange
-        when(block.getType()).thenReturn(crop);
+    @Nested
+    class OnBlockPlaced {
 
-        // Act
-        listener.onBlockPlaced(event);
+        @ParameterizedTest(name = "does not track placed crop {0}")
+        @EnumSource(value = Material.class, names = {"WHEAT", "CARROTS", "POTATOES", "BEETROOTS", "NETHER_WART"})
+        void doesNotTrackCrops(Material crop) {
+            // Arrange
+            when(block.getType()).thenReturn(crop);
 
-        // Assert
-        assertThat(mockingDetails(placedBlocks).getInvocations())
-                .as("placing a crop should not add it to the player-placed block tracker")
-                .isEmpty();
-    }
+            // Act
+            listener.onBlockPlaced(event);
 
-    @ParameterizedTest(name = "tracks ordinary placed block {0}")
-    @EnumSource(value = Material.class, names = {"STONE", "OAK_LOG"})
-    void onBlockPlaced_ShouldContinueTrackingOrdinaryBlocks(Material material) {
-        // Arrange
-        when(block.getType()).thenReturn(material);
-        when(block.getWorld()).thenReturn(world);
-        when(world.getUID()).thenReturn(WORLD_ID.value());
-        when(block.getX()).thenReturn(-17);
-        when(block.getY()).thenReturn(64);
-        when(block.getZ()).thenReturn(31);
+            // Assert
+            assertThat(mockingDetails(placedBlocks).getInvocations())
+                    .as("placing a crop should not add it to the player-placed block tracker")
+                    .isEmpty();
+        }
 
-        // Act
-        listener.onBlockPlaced(event);
+        @ParameterizedTest(name = "tracks ordinary placed block {0}")
+        @EnumSource(value = Material.class, names = {"STONE", "OAK_LOG"})
+        void continuesTrackingOrdinaryBlocks(Material material) {
+            // Arrange
+            when(block.getType()).thenReturn(material);
+            when(block.getWorld()).thenReturn(world);
+            when(world.getUID()).thenReturn(WORLD_ID.value());
+            when(block.getX()).thenReturn(-17);
+            when(block.getY()).thenReturn(64);
+            when(block.getZ()).thenReturn(31);
 
-        // Assert
-        verify(placedBlocks).placed(new BlockPosition(WORLD_ID, -17, 64, 31));
-        verifyNoMoreInteractions(placedBlocks);
+            // Act
+            listener.onBlockPlaced(event);
+
+            // Assert
+            verify(placedBlocks).placed(new BlockPosition(WORLD_ID, -17, 64, 31));
+            verifyNoMoreInteractions(placedBlocks);
+        }
     }
 }

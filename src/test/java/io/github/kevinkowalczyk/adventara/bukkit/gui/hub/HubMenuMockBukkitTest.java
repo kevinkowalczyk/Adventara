@@ -21,90 +21,132 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
 import org.bukkit.event.inventory.ClickType;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.command.CommandSourceStackMock;
 import org.mockbukkit.mockbukkit.command.brigadier.PaperCommandsMock;
 
 class HubMenuMockBukkitTest extends MockBukkitMenuTestBase {
 
-    @Test
-    void hubShowsBannerAndSectionTilesAndTogglesSidebar() {
-        var player = server.addPlayer("HubViewer");
-        var journal = new MenuTestSupport.RecordingOpener(MenuTarget.JOURNAL);
-        var campaigns = new MenuTestSupport.RecordingOpener(MenuTarget.CAMPAIGNS);
-        var skills = new MenuTestSupport.RecordingOpener(MenuTarget.SKILLS);
-        var achievements = new MenuTestSupport.RecordingOpener(MenuTarget.ACHIEVEMENTS);
-        MenuNavigator navigator = MenuTestSupport.navigator(
-                journal, campaigns, skills, achievements);
-        RecordingSidebar sidebar = new RecordingSidebar();
-        AtomicInteger bannerOpens = new AtomicInteger();
-        HubBannerProvider banner = new HubBannerProvider() {
-            @Override
-            public HubBanner banner(UUID playerId) {
-                return new HubBanner("The First Steps",
-                        new io.github.kevinkowalczyk.adventara.bukkit.gui.lore.LoreBuilder()
-                                .text("Find your way.").build(), true);
-            }
+    @Nested
+    class Hub {
 
-            @Override
-            public void open(Player viewer) {
-                bannerOpens.incrementAndGet();
-            }
-        };
-        HubMenu menu = new HubMenu(player, navigator, sidebar, Optional.of(banner));
-        menu.open(player);
+        @Test
+        void showsBannerAndSectionTilesAndTogglesSidebar() {
+            // Arrange
+            var player = server.addPlayer("HubViewer");
+            var journal = new MenuTestSupport.RecordingOpener(MenuTarget.JOURNAL);
+            var campaigns = new MenuTestSupport.RecordingOpener(MenuTarget.CAMPAIGNS);
+            var skills = new MenuTestSupport.RecordingOpener(MenuTarget.SKILLS);
+            var achievements = new MenuTestSupport.RecordingOpener(MenuTarget.ACHIEVEMENTS);
+            MenuNavigator navigator = MenuTestSupport.navigator(
+                    journal, campaigns, skills, achievements);
+            RecordingSidebar sidebar = new RecordingSidebar();
+            AtomicInteger bannerOpens = new AtomicInteger();
+            HubBannerProvider banner = new HubBannerProvider() {
+                @Override
+                public HubBanner banner(UUID playerId) {
+                    return new HubBanner("The First Steps",
+                            new io.github.kevinkowalczyk.adventara.bukkit.gui.lore.LoreBuilder()
+                                    .text("Find your way.").build(), true);
+                }
 
-        assertThat(openTop(player).getItem(13).getType()).isEqualTo(Material.WRITTEN_BOOK);
-        assertThat(plainName(openTop(player).getItem(13))).contains("The First Steps");
-        assertThat(plainName(openTop(player).getItem(28))).contains(MenuTarget.JOURNAL.label());
-        assertThat(plainName(openTop(player).getItem(46))).contains("Off");
-        click(player, 13, ClickType.LEFT);
-        assertThat(bannerOpens).hasValue(1);
-        click(player, 28, ClickType.LEFT);
-        click(player, 30, ClickType.LEFT);
-        click(player, 32, ClickType.LEFT);
-        click(player, 34, ClickType.LEFT);
-        assertThat(journal.opened()).containsExactly(player.getUniqueId());
-        assertThat(campaigns.opened()).containsExactly(player.getUniqueId());
-        assertThat(skills.opened()).containsExactly(player.getUniqueId());
-        assertThat(achievements.opened()).containsExactly(player.getUniqueId());
-        click(player, 46, ClickType.LEFT);
-        assertThat(sidebar.isEnabled(player)).isTrue();
-        assertThat(plainName(openTop(player).getItem(46))).contains("On");
+                @Override
+                public void open(Player viewer) {
+                    bannerOpens.incrementAndGet();
+                }
+            };
+            HubMenu menu = new HubMenu(player, navigator, sidebar, Optional.of(banner));
+            menu.open(player);
+
+            // Assert
+            assertThat(openTop(player).getItem(13).getType()).isEqualTo(Material.WRITTEN_BOOK);
+            assertThat(plainName(openTop(player).getItem(13))).contains("The First Steps");
+            assertThat(plainName(openTop(player).getItem(28))).contains(MenuTarget.JOURNAL.label());
+            assertThat(plainName(openTop(player).getItem(46))).contains("Off");
+
+            // Act
+            click(player, 13, ClickType.LEFT);
+
+            // Assert
+            assertThat(bannerOpens).hasValue(1);
+
+            // Act
+            click(player, 28, ClickType.LEFT);
+            click(player, 30, ClickType.LEFT);
+            click(player, 32, ClickType.LEFT);
+            click(player, 34, ClickType.LEFT);
+
+            // Assert
+            assertThat(journal.opened()).containsExactly(player.getUniqueId());
+            assertThat(campaigns.opened()).containsExactly(player.getUniqueId());
+            assertThat(skills.opened()).containsExactly(player.getUniqueId());
+            assertThat(achievements.opened()).containsExactly(player.getUniqueId());
+
+            // Act
+            click(player, 46, ClickType.LEFT);
+
+            // Assert
+            assertThat(sidebar.isEnabled(player)).isTrue();
+            assertThat(plainName(openTop(player).getItem(46))).contains("On");
+        }
     }
 
-    @Test
-    void adventaraCommandOpensTheHubTogglesTheSidebarAndAnswersTheConsole() throws Exception {
-        PlayerMock player = server.addPlayer("CommandViewer");
-        RecordingSidebar sidebar = new RecordingSidebar();
-        var hub = new MenuTestSupport.RecordingOpener(MenuTarget.HUB);
-        MenuNavigator navigator = MenuTestSupport.navigator(hub);
-        PlatformTaskScheduler scheduler = new TestPlatformTaskScheduler();
-        MenuFeedback feedback = MenuTestSupport.feedback();
-        AdventaraCommand command = new AdventaraCommand(navigator, scheduler,
-                List.of(new SidebarSubcommand(scheduler, sidebar, feedback)));
-        PaperCommandsMock registrar = PaperCommandsMock.INSTANCE;
-        registrar.newDispatcher();
-        registrar.register(plugin.getPluginMeta(), command.createCommand(), null,
-                command.aliases());
-        CommandDispatcher<CommandSourceStack> dispatcher = registrar.getDispatcherInternal();
+    @Nested
+    class Command {
 
-        assertThat(command.aliases()).containsExactly("adv");
-        assertThat(dispatcher.execute("adventara", CommandSourceStackMock.from(player))).isEqualTo(1);
-        assertThat(dispatcher.execute("adv", CommandSourceStackMock.from(player))).isEqualTo(1);
-        assertThat(hub.opened()).containsExactly(player.getUniqueId(), player.getUniqueId());
+        @Test
+        void opensTheHubTogglesTheSidebarAndAnswersTheConsole() throws Exception {
+            // Arrange
+            PlayerMock player = server.addPlayer("CommandViewer");
+            RecordingSidebar sidebar = new RecordingSidebar();
+            var hub = new MenuTestSupport.RecordingOpener(MenuTarget.HUB);
+            MenuNavigator navigator = MenuTestSupport.navigator(hub);
+            PlatformTaskScheduler scheduler = new TestPlatformTaskScheduler();
+            MenuFeedback feedback = MenuTestSupport.feedback();
+            AdventaraCommand command = new AdventaraCommand(navigator, scheduler,
+                    List.of(new SidebarSubcommand(scheduler, sidebar, feedback)));
+            PaperCommandsMock registrar = PaperCommandsMock.INSTANCE;
+            registrar.newDispatcher();
+            registrar.register(plugin.getPluginMeta(), command.createCommand(), null,
+                    command.aliases());
+            CommandDispatcher<CommandSourceStack> dispatcher = registrar.getDispatcherInternal();
 
-        assertThat(dispatcher.execute("adventara sidebar on", CommandSourceStackMock.from(player))).isEqualTo(1);
-        assertThat(sidebar.isEnabled(player)).isTrue();
-        assertThat(plain(player.nextActionBar())).contains(GuidanceSidebarTexts.ENABLED);
-        assertThat(dispatcher.execute("adventara sidebar toggle", CommandSourceStackMock.from(player)))
-                .isEqualTo(1);
-        assertThat(sidebar.isEnabled(player)).isFalse();
-        assertThat(plain(player.nextActionBar())).contains(GuidanceSidebarTexts.DISABLED);
+            // Assert
+            assertThat(command.aliases()).containsExactly("adv");
 
-        assertThat(dispatcher.execute("adventara", CommandSourceStackMock.from(server.getConsoleSender())))
-                .isZero();
-        assertThat(plain(server.getConsoleSender().nextComponentMessage())).contains("Only players");
+            // Act
+            int viaName = dispatcher.execute("adventara", CommandSourceStackMock.from(player));
+            int viaAlias = dispatcher.execute("adv", CommandSourceStackMock.from(player));
+
+            // Assert
+            assertThat(viaName).isEqualTo(1);
+            assertThat(viaAlias).isEqualTo(1);
+            assertThat(hub.opened()).containsExactly(player.getUniqueId(), player.getUniqueId());
+
+            // Act
+            int sidebarOn = dispatcher.execute("adventara sidebar on", CommandSourceStackMock.from(player));
+
+            // Assert
+            assertThat(sidebarOn).isEqualTo(1);
+            assertThat(sidebar.isEnabled(player)).isTrue();
+            assertThat(plain(player.nextActionBar())).contains(GuidanceSidebarTexts.ENABLED);
+
+            // Act
+            int sidebarToggle = dispatcher.execute("adventara sidebar toggle", CommandSourceStackMock.from(player));
+
+            // Assert
+            assertThat(sidebarToggle).isEqualTo(1);
+            assertThat(sidebar.isEnabled(player)).isFalse();
+            assertThat(plain(player.nextActionBar())).contains(GuidanceSidebarTexts.DISABLED);
+
+            // Act
+            int consoleResult = dispatcher.execute("adventara", CommandSourceStackMock.from(server.getConsoleSender()));
+
+            // Assert
+            assertThat(consoleResult).isZero();
+            assertThat(plain(server.getConsoleSender().nextComponentMessage())).contains("Only players");
+        }
     }
 
     private static String plain(net.kyori.adventure.text.Component component) {

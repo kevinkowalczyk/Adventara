@@ -15,6 +15,7 @@ import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.Domai
 import io.github.kevinkowalczyk.adventara.testsupport.TestQuestSourceCatalog;
 import io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.MockBukkitTestBase;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
 
@@ -37,40 +38,74 @@ class AdventaraCommandTest extends MockBukkitTestBase {
                 new DebugAdminSubcommand(new PlayerDebugLogger(subscriptions)));
     }
 
-    @Test
-    void help_ShouldListPlayerCommandsAndOnlyMentionAdminForPermittedSenders() throws Exception {
-        PlayerMock player = server.addPlayer();
+    @Nested
+    class Help {
 
-        assertThat(run(dispatcher, "adventara help", player)).isEqualTo(1);
-        assertThat(messages(player)).anyMatch(line -> line.contains("/ability <ability>"))
-                .noneMatch(line -> line.contains("admin"));
+        @Test
+        void listsPlayerCommandsAndOnlyMentionsAdminForPermittedSenders() throws Exception {
+            // Arrange
+            PlayerMock player = server.addPlayer();
 
-        player.setOp(true);
-        run(dispatcher, "adventara help", player);
-        assertThat(messages(player)).anyMatch(line -> line.contains("/adventara admin"));
+            // Act
+            int result = run(dispatcher, "adventara help", player);
+
+            // Assert
+            assertThat(result).isEqualTo(1);
+            assertThat(messages(player)).anyMatch(line -> line.contains("/ability <ability>"))
+                    .noneMatch(line -> line.contains("admin"));
+
+            // Act
+            player.setOp(true);
+            run(dispatcher, "adventara help", player);
+
+            // Assert
+            assertThat(messages(player)).anyMatch(line -> line.contains("/adventara admin"));
+        }
     }
 
-    @Test
-    void admin_ShouldBeHiddenWithoutPermissionAndListOnlyPermittedSubcommands() throws Exception {
-        PlayerMock player = server.addPlayer();
+    @Nested
+    class Admin {
 
-        assertThat(accepts(dispatcher, "adventara admin", player)).isFalse();
-        assertThat(visibleChildren(dispatcher, "adventara", player)).containsExactly("help");
+        @Test
+        void isHiddenWithoutPermissionAndListsOnlyPermittedSubcommands() throws Exception {
+            // Arrange
+            PlayerMock player = server.addPlayer();
 
-        player.addAttachment(plugin, AdventaraPermissions.TARGETS, true);
-        assertThat(visibleChildren(dispatcher, "adventara", player)).containsExactly("admin", "help");
-        assertThat(visibleChildren(dispatcher, "adventara admin", player)).containsExactly("targets");
-        assertThat(run(dispatcher, "adventara admin", player)).isEqualTo(1);
-        assertThat(messages(player)).anyMatch(line -> line.contains("admin targets"))
-                .noneMatch(line -> line.contains("admin debug"));
-    }
+            // Act
+            boolean accepted = accepts(dispatcher, "adventara admin", player);
 
-    @Test
-    void admin_ShouldBeAvailableToOperatorsAndTheConsoleThroughThePermissionParent() {
-        PlayerMock operator = server.addPlayer();
-        operator.setOp(true);
+            // Assert
+            assertThat(accepted).isFalse();
+            assertThat(visibleChildren(dispatcher, "adventara", player)).containsExactly("help");
 
-        assertThat(visibleChildren(dispatcher, "adventara admin", operator)).containsExactly("debug", "targets");
-        assertThat(accepts(dispatcher, "adventara admin debug all", server.getConsoleSender())).isTrue();
+            // Act
+            player.addAttachment(plugin, AdventaraPermissions.TARGETS, true);
+
+            // Assert
+            assertThat(visibleChildren(dispatcher, "adventara", player)).containsExactly("admin", "help");
+            assertThat(visibleChildren(dispatcher, "adventara admin", player)).containsExactly("targets");
+
+            // Act
+            int result = run(dispatcher, "adventara admin", player);
+
+            // Assert
+            assertThat(result).isEqualTo(1);
+            assertThat(messages(player)).anyMatch(line -> line.contains("admin targets"))
+                    .noneMatch(line -> line.contains("admin debug"));
+        }
+
+        @Test
+        void isAvailableToOperatorsAndTheConsoleThroughThePermissionParent() {
+            // Arrange
+            PlayerMock operator = server.addPlayer();
+            operator.setOp(true);
+
+            // Act
+            var children = visibleChildren(dispatcher, "adventara admin", operator);
+
+            // Assert
+            assertThat(children).containsExactly("debug", "targets");
+            assertThat(accepts(dispatcher, "adventara admin debug all", server.getConsoleSender())).isTrue();
+        }
     }
 }

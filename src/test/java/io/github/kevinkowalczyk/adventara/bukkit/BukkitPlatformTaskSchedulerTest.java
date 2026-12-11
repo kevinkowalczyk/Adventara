@@ -10,6 +10,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.bukkit.World;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
 
@@ -22,76 +23,121 @@ class BukkitPlatformTaskSchedulerTest extends MockBukkitTestBase {
         scheduler = new BukkitPlatformTaskScheduler(plugin);
     }
 
-    @Test
-    void executeForPlayer_ShouldRunOnThePlayerSchedulerAndRejectOfflinePlayers() {
-        PlayerMock player = server.addPlayer();
-        AtomicInteger executions = new AtomicInteger();
+    @Nested
+    class ExecuteForPlayer {
 
-        assertThat(scheduler.executeForPlayer(player.getUniqueId(), executions::incrementAndGet))
-                .isTrue();
-        assertThat(executions).hasValue(0);
+        @Test
+        void runsOnThePlayerSchedulerAndRejectsOfflinePlayers() {
+            // Arrange
+            PlayerMock player = server.addPlayer();
+            AtomicInteger executions = new AtomicInteger();
 
-        server.getScheduler().performTicks(1);
+            // Act
+            boolean scheduled = scheduler.executeForPlayer(player.getUniqueId(), executions::incrementAndGet);
 
-        assertThat(executions).hasValue(1);
+            // Assert
+            assertThat(scheduled).isTrue();
+            assertThat(executions).hasValue(0);
 
-        player.disconnect();
-        assertThat(scheduler.executeForPlayer(player.getUniqueId(), executions::incrementAndGet))
-                .isFalse();
-        assertThat(executions).hasValue(1);
+            // Act
+            server.getScheduler().performTicks(1);
+
+            // Assert
+            assertThat(executions).hasValue(1);
+
+            // Act
+            player.disconnect();
+            boolean scheduledOffline = scheduler.executeForPlayer(player.getUniqueId(), executions::incrementAndGet);
+
+            // Assert
+            assertThat(scheduledOffline).isFalse();
+            assertThat(executions).hasValue(1);
+        }
     }
 
-    @Test
-    void executeGlobal_ShouldRunAfterTheServerAdvancesATick() {
-        AtomicInteger executions = new AtomicInteger();
+    @Nested
+    class ExecuteGlobal {
 
-        scheduler.executeGlobal(executions::incrementAndGet);
+        @Test
+        void runsAfterTheServerAdvancesATick() {
+            // Arrange
+            AtomicInteger executions = new AtomicInteger();
 
-        assertThat(executions).hasValue(0);
-        server.getScheduler().performTicks(1);
-        assertThat(executions).hasValue(1);
+            // Act
+            scheduler.executeGlobal(executions::incrementAndGet);
+
+            // Assert
+            assertThat(executions).hasValue(0);
+
+            // Act
+            server.getScheduler().performTicks(1);
+
+            // Assert
+            assertThat(executions).hasValue(1);
+        }
     }
 
-    @Test
-    void executeAt_ShouldRunAfterATickAndRejectAnUnknownWorld() {
-        PlayerMock player = server.addPlayer();
-        World world = player.getWorld();
-        AtomicInteger executions = new AtomicInteger();
+    @Nested
+    class ExecuteAt {
 
-        assertThat(scheduler.executeAt(world.getUID(), -17, 33, executions::incrementAndGet))
-                .isTrue();
-        assertThat(scheduler.executeAt(UUID.randomUUID(), 0, 0, executions::incrementAndGet))
-                .isFalse();
-        assertThat(executions).hasValue(0);
+        @Test
+        void runsAfterATickAndRejectsAnUnknownWorld() {
+            // Arrange
+            PlayerMock player = server.addPlayer();
+            World world = player.getWorld();
+            AtomicInteger executions = new AtomicInteger();
 
-        server.getScheduler().performTicks(1);
+            // Act
+            boolean known = scheduler.executeAt(world.getUID(), -17, 33, executions::incrementAndGet);
+            boolean unknown = scheduler.executeAt(UUID.randomUUID(), 0, 0, executions::incrementAndGet);
 
-        assertThat(executions).hasValue(1);
+            // Assert
+            assertThat(known).isTrue();
+            assertThat(unknown).isFalse();
+            assertThat(executions).hasValue(0);
+
+            // Act
+            server.getScheduler().performTicks(1);
+
+            // Assert
+            assertThat(executions).hasValue(1);
+        }
     }
 
-    @Test
-    void scheduleAsync_ShouldHonorItsTickConvertedDelay() throws InterruptedException {
-        CountDownLatch completed = new CountDownLatch(1);
+    @Nested
+    class Async {
 
-        scheduler.scheduleAsync(Duration.ofMillis(100), completed::countDown);
+        @Test
+        void honorsItsTickConvertedDelay() throws InterruptedException {
+            // Arrange
+            CountDownLatch completed = new CountDownLatch(1);
 
-        server.getScheduler().performTicks(1);
-        assertThat(completed.getCount()).isEqualTo(1);
+            // Act
+            scheduler.scheduleAsync(Duration.ofMillis(100), completed::countDown);
+            server.getScheduler().performTicks(1);
 
-        server.getScheduler().performTicks(1);
-        assertThat(completed.await(1, TimeUnit.SECONDS)).isTrue();
-    }
+            // Assert
+            assertThat(completed.getCount()).isEqualTo(1);
 
-    @Test
-    void scheduleAsyncAtFixedRate_ShouldRunAfterItsInitialDelayAndOnTheNextPeriod()
-            throws InterruptedException {
-        CountDownLatch executions = new CountDownLatch(2);
+            // Act
+            server.getScheduler().performTicks(1);
 
-        scheduler.scheduleAsyncAtFixedRate(
-                Duration.ofMillis(50), Duration.ofMillis(50), executions::countDown);
+            // Assert
+            assertThat(completed.await(1, TimeUnit.SECONDS)).isTrue();
+        }
 
-        server.getScheduler().performTicks(2);
+        @Test
+        void runsAfterItsInitialDelayAndOnTheNextPeriod() throws InterruptedException {
+            // Arrange
+            CountDownLatch executions = new CountDownLatch(2);
 
-        assertThat(executions.await(1, TimeUnit.SECONDS)).isTrue();
+            // Act
+            scheduler.scheduleAsyncAtFixedRate(
+                    Duration.ofMillis(50), Duration.ofMillis(50), executions::countDown);
+            server.getScheduler().performTicks(2);
+
+            // Assert
+            assertThat(executions.await(1, TimeUnit.SECONDS)).isTrue();
+        }
     }
 }

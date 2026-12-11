@@ -36,6 +36,7 @@ class BukkitAdapterContextTest extends MockBukkitTestBase {
     @Test
     void springResolvesRealAdaptersToTheirPortsAgainstMockBukkit() {
         try (var context = new AnnotationConfigApplicationContext()) {
+            // Arrange
             context.registerBean(JavaPlugin.class, () -> plugin);
             var events = new RecordingDomainEventPublisher();
             context.registerBean(DomainEventPublisher.class, () -> events);
@@ -46,24 +47,38 @@ class BukkitAdapterContextTest extends MockBukkitTestBase {
                     BukkitEconomyRewardAdapter.class, BukkitRewardItemTypeCatalog.class,
                     QuestPinStorage.class, GuidanceSidebarPreference.class);
             context.refresh();
-
             var player = server.addPlayer();
             var executions = new AtomicInteger();
-            assertThat(context.getBean(PlatformTaskScheduler.class).executeForPlayer(
-                    player.getUniqueId(), executions::incrementAndGet)).isTrue();
+
+            // Act
+            boolean scheduled = context.getBean(PlatformTaskScheduler.class).executeForPlayer(
+                    player.getUniqueId(), executions::incrementAndGet);
             server.getScheduler().performTicks(1);
+
+            // Assert
+            assertThat(scheduled).isTrue();
             assertThat(executions).hasValue(1);
+
+            // Act
             var bread = new ItemKey("minecraft:bread");
-            assertThat(context.getBean(RewardItemTypeCatalog.class).supportsItem(bread)).isTrue();
-            assertThat(context.getBean(InventoryRewardPort.class).grantItems(player.getUniqueId(),
-                    RewardItem.plain("bread", bread), 3).status()).isEqualTo(RewardDeliveryStatus.SUCCESS);
+            boolean breadSupported = context.getBean(RewardItemTypeCatalog.class).supportsItem(bread);
+            var grant = context.getBean(InventoryRewardPort.class).grantItems(player.getUniqueId(),
+                    RewardItem.plain("bread", bread), 3);
+
+            // Assert
+            assertThat(breadSupported).isTrue();
+            assertThat(grant.status()).isEqualTo(RewardDeliveryStatus.SUCCESS);
             assertThat(context.getBean(PlayerItemGateway.class).count(player.getUniqueId(), bread))
                     .isEqualTo(3);
             assertThat(context.getBean(EconomyRewardPort.class).deposit(player.getUniqueId(), 10)
                     .status()).isEqualTo(RewardDeliveryStatus.ECONOMY_UNAVAILABLE);
+
+            // Act
             context.getBean(QuestPinStorage.class).save(player, List.of(QuestId.of("quest")));
-            assertThat(context.getBean(QuestPinStorage.class).load(player)).containsExactly(QuestId.of("quest"));
             context.getBean(GuidanceSidebarPreference.class).setEnabled(player, false);
+
+            // Assert
+            assertThat(context.getBean(QuestPinStorage.class).load(player)).containsExactly(QuestId.of("quest"));
             assertThat(events.events()).hasSize(1);
             assertThat(context.getBean(DamageFeedbackService.class)).isNotNull();
             assertThat(context.getBean(WayfinderService.class).status(player.getUniqueId())).isEmpty();

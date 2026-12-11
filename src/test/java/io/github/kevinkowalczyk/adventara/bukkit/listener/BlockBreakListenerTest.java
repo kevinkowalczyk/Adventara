@@ -18,6 +18,7 @@ import org.bukkit.block.data.Ageable;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -77,73 +78,89 @@ class BlockBreakListenerTest {
         when(event.getBlock()).thenReturn(block);
     }
 
-    @ParameterizedTest(name = "does not publish break event for immature {0}")
-    @EnumSource(value = Material.class, names = {"WHEAT", "CARROTS", "POTATOES", "BEETROOTS", "NETHER_WART"})
-    void onBlockBreak_ShouldIgnoreImmatureCrops(Material crop) {
-        // Arrange
-        configureCrop(crop, IMMATURE_CROP_AGE);
+    @Nested
+    class ImmatureCrops {
 
-        // Act
-        listener.onBlockBreak(event);
+        @ParameterizedTest(name = "does not publish break event for immature {0}")
+        @EnumSource(value = Material.class, names = {"WHEAT", "CARROTS", "POTATOES", "BEETROOTS", "NETHER_WART"})
+        void areIgnored(Material crop) {
+            // Arrange
+            configureCrop(crop, IMMATURE_CROP_AGE);
 
-        // Assert
-        assertThat(mockingDetails(eventPublisher).getInvocations())
-                .as("breaking an immature crop should not publish a progression event")
-                .isEmpty();
+            // Act
+            listener.onBlockBreak(event);
+
+            // Assert
+            assertThat(mockingDetails(eventPublisher).getInvocations())
+                    .as("breaking an immature crop should not publish a progression event")
+                    .isEmpty();
+        }
     }
 
-    @ParameterizedTest(name = "publishes break event for fully grown {0}")
-    @EnumSource(value = Material.class, names = {"WHEAT", "CARROTS", "POTATOES", "BEETROOTS", "NETHER_WART"})
-    void onBlockBreak_ShouldPublishEventForFullyGrownCrops(Material crop) {
-        // Arrange
-        configureCrop(crop, MAXIMUM_CROP_AGE);
-        configureMappedBlock(crop);
+    @Nested
+    class FullyGrownCrops {
 
-        // Act
-        listener.onBlockBreak(event);
+        @ParameterizedTest(name = "publishes break event for fully grown {0}")
+        @EnumSource(value = Material.class, names = {"WHEAT", "CARROTS", "POTATOES", "BEETROOTS", "NETHER_WART"})
+        void arePublished(Material crop) {
+            // Arrange
+            configureCrop(crop, MAXIMUM_CROP_AGE);
+            configureMappedBlock(crop);
 
-        // Assert
-        assertThat(mockingDetails(eventPublisher).getInvocations())
-                .as("breaking a fully grown crop should publish exactly one progression event")
-                .hasSize(1);
+            // Act
+            listener.onBlockBreak(event);
+
+            // Assert
+            assertThat(mockingDetails(eventPublisher).getInvocations())
+                    .as("breaking a fully grown crop should publish exactly one progression event")
+                    .hasSize(1);
+        }
     }
 
-    @Test
-    void onBlockBreak_ShouldPublishOriginalSnapshotAfterAHandlerChangesTheBlock() {
-        // Arrange
-        var currentMaterial = new AtomicReference<>(Material.OAK_LOG);
-        when(block.getType()).thenAnswer(ignored -> currentMaterial.get());
-        configureMappedBlock(Material.OAK_LOG);
-        var original = new BlockSource(BlockKey.minecraft("oak_log"), false, false);
-        doAnswer(ignored -> {
-            currentMaterial.set(Material.AIR);
-            return null;
-        }).when(handlerRegistry).handle(eq(player), eq(block), any());
+    @Nested
+    class Snapshot {
 
-        // Act
-        listener.onBlockBreak(event);
+        @Test
+        void publishesTheOriginalSnapshotAfterAHandlerChangesTheBlock() {
+            // Arrange
+            var currentMaterial = new AtomicReference<>(Material.OAK_LOG);
+            when(block.getType()).thenAnswer(ignored -> currentMaterial.get());
+            configureMappedBlock(Material.OAK_LOG);
+            var original = new BlockSource(BlockKey.minecraft("oak_log"), false, false);
+            doAnswer(ignored -> {
+                currentMaterial.set(Material.AIR);
+                return null;
+            }).when(handlerRegistry).handle(eq(player), eq(block), any());
 
-        // Assert
-        assertThat(currentMaterial.get()).isEqualTo(Material.AIR);
-        verify(sourceFactory).capture(Material.OAK_LOG);
-        verify(eventPublisher).publish(player, original);
-        verifyNoMoreInteractions(sourceFactory, eventPublisher);
+            // Act
+            listener.onBlockBreak(event);
+
+            // Assert
+            assertThat(currentMaterial.get()).isEqualTo(Material.AIR);
+            verify(sourceFactory).capture(Material.OAK_LOG);
+            verify(eventPublisher).publish(player, original);
+            verifyNoMoreInteractions(sourceFactory, eventPublisher);
+        }
     }
 
-    @Test
-    void onBlockBreak_ShouldStillPublishQuestProgressWithoutASkillReward() {
-        // Arrange
-        when(block.getType()).thenReturn(Material.DIRT);
-        configureMappedBlock(Material.DIRT);
-        var source = new BlockSource(BlockKey.minecraft("dirt"), false, false);
-        when(skillRewards.resolve(source)).thenReturn(Optional.empty());
+    @Nested
+    class SkillReward {
 
-        // Act
-        listener.onBlockBreak(event);
+        @Test
+        void stillPublishesQuestProgressWithoutASkillReward() {
+            // Arrange
+            when(block.getType()).thenReturn(Material.DIRT);
+            configureMappedBlock(Material.DIRT);
+            var source = new BlockSource(BlockKey.minecraft("dirt"), false, false);
+            when(skillRewards.resolve(source)).thenReturn(Optional.empty());
 
-        // Assert
-        verifyNoInteractions(handlerRegistry);
-        verify(eventPublisher).publish(player, source);
+            // Act
+            listener.onBlockBreak(event);
+
+            // Assert
+            verifyNoInteractions(handlerRegistry);
+            verify(eventPublisher).publish(player, source);
+        }
     }
 
     private void configureCrop(Material crop, int age) {

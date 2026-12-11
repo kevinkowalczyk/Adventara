@@ -12,14 +12,17 @@ import org.junit.jupiter.api.Test;
 class BlockTrackerListenerMockBukkitTest extends MockBukkitTestBase {
     @Test
     void chunkLifecyclePassesWorldCoordinatesAndNewChunkFlag() {
+        // Arrange
         var world = server.addSimpleWorld("world");
         var chunk = world.getChunkAt(-3, 5);
         var tracking = new RecordingChunkTracking();
         server.getPluginManager().registerEvents(new BlockTrackerListener(tracking), plugin);
 
+        // Act
         server.getPluginManager().callEvent(new ChunkLoadEvent(chunk, true));
         server.getPluginManager().callEvent(new ChunkUnloadEvent(chunk));
 
+        // Assert
         assertThat(tracking.loads()).containsExactly(
                 new RecordingChunkTracking.ChunkLoad(WorldId.of(world.getUID()), -3, 5, true));
         assertThat(tracking.unloads()).containsExactly(
