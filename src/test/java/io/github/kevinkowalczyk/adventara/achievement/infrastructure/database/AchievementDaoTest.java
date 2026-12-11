@@ -7,59 +7,78 @@ import io.github.kevinkowalczyk.adventara.achievement.domain.model.progress.Achi
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.progress.ActionStatisticType;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.AchievementTarget;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
-import io.github.kevinkowalczyk.adventara.testsupport.DatabaseIntegrationTest;
-import io.github.kevinkowalczyk.adventara.testsupport.DatabaseIntegrationTestConfig;
+import io.github.kevinkowalczyk.adventara.testsupport.TestDaos;
+import io.github.kevinkowalczyk.adventara.testsupport.TestDatabase;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
-@org.springframework.test.context.ContextConfiguration(classes = {
-        DatabaseIntegrationTestConfig.class,
-        AchievementDaoJooqImpl.class})
-class AchievementDaoTest extends DatabaseIntegrationTest {
-    @Autowired AchievementDao dao;
+class AchievementDaoTest {
 
-    @Test
-    void save_ShouldKeepFirstUnlockTimeAndShareCountersAcrossThresholds() {
-        UUID player = UUID.randomUUID();
-        Instant unlockedAt = Instant.parse("2026-10-05T12:00:00Z");
-        var key = new AchievementStatisticKey(ActionStatisticType.BLOCK_BROKEN,
-                new AchievementTarget.Block(BlockKey.minecraft("oak_log")));
-        dao.save(player, new AchievementSnapshot(Map.of("historical_removed_id", unlockedAt),
-                Map.of(key, 3L)));
-        dao.save(player, new AchievementSnapshot(Map.of("historical_removed_id",
-                unlockedAt.plusSeconds(60)), Map.of(key, 7L)));
+    @RegisterExtension
+    final TestDatabase database = TestDatabase.inMemory();
 
-        assertThat(dao.load(player).unlocks()).containsEntry("historical_removed_id",
-                unlockedAt).hasSize(1);
-        assertThat(dao.load(player).statistics()).containsEntry(key, 7L).hasSize(1);
+    private final AchievementDao dao = new TestDaos(database).achievements;
+
+    private final UUID player = UUID.randomUUID();
+    private final Instant unlockedAt = Instant.parse("2026-10-05T12:00:00Z");
+    private final AchievementStatisticKey oakLogBroken = new AchievementStatisticKey(
+            ActionStatisticType.BLOCK_BROKEN,
+            new AchievementTarget.Block(BlockKey.minecraft("oak_log")));
+
+    @Nested
+    class Save {
+
+        @Test
+        void keepsTheFirstUnlockTimeAndSharesCountersAcrossThresholds() {
+            // Arrange
+            dao.save(player, new AchievementSnapshot(
+                    Map.of("historical_removed_id", unlockedAt), Map.of(oakLogBroken, 3L)));
+
+            // Act
+            dao.save(player, new AchievementSnapshot(
+                    Map.of("historical_removed_id", unlockedAt.plusSeconds(60)), Map.of(oakLogBroken, 7L)));
+
+            // Assert
+            assertThat(dao.load(player).unlocks()).containsEntry("historical_removed_id", unlockedAt).hasSize(1);
+            assertThat(dao.load(player).statistics()).containsEntry(oakLogBroken, 7L).hasSize(1);
+        }
+
+        @Test
+        void persistsUnlocksAndStatisticsIndependentlyWithoutCreatingEmptyPlayers() {
+            // Arrange
+            UUID emptyPlayer = UUID.randomUUID();
+            UUID unlockedPlayer = UUID.randomUUID();
+            UUID progressingPlayer = UUID.randomUUID();
+            var unlocksOnly = new AchievementSnapshot(Map.of("first", unlockedAt), Map.of());
+            var statisticsOnly = new AchievementSnapshot(Map.of(), Map.of(oakLogBroken, 3L));
+
+            // Act
+            dao.save(emptyPlayer, AchievementSnapshot.empty());
+            dao.save(unlockedPlayer, unlocksOnly);
+            dao.save(progressingPlayer, statisticsOnly);
+
+            // Assert
+            assertThat(dao.load(unlockedPlayer)).isEqualTo(unlocksOnly);
+            assertThat(dao.load(progressingPlayer)).isEqualTo(statisticsOnly);
+            assertThat(database.count("players")).isEqualTo(2);
+            assertThat(dao.load(emptyPlayer)).isEqualTo(AchievementSnapshot.empty());
+        }
     }
 
-    @Test
-    void load_ShouldReturnAnEmptySnapshotForANewPlayer() {
-        assertThat(dao.load(UUID.randomUUID())).isEqualTo(AchievementSnapshot.empty());
-    }
+    @Nested
+    class Load {
 
-    @Test
-    void save_ShouldPersistUnlocksAndStatisticsIndependentlyWithoutCreatingEmptyPlayers() {
-        UUID emptyPlayer = UUID.randomUUID();
-        UUID unlockedPlayer = UUID.randomUUID();
-        UUID progressingPlayer = UUID.randomUUID();
-        Instant unlockedAt = Instant.parse("2026-10-05T12:00:00Z");
-        var key = new AchievementStatisticKey(ActionStatisticType.BLOCK_BROKEN,
-                new AchievementTarget.Block(BlockKey.minecraft("oak_log")));
-        var unlocksOnly = new AchievementSnapshot(Map.of("first", unlockedAt), Map.of());
-        var statisticsOnly = new AchievementSnapshot(Map.of(), Map.of(key, 3L));
+        @Test
+        void returnsAnEmptySnapshotForANewPlayer() {
+            // Act
+            AchievementSnapshot snapshot = dao.load(UUID.randomUUID());
 
-        dao.save(emptyPlayer, AchievementSnapshot.empty());
-        dao.save(unlockedPlayer, unlocksOnly);
-        dao.save(progressingPlayer, statisticsOnly);
-
-        assertThat(dao.load(unlockedPlayer)).isEqualTo(unlocksOnly);
-        assertThat(dao.load(progressingPlayer)).isEqualTo(statisticsOnly);
-        assertThat(dsl.fetchCount(dsl.selectFrom("players"))).isEqualTo(2);
-        assertThat(dao.load(emptyPlayer)).isEqualTo(AchievementSnapshot.empty());
+            // Assert
+            assertThat(snapshot).isEqualTo(AchievementSnapshot.empty());
+        }
     }
 }
