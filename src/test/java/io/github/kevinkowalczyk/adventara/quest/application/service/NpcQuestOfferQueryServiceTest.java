@@ -1,10 +1,5 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
-import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
-import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
-import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
-import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
-import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
@@ -12,37 +7,42 @@ import static org.mockito.Mockito.when;
 
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.PlayerQuestScopeQuery;
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.DialogueDefinitionSource;
+import io.github.kevinkowalczyk.adventara.dialogue.application.service.DialogueQuestMenuQueryService;
+import io.github.kevinkowalczyk.adventara.dialogue.application.service.DialogueSelectionQueryService;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueId;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.condition.QuestCondition;
-import io.github.kevinkowalczyk.adventara.dialogue.application.service.DialogueSelectionQueryService;
-import io.github.kevinkowalczyk.adventara.dialogue.application.service.DialogueQuestMenuQueryService;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.adapter.PlayerProgressConditionSource;
-import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatus;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterStatusQuery;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatus;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.application.model.NpcQuestOffer;
 import io.github.kevinkowalczyk.adventara.quest.application.model.NpcQuestOfferAction;
+import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.NpcQuestDirectory;
+import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
+import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusQuery;
 import io.github.kevinkowalczyk.adventara.quest.domain.enums.QuestType;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Availability;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.CompletedQuestRequirement;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.Requirement;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.SkillLevelRequirement;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.TalkToNpcRequirement;
-import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.NpcQuestDirectory;
-import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
+import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
-import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusQuery;
-import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillSnapshot;
-import io.github.kevinkowalczyk.adventara.skills.domain.model.Skill;
-import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
 import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.SkillSnapshotQuery;
-import java.util.Optional;
+import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillSnapshot;
+import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -77,218 +77,238 @@ class NpcQuestOfferQueryServiceTest {
                 new DialogueQuestMenuQueryService(dialogueRepository));
     }
 
-    @Test
-    void findOffers_ShouldReportLockedQuestUnlockOnlyWhenAllRequirementsPassForThisNpc() {
-        // Arrange
-        Quest quest = quest(QUEST_ID.value(), Availability.DEFAULT,
-                new CompletedQuestRequirement(QuestId.of("supplies_for_the_watch")),
-                new SkillLevelRequirement(SkillType.COMBAT, 3),
-                new TalkToNpcRequirement(NPC_ID));
-        givenQueryState(
-                List.of(quest),
-                Map.of(
-                        QUEST_ID, QuestStatus.LOCKED,
-                        QuestId.of("supplies_for_the_watch"), QuestStatus.COMPLETED),
-                List.of(new SkillSnapshot(3, 0, SkillType.COMBAT)),
-                Set.of(QUEST_ID),
-                List.of());
+    @Nested
+    class LockedQuests {
 
-        // Act
-        List<NpcQuestOffer> offers = offerQuery.findOffers(PLAYER_ID, NPC_ID);
+        @Test
+        void reportsUnlockOnlyWhenAllRequirementsPassForThisNpc() {
+            // Arrange
+            Quest quest = quest(QUEST_ID.value(), Availability.DEFAULT,
+                    new CompletedQuestRequirement(QuestId.of("supplies_for_the_watch")),
+                    new SkillLevelRequirement(SkillType.COMBAT, 3),
+                    new TalkToNpcRequirement(NPC_ID));
+            givenQueryState(
+                    List.of(quest),
+                    Map.of(
+                            QUEST_ID, QuestStatus.LOCKED,
+                            QuestId.of("supplies_for_the_watch"), QuestStatus.COMPLETED),
+                    List.of(new SkillSnapshot(3, 0, SkillType.COMBAT)),
+                    Set.of(QUEST_ID),
+                    List.of());
 
-        // Assert
-        assertThat(offers).containsExactly(new NpcQuestOffer(
-                NPC_ID, QUEST_ID, NpcQuestOfferAction.UNLOCK_AT_NPC));
-        verify(statusService).allFor(PLAYER_ID);
-        verify(skillService).snapshotsOf(PLAYER_ID);
-        verify(encounterStatusService).allFor(PLAYER_ID);
+            // Act
+            List<NpcQuestOffer> offers = offerQuery.findOffers(PLAYER_ID, NPC_ID);
+
+            // Assert
+            assertThat(offers).containsExactly(new NpcQuestOffer(
+                    NPC_ID, QUEST_ID, NpcQuestOfferAction.UNLOCK_AT_NPC));
+            verify(statusService).allFor(PLAYER_ID);
+            verify(skillService).snapshotsOf(PLAYER_ID);
+            verify(encounterStatusService).allFor(PLAYER_ID);
+        }
+
+        @Test
+        void keepsQuestHiddenWhenAnyRequirementFails() {
+            // Arrange
+            Quest wrongNpcQuest = quest("wrong_npc", Availability.DEFAULT,
+                    new TalkToNpcRequirement(NpcId.of("miner")));
+            Quest missingPrerequisiteQuest = quest("missing_prerequisite", Availability.DEFAULT,
+                    new CompletedQuestRequirement(QuestId.of("unfinished")));
+            Quest insufficientSkillQuest = quest("insufficient_skill", Availability.DEFAULT,
+                    new SkillLevelRequirement(SkillType.COMBAT, 4));
+            givenQueryState(
+                    List.of(wrongNpcQuest, missingPrerequisiteQuest, insufficientSkillQuest),
+                    Map.of(
+                            QuestId.of("wrong_npc"), QuestStatus.LOCKED,
+                            QuestId.of("missing_prerequisite"), QuestStatus.LOCKED,
+                            QuestId.of("insufficient_skill"), QuestStatus.LOCKED),
+                    List.of(new SkillSnapshot(3, 0, SkillType.COMBAT)),
+                    Set.of(QuestId.of("wrong_npc"), QuestId.of("missing_prerequisite"), QuestId.of("insufficient_skill")),
+                    List.of());
+
+            // Act
+            List<NpcQuestOffer> offers = offerQuery.findOffers(PLAYER_ID, NPC_ID);
+
+            // Assert
+            assertThat(offers)
+                    .as("wrong NPC, incomplete quest and low skill must each fail the shared AND rules")
+                    .isEmpty();
+        }
+
+        @Test
+        void doesNotTreatMissingStatusAsLocked() {
+            // Arrange
+            Quest quest = quest(QUEST_ID.value(), Availability.DEFAULT);
+            givenQueryState(List.of(quest), Map.of(), List.of(), Set.of(QUEST_ID), List.of());
+
+            // Act
+            List<NpcQuestOffer> offers = offerQuery.findOffers(PLAYER_ID, NPC_ID);
+
+            // Assert
+            assertThat(offers)
+                    .as("missing player data must not create an unlock offer")
+                    .isEmpty();
+        }
     }
 
-    @Test
-    void findOffers_ShouldKeepLockedQuestHiddenWhenAnyRequirementFails() {
-        // Arrange
-        Quest wrongNpcQuest = quest("wrong_npc", Availability.DEFAULT,
-                new TalkToNpcRequirement(NpcId.of("miner")));
-        Quest missingPrerequisiteQuest = quest("missing_prerequisite", Availability.DEFAULT,
-                new CompletedQuestRequirement(QuestId.of("unfinished")));
-        Quest insufficientSkillQuest = quest("insufficient_skill", Availability.DEFAULT,
-                new SkillLevelRequirement(SkillType.COMBAT, 4));
-        givenQueryState(
-                List.of(wrongNpcQuest, missingPrerequisiteQuest, insufficientSkillQuest),
-                Map.of(
-                        QuestId.of("wrong_npc"), QuestStatus.LOCKED,
-                        QuestId.of("missing_prerequisite"), QuestStatus.LOCKED,
-                        QuestId.of("insufficient_skill"), QuestStatus.LOCKED),
-                List.of(new SkillSnapshot(3, 0, SkillType.COMBAT)),
-                Set.of(QuestId.of("wrong_npc"), QuestId.of("missing_prerequisite"), QuestId.of("insufficient_skill")),
-                List.of());
+    @Nested
+    class Scope {
 
-        // Act
-        List<NpcQuestOffer> offers = offerQuery.findOffers(PLAYER_ID, NPC_ID);
+        @Test
+        void respectsCurrentQuestScopeAndDefaultAvailability() {
+            // Arrange
+            Quest inScope = quest("in_scope", Availability.DEFAULT);
+            Quest outsideScope = quest("outside_scope", Availability.DEFAULT);
+            Quest dialogueOnly = quest("dialogue_only", Availability.DIALOGUE);
+            givenQueryState(
+                    List.of(inScope, outsideScope, dialogueOnly),
+                    Map.of(
+                            QuestId.of("in_scope"), QuestStatus.LOCKED,
+                            QuestId.of("outside_scope"), QuestStatus.LOCKED,
+                            QuestId.of("dialogue_only"), QuestStatus.LOCKED),
+                    List.of(),
+                    Set.of(QuestId.of("in_scope"), QuestId.of("dialogue_only")),
+                    List.of());
 
-        // Assert
-        assertThat(offers)
-                .as("wrong NPC, incomplete quest and low skill must each fail the shared AND rules")
-                .isEmpty();
+            // Act
+            List<NpcQuestOffer> offers = offerQuery.findOffers(PLAYER_ID, NPC_ID);
+
+            // Assert
+            assertThat(offers).containsExactly(new NpcQuestOffer(
+                    NPC_ID, QuestId.of("in_scope"), NpcQuestOfferAction.UNLOCK_AT_NPC));
+        }
     }
 
-    @Test
-    void findOffers_ShouldRespectCurrentQuestScopeAndDefaultAvailability() {
-        // Arrange
-        Quest inScope = quest("in_scope", Availability.DEFAULT);
-        Quest outsideScope = quest("outside_scope", Availability.DEFAULT);
-        Quest dialogueOnly = quest("dialogue_only", Availability.DIALOGUE);
-        givenQueryState(
-                List.of(inScope, outsideScope, dialogueOnly),
-                Map.of(
-                        QuestId.of("in_scope"), QuestStatus.LOCKED,
-                        QuestId.of("outside_scope"), QuestStatus.LOCKED,
-                        QuestId.of("dialogue_only"), QuestStatus.LOCKED),
-                List.of(),
-                Set.of(QuestId.of("in_scope"), QuestId.of("dialogue_only")),
-                List.of());
+    @Nested
+    class StartedOrFinishedQuests {
 
-        // Act
-        List<NpcQuestOffer> offers = offerQuery.findOffers(PLAYER_ID, NPC_ID);
+        @ParameterizedTest
+        @EnumSource(value = QuestStatus.class, names = {"ACTIVE", "READY", "COMPLETED"})
+        void doesNotTreatStartedOrFinishedQuestAsANewOffer(QuestStatus status) {
+            // Arrange
+            Quest quest = quest(QUEST_ID.value(), Availability.DEFAULT);
+            givenQueryState(
+                    List.of(quest), Map.of(QUEST_ID, status), List.of(), Set.of(QUEST_ID), List.of());
 
-        // Assert
-        assertThat(offers).containsExactly(new NpcQuestOffer(
-                NPC_ID, QuestId.of("in_scope"), NpcQuestOfferAction.UNLOCK_AT_NPC));
+            // Act
+            List<NpcQuestOffer> offers = offerQuery.findOffers(PLAYER_ID, NPC_ID);
+
+            // Assert
+            assertThat(offers).isEmpty();
+        }
     }
 
-    @Test
-    void findOffers_ShouldNotTreatMissingStatusAsLocked() {
-        // Arrange
-        Quest quest = quest(QUEST_ID.value(), Availability.DEFAULT);
-        givenQueryState(List.of(quest), Map.of(), List.of(), Set.of(QUEST_ID), List.of());
+    @Nested
+    class AcceptanceActions {
 
-        // Act
-        List<NpcQuestOffer> offers = offerQuery.findOffers(PLAYER_ID, NPC_ID);
+        @Test
+        void separatesJournalAcceptanceFromNpcFallbackAcceptance() {
+            // Arrange
+            Quest quest = quest(QUEST_ID.value(), Availability.DEFAULT);
+            givenQueryState(
+                    List.of(quest),
+                    Map.of(QUEST_ID, QuestStatus.UNLOCKED),
+                    List.of(),
+                    Set.of(QUEST_ID),
+                    List.of());
 
-        // Assert
-        assertThat(offers)
-                .as("missing player data must not create an unlock offer")
-                .isEmpty();
+            // Act
+            List<NpcQuestOffer> offers = offerQuery.findOffers(PLAYER_ID, NPC_ID);
+
+            // Assert
+            assertThat(offers).containsExactly(
+                    new NpcQuestOffer(NPC_ID, QUEST_ID, NpcQuestOfferAction.ACCEPT_FROM_JOURNAL),
+                    new NpcQuestOffer(NPC_ID, QUEST_ID, NpcQuestOfferAction.ACCEPT_AT_NPC));
+        }
+
+        @Test
+        void returnsEachStatusActionOnceWithoutChangingQuestState() {
+            // Arrange
+            Quest quest = quest("repeatable", Availability.DEFAULT);
+            givenQueryState(
+                    List.of(quest, quest),
+                    Map.of(QuestId.of("repeatable"), QuestStatus.UNLOCKED),
+                    List.of(),
+                    Set.of(QuestId.of("repeatable")),
+                    List.of());
+
+            // Act
+            List<NpcQuestOffer> offers = offerQuery.findOffers(PLAYER_ID, NPC_ID);
+
+            // Assert
+            assertThat(offers).containsExactly(
+                    new NpcQuestOffer(NPC_ID, QuestId.of("repeatable"), NpcQuestOfferAction.ACCEPT_FROM_JOURNAL),
+                    new NpcQuestOffer(NPC_ID, QuestId.of("repeatable"), NpcQuestOfferAction.ACCEPT_AT_NPC));
+        }
     }
 
-    @ParameterizedTest
-    @EnumSource(value = QuestStatus.class, names = {"ACTIVE", "READY", "COMPLETED"})
-    void findOffers_ShouldNotTreatStartedOrFinishedQuestAsANewOffer(QuestStatus status) {
-        // Arrange
-        Quest quest = quest(QUEST_ID.value(), Availability.DEFAULT);
-        givenQueryState(
-                List.of(quest), Map.of(QUEST_ID, status), List.of(), Set.of(QUEST_ID), List.of());
+    @Nested
+    class DialogueSelection {
 
-        // Act
-        List<NpcQuestOffer> offers = offerQuery.findOffers(PLAYER_ID, NPC_ID);
+        @Test
+        void keepsJournalActionButHidesNpcFallbackWhenDialogueIsSelected() {
+            // Arrange
+            Quest quest = quest(QUEST_ID.value(), Availability.DEFAULT);
+            Dialogue selectedDialogue = new Dialogue(DialogueId.of("selected"), "start", Map.of());
+            givenQueryState(
+                    List.of(quest),
+                    Map.of(QUEST_ID, QuestStatus.UNLOCKED),
+                    List.of(),
+                    Set.of(QUEST_ID),
+                    List.of(selectedDialogue));
 
-        // Assert
-        assertThat(offers).isEmpty();
-    }
+            // Act
+            List<NpcQuestOffer> offers = offerQuery.findOffers(PLAYER_ID, NPC_ID);
 
-    @Test
-    void findOffers_ShouldSeparateJournalAcceptanceFromNpcFallbackAcceptance() {
-        // Arrange
-        Quest quest = quest(QUEST_ID.value(), Availability.DEFAULT);
-        givenQueryState(
-                List.of(quest),
-                Map.of(QUEST_ID, QuestStatus.UNLOCKED),
-                List.of(),
-                Set.of(QUEST_ID),
-                List.of());
+            // Assert
+            assertThat(offers).containsExactly(new NpcQuestOffer(
+                    NPC_ID, QUEST_ID, NpcQuestOfferAction.ACCEPT_FROM_JOURNAL));
+        }
 
-        // Act
-        List<NpcQuestOffer> offers = offerQuery.findOffers(PLAYER_ID, NPC_ID);
+        @Test
+        void allowsNpcFallbackWhenConfiguredDialogueConditionsAreNotMet() {
+            // Arrange
+            Quest quest = quest(QUEST_ID.value(), Availability.DEFAULT);
+            Dialogue unavailableDialogue = new Dialogue(DialogueId.of("after_completion"),
+                    "start",
+                    Map.of(),
+                    List.of(new QuestCondition(QuestId.of("prerequisite"), QuestStatus.COMPLETED)),
+                    10);
+            givenQueryState(
+                    List.of(quest),
+                    Map.of(QUEST_ID, QuestStatus.LOCKED, QuestId.of("prerequisite"), QuestStatus.ACTIVE),
+                    List.of(),
+                    Set.of(QUEST_ID),
+                    List.of(unavailableDialogue));
 
-        // Assert
-        assertThat(offers).containsExactly(
-                new NpcQuestOffer(NPC_ID, QUEST_ID, NpcQuestOfferAction.ACCEPT_FROM_JOURNAL),
-                new NpcQuestOffer(NPC_ID, QUEST_ID, NpcQuestOfferAction.ACCEPT_AT_NPC));
-    }
+            // Act
+            List<NpcQuestOffer> offers = offerQuery.findOffers(PLAYER_ID, NPC_ID);
 
-    @Test
-    void findOffers_ShouldKeepJournalActionButHideNpcFallbackWhenDialogueIsSelected() {
-        // Arrange
-        Quest quest = quest(QUEST_ID.value(), Availability.DEFAULT);
-        Dialogue selectedDialogue = new Dialogue(DialogueId.of("selected"), "start", Map.of());
-        givenQueryState(
-                List.of(quest),
-                Map.of(QUEST_ID, QuestStatus.UNLOCKED),
-                List.of(),
-                Set.of(QUEST_ID),
-                List.of(selectedDialogue));
+            // Assert
+            assertThat(offers).containsExactly(new NpcQuestOffer(
+                    NPC_ID, QUEST_ID, NpcQuestOfferAction.UNLOCK_AT_NPC));
+        }
 
-        // Act
-        List<NpcQuestOffer> offers = offerQuery.findOffers(PLAYER_ID, NPC_ID);
+        @Test
+        void returnsEmptyWhenSelectedDialogueHasNoJournalFallback() {
+            // Arrange
+            Quest quest = quest(QUEST_ID.value(), Availability.DEFAULT);
+            Dialogue selectedDialogue = new Dialogue(DialogueId.of("selected"), "start", Map.of());
+            givenQueryState(
+                    List.of(quest),
+                    Map.of(QUEST_ID, QuestStatus.LOCKED),
+                    List.of(),
+                    Set.of(QUEST_ID),
+                    List.of(selectedDialogue));
 
-        // Assert
-        assertThat(offers).containsExactly(new NpcQuestOffer(
-                NPC_ID, QUEST_ID, NpcQuestOfferAction.ACCEPT_FROM_JOURNAL));
-    }
+            // Act
+            List<NpcQuestOffer> offers = offerQuery.findOffers(PLAYER_ID, NPC_ID);
 
-    @Test
-    void findOffers_ShouldAllowNpcFallbackWhenConfiguredDialogueConditionsAreNotMet() {
-        // Arrange
-        Quest quest = quest(QUEST_ID.value(), Availability.DEFAULT);
-        Dialogue unavailableDialogue = new Dialogue(DialogueId.of("after_completion"),
-                "start",
-                Map.of(),
-                List.of(new QuestCondition(QuestId.of("prerequisite"), QuestStatus.COMPLETED)),
-                10);
-        givenQueryState(
-                List.of(quest),
-                Map.of(QUEST_ID, QuestStatus.LOCKED, QuestId.of("prerequisite"), QuestStatus.ACTIVE),
-                List.of(),
-                Set.of(QUEST_ID),
-                List.of(unavailableDialogue));
-
-        // Act
-        List<NpcQuestOffer> offers = offerQuery.findOffers(PLAYER_ID, NPC_ID);
-
-        // Assert
-        assertThat(offers).containsExactly(new NpcQuestOffer(
-                NPC_ID, QUEST_ID, NpcQuestOfferAction.UNLOCK_AT_NPC));
-    }
-
-    @Test
-    void findOffers_ShouldReturnEmptyWhenSelectedDialogueHasNoJournalFallback() {
-        // Arrange
-        Quest quest = quest(QUEST_ID.value(), Availability.DEFAULT);
-        Dialogue selectedDialogue = new Dialogue(DialogueId.of("selected"), "start", Map.of());
-        givenQueryState(
-                List.of(quest),
-                Map.of(QUEST_ID, QuestStatus.LOCKED),
-                List.of(),
-                Set.of(QUEST_ID),
-                List.of(selectedDialogue));
-
-        // Act
-        List<NpcQuestOffer> offers = offerQuery.findOffers(PLAYER_ID, NPC_ID);
-
-        // Assert
-        assertThat(offers)
-                .as("a selected conversation suppresses the direct NPC menu fallback")
-                .isEmpty();
-    }
-
-    @Test
-    void findOffers_ShouldReturnEachStatusActionOnceWithoutChangingQuestState() {
-        // Arrange
-        Quest quest = quest("repeatable", Availability.DEFAULT);
-        givenQueryState(
-                List.of(quest, quest),
-                Map.of(QuestId.of("repeatable"), QuestStatus.UNLOCKED),
-                List.of(),
-                Set.of(QuestId.of("repeatable")),
-                List.of());
-
-        // Act
-        List<NpcQuestOffer> offers = offerQuery.findOffers(PLAYER_ID, NPC_ID);
-
-        // Assert
-        assertThat(offers).containsExactly(
-                new NpcQuestOffer(NPC_ID, QuestId.of("repeatable"), NpcQuestOfferAction.ACCEPT_FROM_JOURNAL),
-                new NpcQuestOffer(NPC_ID, QuestId.of("repeatable"), NpcQuestOfferAction.ACCEPT_AT_NPC));
+            // Assert
+            assertThat(offers)
+                    .as("a selected conversation suppresses the direct NPC menu fallback")
+                    .isEmpty();
+        }
     }
 
     private void givenQueryState(
