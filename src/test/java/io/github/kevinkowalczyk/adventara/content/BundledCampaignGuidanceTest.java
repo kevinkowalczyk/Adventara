@@ -84,6 +84,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.greenrobot.eventbus.EventBus;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -194,147 +195,211 @@ class BundledCampaignGuidanceTest {
         quests.keySet().forEach(id -> questStatuses.put(PLAYER, id, QuestStatus.LOCKED));
     }
 
-    @Test
-    void everyCampaign_ShouldExposeActualNextStepsAndContactsAfterActivation() {
-        for (Campaign campaign : campaignDefinitions) {
-            reset(campaign);
-            campaignLifecycle.interact(PLAYER, campaign.getId());
-            var guidance = guidanceQuery.getGuidance(PLAYER);
-            assertThat(guidance.steps()).as("next steps in %s", campaign.getId()).isNotEmpty();
-            assertThat(guidance.steps()).allSatisfy(step -> {
-                assertThat(campaign.getQuests()).contains(step.questId());
-                step.contact().ifPresent(contact -> {
-                    var npc = npcDefinitions.stream().filter(value -> value.id().equals(contact.npcId())).findFirst().orElseThrow();
-                    assertThat(contact.displayName()).isEqualTo(npc.displayName());
-                    assertThat(contact.location()).isPresent();
-                });
-            });
-            var card = overviewQuery.overviewFor(PLAYER).stream()
-                    .filter(entry -> entry.campaignId().equals(campaign.getId())).findFirst().orElseThrow();
-            assertThat(card.tracked()).isTrue();
-            assertThat(card.nextGuidanceStep()).isPresent();
-        }
-    }
+    @Nested
+    class Steps {
 
-    @Test
-    void everyQuestStage_ShouldExposeAcceptanceObjectivesAndRewardClaiming() {
-        for (Campaign campaign : campaignDefinitions) {
-            reset(campaign);
-            campaignLifecycle.interact(PLAYER, campaign.getId());
-            for (QuestId id : campaign.getQuests()) {
-                // Apply production lifecycle rules after prior rewards have been claimed.
-                questLifecycle.unlockEligible(PLAYER);
-                assertThat(guidanceQuery.getGuidance(PLAYER).steps())
-                        .as("acceptance route for %s", id)
-                        .anySatisfy(step -> {
-                            assertThat(step.questId()).isEqualTo(id);
-                            assertThat(step.action()).isIn(CampaignGuidanceAction.ACCEPT_FROM_JOURNAL,
-                                    CampaignGuidanceAction.ACCEPT_AT_NPC,
-                                    CampaignGuidanceAction.UNLOCK_AT_NPC,
-                                    CampaignGuidanceAction.ACCEPT_IN_DIALOGUE);
-                        });
-                var acceptance = guidanceQuery.getGuidance(PLAYER).steps().stream()
-                        .filter(step -> step.questId().equals(id)).findFirst().orElseThrow();
-                switch (acceptance.action()) {
-                    case ACCEPT_IN_DIALOGUE -> questLifecycle.acceptFromDialogue(PLAYER, QuestId.of(id.value()));
-                    case UNLOCK_AT_NPC, ACCEPT_AT_NPC -> questLifecycle.interactAtNpc(PLAYER, QuestId.of(id.value()),
-                            acceptance.contact().orElseThrow().npcId());
-                    case ACCEPT_FROM_JOURNAL -> questLifecycle.interact(PLAYER, QuestId.of(id.value()));
-                    default -> throw new AssertionError("Expected an acceptance step: " + acceptance);
-                }
-                assertThat(questStatuses.get(PLAYER, QuestId.of(id.value()))).contains(QuestStatus.ACTIVE);
-                assertThat(guidanceQuery.getGuidance(PLAYER).steps()).anySatisfy(step -> {
-                    assertThat(step.questId()).isEqualTo(id);
-                    assertThat(step.action()).isEqualTo(CampaignGuidanceAction.TRACK_OBJECTIVES);
-                    assertThat(step.objectives()).hasSize(quests.get(id).objectives().size());
+        @Test
+        void exposeActualNextStepsAndContactsAfterActivation() {
+            for (Campaign campaign : campaignDefinitions) {
+                // Arrange
+                reset(campaign);
+
+                // Act
+                campaignLifecycle.interact(PLAYER, campaign.getId());
+                var guidance = guidanceQuery.getGuidance(PLAYER);
+                var card = overviewQuery.overviewFor(PLAYER).stream()
+                        .filter(entry -> entry.campaignId().equals(campaign.getId())).findFirst().orElseThrow();
+
+                // Assert
+                assertThat(guidance.steps()).as("next steps in %s", campaign.getId()).isNotEmpty();
+                assertThat(guidance.steps()).allSatisfy(step -> {
+                    assertThat(campaign.getQuests()).contains(step.questId());
+                    step.contact().ifPresent(contact -> {
+                        var npc = npcDefinitions.stream().filter(value -> value.id().equals(contact.npcId())).findFirst().orElseThrow();
+                        assertThat(contact.displayName()).isEqualTo(npc.displayName());
+                        assertThat(contact.location()).isPresent();
+                    });
                 });
-                questLifecycle.markReady(PLAYER, QuestId.of(id.value()));
-                assertThat(guidanceQuery.getGuidance(PLAYER).steps()).anySatisfy(step -> {
-                    assertThat(step.questId()).isEqualTo(id);
-                    assertThat(step.action()).isEqualTo(CampaignGuidanceAction.CLAIM_REWARD);
-                });
-                questLifecycle.interact(PLAYER, QuestId.of(id.value()));
-                assertThat(questStatuses.get(PLAYER, QuestId.of(id.value()))).contains(QuestStatus.COMPLETED);
+                assertThat(card.tracked()).isTrue();
+                assertThat(card.nextGuidanceStep()).isPresent();
             }
         }
-    }
 
-    @Test
-    void explicitQuestMenuDialogue_ShouldPreserveLockedNpcOffersAndWaypointLocations() {
-        Quest quest = quests.values().stream().filter(value -> value.method() == Availability.DEFAULT)
-                .filter(value -> value.requirements().stream().anyMatch(req -> req instanceof
-                        TalkToNpcRequirement))
-                .filter(value -> campaigns.findCampaignIdForQuest(value.id()).isPresent()).findFirst().orElseThrow();
-        var campaign = campaigns.findById(campaigns.findCampaignIdForQuest(quest.id()).orElseThrow()).orElseThrow();
-        reset(campaign);
-        NpcId npcId = quest.requirements().stream().filter(req -> req instanceof
-                TalkToNpcRequirement)
-                .map(req -> ((TalkToNpcRequirement) req).npcId()).findFirst().orElseThrow();
-        var npc = npcDefinitions.stream().filter(value -> value.id().equals(npcId)).findFirst().orElseThrow();
-        dialogues.put(npcId, new Dialogue(DialogueId.of("menu_fixture"), "start", Map.of("start",
-                new DialogueNode("A village needs a hand.", List.of(
-                        new DialogueChoice("Show me the work.", null, null, null,
-                                DialogueAction.OPEN_QUESTS, List.of())))), List.of(), 0));
-        quest.requirements().stream().filter(req -> req instanceof CompletedQuestRequirement)
-                .forEach(req -> questStatuses.put(PLAYER, ((CompletedQuestRequirement) req).quest(), QuestStatus.COMPLETED));
-        campaignCache.put(PLAYER, campaign.getId(), CampaignStatus.IN_PROGRESS);
-        campaignCache.setTrackedCampaign(PLAYER, campaign.getId());
-        assertThat(guidanceQuery.getGuidance(PLAYER).steps()).filteredOn(step -> step.questId().equals(quest.id()))
-                .anySatisfy(step -> {
-                    assertThat(step.action()).isEqualTo(CampaignGuidanceAction.UNLOCK_AT_NPC);
-                    var waypoint = CampaignGuidanceStepCard.from(step);
-                    assertThat(waypoint.locationLabel()).contains(npc.displayName());
-                    assertThat(waypoint.location()).contains(new GuidanceLocation(npc.world(), npc.x(), npc.y(), npc.z()));
-                });
-        assertThat(questStatuses.get(PLAYER, quest.id())).contains(QuestStatus.LOCKED);
-    }
+        @Test
+        void exposeAcceptanceObjectivesAndRewardClaimingForEveryQuestStage() {
+            for (Campaign campaign : campaignDefinitions) {
+                // Arrange
+                reset(campaign);
 
-    @Test
-    void untrackedCampaigns_ShouldNeverBorrowAnotherStoryStep() {
-        for (Campaign campaign : campaignDefinitions) {
-            campaignCache.put(PLAYER, campaign.getId(), CampaignStatus.IN_PROGRESS);
+                // Act
+                campaignLifecycle.interact(PLAYER, campaign.getId());
+                for (QuestId id : campaign.getQuests()) {
+                    // Apply production lifecycle rules after prior rewards have been claimed.
+                    questLifecycle.unlockEligible(PLAYER);
+
+                    // Assert
+                    assertThat(guidanceQuery.getGuidance(PLAYER).steps())
+                            .as("acceptance route for %s", id)
+                            .anySatisfy(step -> {
+                                assertThat(step.questId()).isEqualTo(id);
+                                assertThat(step.action()).isIn(CampaignGuidanceAction.ACCEPT_FROM_JOURNAL,
+                                        CampaignGuidanceAction.ACCEPT_AT_NPC,
+                                        CampaignGuidanceAction.UNLOCK_AT_NPC,
+                                        CampaignGuidanceAction.ACCEPT_IN_DIALOGUE);
+                            });
+
+                    // Act
+                    var acceptance = guidanceQuery.getGuidance(PLAYER).steps().stream()
+                            .filter(step -> step.questId().equals(id)).findFirst().orElseThrow();
+                    switch (acceptance.action()) {
+                        case ACCEPT_IN_DIALOGUE -> questLifecycle.acceptFromDialogue(PLAYER, QuestId.of(id.value()));
+                        case UNLOCK_AT_NPC, ACCEPT_AT_NPC -> questLifecycle.interactAtNpc(PLAYER, QuestId.of(id.value()),
+                                acceptance.contact().orElseThrow().npcId());
+                        case ACCEPT_FROM_JOURNAL -> questLifecycle.interact(PLAYER, QuestId.of(id.value()));
+                        default -> throw new AssertionError("Expected an acceptance step: " + acceptance);
+                    }
+
+                    // Assert
+                    assertThat(questStatuses.get(PLAYER, QuestId.of(id.value()))).contains(QuestStatus.ACTIVE);
+                    assertThat(guidanceQuery.getGuidance(PLAYER).steps()).anySatisfy(step -> {
+                        assertThat(step.questId()).isEqualTo(id);
+                        assertThat(step.action()).isEqualTo(CampaignGuidanceAction.TRACK_OBJECTIVES);
+                        assertThat(step.objectives()).hasSize(quests.get(id).objectives().size());
+                    });
+
+                    // Act
+                    questLifecycle.markReady(PLAYER, QuestId.of(id.value()));
+
+                    // Assert
+                    assertThat(guidanceQuery.getGuidance(PLAYER).steps()).anySatisfy(step -> {
+                        assertThat(step.questId()).isEqualTo(id);
+                        assertThat(step.action()).isEqualTo(CampaignGuidanceAction.CLAIM_REWARD);
+                    });
+
+                    // Act
+                    questLifecycle.interact(PLAYER, QuestId.of(id.value()));
+
+                    // Assert
+                    assertThat(questStatuses.get(PLAYER, QuestId.of(id.value()))).contains(QuestStatus.COMPLETED);
+                }
+            }
         }
-        assertThat(overviewQuery.overviewFor(PLAYER)).allSatisfy(entry -> {
-            assertThat(entry.tracked()).isFalse();
-            assertThat(entry.nextGuidanceStep()).isEmpty();
-        });
+
+        @Test
+        void neverBorrowAnotherStoryStepForUntrackedCampaigns() {
+            // Arrange
+            for (Campaign campaign : campaignDefinitions) {
+                campaignCache.put(PLAYER, campaign.getId(), CampaignStatus.IN_PROGRESS);
+            }
+
+            // Act
+            var overview = overviewQuery.overviewFor(PLAYER);
+
+            // Assert
+            assertThat(overview).allSatisfy(entry -> {
+                assertThat(entry.tracked()).isFalse();
+                assertThat(entry.nextGuidanceStep()).isEmpty();
+            });
+        }
     }
 
-    @ParameterizedTest
-    @ValueSource(booleans = {true, false})
-    void finalQuest_ShouldMergeCampaignFeedbackRegardlessOfSubscriberOrder(boolean notificationsFirst) {
-        registerTransitionListeners(notificationsFirst);
-        Campaign campaign = campaignDefinitions.stream().filter(value -> !value.getNextCampaigns().isEmpty()).findFirst().orElseThrow();
-        reset(campaign);
-        campaignCache.put(PLAYER, campaign.getId(), CampaignStatus.IN_PROGRESS);
-        campaignCache.setTrackedCampaign(PLAYER, campaign.getId());
-        campaign.getQuests().forEach(id -> questStatuses.put(PLAYER, id, QuestStatus.COMPLETED));
-        QuestId finalQuest = campaign.getCompletion().getFinalQuest();
-        questStatuses.put(PLAYER, QuestId.of(finalQuest.value()), QuestStatus.READY);
-        questLifecycle.interact(PLAYER, QuestId.of(finalQuest.value()));
-        assertThat(notifications).isEmpty();
-        scheduler.advanceTimeBy(Duration.ofMillis(50));
-        assertThat(campaignState.getCampaignStatus(PLAYER, campaign.getId())).contains(CampaignStatus.COMPLETED);
-        campaign.getNextCampaigns().forEach(id -> assertThat(campaignState.getCampaignStatus(PLAYER, id)).contains(CampaignStatus.AVAILABLE));
-        assertThat(notifications).hasSize(1 + campaign.getNextCampaigns().size());
-        assertThat(notifications.getFirst()).isInstanceOfSatisfying(Notification.GuidedTitle.class, notice -> {
-            assertThat(notice.key()).isEqualTo("campaign-completed");
-            assertThat(notice.guidance()).contains(quests.get(finalQuest).name());
-        });
+    @Nested
+    class ExplicitQuestMenuDialogue {
+
+        @Test
+        void preservesLockedNpcOffersAndWaypointLocations() {
+            // Arrange
+            Quest quest = quests.values().stream().filter(value -> value.method() == Availability.DEFAULT)
+                    .filter(value -> value.requirements().stream().anyMatch(req -> req instanceof
+                            TalkToNpcRequirement))
+                    .filter(value -> campaigns.findCampaignIdForQuest(value.id()).isPresent()).findFirst().orElseThrow();
+            var campaign = campaigns.findById(campaigns.findCampaignIdForQuest(quest.id()).orElseThrow()).orElseThrow();
+            reset(campaign);
+            NpcId npcId = quest.requirements().stream().filter(req -> req instanceof
+                    TalkToNpcRequirement)
+                    .map(req -> ((TalkToNpcRequirement) req).npcId()).findFirst().orElseThrow();
+            var npc = npcDefinitions.stream().filter(value -> value.id().equals(npcId)).findFirst().orElseThrow();
+            dialogues.put(npcId, new Dialogue(DialogueId.of("menu_fixture"), "start", Map.of("start",
+                    new DialogueNode("A village needs a hand.", List.of(
+                            new DialogueChoice("Show me the work.", null, null, null,
+                                    DialogueAction.OPEN_QUESTS, List.of())))), List.of(), 0));
+            quest.requirements().stream().filter(req -> req instanceof CompletedQuestRequirement)
+                    .forEach(req -> questStatuses.put(PLAYER, ((CompletedQuestRequirement) req).quest(), QuestStatus.COMPLETED));
+            campaignCache.put(PLAYER, campaign.getId(), CampaignStatus.IN_PROGRESS);
+            campaignCache.setTrackedCampaign(PLAYER, campaign.getId());
+
+            // Act
+            var steps = guidanceQuery.getGuidance(PLAYER).steps();
+
+            // Assert
+            assertThat(steps).filteredOn(step -> step.questId().equals(quest.id()))
+                    .anySatisfy(step -> {
+                        assertThat(step.action()).isEqualTo(CampaignGuidanceAction.UNLOCK_AT_NPC);
+                        var waypoint = CampaignGuidanceStepCard.from(step);
+                        assertThat(waypoint.locationLabel()).contains(npc.displayName());
+                        assertThat(waypoint.location()).contains(new GuidanceLocation(npc.world(), npc.x(), npc.y(), npc.z()));
+                    });
+            assertThat(questStatuses.get(PLAYER, quest.id())).contains(QuestStatus.LOCKED);
+        }
     }
 
-    @ParameterizedTest
-    @ValueSource(booleans = {true, false})
-    void campaignStart_ShouldGuideAfterRealActivationAndUnlocks(boolean notificationsFirst) {
-        registerTransitionListeners(notificationsFirst);
-        Campaign campaign = campaignDefinitions.stream().filter(value -> value.getRequirements().isEmpty()).findFirst().orElseThrow();
-        reset(campaign);
-        campaignLifecycle.interact(PLAYER, campaign.getId());
-        assertThat(notifications).isEmpty();
-        scheduler.advanceTimeBy(Duration.ofMillis(50));
-        assertThat(guidanceQuery.getGuidance(PLAYER).steps()).isNotEmpty();
-        assertThat(notifications).singleElement().isInstanceOfSatisfying(Notification.GuidedTitle.class, notice ->
-                assertThat(notice.key()).isEqualTo("campaign-activated"));
+    @Nested
+    class TransitionNotifications {
+
+        @ParameterizedTest
+        @ValueSource(booleans = {true, false})
+        void mergeCampaignFeedbackRegardlessOfSubscriberOrder(boolean notificationsFirst) {
+            // Arrange
+            registerTransitionListeners(notificationsFirst);
+            Campaign campaign = campaignDefinitions.stream().filter(value -> !value.getNextCampaigns().isEmpty()).findFirst().orElseThrow();
+            reset(campaign);
+            campaignCache.put(PLAYER, campaign.getId(), CampaignStatus.IN_PROGRESS);
+            campaignCache.setTrackedCampaign(PLAYER, campaign.getId());
+            campaign.getQuests().forEach(id -> questStatuses.put(PLAYER, id, QuestStatus.COMPLETED));
+            QuestId finalQuest = campaign.getCompletion().getFinalQuest();
+            questStatuses.put(PLAYER, QuestId.of(finalQuest.value()), QuestStatus.READY);
+
+            // Act
+            questLifecycle.interact(PLAYER, QuestId.of(finalQuest.value()));
+
+            // Assert
+            assertThat(notifications).isEmpty();
+
+            // Act
+            scheduler.advanceTimeBy(Duration.ofMillis(50));
+
+            // Assert
+            assertThat(campaignState.getCampaignStatus(PLAYER, campaign.getId())).contains(CampaignStatus.COMPLETED);
+            campaign.getNextCampaigns().forEach(id -> assertThat(campaignState.getCampaignStatus(PLAYER, id)).contains(CampaignStatus.AVAILABLE));
+            assertThat(notifications).hasSize(1 + campaign.getNextCampaigns().size());
+            assertThat(notifications.getFirst()).isInstanceOfSatisfying(Notification.GuidedTitle.class, notice -> {
+                assertThat(notice.key()).isEqualTo("campaign-completed");
+                assertThat(notice.guidance()).contains(quests.get(finalQuest).name());
+            });
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {true, false})
+        void guideAfterRealActivationAndUnlocks(boolean notificationsFirst) {
+            // Arrange
+            registerTransitionListeners(notificationsFirst);
+            Campaign campaign = campaignDefinitions.stream().filter(value -> value.getRequirements().isEmpty()).findFirst().orElseThrow();
+            reset(campaign);
+
+            // Act
+            campaignLifecycle.interact(PLAYER, campaign.getId());
+
+            // Assert
+            assertThat(notifications).isEmpty();
+
+            // Act
+            scheduler.advanceTimeBy(Duration.ofMillis(50));
+
+            // Assert
+            assertThat(guidanceQuery.getGuidance(PLAYER).steps()).isNotEmpty();
+            assertThat(notifications).singleElement().isInstanceOfSatisfying(Notification.GuidedTitle.class, notice ->
+                    assertThat(notice.key()).isEqualTo("campaign-activated"));
+        }
     }
 
     private void reset(Campaign campaign) {
