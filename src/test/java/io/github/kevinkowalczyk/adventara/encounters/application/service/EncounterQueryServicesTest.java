@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.encounters.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -12,30 +13,47 @@ import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatu
 import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterStatusStore;
 import java.util.Map;
 import java.util.UUID;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class EncounterQueryServicesTest {
     private final UUID player = UUID.randomUUID();
 
-    @Test
-    void statusQuery_ShouldReturnTheStatusesOfThePlayer() {
-        EncounterStatusStore statuses = mock(EncounterStatusStore.class);
-        when(statuses.getAll(player)).thenReturn(new PlayerEncounterStatuses(player, Map.of(EncounterId.of("boss"), EncounterStatus.COMPLETED)));
+    @Nested
+    class AllFor {
 
-        assertThat(new EncounterStatusQueryService(statuses).allFor(player).statuses())
-                .containsExactly(Map.entry(EncounterId.of("boss"), EncounterStatus.COMPLETED));
+        @Test
+        void returnsTheStatusesOfThePlayer() {
+            // Arrange
+            EncounterStatusStore statuses = mock(EncounterStatusStore.class);
+            when(statuses.getAll(player)).thenReturn(new PlayerEncounterStatuses(player, Map.of(EncounterId.of("boss"), EncounterStatus.COMPLETED)));
+
+            // Act
+            PlayerEncounterStatuses result = new EncounterStatusQueryService(statuses).allFor(player);
+
+            // Assert
+            assertThat(result.statuses())
+                    .containsExactly(Map.entry(EncounterId.of("boss"), EncounterStatus.COMPLETED));
+        }
     }
 
-    @Test
-    void catalogQuery_ShouldListConfiguredEncounterIdsAsAnImmutableSet() {
-        EncounterDefinitionSource definitions = mock(EncounterDefinitionSource.class);
-        Encounter boss = mock(Encounter.class);
-        when(definitions.getAll()).thenReturn(Map.of(EncounterId.of("boss"), boss, EncounterId.of("wave"), boss));
+    @Nested
+    class EncounterIds {
 
-        var ids = new EncounterCatalogQueryService(definitions).encounterIds();
+        @Test
+        void listsConfiguredEncounterIdsAsAnImmutableSet() {
+            // Arrange
+            EncounterDefinitionSource definitions = mock(EncounterDefinitionSource.class);
+            Encounter boss = mock(Encounter.class);
+            when(definitions.getAll()).thenReturn(Map.of(EncounterId.of("boss"), boss, EncounterId.of("wave"), boss));
 
-        assertThat(ids).containsExactlyInAnyOrder(EncounterId.of("boss"), EncounterId.of("wave"));
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> ids.add(EncounterId.of("other")))
-                .isInstanceOf(UnsupportedOperationException.class);
+            // Act
+            var ids = new EncounterCatalogQueryService(definitions).encounterIds();
+
+            // Assert
+            assertThat(ids).containsExactlyInAnyOrder(EncounterId.of("boss"), EncounterId.of("wave"));
+            assertThatThrownBy(() -> ids.add(EncounterId.of("other")))
+                    .isInstanceOf(UnsupportedOperationException.class);
+        }
     }
 }

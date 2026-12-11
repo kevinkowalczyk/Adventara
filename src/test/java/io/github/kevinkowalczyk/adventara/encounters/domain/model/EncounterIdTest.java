@@ -4,42 +4,79 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class EncounterIdTest {
 
-    @Test
-    void of_ShouldKeepTheRawValue() {
-        assertThat(EncounterId.of("rescue").value()).isEqualTo("rescue");
+    @Nested
+    class Of {
+
+        @Test
+        void keepsTheRawValue() {
+            // Act
+            String value = EncounterId.of("rescue").value();
+
+            // Assert
+            assertThat(value).isEqualTo("rescue");
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"", " ", "\t"})
+        void rejectsABlankValue(String blank) {
+            // Act & Assert
+            assertThatThrownBy(() -> EncounterId.of(blank)).isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        void rejectsNull() {
+            // Act & Assert
+            assertThatThrownBy(() -> EncounterId.of(null)).isInstanceOf(NullPointerException.class);
+        }
     }
 
-    @Test
-    void equalIds_ShouldBeInterchangeableAsMapKeys() {
-        assertThat(EncounterId.of("a")).isEqualTo(EncounterId.of("a")).hasSameHashCodeAs(EncounterId.of("a"));
+    @Nested
+    class Equality {
+
+        @Test
+        void equalIdsAreInterchangeableAsMapKeys() {
+            // Act
+            EncounterId first = EncounterId.of("a");
+            EncounterId second = EncounterId.of("a");
+
+            // Assert
+            assertThat(first).isEqualTo(second).hasSameHashCodeAs(second);
+        }
     }
 
-    @Test
-    void toString_ShouldBeTheRawValue_SoMessagesStayReadable() {
-        assertThat("encounter=%s".formatted(EncounterId.of("a"))).isEqualTo("encounter=a");
+    @Nested
+    class ToString {
+
+        @Test
+        void isTheRawValueSoMessagesStayReadable() {
+            // Act
+            String message = "encounter=%s".formatted(EncounterId.of("a"));
+
+            // Assert
+            assertThat(message).isEqualTo("encounter=a");
+        }
     }
 
-    @Test
-    void compareTo_ShouldOrderByValue() {
-        List<EncounterId> sorted = List.of(EncounterId.of("b"), EncounterId.of("a")).stream().sorted().toList();
+    @Nested
+    class Ordering {
 
-        assertThat(sorted).containsExactly(EncounterId.of("a"), EncounterId.of("b"));
-    }
+        @Test
+        void sortsByValue() {
+            // Arrange
+            List<EncounterId> ids = List.of(EncounterId.of("b"), EncounterId.of("a"));
 
-    @ParameterizedTest
-    @ValueSource(strings = {"", " ", "\t"})
-    void of_ShouldReject_ABlankValue(String blank) {
-        assertThatThrownBy(() -> EncounterId.of(blank)).isInstanceOf(IllegalArgumentException.class);
-    }
+            // Act
+            List<EncounterId> sorted = ids.stream().sorted().toList();
 
-    @Test
-    void of_ShouldReject_Null() {
-        assertThatThrownBy(() -> EncounterId.of(null)).isInstanceOf(NullPointerException.class);
+            // Assert
+            assertThat(sorted).containsExactly(EncounterId.of("a"), EncounterId.of("b"));
+        }
     }
 }

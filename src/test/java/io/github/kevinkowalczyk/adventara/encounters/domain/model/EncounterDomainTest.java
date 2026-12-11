@@ -13,7 +13,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 class EncounterDomainTest {
     @Test
-    void constructors_ShouldCopyCallerOwnedCollections() {
+    void copiesCallerOwnedCollections() {
         // Arrange
         var enemies = new ArrayList<>(List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 8)));
         var wave = new EncounterWave(0, enemies);
@@ -32,12 +32,9 @@ class EncounterDomainTest {
 
     @ParameterizedTest
     @MethodSource("invalidDefinitions")
-    void constructors_ShouldRejectInvalidDomainDefinitions(Runnable createDefinition) {
-        // Arrange
-        Runnable action = createDefinition;
-
+    void rejectsInvalidDomainDefinitions(Runnable createDefinition) {
         // Act
-        Throwable thrown = catchThrowable(action::run);
+        Throwable thrown = catchThrowable(createDefinition::run);
 
         // Assert
         assertThat(thrown).isInstanceOf(IllegalArgumentException.class);

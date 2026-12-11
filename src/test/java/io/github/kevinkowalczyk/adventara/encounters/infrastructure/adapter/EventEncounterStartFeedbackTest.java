@@ -10,12 +10,15 @@ import org.junit.jupiter.api.Test;
 
 class EventEncounterStartFeedbackTest {
     @Test
-    void send_ShouldPublishExactlyOneAnswerEvent() {
+    void sendPublishesExactlyOneAnswerEvent() {
+        // Arrange
         var events = new RecordingDomainEventPublisher();
         UUID player = UUID.randomUUID();
 
+        // Act
         new EventEncounterStartFeedback(events).send(player, EncounterStartResult.ALREADY_RUNNING);
 
+        // Assert
         assertThat(events.events()).containsExactly(
                 new EncounterStartAnsweredEvent(player, EncounterStartResult.ALREADY_RUNNING));
     }

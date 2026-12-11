@@ -13,6 +13,7 @@ import java.util.UUID;
 import org.greenrobot.eventbus.EventBus;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class EncounterStartListenerTest {
@@ -33,19 +34,32 @@ class EncounterStartListenerTest {
         events.unregister(listener);
     }
 
-    @Test
-    void request_ShouldAskTheUseCaseToStartTheReferencedEncounter() {
-        events.post(request);
+    @Nested
+    class OnRequest {
 
-        verify(starts).requestStart(request.player(), request.npcId(), request.encounterId());
+        @Test
+        void asksTheUseCaseToStartTheReferencedEncounter() {
+            // Act
+            events.post(request);
+
+            // Assert
+            verify(starts).requestStart(request.player(), request.npcId(), request.encounterId());
+        }
     }
 
-    @Test
-    void unregisteredListener_ShouldIgnoreDialogueRequests() {
-        events.unregister(listener);
+    @Nested
+    class WhenUnregistered {
 
-        events.post(request);
+        @Test
+        void ignoresDialogueRequests() {
+            // Arrange
+            events.unregister(listener);
 
-        verifyNoInteractions(starts);
+            // Act
+            events.post(request);
+
+            // Assert
+            verifyNoInteractions(starts);
+        }
     }
 }
