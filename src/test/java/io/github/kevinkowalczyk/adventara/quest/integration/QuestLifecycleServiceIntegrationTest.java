@@ -1,119 +1,129 @@
 package io.github.kevinkowalczyk.adventara.quest.integration;
 
-import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
-import io.github.kevinkowalczyk.adventara.playerdata.application.port.inbound.PlayerLoginUseCase;
-import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.kevinkowalczyk.adventara.TestConfig;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestInteractionEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestReadyEvent;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
-import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestStatusStore;
-import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusQuery;
-import java.util.Optional;
+import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
+import io.github.kevinkowalczyk.adventara.testsupport.QuestServicesFixture;
+import io.github.kevinkowalczyk.adventara.testsupport.TestDatabase;
 import java.util.UUID;
-import org.greenrobot.eventbus.EventBus;
-import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
-@ExtendWith(SpringExtension.class)
-@ContextConfiguration(classes = {TestConfig.class})
-public class QuestLifecycleServiceIntegrationTest {
+/** Quest status transitions driven by domain events on the real bus, with no Spring. */
+class QuestLifecycleServiceIntegrationTest {
 
-    @Autowired
-    private PlayerLoginUseCase logins;
+    private static final QuestId FIRST_QUEST = QuestId.of("TestQuest-1");
+    private static final QuestId DEPENDENT_QUEST = QuestId.of("TestQuest-2");
 
-    @Autowired
-    EventBus eventBus;
-    @Autowired
-    QuestStatusQuery questStatuses;
-    @Autowired
-    QuestStatusStore questStatusStore;
+    @RegisterExtension
+    final TestDatabase database = TestDatabase.inMemory();
 
-    UUID player;
+    private final QuestServicesFixture quests = QuestServicesFixture.topLevelQuests(database);
+    private final UUID player = UUID.randomUUID();
 
-    @BeforeEach
-    void setup() {
-        player = UUID.randomUUID();
-        PlayerLogins.login(logins, player);
+    @Nested
+    class ReadyEvent {
+
+        @Test
+        void updatesAnActiveQuestToReady() {
+            // Arrange
+            PlayerLogins.login(quests.logins, player);
+            quests.statusStore.put(player, FIRST_QUEST, QuestStatus.ACTIVE);
+
+            // Act
+            quests.eventBus.post(new QuestReadyEvent(player, FIRST_QUEST));
+
+            // Assert
+            assertThat(quests.statusQuery.statusOf(player, FIRST_QUEST)).contains(QuestStatus.READY);
+        }
     }
 
-    @Test
-    public void questReadyEvent_ShouldUpdateStatusToReady_WhenActive() {
-        QuestId questId = QuestId.of("TestQuest-1");
+    @Nested
+    class InteractionEvent {
 
-        questStatusStore.put(player, questId, QuestStatus.ACTIVE);
-        eventBus.post(new QuestReadyEvent(player, questId));
+        @Test
+        void activatesAnUnlockedQuest() {
+            // Arrange
+            PlayerLogins.login(quests.logins, player);
+            quests.statusStore.put(player, FIRST_QUEST, QuestStatus.UNLOCKED);
 
-        assertEquals(Optional.of(QuestStatus.READY), questStatuses.statusOf(player, questId));
-    }
+            // Act
+            quests.eventBus.post(new QuestInteractionEvent(player, FIRST_QUEST));
 
-    @Test
-    public void questInteractionEvent_ShouldUpdateStatusToActive_WhenUnlocked() {
-        QuestId questId = QuestId.of("TestQuest-1");
+            // Assert
+            assertThat(quests.statusQuery.statusOf(player, FIRST_QUEST)).contains(QuestStatus.ACTIVE);
+        }
 
-        questStatusStore.put(player, questId, QuestStatus.UNLOCKED);
-        eventBus.post(new QuestInteractionEvent(player, questId));
+        @Test
+        void completesAReadyQuest() {
+            // Arrange
+            PlayerLogins.login(quests.logins, player);
+            quests.statusStore.put(player, FIRST_QUEST, QuestStatus.READY);
 
-        assertEquals(Optional.of(QuestStatus.ACTIVE), questStatuses.statusOf(player, questId));
-    }
+            // Act
+            quests.eventBus.post(new QuestInteractionEvent(player, FIRST_QUEST));
 
-    @Test
-    public void questInteractionEvent_ShouldUpdateStatusToCompleted_WhenReady() {
-        QuestId questId = QuestId.of("TestQuest-1");
+            // Assert
+            assertThat(quests.statusQuery.statusOf(player, FIRST_QUEST)).contains(QuestStatus.COMPLETED);
+        }
 
-        questStatusStore.put(player, questId, QuestStatus.READY);
-        eventBus.post(new QuestInteractionEvent(player, questId));
+        @Test
+        void doesNothingForALockedQuest() {
+            // Arrange
+            PlayerLogins.login(quests.logins, player);
+            quests.statusStore.put(player, FIRST_QUEST, QuestStatus.LOCKED);
 
-        assertEquals(Optional.of(QuestStatus.COMPLETED), questStatuses.statusOf(player, questId));
-    }
+            // Act
+            quests.eventBus.post(new QuestInteractionEvent(player, FIRST_QUEST));
 
-    @Test
-    public void questInteractionEvent_ShouldDoNothing_WhenLocked() {
-        QuestId questId = QuestId.of("TestQuest-1");
+            // Assert
+            assertThat(quests.statusQuery.statusOf(player, FIRST_QUEST)).contains(QuestStatus.LOCKED);
+        }
 
-        questStatusStore.put(player, questId, QuestStatus.LOCKED);
-        eventBus.post(new QuestInteractionEvent(player, questId));
+        @Test
+        void doesNothingForAnActiveQuest() {
+            // Arrange
+            PlayerLogins.login(quests.logins, player);
+            quests.statusStore.put(player, FIRST_QUEST, QuestStatus.ACTIVE);
 
-        assertEquals(Optional.of(QuestStatus.LOCKED), questStatuses.statusOf(player, questId));
-    }
+            // Act
+            quests.eventBus.post(new QuestInteractionEvent(player, FIRST_QUEST));
 
-    @Test
-    public void questInteractionEvent_ShouldDoNothing_WhenActive() {
-        QuestId questId = QuestId.of("TestQuest-1");
+            // Assert
+            assertThat(quests.statusQuery.statusOf(player, FIRST_QUEST)).contains(QuestStatus.ACTIVE);
+        }
 
-        questStatusStore.put(player, questId, QuestStatus.ACTIVE);
-        eventBus.post(new QuestInteractionEvent(player, questId));
+        @Test
+        void completesAReadyQuestAndUnlocksTheRequiredDependentQuests() {
+            // Arrange
+            PlayerLogins.login(quests.logins, player);
+            quests.statusStore.put(player, FIRST_QUEST, QuestStatus.READY);
 
-        assertEquals(Optional.of(QuestStatus.ACTIVE), questStatuses.statusOf(player, questId));
-    }
+            // Act
+            quests.eventBus.post(new QuestInteractionEvent(player, FIRST_QUEST));
 
-    @Test
-    public void questInteractionEvent_ShouldUpdateStatusToCompleted_WhenReady_AndUnlockRequiredQuests() {
-        QuestId questId = QuestId.of("TestQuest-1");
-        QuestId dependentQuest = QuestId.of("TestQuest-2");
+            // Assert
+            assertThat(quests.statusQuery.statusOf(player, FIRST_QUEST)).contains(QuestStatus.COMPLETED);
+            assertThat(quests.statusQuery.statusOf(player, DEPENDENT_QUEST)).contains(QuestStatus.UNLOCKED);
+        }
 
-        questStatusStore.put(player, questId, QuestStatus.READY);
-        eventBus.post(new QuestInteractionEvent(player, questId));
+        @Test
+        void doesNotUnlockTheDependentQuestsWhenTheQuestIsNotCompleted() {
+            // Arrange
+            PlayerLogins.login(quests.logins, player);
+            quests.statusStore.put(player, FIRST_QUEST, QuestStatus.ACTIVE);
 
-        assertEquals(Optional.of(QuestStatus.COMPLETED), questStatuses.statusOf(player, questId));
-        assertEquals(Optional.of(QuestStatus.UNLOCKED), questStatuses.statusOf(player, dependentQuest));
-    }
+            // Act
+            quests.eventBus.post(new QuestInteractionEvent(player, FIRST_QUEST));
 
-    @Test
-    public void questInteractionEvent_ShouldNotUnlockRequiredQuests_WhenNotCompleted() {
-        QuestId questName = QuestId.of("TestQuest-1");
-        QuestId dependentQuest = QuestId.of("TestQuest-2");
-
-        questStatusStore.put(player, questName, QuestStatus.ACTIVE);
-        eventBus.post(new QuestInteractionEvent(player, questName));
-
-        assertEquals(Optional.of(QuestStatus.ACTIVE), questStatuses.statusOf(player, questName));
-        assertEquals(Optional.of(QuestStatus.LOCKED), questStatuses.statusOf(player, dependentQuest));
+            // Assert
+            assertThat(quests.statusQuery.statusOf(player, FIRST_QUEST)).contains(QuestStatus.ACTIVE);
+            assertThat(quests.statusQuery.statusOf(player, DEPENDENT_QUEST)).contains(QuestStatus.LOCKED);
+        }
     }
 }
