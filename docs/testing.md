@@ -34,7 +34,7 @@ JAVA_HOME=/path/to/jdk-25 mvn -o test
 | Integration | Real services, caches and DAOs working together | Wired by hand against a per-test `TestDatabase`. No Spring. Milliseconds per test. | [`SkillPersistenceServiceTest`][integration] |
 | MockBukkit adapter | Listeners, menus, commands and platform adapters in `..bukkit..` packages | Extend `MockBukkitTestBase`, which starts the server and holds the `mockbukkit` resource lock. Only `..bukkit..` tests use MockBukkit. | [`BossBarTrackerMockBukkitTest`][mockbukkit] |
 | Wiring smoke | That the Spring beans fit together | Starts the real configuration once and checks that beans resolve. The only tests that use Spring. | [`ApplicationWiringSmokeTest`][wiring] |
-| Architecture | Package and layer rules | ArchUnit rules in the `architecture` test package. | [`architecture`][architecture] |
+| Architecture | Package and layer rules | ArchUnit rules in the `architecture` test package. They are declarative rule definitions, so the Arrange/Act/Assert and `@Nested` rules do not apply to them. | [`architecture`][architecture] |
 
 ### Databases
 
