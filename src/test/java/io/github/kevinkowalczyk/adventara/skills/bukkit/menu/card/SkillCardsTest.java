@@ -20,6 +20,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -32,6 +33,8 @@ class SkillCardsTest {
                 .collect(Collectors.joining(" "));
     }
 
+    /** Changes the JVM-wide default locale, so nothing else may run at the same time. */
+    @Isolated
     @Nested
     class Texts {
 
