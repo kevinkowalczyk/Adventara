@@ -24,7 +24,7 @@ class QuestStatusPersistenceServiceTest {
     void setup() {
         statusCache = mock(QuestStatusCache.class);
         statusDao = mock(QuestStatusDao.class);
-        persistenceService = new QuestStatusPersistenceServiceImpl(
+        persistenceService = new QuestStatusPersistenceService(
                 statusCache,
                 statusDao,
                 DatabaseWorkers.inline()

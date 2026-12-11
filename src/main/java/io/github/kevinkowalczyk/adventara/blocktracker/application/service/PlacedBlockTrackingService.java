@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.blocktracker.application.service;
 
-import io.github.kevinkowalczyk.adventara.blocktracker.application.port.PlacedBlockStore;
-import io.github.kevinkowalczyk.adventara.blocktracker.application.port.PlacedBlockSync;
+import io.github.kevinkowalczyk.adventara.blocktracker.application.port.outbound.PlacedBlockStore;
+import io.github.kevinkowalczyk.adventara.blocktracker.application.port.outbound.PlacedBlockSync;
 import io.github.kevinkowalczyk.adventara.blocktracker.application.port.inbound.ChunkTracking;
 import io.github.kevinkowalczyk.adventara.blocktracker.application.port.inbound.PlacedBlockQuery;
 import io.github.kevinkowalczyk.adventara.blocktracker.application.port.inbound.PlacedBlockRecorder;

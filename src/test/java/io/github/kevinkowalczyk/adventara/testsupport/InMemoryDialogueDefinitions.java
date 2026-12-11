@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
-import io.github.kevinkowalczyk.adventara.dialogue.application.port.DialogueDefinitionSource;
+import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.DialogueDefinitionSource;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueId;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;

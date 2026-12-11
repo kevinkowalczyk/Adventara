@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.delivery.application.service;
 
-import io.github.kevinkowalczyk.adventara.delivery.application.port.PlayerItemGateway;
+import io.github.kevinkowalczyk.adventara.delivery.application.port.outbound.PlayerItemGateway;
 import io.github.kevinkowalczyk.adventara.delivery.application.port.inbound.DeliveryReadinessQuery;
 import io.github.kevinkowalczyk.adventara.delivery.domain.ItemKey;
 import java.util.UUID;

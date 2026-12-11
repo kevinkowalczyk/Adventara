@@ -4,10 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterDefinitionSource;
+import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterDefinitionSource;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.Encounter;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatus;
-import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterStatusStore;
+import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterStatusStore;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;

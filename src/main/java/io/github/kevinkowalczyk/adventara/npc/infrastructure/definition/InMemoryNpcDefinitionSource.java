@@ -2,7 +2,7 @@ package io.github.kevinkowalczyk.adventara.npc.infrastructure.definition;
 
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.shared.domain.ChunkKeys;
-import io.github.kevinkowalczyk.adventara.npc.application.port.NpcDefinitionSource;
+import io.github.kevinkowalczyk.adventara.npc.application.port.outbound.NpcDefinitionSource;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;

@@ -18,22 +18,22 @@ import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.A
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.AchievementTarget;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.QuestRequirements;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.SkillRequirements;
-import io.github.kevinkowalczyk.adventara.achievement.infrastructure.cache.AchievementCacheImpl;
-import io.github.kevinkowalczyk.adventara.achievement.application.port.AchievementDefinitionSource;
-import io.github.kevinkowalczyk.adventara.achievement.application.port.AchievementStateStore;
+import io.github.kevinkowalczyk.adventara.achievement.infrastructure.cache.AchievementCache;
+import io.github.kevinkowalczyk.adventara.achievement.application.port.outbound.AchievementDefinitionSource;
+import io.github.kevinkowalczyk.adventara.achievement.application.port.outbound.AchievementStateStore;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.requirement.CompletedQuestCategoriesProvider;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.requirement.CompletedQuestsProvider;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.requirement.SkillLevelProvider;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
-import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
+import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.quest.domain.enums.QuestType;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestCompletedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusQuery;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.skills.domain.events.LevelUpEvent;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.Skill;
@@ -52,7 +52,7 @@ class AchievementLoadReconciliationTest {
     @Test
     void sourceEventsDuringLoad_ShouldMergeByIdentityWithAnOlderLoadedSnapshot() {
         UUID player = UUID.randomUUID();
-        var cache = new AchievementCacheImpl(new PlayerDataCacheImpl());
+        var cache = new AchievementCache(new PlayerDataCache());
         var registry = new AchievementRegistry(Map.of("quests",
                 new Achievement("Quests", "Complete three quests", AchievementRank.BRONZE,
                         new QuestRequirements.Completed(3))));
@@ -83,7 +83,7 @@ class AchievementLoadReconciliationTest {
     @Test
     void skillAndCategoryEventsDuringLoad_ShouldNotConstructUnsupportedAggregateKeys() {
         UUID player = UUID.randomUUID();
-        var cache = new AchievementCacheImpl(new PlayerDataCacheImpl());
+        var cache = new AchievementCache(new PlayerDataCache());
         var skillTarget = new AchievementTarget.Skill(SkillType.MINING);
         var categoryTarget = new AchievementTarget.QuestCategory(QuestType.FIGHTING);
         var registry = new AchievementRegistry(Map.of(
@@ -132,7 +132,7 @@ class AchievementLoadReconciliationTest {
 
     @Test
     void observeSource_ShouldRejectActionFactsThatCouldBypassPersistentCounters() {
-        var cache = new AchievementCacheImpl(new PlayerDataCacheImpl());
+        var cache = new AchievementCache(new PlayerDataCache());
         var registry = new AchievementRegistry(Map.of());
         var service = new AchievementProgressService(cache, registry,
                 new AchievementSourceProgress(List.of()), Clock.systemUTC(),

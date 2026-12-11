@@ -98,7 +98,7 @@ Callers never receive the live `QuestProgress` tracker, so presentation and othe
 
 ## Cache design
 
-`QuestProgressCacheImpl` implements `QuestProgressStore` and uses concurrent maps at both player and quest level:
+`QuestProgressCache` implements `QuestProgressStore` and uses concurrent maps at both player and quest level:
 
 ```text
 UUID -> quest key -> QuestProgress

@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
-import io.github.kevinkowalczyk.adventara.npc.application.port.NpcQuestMenuPort;
+import io.github.kevinkowalczyk.adventara.npc.application.port.outbound.NpcQuestMenuPort;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import java.util.ArrayList;
 import java.util.List;

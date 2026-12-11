@@ -16,7 +16,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgr
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.listener.QuestProgressListener;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import java.util.HashMap;

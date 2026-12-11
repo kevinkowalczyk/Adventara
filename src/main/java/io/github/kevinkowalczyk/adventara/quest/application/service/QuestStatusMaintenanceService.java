@@ -1,8 +1,8 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
-import io.github.kevinkowalczyk.adventara.quest.application.port.QuestStatusRepository;
-import io.github.kevinkowalczyk.adventara.quest.application.port.QuestStatusStore;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestStatusRepository;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestStatusStore;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusAdministration;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusInitializer;

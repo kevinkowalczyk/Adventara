@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.skills.bukkit.adapter.passive;
 
 import io.github.kevinkowalczyk.adventara.skills.application.model.PassiveEffectResult;
-import io.github.kevinkowalczyk.adventara.skills.application.port.PassiveEffectPort;
+import io.github.kevinkowalczyk.adventara.skills.application.port.outbound.PassiveEffectPort;
 import io.github.kevinkowalczyk.adventara.skills.bukkit.passive.AbilityEffectRegistry;
 import io.github.kevinkowalczyk.adventara.skills.bukkit.passive.effects.AbilityEffect;
 import io.github.kevinkowalczyk.adventara.skills.domain.ability.model.AbilityType;

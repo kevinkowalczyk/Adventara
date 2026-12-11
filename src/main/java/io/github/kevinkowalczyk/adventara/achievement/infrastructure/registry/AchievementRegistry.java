@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.achievement.infrastructure.registry;
 
-import io.github.kevinkowalczyk.adventara.achievement.application.port.AchievementDefinitionSource;
+import io.github.kevinkowalczyk.adventara.achievement.application.port.outbound.AchievementDefinitionSource;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.definition.Achievement;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.AchievementProgressKey;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.AchievementRequirementType;

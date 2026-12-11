@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
-import io.github.kevinkowalczyk.adventara.skills.application.port.AbilityCooldownStore;
+import io.github.kevinkowalczyk.adventara.skills.application.port.outbound.AbilityCooldownStore;
 import io.github.kevinkowalczyk.adventara.skills.domain.ability.model.AbilityType;
 import java.time.Duration;
 import java.util.Comparator;

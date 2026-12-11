@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.quest.rewards.bukkit.adapter;
 
 import io.github.kevinkowalczyk.adventara.delivery.domain.ItemKey;
-import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.RewardItemTypeCatalog;
+import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.outbound.RewardItemTypeCatalog;
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
 import java.util.Objects;

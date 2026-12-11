@@ -24,8 +24,8 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.QuestArea
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
-import io.github.kevinkowalczyk.adventara.quest.application.port.QuestProgressStore;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventPublisher;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestProgressStore;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.shared.domain.DomainEvent;
 import java.util.*;
 import java.util.stream.Collectors;

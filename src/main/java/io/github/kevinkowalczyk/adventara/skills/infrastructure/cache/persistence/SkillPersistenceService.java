@@ -2,7 +2,20 @@ package io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.persisten
 
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerDataPart;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PreparedPlayerDataLoad;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
+import io.github.kevinkowalczyk.adventara.skills.domain.model.Skill;
+import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillSnapshot;
+import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
+import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.SkillCache;
+import io.github.kevinkowalczyk.adventara.skills.infrastructure.database.SkillsDao;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.jooq.exception.DataAccessException;
+import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
@@ -15,21 +28,44 @@ import java.util.concurrent.CompletableFuture;
  * individually or collectively, and removed from the cache when a player
  * leaves.</p>
  */
-public interface SkillPersistenceService extends PlayerDataPart {
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class SkillPersistenceService implements PlayerDataPart {
+
+    private final SkillCache skillCache;
+    private final SkillsDao skillsDao;
+
+    private final DatabaseWorker worker;
 
     /**
      * Loads the skills of the given player from persistent storage into the
      * in-memory cache.
      *
      * @param player the UUID of the player whose skills should be loaded
-      @return a {@link CompletableFuture} that completes when the Skills
+     * @return a {@link CompletableFuture} that completes when the skills
      *        have been loaded
      */
-    default CompletableFuture<Void> loadPlayer(UUID player) {
+    public CompletableFuture<Void> loadPlayer(UUID player) {
         return prepareLoad(player).thenAccept(PreparedPlayerDataLoad::apply);
     }
 
-    CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player);
+    @Override
+    public CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player) {
+        return worker.submit(() -> {
+            try {
+                Map<SkillType, Skill> skills = skillsDao.getSkills(player);
+                return () -> skillCache.putAll(player, skills);
+            } catch (DataAccessException e) {
+                log.error(
+                        "Failed to load skills for player {}",
+                        player,
+                        e
+                );
+                throw e;
+            }
+        });
+    }
 
     /**
      * Saves the cached skills of the given player to persistent storage.
@@ -39,7 +75,31 @@ public interface SkillPersistenceService extends PlayerDataPart {
      *
      * @param player the UUID of the player whose skills should be saved
      */
-    void savePlayer(UUID player);
+    @Override
+    public void savePlayer(UUID player) {
+        List<Skill> skills = skillCache.getSkills(player).orElse(null);
+        if (skills == null) {
+            return;
+        }
+
+        List<SkillSnapshot> skillsToSave = skills.stream()
+                .map(Skill::snapshot)
+                .toList();
+
+        try {
+            skillsDao.saveSkills(
+                    player,
+                    skillsToSave
+            );
+        } catch (DataAccessException e) {
+            log.error(
+                    "Failed to save skills for player {}",
+                    player,
+                    e
+            );
+            throw e;
+        }
+    }
 
     /**
      * Saves the cached skills of all currently cached players to persistent
@@ -50,7 +110,28 @@ public interface SkillPersistenceService extends PlayerDataPart {
      * even if another player fails. After all attempts, accumulated failures
      * are reported through a single runtime exception.</p>
      */
-    void saveAll();
+    public void saveAll() {
+        worker.call(() -> {
+            Map<UUID, Map<SkillType, Skill>> skills = skillCache.getAllCached();
+            List<Exception> failures = new ArrayList<>();
+
+            skills.forEach((player, ignored) -> {
+                try {
+                    savePlayer(player);
+                } catch (Exception ex) {
+                    log.error(
+                            "Failed to save skills for player {}",
+                            player,
+                            ex
+                    );
+                    failures.add(ex);
+                }
+            });
+
+            throwIfAnySaveFailed(failures);
+            return null;
+        });
+    }
 
     /**
      * Removes the given player and their skills from the in-memory cache.
@@ -61,5 +142,19 @@ public interface SkillPersistenceService extends PlayerDataPart {
      *
      * @param player the UUID of the player to remove from the cache
      */
-    void unloadPlayer(UUID player);
+    @Override
+    public void unloadPlayer(UUID player) {
+        skillCache.remove(player);
+    }
+
+    private void throwIfAnySaveFailed(List<Exception> failures) {
+        if (failures.isEmpty()) {
+            return;
+        }
+
+        IllegalStateException aggregate =
+                new IllegalStateException("Failed to save skills for one or more players");
+        failures.forEach(aggregate::addSuppressed);
+        throw aggregate;
+    }
 }

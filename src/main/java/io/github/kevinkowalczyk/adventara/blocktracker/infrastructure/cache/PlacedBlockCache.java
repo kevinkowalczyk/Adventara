@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.blocktracker.infrastructure.cache;
 
-import io.github.kevinkowalczyk.adventara.blocktracker.application.port.PlacedBlockStore;
+import io.github.kevinkowalczyk.adventara.blocktracker.application.port.outbound.PlacedBlockStore;
 import io.github.kevinkowalczyk.adventara.blocktracker.domain.BlockPlacementStatus;
 import io.github.kevinkowalczyk.adventara.blocktracker.domain.BlockPosition;
 import io.github.kevinkowalczyk.adventara.blocktracker.domain.TrackedChunk;
@@ -29,7 +29,7 @@ import java.util.function.LongSupplier;
  * persistence acknowledges them.
  */
 @Component
-public class PlacedBlockCache implements PlacedBlockStore {
+public final class PlacedBlockCache implements PlacedBlockStore {
 
     private static final int STRIPE_COUNT = 64;
 

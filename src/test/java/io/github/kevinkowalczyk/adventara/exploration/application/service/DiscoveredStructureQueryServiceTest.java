@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import io.github.kevinkowalczyk.adventara.exploration.application.port.DiscoveryStore;
+import io.github.kevinkowalczyk.adventara.exploration.application.port.outbound.DiscoveryStore;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureDiscovery;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import java.util.HashMap;

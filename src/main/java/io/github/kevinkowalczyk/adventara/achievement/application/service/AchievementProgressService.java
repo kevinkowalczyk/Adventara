@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.achievement.application.service;
 
-import io.github.kevinkowalczyk.adventara.achievement.application.port.AchievementDefinitionSource;
-import io.github.kevinkowalczyk.adventara.achievement.application.port.AchievementStateStore;
+import io.github.kevinkowalczyk.adventara.achievement.application.port.outbound.AchievementDefinitionSource;
+import io.github.kevinkowalczyk.adventara.achievement.application.port.outbound.AchievementStateStore;
 import io.github.kevinkowalczyk.adventara.achievement.application.port.inbound.AchievementLoadCompletion;
 import io.github.kevinkowalczyk.adventara.achievement.application.port.inbound.AchievementProgressRecorder;
 import io.github.kevinkowalczyk.adventara.achievement.domain.events.AchievementProgressChangedEvent;
@@ -14,7 +14,7 @@ import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.A
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.AchievementTarget;
 import io.github.kevinkowalczyk.adventara.achievement.domain.service.AchievementEvaluator;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventPublisher;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;

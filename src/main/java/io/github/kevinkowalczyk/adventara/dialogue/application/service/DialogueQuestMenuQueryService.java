@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.dialogue.application.service;
 
-import io.github.kevinkowalczyk.adventara.dialogue.application.port.DialogueDefinitionSource;
+import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.DialogueDefinitionSource;
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.inbound.DialogueQuestMenuQuery;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueAction;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.condition.ConditionContext;

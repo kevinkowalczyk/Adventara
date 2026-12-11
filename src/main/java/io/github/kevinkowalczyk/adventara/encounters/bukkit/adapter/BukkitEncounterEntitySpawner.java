@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.encounters.bukkit.adapter;
 
 import io.github.kevinkowalczyk.adventara.PlatformTaskScheduler;
-import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterEntitySpawner;
+import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterEntitySpawner;
 import io.github.kevinkowalczyk.adventara.encounters.domain.exception.EncounterSpawnException;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterCenter;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterSpawn;

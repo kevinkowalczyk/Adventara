@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.registry;
 
-import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterDefinitionSource;
+import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterDefinitionSource;
 import io.github.kevinkowalczyk.adventara.encounters.domain.exception.EncounterException;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.Encounter;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.loader.EncounterLoader;

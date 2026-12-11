@@ -5,7 +5,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
-import io.github.kevinkowalczyk.adventara.quest.application.port.QuestProgressStore;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestProgressStore;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestProgressQuery;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestProgressRecorder;
@@ -18,7 +18,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.milestone.MilestonePolicy;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventPublisher;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;

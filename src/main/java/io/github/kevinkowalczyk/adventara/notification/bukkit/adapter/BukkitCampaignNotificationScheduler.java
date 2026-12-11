@@ -2,7 +2,7 @@ package io.github.kevinkowalczyk.adventara.notification.bukkit.adapter;
 
 import io.github.kevinkowalczyk.adventara.PlatformTaskScheduler;
 import io.github.kevinkowalczyk.adventara.TaskHandle;
-import io.github.kevinkowalczyk.adventara.notification.application.port.CampaignNotificationScheduler;
+import io.github.kevinkowalczyk.adventara.notification.application.port.outbound.CampaignNotificationScheduler;
 import java.time.Duration;
 import java.util.Objects;
 import java.util.UUID;

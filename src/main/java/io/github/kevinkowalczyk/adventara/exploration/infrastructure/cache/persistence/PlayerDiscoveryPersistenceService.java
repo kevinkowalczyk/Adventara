@@ -1,19 +1,36 @@
 package io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.persistence;
 
+import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureDiscovery;
+import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
+import io.github.kevinkowalczyk.adventara.exploration.infrastructure.database.ExplorationDao;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerDataPart;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PreparedPlayerDataLoad;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.jooq.exception.DataAccessException;
+import org.springframework.stereotype.Service;
 
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Loads, saves and unloads discovered structures as one part of a player's
- * coordinated persistent data.
+ * Database-backed persistence for the player discovery cache. Queries execute
+ * on the shared database worker, while prepared loads are only applied
+ * by the player-data load coordinator after its generation check succeeds.
  */
-public interface PlayerDiscoveryPersistenceService extends PlayerDataPart {
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class PlayerDiscoveryPersistenceService implements PlayerDataPart {
+
+    private final PlayerDiscoveryCache discoveryCache;
+    private final ExplorationDao explorationDao;
+
+    private final DatabaseWorker worker;
 
     /** Loads and immediately applies a player's persisted discoveries. */
-    default CompletableFuture<Void> loadPlayer(UUID player) {
+    public CompletableFuture<Void> loadPlayer(UUID player) {
         return prepareLoad(player).thenAccept(PreparedPlayerDataLoad::apply);
     }
 
@@ -21,15 +38,84 @@ public interface PlayerDiscoveryPersistenceService extends PlayerDataPart {
      * Reads discoveries asynchronously and returns a deferred cache mutation,
      * allowing the player-data coordinator to reject stale login loads.
      */
-    CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player);
+    @Override
+    public CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player) {
+        return worker.submit(() -> {
+            try {
+                Map<UUID, Set<StructureDiscovery>> discoveries = explorationDao.getAll(player);
+                return () -> discoveryCache.replaceAll(player, discoveries);
+            } catch (Exception e) {
+                log.error(
+                        "Failed to load discoveries for player {}",
+                        player,
+                        e
+                );
+                throw e;
+            }
+        });
+    }
 
     /** Persists an immutable snapshot of one player's cached discoveries. */
-    void savePlayer(UUID player);
+    @Override
+    public void savePlayer(UUID player) {
+        Map<UUID, Set<StructureDiscovery>> discoveries = discoveryCache.getAll(player);
+
+        if (discoveries.isEmpty()) {
+            return;
+        }
+
+        try {
+            for (Map.Entry<UUID, Set<StructureDiscovery>> entry : discoveries.entrySet()) {
+                explorationDao.insertAll(player, entry.getKey(), entry.getValue());
+            }
+        } catch (DataAccessException e) {
+            log.error(
+                    "Failed to save discoveries for player {}",
+                    player,
+                    e
+            );
+            throw e;
+        }
+    }
 
     /** Saves every player currently present in the discovery cache. */
-    void saveAll();
+    public void saveAll() {
+        worker.call(() -> {
+            Map<UUID, Map<UUID, Set<StructureDiscovery>>> discoveries = discoveryCache.getAllCached();
+            List<Exception> failures = new ArrayList<>();
+
+            discoveries.forEach((player, ignored) -> {
+                try {
+                    savePlayer(player);
+                } catch (Exception e) {
+                    log.error(
+                            "Failed to save discoveries for player {}",
+                            player,
+                            e
+                    );
+                    failures.add(e);
+                }
+            });
+
+            throwIfAnySaveFailed(failures);
+            return null;
+        });
+    }
 
     /** Removes one player's discovery data from memory without deleting it. */
-    void unloadPlayer(UUID player);
+    @Override
+    public void unloadPlayer(UUID player) {
+        discoveryCache.remove(player);
+    }
 
+    private void throwIfAnySaveFailed(List<Exception> failures) {
+        if (failures.isEmpty()) {
+            return;
+        }
+
+        IllegalStateException aggregate =
+                new IllegalStateException("Failed to save discoveries for one or more players");
+        failures.forEach(aggregate::addSuppressed);
+        throw aggregate;
+    }
 }

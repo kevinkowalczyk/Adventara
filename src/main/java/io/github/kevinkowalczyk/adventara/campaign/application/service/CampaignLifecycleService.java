@@ -2,7 +2,7 @@ package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
-import io.github.kevinkowalczyk.adventara.campaign.application.port.CampaignStateStore;
+import io.github.kevinkowalczyk.adventara.campaign.application.port.outbound.CampaignStateStore;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignCompletionUseCase;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignInteractionUseCase;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignUnlockUseCase;
@@ -17,7 +17,7 @@ import io.github.kevinkowalczyk.adventara.campaign.domain.events.CampaignUntrack
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
 import io.github.kevinkowalczyk.adventara.campaign.domain.service.CampaignRequirementEvaluator;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestUnlockUseCase;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventPublisher;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;

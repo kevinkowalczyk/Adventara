@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
-import io.github.kevinkowalczyk.adventara.quest.application.port.QuestProgressStore;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestProgressStore;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
 import java.util.HashMap;
 import java.util.HashSet;

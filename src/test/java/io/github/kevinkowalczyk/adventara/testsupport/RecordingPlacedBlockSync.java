@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
-import io.github.kevinkowalczyk.adventara.blocktracker.application.port.PlacedBlockSync;
+import io.github.kevinkowalczyk.adventara.blocktracker.application.port.outbound.PlacedBlockSync;
 
 import java.util.concurrent.atomic.AtomicInteger;
 

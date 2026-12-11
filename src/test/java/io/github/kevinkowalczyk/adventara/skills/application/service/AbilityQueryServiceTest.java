@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import io.github.kevinkowalczyk.adventara.skills.application.port.ActiveAbilityEffectStore;
+import io.github.kevinkowalczyk.adventara.skills.application.port.outbound.ActiveAbilityEffectStore;
 import io.github.kevinkowalczyk.adventara.skills.domain.ability.definition.AbilityDefinition;
 import io.github.kevinkowalczyk.adventara.skills.domain.ability.model.AbilityType;
 import io.github.kevinkowalczyk.adventara.skills.domain.ability.model.AbilityValue;

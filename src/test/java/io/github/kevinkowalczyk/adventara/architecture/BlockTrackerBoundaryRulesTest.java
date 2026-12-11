@@ -24,7 +24,7 @@ class BlockTrackerBoundaryRulesTest {
                     "blocktracker application services, outbound ports, infrastructure or platform code",
                     type -> {
                         String packageName = type.getPackageName();
-                        return packageName.equals(BLOCKTRACKER + ".application.port")
+                        return packageName.equals(BLOCKTRACKER + ".application.port.outbound")
                                 || packageName.startsWith(BLOCKTRACKER + ".application.service")
                                 || packageName.startsWith(BLOCKTRACKER + ".infrastructure")
                                 || packageName.startsWith(BLOCKTRACKER + ".bukkit");
@@ -44,7 +44,7 @@ class BlockTrackerBoundaryRulesTest {
             .that().resideInAPackage(BLOCKTRACKER + ".bukkit..")
             .should().dependOnClassesThat().resideInAnyPackage(
                     BLOCKTRACKER + ".infrastructure..", BLOCKTRACKER + ".application.service..",
-                    BLOCKTRACKER + ".application.port")
+                    BLOCKTRACKER + ".application.port.outbound")
             .because("platform adapters translate events into inbound port calls");
 
     @ArchTest

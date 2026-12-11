@@ -134,7 +134,7 @@ and encounter definition key. `put` marks the existing `PlayerDataCache` dirty o
 when a status changes. `putAll` merges loaded data without overwriting cached
 values or creating a dirty mark; empty loads do not create a player entry.
 
-`EncounterCacheImpl` serializes mutations per player with `ConcurrentMap.compute`
+`EncounterCache` serializes mutations per player with `ConcurrentMap.compute`
 and publishes immutable inner maps. Reads and removal return detached immutable
 snapshots, and `getAllCached` also freezes the outer map. Each player's snapshot is
 consistent, but the combined snapshot is not globally atomic across players.
@@ -150,7 +150,7 @@ versus changes, duplicate changes and removal versus loading and snapshot reads.
 
 `EncounterPersistenceService.prepareLoad` reads statuses on the shared
 `DatabaseWorker` and returns a `PreparedPlayerDataLoad` without mutating the
-cache. `PlayerDataPersistenceServiceImpl` waits for all prepared feature loads,
+cache. `PlayerDataPersistenceService` waits for all prepared feature loads,
 then publishes them through `PlayerLoadCoordinator.applyIfCurrent`. A logout or
 new login invalidates the older generation. A failed read propagates instead of
 creating empty data or applying partial feature loads.

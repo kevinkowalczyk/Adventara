@@ -8,7 +8,7 @@ import static org.mockito.Mockito.when;
 
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.inbound.DialogueConversationUseCase;
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.inbound.DialogueSessionQuery;
-import io.github.kevinkowalczyk.adventara.npc.application.port.NpcQuestMenuPort;
+import io.github.kevinkowalczyk.adventara.npc.application.port.outbound.NpcQuestMenuPort;
 import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;

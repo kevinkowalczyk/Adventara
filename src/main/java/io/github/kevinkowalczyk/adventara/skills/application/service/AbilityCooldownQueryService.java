@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.skills.application.service;
 
-import io.github.kevinkowalczyk.adventara.skills.application.port.AbilityCooldownStore;
+import io.github.kevinkowalczyk.adventara.skills.application.port.outbound.AbilityCooldownStore;
 import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.AbilityCooldownQuery;
 import io.github.kevinkowalczyk.adventara.skills.domain.ability.model.AbilityType;
 import java.time.Duration;

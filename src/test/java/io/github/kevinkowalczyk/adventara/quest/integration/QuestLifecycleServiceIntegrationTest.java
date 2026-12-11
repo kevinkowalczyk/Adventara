@@ -9,7 +9,7 @@ import io.github.kevinkowalczyk.adventara.TestConfig;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestInteractionEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestReadyEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
-import io.github.kevinkowalczyk.adventara.quest.application.port.QuestStatusStore;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestStatusStore;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusQuery;
 import java.util.Optional;
 import java.util.UUID;

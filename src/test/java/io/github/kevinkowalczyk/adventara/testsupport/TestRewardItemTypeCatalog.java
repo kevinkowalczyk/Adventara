@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
 import io.github.kevinkowalczyk.adventara.delivery.domain.ItemKey;
-import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.RewardItemTypeCatalog;
+import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.outbound.RewardItemTypeCatalog;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.Arrays;

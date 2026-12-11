@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.registry;
 
-import io.github.kevinkowalczyk.adventara.dialogue.application.port.DialogueDefinitionSource;
+import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.DialogueDefinitionSource;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.exception.DialogueException;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueId;

@@ -11,7 +11,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.kevinkowalczyk.adventara.campaign.application.port.CampaignStatusRepository;
+import io.github.kevinkowalczyk.adventara.campaign.application.port.outbound.CampaignStatusRepository;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignRepository;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;

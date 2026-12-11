@@ -4,7 +4,7 @@ import io.github.kevinkowalczyk.adventara.PlatformTaskScheduler;
 import io.github.kevinkowalczyk.adventara.TaskHandle;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerJoinedEvent;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerLeftEvent;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.AbilityStateRetention;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;

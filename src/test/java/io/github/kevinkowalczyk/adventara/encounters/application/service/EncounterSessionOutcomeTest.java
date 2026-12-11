@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.encounters.application.service;
 
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
-import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterStartFeedback;
+import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterStartFeedback;
 import io.github.kevinkowalczyk.adventara.encounters.application.service.EncounterOutcomeService;
 import io.github.kevinkowalczyk.adventara.encounters.application.service.EncounterStatusQueryService;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -24,14 +24,14 @@ import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatu
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterWave;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterOutcome;
 import io.github.kevinkowalczyk.adventara.encounters.application.model.EncounterStartResult;
-import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.EncounterCacheImpl;
+import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.EncounterCache;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.listener.EncounterOutcomeListener;
-import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterDefinitionSource;
+import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterDefinitionSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
-import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
+import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.testsupport.ConcurrentTestActions;
 import io.github.kevinkowalczyk.adventara.testsupport.TestEncounterEntitySpawner;
@@ -55,8 +55,8 @@ public class EncounterSessionOutcomeTest {
     private final UUID player = UUID.randomUUID();
     private final EventBus events = new EventBus();
     private final PlayerLoadCoordinator playerLoads = new PlayerLoadCoordinator();
-    private final PlayerDataCacheImpl dirty = new PlayerDataCacheImpl();
-    private final EncounterCacheImpl cache = new EncounterCacheImpl(dirty);
+    private final PlayerDataCache dirty = new PlayerDataCache();
+    private final EncounterCache cache = new EncounterCache(dirty);
     private final EncounterDefinitionSource registry = mock(EncounterDefinitionSource.class);
     private final TestEncounterEntitySpawner spawner = spy(new TestEncounterEntitySpawner());
     private final TestPlatformTaskScheduler scheduler = new TestPlatformTaskScheduler();

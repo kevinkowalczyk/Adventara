@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.blocktracker.infrastructure.persistence;
 
-import io.github.kevinkowalczyk.adventara.blocktracker.application.port.PlacedBlockSync;
+import io.github.kevinkowalczyk.adventara.blocktracker.application.port.outbound.PlacedBlockSync;
 import io.github.kevinkowalczyk.adventara.blocktracker.infrastructure.cache.PlacedBlockCache;
 import io.github.kevinkowalczyk.adventara.blocktracker.infrastructure.cache.PlacedBlockCache.ChunkAddress;
 import io.github.kevinkowalczyk.adventara.blocktracker.infrastructure.cache.PlacedBlockCache.ChunkLoad;

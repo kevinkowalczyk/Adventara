@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
-import io.github.kevinkowalczyk.adventara.achievement.application.port.AchievementRequirementProvider;
+import io.github.kevinkowalczyk.adventara.achievement.application.port.outbound.AchievementRequirementProvider;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.AchievementProgressKey;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import java.util.Arrays;

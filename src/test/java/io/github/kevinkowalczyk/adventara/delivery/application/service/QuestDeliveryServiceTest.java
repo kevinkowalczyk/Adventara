@@ -4,7 +4,7 @@ import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.delivery.domain.ItemKey;
 import io.github.kevinkowalczyk.adventara.delivery.domain.RemovalResult;
-import io.github.kevinkowalczyk.adventara.delivery.application.port.PlayerItemGateway;
+import io.github.kevinkowalczyk.adventara.delivery.application.port.outbound.PlayerItemGateway;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.DeliveryObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;

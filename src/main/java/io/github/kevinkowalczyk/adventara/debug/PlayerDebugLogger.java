@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.debug;
 
 import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerEvent;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import java.util.Set;

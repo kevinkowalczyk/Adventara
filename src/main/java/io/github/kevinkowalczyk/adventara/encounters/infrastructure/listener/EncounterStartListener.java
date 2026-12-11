@@ -2,7 +2,7 @@ package io.github.kevinkowalczyk.adventara.encounters.infrastructure.listener;
 
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterStartUseCase;
 import io.github.kevinkowalczyk.adventara.encounters.domain.events.EncounterStartRequestedEvent;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;

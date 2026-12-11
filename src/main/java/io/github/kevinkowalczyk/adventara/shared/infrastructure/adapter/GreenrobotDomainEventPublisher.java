@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter;
 
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventPublisher;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.shared.domain.DomainEvent;
 import java.util.Objects;
 import org.greenrobot.eventbus.EventBus;

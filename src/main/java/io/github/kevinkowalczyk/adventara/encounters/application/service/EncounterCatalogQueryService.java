@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.encounters.application.service;
 
-import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterDefinitionSource;
+import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterDefinitionSource;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterCatalogQuery;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;

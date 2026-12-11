@@ -16,7 +16,7 @@ import io.github.kevinkowalczyk.adventara.campaign.bukkit.menu.card.CampaignGuid
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignRepository;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
-import io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.CampaignCacheImpl;
+import io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.CampaignCache;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.listener.CampaignListener;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.parser.YamlCampaignParserImpl;
 import io.github.kevinkowalczyk.adventara.dialogue.application.service.DialogueQuestMenuQueryService;
@@ -32,7 +32,7 @@ import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.map
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.parser.DialogueParserYamlImpl;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterStatusQuery;
 import io.github.kevinkowalczyk.adventara.notification.application.model.Notification;
-import io.github.kevinkowalczyk.adventara.notification.application.port.CampaignNotificationScheduler;
+import io.github.kevinkowalczyk.adventara.notification.application.port.outbound.CampaignNotificationScheduler;
 import io.github.kevinkowalczyk.adventara.notification.application.service.CampaignTransitionNotificationService;
 import io.github.kevinkowalczyk.adventara.notification.application.service.NotificationFactory;
 import io.github.kevinkowalczyk.adventara.notification.bukkit.listener.CampaignTransitionNotificationListener;
@@ -43,7 +43,7 @@ import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.InMemory
 import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.mapper.NpcDefinitionMapper;
 import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.parser.NpcParserImpl;
 import io.github.kevinkowalczyk.adventara.playerdata.application.port.inbound.PlayerDataReadinessQuery;
-import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
+import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerDataReadiness;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerDataReadinessState;
 import io.github.kevinkowalczyk.adventara.quest.application.service.NpcQuestOfferQueryService;
@@ -64,7 +64,7 @@ import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser.RequirementFactory;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser.YamlQuestParserImpl;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.listener.QuestLifecycleEventListener;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.QuestStatusCacheImpl;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.QuestStatusCache;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.SkillSnapshotQuery;
@@ -106,9 +106,9 @@ class BundledCampaignGuidanceTest {
     private List<NpcDefinition> npcDefinitions;
     private final PlayerDataReadinessQuery readiness = mock(PlayerDataReadinessQuery.class);
     private final Map<QuestId, Quest> quests = new LinkedHashMap<>();
-    private final PlayerDataCacheImpl playerData = new PlayerDataCacheImpl();
-    private final CampaignCacheImpl campaignCache = new CampaignCacheImpl(playerData);
-    private final QuestStatusCacheImpl questStatuses = new QuestStatusCacheImpl(playerData);
+    private final PlayerDataCache playerData = new PlayerDataCache();
+    private final CampaignCache campaignCache = new CampaignCache(playerData);
+    private final QuestStatusCache questStatuses = new QuestStatusCache(playerData);
     private CampaignStateQueryService campaignState;
     private CampaignLifecycleService campaignLifecycle;
     private CampaignGuidanceQuery guidanceQuery;

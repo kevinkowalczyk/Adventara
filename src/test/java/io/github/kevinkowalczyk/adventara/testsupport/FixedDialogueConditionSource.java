@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
-import io.github.kevinkowalczyk.adventara.dialogue.application.port.DialogueConditionSource;
+import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.DialogueConditionSource;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.condition.ConditionContext;
 import java.util.ArrayDeque;
 import java.util.Deque;

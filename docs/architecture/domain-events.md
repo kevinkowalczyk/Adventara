@@ -10,8 +10,8 @@ or reflection-based dispatch layer maintained by Adventara.
 | Type                                                               | Responsibility                             |
 |--------------------------------------------------------------------|--------------------------------------------|
 | `shared.domain.DomainEvent`                                        | Neutral marker for published domain events |
-| `shared.application.port.DomainEventPublisher`                     | Publish an event without knowing the bus   |
-| `shared.application.port.DomainEventSubscriptions`                 | Register a native annotated listener       |
+| `shared.application.port.outbound.DomainEventPublisher`                     | Publish an event without knowing the bus   |
+| `shared.application.port.outbound.DomainEventSubscriptions`                 | Register a native annotated listener       |
 | `shared.infrastructure.adapter.GreenrobotDomainEventPublisher`     | Delegate publication to greenrobot         |
 | `shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions` | Own native registration and unregistration |
 

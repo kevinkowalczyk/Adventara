@@ -5,7 +5,7 @@ import io.github.kevinkowalczyk.adventara.encounters.domain.events.EncounterSess
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterSession;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterSessionState;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterWaveProgress;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;

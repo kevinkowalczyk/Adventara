@@ -5,7 +5,7 @@ import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.Data
 import io.github.kevinkowalczyk.adventara.testsupport.DatabaseWorkers;
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
 import io.github.kevinkowalczyk.adventara.playerdata.application.port.inbound.PlayerLoginUseCase;
-import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterStartFeedback;
+import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterStartFeedback;
 import io.github.kevinkowalczyk.adventara.encounters.application.service.EncounterOutcomeService;
 import io.github.kevinkowalczyk.adventara.encounters.application.service.EncounterStatusQueryService;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -18,7 +18,7 @@ import io.github.kevinkowalczyk.adventara.achievement.infrastructure.cache.persi
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignUnlockUseCase;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.persistence.CampaignPersistenceService;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignStatusInitializer;
-import io.github.kevinkowalczyk.adventara.encounters.application.port.EncounterEntitySpawner;
+import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterEntitySpawner;
 import io.github.kevinkowalczyk.adventara.encounters.application.service.EncounterSessionService;
 import io.github.kevinkowalczyk.adventara.encounters.application.service.EncounterSessionService;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.database.EncounterDao;
@@ -32,8 +32,8 @@ import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.Encoun
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterSession;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterSessionState;
 import io.github.kevinkowalczyk.adventara.encounters.application.model.EncounterStartResult;
-import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.EncounterCacheImpl;
-import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceServiceImpl;
+import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.EncounterCache;
+import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceService;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.listener.EncounterOutcomeListener;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.listener.EncounterStartListener;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.loader.EncounterLoaderYamlImpl;
@@ -49,19 +49,19 @@ import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.persi
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
-import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
+import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerLeftEvent;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataLoader;
-import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceServiceImpl;
+import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataUnloader;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
-import io.github.kevinkowalczyk.adventara.quest.application.port.QuestSourceCatalog;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestSourceCatalog;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestUnlockUseCase;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusInitializer;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.persistence.QuestProgressPersistenceService;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.persistence.QuestStatusPersistenceService;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventPublisher;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.persistence.SkillPersistenceService;
@@ -107,7 +107,7 @@ public class EncounterE2ETest extends DatabaseIntegrationTest {
 
     @Autowired private EventBus events;
     @Autowired private EncounterSessionService encounters;
-    @Autowired private EncounterCacheImpl cache;
+    @Autowired private EncounterCache cache;
     @Autowired private EncounterDao dao;
     @Autowired private EncounterDefinitionRegistrar registrar;
     @Autowired private PlayerLoadCoordinator loads;
@@ -344,12 +344,12 @@ public class EncounterE2ETest extends DatabaseIntegrationTest {
 
     @Profile("encounter-e2e-test")
     @Configuration(proxyBeanMethods = false)
-    @Import({DatabaseIntegrationTestConfig.class, PlayerDataCacheImpl.class,
-            PlayerLoadCoordinator.class, EncounterCacheImpl.class,
-            EncounterDefinitionRegistrar.class, EncounterPersistenceServiceImpl.class,
+    @Import({DatabaseIntegrationTestConfig.class, PlayerDataCache.class,
+            PlayerLoadCoordinator.class, EncounterCache.class,
+            EncounterDefinitionRegistrar.class, EncounterPersistenceService.class,
             EncounterOutcomeService.class, EncounterStatusQueryService.class,
             EncounterOutcomeListener.class, EncounterSessionService.class, EncounterStartListener.class,
-            PlayerDataPersistenceServiceImpl.class, PlayerDataLoader.class, PlayerDataUnloader.class,
+            PlayerDataPersistenceService.class, PlayerDataLoader.class, PlayerDataUnloader.class,
             PlayerLoginService.class,
             EncounterLoaderYamlImpl.class, EncounterParserYamlImpl.class, EncounterValidatorImpl.class,
             EncounterFieldsRule.class, EncounterSpawnRule.class, EncounterWavesRule.class,

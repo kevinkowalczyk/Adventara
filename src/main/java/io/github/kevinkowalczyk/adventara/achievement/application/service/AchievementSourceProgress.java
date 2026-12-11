@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.achievement.application.service;
 
-import io.github.kevinkowalczyk.adventara.achievement.application.port.AchievementRequirementProvider;
+import io.github.kevinkowalczyk.adventara.achievement.application.port.outbound.AchievementRequirementProvider;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.player.AchievementPlayerState;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.AchievementProgressKey;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.AchievementRequirementType;

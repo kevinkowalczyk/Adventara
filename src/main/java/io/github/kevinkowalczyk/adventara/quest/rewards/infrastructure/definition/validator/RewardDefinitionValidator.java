@@ -2,7 +2,7 @@ package io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.definiti
 
 import io.github.kevinkowalczyk.adventara.delivery.domain.ItemKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.enums.RewardType;
-import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.RewardItemTypeCatalog;
+import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.outbound.RewardItemTypeCatalog;
 import io.github.kevinkowalczyk.adventara.quest.rewards.domain.RewardItem;
 import io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.definition.config.RewardFileConfig;
 import io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.definition.config.RewardItemConfig;

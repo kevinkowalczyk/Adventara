@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
-import io.github.kevinkowalczyk.adventara.skills.application.port.SkillStore;
+import io.github.kevinkowalczyk.adventara.skills.application.port.outbound.SkillStore;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.Skill;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
 import java.util.HashMap;

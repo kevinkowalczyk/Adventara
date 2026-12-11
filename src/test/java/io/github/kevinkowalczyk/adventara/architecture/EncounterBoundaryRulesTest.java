@@ -35,7 +35,7 @@ class EncounterBoundaryRulesTest {
                     "encounter application services, outbound ports, infrastructure or platform code",
                     type -> {
                         String packageName = type.getPackageName();
-                        return packageName.equals(ENCOUNTERS + ".application.port")
+                        return packageName.equals(ENCOUNTERS + ".application.port.outbound")
                                 || packageName.startsWith(ENCOUNTERS + ".application.service")
                                 || packageName.startsWith(ENCOUNTERS + ".infrastructure")
                                 || packageName.startsWith(ENCOUNTERS + ".bukkit");
@@ -55,7 +55,7 @@ class EncounterBoundaryRulesTest {
             .should().dependOnClassesThat().resideInAnyPackage(
                     ENCOUNTERS + ".infrastructure..", ENCOUNTERS + ".application.service..")
             .orShould().dependOnClassesThat().haveFullyQualifiedName(
-                    ENCOUNTERS + ".application.port.EncounterStartFeedback")
+                    ENCOUNTERS + ".application.port.outbound.EncounterStartFeedback")
             .because("platform listeners translate events into inbound port calls; feedback is the "
                     + "use case's responsibility");
 

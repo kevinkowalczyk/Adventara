@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.listener;
 
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestUnlockUseCase;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.skills.domain.events.LevelUpEvent;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;

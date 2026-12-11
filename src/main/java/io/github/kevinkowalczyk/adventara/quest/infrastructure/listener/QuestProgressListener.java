@@ -3,7 +3,7 @@ package io.github.kevinkowalczyk.adventara.quest.infrastructure.listener;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.BlockBrokenEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.EntityKillEvent;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestProgressRecorder;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;

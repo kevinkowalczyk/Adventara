@@ -22,8 +22,8 @@ import io.github.kevinkowalczyk.adventara.notification.application.model.Campaig
 import io.github.kevinkowalczyk.adventara.notification.application.model.CampaignTransition.Kind;
 import io.github.kevinkowalczyk.adventara.notification.application.model.Notification;
 import io.github.kevinkowalczyk.adventara.notification.application.model.NotificationPriority;
-import io.github.kevinkowalczyk.adventara.notification.application.port.CampaignNotificationScheduler;
-import io.github.kevinkowalczyk.adventara.notification.application.port.GuidanceNotificationOutput;
+import io.github.kevinkowalczyk.adventara.notification.application.port.outbound.CampaignNotificationScheduler;
+import io.github.kevinkowalczyk.adventara.notification.application.port.outbound.GuidanceNotificationOutput;
 import io.github.kevinkowalczyk.adventara.playerdata.application.port.inbound.PlayerDataReadinessQuery;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerDataReadiness;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerDataReadinessState;

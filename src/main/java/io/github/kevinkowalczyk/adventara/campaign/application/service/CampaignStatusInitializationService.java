@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
-import io.github.kevinkowalczyk.adventara.campaign.application.port.CampaignStateStore;
-import io.github.kevinkowalczyk.adventara.campaign.application.port.CampaignStatusRepository;
+import io.github.kevinkowalczyk.adventara.campaign.application.port.outbound.CampaignStateStore;
+import io.github.kevinkowalczyk.adventara.campaign.application.port.outbound.CampaignStatusRepository;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignStatusInitializer;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignRepository;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;

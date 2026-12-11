@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.status.database;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
-import io.github.kevinkowalczyk.adventara.quest.application.port.QuestStatusRepository;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestStatusRepository;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.database.model.QuestStatusSqlRecord;
 

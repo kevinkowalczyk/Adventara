@@ -5,7 +5,7 @@ import io.github.kevinkowalczyk.adventara.skills.application.model.PassiveEffect
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import io.github.kevinkowalczyk.adventara.skills.application.port.PassiveEffectPort;
+import io.github.kevinkowalczyk.adventara.skills.application.port.outbound.PassiveEffectPort;
 import io.github.kevinkowalczyk.adventara.skills.domain.ability.definition.AbilityDefinition;
 import io.github.kevinkowalczyk.adventara.skills.domain.ability.model.AbilityType;
 import io.github.kevinkowalczyk.adventara.skills.domain.ability.model.AbilityValue;

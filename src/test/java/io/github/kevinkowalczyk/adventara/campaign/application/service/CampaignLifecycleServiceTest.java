@@ -18,7 +18,7 @@ import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignRequirem
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignType;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Completion;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestUnlockUseCase;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventPublisher;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignStateStore;
 import java.util.ArrayList;
 import java.util.Collection;

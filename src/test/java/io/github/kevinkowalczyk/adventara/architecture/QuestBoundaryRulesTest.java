@@ -28,7 +28,7 @@ class QuestBoundaryRulesTest {
     private static final DescribedPredicate<JavaClass> QUEST_INTERNALS =
             DescribedPredicate.describe("quest application services, outbound ports or infrastructure", type -> {
                 String packageName = type.getPackageName();
-                boolean outboundPort = packageName.equals(QUEST + ".application.port")
+                boolean outboundPort = packageName.equals(QUEST + ".application.port.outbound")
                         && !type.getSimpleName().equals("QuestSourceCatalog");
                 return outboundPort
                         || packageName.startsWith(QUEST + ".application.service")

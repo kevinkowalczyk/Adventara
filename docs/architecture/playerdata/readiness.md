@@ -27,7 +27,7 @@ a late success.
 
 ## Completion boundary
 
-`PlayerDataPersistenceServiceImpl` loads every `PlayerDataPart` (quest statuses,
+`PlayerDataPersistenceService` loads every `PlayerDataPart` (quest statuses,
 objective progress, skills, campaigns, discoveries, achievements and encounter
 statuses); see [player data lifecycle](./lifecycle.md). Cache adoption alone does **not** mark the player ready.
 

@@ -90,7 +90,7 @@ Dialogue conditions and quest requirements are distinct. A dialogue condition co
 `dialogue.application.port.inbound.DialogueQuestOfferQuery.findReachableOffers`
 returns immutable `(npcId, questId)` offers without opening a dialogue session or
 performing an action. The `DialogueDefinitionSource` contract lives in
-`dialogue.application.port`; its in-memory implementation stays in infrastructure.
+`dialogue.application.port.outbound`; its in-memory implementation stays in infrastructure.
 
 The query captures one `ConditionContext`, selects the same highest-priority eligible
 conversation as an actual interaction, and filters every visited choice using the same

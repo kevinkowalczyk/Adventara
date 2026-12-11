@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.notification.application.service;
 
 import io.github.kevinkowalczyk.adventara.notification.application.model.Notification;
-import io.github.kevinkowalczyk.adventara.notification.application.port.GuidanceNotificationOutput;
+import io.github.kevinkowalczyk.adventara.notification.application.port.outbound.GuidanceNotificationOutput;
 import io.github.kevinkowalczyk.adventara.notification.application.port.inbound.ReadyQuestWelcome;
 import io.github.kevinkowalczyk.adventara.playerdata.application.port.inbound.PlayerDataReadinessQuery;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerDataReadiness;

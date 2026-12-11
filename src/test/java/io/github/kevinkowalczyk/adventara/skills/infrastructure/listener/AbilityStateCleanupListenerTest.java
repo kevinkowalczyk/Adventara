@@ -9,7 +9,7 @@ import io.github.kevinkowalczyk.adventara.PlatformTaskScheduler;
 import io.github.kevinkowalczyk.adventara.TaskHandle;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerJoinedEvent;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerLeftEvent;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.skills.application.model.ActivationResult;

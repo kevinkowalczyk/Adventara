@@ -2,7 +2,7 @@ package io.github.kevinkowalczyk.adventara.skills.application.service;
 
 import io.github.kevinkowalczyk.adventara.skills.application.model.PassiveEffectResult;
 import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.PassiveAbilityUseCase;
-import io.github.kevinkowalczyk.adventara.skills.application.port.PassiveEffectPort;
+import io.github.kevinkowalczyk.adventara.skills.application.port.outbound.PassiveEffectPort;
 import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.PassiveAbilityUseCase;
 import io.github.kevinkowalczyk.adventara.skills.domain.ability.definition.AbilityDefinition;
 import io.github.kevinkowalczyk.adventara.skills.domain.ability.definition.AbilityDefinitionIndex;

@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatus;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
-import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
+import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.testsupport.ConcurrentTestActions;
 import java.util.HashMap;
 import java.util.Map;
@@ -23,8 +23,8 @@ class EncounterCacheTest {
             UUID.fromString("65df69dc-8a9d-4e9f-9356-5826a52e00f4");
     private static final String FARMER = "farmer_rescue";
     private static final String GUARD = "guard_rescue";
-    private final PlayerDataCache playerDataCache = new PlayerDataCacheImpl();
-    private final EncounterCache cache = new EncounterCacheImpl(playerDataCache);
+    private final PlayerDataCache playerDataCache = new PlayerDataCache();
+    private final EncounterCache cache = new EncounterCache(playerDataCache);
 
     @Test
     void compareAndSet_ShouldChangeOnlyTheExpectedExistingValue() {

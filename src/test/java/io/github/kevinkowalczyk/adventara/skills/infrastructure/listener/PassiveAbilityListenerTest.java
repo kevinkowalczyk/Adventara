@@ -3,11 +3,11 @@ package io.github.kevinkowalczyk.adventara.skills.infrastructure.listener;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.skills.application.service.PassiveAbilityService;
 import io.github.kevinkowalczyk.adventara.skills.application.model.PassiveEffectResult;
-import io.github.kevinkowalczyk.adventara.skills.application.port.PassiveEffectPort;
+import io.github.kevinkowalczyk.adventara.skills.application.port.outbound.PassiveEffectPort;
 import io.github.kevinkowalczyk.adventara.skills.domain.ability.definition.AbilityDefinition;
 import io.github.kevinkowalczyk.adventara.skills.domain.ability.model.AbilityType;
 import io.github.kevinkowalczyk.adventara.skills.domain.ability.model.AbilityValue;

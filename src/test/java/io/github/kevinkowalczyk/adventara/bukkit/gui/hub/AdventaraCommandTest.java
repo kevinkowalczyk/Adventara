@@ -11,7 +11,7 @@ import io.github.kevinkowalczyk.adventara.bukkit.commands.AdventaraPermissions;
 import io.github.kevinkowalczyk.adventara.debug.PlayerDebugLogger;
 import io.github.kevinkowalczyk.adventara.debug.bukkit.DebugAdminSubcommand;
 import io.github.kevinkowalczyk.adventara.quest.bukkit.commands.TargetsAdminSubcommand;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.testsupport.TestQuestSourceCatalog;
 import io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.MockBukkitTestBase;
 import org.junit.jupiter.api.BeforeEach;

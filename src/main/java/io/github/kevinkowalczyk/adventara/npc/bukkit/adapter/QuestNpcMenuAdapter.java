@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.npc.bukkit.adapter;
 
-import io.github.kevinkowalczyk.adventara.npc.application.port.NpcQuestMenuPort;
+import io.github.kevinkowalczyk.adventara.npc.application.port.outbound.NpcQuestMenuPort;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.bukkit.menu.npc.NpcQuestMenus;
 import java.util.UUID;

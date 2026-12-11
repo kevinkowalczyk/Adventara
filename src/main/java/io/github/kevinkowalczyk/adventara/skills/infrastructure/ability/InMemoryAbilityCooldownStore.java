@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.skills.infrastructure.ability;
 
-import io.github.kevinkowalczyk.adventara.skills.application.port.AbilityCooldownStore;
+import io.github.kevinkowalczyk.adventara.skills.application.port.outbound.AbilityCooldownStore;
 
 import io.github.kevinkowalczyk.adventara.skills.domain.ability.model.AbilityType;
 import org.springframework.stereotype.Component;

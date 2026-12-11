@@ -16,8 +16,8 @@ protocol.
 | `blocktracker.application.port.inbound.PlacedBlockQuery` | `statusAt(position)`; used by tree felling |
 | `blocktracker.application.port.inbound.PlacedBlockRecorder` | `placed`, `broken` and `moved` (piston rule); used by the place, break and piston listeners |
 | `blocktracker.application.port.inbound.ChunkTracking` | `chunkLoaded` / `chunkUnloaded`; used by the chunk listener and `LoadedChunkInitializer` |
-| `blocktracker.application.port.PlacedBlockStore` | Outgoing in-memory markers; implemented by `PlacedBlockCache` |
-| `blocktracker.application.port.PlacedBlockSync` | Outgoing "please load and save" request; implemented by `BlockPersistenceCoordinator` |
+| `blocktracker.application.port.outbound.PlacedBlockStore` | Outgoing in-memory markers; implemented by `PlacedBlockCache` |
+| `blocktracker.application.port.outbound.PlacedBlockSync` | Outgoing "please load and save" request; implemented by `BlockPersistenceCoordinator` |
 | `blocktracker.application.service.PlacedBlockTrackingService` | Implements the three inbound ports over the two outgoing ones |
 | `blocktracker.infrastructure.cache.PlacedBlockCache` | Map and 64 lock stripes per world around `TrackedChunk`; keyed by world UUID |
 | `blocktracker.infrastructure.persistence.BlockPersistenceCoordinator` | Executor, coalescing, retry and shutdown barrier |

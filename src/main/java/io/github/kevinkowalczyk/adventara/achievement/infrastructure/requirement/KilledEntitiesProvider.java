@@ -5,7 +5,7 @@ import io.github.kevinkowalczyk.adventara.achievement.domain.model.progress.Acti
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.AchievementProgressKey;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.AchievementTarget;
-import io.github.kevinkowalczyk.adventara.achievement.application.port.AchievementRequirementProvider;
+import io.github.kevinkowalczyk.adventara.achievement.application.port.outbound.AchievementRequirementProvider;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.cache.AchievementCache;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

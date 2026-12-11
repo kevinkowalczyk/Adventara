@@ -4,7 +4,7 @@ import io.github.kevinkowalczyk.adventara.PlatformTaskScheduler;
 import io.github.kevinkowalczyk.adventara.TaskHandle;
 import io.github.kevinkowalczyk.adventara.notification.application.model.Notification;
 import io.github.kevinkowalczyk.adventara.notification.application.model.NotificationSession;
-import io.github.kevinkowalczyk.adventara.notification.application.port.GuidanceNotificationOutput;
+import io.github.kevinkowalczyk.adventara.notification.application.port.outbound.GuidanceNotificationOutput;
 import io.github.kevinkowalczyk.adventara.notification.application.port.inbound.NotificationCoordinator;
 import jakarta.annotation.PreDestroy;
 import java.time.Duration;

@@ -4,7 +4,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
-import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
+import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import java.util.Map;
 import java.util.Optional;
@@ -18,8 +18,8 @@ public class QuestStatusCacheTest {
 
     @BeforeEach
     public void setUp() {
-        PlayerDataCache playerDataCache = new PlayerDataCacheImpl();
-        cache = new QuestStatusCacheImpl(playerDataCache);
+        PlayerDataCache playerDataCache = new PlayerDataCache();
+        cache = new QuestStatusCache(playerDataCache);
     }
 
     @Test

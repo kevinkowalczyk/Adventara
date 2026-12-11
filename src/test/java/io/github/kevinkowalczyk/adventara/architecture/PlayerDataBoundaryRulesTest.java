@@ -30,7 +30,7 @@ class PlayerDataBoundaryRulesTest {
                                 || packageName.startsWith(BASE + ".shared")) {
                             return false;
                         }
-                        return packageName.endsWith(".application.port")
+                        return packageName.endsWith(".application.port.outbound")
                                 || packageName.contains(".application.service")
                                 || packageName.contains(".infrastructure")
                                 || packageName.contains(".bukkit");

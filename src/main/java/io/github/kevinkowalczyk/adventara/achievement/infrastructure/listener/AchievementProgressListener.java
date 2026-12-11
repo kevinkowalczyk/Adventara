@@ -15,7 +15,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.EntityKil
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestCompletedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.skills.domain.events.LevelUpEvent;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;

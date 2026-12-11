@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
@@ -32,8 +33,8 @@ import org.springframework.stereotype.Service;
 class PortsAndAdaptersRulesTest {
 
     private static final Set<String> EVENT_CONTRACTS = Set.of(
-            LayerDependencyRulesTest.BASE_PACKAGE + ".shared.application.port.DomainEventPublisher",
-            LayerDependencyRulesTest.BASE_PACKAGE + ".shared.application.port.DomainEventSubscriptions");
+            LayerDependencyRulesTest.BASE_PACKAGE + ".shared.application.port.outbound.DomainEventPublisher",
+            LayerDependencyRulesTest.BASE_PACKAGE + ".shared.application.port.outbound.DomainEventSubscriptions");
 
     private static final DescribedPredicate<JavaClass> APPLICATION_PORTS =
             new DescribedPredicate<>("application port contracts") {
@@ -99,6 +100,15 @@ class PortsAndAdaptersRulesTest {
             .and(IMPLEMENT_OUTBOUND_PORT)
             .should().resideInAnyPackage("..bukkit.adapter..", "..infrastructure..")
             .because("the application owns the contract and outbound adapters implement it");
+
+    @ArchTest
+    static final ArchRule cacheAdaptersShouldBeFinalClasses = classes()
+            .that().haveSimpleNameEndingWith("Cache")
+            .and().resideInAPackage("..cache..")
+            .should().notBeInterfaces()
+            .andShould().haveModifier(JavaModifier.FINAL)
+            .because("cache adapters are concrete in-memory state holders, not substitutable"
+                    + " abstractions; their ports are the contracts");
 
     @ArchTest
     static final ArchRule featurePortCoordinationShouldBelongToTheApplication = classes()
@@ -229,12 +239,23 @@ class PortsAndAdaptersRulesTest {
                 @Override
                 public void check(JavaClass type, ConditionEvents events) {
                     String packageName = type.getPackageName();
-                    boolean valid = packageName.endsWith(".application.port")
+                    boolean valid = packageName.endsWith(".application.port.outbound")
                             || packageName.endsWith(".application.port.inbound");
                     events.add(new SimpleConditionEvent(type, valid,
                             type.getName() + " has no supported port direction"));
                 }
             });
+
+    @ArchTest
+    static final ArchRule portRootPackageShouldOnlyGroupDirections = noClasses()
+            .should().resideInAPackage("..application.port")
+            .because("ports belong to the inbound or outbound subpackage, never to the shared root");
+
+    @ArchTest
+    static final ArchRule persistenceServicesShouldNotBeInterfaces = classes()
+            .that().haveSimpleNameEndingWith("PersistenceService")
+            .should().notBeInterfaces()
+            .because("each persistence service is the single class that implements its lifecycle");
 
     @ArchTest
     static final ArchRule encounterApplicationUsesOnlyBackgroundDelays = classes()
@@ -283,7 +304,9 @@ class PortsAndAdaptersRulesTest {
 
     /** Distinguishes capabilities implemented by adapters from incoming use cases. */
     private static boolean isOutboundPort(JavaClass type) {
-        return isPort(type) && !type.getPackageName().contains(".port.inbound")
+        String packageName = type.getPackageName();
+        return (packageName.endsWith(".application.port.outbound")
+                || packageName.contains(".application.port.outbound."))
                 && !type.getSimpleName().equals("package-info");
     }
 

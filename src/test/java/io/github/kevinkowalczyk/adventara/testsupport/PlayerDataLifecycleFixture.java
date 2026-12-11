@@ -8,11 +8,11 @@ import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.Camp
 import io.github.kevinkowalczyk.adventara.playerdata.application.model.LoginResult;
 import io.github.kevinkowalczyk.adventara.playerdata.application.service.PlayerLoginService;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
-import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCacheImpl;
+import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerDataReadinessState;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataLoader;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
-import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceServiceImpl;
+import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusInitializer;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestUnlockUseCase;
@@ -34,7 +34,7 @@ public final class PlayerDataLifecycleFixture {
     public final FakePlayerDataPart skills = new FakePlayerDataPart();
 
     public final PlayerLoadCoordinator coordinator = new PlayerLoadCoordinator();
-    public final PlayerDataCache dirtyFlags = new PlayerDataCacheImpl();
+    public final PlayerDataCache dirtyFlags = new PlayerDataCache();
     public final QueuedPlayerTaskScheduler scheduler = new QueuedPlayerTaskScheduler();
     public final RecordingDomainEventPublisher events = new RecordingDomainEventPublisher();
 
@@ -49,7 +49,7 @@ public final class PlayerDataLifecycleFixture {
     public final PlayerLoginService logins;
 
     private PlayerDataLifecycleFixture(DatabaseWorker worker) {
-        persistence = new PlayerDataPersistenceServiceImpl(
+        persistence = new PlayerDataPersistenceService(
                 coordinator,
                 List.of(quests, skills),
                 EncounterTestSupport.noActiveEncounters(),

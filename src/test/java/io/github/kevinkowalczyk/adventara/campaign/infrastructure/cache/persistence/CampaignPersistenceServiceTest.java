@@ -33,7 +33,7 @@ class CampaignPersistenceServiceTest {
     void setUp() {
         campaignCache = mock(CampaignCache.class);
         campaignDao = mock(CampaignDao.class);
-        persistenceService = new CampaignPersistenceServiceImpl(
+        persistenceService = new CampaignPersistenceService(
                 campaignCache,
                 campaignDao,
                 DatabaseWorkers.inline()

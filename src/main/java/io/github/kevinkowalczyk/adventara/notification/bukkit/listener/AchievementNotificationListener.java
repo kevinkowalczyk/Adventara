@@ -4,7 +4,7 @@ import io.github.kevinkowalczyk.adventara.achievement.domain.events.AchievementU
 import io.github.kevinkowalczyk.adventara.achievement.application.port.inbound.AchievementDefinitionQuery;
 import io.github.kevinkowalczyk.adventara.notification.application.service.NotificationFactory;
 import io.github.kevinkowalczyk.adventara.notification.bukkit.adapter.NotificationManager;
-import io.github.kevinkowalczyk.adventara.shared.application.port.DomainEventSubscriptions;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;

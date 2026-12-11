@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.skills.application.service;
 
-import io.github.kevinkowalczyk.adventara.skills.application.port.ActiveAbilityEffectStore;
-import io.github.kevinkowalczyk.adventara.skills.application.port.SkillStore;
+import io.github.kevinkowalczyk.adventara.skills.application.port.outbound.ActiveAbilityEffectStore;
+import io.github.kevinkowalczyk.adventara.skills.application.port.outbound.SkillStore;
 import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.AbilityCatalogQuery;
 import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.AbilityCheckQuery;
 import io.github.kevinkowalczyk.adventara.skills.domain.ability.definition.AbilityDefinition;
