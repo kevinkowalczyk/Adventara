@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.bukkit.listener;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.blocktracker.application.port.inbound.ChunkTracking;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Chunk;
@@ -21,7 +22,7 @@ public class BlockTrackerListener implements Listener {
         Chunk chunk = event.getChunk();
 
         chunkTracking.chunkLoaded(
-                chunk.getWorld().getUID(),
+                WorldId.of(chunk.getWorld().getUID()),
                 chunk.getX(),
                 chunk.getZ(),
                 event.isNewChunk()
@@ -33,7 +34,7 @@ public class BlockTrackerListener implements Listener {
         Chunk chunk = event.getChunk();
 
         chunkTracking.chunkUnloaded(
-                chunk.getWorld().getUID(),
+                WorldId.of(chunk.getWorld().getUID()),
                 chunk.getX(),
                 chunk.getZ()
         );

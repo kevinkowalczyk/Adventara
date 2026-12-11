@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.blocktracker.infrastructure.persistence;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.blocktracker.infrastructure.cache.PlacedBlockCache;
 import io.github.kevinkowalczyk.adventara.shared.domain.ChunkKeys;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
@@ -29,8 +30,8 @@ import static org.mockito.Mockito.*;
 
 class BlockPersistenceCoordinatorTest {
 
-    private static final UUID WORLD_ID = UUID.fromString("0f0f5c7e-3b0b-4a34-8c1d-9d0b7d4f1a01");
-    private static final UUID OTHER_WORLD_ID = UUID.fromString("7a3c1e55-52f1-4d7b-b6f4-0b6f2d5c9e02");
+    private static final WorldId WORLD_ID = WorldId.of(UUID.fromString("0f0f5c7e-3b0b-4a34-8c1d-9d0b7d4f1a01"));
+    private static final WorldId OTHER_WORLD_ID = WorldId.of(UUID.fromString("7a3c1e55-52f1-4d7b-b6f4-0b6f2d5c9e02"));
     private static final int CHUNK_X = -12;
     private static final int CHUNK_Z = 8;
     private static final long CHUNK_KEY = ChunkKeys.of(CHUNK_X, CHUNK_Z);
@@ -42,7 +43,7 @@ class BlockPersistenceCoordinatorTest {
 
     @BeforeEach
     void setUp() {
-        when(repository.find(any(UUID.class), anyLong())).thenReturn(Optional.empty());
+        when(repository.find(any(WorldId.class), anyLong())).thenReturn(Optional.empty());
     }
 
     @AfterEach
@@ -191,7 +192,7 @@ class BlockPersistenceCoordinatorTest {
         // Assert
         assertThat(writes).containsExactly(
                 new IntOpenHashSet(new int[]{42}), new IntOpenHashSet(new int[]{42, 43}));
-        verify(repository, never()).find(any(UUID.class), anyLong());
+        verify(repository, never()).find(any(WorldId.class), anyLong());
     }
 
     @Test

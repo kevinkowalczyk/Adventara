@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.listener;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import static org.mockito.Mockito.*;
 import static org.mockito.Mockito.mock;
 
@@ -16,7 +17,7 @@ import org.junit.jupiter.api.Test;
 class ExplorationQuestProgressListenerTest {
 
     private static final UUID PLAYER_ID = UUID.fromString("db08b70d-e6bd-492a-9844-e8027feaca04");
-    private static final UUID WORLD_ID = UUID.fromString("22c849cb-a820-428d-adc4-a9c9935ea2b7");
+    private static final WorldId WORLD_ID = WorldId.of(UUID.fromString("22c849cb-a820-428d-adc4-a9c9935ea2b7"));
     private static final long STRUCTURE_KEY = 42L;
 
     private EventBus eventBus;

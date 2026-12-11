@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.exploration.application.service;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.exploration.application.port.outbound.DiscoveryStore;
 import io.github.kevinkowalczyk.adventara.exploration.application.port.outbound.StructureLocationStore;
 import io.github.kevinkowalczyk.adventara.exploration.application.port.inbound.StructureDiscoveryRecorder;
@@ -21,7 +22,7 @@ public class StructureDiscoveryService implements StructureDiscoveryRecorder {
     private final DomainEventPublisher events;
 
     @Override
-    public void recordPosition(UUID player, UUID worldId, int chunkX, int chunkZ,
+    public void recordPosition(UUID player, WorldId worldId, int chunkX, int chunkZ,
                                double x, double y, double z) {
         Set<StructureLocation> inChunk = structures.getStructures(worldId, chunkX, chunkZ);
         if (inChunk.isEmpty()) {
@@ -34,7 +35,7 @@ public class StructureDiscoveryService implements StructureDiscoveryRecorder {
         }
     }
 
-    private void discover(UUID player, UUID worldId, StructureLocation structure) {
+    private void discover(UUID player, WorldId worldId, StructureLocation structure) {
         boolean added = discoveries.add(player, worldId,
                 new StructureDiscovery(structure.type(), structure.structureKey()));
         if (!added) {

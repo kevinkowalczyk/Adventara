@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.exploration.application.port.outbound.DiscoveryStore;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.PlayerDiscoveries;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureDiscovery;
@@ -13,7 +14,7 @@ import java.util.UUID;
 
 /** Map-backed discovery store that records the order of adds and dirty marks. */
 public final class InMemoryDiscoveryStore implements DiscoveryStore {
-    private final Map<UUID, Map<UUID, Set<StructureDiscovery>>> discoveries = new HashMap<>();
+    private final Map<UUID, Map<WorldId, Set<StructureDiscovery>>> discoveries = new HashMap<>();
     private final List<String> operations = new ArrayList<>();
 
     /** @return chronological "add" and "markDirty" operations */
@@ -27,7 +28,7 @@ public final class InMemoryDiscoveryStore implements DiscoveryStore {
     }
 
     @Override
-    public boolean add(UUID player, UUID worldId, StructureDiscovery discovery) {
+    public boolean add(UUID player, WorldId worldId, StructureDiscovery discovery) {
         operations.add("add");
         return discoveries.computeIfAbsent(player, ignored -> new HashMap<>())
                 .computeIfAbsent(worldId, ignored -> new HashSet<>()).add(discovery);

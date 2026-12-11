@@ -18,6 +18,7 @@ import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import io.github.kevinkowalczyk.adventara.PlatformTaskScheduler;
 import io.github.kevinkowalczyk.adventara.shared.domain.DomainEvent;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.List;
@@ -319,6 +320,15 @@ class PortsAndAdaptersRulesTest {
     static final ArchRule applicationsNeverDispatchGlobalWork = noClasses()
             .that().resideInAPackage("..application..")
             .should().callMethod(PlatformTaskScheduler.class, "executeGlobal", Runnable.class);
+
+    /** World ids are wrapped and unwrapped only at the Bukkit and database edges. */
+    @ArchTest
+    static final ArchRule applicationsAndDomainsNeverConvertWorldIds = noClasses()
+            .that().resideInAnyPackage("..application..", "..domain..")
+            .should().callMethod(WorldId.class, "of", java.util.UUID.class)
+            .orShould().callMethod(WorldId.class, "value")
+            .because("a WorldId is created from a Bukkit world UID or a database row and unwrapped "
+                    + "only there; features pass WorldId so world and player UUIDs cannot be mixed up");
 
     /** Distinguishes capabilities implemented by adapters from incoming use cases. */
     private static boolean isOutboundPort(JavaClass type) {

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.skills.bukkit.registries.block.woodcutting;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.blocktracker.application.port.inbound.PlacedBlockQuery;
 import io.github.kevinkowalczyk.adventara.blocktracker.domain.BlockPlacementStatus;
 import io.github.kevinkowalczyk.adventara.blocktracker.domain.BlockPosition;
@@ -22,7 +23,7 @@ public class TreeFellingService {
 
     public void fellTree(Player player, Block startBlock) {
         ItemStack tool = player.getInventory().getItemInMainHand();
-        UUID worldId = startBlock.getWorld().getUID();
+        WorldId worldId = WorldId.of(startBlock.getWorld().getUID());
 
         Set<Block> visited = new HashSet<>();
         Queue<Block> queue = new ArrayDeque<>();

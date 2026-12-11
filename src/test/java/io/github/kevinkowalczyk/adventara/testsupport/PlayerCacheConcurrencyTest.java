@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.PlayerDiscoveries;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.PlayerSkills;
@@ -30,7 +31,7 @@ import org.junit.jupiter.api.Test;
 class PlayerCacheConcurrencyTest {
 
     private static final UUID PLAYER_ID = new UUID(0, 1);
-    private static final UUID WORLD_ID = new UUID(0, 2);
+    private static final WorldId WORLD_ID = WorldId.of(new UUID(0, 2));
 
     @Test
     void questProgressSnapshots_ShouldNotExposeLivePlayerMaps() {

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.exploration.infrastructure.database;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.exploration.domain.StructureKeys;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureDiscovery;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
@@ -28,8 +29,8 @@ class ExplorationDaoIntegrationTest extends DatabaseIntegrationTest {
 
     private static final UUID PLAYER_ID = UUID.fromString("8e4c2d94-c5ce-42c3-ab78-7c7de4d7590d");
     private static final UUID OTHER_PLAYER_ID = UUID.fromString("d8636169-149f-4e92-828e-7e9876898f42");
-    private static final UUID OVERWORLD_ID = UUID.fromString("56b3046e-ddcd-4f21-b166-4997298951fa");
-    private static final UUID OTHER_WORLD_ID = UUID.fromString("4f1d23d7-c80c-4813-823b-658448ee2288");
+    private static final WorldId OVERWORLD_ID = WorldId.of(UUID.fromString("56b3046e-ddcd-4f21-b166-4997298951fa"));
+    private static final WorldId OTHER_WORLD_ID = WorldId.of(UUID.fromString("4f1d23d7-c80c-4813-823b-658448ee2288"));
 
     private static final StructureDiscovery ANCIENT_CITY = new StructureDiscovery(
             StructureType.ANCIENT_CITY,
@@ -134,7 +135,7 @@ class ExplorationDaoIntegrationTest extends DatabaseIntegrationTest {
         explorationDao.insert(OTHER_PLAYER_ID, OVERWORLD_ID, VILLAGE);
 
         // Act
-        Map<UUID, Set<StructureDiscovery>> discoveriesByWorld = explorationDao.getAll(PLAYER_ID).byWorld();
+        Map<WorldId, Set<StructureDiscovery>> discoveriesByWorld = explorationDao.getAll(PLAYER_ID).byWorld();
 
         // Assert
         assertThat(discoveriesByWorld)
@@ -183,7 +184,7 @@ class ExplorationDaoIntegrationTest extends DatabaseIntegrationTest {
                 ANCIENT_CITY.structureKey()
         );
         Set<StructureDiscovery> discoveries = explorationDao.getAll(PLAYER_ID, OVERWORLD_ID);
-        Map<UUID, Set<StructureDiscovery>> discoveriesByWorld = explorationDao.getAll(PLAYER_ID).byWorld();
+        Map<WorldId, Set<StructureDiscovery>> discoveriesByWorld = explorationDao.getAll(PLAYER_ID).byWorld();
 
         // Assert
         assertThat(discovery)

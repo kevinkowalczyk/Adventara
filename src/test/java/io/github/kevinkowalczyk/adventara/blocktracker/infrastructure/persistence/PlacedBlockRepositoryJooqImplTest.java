@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.blocktracker.infrastructure.persistence;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.shared.domain.ChunkKeys;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.WorldRepository;
 import io.github.kevinkowalczyk.adventara.testsupport.DatabaseIntegrationTest;
@@ -20,8 +21,8 @@ import static org.jooq.impl.DSL.table;
 @ContextConfiguration(classes = DatabaseIntegrationTestConfig.class)
 class PlacedBlockRepositoryJooqImplTest extends DatabaseIntegrationTest {
 
-    private static final UUID WORLD = UUID.fromString("3b1f5d6e-2a56-4c1c-8d14-6f0f9f3f0a01");
-    private static final UUID OTHER_WORLD = UUID.fromString("9c2e7a10-41d8-4b6f-a5d2-1e7b8c0d4f02");
+    private static final WorldId WORLD = WorldId.of(UUID.fromString("3b1f5d6e-2a56-4c1c-8d14-6f0f9f3f0a01"));
+    private static final WorldId OTHER_WORLD = WorldId.of(UUID.fromString("9c2e7a10-41d8-4b6f-a5d2-1e7b8c0d4f02"));
     private static final long CHUNK = ChunkKeys.of(-3, 7);
 
     @Autowired
@@ -108,7 +109,7 @@ class PlacedBlockRepositoryJooqImplTest extends DatabaseIntegrationTest {
         assertThat(found).hasValueSatisfying(blocks -> assertThat(blocks).containsExactlyInAnyOrder(17, 16384));
     }
 
-    private int worldRows(UUID world) {
+    private int worldRows(WorldId world) {
         return dsl.fetchCount(table("worlds"), field("uuid").eq(world.toString()));
     }
 }

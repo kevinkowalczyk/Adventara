@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.integration;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
 import io.github.kevinkowalczyk.adventara.playerdata.application.port.inbound.PlayerLoginUseCase;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
@@ -72,8 +73,8 @@ public class QuestProgressServiceIntegrationTest {
     private static final int UPDATED_PATROL_PROGRESS = 2;
     private static final int FIRST_DISCOVERY_PROGRESS = 1;
 
-    private static final UUID OVERWORLD_ID =
-            UUID.fromString("4e5169ed-9f2b-4f55-a4ae-2cad4c0cb256");
+    private static final WorldId OVERWORLD_ID =
+            WorldId.of(UUID.fromString("4e5169ed-9f2b-4f55-a4ae-2cad4c0cb256"));
 
     private static final long FIRST_STRUCTURE_KEY = 11L;
     private static final long SECOND_STRUCTURE_KEY = 22L;

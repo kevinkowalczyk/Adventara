@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import lombok.RequiredArgsConstructor;
 import org.jooq.DSLContext;
 import org.jooq.Field;
@@ -24,19 +25,19 @@ public class WorldRepositoryJooqImpl implements WorldRepository {
     private final DSLContext dsl;
 
     @Override
-    public OptionalInt findId(UUID worldId) {
+    public OptionalInt findId(WorldId worldId) {
         Integer id = dsl.select(ID)
                 .from(WORLDS)
-                .where(UUID_FIELD.eq(worldId))
+                .where(UUID_FIELD.eq(worldId.value()))
                 .fetchOne(ID);
 
         return id == null ? OptionalInt.empty() : OptionalInt.of(id);
     }
 
     @Override
-    public synchronized int getOrCreate(UUID worldId) {
+    public synchronized int getOrCreate(WorldId worldId) {
         dsl.insertInto(WORLDS)
-                .set(UUID_FIELD, worldId)
+                .set(UUID_FIELD, worldId.value())
                 .onConflict(UUID_FIELD)
                 .doNothing()
                 .execute();

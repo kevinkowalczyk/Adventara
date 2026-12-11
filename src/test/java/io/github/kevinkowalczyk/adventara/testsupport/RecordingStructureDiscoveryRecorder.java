@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.exploration.application.port.inbound.StructureDiscoveryRecorder;
 import java.util.ArrayList;
 import java.util.List;
@@ -12,7 +13,7 @@ public final class RecordingStructureDiscoveryRecorder implements StructureDisco
     @Override
     public void recordPosition(
             UUID player,
-            UUID worldId,
+            WorldId worldId,
             int chunkX,
             int chunkZ,
             double x,
@@ -28,7 +29,7 @@ public final class RecordingStructureDiscoveryRecorder implements StructureDisco
 
     public record Position(
             UUID player,
-            UUID worldId,
+            WorldId worldId,
             int chunkX,
             int chunkZ,
             double x,

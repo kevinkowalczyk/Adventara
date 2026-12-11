@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureLocation;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,8 +16,8 @@ import static io.github.kevinkowalczyk.adventara.testsupport.ConcurrentTestActio
 
 class StructureCacheTest {
 
-    private static final UUID WORLD_ID = UUID.fromString("9be5636c-ec7e-4b34-952e-c39038af3fb3");
-    private static final UUID OTHER_WORLD_ID = UUID.fromString("09815126-af53-449f-aedc-520c9250064f");
+    private static final WorldId WORLD_ID = WorldId.of(UUID.fromString("9be5636c-ec7e-4b34-952e-c39038af3fb3"));
+    private static final WorldId OTHER_WORLD_ID = WorldId.of(UUID.fromString("09815126-af53-449f-aedc-520c9250064f"));
 
     private static final int CHUNK_X = 12;
     private static final int CHUNK_Z = -7;
@@ -127,7 +128,7 @@ class StructureCacheTest {
     void removeLastChunk_ShouldNotDiscardAConcurrentInsertion() throws Exception {
         // Arrange
         for (int iteration = 0; iteration < 100; iteration++) {
-            UUID worldId = new UUID(0, iteration);
+            WorldId worldId = WorldId.of(new UUID(0, iteration));
             cache.putStructures(worldId, 0, 0, Set.of(ANCIENT_CITY));
 
             // Act

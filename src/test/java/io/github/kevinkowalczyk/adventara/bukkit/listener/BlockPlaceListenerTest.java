@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.bukkit.listener;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.blocktracker.application.port.inbound.PlacedBlockRecorder;
 import io.github.kevinkowalczyk.adventara.blocktracker.domain.BlockPosition;
 import org.bukkit.Material;
@@ -24,7 +25,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class BlockPlaceListenerTest {
 
-    private static final UUID WORLD_ID = UUID.fromString("034e11d3-26a4-4ef2-b3b1-92cc70ab1891");
+    private static final WorldId WORLD_ID = WorldId.of(UUID.fromString("034e11d3-26a4-4ef2-b3b1-92cc70ab1891"));
 
     @Mock
     private PlacedBlockRecorder placedBlocks;
@@ -67,7 +68,7 @@ class BlockPlaceListenerTest {
         // Arrange
         when(block.getType()).thenReturn(material);
         when(block.getWorld()).thenReturn(world);
-        when(world.getUID()).thenReturn(WORLD_ID);
+        when(world.getUID()).thenReturn(WORLD_ID.value());
         when(block.getX()).thenReturn(-17);
         when(block.getY()).thenReturn(64);
         when(block.getZ()).thenReturn(31);

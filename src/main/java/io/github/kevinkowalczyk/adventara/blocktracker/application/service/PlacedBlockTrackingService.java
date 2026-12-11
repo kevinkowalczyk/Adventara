@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.blocktracker.application.service;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.blocktracker.application.port.outbound.PlacedBlockStore;
 import io.github.kevinkowalczyk.adventara.blocktracker.application.port.outbound.PlacedBlockSync;
 import io.github.kevinkowalczyk.adventara.blocktracker.application.port.inbound.ChunkTracking;
@@ -13,7 +14,6 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.UUID;
 
 /**
  * Tracks which blocks players placed. Every access to a chunk activates it, so a chunk
@@ -70,7 +70,7 @@ public class PlacedBlockTrackingService implements PlacedBlockQuery, PlacedBlock
     }
 
     @Override
-    public void chunkLoaded(UUID world, int chunkX, int chunkZ, boolean newChunk) {
+    public void chunkLoaded(WorldId world, int chunkX, int chunkZ, boolean newChunk) {
         if (newChunk) {
             store.initializeEmpty(world, chunkX, chunkZ);
         } else if (store.activate(world, chunkX, chunkZ)) {
@@ -79,7 +79,7 @@ public class PlacedBlockTrackingService implements PlacedBlockQuery, PlacedBlock
     }
 
     @Override
-    public void chunkUnloaded(UUID world, int chunkX, int chunkZ) {
+    public void chunkUnloaded(WorldId world, int chunkX, int chunkZ) {
         store.unload(world, chunkX, chunkZ);
         sync.requestSync();
     }
