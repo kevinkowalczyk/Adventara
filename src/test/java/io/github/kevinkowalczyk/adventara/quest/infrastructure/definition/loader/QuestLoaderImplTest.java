@@ -15,12 +15,15 @@ class QuestLoaderImplTest {
     private static final String TREELINE_FILE = "Creatures_at_the_Treeline.yml";
 
     @Test
-    void loadAll_ShouldLoadTheRequestedQuestFiles() throws IOException {
+    void loadAllLoadsTheRequestedQuestFiles() throws IOException {
+        // Arrange
         QuestLoader loader = new YamlQuestLoaderImpl(
                 new YamlQuestParserImpl(), Path.of("src/main/resources/"));
 
+        // Act
         List<QuestConfig> quests = loader.loadAll(List.of(LUMBERJACK_FILE, TREELINE_FILE));
 
+        // Assert
         assertThat(quests)
                 .extracting(QuestConfig::getId)
                 .containsExactly("a_lumberjacks_day", "creatures_at_the_treeline");

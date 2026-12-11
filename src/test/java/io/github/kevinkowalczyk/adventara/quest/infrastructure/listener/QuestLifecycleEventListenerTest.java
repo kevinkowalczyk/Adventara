@@ -1,18 +1,19 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.listener;
 
-import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
-import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestInteractionUseCase;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestReadinessUseCase;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.NpcInteractionEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestInteractionEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestReadyEvent;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import java.util.UUID;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class QuestLifecycleEventListenerTest {
@@ -26,35 +27,59 @@ class QuestLifecycleEventListenerTest {
     private final QuestLifecycleEventListener listener =
             new QuestLifecycleEventListener(subscriptions, interactions, readiness);
 
-    @Test
-    void onQuestReady_ShouldMarkTheQuestReady() {
-        listener.onQuestReady(new QuestReadyEvent(PLAYER, QUEST));
+    @Nested
+    class OnQuestReady {
 
-        verify(readiness).markReady(PLAYER, QUEST);
-        verifyNoInteractions(interactions);
+        @Test
+        void marksTheQuestReady() {
+            // Act
+            listener.onQuestReady(new QuestReadyEvent(PLAYER, QUEST));
+
+            // Assert
+            verify(readiness).markReady(PLAYER, QUEST);
+            verifyNoInteractions(interactions);
+        }
     }
 
-    @Test
-    void onQuestInteraction_ShouldDelegateTheJournalInteraction() {
-        listener.onQuestInteraction(new QuestInteractionEvent(PLAYER, QUEST));
+    @Nested
+    class OnQuestInteraction {
 
-        verify(interactions).interact(PLAYER, QUEST);
-        verifyNoInteractions(readiness);
+        @Test
+        void delegatesTheJournalInteraction() {
+            // Act
+            listener.onQuestInteraction(new QuestInteractionEvent(PLAYER, QUEST));
+
+            // Assert
+            verify(interactions).interact(PLAYER, QUEST);
+            verifyNoInteractions(readiness);
+        }
     }
 
-    @Test
-    void onNpcInteraction_ShouldDelegateWithTheNpcIdentity() {
-        listener.onNpcInteraction(new NpcInteractionEvent(PLAYER, QUEST, NpcId.of("miner")));
+    @Nested
+    class OnNpcInteraction {
 
-        verify(interactions).interactAtNpc(PLAYER, QUEST, NpcId.of("miner"));
+        @Test
+        void delegatesWithTheNpcIdentity() {
+            // Act
+            listener.onNpcInteraction(new NpcInteractionEvent(PLAYER, QUEST, NpcId.of("miner")));
+
+            // Assert
+            verify(interactions).interactAtNpc(PLAYER, QUEST, NpcId.of("miner"));
+        }
     }
 
-    @Test
-    void lifecycleHooks_ShouldRegisterAndUnregisterThemselves() {
-        listener.registerEventHandlers();
-        listener.unregisterEventHandlers();
+    @Nested
+    class LifecycleHooks {
 
-        verify(subscriptions).register(listener);
-        verify(subscriptions).unregister(listener);
+        @Test
+        void registerAndUnregisterThemselves() {
+            // Act
+            listener.registerEventHandlers();
+            listener.unregisterEventHandlers();
+
+            // Assert
+            verify(subscriptions).register(listener);
+            verify(subscriptions).unregister(listener);
+        }
     }
 }
