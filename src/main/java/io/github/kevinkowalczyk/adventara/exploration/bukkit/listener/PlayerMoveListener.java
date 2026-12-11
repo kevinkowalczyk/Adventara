@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.exploration.bukkit.listener;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.exploration.application.port.inbound.StructureDiscoveryRecorder;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Chunk;
@@ -24,7 +25,7 @@ public class PlayerMoveListener implements Listener {
         Chunk chunk = destination.getChunk();
         discoveries.recordPosition(
                 event.getPlayer().getUniqueId(),
-                destination.getWorld().getUID(),
+                WorldId.of(destination.getWorld().getUID()),
                 chunk.getX(),
                 chunk.getZ(),
                 destination.getX(),

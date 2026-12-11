@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.bukkit.listener;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.testsupport.RecordingChunkTracking;
@@ -20,8 +21,8 @@ class BlockTrackerListenerMockBukkitTest extends MockBukkitTestBase {
         server.getPluginManager().callEvent(new ChunkUnloadEvent(chunk));
 
         assertThat(tracking.loads()).containsExactly(
-                new RecordingChunkTracking.ChunkLoad(world.getUID(), -3, 5, true));
+                new RecordingChunkTracking.ChunkLoad(WorldId.of(world.getUID()), -3, 5, true));
         assertThat(tracking.unloads()).containsExactly(
-                new RecordingChunkTracking.ChunkUnload(world.getUID(), -3, 5));
+                new RecordingChunkTracking.ChunkUnload(WorldId.of(world.getUID()), -3, 5));
     }
 }

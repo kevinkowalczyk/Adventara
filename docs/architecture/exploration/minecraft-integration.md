@@ -95,7 +95,7 @@ mapper is updated.
 `PlayerMoveListener` first checks `PlayerMoveEvent.hasChangedBlock()`.
 Rotation and sub-block movement are ignored.
 
-For a changed block position, the listener resolves the destination chunk, world UUID and
+For a changed block position, the listener resolves the destination chunk, world id and
 coordinates and calls `StructureDiscoveryRecorder.recordPosition`. The use case:
 
 1. reads the structures indexed for that chunk,
@@ -141,7 +141,7 @@ Three-dimensional piece checks prevent this false positive.
 Conceptually, the cache stores:
 
 ```text
-World UUID
+WorldId
     │
     └── packed chunk key
             │

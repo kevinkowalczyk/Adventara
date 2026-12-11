@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.exploration.bukkit.listener;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.exploration.bukkit.adapter.StructureMapper;
@@ -25,7 +26,7 @@ class ExplorationListenerMockBukkitTest extends MockBukkitTestBase {
         server.getPluginManager().callEvent(new PlayerMoveEvent(player, from, to));
 
         assertThat(recorder.positions()).containsExactly(new RecordingStructureDiscoveryRecorder.Position(
-                player.getUniqueId(), world.getUID(), 1, -2, 18.4, 70, -17.2));
+                player.getUniqueId(), WorldId.of(world.getUID()), 1, -2, 18.4, 70, -17.2));
     }
 
     @Test
@@ -53,6 +54,6 @@ class ExplorationListenerMockBukkitTest extends MockBukkitTestBase {
         server.getPluginManager().callEvent(new ChunkUnloadEvent(chunk));
 
         assertThat(index.unloads()).containsExactly(
-                new RecordingLoadedStructureIndex.ChunkUnload(world.getUID(), 2, -4));
+                new RecordingLoadedStructureIndex.ChunkUnload(WorldId.of(world.getUID()), 2, -4));
     }
 }

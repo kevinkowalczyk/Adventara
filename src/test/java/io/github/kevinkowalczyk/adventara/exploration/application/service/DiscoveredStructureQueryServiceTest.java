@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.exploration.application.service;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
@@ -18,7 +19,7 @@ import org.junit.jupiter.api.Test;
 
 class DiscoveredStructureQueryServiceTest {
     private final UUID player = UUID.randomUUID();
-    private final UUID world = UUID.randomUUID();
+    private final WorldId world = WorldId.of(UUID.randomUUID());
     private final DiscoveryStore store = mock(DiscoveryStore.class);
     private final DiscoveredStructureQueryService query =
             new DiscoveredStructureQueryService(store);
@@ -27,7 +28,7 @@ class DiscoveredStructureQueryServiceTest {
     void discoveriesOf_ShouldReturnAnImmutableSnapshotIndependentOfLaterStoreChanges() {
         StructureDiscovery discovery = new StructureDiscovery(StructureType.VILLAGE, 1);
         Set<StructureDiscovery> structures = new HashSet<>(Set.of(discovery));
-        Map<UUID, Set<StructureDiscovery>> stored = new HashMap<>(Map.of(world, structures));
+        Map<WorldId, Set<StructureDiscovery>> stored = new HashMap<>(Map.of(world, structures));
         when(store.getAll(player)).thenReturn(new PlayerDiscoveries(player, stored));
 
         var snapshot = query.discoveriesOf(player).byWorld();
@@ -36,7 +37,7 @@ class DiscoveredStructureQueryServiceTest {
 
         assertThat(snapshot).containsOnlyKeys(world);
         assertThat(snapshot.get(world)).containsExactly(discovery);
-        assertThatThrownBy(() -> snapshot.put(UUID.randomUUID(), Set.of()))
+        assertThatThrownBy(() -> snapshot.put(WorldId.of(UUID.randomUUID()), Set.of()))
                 .isInstanceOf(UnsupportedOperationException.class);
         assertThatThrownBy(() -> snapshot.get(world).clear())
                 .isInstanceOf(UnsupportedOperationException.class);

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.bukkit.listener;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.blocktracker.application.port.inbound.PlacedBlockRecorder;
 import io.github.kevinkowalczyk.adventara.blocktracker.domain.BlockPlacementStatus;
 import io.github.kevinkowalczyk.adventara.blocktracker.domain.BlockPosition;
@@ -36,7 +37,7 @@ class BlockBreakListenerTest {
 
     private static final int MAXIMUM_CROP_AGE = 7;
     private static final int IMMATURE_CROP_AGE = MAXIMUM_CROP_AGE - 1;
-    private static final UUID WORLD_ID = UUID.fromString("2d114bec-f599-47a9-85b8-c17cf80f8f36");
+    private static final WorldId WORLD_ID = WorldId.of(UUID.fromString("2d114bec-f599-47a9-85b8-c17cf80f8f36"));
 
     @Mock
     private BlockBreakEventPublisher eventPublisher;
@@ -155,7 +156,7 @@ class BlockBreakListenerTest {
     private void configureMappedBlock(Material material) {
         var source = new BlockSource(BlockKey.minecraft(material.name().toLowerCase(java.util.Locale.ROOT)), false, false);
         when(block.getWorld()).thenReturn(world);
-        when(world.getUID()).thenReturn(WORLD_ID);
+        when(world.getUID()).thenReturn(WORLD_ID.value());
         when(block.getX()).thenReturn(-17);
         when(block.getY()).thenReturn(64);
         when(block.getZ()).thenReturn(31);

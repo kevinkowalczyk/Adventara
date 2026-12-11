@@ -53,7 +53,7 @@ would require new domain types or an additional variant property.
 A generated structure is identified by:
 
 ```text
-(world UUID, structure type, structure key)
+(world id, structure type, structure key)
 ```
 
 The `structureKey` contains the minimum X and Z coordinates of the complete

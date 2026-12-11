@@ -1,9 +1,9 @@
 package io.github.kevinkowalczyk.adventara.blocktracker.application.port.outbound;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.blocktracker.domain.BlockPlacementStatus;
 import io.github.kevinkowalczyk.adventara.blocktracker.domain.BlockPosition;
 
-import java.util.UUID;
 
 /**
  * In-memory placed-block markers per world and chunk. Every operation is atomic per chunk.
@@ -24,11 +24,11 @@ public interface PlacedBlockStore {
      *
      * @return whether stored markers still have to be loaded
      */
-    boolean activate(UUID world, int chunkX, int chunkZ);
+    boolean activate(WorldId world, int chunkX, int chunkZ);
 
     /** New Minecraft chunks have a known empty base and need no database query. */
-    void initializeEmpty(UUID world, int chunkX, int chunkZ);
+    void initializeEmpty(WorldId world, int chunkX, int chunkZ);
 
     /** Marks the chunk inactive and invalidates an outstanding load; dirty data is retained. */
-    void unload(UUID world, int chunkX, int chunkZ);
+    void unload(WorldId world, int chunkX, int chunkZ);
 }

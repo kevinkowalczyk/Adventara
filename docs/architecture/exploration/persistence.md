@@ -54,7 +54,7 @@ SQLite's `CURRENT_TIMESTAMP` is UTC.
 
 ## 3. Internal Numeric Keys
 
-Runtime APIs use public UUIDs for players and worlds. The database uses compact
+Runtime APIs use public UUIDs for players and `WorldId` for worlds. The database uses compact
 numeric foreign keys.
 
 `ExplorationDaoJooqImpl` delegates translation to:
@@ -118,7 +118,7 @@ DatabaseWorker
 ExplorationDao.getAll(player)
       │
       ▼
-PlayerDiscoveries (grouped by world UUID)
+PlayerDiscoveries (grouped by `WorldId`)
       │
       ▼
 PreparedPlayerDataLoad
@@ -192,7 +192,7 @@ other player's discovery save.
 ```text
 Player UUID
     │
-    └── World UUID
+    └── WorldId
             │
             └── Set<StructureDiscovery>
 ```

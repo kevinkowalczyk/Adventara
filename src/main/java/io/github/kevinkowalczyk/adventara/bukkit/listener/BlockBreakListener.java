@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.bukkit.listener;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.blocktracker.application.port.inbound.PlacedBlockRecorder;
 import io.github.kevinkowalczyk.adventara.blocktracker.domain.BlockPlacementStatus;
 import io.github.kevinkowalczyk.adventara.blocktracker.domain.BlockPosition;
@@ -38,7 +39,7 @@ public class BlockBreakListener implements Listener {
             }
 
             BlockPlacementStatus previousStatus = placedBlocks.broken(new BlockPosition(
-                    block.getWorld().getUID(), block.getX(), block.getY(), block.getZ()));
+                    WorldId.of(block.getWorld().getUID()), block.getX(), block.getY(), block.getZ()));
             if (previousStatus != BlockPlacementStatus.NATURAL) {
                 return;
             }

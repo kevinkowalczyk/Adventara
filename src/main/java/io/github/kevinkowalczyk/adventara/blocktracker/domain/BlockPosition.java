@@ -1,8 +1,8 @@
 package io.github.kevinkowalczyk.adventara.blocktracker.domain;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.shared.domain.ChunkKeys;
 
-import java.util.UUID;
 
 /**
  * A block in a world. The chunk key and the index inside the chunk are derived from the
@@ -11,7 +11,7 @@ import java.util.UUID;
  * <p>The index encoding is part of the stored format: existing {@code placed_blocks} rows
  * contain these values, so it must not change.
  */
-public record BlockPosition(UUID world, int x, int y, int z) {
+public record BlockPosition(WorldId world, int x, int y, int z) {
 
     private static final int Y_OFFSET = 64;
     private static final int LOCAL_MASK = 0xF;

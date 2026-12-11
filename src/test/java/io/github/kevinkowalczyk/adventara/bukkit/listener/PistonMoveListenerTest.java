@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.bukkit.listener;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.blocktracker.application.service.PlacedBlockTrackingService;
@@ -20,7 +21,7 @@ class PistonMoveListenerTest extends MockBukkitTestBase {
     void extensionMovesOnlyPlacedBlocksAndSkipsNaturalBlocks() {
         var world = server.addSimpleWorld("world");
         var tracking = tracking();
-        tracking.chunkLoaded(world.getUID(), 0, 0, true);
+        tracking.chunkLoaded(WorldId.of(world.getUID()), 0, 0, true);
         tracking.placed(position(world, 2, 70, 3));
         var piston = world.getBlockAt(0, 70, 3);
         var placedBlock = world.getBlockAt(2, 70, 3);
@@ -43,7 +44,7 @@ class PistonMoveListenerTest extends MockBukkitTestBase {
     void extensionCancelsBeforeMovingAnythingWhenASourceChunkIsUnknown() {
         var world = server.addSimpleWorld("world");
         var tracking = tracking();
-        tracking.chunkLoaded(world.getUID(), 0, 0, true);
+        tracking.chunkLoaded(WorldId.of(world.getUID()), 0, 0, true);
         tracking.placed(position(world, 4, 70, 4));
         var piston = world.getBlockAt(3, 70, 4);
         var known = world.getBlockAt(4, 70, 4);
@@ -65,8 +66,8 @@ class PistonMoveListenerTest extends MockBukkitTestBase {
     void retractionMovesPlacedMarkerAcrossAChunkBoundary() {
         var world = server.addSimpleWorld("world");
         var tracking = tracking();
-        tracking.chunkLoaded(world.getUID(), 0, 0, true);
-        tracking.chunkLoaded(world.getUID(), 1, 0, true);
+        tracking.chunkLoaded(WorldId.of(world.getUID()), 0, 0, true);
+        tracking.chunkLoaded(WorldId.of(world.getUID()), 1, 0, true);
         tracking.placed(position(world, 15, 70, 0));
         var piston = world.getBlockAt(14, 70, 0);
         var block = world.getBlockAt(15, 70, 0);
@@ -86,7 +87,7 @@ class PistonMoveListenerTest extends MockBukkitTestBase {
     void extensionKeepsAMarkerThatIsAlsoTheDestinationOfAnotherBlockInAChain() {
         var world = server.addSimpleWorld("world");
         var tracking = tracking();
-        tracking.chunkLoaded(world.getUID(), 0, 0, true);
+        tracking.chunkLoaded(WorldId.of(world.getUID()), 0, 0, true);
         tracking.placed(position(world, 0, 70, 0));
         tracking.placed(position(world, 1, 70, 0));
         var piston = world.getBlockAt(-1, 70, 0);
@@ -111,6 +112,6 @@ class PistonMoveListenerTest extends MockBukkitTestBase {
     }
 
     private static BlockPosition position(org.bukkit.World world, int x, int y, int z) {
-        return new BlockPosition(world.getUID(), x, y, z);
+        return new BlockPosition(WorldId.of(world.getUID()), x, y, z);
     }
 }

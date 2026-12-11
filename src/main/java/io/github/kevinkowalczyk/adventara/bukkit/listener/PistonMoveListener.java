@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.bukkit.listener;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.blocktracker.application.port.inbound.PlacedBlockRecorder;
 import io.github.kevinkowalczyk.adventara.blocktracker.domain.BlockPosition;
 import lombok.RequiredArgsConstructor;
@@ -37,7 +38,7 @@ public class PistonMoveListener implements Listener {
     private boolean tryMoveBlocks(List<Block> blocks, BlockFace direction) {
         List<BlockPosition> sources = blocks.stream()
                 .map(block -> new BlockPosition(
-                        block.getWorld().getUID(), block.getX(), block.getY(), block.getZ()))
+                        WorldId.of(block.getWorld().getUID()), block.getX(), block.getY(), block.getZ()))
                 .toList();
 
         return placedBlocks.moved(sources, direction.getModX(), direction.getModY(), direction.getModZ());

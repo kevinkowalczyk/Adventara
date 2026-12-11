@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.exploration.application.port.outbound.StructureLocationStore;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureLocation;
 import org.springframework.stereotype.Component;
@@ -13,12 +14,12 @@ import static io.github.kevinkowalczyk.adventara.shared.domain.ChunkKeys.of;
 public final class StructureCache implements StructureLocationStore {
 
     // Immutable geometry lets movement readers use non-blocking map lookups.
-    private final Map<UUID, Map<Long, Set<StructureLocation>>> structuresByWorld =
+    private final Map<WorldId, Map<Long, Set<StructureLocation>>> structuresByWorld =
             new ConcurrentHashMap<>();
 
 
     @Override
-    public Set<StructureLocation> getStructures(UUID worldId, int chunkX, int chunkZ) {
+    public Set<StructureLocation> getStructures(WorldId worldId, int chunkX, int chunkZ) {
         Map<Long, Set<StructureLocation>> chunks = structuresByWorld.get(worldId);
         if (chunks == null) {
             return Set.of();
@@ -29,7 +30,7 @@ public final class StructureCache implements StructureLocationStore {
 
     @Override
     public void putStructures(
-            UUID worldId,
+            WorldId worldId,
             int chunkX,
             int chunkZ,
             Set<StructureLocation> structures
@@ -49,7 +50,7 @@ public final class StructureCache implements StructureLocationStore {
     }
 
     @Override
-    public void removeChunk(UUID worldId, int chunkX, int chunkZ) {
+    public void removeChunk(WorldId worldId, int chunkX, int chunkZ) {
         structuresByWorld.computeIfPresent(worldId, (ignored, chunks) -> {
             chunks.remove(of(chunkX, chunkZ));
             return chunks.isEmpty() ? null : chunks;

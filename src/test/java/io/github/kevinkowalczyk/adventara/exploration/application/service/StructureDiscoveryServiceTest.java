@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.exploration.application.service;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.exploration.domain.events.StructureDiscoveredEvent;
@@ -16,8 +17,8 @@ import org.junit.jupiter.api.Test;
 
 class StructureDiscoveryServiceTest {
     private static final UUID PLAYER = UUID.fromString("e761db2c-71b9-4790-882a-fb70bb29fcf4");
-    private static final UUID WORLD = UUID.fromString("9298de69-2142-4e2a-b90f-88f364f5e53d");
-    private static final UUID OTHER_WORLD = UUID.fromString("2ab9c02e-002b-4616-9d66-a4a11fc16fef");
+    private static final WorldId WORLD = WorldId.of(UUID.fromString("9298de69-2142-4e2a-b90f-88f364f5e53d"));
+    private static final WorldId OTHER_WORLD = WorldId.of(UUID.fromString("2ab9c02e-002b-4616-9d66-a4a11fc16fef"));
     private static final StructureLocation CITY = new StructureLocation(
             StructureType.ANCIENT_CITY, 987_654L,
             List.of(new StructurePieceBounds(0, 0, 0, 10, 10, 10)));

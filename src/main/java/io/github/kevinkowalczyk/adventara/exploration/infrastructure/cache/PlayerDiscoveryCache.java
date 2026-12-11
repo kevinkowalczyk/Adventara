@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.exploration.application.port.outbound.DiscoveryStore;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.PlayerDiscoveries;
@@ -28,7 +29,7 @@ public final class PlayerDiscoveryCache implements DiscoveryStore {
         this.playerDataCache = Objects.requireNonNull(playerDataCache, "playerDataCache");
     }
 
-    private final Map<UUID, Map<UUID, Set<StructureDiscovery>>> discoveries = new ConcurrentHashMap<>();
+    private final Map<UUID, Map<WorldId, Set<StructureDiscovery>>> discoveries = new ConcurrentHashMap<>();
 
 
     /**
@@ -36,7 +37,7 @@ public final class PlayerDiscoveryCache implements DiscoveryStore {
      * storage. The world map and its sets are copied into mutable concurrent collections.
      */
     public void replaceAll(PlayerDiscoveries snapshot) {
-        Map<UUID, Set<StructureDiscovery>> loaded = new ConcurrentHashMap<>();
+        Map<WorldId, Set<StructureDiscovery>> loaded = new ConcurrentHashMap<>();
         snapshot.byWorld().forEach((worldId, worldDiscoveries) -> {
             Set<StructureDiscovery> copied = ConcurrentHashMap.newKeySet();
             copied.addAll(worldDiscoveries);
@@ -49,7 +50,7 @@ public final class PlayerDiscoveryCache implements DiscoveryStore {
     @Override
     public boolean add(
             UUID player,
-            UUID worldId,
+            WorldId worldId,
             StructureDiscovery discovery
     ) {
         Objects.requireNonNull(player, "player");
@@ -93,7 +94,7 @@ public final class PlayerDiscoveryCache implements DiscoveryStore {
 
     private static PlayerDiscoveries snapshotOf(
             UUID player,
-            Map<UUID, Set<StructureDiscovery>> discoveriesByWorld
+            Map<WorldId, Set<StructureDiscovery>> discoveriesByWorld
     ) {
         return discoveriesByWorld == null
                 ? PlayerDiscoveries.empty(player)

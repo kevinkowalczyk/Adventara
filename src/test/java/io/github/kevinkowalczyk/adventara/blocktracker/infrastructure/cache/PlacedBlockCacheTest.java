@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.blocktracker.infrastructure.cache;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.blocktracker.domain.BlockPlacementStatus;
 import io.github.kevinkowalczyk.adventara.shared.domain.ChunkKeys;
 import io.github.kevinkowalczyk.adventara.blocktracker.infrastructure.cache.PlacedBlockCache.ChunkLoad;
@@ -22,8 +23,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class PlacedBlockCacheTest {
 
-    private static final UUID WORLD_ID = UUID.fromString("0f0f5c7e-3b0b-4a34-8c1d-9d0b7d4f1a01");
-    private static final UUID OTHER_WORLD_ID = UUID.fromString("7a3c1e55-52f1-4d7b-b6f4-0b6f2d5c9e02");
+    private static final WorldId WORLD_ID = WorldId.of(UUID.fromString("0f0f5c7e-3b0b-4a34-8c1d-9d0b7d4f1a01"));
+    private static final WorldId OTHER_WORLD_ID = WorldId.of(UUID.fromString("7a3c1e55-52f1-4d7b-b6f4-0b6f2d5c9e02"));
     private static final int CHUNK_X = -12;
     private static final int CHUNK_Z = 8;
     private static final long CHUNK_KEY = ChunkKeys.of(CHUNK_X, CHUNK_Z);

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.exploration.application.service;
 
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureLocation;
@@ -10,7 +11,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class LoadedStructureIndexServiceTest {
-    private final UUID world = UUID.randomUUID();
+    private final WorldId world = WorldId.of(UUID.randomUUID());
     private final InMemoryStructureLocationStore store = new InMemoryStructureLocationStore();
     private final LoadedStructureIndexService index = new LoadedStructureIndexService(store);
 
