@@ -1,10 +1,5 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.journal;
 
-import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
-
-import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
-import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
-import io.github.kevinkowalczyk.adventara.quest.rewards.application.service.RewardItemCatalogQueryService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
@@ -15,6 +10,8 @@ import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.Play
 import io.github.kevinkowalczyk.adventara.campaign.application.service.CampaignCatalogQueryService;
 import io.github.kevinkowalczyk.adventara.campaign.application.service.CampaignStateQueryService;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestCatalogService;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestProgressService;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestStatusQueryService;
@@ -26,8 +23,10 @@ import io.github.kevinkowalczyk.adventara.quest.bukkit.tracker.TrackedQuests;
 import io.github.kevinkowalczyk.adventara.quest.domain.enums.QuestType;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Availability;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.TalkToNpcRequirement;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
+import io.github.kevinkowalczyk.adventara.quest.rewards.application.service.RewardItemCatalogQueryService;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignRepository;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignStateStore;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryNpcCatalog;
@@ -41,6 +40,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class QuestJournalServiceTest {
@@ -94,60 +94,86 @@ class QuestJournalServiceTest {
         statuses.put(player, QuestId.of("secret"), QuestStatus.ACTIVE);
     }
 
-    @Test
-    void cards_ShouldListReadyThenActiveQuestsWithTheTrackedCampaignFirst() {
-        List<QuestCard> cards = journal.cards(player, QuestJournalScope.EVERYTHING,
-                QuestJournalTab.READY_AND_ACTIVE, TrackedQuests.NONE);
+    @Nested
+    class Cards {
 
-        assertThat(cards).extracting(QuestCard::questId)
-                .containsExactly(QuestId.of("side_ready"), QuestId.of("defend"), QuestId.of("harvest"), QuestId.of("side_active"));
+        @Test
+        void listsReadyThenActiveQuestsWithTheTrackedCampaignFirst() {
+            // Act
+            List<QuestCard> cards = journal.cards(player, QuestJournalScope.EVERYTHING,
+                    QuestJournalTab.READY_AND_ACTIVE, TrackedQuests.NONE);
+
+            // Assert
+            assertThat(cards).extracting(QuestCard::questId)
+                    .containsExactly(QuestId.of("side_ready"), QuestId.of("defend"), QuestId.of("harvest"), QuestId.of("side_active"));
+        }
+
+        @Test
+        void showsEachStatusOnItsOwnTab() {
+            // Act
+            var available = journal.cards(player, QuestJournalScope.EVERYTHING, QuestJournalTab.AVAILABLE, TrackedQuests.NONE);
+            var locked = journal.cards(player, QuestJournalScope.EVERYTHING, QuestJournalTab.LOCKED, TrackedQuests.NONE);
+            var completed = journal.cards(player, QuestJournalScope.EVERYTHING, QuestJournalTab.COMPLETED, TrackedQuests.NONE);
+
+            // Assert
+            assertThat(available).extracting(QuestCard::questId).containsExactly(QuestId.of("firewood"));
+            assertThat(locked).extracting(QuestCard::questId).containsExactly(QuestId.of("npc_offer"));
+            assertThat(completed).extracting(QuestCard::questId).containsExactly(QuestId.of("timber"));
+        }
+
+        @Test
+        void restrictsTheScope() {
+            // Act
+            var story = journal.cards(player, QuestJournalScope.STORY, QuestJournalTab.READY_AND_ACTIVE, TrackedQuests.NONE);
+            var allCampaigns = journal.cards(player, QuestJournalScope.ALL_CAMPAIGNS, QuestJournalTab.READY_AND_ACTIVE, TrackedQuests.NONE);
+            var sideQuests = journal.cards(player, QuestJournalScope.SIDE_QUESTS, QuestJournalTab.READY_AND_ACTIVE, TrackedQuests.NONE);
+
+            // Assert
+            assertThat(story).extracting(QuestCard::questId).containsExactly(QuestId.of("defend"));
+            assertThat(allCampaigns).extracting(QuestCard::questId).containsExactly(QuestId.of("defend"), QuestId.of("harvest"));
+            assertThat(sideQuests).extracting(QuestCard::questId).containsExactly(QuestId.of("side_ready"), QuestId.of("side_active"));
+        }
+
+        @Test
+        void showsDialogueQuestsOnlyOnceAccepted() {
+            // Arrange
+            lenient().when(scope.getDialogueQuestIds(player)).thenReturn(Set.of(QuestId.of("secret")));
+
+            // Act
+            var cards = journal.cards(player, QuestJournalScope.STORY, QuestJournalTab.READY_AND_ACTIVE, TrackedQuests.NONE);
+
+            // Assert
+            assertThat(cards).extracting(QuestCard::questId).containsExactly(QuestId.of("defend"), QuestId.of("secret"));
+        }
+
+        @Test
+        void offersUntrackingForTrackedQuests() {
+            // Act
+            QuestCard defend = journal.cards(player, QuestJournalScope.STORY, QuestJournalTab.READY_AND_ACTIVE,
+                    new TrackedQuests(Set.of(QuestId.of("defend")), Set.of())).getFirst();
+
+            // Assert
+            assertThat(defend.actions()).contains(QuestCardAction.UNTRACK);
+            assertThat(defend.lore().plainLines()).first().isEqualTo("alarm name · Combat");
+        }
     }
 
-    @Test
-    void cards_ShouldShowEachStatusOnItsOwnTab() {
-        assertThat(journal.cards(player, QuestJournalScope.EVERYTHING, QuestJournalTab.AVAILABLE, TrackedQuests.NONE))
-                .extracting(QuestCard::questId).containsExactly(QuestId.of("firewood"));
-        assertThat(journal.cards(player, QuestJournalScope.EVERYTHING, QuestJournalTab.LOCKED, TrackedQuests.NONE))
-                .extracting(QuestCard::questId).containsExactly(QuestId.of("npc_offer"));
-        assertThat(journal.cards(player, QuestJournalScope.EVERYTHING, QuestJournalTab.COMPLETED, TrackedQuests.NONE))
-                .extracting(QuestCard::questId).containsExactly(QuestId.of("timber"));
-    }
+    @Nested
+    class Detail {
 
-    @Test
-    void cards_ShouldRestrictTheScope() {
-        assertThat(journal.cards(player, QuestJournalScope.STORY, QuestJournalTab.READY_AND_ACTIVE, TrackedQuests.NONE))
-                .extracting(QuestCard::questId).containsExactly(QuestId.of("defend"));
-        assertThat(journal.cards(player, QuestJournalScope.ALL_CAMPAIGNS, QuestJournalTab.READY_AND_ACTIVE, TrackedQuests.NONE))
-                .extracting(QuestCard::questId).containsExactly(QuestId.of("defend"), QuestId.of("harvest"));
-        assertThat(journal.cards(player, QuestJournalScope.SIDE_QUESTS, QuestJournalTab.READY_AND_ACTIVE, TrackedQuests.NONE))
-                .extracting(QuestCard::questId).containsExactly(QuestId.of("side_ready"), QuestId.of("side_active"));
-    }
+        @Test
+        void resolvesTheCampaignAndTheNpcContext() {
+            // Act
+            QuestDetail inJournal = journal.detail(player, QuestId.of("npc_offer"), TrackedQuests.NONE, Optional.empty()).orElseThrow();
+            QuestDetail atNpc = journal.detail(player, QuestId.of("npc_offer"), TrackedQuests.NONE, Optional.of(NpcId.of("farmer"))).orElseThrow();
+            var missing = journal.detail(player, QuestId.of("missing"), TrackedQuests.NONE, Optional.empty());
 
-    @Test
-    void cards_ShouldShowDialogueQuestsOnlyOnceAccepted() {
-        lenient().when(scope.getDialogueQuestIds(player)).thenReturn(Set.of(QuestId.of("secret")));
-
-        assertThat(journal.cards(player, QuestJournalScope.STORY, QuestJournalTab.READY_AND_ACTIVE, TrackedQuests.NONE))
-                .extracting(QuestCard::questId).containsExactly(QuestId.of("defend"), QuestId.of("secret"));
-    }
-
-    @Test
-    void cards_ShouldOfferUntrackingForTrackedQuests() {
-        QuestCard defend = journal.cards(player, QuestJournalScope.STORY, QuestJournalTab.READY_AND_ACTIVE, new TrackedQuests(Set.of(QuestId.of("defend")), Set.of())).getFirst();
-
-        assertThat(defend.actions()).contains(QuestCardAction.UNTRACK);
-        assertThat(defend.lore().plainLines()).first().isEqualTo("alarm name · Combat");
-    }
-
-    @Test
-    void detail_ShouldResolveTheCampaignAndTheNpcContext() {
-        QuestDetail inJournal = journal.detail(player, QuestId.of("npc_offer"), TrackedQuests.NONE, Optional.empty()).orElseThrow();
-        QuestDetail atNpc = journal.detail(player, QuestId.of("npc_offer"), TrackedQuests.NONE, Optional.of(NpcId.of("farmer"))).orElseThrow();
-
-        assertThat(inJournal.campaign()).get().extracting(summary -> summary.campaignId()).isEqualTo(CampaignId.of("alarm"));
-        assertThat(inJournal.primaryAction()).isEmpty();
-        assertThat(atNpc.primaryAction()).contains(QuestCardAction.ACCEPT);
-        assertThat(journal.detail(player, QuestId.of("missing"), TrackedQuests.NONE, Optional.empty())).isEmpty();
+            // Assert
+            assertThat(inJournal.campaign()).get().extracting(summary -> summary.campaignId()).isEqualTo(CampaignId.of("alarm"));
+            assertThat(inJournal.primaryAction()).isEmpty();
+            assertThat(atNpc.primaryAction()).contains(QuestCardAction.ACCEPT);
+            assertThat(missing).isEmpty();
+        }
     }
 
     private static Quest quest(String id) {

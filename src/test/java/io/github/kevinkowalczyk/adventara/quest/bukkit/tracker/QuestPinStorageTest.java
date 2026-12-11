@@ -1,8 +1,8 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.tracker;
 
-import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.MockBukkitTestBase;
 import java.util.List;
 import org.bukkit.NamespacedKey;
@@ -15,18 +15,33 @@ class QuestPinStorageTest extends MockBukkitTestBase {
 
     @Test
     void missingPinsAreEmptyAndSavingPreservesOrder() {
+        // Arrange
         var player = server.addPlayer();
-        assertThat(storage.load(player)).isEmpty();
+
+        // Act
+        var initial = storage.load(player);
+
+        // Assert
+        assertThat(initial).isEmpty();
+
+        // Act
         // MockBukkit retains primitive LIST values by reference instead of serializing them.
         storage.save(player, List.of(QuestId.of("second"), QuestId.of("first")));
+
+        // Assert
         assertThat(storage.load(player)).containsExactly(QuestId.of("second"), QuestId.of("first"));
     }
 
     @Test
     void emptyPinsRemoveThePersistentKey() {
+        // Arrange
         var player = server.addPlayer();
         storage.save(player, List.of(QuestId.of("quest")));
+
+        // Act
         storage.save(player, List.of());
+
+        // Assert
         assertThat(storage.load(player)).isEmpty();
         assertThat(player.getPersistentDataContainer().has(
                 new NamespacedKey("adventara", QuestPinStorage.KEY),
@@ -35,11 +50,18 @@ class QuestPinStorageTest extends MockBukkitTestBase {
 
     @Test
     void pinsSurviveReconnectWithTheSamePersistentContainer() {
+        // Arrange
         var player = server.addPlayer();
         storage.save(player, List.of(QuestId.of("second"), QuestId.of("first")));
+
+        // Act
         // MockBukkit reconnect reuses the PlayerMock and its PDC; disk persistence needs Paper.
-        assertThat(player.disconnect()).isTrue();
-        assertThat(player.reconnect()).isTrue();
+        boolean disconnected = player.disconnect();
+        boolean reconnected = player.reconnect();
+
+        // Assert
+        assertThat(disconnected).isTrue();
+        assertThat(reconnected).isTrue();
         assertThat(new QuestPinStorage().load(player)).containsExactly(QuestId.of("second"), QuestId.of("first"));
     }
 }

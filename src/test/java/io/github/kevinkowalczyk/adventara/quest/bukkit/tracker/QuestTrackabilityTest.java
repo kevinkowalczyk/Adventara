@@ -9,14 +9,25 @@ class QuestTrackabilityTest {
 
     @Test
     void activeAndReadyQuestsCanBeTracked() {
-        assertThat(QuestTrackerService.isTrackableStatus(QuestStatus.ACTIVE)).isTrue();
-        assertThat(QuestTrackerService.isTrackableStatus(QuestStatus.READY)).isTrue();
+        // Act
+        boolean active = QuestTrackerService.isTrackableStatus(QuestStatus.ACTIVE);
+        boolean ready = QuestTrackerService.isTrackableStatus(QuestStatus.READY);
+
+        // Assert
+        assertThat(active).isTrue();
+        assertThat(ready).isTrue();
     }
 
     @Test
     void otherQuestStatusesCannotBeTracked() {
-        assertThat(QuestTrackerService.isTrackableStatus(QuestStatus.LOCKED)).isFalse();
-        assertThat(QuestTrackerService.isTrackableStatus(QuestStatus.UNLOCKED)).isFalse();
-        assertThat(QuestTrackerService.isTrackableStatus(QuestStatus.COMPLETED)).isFalse();
+        // Act
+        boolean locked = QuestTrackerService.isTrackableStatus(QuestStatus.LOCKED);
+        boolean unlocked = QuestTrackerService.isTrackableStatus(QuestStatus.UNLOCKED);
+        boolean completed = QuestTrackerService.isTrackableStatus(QuestStatus.COMPLETED);
+
+        // Assert
+        assertThat(locked).isFalse();
+        assertThat(unlocked).isFalse();
+        assertThat(completed).isFalse();
     }
 }
