@@ -12,6 +12,7 @@ import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCa
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusQuery;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.Collection;
@@ -47,76 +48,92 @@ class PlayerQuestScopeServiceTest {
                 statusService, campaignState, campaignRepository, questService);
     }
 
-    @Test
-    void getCurrentQuestIds_ShouldCombineStandaloneAndTrackedCampaign() {
-        // Arrange
-        when(campaignRepository.getStandaloneQuestIds()).thenReturn(Set.of(STANDALONE_QUEST));
-        when(campaignState.getTrackedCampaignId(PLAYER_ID)).thenReturn(Optional.of(CAMPAIGN_ID));
-        when(campaignRepository.getQuestIds(CAMPAIGN_ID)).thenReturn(List.of(CAMPAIGN_QUEST));
+    @Nested
+    class CurrentQuestIds {
 
-        // Act
-        Collection<QuestId> questIds = scopeService.getCurrentQuestIds(PLAYER_ID);
+        @Test
+        void combinesStandaloneAndTrackedCampaignQuests() {
+            // Arrange
+            when(campaignRepository.getStandaloneQuestIds()).thenReturn(Set.of(STANDALONE_QUEST));
+            when(campaignState.getTrackedCampaignId(PLAYER_ID)).thenReturn(Optional.of(CAMPAIGN_ID));
+            when(campaignRepository.getQuestIds(CAMPAIGN_ID)).thenReturn(List.of(CAMPAIGN_QUEST));
 
-        // Assert
-        assertThat(questIds)
-                .as("current scope should combine global side quests with the tracked story")
-                .containsExactlyInAnyOrder(STANDALONE_QUEST, CAMPAIGN_QUEST);
+            // Act
+            Collection<QuestId> questIds = scopeService.getCurrentQuestIds(PLAYER_ID);
+
+            // Assert
+            assertThat(questIds)
+                    .as("current scope should combine global side quests with the tracked story")
+                    .containsExactlyInAnyOrder(STANDALONE_QUEST, CAMPAIGN_QUEST);
+        }
     }
 
-    @Test
-    void getTrackedCampaignQuestIds_ShouldBeEmptyWithoutTrackedCampaign() {
-        // Arrange
-        when(campaignState.getTrackedCampaignId(PLAYER_ID)).thenReturn(Optional.empty());
+    @Nested
+    class TrackedCampaignQuestIds {
 
-        // Act
-        Collection<QuestId> questIds = scopeService.getTrackedCampaignQuestIds(PLAYER_ID);
+        @Test
+        void isEmptyWithoutTrackedCampaign() {
+            // Arrange
+            when(campaignState.getTrackedCampaignId(PLAYER_ID)).thenReturn(Optional.empty());
 
-        // Assert
-        assertThat(questIds)
-                .as("campaign-only scope should be empty when the player tracks no campaign")
-                .isEmpty();
+            // Act
+            Collection<QuestId> questIds = scopeService.getTrackedCampaignQuestIds(PLAYER_ID);
+
+            // Assert
+            assertThat(questIds)
+                    .as("campaign-only scope should be empty when the player tracks no campaign")
+                    .isEmpty();
+        }
     }
 
-    @Test
-    void getAllActiveQuestIds_ShouldContainStandaloneAndEveryInProgressCampaignQuest() {
-        // Arrange
-        when(campaignRepository.getStandaloneQuestIds()).thenReturn(Set.of(STANDALONE_QUEST));
-        when(campaignState.getCampaignIdsWithStatus(PLAYER_ID, CampaignStatus.IN_PROGRESS))
-                .thenReturn(Set.of(CAMPAIGN_ID, CampaignId.of("untracked_story")));
-        when(campaignRepository.getQuestIds(CAMPAIGN_ID)).thenReturn(List.of(CAMPAIGN_QUEST));
-        when(campaignRepository.getQuestIds(CampaignId.of("untracked_story"))).thenReturn(List.of(QuestId.of("Second Story Quest")));
+    @Nested
+    class AllActiveQuestIds {
 
-        // Act
-        Collection<QuestId> questIds = scopeService.getAllActiveQuestIds(PLAYER_ID);
+        @Test
+        void containsStandaloneAndEveryInProgressCampaignQuest() {
+            // Arrange
+            when(campaignRepository.getStandaloneQuestIds()).thenReturn(Set.of(STANDALONE_QUEST));
+            when(campaignState.getCampaignIdsWithStatus(PLAYER_ID, CampaignStatus.IN_PROGRESS))
+                    .thenReturn(Set.of(CAMPAIGN_ID, CampaignId.of("untracked_story")));
+            when(campaignRepository.getQuestIds(CAMPAIGN_ID)).thenReturn(List.of(CAMPAIGN_QUEST));
+            when(campaignRepository.getQuestIds(CampaignId.of("untracked_story"))).thenReturn(List.of(QuestId.of("Second Story Quest")));
 
-        // Assert
-        assertThat(questIds)
-                .as("playability covers standalone quests and all running campaigns, not only the tracked one")
-                .containsExactlyInAnyOrder(STANDALONE_QUEST, CAMPAIGN_QUEST, QuestId.of("Second Story Quest"));
+            // Act
+            Collection<QuestId> questIds = scopeService.getAllActiveQuestIds(PLAYER_ID);
+
+            // Assert
+            assertThat(questIds)
+                    .as("playability covers standalone quests and all running campaigns, not only the tracked one")
+                    .containsExactlyInAnyOrder(STANDALONE_QUEST, CAMPAIGN_QUEST, QuestId.of("Second Story Quest"));
+        }
     }
 
-    @Test
-    void getDialogueQuestIds_ShouldReturnOnlyStartedDialogueQuests() {
-        // Arrange
-        givenQuest(QuestId.of("active_dialogue"), Availability.DIALOGUE);
-        givenQuest(QuestId.of("ready_dialogue"), Availability.DIALOGUE);
-        givenQuest(QuestId.of("completed_dialogue"), Availability.DIALOGUE);
-        givenQuest(QuestId.of("active_default"), Availability.DEFAULT);
-        when(statusService.keysWithStatus(PLAYER_ID, QuestStatus.ACTIVE))
-                .thenReturn(Set.of(QuestId.of("active_dialogue"), QuestId.of("active_default")));
-        when(statusService.keysWithStatus(PLAYER_ID, QuestStatus.READY))
-                .thenReturn(Set.of(QuestId.of("ready_dialogue")));
-        when(statusService.keysWithStatus(PLAYER_ID, QuestStatus.COMPLETED))
-                .thenReturn(Set.of(QuestId.of("completed_dialogue")));
+    @Nested
+    class DialogueQuestIds {
 
-        // Act
-        Collection<QuestId> questIds = scopeService.getDialogueQuestIds(PLAYER_ID);
+        @Test
+        void returnsOnlyStartedDialogueQuests() {
+            // Arrange
+            givenQuest(QuestId.of("active_dialogue"), Availability.DIALOGUE);
+            givenQuest(QuestId.of("ready_dialogue"), Availability.DIALOGUE);
+            givenQuest(QuestId.of("completed_dialogue"), Availability.DIALOGUE);
+            givenQuest(QuestId.of("active_default"), Availability.DEFAULT);
+            when(statusService.keysWithStatus(PLAYER_ID, QuestStatus.ACTIVE))
+                    .thenReturn(Set.of(QuestId.of("active_dialogue"), QuestId.of("active_default")));
+            when(statusService.keysWithStatus(PLAYER_ID, QuestStatus.READY))
+                    .thenReturn(Set.of(QuestId.of("ready_dialogue")));
+            when(statusService.keysWithStatus(PLAYER_ID, QuestStatus.COMPLETED))
+                    .thenReturn(Set.of(QuestId.of("completed_dialogue")));
 
-        // Assert
-        assertThat(questIds)
-                .as("dialogue quests should remain visible after acceptance and completion")
-                .containsExactlyInAnyOrder(QuestId.of("active_dialogue"), QuestId.of("ready_dialogue"), QuestId.of("completed_dialogue"))
-                .doesNotContain(QuestId.of("active_default"));
+            // Act
+            Collection<QuestId> questIds = scopeService.getDialogueQuestIds(PLAYER_ID);
+
+            // Assert
+            assertThat(questIds)
+                    .as("dialogue quests should remain visible after acceptance and completion")
+                    .containsExactlyInAnyOrder(QuestId.of("active_dialogue"), QuestId.of("ready_dialogue"), QuestId.of("completed_dialogue"))
+                    .doesNotContain(QuestId.of("active_default"));
+        }
     }
 
     private void givenQuest(QuestId questId, Availability availability) {

@@ -12,70 +12,89 @@ import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGui
 import io.github.kevinkowalczyk.adventara.campaign.application.model.GuidanceLocation;
 import java.util.List;
 import java.util.Optional;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class CampaignGuidanceStepCardTest {
 
-    @Test
-    void from_ShouldMapEachActionToBukkitFreeIconAndTitle() {
-        assertAction(CampaignGuidanceAction.CLAIM_REWARD, "minecraft:chest",
-                "Claim rewards of Timber", true);
-        assertAction(CampaignGuidanceAction.ACCEPT_FROM_JOURNAL, "minecraft:writable_book",
-                "Accept Timber", false);
-        assertAction(CampaignGuidanceAction.TRACK_OBJECTIVES, "minecraft:compass", "Timber", false);
-        assertAction(CampaignGuidanceAction.UNLOCK_AT_NPC, "minecraft:villager_spawn_egg",
-                "Talk to Farmer to accept Timber", false);
-        assertAction(CampaignGuidanceAction.ACCEPT_AT_NPC, "minecraft:villager_spawn_egg",
-                "Talk to Farmer to accept Timber", false);
-        assertAction(CampaignGuidanceAction.ACCEPT_IN_DIALOGUE, "minecraft:villager_spawn_egg",
-                "Talk to Farmer to accept Timber in dialogue", false);
+    @Nested
+    class From {
+
+        @Test
+        void mapsEachActionToBukkitFreeIconAndTitle() {
+            // Act
+            CampaignGuidanceStepCard claim = actionCard(CampaignGuidanceAction.CLAIM_REWARD);
+            CampaignGuidanceStepCard journal = actionCard(CampaignGuidanceAction.ACCEPT_FROM_JOURNAL);
+            CampaignGuidanceStepCard track = actionCard(CampaignGuidanceAction.TRACK_OBJECTIVES);
+            CampaignGuidanceStepCard unlock = actionCard(CampaignGuidanceAction.UNLOCK_AT_NPC);
+            CampaignGuidanceStepCard acceptAtNpc = actionCard(CampaignGuidanceAction.ACCEPT_AT_NPC);
+            CampaignGuidanceStepCard dialogue = actionCard(CampaignGuidanceAction.ACCEPT_IN_DIALOGUE);
+
+            // Assert
+            assertCard(claim, "minecraft:chest", "Claim rewards of Timber", true);
+            assertCard(journal, "minecraft:writable_book", "Accept Timber", false);
+            assertCard(track, "minecraft:compass", "Timber", false);
+            assertCard(unlock, "minecraft:villager_spawn_egg", "Talk to Farmer to accept Timber", false);
+            assertCard(acceptAtNpc, "minecraft:villager_spawn_egg", "Talk to Farmer to accept Timber", false);
+            assertCard(dialogue, "minecraft:villager_spawn_egg", "Talk to Farmer to accept Timber in dialogue", false);
+        }
+
+        @Test
+        void selectsFirstIncompleteAreaAndPreservesObjectiveProgress() {
+            // Arrange
+            GuidanceLocation completedArea = new GuidanceLocation("world", 1, 0, 1);
+            GuidanceLocation currentArea = new GuidanceLocation("world", 12, 0, -4);
+
+            // Act
+            CampaignGuidanceStepCard card = CampaignGuidanceStepCard.from(new CampaignGuidanceStep(
+                    QuestId.of("hunt"), "Hunt", CampaignGuidanceAction.TRACK_OBJECTIVES,
+                    Optional.empty(), List.of(
+                            new CampaignGuidanceObjective(ObjectiveKey.of("first"), "First", 3, 3,
+                                    Optional.of(completedArea)),
+                            new CampaignGuidanceObjective(ObjectiveKey.of("second"), "Second", 1, 4,
+                                    Optional.of(currentArea)),
+                            new CampaignGuidanceObjective(ObjectiveKey.of("third"), "Third", 0, 2,
+                                    Optional.of(new GuidanceLocation("world", 30, 0, 30))))));
+
+            // Assert
+            assertThat(card.location()).contains(currentArea);
+            assertThat(card.locationLabel()).contains("Second");
+            assertThat(card.objectives()).extracting(CampaignGuidanceObjectiveCard::current)
+                    .containsExactly(3, 1, 0);
+            assertThat(card.objectives()).extracting(CampaignGuidanceObjectiveCard::required)
+                    .containsExactly(3, 4, 2);
+        }
+
+        @Test
+        void prefersContactLocationAndName() {
+            // Arrange
+            GuidanceLocation contactLocation = new GuidanceLocation("village", 42, 64, 18);
+
+            // Act
+            CampaignGuidanceStepCard card = CampaignGuidanceStepCard.from(new CampaignGuidanceStep(
+                    QuestId.of("quest"), "Quest", CampaignGuidanceAction.ACCEPT_AT_NPC,
+                    Optional.of(new CampaignGuidanceContact(
+                            NpcId.of("farmer"), "Farmer Elin", Optional.of(contactLocation))),
+                    List.of()));
+
+            // Assert
+            assertThat(card.location()).contains(contactLocation);
+            assertThat(card.locationLabel()).contains("Farmer Elin");
+        }
     }
 
-    @Test
-    void from_ShouldSelectFirstIncompleteAreaAndPreserveObjectiveProgress() {
-        GuidanceLocation completedArea = new GuidanceLocation("world", 1, 0, 1);
-        GuidanceLocation currentArea = new GuidanceLocation("world", 12, 0, -4);
-        CampaignGuidanceStepCard card = CampaignGuidanceStepCard.from(new CampaignGuidanceStep(
-                QuestId.of("hunt"), "Hunt", CampaignGuidanceAction.TRACK_OBJECTIVES,
-                Optional.empty(), List.of(
-                        new CampaignGuidanceObjective(ObjectiveKey.of("first"), "First", 3, 3,
-                                Optional.of(completedArea)),
-                        new CampaignGuidanceObjective(ObjectiveKey.of("second"), "Second", 1, 4,
-                                Optional.of(currentArea)),
-                        new CampaignGuidanceObjective(ObjectiveKey.of("third"), "Third", 0, 2,
-                                Optional.of(new GuidanceLocation("world", 30, 0, 30))))));
-
-        assertThat(card.location()).contains(currentArea);
-        assertThat(card.locationLabel()).contains("Second");
-        assertThat(card.objectives()).extracting(CampaignGuidanceObjectiveCard::current)
-                .containsExactly(3, 1, 0);
-        assertThat(card.objectives()).extracting(CampaignGuidanceObjectiveCard::required)
-                .containsExactly(3, 4, 2);
+    private static CampaignGuidanceStepCard actionCard(CampaignGuidanceAction action) {
+        return CampaignGuidanceStepCard.from(new CampaignGuidanceStep(
+                QuestId.of("quest"), "Timber", action,
+                Optional.of(new CampaignGuidanceContact(NpcId.of("farmer"), "Farmer")), List.of()));
     }
 
-    @Test
-    void from_ShouldPreferContactLocationAndName() {
-        GuidanceLocation contactLocation = new GuidanceLocation("village", 42, 64, 18);
-        CampaignGuidanceStepCard card = CampaignGuidanceStepCard.from(new CampaignGuidanceStep(
-                QuestId.of("quest"), "Quest", CampaignGuidanceAction.ACCEPT_AT_NPC,
-                Optional.of(new CampaignGuidanceContact(
-                        NpcId.of("farmer"), "Farmer Elin", Optional.of(contactLocation))),
-                List.of()));
-
-        assertThat(card.location()).contains(contactLocation);
-        assertThat(card.locationLabel()).contains("Farmer Elin");
-    }
-
-    private void assertAction(
-            CampaignGuidanceAction action,
+    private static void assertCard(
+            CampaignGuidanceStepCard card,
             String iconKey,
             String title,
             boolean glint
     ) {
-        CampaignGuidanceStepCard card = CampaignGuidanceStepCard.from(new CampaignGuidanceStep(
-                QuestId.of("quest"), "Timber", action,
-                Optional.of(new CampaignGuidanceContact(NpcId.of("farmer"), "Farmer")), List.of()));
-
         assertThat(card.iconKey()).isEqualTo(iconKey);
         assertThat(card.title()).isEqualTo(title);
         assertThat(card.glint()).isEqualTo(glint);

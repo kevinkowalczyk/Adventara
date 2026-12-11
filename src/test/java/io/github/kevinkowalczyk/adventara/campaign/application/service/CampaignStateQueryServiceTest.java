@@ -7,8 +7,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignStateStore;
+import java.util.Collection;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class CampaignStateQueryServiceTest {
@@ -29,30 +33,65 @@ class CampaignStateQueryServiceTest {
         store.setTrackedCampaign(player, STORY);
     }
 
-    @Test
-    void getCampaignStatus_ShouldReturnCachedStatusOrEmpty() {
-        assertThat(query.getCampaignStatus(player, STORY)).contains(CampaignStatus.IN_PROGRESS);
-        assertThat(query.getCampaignStatus(player, CampaignId.of("unknown"))).isEmpty();
-        assertThat(query.getCampaignStatus(UUID.randomUUID(), STORY)).isEmpty();
+    @Nested
+    class GetCampaignStatus {
+
+        @Test
+        void returnsTheCachedStatusOrEmpty() {
+            // Act
+            Optional<CampaignStatus> story = query.getCampaignStatus(player, STORY);
+            Optional<CampaignStatus> unknown = query.getCampaignStatus(player, CampaignId.of("unknown"));
+            Optional<CampaignStatus> otherPlayer = query.getCampaignStatus(UUID.randomUUID(), STORY);
+
+            // Assert
+            assertThat(story).contains(CampaignStatus.IN_PROGRESS);
+            assertThat(unknown).isEmpty();
+            assertThat(otherPlayer).isEmpty();
+        }
     }
 
-    @Test
-    void getTrackedCampaign_ShouldReturnCachedSelection() {
-        assertThat(query.getTrackedCampaignId(player)).contains(STORY);
-        assertThat(query.getTrackedCampaignId(UUID.randomUUID())).isEmpty();
+    @Nested
+    class GetTrackedCampaignId {
+
+        @Test
+        void returnsTheCachedSelection() {
+            // Act
+            Optional<CampaignId> tracked = query.getTrackedCampaignId(player);
+            Optional<CampaignId> otherPlayer = query.getTrackedCampaignId(UUID.randomUUID());
+
+            // Assert
+            assertThat(tracked).contains(STORY);
+            assertThat(otherPlayer).isEmpty();
+        }
     }
 
-    @Test
-    void getCampaignStatuses_ShouldReturnImmutableSnapshot() {
-        assertThat(query.getCampaignStatuses(player).statuses()).containsOnlyKeys(STORY, PLAYTEST, SIDE);
-        assertThatThrownBy(() -> query.getCampaignStatuses(player).statuses().clear())
-                .isInstanceOf(UnsupportedOperationException.class);
+    @Nested
+    class GetCampaignStatuses {
+
+        @Test
+        void returnsAnImmutableSnapshot() {
+            // Act
+            Map<CampaignId, CampaignStatus> statuses = query.getCampaignStatuses(player).statuses();
+
+            // Assert
+            assertThat(statuses).containsOnlyKeys(STORY, PLAYTEST, SIDE);
+            assertThatThrownBy(() -> query.getCampaignStatuses(player).statuses().clear())
+                    .isInstanceOf(UnsupportedOperationException.class);
+        }
     }
 
-    @Test
-    void getCampaignIdsWithStatus_ShouldFilterByStatus() {
-        assertThat(query.getCampaignIdsWithStatus(player, CampaignStatus.COMPLETED))
-                .containsExactlyInAnyOrder(PLAYTEST, SIDE);
-        assertThat(query.getCampaignIdsWithStatus(player, CampaignStatus.LOCKED)).isEmpty();
+    @Nested
+    class GetCampaignIdsWithStatus {
+
+        @Test
+        void filtersByStatus() {
+            // Act
+            Collection<CampaignId> completed = query.getCampaignIdsWithStatus(player, CampaignStatus.COMPLETED);
+            Collection<CampaignId> locked = query.getCampaignIdsWithStatus(player, CampaignStatus.LOCKED);
+
+            // Assert
+            assertThat(completed).containsExactlyInAnyOrder(PLAYTEST, SIDE);
+            assertThat(locked).isEmpty();
+        }
     }
 }

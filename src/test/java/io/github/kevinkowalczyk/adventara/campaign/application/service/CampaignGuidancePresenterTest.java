@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 class CampaignGuidancePresenterTest {
 
     @Test
-    void present_ShouldFormatAllActionsAndPreserveConfiguredNames() {
+    void formatsAllActionsAndPreservesConfiguredNames() {
         // Arrange
         CampaignGuidanceContact elin = new CampaignGuidanceContact(NpcId.of("farmer_elin"), "Farmer Elin");
         CampaignGuidance guidance = new CampaignGuidance(
@@ -80,7 +80,7 @@ class CampaignGuidancePresenterTest {
     }
 
     @Test
-    void present_ShouldDescribeNonAvailableStatesAsTrackedCampaignGuidance() {
+    void describesNonAvailableStatesAsTrackedCampaignGuidance() {
         // Arrange
         List<CampaignGuidanceState> states = List.of(
                 CampaignGuidanceState.LOADING,

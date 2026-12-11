@@ -6,6 +6,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.parser.YamlCampaignParserImpl;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -44,91 +45,95 @@ class YamlCampaignLoaderImplTest {
         loader = new YamlCampaignLoaderImpl(new YamlCampaignParserImpl(), dataFolder);
     }
 
-    @Test
-    void loadAll_ShouldLoadYamlFilesInDeterministicOrder() throws IOException {
-        // Arrange
-        write(SECOND_CAMPAIGN_FILE,
-                """
-                id: %s
-                name: Second campaign
-                quests:
-                  - %s
-                """.formatted(SECOND_CAMPAIGN_ID, SECOND_QUEST_NAME));
-        write(FIRST_CAMPAIGN_FILE,
-                """
-                id: %s
-                name: First campaign
-                quests:
-                  - %s
-                completion:
-                  final-quest: %s
-                next-campaigns:
-                  - %s
-                """.formatted(
-                FIRST_CAMPAIGN_ID,
-                FIRST_QUEST_NAME,
-                FIRST_QUEST_NAME,
-                SECOND_CAMPAIGN_ID
-        ));
-        write(IGNORED_FILE, "id: ignored");
+    @Nested
+    class LoadAll {
 
-        // Act
-        List<Campaign> campaigns = loader.loadAll(
-                List.of(SECOND_CAMPAIGN_FILE, IGNORED_FILE, FIRST_CAMPAIGN_FILE)
-        );
+        @Test
+        void loadsYamlFilesInDeterministicOrder() throws IOException {
+            // Arrange
+            write(SECOND_CAMPAIGN_FILE,
+                    """
+                    id: %s
+                    name: Second campaign
+                    quests:
+                      - %s
+                    """.formatted(SECOND_CAMPAIGN_ID, SECOND_QUEST_NAME));
+            write(FIRST_CAMPAIGN_FILE,
+                    """
+                    id: %s
+                    name: First campaign
+                    quests:
+                      - %s
+                    completion:
+                      final-quest: %s
+                    next-campaigns:
+                      - %s
+                    """.formatted(
+                    FIRST_CAMPAIGN_ID,
+                    FIRST_QUEST_NAME,
+                    FIRST_QUEST_NAME,
+                    SECOND_CAMPAIGN_ID
+            ));
+            write(IGNORED_FILE, "id: ignored");
 
-        // Assert
-        assertThat(campaigns)
-                .as("YAML campaign files should be loaded by their file name")
-                .extracting(Campaign::getId)
-                .containsExactly(FIRST_CAMPAIGN_ID, SECOND_CAMPAIGN_ID);
-        assertThat(campaigns.getFirst().getCompletion().getFinalQuest())
-                .as("the completion definition should be mapped from YAML")
-                .isEqualTo(QuestId.of(FIRST_QUEST_NAME));
-        assertThat(campaigns.getFirst().getNextCampaigns())
-                .as("the following campaign should be mapped from YAML")
-                .containsExactly(SECOND_CAMPAIGN_ID);
-    }
+            // Act
+            List<Campaign> campaigns = loader.loadAll(
+                    List.of(SECOND_CAMPAIGN_FILE, IGNORED_FILE, FIRST_CAMPAIGN_FILE)
+            );
 
-    @Test
-    void loadAll_ShouldContinueAfterMalformedCampaign() throws IOException {
-        // Arrange
-        write(MALFORMED_CAMPAIGN_FILE, "id: [not valid");
-        write(
-                VALID_CAMPAIGN_FILE,
-                "id: %s\nname: Valid campaign\nquests: []\n".formatted(VALID_CAMPAIGN_ID)
-        );
+            // Assert
+            assertThat(campaigns)
+                    .as("YAML campaign files should be loaded by their file name")
+                    .extracting(Campaign::getId)
+                    .containsExactly(FIRST_CAMPAIGN_ID, SECOND_CAMPAIGN_ID);
+            assertThat(campaigns.getFirst().getCompletion().getFinalQuest())
+                    .as("the completion definition should be mapped from YAML")
+                    .isEqualTo(QuestId.of(FIRST_QUEST_NAME));
+            assertThat(campaigns.getFirst().getNextCampaigns())
+                    .as("the following campaign should be mapped from YAML")
+                    .containsExactly(SECOND_CAMPAIGN_ID);
+        }
 
-        // Act
-        List<Campaign> campaigns = loader.loadAll(
-                List.of(MALFORMED_CAMPAIGN_FILE, VALID_CAMPAIGN_FILE)
-        );
+        @Test
+        void continuesAfterAMalformedCampaign() throws IOException {
+            // Arrange
+            write(MALFORMED_CAMPAIGN_FILE, "id: [not valid");
+            write(
+                    VALID_CAMPAIGN_FILE,
+                    "id: %s\nname: Valid campaign\nquests: []\n".formatted(VALID_CAMPAIGN_ID)
+            );
 
-        // Assert
-        assertThat(campaigns)
-                .as("a malformed file should not prevent valid campaigns from loading")
-                .extracting(Campaign::getId)
-                .containsExactly(VALID_CAMPAIGN_ID);
-    }
+            // Act
+            List<Campaign> campaigns = loader.loadAll(
+                    List.of(MALFORMED_CAMPAIGN_FILE, VALID_CAMPAIGN_FILE)
+            );
 
-    @Test
-    void loadAll_ShouldReturnEmptyList_WhenNoResourcesAreConfigured() throws IOException {
-        // Act
-        List<Campaign> campaigns = loader.loadAll(List.of());
+            // Assert
+            assertThat(campaigns)
+                    .as("a malformed file should not prevent valid campaigns from loading")
+                    .extracting(Campaign::getId)
+                    .containsExactly(VALID_CAMPAIGN_ID);
+        }
 
-        // Assert
-        assertThat(campaigns).isEmpty();
-    }
+        @Test
+        void returnsAnEmptyListWhenNoResourcesAreConfigured() throws IOException {
+            // Act
+            List<Campaign> campaigns = loader.loadAll(List.of());
 
-    @Test
-    void loadAll_ShouldPropagateIOException_WhenConfiguredFileIsMissing() {
-        // Act
-        Throwable thrown = catchThrowable(() -> loader.loadAll(List.of(MISSING_CAMPAIGN_FILE)));
+            // Assert
+            assertThat(campaigns).isEmpty();
+        }
 
-        // Assert
-        assertThat(thrown)
-                .as("missing campaign files should be reported to the caller")
-                .isInstanceOf(IOException.class);
+        @Test
+        void propagatesIOExceptionWhenAConfiguredFileIsMissing() {
+            // Act
+            Throwable thrown = catchThrowable(() -> loader.loadAll(List.of(MISSING_CAMPAIGN_FILE)));
+
+            // Assert
+            assertThat(thrown)
+                    .as("missing campaign files should be reported to the caller")
+                    .isInstanceOf(IOException.class);
+        }
     }
 
     private void write(String fileName, String content) throws IOException {

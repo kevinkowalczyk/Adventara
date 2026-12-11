@@ -8,6 +8,7 @@ import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignRequirem
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignType;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Completion;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.exceptions.CampaignParseException;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
@@ -31,134 +32,150 @@ class YamlCampaignParserImplTest {
 
     private final CampaignParser parser = new YamlCampaignParserImpl();
 
-    @Test
-    void parse_ShouldMapCompleteCampaignDefinition() {
-        // Arrange
-        InputStream campaignYaml = yaml("""
-                id: %s
-                name: %s
-                description: %s
-                requirements:
-                  - type: CAMPAIGN_COMPLETED
-                    campaign: %s
-                quests:
-                  - %s
-                  - %s
-                completion:
-                  final-quest: %s
-                next-campaigns:
-                  - %s
-                """.formatted(
-                CAMPAIGN_ID,
-                CAMPAIGN_NAME,
-                CAMPAIGN_DESCRIPTION,
-                REQUIRED_CAMPAIGN_ID,
-                FIRST_QUEST_NAME,
-                FINAL_QUEST_NAME,
-                FINAL_QUEST_NAME,
-                NEXT_CAMPAIGN_ID
-        ));
+    @Nested
+    class Mapping {
 
-        // Act
-        Campaign campaign = parser.parse(campaignYaml);
+        @Test
+        void mapsACompleteCampaignDefinition() {
+            // Arrange
+            InputStream campaignYaml = yaml("""
+                    id: %s
+                    name: %s
+                    description: %s
+                    requirements:
+                      - type: CAMPAIGN_COMPLETED
+                        campaign: %s
+                    quests:
+                      - %s
+                      - %s
+                    completion:
+                      final-quest: %s
+                    next-campaigns:
+                      - %s
+                    """.formatted(
+                    CAMPAIGN_ID,
+                    CAMPAIGN_NAME,
+                    CAMPAIGN_DESCRIPTION,
+                    REQUIRED_CAMPAIGN_ID,
+                    FIRST_QUEST_NAME,
+                    FINAL_QUEST_NAME,
+                    FINAL_QUEST_NAME,
+                    NEXT_CAMPAIGN_ID
+            ));
 
-        // Assert
-        assertThat(campaign)
-                .as("complete YAML definitions should map to the campaign domain model")
-                .usingRecursiveComparison()
-                .isEqualTo(expectedCampaign());
+            // Act
+            Campaign campaign = parser.parse(campaignYaml);
+
+            // Assert
+            assertThat(campaign)
+                    .as("complete YAML definitions should map to the campaign domain model")
+                    .usingRecursiveComparison()
+                    .isEqualTo(expectedCampaign());
+        }
+
+        @Test
+        void createsQuestIdsForQuestReferences() {
+            // SnakeYAML resolves the element type from the generic setter; without it the list would
+            // silently hold Strings and fail much later with a ClassCastException.
+
+            // Arrange
+            InputStream campaignYaml = yaml("""
+                    id: story
+                    quests:
+                      - first
+                    completion:
+                      final-quest: first
+                    """);
+
+            // Act
+            Campaign campaign = parser.parse(campaignYaml);
+
+            // Assert
+            assertThat(campaign.getQuests()).first().isInstanceOf(QuestId.class).isEqualTo(QuestId.of("first"));
+            assertThat(campaign.getCompletion().getFinalQuest()).isEqualTo(QuestId.of("first"));
+        }
+
+        @Test
+        void createsCampaignIdsForIdNextCampaignsAndRequirements() {
+            // SnakeYAML fills generic lists by reflection, so an element could silently be a String
+            // (heap pollution) although the field is List<CampaignId>. Check every element at runtime.
+
+            // Arrange
+            InputStream campaignYaml = yaml("""
+                    id: ashwood_alarm
+                    requirements:
+                      - type: CAMPAIGN_COMPLETED
+                        campaign: prologue_arrival
+                    next-campaigns:
+                      - broken_banner
+                      - hollow_below
+                    """);
+
+            // Act
+            Campaign campaign = parser.parse(campaignYaml);
+
+            // Assert
+            assertThat(campaign.getId())
+                    .isInstanceOf(CampaignId.class)
+                    .isEqualTo(CampaignId.of("ashwood_alarm"));
+            List<Object> nextCampaigns = new ArrayList<>(campaign.getNextCampaigns());
+            assertThat(nextCampaigns)
+                    .hasSize(2)
+                    .allSatisfy(next -> assertThat(next).isInstanceOf(CampaignId.class))
+                    .containsExactly(CampaignId.of("broken_banner"), CampaignId.of("hollow_below"));
+            CampaignRequirement requirement = campaign.getRequirements().getFirst();
+            assertThat(requirement.getType()).isEqualTo(CampaignType.CAMPAIGN_COMPLETED);
+            assertThat((Object) requirement.getCampaign())
+                    .isInstanceOf(CampaignId.class)
+                    .isEqualTo(CampaignId.of("prologue_arrival"));
+        }
     }
 
-    @Test
-    void parse_ShouldCreateQuestIds_ForQuestReferences() {
-        // SnakeYAML resolves the element type from the generic setter; without it the list would
-        // silently hold Strings and fail much later with a ClassCastException.
-        InputStream campaignYaml = yaml("""
-                id: story
-                quests:
-                  - first
-                completion:
-                  final-quest: first
-                """);
+    @Nested
+    class Errors {
 
-        Campaign campaign = parser.parse(campaignYaml);
+        @Test
+        void throwsCampaignParseExceptionForMalformedYaml() {
+            // Arrange
+            InputStream malformedYaml = yaml("id: [invalid");
 
-        assertThat(campaign.getQuests()).first().isInstanceOf(QuestId.class).isEqualTo(QuestId.of("first"));
-        assertThat(campaign.getCompletion().getFinalQuest()).isEqualTo(QuestId.of("first"));
-    }
+            // Act
+            Throwable thrown = catchThrowable(() -> parser.parse(malformedYaml));
 
-    @Test
-    void parse_ShouldThrowCampaignParseException_WhenYamlIsMalformed() {
-        // Arrange
-        InputStream malformedYaml = yaml("id: [invalid");
+            // Assert
+            assertThat(thrown)
+                    .as("malformed YAML should not produce a partial campaign")
+                    .isInstanceOf(CampaignParseException.class);
+        }
 
-        // Act
-        Throwable thrown = catchThrowable(() -> parser.parse(malformedYaml));
+        @Test
+        void throwsCampaignParseExceptionForAnEmptyDefinition() {
+            // Arrange
+            InputStream emptyYaml = yaml("");
 
-        // Assert
-        assertThat(thrown)
-                .as("malformed YAML should not produce a partial campaign")
-                .isInstanceOf(CampaignParseException.class);
-    }
+            // Act
+            Throwable thrown = catchThrowable(() -> parser.parse(emptyYaml));
 
-    @Test
-    void parse_ShouldThrowCampaignParseException_WhenDefinitionIsEmpty() {
-        // Arrange
-        InputStream emptyYaml = yaml("");
+            // Assert
+            assertThat(thrown)
+                    .as("an empty document should not be accepted as a campaign")
+                    .isInstanceOf(CampaignParseException.class)
+                    .hasMessageContaining("must not be empty");
+        }
 
-        // Act
-        Throwable thrown = catchThrowable(() -> parser.parse(emptyYaml));
+        @Test
+        void throwsCampaignParseExceptionForABlankId() {
+            // Arrange
+            InputStream blankIdYaml = yaml("id: \" \"\nname: Blank id\n");
 
-        // Assert
-        assertThat(thrown)
-                .as("an empty document should not be accepted as a campaign")
-                .isInstanceOf(CampaignParseException.class)
-                .hasMessageContaining("must not be empty");
-    }
+            // Act
+            Throwable thrown = catchThrowable(() -> parser.parse(blankIdYaml));
 
-    @Test
-    void parse_ShouldCreateCampaignIds_ForIdNextCampaignsAndRequirements() {
-        // SnakeYAML fills generic lists by reflection, so an element could silently be a String
-        // (heap pollution) although the field is List<CampaignId>. Check every element at runtime.
-        InputStream campaignYaml = yaml("""
-                id: ashwood_alarm
-                requirements:
-                  - type: CAMPAIGN_COMPLETED
-                    campaign: prologue_arrival
-                next-campaigns:
-                  - broken_banner
-                  - hollow_below
-                """);
-
-        Campaign campaign = parser.parse(campaignYaml);
-
-        assertThat(campaign.getId())
-                .isInstanceOf(CampaignId.class)
-                .isEqualTo(CampaignId.of("ashwood_alarm"));
-        List<Object> nextCampaigns = new ArrayList<>(campaign.getNextCampaigns());
-        assertThat(nextCampaigns)
-                .hasSize(2)
-                .allSatisfy(next -> assertThat(next).isInstanceOf(CampaignId.class))
-                .containsExactly(CampaignId.of("broken_banner"), CampaignId.of("hollow_below"));
-        CampaignRequirement requirement = campaign.getRequirements().getFirst();
-        assertThat(requirement.getType()).isEqualTo(CampaignType.CAMPAIGN_COMPLETED);
-        assertThat((Object) requirement.getCampaign())
-                .isInstanceOf(CampaignId.class)
-                .isEqualTo(CampaignId.of("prologue_arrival"));
-    }
-
-    @Test
-    void parse_ShouldThrowCampaignParseException_WhenIdIsBlank() {
-        // Arrange
-        InputStream blankIdYaml = yaml("id: \" \"\nname: Blank id\n");
-
-        // Act
-        Throwable thrown = catchThrowable(() -> parser.parse(blankIdYaml));
-
-        // Assert
-        assertThat(thrown)
-                .as("a blank campaign id cannot be represented as a CampaignId")
-                .isInstanceOf(CampaignParseException.class);
+            // Assert
+            assertThat(thrown)
+                    .as("a blank campaign id cannot be represented as a CampaignId")
+                    .isInstanceOf(CampaignParseException.class);
+        }
     }
 
     private InputStream yaml(String content) {

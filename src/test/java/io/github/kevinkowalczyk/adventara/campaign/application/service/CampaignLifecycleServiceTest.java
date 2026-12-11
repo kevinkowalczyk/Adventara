@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -76,230 +77,291 @@ class CampaignLifecycleServiceTest {
         when(campaigns.findCampaignIdForQuest(FINAL_QUEST)).thenReturn(Optional.of(CAMPAIGN));
     }
 
-    // --- activation ---------------------------------------------------------------------
+    @Nested
+    class Interact {
 
-    @Test
-    void interactWithAvailableCampaign_ShouldStartTrackAndPublishBeforeUnlockingOnlyItsQuests() {
-        given(CAMPAIGN, CampaignStatus.AVAILABLE);
+        @Test
+        void startsTrackingAndPublishesBeforeUnlockingOnlyItsQuests() {
+            // Arrange
+            given(CAMPAIGN, CampaignStatus.AVAILABLE);
 
-        lifecycle.interact(PLAYER, CAMPAIGN);
+            // Act
+            lifecycle.interact(PLAYER, CAMPAIGN);
 
-        assertThat(store.get(PLAYER, CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
-        assertThat(store.getTrackedCampaignId(PLAYER)).contains(CAMPAIGN);
-        assertThat(timeline).hasSize(2);
-        assertThat(timeline.get(0)).isInstanceOfSatisfying(CampaignActivatedEvent.class,
-                event -> assertThat(event.getCampaignId()).isEqualTo(CAMPAIGN));
-        assertThat(timeline.get(1)).isEqualTo("unlock " + List.of(START_QUEST, FINAL_QUEST));
+            // Assert
+            assertThat(store.get(PLAYER, CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
+            assertThat(store.getTrackedCampaignId(PLAYER)).contains(CAMPAIGN);
+            assertThat(timeline).hasSize(2);
+            assertThat(timeline.get(0)).isInstanceOfSatisfying(CampaignActivatedEvent.class,
+                    event -> assertThat(event.getCampaignId()).isEqualTo(CAMPAIGN));
+            assertThat(timeline.get(1)).isEqualTo("unlock " + List.of(START_QUEST, FINAL_QUEST));
+        }
+
+        @Test
+        void keepsOtherInProgressCampaignsRunning() {
+            // Arrange
+            given(CAMPAIGN, CampaignStatus.AVAILABLE);
+            given(OTHER_CAMPAIGN, CampaignStatus.IN_PROGRESS);
+            store.setTrackedCampaign(PLAYER, OTHER_CAMPAIGN);
+
+            // Act
+            lifecycle.interact(PLAYER, CAMPAIGN);
+
+            // Assert
+            assertThat(store.get(PLAYER, OTHER_CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
+            assertThat(store.getTrackedCampaignId(PLAYER)).contains(CAMPAIGN);
+        }
+
+        @Test
+        void tracksAnInProgressCampaignWithoutChangingStatuses() {
+            // Arrange
+            given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
+            given(OTHER_CAMPAIGN, CampaignStatus.IN_PROGRESS);
+            store.setTrackedCampaign(PLAYER, OTHER_CAMPAIGN);
+
+            // Act
+            lifecycle.interact(PLAYER, CAMPAIGN);
+
+            // Assert
+            assertThat(store.getTrackedCampaignId(PLAYER)).contains(CAMPAIGN);
+            assertThat(store.get(PLAYER, OTHER_CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
+            assertThat(timeline).singleElement().isInstanceOfSatisfying(CampaignTrackingChangedEvent.class,
+                    event -> {
+                        assertThat(event.getPreviousCampaignId()).contains(OTHER_CAMPAIGN);
+                        assertThat(event.getCampaignId()).isEqualTo(CAMPAIGN);
+                    });
+        }
+
+        @Test
+        void ignoresAnAlreadyTrackedCampaign() {
+            // Arrange
+            given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
+            store.setTrackedCampaign(PLAYER, CAMPAIGN);
+
+            // Act
+            lifecycle.interact(PLAYER, CAMPAIGN);
+
+            // Assert
+            assertThat(timeline).isEmpty();
+        }
+
+        @Test
+        void activatesAnAvailableCampaign() {
+            // Arrange
+            given(CAMPAIGN, CampaignStatus.AVAILABLE);
+
+            // Act
+            lifecycle.interact(PLAYER, CAMPAIGN);
+
+            // Assert
+            assertThat(store.get(PLAYER, CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
+        }
+
+        @Test
+        void tracksAnInProgressCampaign() {
+            // Arrange
+            given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
+
+            // Act
+            lifecycle.interact(PLAYER, CAMPAIGN);
+
+            // Assert
+            assertThat(store.getTrackedCampaignId(PLAYER)).contains(CAMPAIGN);
+        }
+
+        @ParameterizedTest
+        @EnumSource(value = CampaignStatus.class, names = {"LOCKED", "COMPLETED"})
+        void ignoresNonInteractiveStatuses(CampaignStatus status) {
+            // Arrange
+            given(CAMPAIGN, status);
+
+            // Act
+            lifecycle.interact(PLAYER, CAMPAIGN);
+
+            // Assert
+            assertThat(store.get(PLAYER, CAMPAIGN)).contains(status);
+            assertThat(store.getTrackedCampaignId(PLAYER)).isEmpty();
+            assertThat(timeline).isEmpty();
+        }
+
+        @Test
+        void ignoresAMissingStatus() {
+            // Act
+            lifecycle.interact(PLAYER, CAMPAIGN);
+
+            // Assert
+            assertThat(timeline).isEmpty();
+        }
     }
 
-    @Test
-    void interactWithAvailableCampaign_ShouldKeepOtherInProgressCampaignsRunning() {
-        given(CAMPAIGN, CampaignStatus.AVAILABLE);
-        given(OTHER_CAMPAIGN, CampaignStatus.IN_PROGRESS);
-        store.setTrackedCampaign(PLAYER, OTHER_CAMPAIGN);
+    @Nested
+    class Untrack {
 
-        lifecycle.interact(PLAYER, CAMPAIGN);
+        @Test
+        void clearsOnlyTheSelectedCampaignAndPublishesAPlayerEvent() {
+            // Arrange
+            given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
+            given(OTHER_CAMPAIGN, CampaignStatus.IN_PROGRESS);
+            store.setTrackedCampaign(PLAYER, CAMPAIGN);
 
-        assertThat(store.get(PLAYER, OTHER_CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
-        assertThat(store.getTrackedCampaignId(PLAYER)).contains(CAMPAIGN);
+            // Act
+            lifecycle.untrack(PLAYER, CAMPAIGN);
+
+            // Assert
+            assertThat(store.getTrackedCampaignId(PLAYER)).isEmpty();
+            assertThat(store.get(PLAYER, CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
+            assertThat(timeline).singleElement().isInstanceOfSatisfying(CampaignUntrackedEvent.class,
+                    event -> {
+                        assertThat(event.player()).isEqualTo(PLAYER);
+                        assertThat(event.getPlayer()).isEqualTo(PLAYER);
+                        assertThat(event.campaignId()).isEqualTo(CAMPAIGN);
+                    });
+        }
+
+        @Test
+        void doesNotClearAnotherTrackedCampaign() {
+            // Arrange
+            given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
+            given(OTHER_CAMPAIGN, CampaignStatus.IN_PROGRESS);
+            store.setTrackedCampaign(PLAYER, OTHER_CAMPAIGN);
+
+            // Act
+            lifecycle.untrack(PLAYER, CAMPAIGN);
+
+            // Assert
+            assertThat(store.getTrackedCampaignId(PLAYER)).contains(OTHER_CAMPAIGN);
+            assertThat(timeline).isEmpty();
+        }
     }
 
-    // --- tracking -----------------------------------------------------------------------
+    @Nested
+    class CompleteCampaignForFinalQuest {
 
-    @Test
-    void interactWithInProgressCampaign_ShouldTrackInProgressCampaignWithoutChangingStatuses() {
-        given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
-        given(OTHER_CAMPAIGN, CampaignStatus.IN_PROGRESS);
-        store.setTrackedCampaign(PLAYER, OTHER_CAMPAIGN);
+        @Test
+        void completesClearsTrackingAndThenUnlocksDependentCampaigns() {
+            // Arrange
+            given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
+            given(NEXT_CAMPAIGN, CampaignStatus.LOCKED);
+            store.setTrackedCampaign(PLAYER, CAMPAIGN);
 
-        lifecycle.interact(PLAYER, CAMPAIGN);
+            // Act
+            lifecycle.completeCampaignForFinalQuest(PLAYER, FINAL_QUEST);
 
-        assertThat(store.getTrackedCampaignId(PLAYER)).contains(CAMPAIGN);
-        assertThat(store.get(PLAYER, OTHER_CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
-        assertThat(timeline).singleElement().isInstanceOfSatisfying(CampaignTrackingChangedEvent.class,
-                event -> {
-                    assertThat(event.getPreviousCampaignId()).contains(OTHER_CAMPAIGN);
-                    assertThat(event.getCampaignId()).isEqualTo(CAMPAIGN);
-                });
+            // Assert
+            assertThat(store.get(PLAYER, CAMPAIGN)).contains(CampaignStatus.COMPLETED);
+            assertThat(store.getTrackedCampaignId(PLAYER)).isEmpty();
+            assertThat(store.get(PLAYER, NEXT_CAMPAIGN)).contains(CampaignStatus.AVAILABLE);
+            assertThat(timeline).extracting(Object::getClass)
+                    .containsExactly(CampaignCompletedEvent.class, CampaignAvailableEvent.class);
+        }
+
+        @Test
+        void keepsTrackingOfAnotherCampaign() {
+            // Arrange
+            given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
+            given(OTHER_CAMPAIGN, CampaignStatus.IN_PROGRESS);
+            store.setTrackedCampaign(PLAYER, OTHER_CAMPAIGN);
+
+            // Act
+            lifecycle.completeCampaignForFinalQuest(PLAYER, FINAL_QUEST);
+
+            // Assert
+            assertThat(store.getTrackedCampaignId(PLAYER)).contains(OTHER_CAMPAIGN);
+        }
+
+        @ParameterizedTest
+        @EnumSource(value = CampaignStatus.class, names = "IN_PROGRESS", mode = EnumSource.Mode.EXCLUDE)
+        void ignoresCampaignsThatAreNotInProgress(CampaignStatus status) {
+            // Arrange
+            given(CAMPAIGN, status);
+
+            // Act
+            lifecycle.completeCampaignForFinalQuest(PLAYER, FINAL_QUEST);
+
+            // Assert
+            assertThat(store.get(PLAYER, CAMPAIGN)).contains(status);
+            assertThat(timeline).isEmpty();
+        }
+
+        @Test
+        void completesTheOwningCampaign() {
+            // Arrange
+            given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
+
+            // Act
+            lifecycle.completeCampaignForFinalQuest(PLAYER, FINAL_QUEST);
+
+            // Assert
+            assertThat(store.get(PLAYER, CAMPAIGN)).contains(CampaignStatus.COMPLETED);
+        }
+
+        @Test
+        void ignoresOtherCampaignQuests() {
+            // Arrange
+            given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
+
+            // Act
+            lifecycle.completeCampaignForFinalQuest(PLAYER, START_QUEST);
+
+            // Assert
+            assertThat(store.get(PLAYER, CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
+        }
+
+        @Test
+        void ignoresStandaloneQuests() {
+            // Act
+            lifecycle.completeCampaignForFinalQuest(PLAYER, QuestId.of("DailyChallenge"));
+
+            // Assert
+            assertThat(timeline).isEmpty();
+        }
+
+        @Test
+        void ignoresAMissingDefinitionOrCompletionRule() {
+            // Arrange
+            given(OTHER_CAMPAIGN, CampaignStatus.IN_PROGRESS);
+            when(campaigns.findCampaignIdForQuest(QuestId.of("orphan"))).thenReturn(Optional.of(CampaignId.of("removed")));
+            when(campaigns.findCampaignIdForQuest(QuestId.of("no_rule"))).thenReturn(Optional.of(OTHER_CAMPAIGN));
+
+            // Act
+            lifecycle.completeCampaignForFinalQuest(PLAYER, QuestId.of("orphan"));
+            lifecycle.completeCampaignForFinalQuest(PLAYER, QuestId.of("no_rule"));
+
+            // Assert
+            assertThat(store.get(PLAYER, OTHER_CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
+            assertThat(timeline).isEmpty();
+        }
     }
 
-    @Test
-    void interactWithInProgressCampaign_ShouldIgnoreAlreadyTrackedCampaign() {
-        given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
-        store.setTrackedCampaign(PLAYER, CAMPAIGN);
+    @Nested
+    class UnlockEligibleCampaigns {
 
-        lifecycle.interact(PLAYER, CAMPAIGN);
+        @Test
+        void makesACampaignWithoutRequirementsAvailable() {
+            // Arrange
+            given(OTHER_CAMPAIGN, CampaignStatus.LOCKED);
 
-        assertThat(timeline).isEmpty();
-    }
+            // Act
+            lifecycle.unlockEligibleCampaigns(PLAYER);
 
-    @Test
-    void untrack_ShouldClearOnlyTheSelectedCampaignAndPublishPlayerEvent() {
-        given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
-        given(OTHER_CAMPAIGN, CampaignStatus.IN_PROGRESS);
-        store.setTrackedCampaign(PLAYER, CAMPAIGN);
+            // Assert
+            assertThat(store.get(PLAYER, OTHER_CAMPAIGN)).contains(CampaignStatus.AVAILABLE);
+            assertThat(timeline).singleElement().isInstanceOf(CampaignAvailableEvent.class);
+        }
 
-        lifecycle.untrack(PLAYER, CAMPAIGN);
+        @Test
+        void keepsACampaignLockedWhileItsRequirementIsNotMet() {
+            // Arrange
+            given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
+            given(NEXT_CAMPAIGN, CampaignStatus.LOCKED);
 
-        assertThat(store.getTrackedCampaignId(PLAYER)).isEmpty();
-        assertThat(store.get(PLAYER, CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
-        assertThat(timeline).singleElement().isInstanceOfSatisfying(CampaignUntrackedEvent.class,
-                event -> {
-                    assertThat(event.player()).isEqualTo(PLAYER);
-                    assertThat(event.getPlayer()).isEqualTo(PLAYER);
-                    assertThat(event.campaignId()).isEqualTo(CAMPAIGN);
-                });
-    }
+            // Act
+            lifecycle.unlockEligibleCampaigns(PLAYER);
 
-    @Test
-    void untrack_ShouldNotClearAnotherTrackedCampaign() {
-        given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
-        given(OTHER_CAMPAIGN, CampaignStatus.IN_PROGRESS);
-        store.setTrackedCampaign(PLAYER, OTHER_CAMPAIGN);
-
-        lifecycle.untrack(PLAYER, CAMPAIGN);
-
-        assertThat(store.getTrackedCampaignId(PLAYER)).contains(OTHER_CAMPAIGN);
-        assertThat(timeline).isEmpty();
-    }
-
-    // --- menu interaction ---------------------------------------------------------------
-
-    @Test
-    void interact_ShouldActivateAvailableCampaign() {
-        given(CAMPAIGN, CampaignStatus.AVAILABLE);
-
-        lifecycle.interact(PLAYER, CAMPAIGN);
-
-        assertThat(store.get(PLAYER, CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
-    }
-
-    @Test
-    void interact_ShouldTrackInProgressCampaign() {
-        given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
-
-        lifecycle.interact(PLAYER, CAMPAIGN);
-
-        assertThat(store.getTrackedCampaignId(PLAYER)).contains(CAMPAIGN);
-    }
-
-    @ParameterizedTest
-    @EnumSource(value = CampaignStatus.class, names = {"LOCKED", "COMPLETED"})
-    void interact_ShouldIgnoreNonInteractiveStatuses(CampaignStatus status) {
-        given(CAMPAIGN, status);
-
-        lifecycle.interact(PLAYER, CAMPAIGN);
-
-        assertThat(store.get(PLAYER, CAMPAIGN)).contains(status);
-        assertThat(store.getTrackedCampaignId(PLAYER)).isEmpty();
-        assertThat(timeline).isEmpty();
-    }
-
-    @Test
-    void interact_ShouldIgnoreMissingStatus() {
-        lifecycle.interact(PLAYER, CAMPAIGN);
-
-        assertThat(timeline).isEmpty();
-    }
-
-    // --- completion ---------------------------------------------------------------------
-
-    @Test
-    void completeCampaignForFinalQuest_ShouldCompleteClearTrackingAndThenUnlockDependentCampaigns() {
-        given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
-        given(NEXT_CAMPAIGN, CampaignStatus.LOCKED);
-        store.setTrackedCampaign(PLAYER, CAMPAIGN);
-
-        lifecycle.completeCampaignForFinalQuest(PLAYER, FINAL_QUEST);
-
-        assertThat(store.get(PLAYER, CAMPAIGN)).contains(CampaignStatus.COMPLETED);
-        assertThat(store.getTrackedCampaignId(PLAYER)).isEmpty();
-        assertThat(store.get(PLAYER, NEXT_CAMPAIGN)).contains(CampaignStatus.AVAILABLE);
-        assertThat(timeline).extracting(Object::getClass)
-                .containsExactly(CampaignCompletedEvent.class, CampaignAvailableEvent.class);
-    }
-
-    @Test
-    void completeCampaignForFinalQuest_ShouldKeepTrackingOfAnotherCampaign() {
-        given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
-        given(OTHER_CAMPAIGN, CampaignStatus.IN_PROGRESS);
-        store.setTrackedCampaign(PLAYER, OTHER_CAMPAIGN);
-
-        lifecycle.completeCampaignForFinalQuest(PLAYER, FINAL_QUEST);
-
-        assertThat(store.getTrackedCampaignId(PLAYER)).contains(OTHER_CAMPAIGN);
-    }
-
-    @ParameterizedTest
-    @EnumSource(value = CampaignStatus.class, names = "IN_PROGRESS", mode = EnumSource.Mode.EXCLUDE)
-    void completeCampaignForFinalQuest_ShouldIgnoreCampaignsThatAreNotInProgress(CampaignStatus status) {
-        given(CAMPAIGN, status);
-
-        lifecycle.completeCampaignForFinalQuest(PLAYER, FINAL_QUEST);
-
-        assertThat(store.get(PLAYER, CAMPAIGN)).contains(status);
-        assertThat(timeline).isEmpty();
-    }
-
-    @Test
-    void completeCampaignForFinalQuest_ShouldCompleteTheOwningCampaign() {
-        given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
-
-        lifecycle.completeCampaignForFinalQuest(PLAYER, FINAL_QUEST);
-
-        assertThat(store.get(PLAYER, CAMPAIGN)).contains(CampaignStatus.COMPLETED);
-    }
-
-    @Test
-    void completeCampaignForFinalQuest_ShouldIgnoreOtherCampaignQuests() {
-        given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
-
-        lifecycle.completeCampaignForFinalQuest(PLAYER, START_QUEST);
-
-        assertThat(store.get(PLAYER, CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
-    }
-
-    @Test
-    void completeCampaignForFinalQuest_ShouldIgnoreStandaloneQuests() {
-        lifecycle.completeCampaignForFinalQuest(PLAYER, QuestId.of("DailyChallenge"));
-
-        assertThat(timeline).isEmpty();
-    }
-
-    @Test
-    void completeCampaignForFinalQuest_ShouldIgnoreMissingDefinitionOrCompletionRule() {
-        given(OTHER_CAMPAIGN, CampaignStatus.IN_PROGRESS);
-        when(campaigns.findCampaignIdForQuest(QuestId.of("orphan"))).thenReturn(Optional.of(CampaignId.of("removed")));
-        when(campaigns.findCampaignIdForQuest(QuestId.of("no_rule"))).thenReturn(Optional.of(OTHER_CAMPAIGN));
-
-        lifecycle.completeCampaignForFinalQuest(PLAYER, QuestId.of("orphan"));
-        lifecycle.completeCampaignForFinalQuest(PLAYER, QuestId.of("no_rule"));
-
-        assertThat(store.get(PLAYER, OTHER_CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
-        assertThat(timeline).isEmpty();
-    }
-
-    // --- availability -------------------------------------------------------------------
-
-    @Test
-    void unlockEligibleCampaigns_ShouldMakeCampaignWithoutRequirementsAvailable() {
-        given(OTHER_CAMPAIGN, CampaignStatus.LOCKED);
-
-        lifecycle.unlockEligibleCampaigns(PLAYER);
-
-        assertThat(store.get(PLAYER, OTHER_CAMPAIGN)).contains(CampaignStatus.AVAILABLE);
-        assertThat(timeline).singleElement().isInstanceOf(CampaignAvailableEvent.class);
-    }
-
-    @Test
-    void unlockEligibleCampaigns_ShouldKeepCampaignLockedWhileRequirementIsNotMet() {
-        given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
-        given(NEXT_CAMPAIGN, CampaignStatus.LOCKED);
-
-        lifecycle.unlockEligibleCampaigns(PLAYER);
-
-        assertThat(store.get(PLAYER, NEXT_CAMPAIGN)).contains(CampaignStatus.LOCKED);
-        assertThat(timeline).isEmpty();
+            // Assert
+            assertThat(store.get(PLAYER, NEXT_CAMPAIGN)).contains(CampaignStatus.LOCKED);
+            assertThat(timeline).isEmpty();
+        }
     }
 
     private void given(CampaignId campaignId, CampaignStatus status) {
