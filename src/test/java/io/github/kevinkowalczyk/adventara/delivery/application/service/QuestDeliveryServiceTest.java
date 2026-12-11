@@ -12,6 +12,7 @@ import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestPr
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestProgressRecorder;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusQuery;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -45,185 +46,226 @@ class QuestDeliveryServiceTest {
     @Mock private PlayerItemGateway itemGateway;
     @InjectMocks private QuestDeliveryService deliveryService;
 
-    @Test
-    void deliver_ShouldAcceptPartialDeliveryAndOnlyTakeRemainingOnNextVisit() {
-        UUID player = UUID.randomUUID();
-        givenActiveDelivery(player);
-        when(progressQuery.currentProgress(player, QUEST, OBJECTIVE)).thenReturn(0, FIRST_DELIVERY);
-        when(itemGateway.count(player, ITEM)).thenReturn(FIRST_DELIVERY, REQUIRED);
-        when(itemGateway.remove(player, ITEM, FIRST_DELIVERY)).thenReturn(RemovalResult.REMOVED);
-        when(itemGateway.remove(player, ITEM, REMAINING)).thenReturn(RemovalResult.REMOVED);
+    @Nested
+    class Success {
 
-        assertThat(deliveryService.deliver(player, NPC, QUEST, OBJECTIVE)).isEqualTo(SUCCESS);
-        assertThat(deliveryService.deliver(player, NPC, QUEST, OBJECTIVE)).isEqualTo(SUCCESS);
+        @Test
+        void acceptsPartialDeliveryAndOnlyTakesRemainingOnNextVisit() {
+            // Arrange
+            UUID player = UUID.randomUUID();
+            givenActiveDelivery(player);
+            when(progressQuery.currentProgress(player, QUEST, OBJECTIVE)).thenReturn(0, FIRST_DELIVERY);
+            when(itemGateway.count(player, ITEM)).thenReturn(FIRST_DELIVERY, REQUIRED);
+            when(itemGateway.remove(player, ITEM, FIRST_DELIVERY)).thenReturn(RemovalResult.REMOVED);
+            when(itemGateway.remove(player, ITEM, REMAINING)).thenReturn(RemovalResult.REMOVED);
 
-        verify(itemGateway).remove(player, ITEM, FIRST_DELIVERY);
-        verify(itemGateway).remove(player, ITEM, REMAINING);
-        verify(progressRecorder).addDeliveryProgress(player, QUEST, OBJECTIVE, FIRST_DELIVERY);
-        verify(progressRecorder).addDeliveryProgress(player, QUEST, OBJECTIVE, REMAINING);
+            // Act
+            var firstVisit = deliveryService.deliver(player, NPC, QUEST, OBJECTIVE);
+            var secondVisit = deliveryService.deliver(player, NPC, QUEST, OBJECTIVE);
+
+            // Assert
+            assertThat(firstVisit).isEqualTo(SUCCESS);
+            assertThat(secondVisit).isEqualTo(SUCCESS);
+            verify(itemGateway).remove(player, ITEM, FIRST_DELIVERY);
+            verify(itemGateway).remove(player, ITEM, REMAINING);
+            verify(progressRecorder).addDeliveryProgress(player, QUEST, OBJECTIVE, FIRST_DELIVERY);
+            verify(progressRecorder).addDeliveryProgress(player, QUEST, OBJECTIVE, REMAINING);
+        }
+
+        @Test
+        void selectsTheRequestedObjectiveAmongSeveral() {
+            // Arrange
+            UUID playerId = UUID.randomUUID();
+            ObjectiveKey secondObjective = ObjectiveKey.of("deliver_stone");
+            ItemKey stone = ItemKey.parse("stone");
+            Quest singleDelivery = quest();
+            Quest quest = singleDelivery.toBuilder()
+                    .objectives(List.of(
+                            singleDelivery.objectives().getFirst(),
+                            new DeliveryObjective(secondObjective, "Deliver stone", NPC, "stone", REQUIRED)))
+                    .build();
+            when(statusService.isActive(playerId, QUEST)).thenReturn(true);
+            when(questService.getQuest(QUEST)).thenReturn(Optional.of(quest));
+            when(progressQuery.progressOf(playerId, QUEST)).thenReturn(Map.of(OBJECTIVE, 0, secondObjective, 0));
+            when(itemGateway.count(playerId, stone)).thenReturn(FIRST_DELIVERY);
+            when(itemGateway.remove(playerId, stone, FIRST_DELIVERY)).thenReturn(RemovalResult.REMOVED);
+
+            // Act
+            var result = deliveryService.deliver(playerId, NPC, QUEST, secondObjective);
+
+            // Assert
+            assertThat(result).as("the requested delivery objective should succeed").isEqualTo(SUCCESS);
+            verify(itemGateway).remove(playerId, stone, FIRST_DELIVERY);
+            verify(itemGateway, never()).remove(eq(playerId), eq(ITEM), anyInt());
+            verify(progressRecorder).addDeliveryProgress(playerId, QUEST, secondObjective, FIRST_DELIVERY);
+        }
     }
 
-    @Test
-    void deliver_ShouldNotRemoveItemsWhenInventoryIsEmpty() {
-        UUID player = UUID.randomUUID();
-        givenActiveDelivery(player);
-        when(itemGateway.count(player, ITEM)).thenReturn(0);
+    @Nested
+    class ItemsNotTaken {
 
-        assertThat(deliveryService.deliver(player, NPC, QUEST, OBJECTIVE)).isEqualTo(NOT_ENOUGH_ITEMS);
+        @Test
+        void whenTheInventoryIsEmpty() {
+            // Arrange
+            UUID player = UUID.randomUUID();
+            givenActiveDelivery(player);
+            when(itemGateway.count(player, ITEM)).thenReturn(0);
 
-        verify(itemGateway, never()).remove(any(), any(), anyInt());
-        verify(progressRecorder, never()).addDeliveryProgress(any(), any(), any(), anyInt());
+            // Act
+            var result = deliveryService.deliver(player, NPC, QUEST, OBJECTIVE);
+
+            // Assert
+            assertThat(result).isEqualTo(NOT_ENOUGH_ITEMS);
+            verify(itemGateway, never()).remove(any(), any(), anyInt());
+            verify(progressRecorder, never()).addDeliveryProgress(any(), any(), any(), anyInt());
+        }
+
+        @Test
+        void withoutAProgressTracker() {
+            // Arrange
+            UUID player = UUID.randomUUID();
+            when(statusService.isActive(player, QUEST)).thenReturn(true);
+            when(questService.getQuest(QUEST)).thenReturn(Optional.of(quest()));
+            when(progressQuery.progressOf(player, QUEST)).thenReturn(Map.of());
+
+            // Act
+            var result = deliveryService.deliver(player, NPC, QUEST, OBJECTIVE);
+
+            // Assert
+            assertThat(result).isEqualTo(QUEST_NOT_ACTIVE);
+            verifyNoInteractions(itemGateway);
+        }
+
+        @Test
+        void whenTheTrackerLacksTheObjective() {
+            // Arrange
+            UUID player = UUID.randomUUID();
+            givenActiveDelivery(player, Map.of());
+
+            // Act
+            var result = deliveryService.deliver(player, NPC, QUEST, OBJECTIVE);
+
+            // Assert
+            assertThat(result).isEqualTo(QUEST_NOT_ACTIVE);
+            verifyNoInteractions(itemGateway);
+        }
+
+        @Test
+        void forACompletedObjective() {
+            // Arrange
+            UUID player = UUID.randomUUID();
+            givenActiveDelivery(player);
+            when(progressQuery.currentProgress(player, QUEST, OBJECTIVE)).thenReturn(REQUIRED);
+
+            // Act
+            var result = deliveryService.deliver(player, NPC, QUEST, OBJECTIVE);
+
+            // Assert
+            assertThat(result).isEqualTo(ALREADY_COMPLETED);
+            verifyNoInteractions(itemGateway);
+        }
     }
 
-    @Test
-    void deliver_ShouldNotRemoveItemsWithoutProgressTracker() {
-        UUID player = UUID.randomUUID();
-        when(statusService.isActive(player, QUEST)).thenReturn(true);
-        when(questService.getQuest(QUEST)).thenReturn(Optional.of(quest()));
-        when(progressQuery.progressOf(player, QUEST)).thenReturn(Map.of());
+    @Nested
+    class FailedRemoval {
 
-        assertThat(deliveryService.deliver(player, NPC, QUEST, OBJECTIVE)).isEqualTo(QUEST_NOT_ACTIVE);
+        @Test
+        void doesNotRecordProgress() {
+            // Arrange
+            UUID player = UUID.randomUUID();
+            givenActiveDelivery(player);
+            when(itemGateway.count(player, ITEM)).thenReturn(FIRST_DELIVERY);
+            when(itemGateway.remove(player, ITEM, FIRST_DELIVERY))
+                    .thenReturn(RemovalResult.NOT_ENOUGH_ITEMS);
 
-        verifyNoInteractions(itemGateway);
+            // Act
+            var result = deliveryService.deliver(player, NPC, QUEST, OBJECTIVE);
+
+            // Assert
+            assertThat(result).isEqualTo(NOT_ENOUGH_ITEMS);
+            verify(progressRecorder, never()).addDeliveryProgress(any(), any(), any(), anyInt());
+        }
+
+        @Test
+        void reportsAnUnavailablePlayer() {
+            // Arrange
+            UUID playerId = UUID.randomUUID();
+            givenActiveDelivery(playerId);
+            when(itemGateway.count(playerId, ITEM)).thenReturn(FIRST_DELIVERY);
+            when(itemGateway.remove(playerId, ITEM, FIRST_DELIVERY))
+                    .thenReturn(RemovalResult.PLAYER_NOT_AVAILABLE);
+
+            // Act
+            var result = deliveryService.deliver(playerId, NPC, QUEST, OBJECTIVE);
+
+            // Assert
+            assertThat(result).as("an unavailable player should be reported to the caller")
+                    .isEqualTo(PLAYER_NOT_AVAILABLE);
+            verify(progressRecorder, never()).addDeliveryProgress(any(), any(), any(), anyInt());
+        }
     }
 
-    @Test
-    void deliver_ShouldNotRemoveItemsWhenTrackerLacksObjective() {
-        UUID player = UUID.randomUUID();
-        givenActiveDelivery(player, Map.of());
+    @Nested
+    class Rejection {
 
-        assertThat(deliveryService.deliver(player, NPC, QUEST, OBJECTIVE)).isEqualTo(QUEST_NOT_ACTIVE);
+        @Test
+        void rejectsAnInactiveQuestBeforeLookingUpTheDefinition() {
+            // Arrange
+            UUID playerId = UUID.randomUUID();
 
-        verifyNoInteractions(itemGateway);
-    }
+            // Act
+            var result = deliveryService.deliver(playerId, NPC, QUEST, OBJECTIVE);
 
-    @Test
-    void deliver_ShouldNotRecordProgressWhenRemovalFails() {
-        UUID player = UUID.randomUUID();
-        givenActiveDelivery(player);
-        when(itemGateway.count(player, ITEM)).thenReturn(FIRST_DELIVERY);
-        when(itemGateway.remove(player, ITEM, FIRST_DELIVERY))
-                .thenReturn(RemovalResult.NOT_ENOUGH_ITEMS);
+            // Assert
+            assertThat(result).as("delivery requires an active quest")
+                    .isEqualTo(QUEST_NOT_ACTIVE);
+            verifyNoInteractions(questService, progressQuery, progressRecorder, itemGateway);
+        }
 
-        assertThat(deliveryService.deliver(player, NPC, QUEST, OBJECTIVE)).isEqualTo(NOT_ENOUGH_ITEMS);
+        @Test
+        void rejectsAMissingQuestDefinition() {
+            // Arrange
+            UUID playerId = UUID.randomUUID();
+            when(statusService.isActive(playerId, QUEST)).thenReturn(true);
 
-        verify(progressRecorder, never()).addDeliveryProgress(any(), any(), any(), anyInt());
-    }
+            // Act
+            var result = deliveryService.deliver(playerId, NPC, QUEST, OBJECTIVE);
 
-    @Test
-    void deliver_ShouldNotRemoveItemsForCompletedObjective() {
-        UUID player = UUID.randomUUID();
-        givenActiveDelivery(player);
-        when(progressQuery.currentProgress(player, QUEST, OBJECTIVE)).thenReturn(REQUIRED);
+            // Assert
+            assertThat(result).as("delivery cannot continue without a quest definition")
+                    .isEqualTo(QUEST_NOT_FOUND);
+            verifyNoInteractions(progressQuery, progressRecorder, itemGateway);
+        }
 
-        assertThat(deliveryService.deliver(player, NPC, QUEST, OBJECTIVE)).isEqualTo(ALREADY_COMPLETED);
+        @Test
+        void rejectsAnUnknownObjective() {
+            // Arrange
+            UUID playerId = UUID.randomUUID();
+            givenActiveQuest(playerId);
 
-        verifyNoInteractions(itemGateway);
-    }
+            // Act
+            var result = deliveryService.deliver(playerId, NPC, QUEST, ObjectiveKey.of("missing_objective"));
 
-    @Test
-    void deliver_ShouldSelectRequestedObjectiveAmongSeveral() {
-        // Arrange
-        UUID playerId = UUID.randomUUID();
-        ObjectiveKey secondObjective = ObjectiveKey.of("deliver_stone");
-        ItemKey stone = ItemKey.parse("stone");
-        Quest singleDelivery = quest();
-        Quest quest = singleDelivery.toBuilder()
-                .objectives(List.of(
-                        singleDelivery.objectives().getFirst(),
-                        new DeliveryObjective(secondObjective, "Deliver stone", NPC, "stone", REQUIRED)))
-                .build();
-        when(statusService.isActive(playerId, QUEST)).thenReturn(true);
-        when(questService.getQuest(QUEST)).thenReturn(Optional.of(quest));
-        when(progressQuery.progressOf(playerId, QUEST)).thenReturn(Map.of(OBJECTIVE, 0, secondObjective, 0));
-        when(itemGateway.count(playerId, stone)).thenReturn(FIRST_DELIVERY);
-        when(itemGateway.remove(playerId, stone, FIRST_DELIVERY)).thenReturn(RemovalResult.REMOVED);
+            // Assert
+            assertThat(result).as("an unknown objective cannot receive deliveries")
+                    .isEqualTo(OBJECTIVE_NOT_FOUND);
+            verifyNoInteractions(progressQuery, progressRecorder, itemGateway);
+        }
 
-        // Act
-        var result = deliveryService.deliver(playerId, NPC, QUEST, secondObjective);
+        @Test
+        void rejectsAWrongNpc() {
+            // Arrange
+            UUID playerId = UUID.randomUUID();
+            givenActiveQuest(playerId);
 
-        // Assert
-        assertThat(result).as("the requested delivery objective should succeed").isEqualTo(SUCCESS);
-        verify(itemGateway).remove(playerId, stone, FIRST_DELIVERY);
-        verify(itemGateway, never()).remove(eq(playerId), eq(ITEM), anyInt());
-        verify(progressRecorder).addDeliveryProgress(playerId, QUEST, secondObjective, FIRST_DELIVERY);
-    }
+            // Act
+            var result = deliveryService.deliver(playerId, NpcId.of("other_npc"), QUEST, OBJECTIVE);
 
-    @Test
-    void deliver_ShouldRejectInactiveQuestBeforeLookingUpDefinition() {
-        // Arrange
-        UUID playerId = UUID.randomUUID();
-
-        // Act
-        var result = deliveryService.deliver(playerId, NPC, QUEST, OBJECTIVE);
-
-        // Assert
-        assertThat(result).as("delivery requires an active quest")
-                .isEqualTo(QUEST_NOT_ACTIVE);
-        verifyNoInteractions(questService, progressQuery, progressRecorder, itemGateway);
-    }
-
-    @Test
-    void deliver_ShouldRejectMissingQuestDefinition() {
-        // Arrange
-        UUID playerId = UUID.randomUUID();
-        when(statusService.isActive(playerId, QUEST)).thenReturn(true);
-
-        // Act
-        var result = deliveryService.deliver(playerId, NPC, QUEST, OBJECTIVE);
-
-        // Assert
-        assertThat(result).as("delivery cannot continue without a quest definition")
-                .isEqualTo(QUEST_NOT_FOUND);
-        verifyNoInteractions(progressQuery, progressRecorder, itemGateway);
-    }
-
-    @Test
-    void deliver_ShouldRejectUnknownObjective() {
-        // Arrange
-        UUID playerId = UUID.randomUUID();
-        givenActiveQuest(playerId);
-
-        // Act
-        var result = deliveryService.deliver(playerId, NPC, QUEST, ObjectiveKey.of("missing_objective"));
-
-        // Assert
-        assertThat(result).as("an unknown objective cannot receive deliveries")
-                .isEqualTo(OBJECTIVE_NOT_FOUND);
-        verifyNoInteractions(progressQuery, progressRecorder, itemGateway);
-    }
-
-    @Test
-    void deliver_ShouldRejectWrongNpc() {
-        // Arrange
-        UUID playerId = UUID.randomUUID();
-        givenActiveQuest(playerId);
-
-        // Act
-        var result = deliveryService.deliver(playerId, NpcId.of("other_npc"), QUEST, OBJECTIVE);
-
-        // Assert
-        assertThat(result).as("items must be delivered to the objective's NPC")
-                .isEqualTo(WRONG_NPC);
-        verifyNoInteractions(progressQuery, progressRecorder, itemGateway);
-    }
-
-    @Test
-    void deliver_ShouldReportUnavailablePlayerWhenInventoryRemovalFails() {
-        // Arrange
-        UUID playerId = UUID.randomUUID();
-        givenActiveDelivery(playerId);
-        when(itemGateway.count(playerId, ITEM)).thenReturn(FIRST_DELIVERY);
-        when(itemGateway.remove(playerId, ITEM, FIRST_DELIVERY))
-                .thenReturn(RemovalResult.PLAYER_NOT_AVAILABLE);
-
-        // Act
-        var result = deliveryService.deliver(playerId, NPC, QUEST, OBJECTIVE);
-
-        // Assert
-        assertThat(result).as("an unavailable player should be reported to the caller")
-                .isEqualTo(PLAYER_NOT_AVAILABLE);
-        verify(progressRecorder, never()).addDeliveryProgress(any(), any(), any(), anyInt());
+            // Assert
+            assertThat(result).as("items must be delivered to the objective's NPC")
+                    .isEqualTo(WRONG_NPC);
+            verifyNoInteractions(progressQuery, progressRecorder, itemGateway);
+        }
     }
 
     private void givenActiveQuest(UUID playerId) {
