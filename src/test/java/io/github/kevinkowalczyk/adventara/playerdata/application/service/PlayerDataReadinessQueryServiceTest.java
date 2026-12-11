@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerDataReadiness;
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerDataLifecycleFixture;
 import java.util.UUID;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class PlayerDataReadinessQueryServiceTest {
@@ -17,26 +18,41 @@ class PlayerDataReadinessQueryServiceTest {
     private final PlayerDataReadinessQueryService query =
             new PlayerDataReadinessQueryService(lifecycle.coordinator);
 
-    @Test
-    void getReadiness_ShouldBeLoading_AfterPreLogin() {
-        lifecycle.loadedLogin(player);
-        long generation = lifecycle.coordinator.getReadiness(player).generation();
+    @Nested
+    class GetReadiness {
 
-        assertThat(query.getReadiness(player))
-                .isEqualTo(new PlayerDataReadiness(generation, LOADING));
-    }
+        @Test
+        void isLoadingAfterPreLogin() {
+            // Arrange
+            lifecycle.loadedLogin(player);
+            long generation = lifecycle.coordinator.getReadiness(player).generation();
 
-    @Test
-    void getReadiness_ShouldBeReady_AfterJoinAndUnlock() {
-        var login = lifecycle.onlinePlayer(player);
+            // Act
+            PlayerDataReadiness readiness = query.getReadiness(player);
 
-        assertThat(query.getReadiness(player))
-                .isEqualTo(new PlayerDataReadiness(login.generation(), READY));
-    }
+            // Assert
+            assertThat(readiness).isEqualTo(new PlayerDataReadiness(generation, LOADING));
+        }
 
-    @Test
-    void getReadiness_ShouldBeUnavailable_ForAnUnknownPlayer() {
-        assertThat(query.getReadiness(player))
-                .isEqualTo(new PlayerDataReadiness(0, UNAVAILABLE));
+        @Test
+        void isReadyAfterJoinAndUnlock() {
+            // Arrange
+            var login = lifecycle.onlinePlayer(player);
+
+            // Act
+            PlayerDataReadiness readiness = query.getReadiness(player);
+
+            // Assert
+            assertThat(readiness).isEqualTo(new PlayerDataReadiness(login.generation(), READY));
+        }
+
+        @Test
+        void isUnavailableForAnUnknownPlayer() {
+            // Act
+            PlayerDataReadiness readiness = query.getReadiness(player);
+
+            // Assert
+            assertThat(readiness).isEqualTo(new PlayerDataReadiness(0, UNAVAILABLE));
+        }
     }
 }
