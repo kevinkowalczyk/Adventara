@@ -46,11 +46,10 @@ public class EncounterDaoJooqImpl implements EncounterDao {
 
         long player = playerRepository.getOrCreate(playerId);
 
-        dsl.transaction(configuration -> {
-            DSLContext transaction = DSL.using(configuration);
+        dsl.transaction(() -> {
             List<Query> queries = new ArrayList<>(knownStatuses.size());
             knownStatuses.forEach((definitionId, status) -> queries.add(
-                    transaction.insertInto(ENCOUNTER_STATUS,
+                    dsl.insertInto(ENCOUNTER_STATUS,
                                     ENCOUNTER_STATUS.PLAYER_ID,
                                     ENCOUNTER_STATUS.ENCOUNTER_DEFINITION_ID,
                                     ENCOUNTER_STATUS.ENCOUNTER_STATUS_)
@@ -59,7 +58,7 @@ public class EncounterDaoJooqImpl implements EncounterDao {
                                     ENCOUNTER_STATUS.ENCOUNTER_DEFINITION_ID)
                             .doUpdate()
                             .set(ENCOUNTER_STATUS.ENCOUNTER_STATUS_, status.name())));
-            transaction.batch(queries).execute();
+            dsl.batch(queries).execute();
         });
     }
 

@@ -10,8 +10,8 @@ import java.sql.Statement;
 import javax.sql.DataSource;
 import org.flywaydb.core.Flyway;
 import org.jooq.DSLContext;
-import org.jooq.SQLDialect;
 import org.jooq.impl.DSL;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DslContexts;
 import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.springframework.jdbc.datasource.SingleConnectionDataSource;
@@ -42,7 +42,7 @@ public final class TestDatabase implements AfterEachCallback, AutoCloseable {
     private TestDatabase(AutoCloseable resource, DataSource dataSource) {
         this.resource = resource;
         this.dataSource = dataSource;
-        this.dsl = DSL.using(dataSource, SQLDialect.SQLITE);
+        this.dsl = DslContexts.create(dataSource);
     }
 
     /** A private in-memory database on a single connection: the default for DAO and integration tests. */

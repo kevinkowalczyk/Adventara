@@ -29,12 +29,11 @@ public class AchievementDaoJooqImpl implements AchievementDao {
             return AchievementSnapshot.empty();
         }
 
-        return dslContext.transactionResult(configuration -> {
-            DSLContext transaction = DSL.using(configuration);
+        return dslContext.transactionResult(() -> {
             long playerRowId = databasePlayerId.getAsLong();
             return new AchievementSnapshot(
-                    loadUnlocks(transaction, playerRowId),
-                    loadStatistics(transaction, playerRowId));
+                    loadUnlocks(dslContext, playerRowId),
+                    loadStatistics(dslContext, playerRowId));
         });
     }
 
@@ -44,10 +43,9 @@ public class AchievementDaoJooqImpl implements AchievementDao {
             return;
         }
         long databasePlayerId = playerRepository.getOrCreate(playerId);
-        dslContext.transaction(configuration -> {
-            DSLContext transaction = DSL.using(configuration);
-            saveUnlocks(transaction, databasePlayerId, snapshot.unlocks());
-            saveStatistics(transaction, databasePlayerId, snapshot.statistics());
+        dslContext.transaction(() -> {
+            saveUnlocks(dslContext, databasePlayerId, snapshot.unlocks());
+            saveStatistics(dslContext, databasePlayerId, snapshot.statistics());
         });
     }
 
