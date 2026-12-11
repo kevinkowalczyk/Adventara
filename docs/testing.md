@@ -64,11 +64,13 @@ template that every database copies, so a fresh database costs well under a mill
 MockBukkit has one global server, so MockBukkit tests must never run at the same time. Extending
 `MockBukkitTestBase` takes care of that through `@ResourceLock(MockBukkitTestBase.MOCKBUKKIT)`.
 Advance time with `server.getScheduler().performTicks(...)`, never by sleeping.
+Only tests in `..bukkit..` packages may use MockBukkit; `TestSuiteRulesTest` enforces this.
 
 ### Spring
 
 Core logic never needs a Spring context. If a test only autowires beans to call them, construct
-them instead. Spring stays in the wiring smoke tests.
+them instead. Spring stays in the wiring smoke tests
+(`ApplicationWiringSmokeTest`, `BukkitAdapterContextTest`); `TestSuiteRulesTest` enforces this.
 
 [unit]: https://github.com/kevinkowalczyk/Adventara/blob/main/src/test/java/io/github/kevinkowalczyk/adventara/skills/application/service/SkillQueryServiceTest.java
 [dao]: https://github.com/kevinkowalczyk/Adventara/blob/main/src/test/java/io/github/kevinkowalczyk/adventara/skills/infrastructure/database/SkillDaoTest.java
